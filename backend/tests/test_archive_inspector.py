@@ -71,3 +71,26 @@ def test_rejects_dtd_in_comicinfo() -> None:
 
     with pytest.raises(ArchiveInspectionError, match="DTD or entity"):
         inspect_cbz(stream)
+
+
+def test_natural_sort_handles_numeric_and_text_filenames() -> None:
+    stream = make_cbz({
+        "pages/2.jpg": b"page two",
+        "pages/cover.jpg": b"cover",
+        "pages/10.jpg": b"page ten",
+    })
+
+    result = inspect_cbz(stream)
+
+    assert result["pages"] == ["pages/2.jpg", "pages/10.jpg", "pages/cover.jpg"]
+
+
+def test_rejects_utf16_dtd_in_comicinfo() -> None:
+    xml = '<?xml version="1.0" encoding="UTF-16"?>\\n<!DOCTYPE ComicInfo [<!ENTITY x "bad">]><ComicInfo />'
+    stream = make_cbz({
+        "page.jpg": b"page",
+        "ComicInfo.xml": xml.encode("utf-16"),
+    })
+
+    with pytest.raises(ArchiveInspectionError, match="not valid XML"):
+        inspect_cbz(stream)
