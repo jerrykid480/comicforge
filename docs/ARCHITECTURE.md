@@ -157,3 +157,55 @@ Candidate and evidence models should retain provider IDs and provenance so that 
 ## Review limitations
 
 This is a source and packaging review, not an executed compatibility test. No code has been copied into ComicSmith, no dependencies have been installed, and no Docker build or automated tests have been run. Phase 0 remains open until the remaining compatibility checks and architecture decisions are validated.
+
+
+## Dependency review: packaging details
+
+The current ComicTagger `develop` branch packaging metadata was inspected directly on 2026-12-20.
+
+### ComicTagger runtime dependencies
+
+The upstream `setup.cfg` declares Python `>=3.10`. Its base install requirements include:
+
+- `appdirs`
+- `beautifulsoup4`
+- `chardet`
+- `comicfn2dict`
+- `importlib-metadata`
+- `isocodes`
+- `natsort`
+- `packaging`
+- `pathvalidate`
+- `Pillow`
+- `pyrate-limiter`
+- `PyYAML`
+- `requests`
+- `settngs`
+- `text2digits`
+- `typing-extensions`
+- `wordninja`
+- `pyicu` on non-Windows platforms
+- `zipremove` on Python versions below 3.16
+
+The GUI is an optional extra that adds PyQt6. The qtw extra adds PyQt6 and PyQt6-WebEngine. CBR and 7Z support are also optional extras, using rarfile and py7zr respectively. The all extra includes the GUI and several optional archive and metadata packages, so it is not appropriate as the default backend installation.
+
+### Standalone comicapi repository caveat
+
+The separately published `comictagger/comicapi` repository reports version 3.2.0 in its setup configuration and has a much older history than the current ComicTagger develop branch. Its declared dependencies include Pillow, natsort, rapidfuzz, pycountry, text2digits, and wordninja. It also declares optional CBR and 7Z dependencies.
+
+Do not assume that installing the standalone PyPI/repository version gives the exact code and behavior used by current ComicTagger develop. Before choosing a dependency strategy, compare the embedded/current source, package releases, and APIs. Pin an explicitly tested version or commit.
+
+### What this means for ComicSmith
+
+1. Do not install the ComicTagger `all` extra in the backend container.
+2. Keep PyQt6 out of the runtime unless a concrete non-UI dependency unexpectedly requires it.
+3. Enable archive support deliberately. CBZ/ZIP should be the first baseline; CBR/RAR and 7Z need explicit container-level tests and external-tool validation where applicable.
+4. Keep image processing dependencies because cover previews and image-based matching require them.
+5. Validate ICU availability and behavior in the target Linux image before deciding whether it is required for the initial release.
+6. Pin versions after a reproducible install and import smoke test. Floating dependency ranges are not sufficient for a production Docker image.
+7. Inspect licenses for all transitive dependencies and optional archive tools before publishing a distributable image.
+
+### Compatibility test still required
+
+No package installation or Docker build has been performed as part of this source review. The next technical gate is a small isolated container test that installs the proposed backend-only dependency set and verifies imports and real archive operations against representative CBZ files. CBR and 7Z should be tested as separate optional capabilities.
+
