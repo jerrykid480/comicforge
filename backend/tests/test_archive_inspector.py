@@ -85,7 +85,7 @@ def test_rejects_path_traversal_member() -> None:
 
 
 def test_rejects_suspicious_compression_ratio() -> None:
-    stream = make_cbz({"bomb.bin": b"A" * 200_000})
+    stream = make_cbz({"bomb.bin": b"A" * 2_000_000})
     with pytest.raises(ArchiveInspectionError, match="compression ratio"):
         inspect_cbz(stream)
 
