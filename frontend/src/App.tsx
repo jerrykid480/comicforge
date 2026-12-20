@@ -25,6 +25,7 @@ export default function App() {
   const [results, setResults] = useState<InspectionResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [inspecting, setInspecting] = useState(false);
+  const [resultNotice, setResultNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function loadDirectory(nextPath: string) {
@@ -65,6 +66,7 @@ export default function App() {
     setInspecting(true);
     setError(null);
     setResults([]);
+    setResultNotice(null);
     try {
       const response = await fetch("/api/comics/inspect-mapped", {
         method: "POST",
@@ -76,6 +78,30 @@ export default function App() {
       setResults(payload.results as InspectionResult[]);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to inspect selected comics.");
+    } finally {
+      setInspecting(false);
+    }
+  }
+
+  async function inspectCurrentFolder() {
+    setInspecting(true);
+    setError(null);
+    setResults([]);
+    setResultNotice(null);
+    try {
+      const response = await fetch("/api/comics/inspect-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Folder inspection failed.");
+      setResults(payload.results as InspectionResult[]);
+      setResultNotice(payload.truncated
+        ? "Found more than 100 comics. Showing the first 100. Narrow the folder selection to inspect the rest."
+        : "Found " + payload.total_found + " comic file(s) recursively in this folder.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to inspect this folder.");
     } finally {
       setInspecting(false);
     }
@@ -140,13 +166,16 @@ export default function App() {
           {error && <p className="error-message" role="alert">{error}</p>}
           <div className="browser-footer">
             <button className="secondary-button" onClick={() => browse?.parent && loadDirectory(browse.parent)} disabled={!browse?.parent || loading}><ChevronLeft size={15} /> Parent folder</button>
-            <button className="primary-button" onClick={inspectSelected} disabled={!selected.length || inspecting}>{inspecting ? "Inspecting..." : "Inspect selected (" + selected.length + ")"}</button>
+            <div className="browser-actions">
+              <button className="secondary-button" onClick={inspectCurrentFolder} disabled={loading || inspecting}>{inspecting ? "Inspecting..." : "Inspect this folder recursively"}</button>
+              <button className="primary-button" onClick={inspectSelected} disabled={!selected.length || inspecting}>Inspect selected files ({selected.length})</button>
+            </div>
           </div>
         </section>
 
         {results.length > 0 && (
           <section className="inspection-panel" aria-live="polite">
-            <div className="inspection-title"><div><p className="eyebrow">INSPECTION RESULTS</p><h2>{results.length} selected comic{results.length === 1 ? "" : "s"}</h2></div><span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span></div>
+            <div className="inspection-title"><div><p className="eyebrow">INSPECTION RESULTS</p><h2>{results.length} comic{results.length === 1 ? "" : "s"}</h2>{resultNotice && <p className="muted result-notice">{resultNotice}</p>}</div><span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span></div>
             {results.map((item) => (
               <article className="result-item" key={item.path}>
                 <div className="result-heading"><strong>{item.path}</strong><span className={item.ok ? "result-ok" : "result-error"}>{item.ok ? "Inspected" : "Failed"}</span></div>
