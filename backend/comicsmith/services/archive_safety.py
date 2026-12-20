@@ -1,12 +1,11 @@
 """Defensive archive-member validation shared by CBZ and CBR readers.
 
-This module deliberately validates names and declared resource costs without
-extracting archive members. Extraction code must still write through a
-separate, root-confined helper.
+This module validates names and declared resource costs without extracting
+archive members. Extraction code must still write through a separate,
+root-confined helper.
 """
 from __future__ import annotations
 
-import re
 import stat
 from dataclasses import dataclass
 from pathlib import PurePosixPath, PureWindowsPath
@@ -46,8 +45,8 @@ def _is_symlink(info: object) -> bool:
     mode = getattr(info, "external_attr", 0) >> 16
     if mode and stat.S_ISLNK(mode):
         return True
-    check = getattr(info, "is_symlink", None)
-    return bool(check()) if callable(check) else False
+    marker = getattr(info, "is_symlink", False)
+    return bool(marker() if callable(marker) else marker)
 
 
 def validate_archive_entries(
@@ -78,12 +77,8 @@ def validate_archive_entries(
         if _is_symlink(entry):
             raise UnsafeArchiveError(f"Archive contains a symbolic link: {name!r}")
 
-        size = int(
-            getattr(entry, "file_size", getattr(entry, "uncompressed_size", 0)) or 0
-        )
-        compressed = int(
-            getattr(entry, "compress_size", getattr(entry, "compressed_size", 0)) or 0
-        )
+        size = int(getattr(entry, "file_size", getattr(entry, "uncompressed_size", 0)) or 0)
+        compressed = int(getattr(entry, "compress_size", getattr(entry, "compressed_size", 0)) or 0)
         if size < 0 or compressed < 0:
             raise UnsafeArchiveError(f"Archive contains invalid size metadata: {name!r}")
         if size > limits.max_member_bytes:
