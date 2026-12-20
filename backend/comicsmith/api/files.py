@@ -122,11 +122,11 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
     selected_paths: list[str] = []
     for current, directories, filenames in os.walk(directory, topdown=True, followlinks=False):
         current_path = Path(current)
-        directories[:] = [
-            name for name in directories
-            if not name.startswith(".") and not (current_path / name).is_symlink()
-        ]
-        for filename in filenames:
+        directories[:] = sorted(
+            [name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()],
+            key=str.casefold,
+        )
+        for filename in sorted(filenames, key=str.casefold):
             candidate = current_path / filename
             if filename.startswith(".") or candidate.is_symlink():
                 continue
