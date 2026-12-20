@@ -144,7 +144,7 @@ export default function App() {
             {metadataRows.length > 0 ? (
               <dl className="metadata-grid">
                 {metadataRows.map(([key, value]) => (
-                  <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{value}</dd></div>
+                  <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>
                 ))}
               </dl>
             ) : (
