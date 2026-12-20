@@ -1,18 +1,10 @@
 services:
-  backend:
+  comicsmith:
     build:
-      context: ./backend
-    container_name: comicsmith-backend
+      context: .
+      dockerfile: Dockerfile
+    image: ${COMICSMITH_IMAGE:-comicsmith:develop}
+    container_name: comicsmith
     ports:
-      - "8000:8000"
-    restart: unless-stopped
-
-  frontend:
-    build:
-      context: ./frontend
-    container_name: comicsmith-frontend
-    ports:
-      - "5173:5173"
-    depends_on:
-      - backend
+      - "${COMICSMITH_PORT:-8000}:8000"
     restart: unless-stopped
