@@ -3,7 +3,7 @@
 This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
 
 **Current phase:** Phase 2, comic archive and metadata foundation  
-**Overall status:** Read-only CBZ and CBR inspection implemented, CI verification pending  
+**Overall status:** Read-only CBZ and CBR inspection implemented, synthetic CI and Docker builds passing, real-sample integration checks documented  
 **Last updated:** 2026-12-20
 
 ## Product goal
@@ -94,13 +94,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 - [x] Accept both CBZ and CBR uploads through the same inspection API.
 - [x] Extend the frontend file picker and inspection details to show both formats.
 - [x] Add focused CBR tests for page ordering, metadata parsing, password-protected metadata, and invalid archives.
-- [ ] Verify the CBR path against real RAR3 and RAR5 comic samples in Docker.
+- [ ] Verify the CBR path against real RAR3 and RAR5 comic samples in Docker.\n- [x] Record real-world TMNT #023 CBZ and TMNT #024 RAR5 CBR reference cases without committing copyrighted archives.\n- [x] Add optional real-archive integration tests driven by local fixture paths.\n- [x] Ignore the local real-comics fixture directory so sample archives cannot be committed accidentally.
 - [ ] Display archive details, embedded metadata, and cover image preview.
 - [ ] Add metadata validation and safe write-to-copy behavior.
 - [ ] Integrate and validate ComicTagger/comicapi archive handling before deciding whether the temporary ZIP path should be replaced.
 - [ ] Add 7Z support.
 
-**Security and compatibility notes:** CBR inspection reads archive headers and member data through rarfile. The project Docker image installs unar as the external decompression backend. The initial implementation does not extract the comic's page images to the application filesystem. Password-protected ComicInfo.xml is rejected. Multi-volume archives, encrypted archives, and real-world RAR compatibility still require fixture-based validation.
+**Security and compatibility notes:** CBR inspection reads archive headers and member data through rarfile. The project Docker image installs unar as the external decompression backend. The initial implementation does not extract the comic's page images to the application filesystem. Password-protected ComicInfo.xml is rejected. Synthetic CBR tests pass in CI, and a Docker image build passes. Real reference samples are documented in test-data/README.md and optional local fixture tests are available, but the real RAR5 file has not yet been run through the ComicSmith Docker image. RAR3 and multi-volume/encrypted archive compatibility remain unverified.
 
 **Exit criteria:** complete read-only inspection for supported formats, cover preview, normalized metadata, and safe staged-write design. Current CBZ/CBR implementation is an initial slice, not full phase completion.
 
@@ -203,4 +203,4 @@ Before implementation, document decisions for:
 - **2026-12-20:** Started Phase 1. Added the initial FastAPI backend, React/TypeScript workspace shell, Dockerfiles, Compose configuration, and backend endpoint tests.
 - **2026-12-20:** GitHub Actions run 50690254037 passed both backend tests and the frontend production build. Docker Compose startup has not yet been verified.
 - **2026-12-20:** Began Phase 2 with read-only CBZ inspection, multipart upload, normalized ComicInfo.xml extraction, archive safety limits, and focused tests. The initial CBZ path uses Python's standard ZIP/XML libraries while ComicTagger/comicapi integration is validated.
-- **2026-12-20:** Added read-only CBR inspection using rarfile, installed unar in the backend container for compressed RAR member reads, extended the shared upload API and frontend to accept CBR, and added mocked CBR inspection tests plus invalid-archive API coverage. Real RAR sample and Docker CI verification remain pending.
+- **2026-12-20:** Added read-only CBR inspection using rarfile, installed unar in the backend container for compressed RAR member reads, extended the shared upload API and frontend to accept CBR, and added mocked CBR inspection tests plus invalid-archive API coverage.\n- **2026-12-20:** CI run 50691040864 passed backend tests, frontend build, Docker Compose validation, and Docker image build. Added optional real-archive fixture tests and documentation for the user-supplied TMNT #023 CBZ (29 pages) and TMNT #024 RAR5 CBR (31 pages). Copyrighted archive files remain local and are excluded by .gitignore. Real RAR5 execution through the ComicSmith Docker image remains an outstanding verification step.
