@@ -371,3 +371,32 @@ A direct inspection of `src/InkTag.Core/MetadataEditor.cs` and `InkTag.Core.cspr
 - This means a small .NET worker can potentially reference InkTag.Core and use its public facade without forking Core or making internal classes public. The worker should not depend on internal implementation classes.
 
 This reduces the technical risk of Option B. It does not remove the second-runtime cost, nor does it establish that InkTag's archive operations meet ComicSmith's exact security, metadata fidelity, and filesystem requirements. The POC must verify public API behavior, backup path configuration, CBR support, staged replacement semantics, and cancellation. The project file and public API are source-inspected only; no worker build has been run.
+
+
+## Adopted decision: Python-only implementation
+
+**Decision adopted 2026-12-20:** ComicSmith will use Python for the complete backend. Do not add a .NET worker or migrate the backend to .NET.
+
+- Keep FastAPI and the current React/TypeScript frontend.
+- Use ComicTagger as the primary reference for ComicVine provider/search behavior and candidate retrieval.
+- Reimplement selected InkTag archive, ComicInfo editing, cover extraction/hash, archive security, atomic replacement, backup, and rollback behavior in ComicSmith-owned Python modules.
+- Prefer tested Python libraries when suitable, and write focused Python code where no dependency provides the required behavior.
+- Keep archive and metadata operations behind ComicSmith-owned service interfaces.
+- Keep the external deployment to one image and one container, with one backend runtime.
+
+### Initial implementation
+
+The draft branch `python-inktag-adaptations`, tracked by [PR #1](https://github.com/jerrykid480/comicsmith), begins the Python implementation:
+
+- `archive_safety.py`: validates archive member paths, symlinks, entry counts, declared uncompressed size, and compression ratios.
+- `archive_inspector.py`: applies those checks during CBZ and CBR read-only inspection.
+- `safe_files.py`: stages a replacement beside the destination, backs up the original, validates staged bytes, and uses atomic replacement.
+- `cover_hash.py`: computes local 64-bit average, difference, and DCT perceptual hashes, plus Hamming distance.
+
+Initial PR CI reported 35 passed and 2 skipped for the backend, and the frontend build passed. Docker image build was still running at the time this note was written. The skipped tests require local real comic fixtures and do not establish real-world CBR compatibility.
+
+### Remaining implementation gates
+
+Python RAR libraries are generally much stronger at reading than writing RAR archives. ComicSmith must not silently rename or convert CBR archives to CBZ. Implement and test CBZ metadata rewriting first, while separately evaluating a safe and legally distributable CBR metadata-write strategy. Until that is proven, CBR metadata writes must be clearly unsupported rather than risking archive corruption.
+
+Mapped-folder scanning, persistent SQLite state, bounded cover extraction, ComicInfo unknown-field preservation, and explicit review/approval before writes remain required foundational work.
