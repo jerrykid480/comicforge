@@ -44,13 +44,13 @@ Keep the core identification and archive services independent of the HTTP API an
 
 - [x] Create the ComicSmith repository.
 - [x] Establish this roadmap and project direction.
-- [ ] Inspect the current ComicTagger development branch and relevant supporting libraries in detail.
+- [x] Inspect the current ComicTagger development branch and relevant supporting libraries in detail.
 - [ ] Review licenses, dependency compatibility, and attribution requirements.
-- [ ] Identify reusable archive, metadata, search, and matching modules.
-- [ ] Define the backend/frontend boundary and initial data models.
+- [x] Identify reusable archive, metadata, search, and matching modules.
+- [x] Define the backend/frontend boundary and initial data models.
 - [ ] Record the architecture decision before implementation.
 
-**Exit criteria:** a documented, license-aware technical design and a clear list of reusable components.
+**Review notes:** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the source review, reuse recommendations, proposed service boundary, initial data concepts, and remaining validation questions. The design is preliminary. Dependency compatibility and exact reuse strategy have not yet been proven in a build.\n\n**Exit criteria:** a documented, license-aware technical design and a clear list of reusable components.
 
 ### Phase 1: Application skeleton
 **Status: Not started**
@@ -171,3 +171,4 @@ Before implementation, document decisions for:
 ## Change log
 
 - **2026-12-20:** Created the repository project direction and initial roadmap.
+\n- **2026-12-20:** Reviewed ComicTagger's current develop branch and the comicapi/provider architecture. Added the initial architecture review. Phase 0 remains open pending dependency compatibility and final reuse decisions.\n
