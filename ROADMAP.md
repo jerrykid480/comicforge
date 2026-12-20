@@ -3,7 +3,7 @@
 This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
 
 **Current phase:** Phase 2, comic archive and metadata foundation  
-**Overall status:** Read-only CBZ and CBR inspection implemented, synthetic CI and Docker builds passing, real-sample integration checks documented  
+**Overall status:** Read-only CBZ and CBR inspection implemented, single-container packaging and Docker Hub publishing workflow added, deployment verification pending  
 **Last updated:** 2026-12-20
 
 ## Product goal
@@ -26,13 +26,12 @@ ComicSmith is not intended to be a cosmetic reskin or a fork that retains the ex
 
 ## Proposed technical direction
 
-This is a starting proposal, not a locked architecture. Validate it during Phase 0.
-
-- **Backend:** Python service layer, likely FastAPI for the application API.
-- **Frontend:** React with TypeScript for a responsive web interface.
+- **Backend:** Python service layer using FastAPI.
+- **Frontend:** React with TypeScript, compiled to static assets for production.
+- **Packaging:** one Docker image and one container. FastAPI serves both the API and compiled frontend.
 - **Comic processing:** evaluate ComicTagger, comicapi, and related libraries for archive reading, metadata conversion, and identification logic.
 - **Persistence:** SQLite initially for settings, job state, and local search/cache data where appropriate.
-- **Deployment:** Docker, with persistent configuration and data volumes.
+- **Deployment:** Docker with persistent configuration and data volumes when those features are introduced.
 - **External metadata:** retain ComicVine support where practical, with clear API rate-limit handling and caching.
 
 Keep the core identification and archive services independent of the HTTP API and UI so they can be tested and reused.
@@ -52,6 +51,18 @@ Keep the core identification and archive services independent of the HTTP API an
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision: selective reuse, independent implementation", for the detailed policy and component-by-component decisions.
 
+## Adopted deployment decision: one Docker image
+
+**Decision adopted:** the normal self-hosted installation is one Docker image and one running container.
+
+- The frontend is compiled during the Docker build.
+- FastAPI serves the compiled frontend and the API from the same process.
+- The published image is `DOCKERHUB_USERNAME/comicsmith`.
+- A successful CI run after a push to `main` publishes the `develop` tag.
+- Manually running the Docker publish workflow publishes the `latest` tag.
+- Pull request checks do not publish images.
+- Publishing requires the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Actions secrets.
+
 ## Milestones
 
 ### Phase 0: Foundation and technical review
@@ -70,18 +81,22 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 **Exit criteria:** a documented, license-aware technical design and a clear list of reusable components.
 
 ### Phase 1: Application skeleton
-**Status: CI verified, Docker startup pending**
+**Status: Single-container build and publish workflow added, runtime verification pending**
 
 - [x] Create the initial Python backend package and FastAPI application.
 - [x] Create the initial React/TypeScript frontend shell.
 - [x] Add initial health/status endpoints and a basic application shell.
-- [x] Add initial backend/frontend Dockerfiles and Docker Compose configuration.
-- [ ] Add configuration handling and persistent storage.
 - [x] Add initial backend API test configuration and health/status tests.
-- [x] Document local development and container startup.
 - [x] Add GitHub Actions checks for backend tests and frontend production build.
+- [x] Package the frontend production build and backend into one Docker image.
+- [x] Serve the frontend and API from one FastAPI container.
+- [x] Configure Docker Compose to run one ComicSmith container.
+- [x] Add Docker Hub publishing workflow with manual `latest` and automatic `develop` tags.
+- [ ] Add repository Docker Hub credentials and verify a successful published image.
+- [ ] Verify Docker Compose startup and live UI-to-API communication.
+- [ ] Add configuration handling and persistent storage.
 
-**Exit criteria:** GitHub Actions backend tests and frontend production build pass. Docker Compose startup and live UI-to-API communication still need to be verified.
+**Exit criteria:** GitHub Actions backend tests and frontend production build pass. The one-container image builds, starts, serves the UI and API, and can be pulled from Docker Hub.
 
 ### Phase 2: Comic archive and metadata foundation
 **Status: In progress**
@@ -157,7 +172,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 - [ ] Validate API failures, rate limits, and offline behavior.
 - [ ] Improve logging and diagnostics.
 - [ ] Document setup, configuration, backups, and upgrades.
-- [ ] Add versioned Docker builds and release workflow.
 - [ ] Run an end-to-end test against a representative comic collection.
 
 **Exit criteria:** a documented, repeatable Docker release with reliable core workflows.
@@ -174,20 +188,6 @@ Maintain a regression suite as real examples are discovered. Initial scenarios t
 6. A collected or renamed series such as Batman: Daylight, where series-level identification must not be reduced to filename matching.
 7. Annuals, one-shots, variants, reprints, and multi-issue collections.
 8. Missing or misleading filename information where embedded tags or user search input provide better clues.
-
-## Architecture decisions to record
-
-Before implementation, document decisions for:
-
-- Upstream code reuse and license obligations.
-- Which ComicTagger/comicapi components are reused, adapted, or replaced.
-- Backend API and frontend technology.
-- Archive processing and safe file-write strategy.
-- Search provider abstraction and API key configuration.
-- Local cache/database contents and expiration.
-- Match scoring, confidence thresholds, and user override behavior.
-- Background job lifecycle, cancellation, and progress events.
-- Docker volumes, permissions, and file access model.
 
 ## Working agreement
 
@@ -208,3 +208,4 @@ Before implementation, document decisions for:
 - **2026-12-20:** Began Phase 2 with read-only CBZ inspection, multipart upload, normalized ComicInfo.xml extraction, archive safety limits, and focused tests. The initial CBZ path uses Python's standard ZIP/XML libraries while ComicTagger/comicapi integration is validated.
 - **2026-12-20:** Added read-only CBR inspection using rarfile, installed unar in the backend container for compressed RAR member reads, extended the shared upload API and frontend to accept CBR, and added mocked CBR inspection tests plus invalid-archive API coverage.
 - **2026-12-20:** CI run 50691040864 passed backend tests, frontend build, Docker Compose validation, and Docker image build. Added optional real-archive fixture tests and documentation for the user-supplied Teenage Mutant Ninja Turtles (TMNT) #023 CBZ (29 pages) and Teenage Mutant Ninja Turtles (TMNT) #024 RAR5 CBR (31 pages). Copyrighted archive files remain local and are excluded by .gitignore. Real RAR5 execution through the ComicSmith Docker image remains an outstanding verification step.
+- **2026-12-20:** Consolidated production deployment into one image and container. The root Dockerfile builds the React frontend and runs it alongside FastAPI, Compose exposes one service on port 8000, and the Docker Hub workflow publishes `develop` after successful main-branch CI or `latest` when manually dispatched. Actual Docker Hub publishing awaits repository secrets.
