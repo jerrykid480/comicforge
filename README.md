@@ -42,6 +42,12 @@ pip install -e ".[dev]"
 pytest
 ```
 
+## Real archive regression samples
+
+A real CBZ and RAR5 CBR sample have been inspected during development. Their copyrighted archive files are not stored in GitHub. The repository records their expected page counts and provides optional integration tests that run when local sample paths are supplied.
+
+See [test-data/README.md](test-data/README.md) for the reference cases and commands. Keep local copies under `test-data/real-comics/`; that directory is ignored by Git.
+
 ## Project direction
 
 ComicSmith will reuse stable archive and metadata capabilities where practical, adapt selected ComicTagger search and matching behavior, and independently implement its API, web UI, ranking/evidence model, background jobs, review workflows, and safe-write behavior.
