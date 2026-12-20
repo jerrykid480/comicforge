@@ -2,8 +2,8 @@
 
 This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
 
-**Current phase:** Phase 1, application skeleton  
-**Overall status:** Initial implementation  
+**Current phase:** Phase 2, comic archive and metadata foundation  
+**Overall status:** Initial CBZ inspection implementation  
 **Last updated:** 2026-12-20
 
 ## Product goal
@@ -72,7 +72,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 **Exit criteria:** a documented, license-aware technical design and a clear list of reusable components.
 
 ### Phase 1: Application skeleton
-**Status: In progress**
+**Status: CI verified, Docker startup pending**
 
 - [x] Create the initial Python backend package and FastAPI application.
 - [x] Create the initial React/TypeScript frontend shell.
@@ -83,19 +83,19 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 - [x] Document local development and container startup.
 - [x] Add GitHub Actions checks for backend tests and frontend production build.
 
-**Exit criteria:** ComicSmith starts in Docker and the UI can communicate with the backend. The GitHub Actions checks are configured, but a successful workflow run and a Docker Compose startup check are still required.
+**Exit criteria:** GitHub Actions backend tests and frontend production build pass. Docker Compose startup and live UI-to-API communication still need to be verified.
 
 ### Phase 2: Comic archive and metadata foundation
-**Status: Not started**
+**Status: In progress**
 
-- [ ] Inspect and list supported archive formats.
-- [ ] Read comic archives safely without modifying originals.
-- [ ] Read and normalize existing ComicInfo.xml metadata.
+- [x] Establish the initial CBZ inspection path and explicitly limit the first implementation to CBZ.
+- [x] Read CBZ archives without extracting or modifying originals.
+- [x] Read and normalize a useful subset of existing ComicInfo.xml metadata.
 - [ ] Display archive details, embedded metadata, and cover.
 - [ ] Add metadata validation and safe write-to-copy behavior.
-- [ ] Test malformed archives, missing metadata, and unusual metadata values.
+- [x] Add tests for malformed archives, missing metadata, natural page ordering, duplicate ComicInfo.xml files, and prohibited XML DTD/entity declarations.
 
-**Exit criteria:** reliable archive inspection and metadata read/write services with tests.
+**Exit criteria:** complete read-only inspection for supported formats, cover preview, normalized metadata, and safe staged-write design. Current CBZ implementation is an initial tested slice, not full phase completion.
 
 ### Phase 3: Search and identification engine
 **Status: Not started**
@@ -194,4 +194,6 @@ Before implementation, document decisions for:
 
 - **2026-12-20:** Reviewed ComicTagger's current develop branch, packaging dependencies, license notices, and comicapi/provider architecture. Documented the preliminary architecture and dependency strategy. Phase 0 remains open pending container compatibility tests and final reuse decisions.
 - **2026-12-20:** Adopted the selective-reuse decision: reuse stable domain capabilities where practical, adapt search/matching selectively, and build ComicSmith's application architecture and workflows independently.
-- **2026-12-20:** Started Phase 1. Added the initial FastAPI backend, React/TypeScript workspace shell, Dockerfiles, Compose configuration, and backend endpoint tests. These files have been committed, but no build or test execution has been performed yet.
+- **2026-12-20:** Started Phase 1. Added the initial FastAPI backend, React/TypeScript workspace shell, Dockerfiles, Compose configuration, and backend endpoint tests.
+- **2026-12-20:** GitHub Actions run 50690254037 passed both backend tests and the frontend production build. Docker Compose startup has not yet been verified.
+- **2026-12-20:** Began Phase 2 with a read-only CBZ inspection service, multipart API endpoint, normalized ComicInfo.xml extraction, archive safety limits, and focused tests. This initial CBZ path uses Python's standard ZIP/XML libraries as a bounded first slice while the ComicTagger/comicapi dependency integration is validated. The new tests are awaiting CI execution.
