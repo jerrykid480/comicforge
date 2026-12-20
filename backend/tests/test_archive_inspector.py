@@ -3,10 +3,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
-from comicsmith.services.archive_inspector import (
-    ArchiveInspectionError,
-    inspect_cbz,
-)
+from comicsmith.services import archive_inspector
+from comicsmith.services.archive_inspector import ArchiveInspectionError, inspect_cbr, inspect_cbz
 
 
 def make_cbz(entries: dict[str, bytes]) -> BytesIO:
@@ -22,15 +20,11 @@ def test_inspects_cbz_pages_and_comicinfo() -> None:
     stream = make_cbz({
         "pages/10.jpg": b"page ten",
         "pages/2.jpg": b"page two",
-        "ComicInfo.xml": (
-            b"<ComicInfo><Series>Batman</Series><Number>1</Number>"
-            b"<Year>2025</Year><Publisher>DC Comics</Publisher></ComicInfo>"
-        ),
+        "ComicInfo.xml": b"<ComicInfo><Series>Batman</Series><Number>1</Number><Year>2025</Year><Publisher>DC Comics</Publisher></ComicInfo>",
     })
-
     result = inspect_cbz(stream, "Batman 001.cbz")
-
     assert result["filename"] == "Batman 001.cbz"
+    assert result["archive_type"] == "cbz"
     assert result["page_count"] == 2
     assert result["cover_entry"] == "pages/2.jpg"
     assert result["pages"] == ["pages/2.jpg", "pages/10.jpg"]
@@ -42,7 +36,6 @@ def test_inspects_cbz_pages_and_comicinfo() -> None:
 
 def test_inspects_cbz_without_comicinfo() -> None:
     result = inspect_cbz(make_cbz({"001.png": b"page"}))
-
     assert result["valid"] is True
     assert result["page_count"] == 1
     assert result["metadata"] is None
@@ -54,11 +47,7 @@ def test_rejects_invalid_zip() -> None:
 
 
 def test_rejects_multiple_comicinfo_files() -> None:
-    stream = make_cbz({
-        "ComicInfo.xml": b"<ComicInfo />",
-        "nested/ComicInfo.xml": b"<ComicInfo />",
-    })
-
+    stream = make_cbz({"ComicInfo.xml": b"<ComicInfo />", "nested/ComicInfo.xml": b"<ComicInfo />"})
     with pytest.raises(ArchiveInspectionError, match="multiple ComicInfo"):
         inspect_cbz(stream)
 
@@ -68,7 +57,6 @@ def test_rejects_dtd_in_comicinfo() -> None:
         "page.jpg": b"page",
         "ComicInfo.xml": b'<!DOCTYPE ComicInfo [<!ENTITY x "bad">]><ComicInfo />',
     })
-
     with pytest.raises(ArchiveInspectionError, match="DTD or entity"):
         inspect_cbz(stream)
 
@@ -79,18 +67,82 @@ def test_natural_sort_handles_numeric_and_text_filenames() -> None:
         "pages/cover.jpg": b"cover",
         "pages/10.jpg": b"page ten",
     })
-
     result = inspect_cbz(stream)
-
     assert result["pages"] == ["pages/2.jpg", "pages/10.jpg", "pages/cover.jpg"]
 
 
 def test_rejects_utf16_dtd_in_comicinfo() -> None:
     xml = '<?xml version="1.0" encoding="UTF-16"?>\\n<!DOCTYPE ComicInfo [<!ENTITY x "bad">]><ComicInfo />'
-    stream = make_cbz({
-        "page.jpg": b"page",
-        "ComicInfo.xml": xml.encode("utf-16"),
-    })
-
+    stream = make_cbz({"page.jpg": b"page", "ComicInfo.xml": xml.encode("utf-16")})
     with pytest.raises(ArchiveInspectionError, match="not valid XML"):
         inspect_cbz(stream)
+
+
+class FakeRarInfo:
+    def __init__(self, filename: str, data: bytes, password: bool = False):
+        self.filename = filename
+        self.file_size = len(data)
+        self.password = password
+
+    def is_dir(self) -> bool:
+        return False
+
+    def needs_password(self) -> bool:
+        return self.password
+
+
+class FakeRarFile:
+    entries: list[FakeRarInfo] = []
+    contents: dict[str, bytes] = {}
+
+    def __init__(self, file_obj, mode="r"):
+        assert mode == "r"
+        self.file_obj = file_obj
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def infolist(self):
+        return self.entries
+
+    def read(self, info):
+        return self.contents[info.filename]
+
+
+def test_inspects_cbr_pages_and_comicinfo(monkeypatch) -> None:
+    xml = b"<ComicInfo><Series>Batman</Series><Number>1</Number><Year>2025</Year></ComicInfo>"
+    FakeRarFile.entries = [
+        FakeRarInfo("pages/10.jpg", b"ten"),
+        FakeRarInfo("pages/2.jpg", b"two"),
+        FakeRarInfo("ComicInfo.xml", xml),
+    ]
+    FakeRarFile.contents = {
+        "pages/10.jpg": b"ten",
+        "pages/2.jpg": b"two",
+        "ComicInfo.xml": xml,
+    }
+    monkeypatch.setattr(archive_inspector.rarfile, "RarFile", FakeRarFile)
+    result = inspect_cbr(BytesIO(b"mock RAR"), "Batman 001.cbr")
+    assert result["archive_type"] == "cbr"
+    assert result["filename"] == "Batman 001.cbr"
+    assert result["page_count"] == 2
+    assert result["cover_entry"] == "pages/2.jpg"
+    assert result["metadata"]["series"] == "Batman"
+    assert result["metadata"]["year"] == "2025"
+
+
+def test_rejects_password_protected_cbr_comicinfo(monkeypatch) -> None:
+    info = FakeRarInfo("ComicInfo.xml", b"<ComicInfo />", password=True)
+    FakeRarFile.entries = [info]
+    FakeRarFile.contents = {"ComicInfo.xml": b"<ComicInfo />"}
+    monkeypatch.setattr(archive_inspector.rarfile, "RarFile", FakeRarFile)
+    with pytest.raises(ArchiveInspectionError, match="password-protected"):
+        inspect_cbr(BytesIO(b"mock RAR"))
+
+
+def test_rejects_invalid_cbr() -> None:
+    with pytest.raises(ArchiveInspectionError, match="Unable to read CBR"):
+        inspect_cbr(BytesIO(b"not a RAR archive"))
