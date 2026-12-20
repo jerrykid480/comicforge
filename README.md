@@ -4,7 +4,7 @@ ComicSmith is an independent, self-hosted comic tagging and library management a
 
 ## Current status
 
-The project is in **Phase 2: Comic archive and metadata foundation**. Read-only CBZ and CBR inspection is implemented, including a frontend upload flow, page listing, and a normalized subset of embedded ComicInfo.xml. 7Z, cover rendering, metadata writing, and ComicTagger/comicapi integration are not implemented yet.
+The project is in **Phase 2: Comic archive and metadata foundation**. The current workspace browses a read-only mapped comics folder, lets you inspect a selected folder recursively, or choose individual CBZ/CBR files. Inspection runs directly against the mapped files, with no browser upload. Automatic and scheduled scanning are not included. 7Z, cover rendering, metadata writing, and ComicTagger/comicapi integration are not implemented yet.
 
 ## Development stack
 
@@ -52,9 +52,11 @@ Configure these repository Actions secrets before the first publish:
 - `DOCKERHUB_USERNAME`: your Docker Hub username.
 - `DOCKERHUB_TOKEN`: a Docker Hub access token with permission to push to the repository.
 
-## Inspect a comic
+## Browse and inspect mapped comics
 
-Send a CBZ or CBR as multipart form field file to POST /api/comics/inspect. The endpoint inspects the uploaded archive without retaining or modifying the original. The initial upload limit is 256 MiB. Password-protected ComicInfo.xml entries are rejected rather than prompting for or storing passwords.
+ComicSmith reads comic files from the host folder mounted at `/comics`. The mount is read-only. Use the folder browser to open subdirectories and inspect the selected folder recursively, or select individual CBZ/CBR files for inspection. No browser upload is required. The API exposes `GET /api/files?path=.` for browsing, `POST /api/comics/inspect-folder` for recursive folder inspection, and `POST /api/comics/inspect-mapped` for individual files. Paths are confined to the mapped root, and symbolic links are not followed. The optional legacy upload inspection endpoint remains available for development, but it is not the primary workflow.
+
+Compose mounts `COMICSMITH_COMICS_PATH` (default `./comics`) at `/comics:ro` and `COMICSMITH_CONFIG_PATH` (default `./config`) at `/config`. For Unraid, map your comics share to container path `/comics` with read-only access and an appdata folder to `/config`.
 
 ## Run the backend tests
 

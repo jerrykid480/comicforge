@@ -49,7 +49,7 @@ The reviewed InkTag Core source provides:
 
 **Implication:** InkTag is a strong archive/editing candidate, but a .NET worker adds a second runtime and process boundary to the current Python/FastAPI application.
 
-## Options to compare
+## Options considered
 
 | Option | Description | Benefits | Costs / risks |
 |---|---|---|---|
@@ -101,7 +101,7 @@ Provider/search tests should remain separate from archive benchmarks:
 
 Do not use live ComicVine credentials in automated CI. Use recorded, sanitized response fixtures for deterministic tests, then perform a separate manual API smoke test when credentials are configured.
 
-## Worker contract if Option B wins
+## Rejected alternative: .NET worker contract (retained as historical design notes)
 
 If a .NET worker is selected, expose a narrow, versioned JSON-lines protocol over standard input/output. Keep standard output exclusively for protocol responses and send diagnostics to standard error.
 

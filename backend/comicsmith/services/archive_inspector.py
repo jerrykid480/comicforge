@@ -17,6 +17,8 @@ import rarfile
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
+from comicsmith.services.archive_safety import UnsafeArchiveError, validate_archive_entries
+
 IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 MAX_ARCHIVE_ENTRIES = 10_000
 MAX_COMICINFO_BYTES = 2 * 1024 * 1024
@@ -144,10 +146,10 @@ def _inspection_result(
     entries: list[object],
     read_member: Callable[[object], bytes],
 ) -> dict[str, object]:
-    if len(entries) > MAX_ARCHIVE_ENTRIES:
-        raise ArchiveInspectionError(
-            f"Archive contains too many entries (limit: {MAX_ARCHIVE_ENTRIES})"
-        )
+    try:
+        validate_archive_entries(entries)
+    except UnsafeArchiveError as exc:
+        raise ArchiveInspectionError(str(exc)) from exc
 
     files = [entry for entry in entries if _is_regular_file(entry)]
     names = [str(getattr(entry, "filename")) for entry in files]
