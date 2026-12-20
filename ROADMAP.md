@@ -37,6 +37,23 @@ This is a starting proposal, not a locked architecture. Validate it during Phase
 
 Keep the core identification and archive services independent of the HTTP API and UI so they can be tested and reused.
 
+
+
+## Adopted architecture decision: how ComicSmith uses ComicTagger
+
+**Decision adopted:** ComicSmith is an independent application with selective reuse of ComicTagger's proven domain code. It is neither a wholesale import of the old application nor a ground-up rewrite of every capability.
+
+- Prefer pinned package dependencies for stable archive and metadata functionality when compatibility checks pass.
+- Wrap reused code behind ComicSmith-owned service interfaces.
+- Adapt useful ComicTagger search and matching behavior into separate ComicSmith series-search and issue-search workflows.
+- Build ComicSmith's API, web UI, job/progress/cancellation system, evidence ranking, review workflows, persistence orchestration, and safe-write policy independently.
+- Do not bring Qt UI/window dependencies into the backend.
+- Vendor only the smallest necessary upstream source subset when package reuse is impractical. Preserve notices and document its exact source commit, license, modifications, and tests.
+- Treat embedded ComicInfo.xml and stored provider IDs as evidence, not unquestionable truth.
+- Pin all adopted dependencies and protect behavior with compatibility and regression tests.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision: selective reuse, independent implementation", for the detailed policy and component-by-component decisions.
+
 ## Milestones
 
 ### Phase 0: Foundation and technical review
@@ -175,3 +192,4 @@ Before implementation, document decisions for:
 - **2026-12-20:** Created the repository project direction and initial roadmap.
 
 - **2026-12-20:** Reviewed ComicTagger's current develop branch, packaging dependencies, license notices, and comicapi/provider architecture. Documented the preliminary architecture and dependency strategy. Phase 0 remains open pending container compatibility tests and final reuse decisions.
+- **2026-12-20:** Adopted the selective-reuse decision: reuse stable domain capabilities where practical, adapt search/matching selectively, and build ComicSmith's application architecture and workflows independently.
