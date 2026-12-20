@@ -4,8 +4,8 @@ ComicSmith's real-world reference pair was supplied during development on 2026-1
 
 | Reference | Format | Archive type | Expected image pages | Embedded metadata |
 |---|---|---|---:|---|
-| TMNT #023 (2026) | CBZ | ZIP | 29 | ComicInfo.xml |
-| TMNT #024 (2026) | CBR | RAR5 | 31 | ComicInfo.xml |
+| Teenage Mutant Ninja Turtles (TMNT) #023 (2026) | CBZ | ZIP | 29 | ComicInfo.xml |
+| Teenage Mutant Ninja Turtles (TMNT) #024 (2026) | CBR | RAR5 | 31 | ComicInfo.xml |
 
 The original comic archives are copyrighted user-provided material. They are intentionally
 not committed to GitHub. Keep local copies in `test-data/real-comics/`, which is ignored
@@ -18,8 +18,8 @@ RAR utility (such as `unar`):
 
 ```bash
 cd backend
-COMICSMITH_CBZ_FIXTURE="../test-data/real-comics/TMNT #023 (2026).cbz" \
-COMICSMITH_RAR5_FIXTURE="../test-data/real-comics/TMNT #024 (2026).cbr" \
+COMICSMITH_CBZ_FIXTURE="../test-data/real-comics/Teenage Mutant Ninja Turtles (TMNT) #023 (2026).cbz" \
+COMICSMITH_RAR5_FIXTURE="../test-data/real-comics/Teenage Mutant Ninja Turtles (TMNT) #024 (2026).cbr" \
 pytest -q tests/test_real_archive_fixtures.py
 ```
 
@@ -29,7 +29,7 @@ to the running API:
 ```bash
 docker compose up -d --build
 curl -f -X POST \
-  -F "file=@test-data/real-comics/TMNT #024 (2026).cbr" \
+  -F "file=@test-data/real-comics/Teenage Mutant Ninja Turtles (TMNT) #024 (2026).cbr" \
   http://localhost:8000/api/comics/inspect
 ```
 
