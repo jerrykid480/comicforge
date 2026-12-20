@@ -59,3 +59,18 @@ def test_does_not_follow_symlink_directories(tmp_path: Path, monkeypatch) -> Non
     response = client.get("/api/files")
     assert response.status_code == 200
     assert response.json()["entries"] == []
+
+
+def test_inspect_selected_folder_recursively(tmp_path: Path, monkeypatch) -> None:
+    nested = tmp_path / "Publisher" / "Series"
+    nested.mkdir(parents=True)
+    make_cbz(nested / "Issue 001.cbz")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/inspect-folder", json={"path": "Publisher"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total_found"] == 1
+    assert payload["truncated"] is False
+    assert payload["results"][0]["path"] == "Publisher/Series/Issue 001.cbz"
+    assert payload["results"][0]["ok"] is True
