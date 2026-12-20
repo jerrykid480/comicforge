@@ -359,3 +359,15 @@ Keep the current React frontend and Python/FastAPI API while evaluating a narrow
 The external deployment must remain one image and one container. The .NET worker, if selected, is private to the container and communicates through a versioned, narrow JSON-lines protocol. It must not create a separately managed container.
 
 No runtime comparison or benchmark has yet been executed. The current repository's Python archive inspector remains a prototype and is not approved as the final archive/write architecture.
+
+
+### Follow-up: InkTag public archive API inspection
+
+A direct inspection of `src/InkTag.Core/MetadataEditor.cs` and `InkTag.Core.csproj` refined the integration risk assessment.
+
+- InkTag Core targets `.NET 10` and pins SharpCompress 0.50.5, SkiaSharp 3.119.4, and SkiaSharp.NativeAssets.Linux 3.119.4.
+- `ComicArchiveHandler` is internal, but the public `MetadataEditor` facade delegates to it and exposes archive support checks, metadata reads (including async), metadata edits (including async), raw ComicInfo XML updates, image entry listing, cover extraction to path or bytes, cover hashing, and candidate cover hashes.
+- `UpdateMetadataXml` defaults to `createBackup = true`.
+- This means a small .NET worker can potentially reference InkTag.Core and use its public facade without forking Core or making internal classes public. The worker should not depend on internal implementation classes.
+
+This reduces the technical risk of Option B. It does not remove the second-runtime cost, nor does it establish that InkTag's archive operations meet ComicSmith's exact security, metadata fidelity, and filesystem requirements. The POC must verify public API behavior, backup path configuration, CBR support, staged replacement semantics, and cancellation. The project file and public API are source-inspected only; no worker build has been run.
