@@ -3,7 +3,7 @@
 This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
 
 **Current phase:** Phase 2, comic archive and metadata foundation  
-**Overall status:** Initial CBZ inspection implementation  
+**Overall status:** Read-only CBZ and CBR inspection implemented, CI verification pending  
 **Last updated:** 2026-12-20
 
 ## Product goal
@@ -36,8 +36,6 @@ This is a starting proposal, not a locked architecture. Validate it during Phase
 - **External metadata:** retain ComicVine support where practical, with clear API rate-limit handling and caching.
 
 Keep the core identification and archive services independent of the HTTP API and UI so they can be tested and reused.
-
-
 
 ## Adopted architecture decision: how ComicSmith uses ComicTagger
 
@@ -88,14 +86,23 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 ### Phase 2: Comic archive and metadata foundation
 **Status: In progress**
 
-- [x] Establish the initial CBZ inspection path and explicitly limit the first implementation to CBZ.
+- [x] Establish the initial CBZ inspection path.
 - [x] Read CBZ archives without extracting or modifying originals.
 - [x] Read and normalize a useful subset of existing ComicInfo.xml metadata.
-- [ ] Display archive details, embedded metadata, and cover.
+- [x] Add read-only CBR/RAR archive inspection through rarfile.
+- [x] Add the unar backend utility to the Docker image for compressed RAR member reads.
+- [x] Accept both CBZ and CBR uploads through the same inspection API.
+- [x] Extend the frontend file picker and inspection details to show both formats.
+- [x] Add focused CBR tests for page ordering, metadata parsing, password-protected metadata, and invalid archives.
+- [ ] Verify the CBR path against real RAR3 and RAR5 comic samples in Docker.
+- [ ] Display archive details, embedded metadata, and cover image preview.
 - [ ] Add metadata validation and safe write-to-copy behavior.
-- [x] Add tests for malformed archives, missing metadata, natural page ordering, duplicate ComicInfo.xml files, and prohibited XML DTD/entity declarations.
+- [ ] Integrate and validate ComicTagger/comicapi archive handling before deciding whether the temporary ZIP path should be replaced.
+- [ ] Add 7Z support.
 
-**Exit criteria:** complete read-only inspection for supported formats, cover preview, normalized metadata, and safe staged-write design. Current CBZ implementation is an initial tested slice, not full phase completion.
+**Security and compatibility notes:** CBR inspection reads archive headers and member data through rarfile. The project Docker image installs unar as the external decompression backend. The initial implementation does not extract the comic's page images to the application filesystem. Password-protected ComicInfo.xml is rejected. Multi-volume archives, encrypted archives, and real-world RAR compatibility still require fixture-based validation.
+
+**Exit criteria:** complete read-only inspection for supported formats, cover preview, normalized metadata, and safe staged-write design. Current CBZ/CBR implementation is an initial slice, not full phase completion.
 
 ### Phase 3: Search and identification engine
 **Status: Not started**
@@ -191,9 +198,9 @@ Before implementation, document decisions for:
 ## Change log
 
 - **2026-12-20:** Created the repository project direction and initial roadmap.
-
 - **2026-12-20:** Reviewed ComicTagger's current develop branch, packaging dependencies, license notices, and comicapi/provider architecture. Documented the preliminary architecture and dependency strategy. Phase 0 remains open pending container compatibility tests and final reuse decisions.
 - **2026-12-20:** Adopted the selective-reuse decision: reuse stable domain capabilities where practical, adapt search/matching selectively, and build ComicSmith's application architecture and workflows independently.
 - **2026-12-20:** Started Phase 1. Added the initial FastAPI backend, React/TypeScript workspace shell, Dockerfiles, Compose configuration, and backend endpoint tests.
 - **2026-12-20:** GitHub Actions run 50690254037 passed both backend tests and the frontend production build. Docker Compose startup has not yet been verified.
-- **2026-12-20:** Began Phase 2 with a read-only CBZ inspection service, multipart API endpoint, normalized ComicInfo.xml extraction, archive safety limits, and focused tests. This initial CBZ path uses Python's standard ZIP/XML libraries as a bounded first slice while the ComicTagger/comicapi dependency integration is validated. The new tests are awaiting CI execution.
+- **2026-12-20:** Began Phase 2 with read-only CBZ inspection, multipart upload, normalized ComicInfo.xml extraction, archive safety limits, and focused tests. The initial CBZ path uses Python's standard ZIP/XML libraries while ComicTagger/comicapi integration is validated.
+- **2026-12-20:** Added read-only CBR inspection using rarfile, installed unar in the backend container for compressed RAR member reads, extended the shared upload API and frontend to accept CBR, and added mocked CBR inspection tests plus invalid-archive API coverage. Real RAR sample and Docker CI verification remain pending.
