@@ -74,9 +74,9 @@ ComicSmith will selectively reuse/adapt capabilities from both projects. It will
 | Reader / collection browser | Not required for this product | Not required for this product | Explicitly out of scope. Kavita remains the reader. |
 | Komga integration | Not a core requirement | InkTag Komga sync | Not planned. Consider Kavita integration only later if a concrete metadata-refresh workflow warrants it. |
 
-### Integration strategy decision still open
+### Integration strategy decision (superseded)
 
-InkTag Core is C#/.NET 10, while the current ComicSmith prototype is Python/FastAPI. Do not start porting substantial InkTag functionality into Python or add a second archive engine until a small proof of concept compares:
+This section is historical and is superseded by the adopted Python-only backend decision below. InkTag Core is C#/.NET 10, while ComicSmith uses Python/FastAPI. The comparison plan was:
 
 1. A .NET worker/service with a narrow, versioned JSON contract versus a Python-only dependency approach.
 2. Container size, startup/runtime overhead, deployment complexity, and operational reliability.
@@ -199,7 +199,7 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [ ] Add explicitly configured mapped-folder scanning, with read-only scanning by default.
 - [ ] Persist file inventory, fingerprints, scan status, and metadata state in ComicSmith's own SQLite database.
 - [ ] Keep originals in mapped comic folders. Keep database, cache, thumbnails, jobs, and backups under persistent /config.
-- [ ] Add safe path boundaries, symlink handling, and protection against scanning arbitrary host paths.
+- [x] Restrict browsing and inspection to paths beneath the configured /comics mount and reject symlink traversal.
 - [ ] Add a queue of files awaiting identification.
 - [ ] Add batch search and progress reporting.
 - [ ] Add confidence-based review queues.
@@ -272,7 +272,7 @@ The decision is based on keeping the existing FastAPI backend, directly adapting
 - Local average hash, difference hash, and perceptual hash implementation.
 - Focused automated tests for the above.
 
-The initial implementation is in draft PR [#1](https://github.com/jerrykid480/comicsmith/pull/1). It is not merged or deployed.
+The initial implementation is in draft PR [#1](https://github.com/jerrykid480/comicsmith/pull/1). It is not merged or deployed. The current UI offers only manual folder navigation and individual file selection. Automatic and scheduled scanning are explicitly out of scope unless requested later.
 
 ### Important remaining work
 
@@ -280,8 +280,8 @@ The initial implementation is in draft PR [#1](https://github.com/jerrykid480/co
 - Implement CBZ metadata rewrite by streaming archive members into a staged archive, validating it, and committing only after explicit approval.
 - Establish and test a safe CBR metadata-write strategy. Python RAR libraries commonly support reading but not creating/replacing RAR archives. Do not silently convert CBR to CBZ or claim CBR write support until a tested approach is selected.
 - Add bounded cover extraction and validate image dimensions before hashing.
-- Implement mapped-folder scanning, canonical root/symlink validation, persistent SQLite state, cache, and cancellable jobs.
+- Add persistent SQLite state, cache, and cancellable jobs when batch workflows are introduced.
 - Add filename parsing and ComicVine provider/search adapters using pinned, license-reviewed dependencies.
 - Test the user's CBZ and RAR5 CBR fixtures in the actual Docker runtime.
 
-The Python implementation must remain one runtime, one image, and one container. No code in this branch is production deployed.
+The Python implementation must remain one runtime, one image, and one container. The mapped-folder browser is exposed through the read-only `/comics` mount. `/config` is reserved as persistent application storage. No code in this branch is production deployed.
