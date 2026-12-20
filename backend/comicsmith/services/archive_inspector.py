@@ -131,6 +131,13 @@ def _is_password_protected(entry: object) -> bool:
     return bool(check()) if callable(check) else False
 
 
+def _is_regular_file(entry: object) -> bool:
+    check = getattr(entry, "is_file", None)
+    if callable(check):
+        return bool(check())
+    return not _is_directory(entry)
+
+
 def _inspection_result(
     source_name: str,
     archive_type: str,
@@ -142,7 +149,7 @@ def _inspection_result(
             f"Archive contains too many entries (limit: {MAX_ARCHIVE_ENTRIES})"
         )
 
-    files = [entry for entry in entries if not _is_directory(entry)]
+    files = [entry for entry in entries if _is_regular_file(entry)]
     names = [str(getattr(entry, "filename")) for entry in files]
     image_names = sorted(
         (
@@ -185,6 +192,11 @@ def _inspection_result(
     }
 
 
+def _read_zip_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+    with archive.open(info, mode="r") as member:
+        return member.read(MAX_COMICINFO_BYTES + 1)
+
+
 def inspect_cbz(file_obj: BinaryIO, source_name: str = "uploaded.cbz") -> dict[str, object]:
     """Inspect a seekable CBZ stream without extracting or modifying it."""
     try:
@@ -194,7 +206,7 @@ def inspect_cbz(file_obj: BinaryIO, source_name: str = "uploaded.cbz") -> dict[s
                 source_name,
                 "cbz",
                 archive.infolist(),
-                lambda info: archive.read(info),
+                lambda info: _read_zip_member(archive, info),
             )
     except ArchiveInspectionError:
         raise
@@ -202,16 +214,21 @@ def inspect_cbz(file_obj: BinaryIO, source_name: str = "uploaded.cbz") -> dict[s
         raise ArchiveInspectionError(f"Unable to read CBZ archive: {exc}") from exc
 
 
+def _read_rar_member(archive: rarfile.RarFile, info: rarfile.RarInfo) -> bytes:
+    with archive.open(info, mode="r") as member:
+        return member.read(MAX_COMICINFO_BYTES + 1)
+
+
 def inspect_cbr(file_obj: BinaryIO, source_name: str = "uploaded.cbr") -> dict[str, object]:
     """Inspect a seekable CBR stream using rarfile, without extracting files to disk."""
     try:
         file_obj.seek(0)
-        with rarfile.RarFile(file_obj, mode="r") as archive:
+        with rarfile.RarFile(file_obj, mode="r", errors="strict") as archive:
             return _inspection_result(
                 source_name,
                 "cbr",
                 archive.infolist(),
-                lambda info: archive.read(info),
+                lambda info: _read_rar_member(archive, info),
             )
     except ArchiveInspectionError:
         raise
