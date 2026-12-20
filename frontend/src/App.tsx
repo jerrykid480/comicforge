@@ -1,178 +1,173 @@
-import { useEffect, useState } from "react";
-import { BookOpen, CheckCircle2, FileArchive, Search, Settings, ShieldCheck, UploadCloud } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { BookOpen, CheckCircle2, ChevronLeft, FileArchive, Folder, RefreshCw, Search, ShieldCheck } from "lucide-react";
 
 type ApiStatus = { name: string; version: string; phase: string };
-type ComicInspection = {
-  filename: string;
-  archive_type: string;
-  valid: boolean;
-  entry_count: number;
-  page_count: number;
-  cover_entry: string | null;
-  pages: string[];
-  file_size_bytes: number;
-  metadata_source: string | null;
-  metadata: Record<string, string | null> | null;
+type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
+type BrowseResult = { path: string; parent: string | null; entries: Entry[]; truncated: boolean };
+type Inspection = {
+  filename: string; archive_type: string; valid: boolean; entry_count: number;
+  page_count: number; cover_entry: string | null; file_size_bytes: number;
+  metadata_source: string | null; metadata: Record<string, string | null> | null;
 };
+type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
+
+function formatSize(bytes = 0) {
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KiB";
+  return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
+}
 
 export default function App() {
   const [apiStatus, setApiStatus] = useState<ApiStatus | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [inspection, setInspection] = useState<ComicInspection | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [browse, setBrowse] = useState<BrowseResult | null>(null);
+  const [path, setPath] = useState(".");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [results, setResults] = useState<InspectionResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [inspecting, setInspecting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch("/api/status")
-      .then((response) => {
-        if (!response.ok) throw new Error("API returned " + response.status);
-        return response.json() as Promise<ApiStatus>;
-      })
-      .then(setApiStatus)
-      .catch((error: Error) => setApiError(error.message));
-  }, []);
-
-  async function inspectComic(file?: File) {
-    if (!file) return;
-    setUploading(true);
-    setUploadError(null);
-    setInspection(null);
-    const form = new FormData();
-    form.append("file", file);
+  async function loadDirectory(nextPath: string) {
+    setLoading(true);
+    setError(null);
     try {
-      const response = await fetch("/api/comics/inspect", { method: "POST", body: form });
+      const response = await fetch("/api/files?path=" + encodeURIComponent(nextPath));
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? "Upload failed (" + response.status + ")");
-      setInspection(payload as ComicInspection);
-    } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "Unable to inspect this comic.");
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to browse mapped comics.");
+      setBrowse(payload as BrowseResult);
+      setPath(nextPath);
+      setSelected([]);
+      setResults([]);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to browse mapped comics.");
     } finally {
-      setUploading(false);
+      setLoading(false);
     }
   }
 
-  const metadataRows = inspection?.metadata
-    ? Object.entries(inspection.metadata).filter(([, value]) => value)
-    : [];
+  useEffect(() => {
+    fetch("/api/status").then((response) => {
+      if (!response.ok) throw new Error("API returned " + response.status);
+      return response.json() as Promise<ApiStatus>;
+    }).then(setApiStatus).catch((reason: Error) => setApiError(reason.message));
+    void loadDirectory(".");
+  }, []);
+
+  const files = useMemo(() => browse?.entries.filter((entry) => entry.kind === "file") ?? [], [browse]);
+  const allSelected = files.length > 0 && files.every((entry) => selected.includes(entry.path));
+
+  function toggleFile(filePath: string) {
+    setSelected((current) => current.includes(filePath) ? current.filter((item) => item !== filePath) : [...current, filePath]);
+  }
+
+  async function inspectSelected() {
+    if (!selected.length) return;
+    setInspecting(true);
+    setError(null);
+    setResults([]);
+    try {
+      const response = await fetch("/api/comics/inspect-mapped", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paths: selected }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Inspection request failed.");
+      setResults(payload.results as InspectionResult[]);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to inspect selected comics.");
+    } finally {
+      setInspecting(false);
+    }
+  }
 
   return (
     <main className="app-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark"><BookOpen size={21} /></div>
-          <span>ComicSmith</span>
-        </div>
+        <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>ComicSmith</span></div>
         <nav aria-label="Main navigation">
-          <a className="nav-item active" href="#"><BookOpen size={18} /> Workspace</a>
+          <a className="nav-item active" href="#"><Folder size={18} /> Browse comics</a>
           <a className="nav-item disabled" href="#" aria-disabled="true"><Search size={18} /> Identify comics</a>
-          <a className="nav-item disabled" href="#" aria-disabled="true"><Settings size={18} /> Settings</a>
         </nav>
-        <div className="sidebar-footer">Independent comic library tools</div>
+        <div className="sidebar-footer">Metadata and scraping workspace</div>
       </aside>
 
       <section className="content">
         <header className="topbar">
-          <div>
-            <p className="eyebrow">YOUR COMIC WORKSPACE</p>
-            <h1>Welcome to ComicSmith</h1>
-          </div>
-          <div className="connection">
-            <span className={apiStatus ? "status-dot online" : "status-dot"} />
-            {apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}
-          </div>
+          <div><p className="eyebrow">MAPPED COMIC FOLDERS</p><h1>Browse your comics</h1></div>
+          <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
         </header>
 
         <section className="welcome-card">
           <div className="welcome-icon"><ShieldCheck size={24} /></div>
           <div>
-            <p className="eyebrow">READ-ONLY INSPECTION</p>
-            <h2>Start by opening a comic.</h2>
-            <p className="muted">ComicSmith can inspect CBZ and CBR archives, list their pages, and read existing ComicInfo.xml metadata. Your uploaded file is inspected temporarily and is not modified or retained.</p>
+            <p className="eyebrow">READ-ONLY ACCESS</p>
+            <h2>Choose a folder or individual comics.</h2>
+            <p className="muted">ComicSmith browses the folder mapped into the container at /comics. Open a folder to browse inside it, or select individual CBZ and CBR files and inspect them directly. Nothing is uploaded through your browser, and the comic files are not modified.</p>
           </div>
         </section>
 
-        <section className="upload-panel">
-          <div className="upload-heading">
-            <div className="upload-icon"><UploadCloud size={21} /></div>
-            <div>
-              <h2>Inspect a comic archive</h2>
-              <p className="muted">CBZ and CBR formats supported, maximum upload size 256 MiB.</p>
+        <section className="browser-panel">
+          <div className="browser-heading">
+            <div><p className="eyebrow">MAPPED DIRECTORY</p><h2>{path === "." ? "Comics root" : path}</h2></div>
+            <button className="secondary-button" onClick={() => loadDirectory(path)} disabled={loading}><RefreshCw size={15} /> Refresh</button>
+          </div>
+          <div className="breadcrumb">
+            <button onClick={() => loadDirectory(".")}>Comics</button>
+            {path !== "." && <><span>/</span><span>{path}</span></>}
+          </div>
+          {browse && files.length > 0 && (
+            <div className="selection-toolbar">
+              <label><input type="checkbox" checked={allSelected} onChange={(event) => setSelected(event.target.checked ? files.map((entry) => entry.path) : [])} /> Select all files in this folder</label>
+              <span>{selected.length} selected</span>
             </div>
+          )}
+          {loading ? <p className="muted browser-message">Loading mapped directory...</p> : browse?.entries.length ? (
+            <div className="file-list">
+              {browse.entries.map((entry) => (
+                <div className="file-row" key={entry.path}>
+                  {entry.kind === "file" ? <input aria-label={"Select " + entry.name} type="checkbox" checked={selected.includes(entry.path)} onChange={() => toggleFile(entry.path)} /> : <span className="folder-spacer" />}
+                  {entry.kind === "directory" ? <Folder size={18} className="folder-icon" /> : <FileArchive size={18} className="file-icon" />}
+                  {entry.kind === "directory" ? (
+                    <button className="entry-name folder-link" onClick={() => loadDirectory(entry.path)}>{entry.name}</button>
+                  ) : <span className="entry-name">{entry.name}</span>}
+                  <span className="entry-size">{entry.kind === "file" ? formatSize(entry.size_bytes) : "Folder"}</span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="muted browser-message">No folders or CBZ/CBR files found here.</p>}
+          {browse?.truncated && <p className="muted browser-message">Showing the first 1,000 entries. Open a subfolder to narrow the list.</p>}
+          {error && <p className="error-message" role="alert">{error}</p>}
+          <div className="browser-footer">
+            <button className="secondary-button" onClick={() => browse?.parent && loadDirectory(browse.parent)} disabled={!browse?.parent || loading}><ChevronLeft size={15} /> Parent folder</button>
+            <button className="primary-button" onClick={inspectSelected} disabled={!selected.length || inspecting}>{inspecting ? "Inspecting..." : "Inspect selected (" + selected.length + ")"}</button>
           </div>
-          <label className="file-picker">
-            <FileArchive size={18} />
-            <span>{uploading ? "Inspecting archive..." : "Choose a CBZ or CBR file"}</span>
-            <input
-              type="file"
-              accept=".cbz,.cbr,application/zip,application/vnd.rar,application/x-rar-compressed"
-              disabled={uploading}
-              onChange={(event) => inspectComic(event.target.files?.[0])}
-            />
-          </label>
-          {uploadError && <p className="error-message" role="alert">{uploadError}</p>}
         </section>
 
-        {inspection && (
+        {results.length > 0 && (
           <section className="inspection-panel" aria-live="polite">
-            <div className="inspection-title">
-              <div>
-                <p className="eyebrow">ARCHIVE INSPECTION COMPLETE</p>
-                <h2>{inspection.filename}</h2>
-              </div>
-              <span className="valid-pill"><CheckCircle2 size={15} /> Read successfully</span>
-            </div>
-            <div className="inspection-stats">
-              <div><span>Format</span><strong>{inspection.archive_type.toUpperCase()}</strong></div>
-              <div><span>Pages</span><strong>{inspection.page_count}</strong></div>
-              <div><span>Archive entries</span><strong>{inspection.entry_count}</strong></div>
-              <div><span>File size</span><strong>{(inspection.file_size_bytes / (1024 * 1024)).toFixed(1)} MiB</strong></div>
-            </div>
-            <div className="inspection-detail">
-              <span className="detail-label">Cover page entry</span>
-              <strong>{inspection.cover_entry ?? "No image pages found"}</strong>
-            </div>
-            <div className="metadata-heading">
-              <h3>Embedded ComicInfo.xml</h3>
-              <span>{inspection.metadata_source ?? "Not present"}</span>
-            </div>
-            {metadataRows.length > 0 ? (
-              <dl className="metadata-grid">
-                {metadataRows.map(([key, value]) => (
-                  <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>
-                ))}
-              </dl>
-            ) : (
-              <p className="muted metadata-empty">No supported metadata fields were found in this archive.</p>
-            )}
+            <div className="inspection-title"><div><p className="eyebrow">INSPECTION RESULTS</p><h2>{results.length} selected comic{results.length === 1 ? "" : "s"}</h2></div><span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span></div>
+            {results.map((item) => (
+              <article className="result-item" key={item.path}>
+                <div className="result-heading"><strong>{item.path}</strong><span className={item.ok ? "result-ok" : "result-error"}>{item.ok ? "Inspected" : "Failed"}</span></div>
+                {item.ok && item.inspection ? (
+                  <>
+                    <div className="inspection-stats">
+                      <div><span>Format</span><strong>{item.inspection.archive_type.toUpperCase()}</strong></div>
+                      <div><span>Pages</span><strong>{item.inspection.page_count}</strong></div>
+                      <div><span>File size</span><strong>{formatSize(item.inspection.file_size_bytes)}</strong></div>
+                    </div>
+                    <div className="metadata-heading"><h3>Embedded ComicInfo.xml</h3><span>{item.inspection.metadata_source ?? "Not present"}</span></div>
+                    {item.inspection.metadata && Object.entries(item.inspection.metadata).filter(([, value]) => value).length > 0 ? (
+                      <dl className="metadata-grid">{Object.entries(item.inspection.metadata).filter(([, value]) => value).map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
+                    ) : <p className="muted metadata-empty">No supported embedded metadata found.</p>}
+                  </>
+                ) : <p className="error-message">{item.error}</p>}
+              </article>
+            ))}
           </section>
         )}
-
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">DEVELOPMENT</p>
-            <h2>Workspace status</h2>
-          </div>
-        </div>
-
-        <div className="status-grid">
-          <article className="status-card">
-            <span className="card-label">Application</span>
-            <strong>{apiStatus?.name ?? "ComicSmith"}</strong>
-            <span className="card-note">{apiStatus ? "Version " + apiStatus.version : "Waiting for backend"}</span>
-          </article>
-          <article className="status-card">
-            <span className="card-label">Backend</span>
-            <strong>{apiStatus ? "Online" : apiError ? "Unavailable" : "Checking"}</strong>
-            <span className="card-note">{apiError ?? "FastAPI service connection"}</span>
-          </article>
-          <article className="status-card">
-            <span className="card-label">Current milestone</span>
-            <strong>Phase 2</strong>
-            <span className="card-note">CBZ and CBR archive inspection</span>
-          </article>
-        </div>
-
-        <p className="footer-note">Comic identification, cover previews, additional archive formats, and safe metadata writing are planned next.</p>
+        <p className="footer-note">Folder selection and individual file selection are supported. Automatic and scheduled scanning are not enabled.</p>
       </section>
     </main>
   );
