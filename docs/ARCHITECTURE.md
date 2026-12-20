@@ -269,3 +269,74 @@ If source is vendored, preserve applicable upstream notices and mark modified fi
 ### Revisit criteria
 
 Reconsider a reuse decision if the upstream component is unmaintained, incompatible with the supported runtime, introduces unacceptable dependencies or licensing obligations, prevents safe cancellation or error handling, or cannot pass ComicSmith's regression tests. Any replacement should preserve the externally observable behavior that ComicSmith relies on, unless a deliberate product decision changes it.
+
+
+## InkTag technical review and cross-project adoption
+
+**Reviewed:** 2026-12-20  
+**Upstream references:** [InkTag upstream](https://github.com/aurora7795/InkTag), [ComicTagger](https://github.com/comictagger/comictagger)
+
+### InkTag repository distinction
+
+The user's `jerrykid480/inktag` repository is a Docker packaging/wrapper repository. The application source reviewed is in `aurora7795/InkTag`. Do not treat the wrapper as the implementation source.
+
+The upstream InkTag application uses C#/.NET 10 for InkTag.Core, with an Avalonia desktop UI and CLI/MCP capabilities. The project review identified SharpCompress, SkiaSharp, and Linux native Skia assets among its core dependencies. The upstream project identifies an MIT license. Record and preserve the exact upstream version/commit and applicable notices before copying code.
+
+### InkTag components reviewed
+
+| Component | Relevant behavior | ComicSmith assessment |
+|---|---|---|
+| `ComicArchiveHandler` | CBZ fast path, sequential streaming fallback, SharpCompress fallback, metadata reads without extracting the whole archive, natural image ordering, cover extraction, cancellation-aware APIs | Strong candidate for reuse if .NET integration is clean. Compare with comicapi and current Python implementation before selecting one archive engine. |
+| `ComicInfo` editing / `MetadataEditor` | Reads and writes comic metadata | Reuse or adapt its validation and editing behavior, subject to a single canonical metadata contract. |
+| `ComicVineProvider` | ComicVine provider implementation | Compare with ComicTagger's ComicVine talker for coverage, query behavior, result normalization, API limits, and maintenance. |
+| `MetadataScraperService` | Scraping orchestration | Reuse/adapt provider orchestration concepts, not necessarily the full service. |
+| `BulkScrapeQueueService` | Bulk scraping queue | Useful model for batch jobs; ComicSmith still owns its job lifecycle, progress, cancellation, and review state. |
+| `ScraperCacheService` | Scraper response caching | Reuse/adapt cache behavior behind ComicSmith-owned persistence interfaces. |
+| `ComicFilenameParser` | Filename parsing plus parent/grandparent directory context and acronym handling | Compare with comicapi parsing. Choose one coherent parser pipeline and test acronym/title edge cases. |
+| `PerceptualHashService` | Cover perceptual hashing | Useful optional matching signal. Hash matches must be corroborated and must not independently trigger writes. |
+| `ArchiveSecurity` | Archive extraction/path security limits | Reuse/adapt security controls, and independently test archive traversal and resource exhaustion defenses. |
+| `AtomicFile` | Atomic file replacement | Strong safe-write pattern to adopt if semantics are suitable for target filesystems. |
+| `MetadataBackupService` | Metadata backup and restoration support | Strong candidate for backup/rollback design. |
+| `KomgaSyncService` | Komga integration | Not a current requirement. User uses Kavita. |
+
+The review also identified useful upstream tests for archive behavior, backup/rollback, bulk scraping, filename parsing, perceptual hashing, metadata editing, and provider behavior. These tests should inform ComicSmith's regression plan, but they are not substitutes for tests against ComicSmith's own service boundary.
+
+### ComicTagger search and matching details
+
+ComicTagger's provider abstraction separates series lookup, issue lookup, and fetching metadata. Its QuickTag path adds a distinct cover-identification method:
+
+- It can compute average, difference, and perceptual hashes for a cover.
+- It queries a cover-hash service and groups results by provider IDs.
+- It compares Hamming distances across hash types, limits candidate groups, and filters weaker matches.
+- It can fetch candidate issue metadata in bulk where supported.
+- It cross-checks series title and normalized issue number against embedded metadata.
+- Its code distinguishes confident and probable matches rather than treating every hash hit as exact.
+
+This is valuable as an optional identification route, especially when filenames or embedded metadata are poor. It also introduces dependence on a separate hash service if used in that form. ComicSmith should initially prioritize direct provider search and local evidence. Cover hashing can be an additional signal, with a replaceable provider and no mandatory external hash service.
+
+### Cross-project component policy
+
+Use the adoption matrix in `ROADMAP.md` as the project tracker. The guiding rules are:
+
+1. Do not maintain duplicate archive engines without a measured reason.
+2. Do not maintain multiple competing ComicInfo metadata models in application services.
+3. Compare ComicTagger and InkTag ComicVine behavior before selecting the provider implementation.
+4. Reuse/adapt filename parsing, cover hashing, and bulk scraping only behind ComicSmith-owned interfaces.
+5. Prefer InkTag's safe archive, atomic replacement, and backup patterns where verified.
+6. Build ComicSmith's web UI, API, job orchestration, evidence ranking, user review, and persistence ownership.
+7. Do not build a reader, page viewer, or Komga-first integration. Kavita remains the reader.
+
+### .NET and Python architecture gate
+
+No final decision has been made to embed InkTag.Core, port it to Python, or migrate ComicSmith to .NET. The current prototype is Python/FastAPI with React/TypeScript, while InkTag.Core is .NET 10.
+
+Before significant further archive/metadata implementation, build a focused proof of concept comparing:
+- A small .NET worker with a versioned JSON request/response contract.
+- A Python-only implementation using the best compatible ComicTagger/comicapi components.
+- Optionally, a .NET backend migration if it substantially simplifies reuse and operations.
+
+Measure image/container size, cold start, throughput, cancellation, error handling, CBZ/CBR compatibility, metadata round-trip fidelity, and safe replacement/rollback. Keep the external deployment as one image and one container regardless of the internal choice. Select one primary archive/metadata engine after the proof of concept.
+
+### Review limitations
+
+This is a source-level component review, not a full audit of every source file or an executed compatibility test. No InkTag code has been integrated into ComicSmith as part of this review. Exact upstream commits, full dependency/license inventory, and runtime behavior must be confirmed before adoption.
