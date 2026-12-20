@@ -32,7 +32,7 @@ def _grayscale(image: Image.Image, size: tuple[int, int]) -> list[int]:
     normalized = ImageOps.exif_transpose(image).convert("L").resize(
         size, Image.Resampling.LANCZOS
     )
-    return list(normalized.getdata())
+    return list(normalized.tobytes())
 
 
 def _average_hash(image: Image.Image) -> int:
