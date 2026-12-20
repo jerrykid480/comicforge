@@ -48,7 +48,7 @@ Keep the core identification and archive services independent of the HTTP API an
 - [ ] Review licenses, dependency compatibility, and attribution requirements.
 - [x] Identify reusable archive, metadata, search, and matching modules.
 - [x] Define the backend/frontend boundary and initial data models.
-- [ ] Record the architecture decision before implementation.
+- [x] Record the preliminary architecture decision before implementation.
 
 **Review notes:** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the source review, reuse recommendations, proposed service boundary, initial data concepts, and remaining validation questions. The design is preliminary. Dependency compatibility and exact reuse strategy have not yet been proven in a build.\n\n**Exit criteria:** a documented, license-aware technical design and a clear list of reusable components.
 
@@ -171,4 +171,4 @@ Before implementation, document decisions for:
 ## Change log
 
 - **2026-12-20:** Created the repository project direction and initial roadmap.
-\n- **2026-12-20:** Reviewed ComicTagger's current develop branch and the comicapi/provider architecture. Added the initial architecture review. Phase 0 remains open pending dependency compatibility and final reuse decisions.\n
+\n- **2026-12-20:** Reviewed ComicTagger's current develop branch, packaging dependencies, license notices, and comicapi/provider architecture. Documented the preliminary architecture and dependency strategy. Phase 0 remains open pending container compatibility tests and final reuse decisions.\n
