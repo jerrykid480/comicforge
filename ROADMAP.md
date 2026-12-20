@@ -201,10 +201,9 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [x] Select individual CBZ/CBR files or select all files in the current folder.
 - [x] Inspect selected files directly from the mapped mount without browser uploads.
 - [x] Reject path traversal and do not follow symlinks while browsing or inspecting.
-- [ ] Add explicitly configured recursive folder scanning, if requested in a future scope.
+- [x] Inspect a selected folder recursively, with a 100-file per-request safety cap.
 - [ ] Persist file inventory, fingerprints, scan status, and metadata state in ComicSmith's own SQLite database.
 - [ ] Keep originals in mapped comic folders. Keep database, cache, thumbnails, jobs, and backups under persistent /config.
-- [x] Restrict browsing and inspection to paths beneath the configured /comics mount and reject symlink traversal.
 - [ ] Add a queue of files awaiting identification.
 - [ ] Add batch search and progress reporting.
 - [ ] Add confidence-based review queues.
