@@ -121,3 +121,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .browser-footer button { width: 100%; }
   .result-item .inspection-stats { grid-template-columns: 1fr; }
 }
+
+.browser-actions { display: flex; align-items: center; gap: 10px; }
+.result-notice { margin-top: 7px; font-size: 12px; }
+@media (max-width: 760px) { .browser-actions { flex-wrap: wrap; } }
+@media (max-width: 600px) { .browser-actions { width: 100%; flex-direction: column; } .browser-actions button { width: 100%; } }
