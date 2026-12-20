@@ -87,9 +87,9 @@ class ComicMetadata:
     series_group: str | None = None
 
 
-def _natural_key(value: str) -> list[object]:
+def _natural_key(value: str) -> list[tuple[int, object]]:
     return [
-        int(part) if part.isdigit() else part.casefold()
+        (0, int(part)) if part.isdigit() else (1, part.casefold())
         for part in re.split(r"(\d+)", value)
     ]
 
