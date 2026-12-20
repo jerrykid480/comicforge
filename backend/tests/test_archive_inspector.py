@@ -78,11 +78,24 @@ def test_rejects_utf16_dtd_in_comicinfo() -> None:
         inspect_cbz(stream)
 
 
+def test_rejects_path_traversal_member() -> None:
+    stream = make_cbz({"../outside.jpg": b"not extracted"})
+    with pytest.raises(ArchiveInspectionError, match="path traversal"):
+        inspect_cbz(stream)
+
+
+def test_rejects_suspicious_compression_ratio() -> None:
+    stream = make_cbz({"bomb.bin": b"A" * 200_000})
+    with pytest.raises(ArchiveInspectionError, match="compression ratio"):
+        inspect_cbz(stream)
+
+
 class FakeRarInfo:
     def __init__(self, filename: str, data: bytes, password: bool = False):
         self.filename = filename
         self.file_size = len(data)
         self.password = password
+        self.compress_size = len(data)
 
     def is_dir(self) -> bool:
         return False
