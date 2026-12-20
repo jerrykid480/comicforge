@@ -1,33 +1,42 @@
 # ComicSmith
 
-ComicSmith is an independent comic book metadata and library management application, built using the proven comic identification and metadata capabilities of the ComicTagger ecosystem with a new user experience.
+ComicSmith is an independent, self-hosted comic tagging and library management application. It selectively reuses proven comic-domain capabilities from the ComicTagger ecosystem while building a modern application architecture and user experience.
 
-The goal is to make comic identification, series matching, metadata editing, and batch organization accurate, transparent, and easy to use.
+## Current status
 
-## Project status
+The project is in **Phase 1: Application skeleton**. The initial backend and frontend shells are being established. Comic scanning, metadata reading, search, and tagging are not implemented yet.
 
-**Planning and foundation.** The repository is being established. No application implementation has been added yet.
+## Development stack
 
-See [ROADMAP.md](ROADMAP.md) for the development plan, milestones, and current status.
+- Python 3.12 and FastAPI backend
+- React and TypeScript frontend
+- Vite development server
+- Docker Compose for local development
 
-## Product direction
+## Run with Docker
 
-- A modern, responsive web interface.
-- A Python backend responsible for comic archive handling, metadata, identification, and external data sources.
-- Strong issue-level and series-level search, with separate workflows where their matching needs differ.
-- Clear explanations of why a result matched, including title, issue number, year, publisher, volume, existing metadata, and hash or cover evidence where available.
-- Safe batch workflows that require review when confidence is low.
-- Docker-first deployment, suitable for running as a self-hosted service.
+From the repository root:
 
-## Guiding principles
+```bash
+docker compose up --build
+```
 
-1. Accuracy before automation. Do not silently write uncertain metadata.
-2. Preserve existing functionality and comic archive compatibility.
-3. Make matching evidence visible and understandable.
-4. Keep slow network searches asynchronous, cancellable, and visibly progressing.
-5. Reuse upstream code only after reviewing its current implementation, license, dependencies, and attribution requirements.
-6. Keep the application independent of the upstream ComicTagger user interface.
+Then open:
 
-## Development
+- Frontend: http://localhost:5173
+- API health: http://localhost:8000/api/health
+- API documentation: http://localhost:8000/docs
 
-Development decisions and milestones are tracked in [ROADMAP.md](ROADMAP.md). The initial architecture is a proposal and will be validated before implementation.
+## Run the backend tests
+
+```bash
+cd backend
+pip install -e ".[dev]"
+pytest
+```
+
+## Project direction
+
+ComicSmith will reuse stable archive and metadata capabilities where practical, adapt selected ComicTagger search and matching behavior, and independently implement its API, web UI, ranking/evidence model, background jobs, review workflows, and safe-write behavior.
+
+See [ROADMAP.md](ROADMAP.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the project plan and architecture decisions.
