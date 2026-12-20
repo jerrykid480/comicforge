@@ -2,7 +2,7 @@
 
 This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
 
-**Current phase:** Phase 0, upstream integration and architecture validation  
+**Current phase:** Phase 0, integration proof of concept  
 **Overall status:** Read-only CBZ and CBR inspection implemented, single-container packaging and Docker Hub publishing workflow added, deployment verification pending  
 **Last updated:** 2026-12-20
 
@@ -111,13 +111,16 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [x] Establish this roadmap and project direction.
 - [x] Inspect the current ComicTagger development branch and relevant supporting libraries in detail.
 - [ ] Review licenses, dependency compatibility, and attribution requirements.
+- [x] Complete component-level comparison of ComicTagger provider/search logic and InkTag archive/editing logic.
+- [x] Document the Python-only versus Python plus .NET worker proof-of-concept plan.
+- [ ] Run same-fixture CBZ/CBR metadata and safe-write comparisons before choosing the final archive engine.
 - [x] Identify reusable archive, metadata, search, and matching modules.
 - [x] Define the backend/frontend boundary and initial data models.
 - [x] Record the preliminary architecture decision before implementation.
 
 **Review notes:** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the source review, reuse recommendations, proposed service boundary, initial data concepts, and remaining validation questions. The design is preliminary. Dependency compatibility and exact reuse strategy have not yet been proven in a build.
 
-**Exit criteria:** a documented, license-aware technical design and a clear list of reusable components.
+**Exit criteria:** a documented, license-aware technical design, a clear list of reusable components, and measured integration results for the selected archive engine.
 
 ### Phase 1: Application skeleton
 **Status: Single-container build and publish workflow added, runtime verification pending**
@@ -250,5 +253,6 @@ Maintain a regression suite as real examples are discovered. Initial scenarios t
 - **2026-12-20:** Began Phase 2 with read-only CBZ inspection, multipart upload, normalized ComicInfo.xml extraction, archive safety limits, and focused tests. The initial CBZ path uses Python's standard ZIP/XML libraries while ComicTagger/comicapi integration is validated.
 - **2026-12-20:** Added read-only CBR inspection using rarfile, installed unar in the backend container for compressed RAR member reads, extended the shared upload API and frontend to accept CBR, and added mocked CBR inspection tests plus invalid-archive API coverage.
 - **2026-12-20:** CI run 50691040864 passed backend tests, frontend build, Docker Compose validation, and Docker image build. Added optional real-archive fixture tests and documentation for the user-supplied Teenage Mutant Ninja Turtles (TMNT) #023 CBZ (29 pages) and Teenage Mutant Ninja Turtles (TMNT) #024 RAR5 CBR (31 pages). Copyrighted archive files remain local and are excluded by .gitignore. Real RAR5 execution through the ComicSmith Docker image remains an outstanding verification step.
+- **2026-12-20:** Completed a deeper source comparison of ComicTagger provider search/QuickTag and InkTag archive/metadata services. Added a dedicated integration proof-of-concept plan. No runtime benchmark or final .NET worker decision has been made.
 - **2026-12-20:** Confirmed ComicSmith is a metadata/scraping manager only, not a reader. Kavita remains the reading application. Added a cross-project adoption matrix for ComicTagger and InkTag, and recorded that the .NET/Python integration strategy must be validated before expanding archive implementation.
 - **2026-12-20:** Consolidated production deployment into one image and container. The root Dockerfile builds the React frontend and runs it alongside FastAPI, Compose exposes one service on port 8000, and the Docker Hub workflow publishes `develop` after successful main-branch CI or `latest` when manually dispatched. Actual Docker Hub publishing awaits repository secrets.
