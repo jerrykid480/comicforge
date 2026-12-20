@@ -80,9 +80,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 - [x] Add initial backend/frontend Dockerfiles and Docker Compose configuration.
 - [ ] Add configuration handling and persistent storage.
 - [x] Add initial backend API test configuration and health/status tests.
-- [ ] Document local development and container startup.
+- [x] Document local development and container startup.
+- [x] Add GitHub Actions checks for backend tests and frontend production build.
 
-**Exit criteria:** ComicSmith starts in Docker and the UI can communicate with the backend. Docker build, frontend build, and automated tests still need to be run and verified.
+**Exit criteria:** ComicSmith starts in Docker and the UI can communicate with the backend. The GitHub Actions checks are configured, but a successful workflow run and a Docker Compose startup check are still required.
 
 ### Phase 2: Comic archive and metadata foundation
 **Status: Not started**
