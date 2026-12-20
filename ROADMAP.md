@@ -2,8 +2,8 @@
 
 This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
 
-**Current phase:** Phase 0, project foundation and technical review  
-**Overall status:** Planning  
+**Current phase:** Phase 1, application skeleton  
+**Overall status:** Initial implementation  
 **Last updated:** 2026-12-20
 
 ## Product goal
@@ -72,17 +72,17 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 **Exit criteria:** a documented, license-aware technical design and a clear list of reusable components.
 
 ### Phase 1: Application skeleton
-**Status: Not started**
+**Status: In progress**
 
-- [ ] Create the Python backend and service structure.
-- [ ] Create the React/TypeScript frontend.
-- [ ] Add health/status endpoints and a basic application shell.
-- [ ] Add Docker and Docker Compose configuration.
+- [x] Create the initial Python backend package and FastAPI application.
+- [x] Create the initial React/TypeScript frontend shell.
+- [x] Add initial health/status endpoints and a basic application shell.
+- [x] Add initial backend/frontend Dockerfiles and Docker Compose configuration.
 - [ ] Add configuration handling and persistent storage.
-- [ ] Add automated test and lint foundations.
+- [x] Add initial backend API test configuration and health/status tests.
 - [ ] Document local development and container startup.
 
-**Exit criteria:** ComicSmith starts in Docker and the UI can communicate with the backend.
+**Exit criteria:** ComicSmith starts in Docker and the UI can communicate with the backend. Docker build, frontend build, and automated tests still need to be run and verified.
 
 ### Phase 2: Comic archive and metadata foundation
 **Status: Not started**
@@ -193,3 +193,4 @@ Before implementation, document decisions for:
 
 - **2026-12-20:** Reviewed ComicTagger's current develop branch, packaging dependencies, license notices, and comicapi/provider architecture. Documented the preliminary architecture and dependency strategy. Phase 0 remains open pending container compatibility tests and final reuse decisions.
 - **2026-12-20:** Adopted the selective-reuse decision: reuse stable domain capabilities where practical, adapt search/matching selectively, and build ComicSmith's application architecture and workflows independently.
+- **2026-12-20:** Started Phase 1. Added the initial FastAPI backend, React/TypeScript workspace shell, Dockerfiles, Compose configuration, and backend endpoint tests. These files have been committed, but no build or test execution has been performed yet.
