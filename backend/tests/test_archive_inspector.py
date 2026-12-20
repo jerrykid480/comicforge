@@ -95,8 +95,9 @@ class FakeRarFile:
     entries: list[FakeRarInfo] = []
     contents: dict[str, bytes] = {}
 
-    def __init__(self, file_obj, mode="r"):
+    def __init__(self, file_obj, mode="r", errors="stop"):
         assert mode == "r"
+        assert errors == "strict"
         self.file_obj = file_obj
 
     def __enter__(self):
@@ -108,8 +109,9 @@ class FakeRarFile:
     def infolist(self):
         return self.entries
 
-    def read(self, info):
-        return self.contents[info.filename]
+    def open(self, info, mode="r"):
+        assert mode == "r"
+        return BytesIO(self.contents[info.filename])
 
 
 def test_inspects_cbr_pages_and_comicinfo(monkeypatch) -> None:
