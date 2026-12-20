@@ -4,7 +4,7 @@ ComicSmith is an independent, self-hosted comic tagging and library management a
 
 ## Current status
 
-The project is in **Phase 2: Comic archive and metadata foundation**. The first read-only CBZ inspection service is implemented, including a frontend upload flow, page listing, and a normalized subset of embedded ComicInfo.xml. CBR/RAR, 7Z, cover rendering, metadata writing, and ComicTagger/comicapi integration are not implemented yet.
+The project is in **Phase 2: Comic archive and metadata foundation**. Read-only CBZ and CBR inspection is implemented, including a frontend upload flow, page listing, and a normalized subset of embedded ComicInfo.xml. 7Z, cover rendering, metadata writing, and ComicTagger/comicapi integration are not implemented yet.
 
 ## Development stack
 
@@ -12,6 +12,7 @@ The project is in **Phase 2: Comic archive and metadata foundation**. The first 
 - React and TypeScript frontend
 - Vite development server
 - Docker Compose for local development
+- rarfile with the unar utility for CBR/RAR reading
 
 ## Run with Docker
 
@@ -27,9 +28,11 @@ Then open:
 - API health: http://localhost:8000/api/health
 - API documentation: http://localhost:8000/docs
 
-## Inspect a CBZ
+The backend image installs unar, which rarfile uses to read compressed RAR members. For local backend development outside Docker, install unar (or another supported RAR backend) and install the Python dependencies.
 
-Send a CBZ as multipart form field `file` to `POST /api/comics/inspect`. The endpoint inspects the uploaded archive without saving or modifying the original. The initial upload limit is 256 MiB.
+## Inspect a comic
+
+Send a CBZ or CBR as multipart form field file to POST /api/comics/inspect. The endpoint inspects the uploaded archive without retaining or modifying the original. The initial upload limit is 256 MiB. Password-protected ComicInfo.xml entries are rejected rather than prompting for or storing passwords.
 
 ## Run the backend tests
 
