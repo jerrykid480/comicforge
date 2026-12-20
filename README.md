@@ -4,7 +4,7 @@ ComicSmith is an independent, self-hosted comic tagging and library management a
 
 ## Current status
 
-The project is in **Phase 2: Comic archive and metadata foundation**. Read-only CBZ and CBR inspection is implemented, including a frontend upload flow, page listing, and a normalized subset of embedded ComicInfo.xml. 7Z, cover rendering, metadata writing, and ComicTagger/comicapi integration are not implemented yet.
+The project is in **Phase 2: Comic archive and metadata foundation**. The current workspace browses a read-only mapped comics folder, supports folder navigation and individual CBZ/CBR selection, and inspects selected archives directly from disk. Automatic scanning is not enabled. 7Z, cover rendering, metadata writing, and ComicTagger/comicapi integration are not implemented yet.
 
 ## Development stack
 
