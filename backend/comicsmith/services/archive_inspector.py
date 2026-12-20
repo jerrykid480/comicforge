@@ -12,9 +12,10 @@ import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import PurePosixPath
 from typing import BinaryIO
-from xml.etree import ElementTree
+from defusedxml import ElementTree
+from defusedxml.common import DefusedXmlException
 
-IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".webp"}
+IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 MAX_ARCHIVE_ENTRIES = 10_000
 MAX_COMICINFO_BYTES = 2 * 1024 * 1024
 
@@ -119,7 +120,7 @@ def _read_comicinfo(archive: zipfile.ZipFile, names: list[str]) -> ComicMetadata
 
     try:
         root = ElementTree.fromstring(xml_bytes)
-    except ElementTree.ParseError as exc:
+    except (ElementTree.ParseError, DefusedXmlException) as exc:
         raise ArchiveInspectionError(f"ComicInfo.xml is not valid XML: {exc}") from exc
 
     values: dict[str, str | None] = {}
