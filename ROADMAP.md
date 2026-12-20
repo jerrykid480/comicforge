@@ -193,10 +193,15 @@ The InkTag review covered its Docker wrapper and upstream application, including
 
 **Exit criteria:** a user can inspect a comic, find the correct issue or series, review the metadata, and safely write it.
 
-### Phase 5: Mapped-folder scanning and batch metadata workflows
-**Status: Not started**
+### Phase 5: Mapped-folder selection and batch metadata workflows
+**Status: Manual mapped-folder browsing and file selection implemented in draft PR #1**
 
-- [ ] Add explicitly configured mapped-folder scanning, with read-only scanning by default.
+- [x] Browse folders beneath the configured read-only /comics mount.
+- [x] Open a selected subfolder and list CBZ/CBR files.
+- [x] Select individual CBZ/CBR files or select all files in the current folder.
+- [x] Inspect selected files directly from the mapped mount without browser uploads.
+- [x] Reject path traversal and do not follow symlinks while browsing or inspecting.
+- [ ] Add explicitly configured recursive folder scanning, if requested in a future scope.
 - [ ] Persist file inventory, fingerprints, scan status, and metadata state in ComicSmith's own SQLite database.
 - [ ] Keep originals in mapped comic folders. Keep database, cache, thumbnails, jobs, and backups under persistent /config.
 - [x] Restrict browsing and inspection to paths beneath the configured /comics mount and reject symlink traversal.
@@ -272,7 +277,7 @@ The decision is based on keeping the existing FastAPI backend, directly adapting
 - Local average hash, difference hash, and perceptual hash implementation.
 - Focused automated tests for the above.
 
-The initial implementation is in draft PR [#1](https://github.com/jerrykid480/comicsmith/pull/1). It is not merged or deployed. The current UI offers only manual folder navigation and individual file selection. Automatic and scheduled scanning are explicitly out of scope unless requested later.
+The initial implementation is in draft PR [#1](https://github.com/jerrykid480/comicsmith/pull/1). It is not merged or deployed. The current UI offers manual folder navigation and individual file selection only. Automatic and scheduled scanning are not included. The current UI offers only manual folder navigation and individual file selection. Automatic and scheduled scanning are explicitly out of scope unless requested later.
 
 ### Important remaining work
 
