@@ -340,3 +340,22 @@ Measure image/container size, cold start, throughput, cancellation, error handli
 ### Review limitations
 
 This is a source-level component review, not a full audit of every source file or an executed compatibility test. No InkTag code has been integrated into ComicSmith as part of this review. Exact upstream commits, full dependency/license inventory, and runtime behavior must be confirmed before adoption.
+
+
+## Integration proof of concept: findings and next gate
+
+The detailed experiment plan is in [INTEGRATION_POC.md](INTEGRATION_POC.md). The source review supports a more specific split than the initial component matrix:
+
+- Keep ComicTagger's Python-native ComicTalker and ComicVine provider behavior as the leading scraping candidate. Its series search includes cached lookup, title sanitization, bounded pagination, title-divergence stopping, and rate-limit callbacks. Its issue retrieval consults cached series/issue data before making additional provider requests.
+- Treat ComicTagger QuickTag cover matching as an optional identification signal. It uses pHash, dHash, and aHash, groups by provider IDs, scores hash distances, and distinguishes confident and probable groups. Its default design relies on an external hash service, so do not make that service a required ComicSmith dependency.
+- Treat InkTag's archive and metadata stack as the leading safe-write candidate. Its CBZ path uses ZIP random access and sequential fallback, while CBR/fallback archive operations use SharpCompress. It includes cover extraction, cancellation, archive limits, metadata editing, atomic file helpers, backup manifests, and batch rollback/recovery patterns.
+- Note that InkTag's `ComicArchiveHandler` is internal. Reuse from a separate worker requires a public facade, a maintained upstream patch/fork, or a small adapter inside the worker. It is not a drop-in external API.
+- Do not copy InkTag's automatic visual-match application behavior. ComicSmith requires user review and explicit write approval, regardless of a high confidence score.
+
+### Preliminary architecture recommendation
+
+Keep the current React frontend and Python/FastAPI API while evaluating a narrow .NET worker for archive and metadata operations. Do not introduce the worker until the proof of concept demonstrates a material improvement over Python-only archive handling. Compare Python-only against Python API plus .NET worker using the same real CBZ/CBR fixtures and metadata round-trip tests. A full .NET backend migration remains a fallback option only if the worker boundary proves more complex than moving the backend.
+
+The external deployment must remain one image and one container. The .NET worker, if selected, is private to the container and communicates through a versioned, narrow JSON-lines protocol. It must not create a separately managed container.
+
+No runtime comparison or benchmark has yet been executed. The current repository's Python archive inspector remains a prototype and is not approved as the final archive/write architecture.
