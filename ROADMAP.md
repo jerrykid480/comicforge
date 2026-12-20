@@ -2,7 +2,7 @@
 
 This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
 
-**Current phase:** Phase 0, integration proof of concept  
+**Current phase:** Phase 1, Python archive and metadata foundation  
 **Overall status:** Read-only CBZ and CBR inspection implemented, single-container packaging and Docker Hub publishing workflow added, deployment verification pending  
 **Last updated:** 2026-12-20
 
@@ -30,7 +30,7 @@ ComicSmith is not intended to be a cosmetic reskin or a fork that retains the ex
 - **Backend:** Python service layer using FastAPI.
 - **Frontend:** React with TypeScript, compiled to static assets for production.
 - **Packaging:** one Docker image and one container. FastAPI serves both the API and compiled frontend.
-- **Comic processing:** evaluate selective reuse from ComicTagger/comicapi and InkTag Core. Do not duplicate archive and metadata engines until the .NET versus Python integration decision is tested.
+- **Comic processing:** Python-only backend. Adapt selected ComicTagger search/provider techniques and reimplement useful InkTag archive, metadata, cover, security, and recovery behavior in ComicSmith-owned Python services. Do not add a .NET runtime or worker.
 - **Persistence:** SQLite initially for settings, job state, and local search/cache data where appropriate.
 - **Deployment:** Docker with persistent configuration and data volumes when those features are introduced.
 - **External metadata:** retain ComicVine support where practical, with clear API rate-limit handling and caching.
@@ -256,3 +256,32 @@ Maintain a regression suite as real examples are discovered. Initial scenarios t
 - **2026-12-20:** Completed a deeper source comparison of ComicTagger provider search/QuickTag and InkTag archive/metadata services. Added a dedicated integration proof-of-concept plan. No runtime benchmark or final .NET worker decision has been made.
 - **2026-12-20:** Confirmed ComicSmith is a metadata/scraping manager only, not a reader. Kavita remains the reading application. Added a cross-project adoption matrix for ComicTagger and InkTag, and recorded that the .NET/Python integration strategy must be validated before expanding archive implementation.
 - **2026-12-20:** Consolidated production deployment into one image and container. The root Dockerfile builds the React frontend and runs it alongside FastAPI, Compose exposes one service on port 8000, and the Docker Hub workflow publishes `develop` after successful main-branch CI or `latest` when manually dispatched. Actual Docker Hub publishing awaits repository secrets.
+
+
+## Adopted architecture decision: Python-only backend
+
+**Decision adopted:** Use Python for all ComicSmith backend and comic-processing services. Do not add a .NET worker or migrate the application to .NET.
+
+The decision is based on keeping the existing FastAPI backend, directly adapting ComicTagger's Python provider/search approach, and avoiding a second runtime and process boundary. InkTag remains a technical reference for archive handling, ComicInfo editing, cover hashing, bulk jobs, backups, and safe replacement. Reimplement the selected behavior in ComicSmith-owned Python code rather than porting the entire InkTag application.
+
+### Implementation already started on `python-inktag-adaptations`
+
+- Shared archive member validation for path traversal, absolute paths, symlinks, entry counts, declared expansion size, and compression ratios.
+- Read-only CBZ/CBR inspection now invokes the shared archive validation.
+- Backup-first staged file replacement helper with validation callback and SHA-256 utility.
+- Local average hash, difference hash, and perceptual hash implementation.
+- Focused automated tests for the above.
+
+The initial implementation is in draft PR [#1](https://github.com/jerrykid480/comicsmith/pull/1). It is not merged or deployed.
+
+### Important remaining work
+
+- Preserve unknown ComicInfo.xml fields when editing known fields.
+- Implement CBZ metadata rewrite by streaming archive members into a staged archive, validating it, and committing only after explicit approval.
+- Establish and test a safe CBR metadata-write strategy. Python RAR libraries commonly support reading but not creating/replacing RAR archives. Do not silently convert CBR to CBZ or claim CBR write support until a tested approach is selected.
+- Add bounded cover extraction and validate image dimensions before hashing.
+- Implement mapped-folder scanning, canonical root/symlink validation, persistent SQLite state, cache, and cancellable jobs.
+- Add filename parsing and ComicVine provider/search adapters using pinned, license-reviewed dependencies.
+- Test the user's CBZ and RAR5 CBR fixtures in the actual Docker runtime.
+
+The Python implementation must remain one runtime, one image, and one container. No code in this branch is production deployed.
