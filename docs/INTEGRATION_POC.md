@@ -45,7 +45,7 @@ The reviewed InkTag Core source provides:
 - ComicVine search and scraping services, including series lookup, issue search, volume-first resolution, cover similarity, and candidate confidence.
 - Archive security checks, atomic file helpers, metadata backups, and batch rollback/recovery patterns.
 
-**Important caveat:** `ComicArchiveHandler` is internal. A separate ComicSmith process cannot call it directly without an upstream change, a maintained fork, or a public adapter inside a worker application. The public facade should be inspected for the exact operations required before deciding how much code can be reused.
+**Important API finding:** `ComicArchiveHandler` is internal, but InkTag exposes a public `MetadataEditor` facade that delegates to it. The public facade includes archive support checks, metadata reads, async reads, metadata edits, XML updates, image entry listing, cover extraction to file or bytes, cover hashing, and candidate cover hashes. `UpdateMetadataXml` defaults to creating a backup. This means a worker may be able to reuse the required operations without forking InkTag Core, provided the referenced Core project and its public API are compatible with a standalone worker. The internal handler itself should remain encapsulated.
 
 **Implication:** InkTag is a strong archive/editing candidate, but a .NET worker adds a second runtime and process boundary to the current Python/FastAPI application.
 
@@ -61,7 +61,7 @@ The reviewed InkTag Core source provides:
 
 **Do not commit to a hybrid architecture yet.** The current evidence favors keeping ComicTagger's provider/search layer in Python. It does not yet prove whether archive operations should remain Python or move to an InkTag-derived .NET worker.
 
-Run a narrow A-versus-B proof of concept first. Option C should only be pursued if the experiment shows that the worker boundary is disproportionately expensive and a .NET backend materially simplifies the system.
+Run a narrow A-versus-B proof of concept first. The public `MetadataEditor` facade makes Option B more practical than initially estimated, because the worker may not need a fork or internal API exposure. Option C should only be pursued if the experiment shows that the worker boundary is disproportionately expensive and a .NET backend materially simplifies the system.
 
 The production deployment remains one image and one container in all options. A private worker is an implementation detail, not a second user-managed container.
 
@@ -120,7 +120,7 @@ Example request shape:
 }
 ```
 
-The worker must never accept arbitrary output paths from an untrusted request. ComicSmith validates that the input path is inside a configured library root. The worker returns structured metadata, archive facts, bounded cover bytes or a managed cache reference, and structured errors.
+The worker should reference the pinned InkTag.Core project/package and call only its public `MetadataEditor` facade. Do not expose or depend on internal archive classes. The worker must never accept arbitrary output paths from an untrusted request. ComicSmith validates that the input path is inside a configured library root. The worker returns structured metadata, archive facts, bounded cover bytes or a managed cache reference, and structured errors.
 
 Required operations are deliberately narrow:
 
@@ -167,6 +167,6 @@ A worker is justified only if it materially improves archive compatibility, meta
 
 ## Current conclusion
 
-The source review supports **ComicTagger for provider/search behavior** and **InkTag for archive editing and recovery patterns**. It does not yet justify adopting both runtime stacks. The next engineering task is to implement and run the narrow archive comparison against the same fixtures, then record measured results before changing the production backend architecture.
+The source review supports **ComicTagger for provider/search behavior** and **InkTag for archive editing and recovery patterns**. A follow-up API inspection confirmed that InkTag's public `MetadataEditor` facade exposes the read, edit, XML update, image listing, cover extraction, and hashing operations needed to build a worker without directly accessing its internal archive handler. It does not yet justify adopting both runtime stacks. The next engineering task is to implement and run the narrow archive comparison against the same fixtures, then record measured results before changing the production backend architecture.
 
 No runtime benchmark, Docker build, or integration test is claimed by this document.
