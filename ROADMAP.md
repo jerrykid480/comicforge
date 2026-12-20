@@ -2,13 +2,13 @@
 
 This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
 
-**Current phase:** Phase 2, comic archive and metadata foundation  
+**Current phase:** Phase 0, upstream integration and architecture validation  
 **Overall status:** Read-only CBZ and CBR inspection implemented, single-container packaging and Docker Hub publishing workflow added, deployment verification pending  
 **Last updated:** 2026-12-20
 
 ## Product goal
 
-Build an independent, self-hosted comic tagging and library management application using the strongest reusable parts of ComicTagger and its supporting comic metadata ecosystem, while creating a substantially better user experience.
+Build an independent, self-hosted comic metadata and scraping manager. ComicSmith identifies comics, retrieves and reviews metadata, and safely writes tags and covers. It is not a comic reader or a replacement for Kavita.
 
 ComicSmith is not intended to be a cosmetic reskin or a fork that retains the existing Qt interface. It will have its own application architecture and UI.
 
@@ -20,7 +20,8 @@ ComicSmith is not intended to be a cosmetic reskin or a fork that retains the ex
 - **Preserve metadata:** read existing ComicInfo.xml and other supported metadata, and make it available as useful evidence without blindly trusting potentially incorrect values.
 - **Separate search workflows:** issue search and series search have different requirements and must both be designed and tested.
 - **Responsive feedback:** show search progress, rate limits, cancellation, and errors clearly.
-- **Batch capability:** support efficient review and tagging across many files after single-file workflows are reliable.
+- **Batch capability:** support efficient review and tagging across mapped folders after single-file workflows are reliable.
+- **No reader scope:** do not build page reading, reading progress, or a general-purpose comic browsing experience. Kavita remains the reader.
 - **Compatibility:** preserve support for comic archive formats and metadata formats supported by the chosen libraries.
 - **License compliance:** review upstream licenses, dependencies, and attribution obligations before copying or adapting code.
 
@@ -29,7 +30,7 @@ ComicSmith is not intended to be a cosmetic reskin or a fork that retains the ex
 - **Backend:** Python service layer using FastAPI.
 - **Frontend:** React with TypeScript, compiled to static assets for production.
 - **Packaging:** one Docker image and one container. FastAPI serves both the API and compiled frontend.
-- **Comic processing:** evaluate ComicTagger, comicapi, and related libraries for archive reading, metadata conversion, and identification logic.
+- **Comic processing:** evaluate selective reuse from ComicTagger/comicapi and InkTag Core. Do not duplicate archive and metadata engines until the .NET versus Python integration decision is tested.
 - **Persistence:** SQLite initially for settings, job state, and local search/cache data where appropriate.
 - **Deployment:** Docker with persistent configuration and data volumes when those features are introduced.
 - **External metadata:** retain ComicVine support where practical, with clear API rate-limit handling and caching.
@@ -50,6 +51,44 @@ Keep the core identification and archive services independent of the HTTP API an
 - Pin all adopted dependencies and protect behavior with compatibility and regression tests.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision: selective reuse, independent implementation", for the detailed policy and component-by-component decisions.
+
+## Upstream adoption matrix: ComicTagger and InkTag
+
+**Status:** Preliminary component review recorded 2026-12-20. This is an adoption plan, not a claim that upstream code has been integrated or tested in ComicSmith.
+
+ComicSmith will selectively reuse/adapt capabilities from both projects. It will not combine their desktop applications or copy either project's full architecture.
+
+| Capability | ComicTagger contribution | InkTag contribution | ComicSmith decision |
+|---|---|---|---|
+| CBZ/CBR archive access | comicapi archive abstraction and tag plugins | InkTag.Core ComicArchiveHandler, SharpCompress-based handling and optimized reads | Prefer one proven archive engine behind a ComicSmith adapter. Compare actual format coverage, performance, security controls, and .NET/Python integration before choosing. Avoid maintaining two engines. |
+| ComicInfo metadata | GenericMetadata model and tag conversion | ComicInfo serialization/sanitization and metadata editor | Reuse/adapt the strongest parser, model, and validation behavior. Keep a single canonical ComicSmith metadata contract. |
+| ComicVine | ComicTalker provider abstraction and ComicVine talker | ComicVineProvider and MetadataScraperService | Compare provider coverage and matching behavior. Reuse/adapt provider logic behind a ComicSmith-owned provider interface, with cache, rate limits, retries, and cancellation. |
+| Series search | ComicTalker series search and title matching conventions | Metadata scraper/provider series lookup | Adapt proven retrieval and title normalization. Implement distinct ComicSmith series-search API and evidence ranking. |
+| Issue search | ComicTalker issue lookup and QuickTag's metadata cross-checks | Issue scraping and metadata extraction | Adapt issue retrieval and matching. Keep issue number, year, series identity, publisher, and title evidence distinct and explainable. |
+| Cover identification | QuickTag perceptual hash lookup, multiple hash types, Hamming-distance grouping, and metadata/name cross-check | PerceptualHashService for cover comparison | Reuse/adapt hashing as an optional signal. Do not require a remote hash service or let a hash alone authorize a metadata write. |
+| Filename parsing | comicapi filename parser and issue normalization | ComicFilenameParser, including directory context and acronym handling | Compare against real regression cases, then use one parser or a unified adapter. Filename/folder values remain evidence, not truth. |
+| Bulk scraping | Existing ComicTagger tagging workflows and provider caching | BulkScrapeQueueService and ScraperCacheService | Adapt queueing, batching, caching, and rate-limit handling. Implement ComicSmith-owned jobs, progress, cancellation, and review. |
+| Safe archive writes | comicapi tag writing | MetadataEditor, AtomicFile, ArchiveSecurity, MetadataBackupService | Strongly reuse/adapt safe-write and backup patterns. Require staged output, validation, backup, and recoverable replacement. |
+| Cover previews | comicapi page/archive access | Cover extraction and image processing | Reuse archive-level cover extraction. Store generated thumbnails/cache under persistent app data, not in the Docker image or comic archive unless explicitly writing metadata. |
+| UI and orchestration | Qt desktop UI and signals | Avalonia desktop UI | Do not reuse either UI. Build the ComicSmith web UI and API workflows. |
+| Reader / collection browser | Not required for this product | Not required for this product | Explicitly out of scope. Kavita remains the reader. |
+| Komga integration | Not a core requirement | InkTag Komga sync | Not planned. Consider Kavita integration only later if a concrete metadata-refresh workflow warrants it. |
+
+### Integration strategy decision still open
+
+InkTag Core is C#/.NET 10, while the current ComicSmith prototype is Python/FastAPI. Do not start porting substantial InkTag functionality into Python or add a second archive engine until a small proof of concept compares:
+
+1. A .NET worker/service with a narrow, versioned JSON contract versus a Python-only dependency approach.
+2. Container size, startup/runtime overhead, deployment complexity, and operational reliability.
+3. CBZ and CBR read/write behavior against the same real test fixtures.
+4. ComicInfo parsing/serialization fidelity and safe-write/rollback behavior.
+5. How provider calls, caching, rate limits, progress, and cancellation would cross the process boundary.
+
+The target is one Docker image and one container from the user's perspective. An internal .NET worker is acceptable only if it materially improves reuse and reliability without creating a fragile two-runtime system. A full backend migration is also an option to evaluate, not a decision already made.
+
+### Evidence and review limits
+
+The InkTag review covered its Docker wrapper and upstream application, including archive handling, ComicInfo editing, ComicVine scraping, bulk queue/cache, filename parsing, perceptual hashing, archive security, atomic file operations, and backups. The ComicTagger review covered its archive/metadata/provider architecture and QuickTag cover-hash matching approach. Some source outputs were truncated, so this is a component-level review, not a line-by-line audit or proof of runtime compatibility. Verify exact upstream commits, file-level licenses, dependencies, and behavior before adopting code.
 
 ## Adopted deployment decision: one Docker image
 
@@ -151,10 +190,13 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 
 **Exit criteria:** a user can inspect a comic, find the correct issue or series, review the metadata, and safely write it.
 
-### Phase 5: Batch tagging and library workflows
+### Phase 5: Mapped-folder scanning and batch metadata workflows
 **Status: Not started**
 
-- [ ] Add folder/library scanning.
+- [ ] Add explicitly configured mapped-folder scanning, with read-only scanning by default.
+- [ ] Persist file inventory, fingerprints, scan status, and metadata state in ComicSmith's own SQLite database.
+- [ ] Keep originals in mapped comic folders. Keep database, cache, thumbnails, jobs, and backups under persistent /config.
+- [ ] Add safe path boundaries, symlink handling, and protection against scanning arbitrary host paths.
 - [ ] Add a queue of files awaiting identification.
 - [ ] Add batch search and progress reporting.
 - [ ] Add confidence-based review queues.
@@ -208,4 +250,5 @@ Maintain a regression suite as real examples are discovered. Initial scenarios t
 - **2026-12-20:** Began Phase 2 with read-only CBZ inspection, multipart upload, normalized ComicInfo.xml extraction, archive safety limits, and focused tests. The initial CBZ path uses Python's standard ZIP/XML libraries while ComicTagger/comicapi integration is validated.
 - **2026-12-20:** Added read-only CBR inspection using rarfile, installed unar in the backend container for compressed RAR member reads, extended the shared upload API and frontend to accept CBR, and added mocked CBR inspection tests plus invalid-archive API coverage.
 - **2026-12-20:** CI run 50691040864 passed backend tests, frontend build, Docker Compose validation, and Docker image build. Added optional real-archive fixture tests and documentation for the user-supplied Teenage Mutant Ninja Turtles (TMNT) #023 CBZ (29 pages) and Teenage Mutant Ninja Turtles (TMNT) #024 RAR5 CBR (31 pages). Copyrighted archive files remain local and are excluded by .gitignore. Real RAR5 execution through the ComicSmith Docker image remains an outstanding verification step.
+- **2026-12-20:** Confirmed ComicSmith is a metadata/scraping manager only, not a reader. Kavita remains the reading application. Added a cross-project adoption matrix for ComicTagger and InkTag, and recorded that the .NET/Python integration strategy must be validated before expanding archive implementation.
 - **2026-12-20:** Consolidated production deployment into one image and container. The root Dockerfile builds the React frontend and runs it alongside FastAPI, Compose exposes one service on port 8000, and the Docker Hub workflow publishes `develop` after successful main-branch CI or `latest` when manually dispatched. Actual Docker Hub publishing awaits repository secrets.
