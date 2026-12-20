@@ -58,7 +58,15 @@ export default function App() {
   const allSelected = files.length > 0 && files.every((entry) => selected.includes(entry.path));
 
   function toggleFile(filePath: string) {
-    setSelected((current) => current.includes(filePath) ? current.filter((item) => item !== filePath) : [...current, filePath]);
+    setSelected((current) => {
+      if (current.includes(filePath)) return current.filter((item) => item !== filePath);
+      if (current.length >= 100) {
+        setError("Select up to 100 individual comics per inspection. Inspect a folder recursively for larger selections.");
+        return current;
+      }
+      setError(null);
+      return [...current, filePath];
+    });
   }
 
   async function inspectSelected() {
@@ -144,7 +152,7 @@ export default function App() {
           </div>
           {browse && files.length > 0 && (
             <div className="selection-toolbar">
-              <label><input type="checkbox" checked={allSelected} onChange={(event) => setSelected(event.target.checked ? files.map((entry) => entry.path) : [])} /> Select all files in this folder</label>
+              <label><input type="checkbox" checked={allSelected} onChange={(event) => { setSelected(event.target.checked ? files.slice(0, 100).map((entry) => entry.path) : []); setError(null); }} /> Select up to 100 files in this folder</label>
               <span>{selected.length} selected</span>
             </div>
           )}
