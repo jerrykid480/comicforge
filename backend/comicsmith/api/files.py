@@ -21,6 +21,10 @@ class InspectMappedRequest(BaseModel):
     paths: list[str] = Field(min_length=1, max_length=100)
 
 
+class InspectFolderRequest(BaseModel):
+    path: str = "."
+
+
 def _configured_root() -> Path:
     raw_root = os.environ.get("COMICSMITH_COMICS_DIR", "/comics")
     root = Path(raw_root)
@@ -105,3 +109,44 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
             detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
             results.append({"path": relative_path, "ok": False, "error": detail})
     return {"results": results}
+
+
+@router.post("/comics/inspect-folder")
+def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
+    """Inspect comics recursively beneath one user-selected mapped folder."""
+    directory = _safe_path(request.path)
+    if not directory.is_dir():
+        raise HTTPException(status_code=400, detail="Selected path is not a directory")
+
+    root = _configured_root()
+    selected_paths: list[str] = []
+    for current, directories, filenames in os.walk(directory, topdown=True, followlinks=False):
+        current_path = Path(current)
+        directories[:] = [
+            name for name in directories
+            if not name.startswith(".") and not (current_path / name).is_symlink()
+        ]
+        for filename in filenames:
+            candidate = current_path / filename
+            if filename.startswith(".") or candidate.is_symlink():
+                continue
+            if candidate.suffix.casefold() not in COMIC_EXTENSIONS:
+                continue
+            try:
+                relative = candidate.resolve(strict=True).relative_to(root).as_posix()
+            except (OSError, ValueError):
+                continue
+            selected_paths.append(relative)
+            if len(selected_paths) > 100:
+                break
+        if len(selected_paths) > 100:
+            break
+
+    if not selected_paths:
+        return {"results": [], "total_found": 0, "truncated": False}
+
+    limited_paths = sorted(selected_paths[:100], key=str.casefold)
+    result = inspect_mapped_comics(InspectMappedRequest(paths=limited_paths))
+    result["total_found"] = len(selected_paths)
+    result["truncated"] = len(selected_paths) > 100
+    return result
