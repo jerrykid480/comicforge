@@ -4,7 +4,7 @@ ComicSmith is an independent, self-hosted comic tagging and library management a
 
 ## Current status
 
-The project is in **Phase 1: Application skeleton**. The initial backend and frontend shells are being established. Comic scanning, metadata reading, search, and tagging are not implemented yet.
+The project is in **Phase 2: Comic archive and metadata foundation**. The first read-only CBZ inspection service is implemented, including page listing and a normalized subset of embedded ComicInfo.xml. CBR/RAR, 7Z, cover rendering, metadata writing, and ComicTagger/comicapi integration are not implemented yet.
 
 ## Development stack
 
@@ -26,6 +26,10 @@ Then open:
 - Frontend: http://localhost:5173
 - API health: http://localhost:8000/api/health
 - API documentation: http://localhost:8000/docs
+
+## Inspect a CBZ
+
+Send a CBZ as multipart form field `file` to `POST /api/comics/inspect`. The endpoint inspects the uploaded archive without saving or modifying the original. The initial upload limit is 256 MiB.
 
 ## Run the backend tests
 
