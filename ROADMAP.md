@@ -94,7 +94,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), section "Architecture decision
 - [x] Accept both CBZ and CBR uploads through the same inspection API.
 - [x] Extend the frontend file picker and inspection details to show both formats.
 - [x] Add focused CBR tests for page ordering, metadata parsing, password-protected metadata, and invalid archives.
-- [ ] Verify the CBR path against real RAR3 and RAR5 comic samples in Docker.\n- [x] Record real-world TMNT #023 CBZ and TMNT #024 RAR5 CBR reference cases without committing copyrighted archives.\n- [x] Add optional real-archive integration tests driven by local fixture paths.\n- [x] Ignore the local real-comics fixture directory so sample archives cannot be committed accidentally.
+- [ ] Verify the CBR path against real RAR3 and RAR5 comic samples in Docker.
+- [x] Record real-world Teenage Mutant Ninja Turtles (TMNT) #023 CBZ and Teenage Mutant Ninja Turtles (TMNT) #024 RAR5 CBR reference cases without committing copyrighted archives.
+- [x] Add optional real-archive integration tests driven by local fixture paths.
+- [x] Ignore the local real-comics fixture directory so sample archives cannot be committed accidentally.
 - [ ] Display archive details, embedded metadata, and cover image preview.
 - [ ] Add metadata validation and safe write-to-copy behavior.
 - [ ] Integrate and validate ComicTagger/comicapi archive handling before deciding whether the temporary ZIP path should be replaced.
@@ -203,4 +206,5 @@ Before implementation, document decisions for:
 - **2026-12-20:** Started Phase 1. Added the initial FastAPI backend, React/TypeScript workspace shell, Dockerfiles, Compose configuration, and backend endpoint tests.
 - **2026-12-20:** GitHub Actions run 50690254037 passed both backend tests and the frontend production build. Docker Compose startup has not yet been verified.
 - **2026-12-20:** Began Phase 2 with read-only CBZ inspection, multipart upload, normalized ComicInfo.xml extraction, archive safety limits, and focused tests. The initial CBZ path uses Python's standard ZIP/XML libraries while ComicTagger/comicapi integration is validated.
-- **2026-12-20:** Added read-only CBR inspection using rarfile, installed unar in the backend container for compressed RAR member reads, extended the shared upload API and frontend to accept CBR, and added mocked CBR inspection tests plus invalid-archive API coverage.\n- **2026-12-20:** CI run 50691040864 passed backend tests, frontend build, Docker Compose validation, and Docker image build. Added optional real-archive fixture tests and documentation for the user-supplied TMNT #023 CBZ (29 pages) and TMNT #024 RAR5 CBR (31 pages). Copyrighted archive files remain local and are excluded by .gitignore. Real RAR5 execution through the ComicSmith Docker image remains an outstanding verification step.
+- **2026-12-20:** Added read-only CBR inspection using rarfile, installed unar in the backend container for compressed RAR member reads, extended the shared upload API and frontend to accept CBR, and added mocked CBR inspection tests plus invalid-archive API coverage.
+- **2026-12-20:** CI run 50691040864 passed backend tests, frontend build, Docker Compose validation, and Docker image build. Added optional real-archive fixture tests and documentation for the user-supplied Teenage Mutant Ninja Turtles (TMNT) #023 CBZ (29 pages) and Teenage Mutant Ninja Turtles (TMNT) #024 RAR5 CBR (31 pages). Copyrighted archive files remain local and are excluded by .gitignore. Real RAR5 execution through the ComicSmith Docker image remains an outstanding verification step.
