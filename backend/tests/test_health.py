@@ -17,4 +17,4 @@ def test_status_endpoint() -> None:
 
     assert response.status_code == 200
     assert response.json()["name"] == "ComicSmith"
-    assert response.json()["phase"] == "cbz-inspection"
+    assert response.json()["phase"] == "mapped-folder-selection"
