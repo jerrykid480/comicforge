@@ -209,3 +209,63 @@ Do not assume that installing the standalone PyPI/repository version gives the e
 
 No package installation or Docker build has been performed as part of this source review. The next technical gate is a small isolated container test that installs the proposed backend-only dependency set and verifies imports and real archive operations against representative CBZ files. CBR and 7Z should be tested as separate optional capabilities.
 
+
+
+## Architecture decision: selective reuse, independent implementation
+
+**Decision status:** Adopted as the project direction on 2026-12-20. Individual dependency and code-adoption choices remain subject to compatibility and license checks.
+
+ComicSmith will be an independent application that selectively reuses ComicTagger's proven comic-domain capabilities. It will not import the entire ComicTagger desktop application, retain its Qt interface, or blindly copy its internal structure. It will also avoid rewriting stable archive and metadata functionality without a technical reason.
+
+### Reuse policy
+
+1. **Prefer a maintained package dependency** when the required component is independently packaged, compatible with ComicSmith's supported Python runtime, has acceptable dependencies, and can be tested at a pinned version.
+2. **Wrap reused functionality** behind ComicSmith-owned interfaces. Application services must not depend on Qt windows, Qt signals, or desktop-specific orchestration.
+3. **Adapt selectively** when upstream behavior is valuable but its current coupling, limitations, or API shape do not fit ComicSmith.
+4. **Vendor source only as a last resort** when a required component cannot be consumed cleanly as a package. Keep the copied subset small and isolated under an explicitly named upstream compatibility area.
+5. **Write new code** for ComicSmith's application API, web UI, job lifecycle, progress/cancellation, candidate evidence and ranking, review workflows, safe-write policy, and persistence orchestration.
+6. Do not copy code merely because it exists upstream. First determine whether a package dependency, wrapper, or small adapter is sufficient.
+
+### Initial component decisions
+
+| Area | Decision | Boundary |
+|---|---|---|
+| Comic archive operations | Prefer reuse | Wrap archive open/read/write operations in a ComicSmith archive service. Verify format support in the actual container. |
+| Generic comic metadata | Prefer reuse/adaptation | Use a proven metadata representation where compatible, with ComicSmith-owned normalization and validation. |
+| ComicInfo.xml conversion | Prefer reuse | Keep format conversion separate from application workflows and test round trips. |
+| ComicVine provider | Reuse/adapt selectively | Put it behind a ComicSmith provider interface, including rate limits, caching, errors, and cancellation. |
+| Filename parsing | Reuse as one input | Treat parsed filename values as evidence, not unquestionable truth. |
+| Series search | Adapt proven retrieval and matching ideas | Implement a distinct ComicSmith series-search workflow and result model. |
+| Issue search | Adapt proven retrieval and matching ideas | Implement a distinct ComicSmith issue-search workflow and result model. |
+| Candidate ranking | Build and own | Use explainable evidence contributions, regression tests, and conservative confidence behavior. |
+| Cover/hash matching | Evaluate and selectively reuse | Treat as one signal, with clear provenance and collision/ambiguity handling. |
+| Qt UI and desktop dialogs | Replace | No Qt UI dependency in the ComicSmith backend. |
+| Background work and progress | Replace | ComicSmith-owned cancellable jobs and API progress events. |
+| Batch tagging and review | Build new | Review queues, explicit decisions, staged writes, and recoverable backups. |
+
+### Upstream source and license controls
+
+For every adopted upstream package or copied/adapted source subset, record:
+- Upstream repository and exact release, tag, or commit.
+- Package name and pinned version, if installed as a dependency.
+- License and required copyright, license, and NOTICE material.
+- Exact files or modules reused, if source is copied.
+- ComicSmith modifications and the reason for each material divergence.
+- Compatibility tests and regression tests that protect the adopted behavior.
+
+If source is vendored, preserve applicable upstream notices and mark modified files. Keep it isolated so it can be compared with upstream and replaced without rewriting application services. Do not assume the license of a repository automatically covers every transitive dependency or separately sourced file. Complete file-level and transitive dependency review before distribution.
+
+### Rules for implementation
+
+- The backend must not import ComicTagger Qt window or UI modules.
+- The UI and HTTP route handlers must not call upstream internals directly. They call ComicSmith-owned services.
+- Upstream adapters must translate upstream data and errors into ComicSmith-owned models.
+- Series and issue search remain separate workflows even when they share normalization, provider adapters, cache, and scoring primitives.
+- Existing ComicInfo.xml and provider IDs are evidence with provenance, not authority.
+- No uncertain candidate is silently written to a comic.
+- Archive writes are staged, validated, and recoverable, with explicit user confirmation.
+- Pin and test dependencies. Do not track a moving upstream branch as a production dependency.
+
+### Revisit criteria
+
+Reconsider a reuse decision if the upstream component is unmaintained, incompatible with the supported runtime, introduces unacceptable dependencies or licensing obligations, prevents safe cancellation or error handling, or cannot pass ComicSmith's regression tests. Any replacement should preserve the externally observable behavior that ComicSmith relies on, unless a deliberate product decision changes it.
