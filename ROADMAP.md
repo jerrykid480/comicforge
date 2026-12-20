@@ -1,0 +1,173 @@
+# ComicSmith Roadmap
+
+This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
+
+**Current phase:** Phase 0, project foundation and technical review  
+**Overall status:** Planning  
+**Last updated:** 2026-12-20
+
+## Product goal
+
+Build an independent, self-hosted comic tagging and library management application using the strongest reusable parts of ComicTagger and its supporting comic metadata ecosystem, while creating a substantially better user experience.
+
+ComicSmith is not intended to be a cosmetic reskin or a fork that retains the existing Qt interface. It will have its own application architecture and UI.
+
+## Product principles
+
+- **Correct identification first:** prioritize matching accuracy over automatic tagging speed.
+- **Explainable results:** show why a series or issue was suggested and what evidence supports the match.
+- **Safe writes:** uncertain matches must be reviewed, never silently written.
+- **Preserve metadata:** read existing ComicInfo.xml and other supported metadata, and make it available as useful evidence without blindly trusting potentially incorrect values.
+- **Separate search workflows:** issue search and series search have different requirements and must both be designed and tested.
+- **Responsive feedback:** show search progress, rate limits, cancellation, and errors clearly.
+- **Batch capability:** support efficient review and tagging across many files after single-file workflows are reliable.
+- **Compatibility:** preserve support for comic archive formats and metadata formats supported by the chosen libraries.
+- **License compliance:** review upstream licenses, dependencies, and attribution obligations before copying or adapting code.
+
+## Proposed technical direction
+
+This is a starting proposal, not a locked architecture. Validate it during Phase 0.
+
+- **Backend:** Python service layer, likely FastAPI for the application API.
+- **Frontend:** React with TypeScript for a responsive web interface.
+- **Comic processing:** evaluate ComicTagger, comicapi, and related libraries for archive reading, metadata conversion, and identification logic.
+- **Persistence:** SQLite initially for settings, job state, and local search/cache data where appropriate.
+- **Deployment:** Docker, with persistent configuration and data volumes.
+- **External metadata:** retain ComicVine support where practical, with clear API rate-limit handling and caching.
+
+Keep the core identification and archive services independent of the HTTP API and UI so they can be tested and reused.
+
+## Milestones
+
+### Phase 0: Foundation and technical review
+**Status: In progress**
+
+- [x] Create the ComicSmith repository.
+- [x] Establish this roadmap and project direction.
+- [ ] Inspect the current ComicTagger development branch and relevant supporting libraries in detail.
+- [ ] Review licenses, dependency compatibility, and attribution requirements.
+- [ ] Identify reusable archive, metadata, search, and matching modules.
+- [ ] Define the backend/frontend boundary and initial data models.
+- [ ] Record the architecture decision before implementation.
+
+**Exit criteria:** a documented, license-aware technical design and a clear list of reusable components.
+
+### Phase 1: Application skeleton
+**Status: Not started**
+
+- [ ] Create the Python backend and service structure.
+- [ ] Create the React/TypeScript frontend.
+- [ ] Add health/status endpoints and a basic application shell.
+- [ ] Add Docker and Docker Compose configuration.
+- [ ] Add configuration handling and persistent storage.
+- [ ] Add automated test and lint foundations.
+- [ ] Document local development and container startup.
+
+**Exit criteria:** ComicSmith starts in Docker and the UI can communicate with the backend.
+
+### Phase 2: Comic archive and metadata foundation
+**Status: Not started**
+
+- [ ] Inspect and list supported archive formats.
+- [ ] Read comic archives safely without modifying originals.
+- [ ] Read and normalize existing ComicInfo.xml metadata.
+- [ ] Display archive details, embedded metadata, and cover.
+- [ ] Add metadata validation and safe write-to-copy behavior.
+- [ ] Test malformed archives, missing metadata, and unusual metadata values.
+
+**Exit criteria:** reliable archive inspection and metadata read/write services with tests.
+
+### Phase 3: Search and identification engine
+**Status: Not started**
+
+- [ ] Implement issue-level search as its own workflow.
+- [ ] Implement series-level search as its own workflow.
+- [ ] Reuse and adapt proven ComicTagger matching logic where licensing permits.
+- [ ] Use filename, existing metadata, issue number, year, publisher, volume, and title variants as evidence.
+- [ ] Add result ranking and explainable match evidence.
+- [ ] Handle annuals, one-shots, variants, reprints, collected editions, and ambiguous volumes.
+- [ ] Add caching and rate-limit-aware API access.
+- [ ] Support cancellation and visible progress.
+- [ ] Build regression tests from known difficult matches, including Batman 2025 and Batman Daylight cases.
+- [ ] Test cases where existing ComicInfo.xml points to the wrong series or issue.
+
+**Exit criteria:** both search workflows return useful, ranked results and explain their matches. Low-confidence results are not automatically accepted.
+
+### Phase 4: Modern tagging interface
+**Status: Not started**
+
+- [ ] Build the main navigation and library/workspace layout.
+- [ ] Build comic file inspection and cover preview.
+- [ ] Build issue search results with clear metadata and match explanations.
+- [ ] Build series search results with year, publisher, issue count, and cover.
+- [ ] Show existing metadata as a distinct candidate with provenance.
+- [ ] Build a metadata review and editing screen.
+- [ ] Add explicit confirmation before writing metadata.
+
+**Exit criteria:** a user can inspect a comic, find the correct issue or series, review the metadata, and safely write it.
+
+### Phase 5: Batch tagging and library workflows
+**Status: Not started**
+
+- [ ] Add folder/library scanning.
+- [ ] Add a queue of files awaiting identification.
+- [ ] Add batch search and progress reporting.
+- [ ] Add confidence-based review queues.
+- [ ] Support accept, edit, skip, and retry actions.
+- [ ] Prevent accidental overwrites and provide clear write results.
+- [ ] Add duplicate and already-tagged detection where reliable.
+
+**Exit criteria:** users can process a collection efficiently while retaining control over uncertain matches.
+
+### Phase 6: Hardening and release
+**Status: Not started**
+
+- [ ] Add comprehensive tests and regression fixtures.
+- [ ] Review archive handling and security boundaries.
+- [ ] Validate API failures, rate limits, and offline behavior.
+- [ ] Improve logging and diagnostics.
+- [ ] Document setup, configuration, backups, and upgrades.
+- [ ] Add versioned Docker builds and release workflow.
+- [ ] Run an end-to-end test against a representative comic collection.
+
+**Exit criteria:** a documented, repeatable Docker release with reliable core workflows.
+
+## Matching quality test cases
+
+Maintain a regression suite as real examples are discovered. Initial scenarios to cover:
+
+1. A comic with a clear filename and no embedded metadata.
+2. A comic with useful existing ComicInfo.xml metadata.
+3. A comic whose existing ComicInfo.xml identifies the wrong issue or series.
+4. Same-named series from different publication years or publishers.
+5. A new series and issue where the year is essential to disambiguation, including Batman (2025).
+6. A collected or renamed series such as Batman: Daylight, where series-level identification must not be reduced to filename matching.
+7. Annuals, one-shots, variants, reprints, and multi-issue collections.
+8. Missing or misleading filename information where embedded tags or user search input provide better clues.
+
+## Architecture decisions to record
+
+Before implementation, document decisions for:
+
+- Upstream code reuse and license obligations.
+- Which ComicTagger/comicapi components are reused, adapted, or replaced.
+- Backend API and frontend technology.
+- Archive processing and safe file-write strategy.
+- Search provider abstraction and API key configuration.
+- Local cache/database contents and expiration.
+- Match scoring, confidence thresholds, and user override behavior.
+- Background job lifecycle, cancellation, and progress events.
+- Docker volumes, permissions, and file access model.
+
+## Working agreement
+
+- Keep this roadmap current when milestones or important decisions change.
+- Use GitHub issues for discrete implementation tasks and bugs.
+- Make changes in small, reviewable steps.
+- Do not claim a feature is complete until it has been implemented and appropriately tested.
+- Do not publish releases or change production systems without explicit approval.
+- Preserve existing working behavior when adapting upstream logic, and add regression tests for fixes.
+
+## Change log
+
+- **2026-12-20:** Created the repository project direction and initial roadmap.
