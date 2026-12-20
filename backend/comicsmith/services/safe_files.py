@@ -11,6 +11,7 @@ import os
 import shutil
 import stat
 import tempfile
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -36,7 +37,11 @@ def _fsync_directory(path: Path) -> None:
     except OSError:
         return
     try:
-        os.fsync(descriptor)
+        try:
+            os.fsync(descriptor)
+        except OSError:
+            # Some network and userspace filesystems do not support directory fsync.
+            pass
     finally:
         os.close(descriptor)
 
@@ -78,7 +83,7 @@ def replace_file_atomically(
 
     backup_root.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
-    backup = backup_root / f"{destination.name}.{stamp}.bak"
+    backup = backup_root / f"{destination.name}.{stamp}.{uuid.uuid4().hex[:8]}.bak"
     backup_temp = _copy_to_temp(destination, backup_root, ".backup-")
     replacement_temp: Path | None = None
 
