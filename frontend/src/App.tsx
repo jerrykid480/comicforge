@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, CheckCircle2, FileArchive, Search, Settings, ShieldCheck, UploadCloud } from "lucide-react";
 
-type ApiStatus = {
-  name: string;
-  version: string;
-  phase: string;
-};
-
+type ApiStatus = { name: string; version: string; phase: string };
 type ComicInspection = {
   filename: string;
   archive_type: string;
@@ -30,7 +25,7 @@ export default function App() {
   useEffect(() => {
     fetch("/api/status")
       .then((response) => {
-        if (!response.ok) throw new Error(`API returned ${response.status}`);
+        if (!response.ok) throw new Error("API returned " + response.status);
         return response.json() as Promise<ApiStatus>;
       })
       .then(setApiStatus)
@@ -47,9 +42,7 @@ export default function App() {
     try {
       const response = await fetch("/api/comics/inspect", { method: "POST", body: form });
       const payload = await response.json();
-      if (!response.ok) {
-        throw new Error(payload.detail ?? `Upload failed (${response.status})`);
-      }
+      if (!response.ok) throw new Error(payload.detail ?? "Upload failed (" + response.status + ")");
       setInspection(payload as ComicInspection);
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : "Unable to inspect this comic.");
@@ -94,7 +87,7 @@ export default function App() {
           <div>
             <p className="eyebrow">READ-ONLY INSPECTION</p>
             <h2>Start by opening a comic.</h2>
-            <p className="muted">ComicSmith can inspect a CBZ archive, list its pages, and read existing ComicInfo.xml metadata. Your uploaded file is inspected temporarily and is not modified or retained.</p>
+            <p className="muted">ComicSmith can inspect CBZ and CBR archives, list their pages, and read existing ComicInfo.xml metadata. Your uploaded file is inspected temporarily and is not modified or retained.</p>
           </div>
         </section>
 
@@ -103,15 +96,15 @@ export default function App() {
             <div className="upload-icon"><UploadCloud size={21} /></div>
             <div>
               <h2>Inspect a comic archive</h2>
-              <p className="muted">CBZ format supported in this initial build, maximum upload size 256 MiB.</p>
+              <p className="muted">CBZ and CBR formats supported, maximum upload size 256 MiB.</p>
             </div>
           </div>
           <label className="file-picker">
             <FileArchive size={18} />
-            <span>{uploading ? "Inspecting archive..." : "Choose a CBZ file"}</span>
+            <span>{uploading ? "Inspecting archive..." : "Choose a CBZ or CBR file"}</span>
             <input
               type="file"
-              accept=".cbz,application/zip"
+              accept=".cbz,.cbr,application/zip,application/vnd.rar,application/x-rar-compressed"
               disabled={uploading}
               onChange={(event) => inspectComic(event.target.files?.[0])}
             />
@@ -129,6 +122,7 @@ export default function App() {
               <span className="valid-pill"><CheckCircle2 size={15} /> Read successfully</span>
             </div>
             <div className="inspection-stats">
+              <div><span>Format</span><strong>{inspection.archive_type.toUpperCase()}</strong></div>
               <div><span>Pages</span><strong>{inspection.page_count}</strong></div>
               <div><span>Archive entries</span><strong>{inspection.entry_count}</strong></div>
               <div><span>File size</span><strong>{(inspection.file_size_bytes / (1024 * 1024)).toFixed(1)} MiB</strong></div>
@@ -164,7 +158,7 @@ export default function App() {
           <article className="status-card">
             <span className="card-label">Application</span>
             <strong>{apiStatus?.name ?? "ComicSmith"}</strong>
-            <span className="card-note">{apiStatus ? `Version ${apiStatus.version}` : "Waiting for backend"}</span>
+            <span className="card-note">{apiStatus ? "Version " + apiStatus.version : "Waiting for backend"}</span>
           </article>
           <article className="status-card">
             <span className="card-label">Backend</span>
@@ -174,7 +168,7 @@ export default function App() {
           <article className="status-card">
             <span className="card-label">Current milestone</span>
             <strong>Phase 2</strong>
-            <span className="card-note">CBZ archive inspection</span>
+            <span className="card-note">CBZ and CBR archive inspection</span>
           </article>
         </div>
 
