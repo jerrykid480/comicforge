@@ -1,8 +1,8 @@
-"""Read-only inspection of CBZ archives.
+"""Read-only inspection of CBZ and CBR comic archives.
 
-This is a deliberately narrow first implementation. It uses Python's ZIP support
-for the initial CBZ baseline while the ComicTagger/comicapi package integration
-is validated separately. It never extracts archive members or modifies the file.
+CBZ is read with Python's ZIP support. CBR is parsed with rarfile, which uses
+an external RAR backend (unar in the project container) for compressed members.
+No archive members are extracted to the application workspace or modified.
 """
 
 from __future__ import annotations
@@ -11,7 +11,9 @@ import re
 import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import PurePosixPath
-from typing import BinaryIO
+from typing import BinaryIO, Callable
+
+import rarfile
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
@@ -99,21 +101,7 @@ def _local_name(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
-def _read_comicinfo(archive: zipfile.ZipFile, names: list[str]) -> ComicMetadata | None:
-    matches = [
-        name for name in names
-        if PurePosixPath(name).name.casefold() == "comicinfo.xml"
-    ]
-    if not matches:
-        return None
-    if len(matches) > 1:
-        raise ArchiveInspectionError("Archive contains multiple ComicInfo.xml files")
-
-    info = archive.getinfo(matches[0])
-    if info.file_size > MAX_COMICINFO_BYTES:
-        raise ArchiveInspectionError("ComicInfo.xml exceeds the 2 MiB safety limit")
-
-    xml_bytes = archive.read(info)
+def _parse_comicinfo(xml_bytes: bytes) -> ComicMetadata:
     upper_xml = xml_bytes.upper()
     if b"<!DOCTYPE" in upper_xml or b"<!ENTITY" in upper_xml:
         raise ArchiveInspectionError("ComicInfo.xml contains a prohibited DTD or entity declaration")
@@ -133,40 +121,102 @@ def _read_comicinfo(archive: zipfile.ZipFile, names: list[str]) -> ComicMetadata
     return ComicMetadata(**values)
 
 
+def _is_directory(entry: object) -> bool:
+    check = getattr(entry, "is_dir", None) or getattr(entry, "isdir", None)
+    return bool(check()) if callable(check) else False
+
+
+def _is_password_protected(entry: object) -> bool:
+    check = getattr(entry, "needs_password", None)
+    return bool(check()) if callable(check) else False
+
+
+def _inspection_result(
+    source_name: str,
+    archive_type: str,
+    entries: list[object],
+    read_member: Callable[[object], bytes],
+) -> dict[str, object]:
+    if len(entries) > MAX_ARCHIVE_ENTRIES:
+        raise ArchiveInspectionError(
+            f"Archive contains too many entries (limit: {MAX_ARCHIVE_ENTRIES})"
+        )
+
+    files = [entry for entry in entries if not _is_directory(entry)]
+    names = [str(getattr(entry, "filename")) for entry in files]
+    image_names = sorted(
+        (
+            name for name in names
+            if PurePosixPath(name).suffix.casefold() in IMAGE_EXTENSIONS
+            and not name.startswith("__MACOSX/")
+        ),
+        key=_natural_key,
+    )
+
+    comicinfo_entries = [
+        entry for entry in files
+        if PurePosixPath(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
+    ]
+    if len(comicinfo_entries) > 1:
+        raise ArchiveInspectionError("Archive contains multiple ComicInfo.xml files")
+
+    metadata = None
+    if comicinfo_entries:
+        info = comicinfo_entries[0]
+        if int(getattr(info, "file_size", 0)) > MAX_COMICINFO_BYTES:
+            raise ArchiveInspectionError("ComicInfo.xml exceeds the 2 MiB safety limit")
+        if _is_password_protected(info):
+            raise ArchiveInspectionError("ComicInfo.xml is password-protected")
+        xml_bytes = read_member(info)
+        if len(xml_bytes) > MAX_COMICINFO_BYTES:
+            raise ArchiveInspectionError("ComicInfo.xml exceeds the 2 MiB safety limit")
+        metadata = _parse_comicinfo(xml_bytes)
+
+    return {
+        "filename": PurePosixPath(source_name).name,
+        "archive_type": archive_type,
+        "valid": True,
+        "entry_count": len(entries),
+        "page_count": len(image_names),
+        "cover_entry": image_names[0] if image_names else None,
+        "pages": image_names,
+        "metadata": asdict(metadata) if metadata else None,
+        "metadata_source": "ComicInfo.xml" if metadata else None,
+    }
+
+
 def inspect_cbz(file_obj: BinaryIO, source_name: str = "uploaded.cbz") -> dict[str, object]:
     """Inspect a seekable CBZ stream without extracting or modifying it."""
     try:
         file_obj.seek(0)
         with zipfile.ZipFile(file_obj, mode="r") as archive:
-            entries = archive.infolist()
-            if len(entries) > MAX_ARCHIVE_ENTRIES:
-                raise ArchiveInspectionError(
-                    f"Archive contains too many entries (limit: {MAX_ARCHIVE_ENTRIES})"
-                )
-
-            names = [entry.filename for entry in entries if not entry.is_dir()]
-            image_names = sorted(
-                (
-                    name for name in names
-                    if PurePosixPath(name).suffix.casefold() in IMAGE_EXTENSIONS
-                    and not name.startswith("__MACOSX/")
-                ),
-                key=_natural_key,
+            return _inspection_result(
+                source_name,
+                "cbz",
+                archive.infolist(),
+                lambda info: archive.read(info),
             )
-            metadata = _read_comicinfo(archive, names)
-
-            return {
-                "filename": PurePosixPath(source_name).name,
-                "archive_type": "cbz",
-                "valid": True,
-                "entry_count": len(entries),
-                "page_count": len(image_names),
-                "cover_entry": image_names[0] if image_names else None,
-                "pages": image_names,
-                "metadata": asdict(metadata) if metadata else None,
-                "metadata_source": "ComicInfo.xml" if metadata else None,
-            }
     except ArchiveInspectionError:
         raise
     except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
         raise ArchiveInspectionError(f"Unable to read CBZ archive: {exc}") from exc
+
+
+def inspect_cbr(file_obj: BinaryIO, source_name: str = "uploaded.cbr") -> dict[str, object]:
+    """Inspect a seekable CBR stream using rarfile, without extracting files to disk."""
+    try:
+        file_obj.seek(0)
+        with rarfile.RarFile(file_obj, mode="r") as archive:
+            return _inspection_result(
+                source_name,
+                "cbr",
+                archive.infolist(),
+                lambda info: archive.read(info),
+            )
+    except ArchiveInspectionError:
+        raise
+    except (rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ArchiveInspectionError(
+            f"Unable to read CBR archive. Check that it is a valid, unencrypted RAR archive "
+            f"and that the RAR extraction utility is installed: {exc}"
+        ) from exc
