@@ -1,5 +1,6 @@
 import json
 
+from comicsmith.api.gcd import _split_query
 from comicsmith.services import gcd
 from comicsmith.services.gcd import (
     GCDClient, _contains_title, _descriptor_number, _descriptor_title, _range_start,
@@ -83,3 +84,9 @@ def test_gcd_search_matches_collected_edition_title_and_range(monkeypatch):
     assert {item["code"] for item in candidate["evidence"]} == {
         "edition_title", "issue_number", "publication_year", "publisher",
     }
+
+
+def test_manual_search_phrase_overrides_embedded_metadata():
+    assert _split_query("Batman Daylight", "Batman", "Daylight") == ("Batman", "Daylight")
+    assert _split_query("Batman", "Batman", "Daylight") == ("Batman", "")
+    assert _split_query("Superman", "Batman", "Daylight") == ("Superman", "")
