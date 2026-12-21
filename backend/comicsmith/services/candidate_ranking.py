@@ -64,8 +64,32 @@ def composite_series_title_match(
         return False
     raw_title = str(title or "").strip()
     support = set(normalize_title(raw_title).split())
-    # ComicInfo Writer can identify creator-led collected editions.
-    support.update(normalize_title(writer).split())
+    # A creator-led volume explicitly uses "by [creator]". Treat the
+    # following contiguous name as Writer evidence, rather than allowing
+    # writer tokens to explain arbitrary words elsewhere in the volume name.
+    writer_tokens = normalize_title(writer).split()
+    creator_suffix_tokens: list[str] = []
+    if "by" in suffix and writer_tokens:
+        by_index = suffix.index("by")
+        after_by = suffix[by_index + 1:]
+        if after_by[:len(writer_tokens)] == writer_tokens:
+            creator_suffix_tokens = writer_tokens
+    support.update(creator_suffix_tokens)
+
+    # Recognized collected-edition labels may follow a verified creator name
+    # without requiring ComicInfo Format to be populated. They are not
+    # sufficient on their own to turn a plain series into a composite match.
+    edition_descriptor_tokens = {
+        "omnibus", "compendium", "deluxe", "absolute", "edition",
+        "hardcover", "paperback", "trade", "collection",
+    }
+    if creator_suffix_tokens:
+        creator_end = suffix.index("by") + 1 + len(creator_suffix_tokens)
+        trailing_tokens = suffix[creator_end:]
+        support.update(
+            token for token in trailing_tokens
+            if token in edition_descriptor_tokens
+        )
     # normalize_title intentionally ignores a leading article when comparing
     # standalone titles. In a composite volume name, that same article may
     # occur after the base series (for example, "BRZRKR: The Bleeding Tide").
