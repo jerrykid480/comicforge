@@ -8,6 +8,7 @@ from comicsmith.services.cbz_writer import (
     CBZWriteError,
     stage_cbz_metadata_update,
     stage_cbr_as_cbz_metadata_update,
+    validate_cbz_integrity,
 )
 
 
