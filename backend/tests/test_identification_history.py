@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from comicsmith.services.identification_history import (
     find_series, get_issue, record_confirmation,
 )
