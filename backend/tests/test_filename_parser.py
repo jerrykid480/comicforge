@@ -289,3 +289,27 @@ def test_parses_inline_issue_count_suffix() -> None:
         "issue_number": "1",
         "series": "Batman",
     }
+
+
+def test_matches_comictagger_hash_fallback_for_non_numeric_issue_token() -> None:
+    assert parse_comic_filename("Batman #Annual (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "Annual",
+        "series": "Batman",
+    }
+
+
+def test_matches_comictagger_hash_fallback_for_alpha_issue_token() -> None:
+    assert parse_comic_filename("Batman #A (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "A",
+        "series": "Batman",
+    }
+
+
+def test_series_extraction_stops_at_issue_token() -> None:
+    assert parse_comic_filename("Batman #1 The Long Halloween (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "1",
+        "series": "Batman",
+    }
