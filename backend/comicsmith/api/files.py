@@ -170,14 +170,17 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
     else:
         try:
             with os.scandir(directory) as entries:
-                candidates = [
-                    Path(entry.path)
-                    for entry in entries
-                    if not entry.name.startswith(".")
-                    and not entry.is_symlink()
-                    and entry.is_file(follow_symlinks=False)
-                    and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS
-                ]
+                candidates = sorted(
+                    (
+                        Path(entry.path)
+                        for entry in entries
+                        if not entry.name.startswith(".")
+                        and not entry.is_symlink()
+                        and entry.is_file(follow_symlinks=False)
+                        and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS
+                    ),
+                    key=lambda candidate: candidate.name.casefold(),
+                )
         except OSError as exc:
             raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
 
