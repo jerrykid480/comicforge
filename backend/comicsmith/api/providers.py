@@ -16,6 +16,7 @@ from comicsmith.services.archive_inspector import extract_cover_preview
 from comicsmith.services.cover_hash import compute_cover_hashes, hamming_distance
 from comicsmith.api.files import _safe_path
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
+from comicsmith.services.filename_parser import parse_comic_filename
 from comicsmith.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
 )
@@ -546,10 +547,45 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # no saved-ID score bonus and does not retain the suspect volume.
         verified_saved_id = bool(saved_id_verification["verified"])
         search_info = None
+        filename_metadata = parse_comic_filename(request.comic_path or "")
+        filename_series = str(filename_metadata.get("series") or "").strip()
+        filename_issue_number = str(filename_metadata.get("issue_number") or "").strip()
+        cover_failed = bool(
+            request.comic_path
+            and (issue_id or volume_id)
+            and saved_cover_verification
+            and saved_cover_verification.get("status") != "match"
+        )
         if request.force_search or not verified_saved_id:
             candidates = []
-            searched, search_info = _search_relevant_volumes(client, request, None)
-            candidates.extend(searched)
+            search_requests = [request]
+            # When saved identity is disproven by the cover, do not let the
+            # potentially corrupt ComicInfo series name be the only search.
+            # Search the independently parsed filename as a second query.
+            if cover_failed and filename_series:
+                normalized_primary = " ".join(request.query.casefold().split())
+                normalized_filename = " ".join(filename_series.casefold().split())
+                if normalized_filename and normalized_filename != normalized_primary:
+                    search_requests.append(request.model_copy(update={
+                        "query": filename_series,
+                        "issue_number": filename_issue_number or request.issue_number,
+                        "year": filename_metadata.get("year") or request.year,
+                    }))
+            search_infos = []
+            for search_request in search_requests:
+                searched, info = _search_relevant_volumes(client, search_request, None)
+                search_infos.append(info)
+                for item in searched:
+                    if not any(existing.get("id") == item.get("id") for existing in candidates):
+                        candidates.append(item)
+            search_info = {
+                "total_results": sum(info.get("total_results") or 0 for info in search_infos),
+                "page_results": len(candidates),
+                "offset": request.offset,
+                "pages_fetched": sum(info.get("pages_fetched", 0) for info in search_infos),
+                "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
+                "search_queries": [item.query for item in search_requests],
+            }
         previous_volume_id = int(saved_volume["id"]) if verified_saved_id and saved_volume and not request.force_search else None
 
         ranked = rank_volume_candidates(
@@ -582,6 +618,9 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "saved_issue_resolution": resolved_saved if verified_saved_id else None,
             "saved_cover_verification": saved_cover_verification if (issue_id or volume_id) else None,
             "saved_cover_requires_manual_review": bool(request.comic_path and (issue_id or volume_id) and (not saved_cover_verification or saved_cover_verification.get("status") != "match")),
+            "filename_evidence": filename_metadata,
+            "deep_search_triggered": cover_failed,
+            "deep_search_queries": search_info.get("search_queries", []) if search_info else [],
             "warnings": warnings,
             "scores_are_probabilities": False,
             "usage": comicvine_usage(),
