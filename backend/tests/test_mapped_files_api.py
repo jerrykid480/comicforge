@@ -215,7 +215,7 @@ def test_rename_applies_after_preview_and_preserves_archive_contents(tmp_path: P
 def test_rename_preview_blocks_existing_destination_and_unknown_fields(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "old-name.cbz"
     make_cbz(source)
-    (tmp_path / "Batman #1.cbz").write_bytes(b"do not overwrite")
+    (tmp_path / "Batman #001.cbz").write_bytes(b"do not overwrite")
     monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
 
     collision = client.post("/api/comics/rename-preview", json={
@@ -229,7 +229,7 @@ def test_rename_preview_blocks_existing_destination_and_unknown_fields(tmp_path:
     assert collision.json()["results"][0]["ok"] is False
     assert invalid.status_code == 400
     assert source.exists()
-    assert (tmp_path / "Batman #1.cbz").read_bytes() == b"do not overwrite"
+    assert (tmp_path / "Batman #001.cbz").read_bytes() == b"do not overwrite"
 
 
 
