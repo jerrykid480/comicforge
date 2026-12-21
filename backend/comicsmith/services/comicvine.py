@@ -17,7 +17,7 @@ from comicsmith import __version__
 
 BASE_URL = "https://comicvine.gamespot.com/api"
 VOLUME_FIELDS = "id,name,aliases,start_year,publisher,count_of_issues,first_issue,last_issue,deck,description,image,site_detail_url"
-ISSUE_FIELDS = "id,name,issue_number,cover_date,volume,deck,description,image,site_detail_url,person_credits,character_credits,team_credits,location_credits,story_arc,story_arc_credits"
+ISSUE_FIELDS = "id,name,issue_number,cover_date,count_of_pages,volume,deck,description,image,site_detail_url,person_credits,character_credits,team_credits,location_credits,story_arc,story_arc_credits"
 
 _REQUEST_LOCK = threading.Lock()
 _LAST_REQUEST_AT = 0.0
