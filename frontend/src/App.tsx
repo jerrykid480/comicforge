@@ -640,7 +640,7 @@ export default function App() {
     if (!paths.length || !renamePreview.length || renamePreview.some((item) => !item.ok)) return;
     setRenameBusy(true); setRenameError(null);
     try {
-      const response = await fetch("/api/comics/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat }) });
+      const response = await fetch("/api/comics/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding) }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Rename operation failed.");
       if (!payload.ok) { setRenamePreview(payload.results ?? []); throw new Error("A destination is no longer available. Review the updated preview."); }
