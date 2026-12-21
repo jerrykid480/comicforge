@@ -11,12 +11,64 @@ def normalize_title(value: str | None) -> str:
     if not value:
         return ""
     value = value.casefold().replace("&", " and ")
-    value = re.sub(r"\b(tmnt)\b", "teenage mutant ninja turtles", value)
+    value = re.sub(r"\s*\((?:19|20)\d{2}\)\s*", " ", value)
+    value = re.sub(r"\b(?:19|20)\d{2}\b(?=\s+(?:annual|one[ -]?shot|special)\b)", " ", value)
     tokens = re.findall(r"[a-z0-9]+", value)
     # Ignore a leading article when matching series titles.
     if tokens and tokens[0] == "the":
         tokens = tokens[1:]
     return " ".join(tokens)
+
+
+def composite_series_title_match(
+    series: str | None,
+    title: str | None,
+    publication_format: str | None,
+    series_year: str | int | None,
+    candidate_title: str | None,
+    candidate_start_year: str | int | None = None,
+) -> bool:
+    """Match a ComicVine volume against the combined ComicInfo identity fields.
+
+    A candidate may contain descriptive words distributed across ComicInfo
+    Series, Title, Format, and the separately tracked series start year.
+    This is deliberately conservative: the candidate must begin with the
+    complete normalized Series value, and every remaining candidate token
+    must be explained by the other metadata fields.
+    """
+    base = normalize_title(series)
+    candidate = normalize_title(candidate_title)
+    if not base or not candidate:
+        return False
+    # Parenthetical volume years and harmless leading-article differences
+    # normalize away without changing the user's preferred Series value.
+    if base == candidate:
+        return True
+    base_tokens = base.split()
+    candidate_tokens = candidate.split()
+    if len(candidate_tokens) <= len(base_tokens):
+        return False
+    if candidate_tokens[:len(base_tokens)] != base_tokens:
+        return False
+
+    suffix = candidate_tokens[len(base_tokens):]
+    support = set(normalize_title(title).split())
+    normalized_format = normalize_title(publication_format)
+    format_tokens = normalized_format.split() if normalized_format else []
+    support.update(format_tokens)
+    year = str(series_year).strip() if series_year is not None else ""
+    if year.isdigit():
+        support.add(year)
+    if not set(suffix).issubset(support):
+        return False
+    if format_tokens and not set(format_tokens).issubset(suffix):
+        return False
+    if year and year not in suffix:
+        provider_year = str(candidate_start_year or "").strip()
+        title_years = set(re.findall(r"\b(?:19|20)\d{2}\b", str(candidate_title or "")))
+        if year not in title_years and provider_year != year:
+            return False
+    return True
 
 
 _PUBLISHER_ALIASES = {
@@ -113,10 +165,16 @@ def rank_volume_candidates(
     year: str | int | None = None,
     previous_volume_id: int | None = None,
     publisher_source: str = "provided",
+    publication_format: str | None = None,
+    title: str | None = None,
 ) -> list[RankedVolume]:
     """Rank results using independent evidence; scores are not probabilities."""
     ranked: list[RankedVolume] = []
     wanted_title = normalize_title(series)
+    wanted_titles = [wanted_title] if wanted_title else []
+    normalized_format = normalize_title(publication_format)
+    if wanted_title and normalized_format:
+        wanted_titles.append(normalize_title(f"{series} {publication_format}"))
     wanted_publisher = normalize_publisher(publisher)
     wanted_year = str(year).strip() if year is not None else None
 
@@ -129,14 +187,40 @@ def rank_volume_candidates(
             names.extend(line.strip() for line in aliases.splitlines() if line.strip())
         elif isinstance(aliases, list):
             names.extend(str(item) for item in aliases if item)
-        best_name = max(names, key=lambda name: SequenceMatcher(None, wanted_title, normalize_title(name)).ratio(), default="")
-        ratio = SequenceMatcher(None, wanted_title, normalize_title(best_name)).ratio() if wanted_title else 0
+        best_name = max(names, key=lambda name: max((SequenceMatcher(None, wanted, normalize_title(name)).ratio() for wanted in wanted_titles), default=0), default="")
+        ratio = max((SequenceMatcher(None, wanted, normalize_title(best_name)).ratio() for wanted in wanted_titles), default=0)
+        composite_match = composite_series_title_match(
+            series, title, publication_format, year, best_name, volume.get("start_year"),
+        )
         if wanted_title:
-            points = 50 if ratio == 1 else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else -15
-            status = "exact" if ratio == 1 else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
+            best_tokens = normalize_title(best_name).split()
+            wanted_tokens = wanted_title.split()
+            is_unexplained_extension = (
+                len(best_tokens) > len(wanted_tokens)
+                and best_tokens[:len(wanted_tokens)] == wanted_tokens
+                and not composite_match
+            )
+            # A longer ComicVine series name that starts with the supplied
+            # Series is not a safe match unless Title, Format, or series-year
+            # metadata explains its additional words. Do not let publisher or
+            # publication-year points rescue an unsupported Annual/Special/etc.
+            if is_unexplained_extension:
+                points = -35
+                status = "conflict"
+            else:
+                points = 50 if ratio == 1 else 45 if composite_match else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else -15
+                status = "composite" if composite_match and normalize_title(best_name) != wanted_title else "exact" if ratio == 1 else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
             score += points
             evidence.append(CandidateEvidence("series_title", status, points, series, best_name,
                 "Series title/alias similarity supports this candidate." if points > 0 else "Series title differs substantially."))
+        if normalized_format:
+            format_match = any(re.search(rf"\b{re.escape(normalized_format)}\b", normalize_title(name)) for name in names)
+            format_points = 8 if format_match else 0
+            score += format_points
+            evidence.append(CandidateEvidence("publication_format", "match" if format_match else "unknown", format_points,
+                publication_format, best_name if format_match else None,
+                "Candidate title explicitly includes the filename publication format." if format_match else
+                "Candidate title does not explicitly identify this publication format."))
 
         provider = volume.get("publisher")
         provider_name = provider.get("name") if isinstance(provider, dict) else provider
@@ -188,8 +272,9 @@ def rank_volume_candidates(
                 "This is not the previously saved volume ID; the saved ID remains a separate verification signal."))
 
         fmt, explanation = infer_publication_format(volume)
-        evidence.append(CandidateEvidence("publication_format", "match" if fmt else "unknown",
-            0, None, fmt, explanation))
+        if not normalized_format:
+            evidence.append(CandidateEvidence("publication_format", "match" if fmt else "unknown",
+                0, None, fmt, explanation))
         ranked.append(RankedVolume(volume=volume, score=score, evidence=tuple(evidence)))
 
     return sorted(ranked, key=lambda item: (item.score, int(item.volume.get("id") or 0)), reverse=True)

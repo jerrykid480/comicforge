@@ -58,6 +58,68 @@ def test_verified_saved_id_shortcuts_broad_search_and_uses_saved_volume(monkeypa
     assert [item["volume"]["id"] for item in result["candidates"]] == [100]
 
 
+
+def test_annual_saved_volume_is_verified_using_filename_format_and_two_years(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman Annual", "publisher": {"name": "DC Comics"},
+        "start_year": "2026",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2027-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "match", "reason": "Test cover match.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", series_year="2026", year="2027", issue_number="001",
+        notes=_notes(), comic_path="Batman 2026 Annual #001 (2027).cbz",
+    ))
+
+    assert result["saved_id_verification"]["verified"] is True
+    assert result["search_skipped_for_verified_saved_id"] is True
+    assert client.search_calls == []
+
+
+def test_annual_research_adds_format_qualified_series_query(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2026",
+    }
+    annual_volume = {
+        "id": 200, "name": "Batman Annual", "publisher": {"name": "DC Comics"},
+        "start_year": "2026",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2027-01-01",
+        "volume": {"id": 100},
+    }
+
+    class AnnualSearchClient(FakeComicVineClient):
+        def search_volumes(self, query, *, limit, offset):
+            self.search_calls.append((query, limit, offset))
+            found = [annual_volume] if query == "Batman Annual" else []
+            return {"results": found, "number_of_total_results": len(found)}
+
+    client = AnnualSearchClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "mismatch", "reason": "Cover mismatch.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", series_year="2026",
+        year="2027", issue_number="001", notes=_notes(),
+        comic_path="Batman 2026 Annual #001 (2027).cbz",
+    ))
+
+    assert [call[0] for call in client.search_calls] == ["Batman", "Batman Annual"]
+    assert 200 in [item["volume"]["id"] for item in result["candidates"]]
+
+
 def test_force_search_bypasses_verified_saved_id_shortcut(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
@@ -438,3 +500,52 @@ def test_saved_id_without_local_cover_path_cannot_use_shortcut(monkeypatch):
     assert result["saved_cover_verification"]["status"] == "unavailable"
     assert result["search_skipped_for_verified_saved_id"] is False
     assert client.search_calls == [("Batman", 100, 0)]
+
+
+
+
+def test_filename_parser_drives_primary_search_without_comicinfo_series(monkeypatch):
+    batman = {
+        "id": 300, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    client = FakeComicVineClient(saved_volume=None, saved_issue=None, search_results=[batman])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [])
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman - One Bad Day",
+        year="2025",
+        issue_number="1",
+        comic_path="Batman - One Bad Day #1 (2025).cbz",
+        use_filename_parser=True,
+    ))
+
+    assert client.search_calls == [("Batman", 100, 0)]
+    assert result["query"] == "Batman"
+    assert result["filename_evidence"]["series"] == "Batman"
+    assert result["filename_evidence"]["title"] == "One Bad Day"
+    assert result["candidates"][0]["volume"]["id"] == 300
+
+
+def test_issue_metadata_mapping_preserves_custom_series_when_other_fields_explain_volume():
+    mapped = providers._comicvine_issue_to_comicinfo(
+        {
+            "issue_number": "1",
+            "name": "Annual",
+            "cover_date": "2027-01-01",
+            "volume": {
+                "name": "Batman 2026 Annual",
+                "start_year": "2026",
+                "publisher": {"name": "DC Comics"},
+            },
+        },
+        {
+            "series": "Batman",
+            "title": "2026 Annual",
+            "format": "Annual",
+        },
+    )
+
+    assert mapped["series"] == "Batman"
+    assert mapped["title"] == "Annual"

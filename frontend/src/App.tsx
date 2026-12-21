@@ -45,6 +45,17 @@ function buildComicSmithNotes(existingNotes: string, issueId: number, volumeId: 
   const provenance = "Tagged with ComicSmith " + appVersion + " using info from Comic Vine on " + formatComicVineTimestamp() + ". [Volume ID " + volumeId + "] [Issue ID " + issueId + "] [ComicInfo Schema v" + schemaVersion + "]";
   return [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
 }
+function filenamePublicationYear(path: string | null | undefined): string | null {
+  const filename = String(path ?? "").split(/[\\/]/).pop() ?? "";
+  const matches = Array.from(filename.matchAll(/\b((?:19|20)\d{2})\b/g));
+  if (!matches.length) return null;
+  const issue = filename.match(/#\s*-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{0,3}|(?:^|[\s._-])\d{1,3}(?:\.\d+)?(?:-\d+)?[A-Za-z]{0,3}(?=\s*(?:\(|\[|\.))/i);
+  if (!issue) return matches[matches.length - 1][1];
+  const issueIndex = issue.index ?? -1;
+  const yearsAfterIssue = matches.filter((match) => (match.index ?? -1) > issueIndex);
+  return yearsAfterIssue.length ? yearsAfterIssue[yearsAfterIssue.length - 1][1] : null;
+}
+
 function normalizeIssueNumber(value: unknown): string {
   const raw = String(value ?? "").trim().toLocaleLowerCase();
   const match = raw.match(/^0*(\d+)(?:\.(\d+))?([a-z]{0,3})$/i);
@@ -255,8 +266,9 @@ export default function App() {
     // If title/publisher/year evidence cannot distinguish several series runs,
     // use the issue number, publication year, and actual cover to identify the
     // correct run. This is especially important for filename-only comics.
-    const issueYear = activeResult?.inspection?.metadata?.year
-      ?? payload.filename_evidence?.year
+    const issueYear = payload.filename_evidence?.year
+      ?? filenamePublicationYear(activeResult?.path)
+      ?? activeResult?.inspection?.metadata?.year
       ?? null;
     if (!chosen && requestedIssueNumber.trim() && issueYear && controller
         && isCurrentIdentifyRequest(sessionId, controller)) {
@@ -370,7 +382,7 @@ export default function App() {
     const explicitIssueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
     const trailingIssueMatch = filenameCore.match(/(?:^|[\s._-])#?(\d+(?:\.\d+)?)$/);
     const issueMatch = explicitIssueMatch ?? trailingIssueMatch;
-    const yearMatch = baseName.match(/\b((?:19|20)\d{2})\b/);
+    const filenameYear = filenamePublicationYear(activeResult.path);
     const filenameSeries = filenameCore.replace(/(?:^|[\s._-])#?\d+(?:\.\d+)?$/, "").replace(/[\s._-]+$/, "").trim();
     const inferredSeries = String(metadata.series ?? "").trim() || filenameSeries || baseName;
     const query = inferredSeries;
@@ -397,12 +409,15 @@ export default function App() {
         body: JSON.stringify({
           query,
           publisher: metadata.publisher ?? null,
-          year: metadata.year ?? yearMatch?.[1] ?? null,
+          year: filenameYear ?? metadata.year ?? null,
           series_year: metadata.series_year ?? null,
+          title: metadata.title ?? null,
+          format: metadata.format ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
           issue_number: issueNumber || null,
           force_search: false,
+          use_filename_parser: !String(metadata.series ?? "").trim(),
           max_pages: 5,
         }),
       });
@@ -410,6 +425,7 @@ export default function App() {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      setSeriesSearchQuery(payload.query ?? query);
       if (payload.publisher_context?.source === "confirmed_history" && payload.publisher_context.publisher) {
         addIdentifyLog("No publisher was supplied by the comic. Preferring "
           + payload.publisher_context.publisher + " based on "
@@ -466,6 +482,8 @@ export default function App() {
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? null,
           series_year: metadata.series_year ?? null,
+          title: metadata.title ?? null,
+          format: metadata.format ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
           force_search: true,
@@ -498,7 +516,9 @@ export default function App() {
     preferredSavedIssueId: number | null = savedIssueId,
     sessionId = identifySessionIdRef.current,
     requestController?: AbortController | null,
-    requestedYear = activeResult?.inspection?.metadata?.year ?? null,
+    requestedYear = filenamePublicationYear(activeResult?.path)
+      ?? activeResult?.inspection?.metadata?.year
+      ?? null,
   ) {
     setSelectedVolume(volume);
     setIdentifyStage("issues");
@@ -595,7 +615,7 @@ export default function App() {
     const issue = selectedIssue;
     const publisher = volume.publisher?.name ?? volume.publisher;
     for (const [key, value] of Object.entries({
-      series: volume.name,
+      ...(activeResult?.inspection?.metadata?.series ? {} : { series: volume.name }),
       issue_number: issue.issue_number,
       title: issue.name,
       publisher,
@@ -612,7 +632,10 @@ export default function App() {
       const response = await fetch("/api/providers/comicvine/issue-metadata", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ issue_id: Number(issue.id) }),
+        body: JSON.stringify({
+          issue_id: Number(issue.id),
+          existing_metadata: activeResult?.inspection?.metadata ?? {},
+        }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
