@@ -84,8 +84,8 @@ def compare_collection_candidate(
             explanation="The provider did not supply the original issues contained in this edition.",
         ))
     elif (
-        provider_range.start == collected_issue_range.start
-        and provider_range.end == collected_issue_range.end
+        _same_number(provider_range.start, collected_issue_range.start) is True
+        and _same_number(provider_range.end, collected_issue_range.end) is True
     ):
         evidence.append(CollectionMatchEvidence(
             code="contained_issue_range",
