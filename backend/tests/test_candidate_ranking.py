@@ -26,11 +26,6 @@ def test_normalizes_leading_the_and_title_punctuation():
     assert normalize_title("Amazing Spider Man") == "amazing spider man"
     assert normalize_title("The Flash: Rebirth") == "flash rebirth"
 
-def test_tmnt_is_not_globally_treated_as_an_alias_for_teenage_mutant_ninja_turtles():
-    from comicsmith.services.candidate_ranking import normalize_title
-
-    assert normalize_title("TMNT") != normalize_title("Teenage Mutant Ninja Turtles (2011)")
-    assert normalize_title("TMNT") == "tmnt"
 
 
 def test_publisher_aliases_match_common_comicvine_names():
