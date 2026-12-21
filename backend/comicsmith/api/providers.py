@@ -661,7 +661,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
                 "search_queries": [item.query for item in search_requests],
             }
-        else:
+        elif history_reused:
             candidates = list(history_matches)
 
         known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
