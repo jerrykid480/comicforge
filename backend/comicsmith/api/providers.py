@@ -393,8 +393,23 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             except ComicVineError as exc:
                 warnings.append(f"Saved ComicVine issue ID {issue_id} could not be verified: {exc}")
 
+        # The issue endpoint already embeds its parent volume (normally ID and
+        # name). Use that data for the common saved-Issue-ID path instead of
+        # issuing a second /volume request. Publisher/start-year evidence is
+        # checked when present, but missing embedded fields remain unknown.
+        issue_volume = resolved_saved.get("volume") if isinstance(resolved_saved, dict) else None
+        if _candidate(issue_volume) and issue_volume.get("name"):
+            saved_volume = issue_volume
+
+        # A standalone saved Volume ID still needs one volume lookup. If the
+        # issue response lacks a usable parent volume, enrich it only as a
+        # fallback. A matching Issue ID plus embedded parent needs no extra
+        # request, even when a separate Volume ID is also saved.
         selected_volume_id = volume_id or saved_issue_volume_id
-        if selected_volume_id:
+        needs_volume_lookup = bool(selected_volume_id) and (
+            saved_volume is None or (not issue_id and volume_id is not None)
+        )
+        if needs_volume_lookup:
             try:
                 volume_payload = client.get_volume(selected_volume_id)
                 resolved_volume = volume_payload.get("results")
