@@ -224,8 +224,8 @@ def test_cover_preview_can_inspect_second_and_third_pages() -> None:
 
 
 def test_cover_preview_rejects_page_index_beyond_supported_limit() -> None:
-    with pytest.raises(ArchiveInspectionError, match="first three"):
-        extract_cover_preview(make_cbz({"001.png": make_test_image()}), "sample.cbz", page_index=3)
+    with pytest.raises(ArchiveInspectionError, match="first eight"):
+        extract_cover_preview(make_cbz({"001.png": make_test_image()}), "sample.cbz", page_index=8)
 
 
 def test_cover_preview_rejects_archive_without_images() -> None:

@@ -288,6 +288,8 @@ def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int 
                     and not info.filename.startswith("__MACOSX/")
                 ]
                 names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
+                if not names:
+                    raise ArchiveInspectionError("Archive does not contain a cover image")
                 metadata = _archive_cover_metadata(entries, lambda info: _read_zip_member(archive, info))
                 ordered_names = _cover_member_order(names, metadata)
                 if page_index >= len(ordered_names):
@@ -313,6 +315,8 @@ def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int 
                     and not str(info.filename).startswith("__MACOSX/")
                 ]
                 names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
+                if not names:
+                    raise ArchiveInspectionError("Archive does not contain a cover image")
                 metadata = _archive_cover_metadata(entries, lambda info: _read_rar_member(archive, info))
                 ordered_names = _cover_member_order(names, metadata)
                 if page_index >= len(ordered_names):
