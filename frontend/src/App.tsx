@@ -162,9 +162,11 @@ export default function App() {
 
   async function tryAutoSelectSeries(candidates: any[], payload: any, requestedIssueNumber = issueSearchNumber, sessionId = identifySessionIdRef.current, controller = identifyAbortRef.current) {
     if (!candidates.length) return false;
-    if (payload.saved_cover_requires_manual_review) {
-      addIdentifyLog("Saved ComicVine ID was not auto-selected because its cover could not be verified. Choose the correct series manually.");
-      return false;
+    if (payload.deep_search_triggered) {
+      addIdentifyLog("Saved cover failed verification. Running expanded searches using filename evidence and existing metadata.");
+      if (Array.isArray(payload.deep_search_queries)) {
+        payload.deep_search_queries.forEach((query: string) => addIdentifyLog("Deep-search query: " + query));
+      }
     }
     const warnings: string[] = Array.isArray(payload.warnings) ? payload.warnings : [];
     const savedIssue = payload.saved_issue_resolution?.issue;
@@ -177,7 +179,12 @@ export default function App() {
     let chosen = savedCandidate;
     let reason = "verified saved ComicVine Volume ID";
     if (!chosen) {
+      const filenameCandidateIds = new Set<number>(
+        (payload.filename_candidate_ids ?? []).map((id: number) => Number(id))
+      );
       const eligible = candidates.filter((candidate) => {
+        if (payload.deep_search_triggered && filenameCandidateIds.size
+            && !filenameCandidateIds.has(Number(candidate.volume.id))) return false;
         const evidence = candidate.evidence ?? [];
         const title = evidence.find((item: any) => item.code === "series_title");
         const hasTitleSupport = title && ["exact", "close"].includes(title.status);
@@ -203,7 +210,10 @@ export default function App() {
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
     if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
-    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller);
+    const issueYear = payload.deep_search_triggered
+      ? payload.filename_evidence?.year ?? null
+      : activeResult?.inspection?.metadata?.year ?? null;
+    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller, issueYear);
     return isCurrentIdentifyRequest(sessionId, controller);
   }
 
@@ -267,7 +277,7 @@ export default function App() {
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else if (!(await tryAutoSelectSeries(candidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
+      else if (!(await tryAutoSelectSeries(candidates, payload, payload.deep_search_triggered ? (issueMatch?.[1] ?? issueNumber) : issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -338,6 +348,7 @@ export default function App() {
     preferredSavedIssueId: number | null = savedIssueId,
     sessionId = identifySessionIdRef.current,
     requestController?: AbortController | null,
+    requestedYear = activeResult?.inspection?.metadata?.year ?? null,
   ) {
     setSelectedVolume(volume);
     setIdentifyStage("issues");
@@ -359,7 +370,8 @@ export default function App() {
         body: JSON.stringify({
           volume_id: Number(volume.id),
           issue_number: requestedNumber.trim() || null,
-          year: activeResult?.inspection?.metadata?.year ?? null,
+          year: requestedYear,
+          comic_path: activeResult?.path ?? null,
           limit: 100,
           max_pages: 5,
         }),
@@ -380,25 +392,28 @@ export default function App() {
       if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
       else if (requestedNumber.trim() || preferredSavedIssueId) {
         const wantedYear = String(activeResult?.inspection?.metadata?.year ?? "").trim();
-        const savedIssueCandidate = preferredSavedIssueId
-          ? candidates.find((candidate: any) => Number(candidate.issue?.id) === preferredSavedIssueId)
-          : null;
         const exactCandidates = candidates.filter((candidate: any) =>
           normalizeIssueNumber(candidate.issue?.issue_number) === normalizeIssueNumber(requestedNumber)
+        );
+        const coverMatches = exactCandidates.filter((candidate: any) =>
+          candidate.cover_verification?.status === "match"
         );
         const yearMatches = wantedYear ? exactCandidates.filter((candidate: any) =>
           String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
         ) : [];
-        const autoCandidate = savedIssueCandidate
-          ?? (requestedNumber.trim() && yearMatches.length === 1
-            ? yearMatches[0]
-            : requestedNumber.trim() && !wantedYear && exactCandidates.length === 1
-              ? exactCandidates[0]
-              : null);
+        const autoCandidate = coverMatches.length === 1
+          ? coverMatches[0]
+          : coverMatches.length > 1
+            ? null
+            : requestedNumber.trim() && yearMatches.length === 1
+              ? yearMatches[0]
+              : requestedNumber.trim() && !wantedYear && exactCandidates.length === 1
+                ? exactCandidates[0]
+                : null;
         if (autoCandidate) {
           setSelectedIssue(autoCandidate.issue);
           setIdentifyStage("review");
-          addIdentifyLog(savedIssueCandidate ? "Auto-selected the verified saved ComicVine Issue ID. Review the covers before accepting it." : "Auto-selected the unique exact issue-number match" + (wantedYear ? " for cover year " + wantedYear : "") + ". Review the covers before accepting it.");
+          addIdentifyLog(coverMatches.length === 1 ? "Auto-selected the unique exact issue-number candidate whose cover matches the local archive." : "Auto-selected the unique exact issue-number match" + (wantedYear ? " for cover year " + wantedYear : "") + ". Review the covers before accepting it.");
         } else {
           addIdentifyLog("Issue candidates need manual selection because there is no unique exact match supported by the available year information.");
         }
