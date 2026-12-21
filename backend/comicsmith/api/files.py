@@ -199,6 +199,13 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
 
+        # Independently inspect the staged CBZ before installing it or deleting
+        # the original CBR. The conversion service also performs CRC and page checks.
+        with staged_path.open("rb") as stream:
+            inspection = inspect_cbz(stream, destination_path.name)
+        if inspection.get("metadata") is None:
+            raise CBZWriteError("Staged CBZ does not contain readable ComicInfo metadata")
+
         if converting_cbr:
             # Hard-link installation fails rather than overwriting a CBZ created
             # by another process after the earlier collision check.
@@ -220,8 +227,6 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
             os.replace(staged_path, comic_path)
             saved_path = comic_path
 
-        with saved_path.open("rb") as stream:
-            inspection = inspect_cbz(stream, saved_path.name)
         relative_saved_path = saved_path.relative_to(_configured_root()).as_posix()
         inspection["path"] = relative_saved_path
         inspection["file_size_bytes"] = saved_path.stat().st_size
