@@ -426,3 +426,13 @@ The initial ComicVine integration is server-side. The API key is read from the `
 The mapped archive inspector preserves ComicInfo `Notes`. The Notes parser recognizes ComicTagger/Mylar CVDB and ComicVine Issue ID stamps, Comicbox issue URNs, and ComicVine issue URLs. A saved issue ID is resolved through the issue endpoint, then its parent volume is retrieved where possible. This identifier is strong prior evidence, not unconditional authority: the associated series metadata is still compared with current local evidence.
 
 The first volume ranker uses normalized series title/aliases, publisher, start year, and a previously resolved volume ID. Scores are relative evidence points, not calibrated probabilities. Format labels such as TPB, compendium, omnibus, and hardcover are inferred only from explicit descriptive text. ComicVine does not provide a dependable dedicated format field for all records, and the current provider model does not claim to expose original collected-issue coverage. Missing coverage therefore remains unknown. Issue-level matching, additional metadata signals, UI credential configuration, and calibration remain future work.
+
+
+## ComicVine Notes provenance compatibility
+
+ComicInfo `Notes` may contain provenance records such as:
+
+- `Tagged with InkTag 0.14.1 using info from Comic Vine on YYYY-MM-DD HH:MM:SS. [Issue ID 1200818] [Volume ID 160511]`
+- `Tagged with ComicTagger 1.6.0b5 using info from Comic Vine on YYYY-MM-DD HH:MM:SS. [Issue ID 900357]`
+
+ComicSmith parses the application name, version, timestamp, Issue ID, and optional Volume ID without changing the original Notes text. Issue ID and Volume ID are separate provider references: the former identifies one issue, the latter identifies its parent series/volume. When both are available, ComicSmith independently verifies both references and uses the saved volume as prior series evidence. The issue lookup is also used to check its parent volume. A saved ID is not treated as infallible if current metadata conflicts with it.
