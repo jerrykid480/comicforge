@@ -193,8 +193,23 @@ def rank_volume_candidates(
             series, title, publication_format, year, best_name, volume.get("start_year"),
         )
         if wanted_title:
-            points = 50 if ratio == 1 or composite_match else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else -15
-            status = "exact" if ratio == 1 else "composite" if composite_match else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
+            best_tokens = normalize_title(best_name).split()
+            wanted_tokens = wanted_title.split()
+            is_unexplained_extension = (
+                len(best_tokens) > len(wanted_tokens)
+                and best_tokens[:len(wanted_tokens)] == wanted_tokens
+                and not composite_match
+            )
+            # A longer ComicVine series name that starts with the supplied
+            # Series is not a safe match unless Title, Format, or series-year
+            # metadata explains its additional words. Do not let publisher or
+            # publication-year points rescue an unsupported Annual/Special/etc.
+            if is_unexplained_extension:
+                points = -35
+                status = "conflict"
+            else:
+                points = 50 if ratio == 1 else 45 if composite_match else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else -15
+                status = "exact" if ratio == 1 else "composite" if composite_match else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
             score += points
             evidence.append(CandidateEvidence("series_title", status, points, series, best_name,
                 "Series title/alias similarity supports this candidate." if points > 0 else "Series title differs substantially."))
