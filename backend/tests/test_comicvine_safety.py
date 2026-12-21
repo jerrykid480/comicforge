@@ -82,3 +82,48 @@ def test_oversized_response_is_rejected():
     )
     with pytest.raises(ComicVineError, match="8 MiB"):
         client.search_volumes("Batman")
+
+
+def test_different_credentials_do_not_share_inflight_requests():
+    calls = []
+    barrier = threading.Barrier(2)
+
+    def opener(request, timeout):
+        calls.append(request.full_url)
+        time.sleep(0.05)
+        return Response({"status_code": 1, "results": [{"id": len(calls)}]})
+
+    clients = [
+        ComicVineClient("credential-one", min_interval=0, opener=opener),
+        ComicVineClient("credential-two", min_interval=0, opener=opener),
+    ]
+    results = []
+
+    def run(client):
+        barrier.wait()
+        results.append(client.search_volumes("Superman"))
+
+    threads = [threading.Thread(target=run, args=(client,)) for client in clients]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=3)
+
+    assert len(calls) == 2
+    assert len(results) == 2
+
+
+def test_saved_issue_resolution_keeps_embedded_volume_if_enrichment_fails(monkeypatch):
+    client = ComicVineClient("secret", min_interval=0)
+    monkeypatch.setattr(client, "get_issue", lambda issue_id: {
+        "results": {"id": issue_id, "volume": {"id": 42, "name": "Example"}}
+    })
+
+    def fail_volume(volume_id):
+        raise ComicVineError("temporary provider failure")
+
+    monkeypatch.setattr(client, "get_volume", fail_volume)
+    resolved = client.resolve_saved_issue(123)
+
+    assert resolved["issue"]["id"] == 123
+    assert resolved["volume"]["id"] == 42
