@@ -189,6 +189,19 @@ class ComicVineClient:
             "field_list": VOLUME_FIELDS,
         }, "series_search")
 
+    def list_volume_issues(self, volume_id: int, *, limit: int = 100, offset: int = 0) -> dict[str, Any]:
+        """List issues for one verified volume, using the persistent issue cache."""
+        if not 0 < int(volume_id) <= 2_147_483_647:
+            raise ValueError("Invalid ComicVine volume ID")
+        limit = max(1, min(int(limit), 100))
+        offset = max(0, min(int(offset), 400))
+        return self._request("issues/", {
+            "filter": f"volume:4050-{int(volume_id)}",
+            "limit": limit,
+            "offset": offset,
+            "field_list": ISSUE_FIELDS,
+        }, "issue_metadata")
+
     def get_volume(self, volume_id: int) -> dict[str, Any]:
         if not 0 < int(volume_id) <= 2_147_483_647:
             raise ValueError("Invalid ComicVine volume ID")
