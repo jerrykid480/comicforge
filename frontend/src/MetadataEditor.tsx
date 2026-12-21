@@ -158,12 +158,9 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   const changedFields = Object.entries(draft).filter(([field, value]) => field === "notes"
     ? normalizeNotesForChangeDetection(value) !== normalizeNotesForChangeDetection(metadata?.[field])
     : value !== String(metadata?.[field] ?? ""));
-  const filenameNeedsSave = metadataSource === "Filename" && Object.entries(draft).some(([field, value]) =>
-    field === "notes"
-      ? normalizeNotesForChangeDetection(value) !== normalizeNotesForChangeDetection(metadata?.[field])
-      : Boolean(value.trim())
-  );
-  const hasChanges = changedFields.length > 0 || pagesTouched || filenameNeedsSave;
+  // Filename-derived values are provisional suggestions, not unsaved metadata.
+  // They become saveable only after the user edits a field or accepts a match.
+  const hasChanges = changedFields.length > 0 || pagesTouched;
   const updateField = (field: string, value: string) => {
     setDraft((current) => ({ ...current, [field]: value }));
   };
@@ -171,6 +168,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   const valueClass = (field: string) => {
     const value = String(draft[field] ?? "");
     if (!value) return "";
+    if (metadataSource === "Filename") return "metadata-value-new";
     if (value === String(metadata?.[field] ?? "")) return "metadata-value-existing";
     return String(metadata?.[field] ?? "").trim() ? "metadata-value-replaced" : "metadata-value-new";
   };
