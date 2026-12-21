@@ -70,6 +70,10 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
 
   async function applyChanges() {
     if (!selectedFields.size || saving) return;
+    const fieldsBeingCleared = [...selectedFields].filter((field) => !(values[field] ?? "").trim());
+    if (fieldsBeingCleared.length && !window.confirm(
+      "This will clear " + fieldsBeingCleared.join(", ") + " on " + files.length + " selected comics. Continue?"
+    )) return;
     setSaving(true);
     setProgress(0);
     setResults([]);
