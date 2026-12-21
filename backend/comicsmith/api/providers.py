@@ -28,6 +28,14 @@ class VolumeSearchRequest(BaseModel):
     max_pages: int = Field(default=5, ge=1, le=5)
 
 
+class VolumeIssueSearchRequest(BaseModel):
+    volume_id: int = Field(ge=1, le=2_147_483_647)
+    issue_number: str | None = Field(default=None, max_length=32)
+    year: str | None = Field(default=None, max_length=8)
+    limit: int = Field(default=100, ge=1, le=100)
+    max_pages: int = Field(default=5, ge=1, le=5)
+
+
 def _candidate(item: Any) -> bool:
     return isinstance(item, dict) and item.get("id") is not None
 
@@ -87,6 +95,74 @@ def _search_relevant_volumes(client, request, previous_volume_id):
         "pagination_stopped_for_irrelevance": stopped_for_irrelevance,
     }
 
+
+
+@router.post("/issues")
+def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
+    """Find issue records within a user-selected ComicVine volume."""
+    try:
+        client = ComicVineClient(cache=cache_store)
+        matches: list[dict[str, Any]] = []
+        total_results = None
+        pages_fetched = 0
+        target = (request.issue_number or "").strip().casefold()
+        for page in range(request.max_pages):
+            offset = page * request.limit
+            payload = client.list_volume_issues(
+                request.volume_id, limit=request.limit, offset=offset,
+            )
+            pages_fetched += 1
+            if total_results is None:
+                total_results = payload.get("number_of_total_results")
+            raw = payload.get("results")
+            page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
+            matches.extend(page_items)
+            exact_found = any(
+                str(item.get("issue_number") or "").strip().casefold() == target
+                for item in page_items
+            ) if target else False
+            if exact_found or len(page_items) < request.limit:
+                break
+            if isinstance(total_results, int) and offset + len(page_items) >= total_results:
+                break
+
+        ranked = []
+        wanted_year = (request.year or "").strip()
+        for issue in matches:
+            number = str(issue.get("issue_number") or "").strip()
+            cover_date = str(issue.get("cover_date") or "")
+            issue_year = cover_date[:4] if len(cover_date) >= 4 else ""
+            score = 0
+            evidence = []
+            if target:
+                exact = number.casefold() == target
+                score += 60 if exact else -10
+                evidence.append({
+                    "code": "issue_number", "status": "exact" if exact else "different",
+                    "score": 60 if exact else -10, "observed": request.issue_number,
+                    "candidate": number, "explanation": "Issue number matches exactly." if exact else "Issue number differs.",
+                })
+            if wanted_year:
+                if issue_year == wanted_year:
+                    score += 20
+                    evidence.append({"code":"cover_year","status":"match","score":20,"observed":wanted_year,"candidate":issue_year,"explanation":"Issue cover year matches."})
+                elif issue_year:
+                    score -= 5
+                    evidence.append({"code":"cover_year","status":"conflict","score":-5,"observed":wanted_year,"candidate":issue_year,"explanation":"Issue cover year differs."})
+                else:
+                    evidence.append({"code":"cover_year","status":"unknown","score":0,"observed":wanted_year,"candidate":None,"explanation":"Provider did not supply a cover date."})
+            ranked.append({"issue": issue, "score": score, "evidence": evidence})
+        ranked.sort(key=lambda item: (item["score"], str(item["issue"].get("issue_number") or "")), reverse=True)
+        return {
+            "provider": "ComicVine", "volume_id": request.volume_id,
+            "total_results": total_results, "pages_fetched": pages_fetched,
+            "candidates": ranked, "usage": comicvine_usage(),
+            "scores_are_probabilities": False,
+        }
+    except ComicVineError as exc:
+        if "not configured" in str(exc).casefold():
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.post("/search")

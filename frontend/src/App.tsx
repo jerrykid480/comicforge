@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Search, Sparkles, X } from "lucide-react";
 
 type ApiStatus = { name: string; version: string; phase: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -36,6 +36,19 @@ export default function App() {
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
   const [cacheBusy, setCacheBusy] = useState(false);
   const [cacheError, setCacheError] = useState<string | null>(null);
+  const [identifyOpen, setIdentifyOpen] = useState(false);
+  const [identifyBusy, setIdentifyBusy] = useState(false);
+  const [identifyError, setIdentifyError] = useState<string | null>(null);
+  const [identifyLog, setIdentifyLog] = useState<string[]>([]);
+  const [seriesSearchQuery, setSeriesSearchQuery] = useState("");
+  const [seriesCandidates, setSeriesCandidates] = useState<any[]>([]);
+  const [issueCandidates, setIssueCandidates] = useState<any[]>([]);
+  const [selectedVolume, setSelectedVolume] = useState<any | null>(null);
+  const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
+  const [issueSearchNumber, setIssueSearchNumber] = useState("");
+  const [collectedRangeHint, setCollectedRangeHint] = useState(false);
+  const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any } | null>(null);
+  const identifyAbortRef = useRef<AbortController | null>(null);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
 
   useEffect(() => {
@@ -56,6 +69,173 @@ export default function App() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [pickerMode, cacheOpen]);
+
+  function addIdentifyLog(message: string) {
+    setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
+  }
+
+  async function startAutoIdentify() {
+    const inspection = activeResult?.inspection;
+    if (!inspection || !activeResult?.ok) return;
+    const metadata = inspection.metadata ?? {};
+    const filename = activeResult.path.split("/").pop() ?? "";
+    const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
+    const issueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
+    const yearMatch = baseName.match(/\b((?:19|20)\d{2})\b/);
+    const inferredSeries = String(metadata.series ?? baseName.replace(/\s*#?\s*\d+(?:\.\d+)?(?:[- ].*)?$/, "").trim());
+    const query = inferredSeries || baseName;
+    setSeriesSearchQuery(query);
+    const rawIssueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
+    const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
+    const issueNumber = collectedRange ? "" : rawIssueNumber;
+    setCollectedRangeHint(collectedRange);
+    setIssueSearchNumber(issueNumber);
+    setIdentifyOpen(true);
+    setIdentifyBusy(true);
+    setIdentifyError(null);
+    setIdentifyLog([]);
+    setSeriesCandidates([]);
+    setIssueCandidates([]);
+    setSelectedVolume(null);
+    setSelectedIssue(null);
+    identifyAbortRef.current?.abort();
+    const controller = new AbortController();
+    identifyAbortRef.current = controller;
+    addIdentifyLog("Reading embedded ComicInfo.xml and filename clues.");
+    addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
+    if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
+    addIdentifyLog("Searching ComicVine series using: " + query);
+    try {
+      const response = await fetch("/api/providers/comicvine/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          query,
+          publisher: metadata.publisher ?? null,
+          year: metadata.year ?? yearMatch?.[1] ?? null,
+          notes: metadata.notes ?? null,
+          force_search: true,
+          max_pages: 5,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
+      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      setSeriesCandidates(candidates);
+      addIdentifyLog("ComicVine returned " + candidates.length + " ranked series candidate(s).");
+      if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
+      if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
+      if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
+      else addIdentifyLog("Select the correct series to search its issue records.");
+    } catch (reason) {
+      if (reason instanceof DOMException && reason.name === "AbortError") {
+        addIdentifyLog("Identification cancelled.");
+      } else {
+        const message = reason instanceof Error ? reason.message : "Unable to identify this comic.";
+        setIdentifyError(message);
+        addIdentifyLog("Search failed: " + message);
+      }
+    } finally {
+      setIdentifyBusy(false);
+    }
+  }
+
+  async function rerunSeriesSearch() {
+    const query = seriesSearchQuery.trim();
+    if (!query || !activeResult?.inspection) return;
+    identifyAbortRef.current?.abort();
+    const controller = new AbortController();
+    identifyAbortRef.current = controller;
+    setIdentifyBusy(true);
+    setIdentifyError(null);
+    setSeriesCandidates([]);
+    setSelectedVolume(null);
+    setIssueCandidates([]);
+    setSelectedIssue(null);
+    addIdentifyLog("Searching ComicVine series again using: " + query);
+    try {
+      const metadata = activeResult.inspection.metadata ?? {};
+      const response = await fetch("/api/providers/comicvine/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          query,
+          publisher: metadata.publisher ?? null,
+          year: metadata.year ?? null,
+          notes: metadata.notes ?? null,
+          force_search: true,
+          max_pages: 5,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
+      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      setSeriesCandidates(candidates);
+      addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
+      if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
+    } catch (reason) {
+      if (reason instanceof DOMException && reason.name === "AbortError") return;
+      const message = reason instanceof Error ? reason.message : "Unable to search this series.";
+      setIdentifyError(message);
+      addIdentifyLog("Re-search failed: " + message);
+    } finally {
+      setIdentifyBusy(false);
+    }
+  }
+
+  async function loadIssuesForVolume(volume: any, requestedNumber = issueSearchNumber) {
+    setSelectedVolume(volume);
+    setSelectedIssue(null);
+    setIssueCandidates([]);
+    setIdentifyError(null);
+    setIdentifyBusy(true);
+    const controller = identifyAbortRef.current ?? new AbortController();
+    identifyAbortRef.current = controller;
+    addIdentifyLog("Loading issue records for " + (volume.name ?? "selected series") + ".");
+    try {
+      const response = await fetch("/api/providers/comicvine/issues", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          volume_id: Number(volume.id),
+          issue_number: requestedNumber.trim() || null,
+          year: activeResult?.inspection?.metadata?.year ?? null,
+          limit: 100,
+          max_pages: requestedNumber.trim() ? 5 : 1,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "ComicVine issue lookup failed.");
+      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      setIssueCandidates(candidates);
+      addIdentifyLog("Loaded " + candidates.length + " issue candidate(s) from " + payload.pages_fetched + " page(s).");
+      if (!candidates.length) addIdentifyLog("No issue records were returned for this series.");
+      else addIdentifyLog("Compare the issue number, date, title, and cover before choosing a match.");
+    } catch (reason) {
+      if (reason instanceof DOMException && reason.name === "AbortError") return;
+      const message = reason instanceof Error ? reason.message : "Unable to load issue records.";
+      setIdentifyError(message);
+      addIdentifyLog("Issue lookup failed: " + message);
+    } finally {
+      setIdentifyBusy(false);
+    }
+  }
+
+  function cancelIdentification() {
+    identifyAbortRef.current?.abort();
+    setIdentifyBusy(false);
+    setIdentifyOpen(false);
+  }
+
+  function applyIdentifiedMatch() {
+    if (!selectedVolume || !selectedIssue) return;
+    setIdentifiedMatch({ volume: selectedVolume, issue: selectedIssue.issue });
+    addIdentifyLog("Match added to the metadata review panel. The comic archive has not been changed.");
+    setIdentifyOpen(false);
+  }
 
   async function browseTo(nextPath: string) {
     setPickerLoading(true);
@@ -181,6 +361,17 @@ export default function App() {
   const metadata = activeResult?.inspection?.metadata
     ? Object.entries(activeResult.inspection.metadata).filter(([, value]) => value)
     : [];
+  const proposedMetadata: [string, string][] = identifiedMatch
+    ? Object.entries({
+        series: identifiedMatch.volume.name,
+        issue_number: identifiedMatch.issue.issue_number,
+        title: identifiedMatch.issue.name,
+        publisher: identifiedMatch.volume.publisher?.name ?? identifiedMatch.volume.publisher,
+        year: identifiedMatch.issue.cover_date?.slice(0, 4),
+        summary: identifiedMatch.issue.deck ?? identifiedMatch.issue.description,
+        web: identifiedMatch.issue.site_detail_url,
+      }).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim().length > 0)
+    : [];
 
   return (
     <main className="app-shell">
@@ -228,7 +419,7 @@ export default function App() {
                 <>
                   <div className="column-heading detail-heading">
                     <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split("/").pop()}</h2><p className="modal-subtitle">{activeResult.path}</p></div>
-                    <span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span>
+                    <div className="detail-actions"><button className="primary-button" onClick={() => void startAutoIdentify()}><Sparkles size={15} /> Auto Identify</button><span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span></div>
                   </div>
                   <div className="comic-detail-layout">
                     <div className="cover-column">
@@ -247,6 +438,16 @@ export default function App() {
                         <div><span>Cover entry</span><strong>{activeResult.inspection.cover_entry ?? "Not identified"}</strong></div>
                       </div>
                       <div className="metadata-heading"><h3>Embedded ComicInfo.xml</h3><span>{activeResult.inspection.metadata_source ?? "Not present"}</span></div>
+                      {identifiedMatch && (
+                        <section className="identified-proposal">
+                          <div className="identified-proposal-heading"><div><p className="eyebrow">IDENTIFICATION RESULT</p><h3>Proposed ComicVine match</h3></div><button className="text-button" onClick={() => setIdentifiedMatch(null)}>Clear</button></div>
+                          <p><strong>{identifiedMatch.volume.name}</strong> ({identifiedMatch.volume.start_year ?? "year unknown"})</p>
+                          <p>Issue #{identifiedMatch.issue.issue_number ?? "?"}{identifiedMatch.issue.name ? " · " + identifiedMatch.issue.name : ""}</p>
+                          <p>{identifiedMatch.volume.publisher?.name ?? identifiedMatch.volume.publisher ?? "Publisher unknown"} · ComicVine Volume ID {identifiedMatch.volume.id} · Issue ID {identifiedMatch.issue.id}</p>
+                          <dl className="metadata-grid proposed-metadata-grid">{proposedMetadata.map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
+                          <p className="muted">This is a proposed match only. No ComicInfo.xml or archive data has been written.</p>
+                        </section>
+                      )}
                       {metadata.length ? (
                         <dl className="metadata-grid">{metadata.map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
                       ) : <p className="muted metadata-empty">No supported embedded metadata found.</p>}
@@ -262,6 +463,80 @@ export default function App() {
 
         <p className="footer-note">Manual selection only. ComicSmith does not automatically or periodically scan your folders.</p>
       </section>
+
+      {identifyOpen && (
+        <div className="modal-backdrop identify-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelIdentification(); }}>
+          <section className="detail-modal identify-modal" role="dialog" aria-modal="true" aria-labelledby="identify-title">
+            <header className="modal-header">
+              <div><p className="eyebrow">COMICVINE AUTO IDENTIFY</p><h2 id="identify-title">Identify comic</h2><p className="modal-subtitle">{activeResult?.path}</p></div>
+              <button className="icon-button" aria-label="Close identification" onClick={cancelIdentification}><X size={19} /></button>
+            </header>
+            <div className="identify-status">
+              <div className="identify-status-title"><span className={identifyBusy ? "working-pulse" : "status-dot online"} />{identifyBusy ? "Searching ComicVine..." : identifyError ? "Identification needs attention" : "Search activity"}</div>
+              <div className="identify-progress"><span className={identifyBusy ? "progress-indeterminate" : ""} /></div>
+              <div className="identify-log" role="log" aria-live="polite">
+                {identifyLog.map((line, index) => <p key={index}>{line}</p>)}
+              </div>
+            </div>
+            <div className="identify-cover-comparison">
+              <div><span>Local comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) : ""} alt="Local comic cover" /></div>
+              <div><span>{selectedIssue ? "Selected issue cover" : selectedVolume ? "Selected series cover" : "ComicVine candidate cover"}</span>
+                {(() => {
+                  const image = selectedIssue?.image ?? selectedVolume?.image;
+                  const src = image?.original_url ?? image?.medium_url ?? image?.small_url ?? "";
+                  return src ? <img src={src} alt="ComicVine candidate cover" /> : <div className="cover-placeholder">Select a candidate to preview its cover</div>;
+                })()}
+              </div>
+            </div>
+            {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
+            <div className="identify-results">
+              <section className="identify-candidate-section">
+                <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}>
+                  <label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" />
+                  <button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button>
+                </form>
+                <div className="identify-section-heading"><div><h3>Series candidates</h3><span>{seriesCandidates.length} result(s), ranked by title, publisher, year, and saved IDs</span></div></div>
+                {seriesCandidates.length ? <div className="identify-candidate-list">
+                  {seriesCandidates.map((candidate) => {
+                    const volume = candidate.volume;
+                    const selected = selectedVolume?.id === volume.id;
+                    const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown";
+                    return <button key={volume.id} className={"identify-candidate" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}>
+                      <img src={volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" />
+                      <span className="identify-candidate-main"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher} · {volume.count_of_issues ?? "?"} issues</small><small>{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span>
+                      <span className="candidate-score">{candidate.score} pts</span>
+                    </button>;
+                  })}
+                </div> : <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
+              </section>
+              <section className="identify-candidate-section issue-section">
+                <div className="identify-section-heading"><div><h3>Issue candidates</h3><span>{selectedVolume ? "Issues in " + selectedVolume.name : "Choose a series to load its issues"}</span></div></div>
+                {selectedVolume && <form className="issue-search-form" onSubmit={(event) => { event.preventDefault(); void loadIssuesForVolume(selectedVolume, issueSearchNumber); }}>
+                  <label htmlFor="issue-number-search">Provider issue number</label><input id="issue-number-search" value={issueSearchNumber} onChange={(event) => setIssueSearchNumber(event.target.value)} placeholder="e.g. 23" />
+                  <button className="secondary-button" type="submit" disabled={identifyBusy}>Search issues</button>
+                </form>}
+                {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range. It is kept separate from the provider publication issue number.</p>}
+                {issueCandidates.length ? <div className="identify-issue-list">
+                  {issueCandidates.map((candidate) => {
+                    const issue = candidate.issue;
+                    const selected = selectedIssue?.id === issue.id;
+                    return <button key={issue.id} className={"identify-issue" + (selected ? " selected" : "")} onClick={() => setSelectedIssue(issue)}>
+                      <img src={issue.image?.small_url ?? issue.image?.thumb_url ?? ""} alt="" />
+                      <span><strong>#{issue.issue_number ?? "?"}{issue.name ? " · " + issue.name : ""}</strong><small>{issue.cover_date ?? "Date unknown"} · ID {issue.id}</small><small>{candidate.evidence?.map((e: any) => e.explanation).join(" ") || "Compare this record against the local comic."}</small></span>
+                      {selected && <CheckCircle2 size={17} className="file-valid" />}
+                    </button>;
+                  })}
+                </div> : <p className="muted">{selectedVolume ? (identifyBusy ? "Loading issue records..." : "No issue candidates loaded. Try another issue number.") : "Select a series above to continue."}</p>}
+              </section>
+            </div>
+            <footer className="modal-footer identify-footer">
+              <span>{selectedIssue ? "Selected issue ID " + selectedIssue.id : "Select a series, then choose the matching issue."}</span>
+              <button className="secondary-button" onClick={cancelIdentification}>Cancel</button>
+              <button className="primary-button" disabled={!selectedVolume || !selectedIssue || identifyBusy} onClick={applyIdentifiedMatch}>Use this match</button>
+            </footer>
+          </section>
+        </div>
+      )}
 
       {pickerMode && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
