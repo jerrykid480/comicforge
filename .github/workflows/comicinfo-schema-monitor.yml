@@ -1,0 +1,47 @@
+name: ComicInfo schema monitor
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: comicinfo-schema-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    name: Check upstream ComicInfo schemas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Detect schema changes and prepare proposal
+        run: python scripts/monitor_comicinfo_schema.py
+
+      - name: Open or update schema review pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/comicinfo-schema-updates
+          delete-branch: false
+          commit-message: "Prepare upstream ComicInfo schema update proposal"
+          title: "Review upstream ComicInfo schema changes"
+          body: |
+            Automated weekly check of the upstream Anansi Project ComicInfo schemas.
+
+            This PR contains candidate XSD files and a structural change report. It does not change ComicSmith's approved production write version or the schema used for normal writes.
+
+            Review the candidate schema, field catalog, enum changes, compatibility implications, and required model/serializer/test updates before changing the approved schema.
+          add-paths: |
+            schema_updates/**

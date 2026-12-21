@@ -102,6 +102,14 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - Pull request checks do not publish images.
 - Publishing requires the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Actions secrets.
 
+## ComicInfo schema governance
+
+- Production writes use an explicitly approved, repository-pinned XSD. The current target is stable v2.0.
+- Every serialized ComicInfo.xml is validated against that local XSD before it can be staged into an archive. Builds do not download schemas.
+- A weekly GitHub Actions workflow checks the Anansi Project for new stable schema versions and changes to the approved upstream schema.
+- Detected changes produce candidate XSD files, a structural difference report, and a machine-readable field/enum proposal in schema_updates/.
+- Candidate schemas never alter the production write version. Adoption requires reviewed model/serializer changes, regression tests, and an explicit manifest update.
+
 ## Milestones
 
 ### Phase 0: Foundation and technical review
