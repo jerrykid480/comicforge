@@ -44,6 +44,13 @@ function buildComicSmithNotes(existingNotes: string, issueId: number, volumeId: 
   const provenance = "Tagged with ComicSmith " + appVersion + " using info from Comic Vine on " + formatComicVineTimestamp() + ". [Volume ID " + volumeId + "] [Issue ID " + issueId + "] [ComicInfo Schema v" + schemaVersion + "]";
   return [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
 }
+function normalizeIssueNumber(value: unknown): string {
+  const raw = String(value ?? "").trim().toLocaleLowerCase();
+  const match = raw.match(/^0*(\d+)(?:\.(\d+))?([a-z]{0,3})$/i);
+  if (!match) return raw;
+  return String(Number(match[1])) + (match[2] !== undefined ? "." + match[2] : "") + match[3].toLocaleLowerCase();
+}
+
 function formatSize(bytes = 0) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KiB";
   return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
@@ -365,7 +372,7 @@ export default function App() {
           ? candidates.find((candidate: any) => Number(candidate.issue?.id) === preferredSavedIssueId)
           : null;
         const exactCandidates = candidates.filter((candidate: any) =>
-          String(candidate.issue?.issue_number ?? "").trim().toLocaleLowerCase() === requestedNumber.trim().toLocaleLowerCase()
+          normalizeIssueNumber(candidate.issue?.issue_number) === normalizeIssueNumber(requestedNumber)
         );
         const yearMatches = wantedYear ? exactCandidates.filter((candidate: any) =>
           String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
@@ -649,6 +656,7 @@ export default function App() {
                         path={activeResult.path}
                         archiveType={activeResult.inspection.archive_type}
                         metadata={activeResult.inspection.metadata}
+                        metadataSource={activeResult.inspection.metadata_source}
                         pageNames={activeResult.inspection.pages ?? []}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         onSaved={(inspection, savedPath) => {

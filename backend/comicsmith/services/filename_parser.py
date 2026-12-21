@@ -1,0 +1,155 @@
+"""Conservative parser for common comic archive filenames.
+
+The parser only emits fields supported by recognizable filename conventions.
+It never guesses publisher, credits, characters, or other catalog metadata.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import PurePosixPath
+
+_EXTENSION_RE = re.compile(r"\.(?:cbz|cbr)$", re.IGNORECASE)
+_GROUP_RE = re.compile(r"\s*([\[(])([^\])]*)([\])])\s*$")
+_YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
+_VOLUME_RE = re.compile(r"^(?:v|vol\.?|volume)\s*(\d+)$", re.IGNORECASE)
+_COUNT_RE = re.compile(r"^of\s+(\d+)$", re.IGNORECASE)
+_FORMATS = {
+    "digital": "Digital",
+    "tpb": "Trade Paperback",
+    "trade paperback": "Trade Paperback",
+    "hc": "Hard Cover",
+    "hardcover": "Hard Cover",
+    "hard cover": "Hard Cover",
+    "graphic novel": "Graphic Novel",
+    "annual": "Annual",
+    "one-shot": "One-Shot",
+    "oneshot": "One-Shot",
+    "manga": "Manga",
+}
+_RELEASE_MARKERS = {"c2c", "c2c scan", "complete"}
+_ISSUE_AT_END_RE = re.compile(
+    r"(?:^|[\s._-])#?((?:\d+(?:\.\d+)?[A-Za-z]?|\d+[A-Za-z]{1,3}))$",
+    re.IGNORECASE,
+)
+
+
+def _clean_words(value: str) -> str:
+    value = value.replace("_", " ")
+    value = re.sub(r"(?<=[A-Za-z])\.(?=[A-Za-z])", " ", value)
+    return re.sub(r"\s+", " ", value).strip(" ._- ")
+
+
+def _take_trailing_groups(value: str) -> tuple[str, list[tuple[str, str]]]:
+    groups: list[tuple[str, str]] = []
+    remaining = value.rstrip()
+    while True:
+        match = _GROUP_RE.search(remaining)
+        if not match:
+            break
+        groups.insert(0, (match.group(1), match.group(2).strip()))
+        remaining = remaining[:match.start()].rstrip()
+    return remaining, groups
+
+
+def _extract_issue(value: str) -> tuple[str, str | None]:
+    explicit = re.search(r"(?:^|\s)#\s*((?:\d+(?:\.\d+)?[A-Za-z]?|\d+[A-Za-z]{1,3}))(?=$|\s)", value, re.IGNORECASE)
+    if explicit:
+        prefix = (value[:explicit.start()] + " " + value[explicit.end():]).strip()
+        return _clean_words(prefix), explicit.group(1)
+    trailing = _ISSUE_AT_END_RE.search(value)
+    if trailing:
+        return _clean_words(value[:trailing.start()]), trailing.group(1)
+    return _clean_words(value), None
+
+
+def parse_comic_filename(filename: str) -> dict[str, str]:
+    """Return conservative ComicInfo field values inferred from a CBZ/CBR filename."""
+    name = PurePosixPath(filename.replace("\\", "/")).name
+    stem = _EXTENSION_RE.sub("", name).strip()
+    if not stem:
+        return {}
+
+    core, groups = _take_trailing_groups(stem)
+    inferred: dict[str, str] = {}
+    format_seen = False
+    release_groups: list[str] = []
+
+    for _, raw_group in groups:
+        group = raw_group.strip()
+        if not group:
+            continue
+        if _YEAR_RE.fullmatch(group) and "year" not in inferred:
+            inferred["year"] = group
+            continue
+        count_match = _COUNT_RE.fullmatch(group)
+        if count_match and "count" not in inferred:
+            inferred["count"] = count_match.group(1)
+            continue
+        volume_match = _VOLUME_RE.fullmatch(group)
+        if volume_match and "volume" not in inferred:
+            inferred["volume"] = volume_match.group(1)
+            continue
+        normalized = re.sub(r"\s+", " ", group.casefold()).strip()
+        combined_digital = re.fullmatch(r"digital\s*[-:]\s*(.+)", group, re.IGNORECASE)
+        if combined_digital:
+            inferred["format"] = "Digital"
+            format_seen = True
+            release_groups.append(combined_digital.group(1).strip())
+            continue
+        if normalized in _FORMATS:
+            inferred["format"] = _FORMATS[normalized]
+            format_seen = True
+            continue
+        if normalized in _RELEASE_MARKERS or format_seen or release_groups:
+            release_groups.append(group)
+
+    # Also recognize explicit volume tokens outside parentheses, such as v1.
+    volume_match = re.search(r"(?<!\w)(?:v|vol\.?|volume)\s*(\d+)(?!\w)", core, re.IGNORECASE)
+    if volume_match and "volume" not in inferred:
+        inferred["volume"] = volume_match.group(1)
+        core = (core[:volume_match.start()] + " " + core[volume_match.end():]).strip()
+
+    # Parenthesized series years and other annotations are not issue metadata.
+    core = re.sub(r"\([^)]*\)|\[[^]]*\]", " ", core)
+    core = re.sub(r"\s+", " ", core).strip()
+
+    # A spaced dash is the clearest common delimiter between series and issue title.
+    series_part = core
+    issue_part = ""
+    if " - " in core:
+        series_part, issue_part = core.split(" - ", 1)
+        issue_part = _clean_words(issue_part)
+    else:
+        series_part = core
+
+    issue_source = issue_part or series_part
+    remaining, issue_number = _extract_issue(issue_source)
+    if issue_number:
+        inferred["issue_number"] = issue_number
+        if issue_part:
+            if remaining:
+                inferred["title"] = remaining
+            series_value = _clean_words(series_part)
+        else:
+            series_value = remaining
+    else:
+        series_value = _clean_words(series_part)
+        if issue_part:
+            inferred["title"] = issue_part
+
+    # A year at the end of the ungrouped core is accepted only when clearly
+    # parenthesized or separated as a terminal four-digit year.
+    if "year" not in inferred:
+        year_match = re.search(r"(?:^|[\s._-])((?:19|20)\d{2})$", core)
+        if year_match:
+            inferred["year"] = year_match.group(1)
+            if not issue_number:
+                series_value = _clean_words(core[:year_match.start()])
+
+    if series_value:
+        inferred["series"] = series_value
+    if release_groups:
+        inferred["scan_information"] = ", ".join(release_groups)
+
+    return inferred

@@ -19,6 +19,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from comicsmith.services.archive_safety import UnsafeArchiveError, validate_archive_entries
 from comicsmith.services.comicinfo_xml import read_comicinfo_xml, ComicInfoXmlError
 from comicsmith.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+from comicsmith.services.filename_parser import parse_comic_filename
 
 IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 MAX_ARCHIVE_ENTRIES = 10_000
@@ -113,6 +114,16 @@ def _inspection_result(
             metadata_schema_valid = True
         except SchemaValidationError:
             metadata_schema_valid = False
+    else:
+        # Filename-derived values are provisional editor defaults, not embedded XML.
+        fallback_name = PurePosixPath(source_name).name.casefold()
+        metadata = (
+            parse_comic_filename(source_name) or None
+            if fallback_name not in {"uploaded.cbz", "uploaded.cbr"}
+            else None
+        )
+
+    metadata_source = "ComicInfo.xml" if comicinfo_entries else "Filename" if metadata else None
 
     return {
         "filename": PurePosixPath(source_name).name,
@@ -123,7 +134,7 @@ def _inspection_result(
         "cover_entry": _cover_member_name(image_names),
         "pages": image_names,
         "metadata": metadata if metadata else None,
-        "metadata_source": "ComicInfo.xml" if comicinfo_entries else None,
+        "metadata_source": metadata_source,
         "metadata_schema_valid": metadata_schema_valid,
     }
 

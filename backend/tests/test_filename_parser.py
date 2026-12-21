@@ -1,0 +1,66 @@
+from comicsmith.services.filename_parser import parse_comic_filename
+
+
+def test_parses_series_title_issue_year_format_and_scan_group() -> None:
+    assert parse_comic_filename(
+        "Absolute Batman - Beyond Ark M 001 (2027) (Digital) (Shan-Empire).cbz"
+    ) == {
+        "year": "2027",
+        "format": "Digital",
+        "issue_number": "001",
+        "title": "Beyond Ark M",
+        "series": "Absolute Batman",
+        "scan_information": "Shan-Empire",
+    }
+
+
+def test_parses_comictagger_style_volume_issue_and_year() -> None:
+    assert parse_comic_filename("Plastic Man v1 002 (1942).cbz") == {
+        "year": "1942",
+        "volume": "1",
+        "issue_number": "002",
+        "series": "Plastic Man",
+    }
+
+
+def test_parses_explicit_hash_issue_and_trade_paperback_label() -> None:
+    assert parse_comic_filename("Blue Beetle #02 (TPB).cbz") == {
+        "format": "Trade Paperback",
+        "issue_number": "02",
+        "series": "Blue Beetle",
+    }
+
+
+def test_parses_issue_count_without_losing_leading_zeroes() -> None:
+    assert parse_comic_filename("Crazy Weird Comics 002 (of 2) (1969).cbz") == {
+        "year": "1969",
+        "count": "2",
+        "issue_number": "002",
+        "series": "Crazy Weird Comics",
+    }
+
+
+def test_does_not_guess_unmarked_issue_or_publisher() -> None:
+    assert parse_comic_filename("Absolute Batman - Beyond Ark M.cbz") == {
+        "series": "Absolute Batman",
+        "title": "Beyond Ark M",
+    }
+
+
+def test_ignores_unknown_parenthetical_groups_unless_release_group_follows_format() -> None:
+    assert parse_comic_filename("Batman 001 (2024) (Digital) (Group Name).cbz") == {
+        "year": "2024",
+        "format": "Digital",
+        "issue_number": "001",
+        "series": "Batman",
+        "scan_information": "Group Name",
+    }
+
+def test_parses_combined_digital_release_group() -> None:
+    assert parse_comic_filename("Batman 001 (2025) (Digital-Empire).cbz") == {
+        "year": "2025",
+        "format": "Digital",
+        "issue_number": "001",
+        "series": "Batman",
+        "scan_information": "Empire",
+    }
