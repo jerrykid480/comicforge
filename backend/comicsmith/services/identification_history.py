@@ -16,7 +16,7 @@ _LOCK = threading.RLock()
 SERIES_HISTORY_TTL_DAYS = 365
 
 
-def _database_path():
+def _database_path() -> Path:
     configured = os.environ.get("COMICSMITH_CONFIG_DIR")
     if configured is None:
         default_root = Path("/config")
@@ -25,7 +25,11 @@ def _database_path():
 
 
 def _connect() -> sqlite3.Connection:
-    connection = sqlite3.connect(_database_path(), timeout=30)
+    database_path = _database_path()
+    # This service can be the first cache consumer during a save or lookup.
+    # Ensure the shared cache directory exists before SQLite opens the file.
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(database_path, timeout=30)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA busy_timeout=30000")
     connection.execute("""
@@ -129,7 +133,7 @@ def update_series_start_year(volume_id: Any, series_start_year: Any) -> None:
     """Enrich a confirmed volume association with ComicVine's canonical start year."""
     volume = _id(volume_id)
     year = str(series_start_year or "").strip()
-    if not volume or not re.fullmatch(r"(?:19|20)\d{2}", year):
+    if not volume or not re.fullmatch(r"(?:19|20)\\d{2}", year):
         return
     with _LOCK, _connect() as connection:
         connection.execute(
