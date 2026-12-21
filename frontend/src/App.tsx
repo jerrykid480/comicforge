@@ -195,7 +195,7 @@ export default function App() {
       return false;
     }
     addIdentifyLog("Auto-selected series " + chosen.volume.name + " using " + reason + ".");
-    const preferredSavedIssueId = payload.saved_issue_resolution?.issue?.id
+    const preferredSavedIssueId = payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
     if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
@@ -309,7 +309,7 @@ export default function App() {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
-      setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
+      setSavedIssueId(payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
       addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
