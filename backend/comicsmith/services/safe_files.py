@@ -1,8 +1,7 @@
-"""Backup-first atomic replacement helpers for metadata archive updates.
+"""Atomic replacement helpers for metadata archive updates, without backups.
 
-Callers must build and validate a complete staged archive before invoking
-replace_file_atomically. The staged file is copied to a temporary sibling so
-the final os.replace occurs on the destination filesystem.
+Callers build a complete staged archive first. Replacement validation runs on
+a temporary sibling before os.replace, so failures leave the original intact.
 """
 from __future__ import annotations
 
@@ -11,8 +10,6 @@ import os
 import shutil
 import stat
 import tempfile
-import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -64,46 +61,34 @@ def _copy_to_temp(source: Path, destination_dir: Path, prefix: str) -> Path:
 def replace_file_atomically(
     staged_path: str | Path,
     destination_path: str | Path,
-    backup_dir: str | Path,
     *,
     validator: Callable[[Path], None] | None = None,
 ) -> Path:
-    """Back up destination, validate staged bytes, then atomically replace it.
+    """Validate staged bytes, then atomically replace destination without a backup.
 
-    Returns the durable backup path. The destination is not changed if staging,
-    backup creation, or validation fails.
+    The destination is not changed if staging or validation fails. No backup
+    file or backup directory is created.
     """
     staged = Path(staged_path).resolve(strict=True)
     destination = Path(destination_path).resolve(strict=True)
-    backup_root = Path(backup_dir).resolve()
     if not staged.is_file() or not destination.is_file():
         raise SafeReplacementError("Staged and destination paths must be existing files")
     if staged == destination:
         raise SafeReplacementError("Staged file must differ from destination")
 
-    backup_root.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
-    backup = backup_root / f"{destination.name}.{stamp}.{uuid.uuid4().hex[:8]}.bak"
-    backup_temp = _copy_to_temp(destination, backup_root, ".backup-")
     replacement_temp: Path | None = None
-
     try:
-        os.replace(backup_temp, backup)
-        _fsync_directory(backup_root)
-
         replacement_temp = _copy_to_temp(staged, destination.parent, ".comicsmith-")
         if validator is not None:
             validator(replacement_temp)
 
-        # Keep the existing destination's mode when replacing it.
         current_mode = stat.S_IMODE(destination.stat().st_mode)
         os.chmod(replacement_temp, current_mode)
         os.replace(replacement_temp, destination)
         replacement_temp = None
         _fsync_directory(destination.parent)
-        return backup
+        return destination
     except Exception as exc:
         if replacement_temp is not None:
             replacement_temp.unlink(missing_ok=True)
-        backup_temp.unlink(missing_ok=True)
-        raise SafeReplacementError(f"Safe replacement failed: {exc}") from exc
+        raise SafeReplacementError(f"Atomic replacement failed: {exc}") from exc
