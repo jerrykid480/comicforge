@@ -162,6 +162,10 @@ export default function App() {
 
   async function tryAutoSelectSeries(candidates: any[], payload: any, requestedIssueNumber = issueSearchNumber, sessionId = identifySessionIdRef.current, controller = identifyAbortRef.current) {
     if (!candidates.length) return false;
+    if (payload.saved_cover_requires_manual_review) {
+      addIdentifyLog("Saved ComicVine ID was not auto-selected because its cover could not be verified. Choose the correct series manually.");
+      return false;
+    }
     const warnings: string[] = Array.isArray(payload.warnings) ? payload.warnings : [];
     const savedIssue = payload.saved_issue_resolution?.issue;
     const savedIssueVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
@@ -243,6 +247,7 @@ export default function App() {
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? yearMatch?.[1] ?? null,
           notes: metadata.notes ?? null,
+          comic_path: activeResult.path,
           issue_number: issueNumber || null,
           force_search: false,
           max_pages: 5,
@@ -258,6 +263,7 @@ export default function App() {
         ? "Saved ComicVine ID passed identity verification, skipped broad series search."
         : "Saved ComicVine ID was not trusted. Ran a fresh broad series search and ignored the saved ID.");
       if (payload.saved_id_verification?.reason) addIdentifyLog("Saved-ID verification: " + payload.saved_id_verification.reason);
+      if (payload.saved_cover_verification?.reason) addIdentifyLog("Saved-cover verification: " + payload.saved_cover_verification.reason);
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
@@ -301,6 +307,7 @@ export default function App() {
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? null,
           notes: metadata.notes ?? null,
+          comic_path: activeResult.path,
           force_search: true,
           max_pages: 5,
         }),
