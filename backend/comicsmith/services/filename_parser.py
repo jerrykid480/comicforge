@@ -143,7 +143,7 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
 
     # ComicTagger accepts an inline "of N" issue-count suffix as well
     # as the parenthesized form handled by trailing-group parsing.
-    inline_count = re.search(r"(?:^|\\s)of\\s+(\\d+)\\s*$", core, re.IGNORECASE)
+    inline_count = re.search(r"(?:^|\s)of\s+(\d+)\s*$", core, re.IGNORECASE)
     if inline_count and "count" not in inferred:
         inferred["count"] = inline_count.group(1)
         core = core[:inline_count.start()].rstrip()
