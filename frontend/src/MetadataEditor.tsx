@@ -4,7 +4,7 @@ import { Check, Save } from "lucide-react";
 type ComicPage = {
   image: number;
   type?: string;
-  double_page?: boolean;
+  double_page?: boolean | null;
   bookmark?: string;
   key?: string;
   image_size?: number;
@@ -105,14 +105,14 @@ function sanitizeSummaryHtml(html: string): string {
 }
 
 const pageTypes = ["FrontCover", "InnerCover", "Roundup", "Story", "Advertisement", "Editorial", "Letters", "Preview", "BackCover", "Other", "Deleted"];
-const formatOptions = ["Annual", "Anthology", "Crossover", "Director’s Cut", "Graphic Novel", "Hardcover", "Manga", "One-Shot", "Prestige", "Reprint", "Trade Paperback", "Webcomic"];
+const formatOptions = ["Annual", "Anthology", "Crossover", "Director's Cut", "Graphic Novel", "Hard Cover", "Manga", "One-Shot", "Prestige", "Series", "Trade Paperback", "Webcomic"];
 
 function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
   if (Array.isArray(metadata?.pages)) {
     return metadata.pages.map((page: any) => ({
       image: Number(page.image),
-      type: String(page.type ?? "Story"),
-      double_page: Boolean(page.double_page),
+      type: String(page.type ?? ""),
+      ...(page.double_page === true || page.double_page === false ? { double_page: page.double_page } : {}),
       ...(page.bookmark ? { bookmark: String(page.bookmark) } : {}),
       ...(page.key ? { key: String(page.key) } : {}),
       ...(Number.isInteger(page.image_size) ? { image_size: Number(page.image_size) } : {}),
@@ -269,8 +269,8 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
               {pages.map((page) => (
                 <div className="metadata-page-row" key={page.image}>
                   <strong>Page {page.image + 1}</strong>
-                  <select value={page.type ?? "Story"} onChange={(event) => updatePage(page.image, { type: event.target.value })}>{pageTypes.map((type) => <option key={type}>{type}</option>)}</select>
-                  <label><input type="checkbox" checked={Boolean(page.double_page)} onChange={(event) => updatePage(page.image, { double_page: event.target.checked })} /> Double page</label>
+                  <select aria-label={"Type for page " + (page.image + 1)} value={page.type ?? ""} onChange={(event) => updatePage(page.image, { type: event.target.value })}><option value="">Not set</option>{pageTypes.map((type) => <option key={type}>{type}</option>)}</select>
+                  <label className="metadata-page-double"><span>Double page</span><select aria-label={"Double page for page " + (page.image + 1)} value={page.double_page === true ? "true" : page.double_page === false ? "false" : ""} onChange={(event) => updatePage(page.image, { double_page: event.target.value === "" ? undefined : event.target.value === "true" })}><option value="">Not set</option><option value="false">No</option><option value="true">Yes</option></select></label>
                   <input aria-label={"Bookmark for page " + (page.image + 1)} placeholder="Bookmark (optional)" value={page.bookmark ?? ""} onChange={(event) => updatePage(page.image, { bookmark: event.target.value })} />
                 </div>
               ))}
