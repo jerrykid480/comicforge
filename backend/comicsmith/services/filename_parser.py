@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from pathlib import PurePosixPath
+from urllib.parse import unquote
 
 _EXTENSION_RE = re.compile(r"\.(?:cbz|cbr)$", re.IGNORECASE)
 _GROUP_RE = re.compile(r"\s*([\[(])([^\])]*)([\])])\s*$")
@@ -28,6 +29,9 @@ _FORMATS = {
     "special": "Special",
     "oneshot": "One-Shot",
     "manga": "Manga",
+    "ogn": "Graphic Novel",
+    "gn": "Graphic Novel",
+    "os": "One-Shot",
 }
 _RELEASE_MARKERS = {"c2c", "c2c scan", "complete"}
 # ComicTagger's IssueString supports negative, decimal, prefixed, suffixed,
@@ -74,7 +78,7 @@ def _extract_issue(value: str) -> tuple[str, str | None]:
 def parse_comic_filename(filename: str) -> dict[str, str]:
     """Return conservative ComicInfo field values inferred from a CBZ/CBR filename."""
     name = PurePosixPath(filename.replace("\\", "/")).name
-    stem = _EXTENSION_RE.sub("", name).strip()
+    stem = unquote(_EXTENSION_RE.sub("", name)).replace("+", " ").strip()
     if not stem:
         return {}
 
@@ -122,7 +126,7 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
 
     # Recognize special issue labels embedded in common filename stems.
     # These labels describe the publication, not part of the series title.
-    for marker, label in ((r"one[ -]?shot", "One-Shot"), (r"annual", "Annual"), (r"special", "Special")):
+    for marker, label in ((r"one[ -]?shot", "One-Shot"), (r"annual", "Annual"), (r"special", "Special"), (r"ogn", "Graphic Novel"), (r"gn", "Graphic Novel"), (r"os", "One-Shot")):
         marker_match = re.search(rf"(?<![A-Za-z]){marker}(?![A-Za-z])", core, re.IGNORECASE)
         if marker_match:
             inferred.setdefault("format", label)
