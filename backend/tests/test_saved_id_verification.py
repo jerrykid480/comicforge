@@ -503,6 +503,31 @@ def test_saved_id_without_local_cover_path_cannot_use_shortcut(monkeypatch):
 
 
 
+
+def test_filename_parser_drives_primary_search_without_comicinfo_series(monkeypatch):
+    batman = {
+        "id": 300, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    client = FakeComicVineClient(saved_volume=None, saved_issue=None, search_results=[batman])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [])
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman - One Bad Day",
+        year="2025",
+        issue_number="1",
+        comic_path="Batman - One Bad Day #1 (2025).cbz",
+        use_filename_parser=True,
+    ))
+
+    assert client.search_calls == [("Batman", 100, 0)]
+    assert result["query"] == "Batman"
+    assert result["filename_evidence"]["series"] == "Batman"
+    assert result["filename_evidence"]["title"] == "One Bad Day"
+    assert result["candidates"][0]["volume"]["id"] == 300
+
+
 def test_issue_metadata_mapping_preserves_custom_series_when_other_fields_explain_volume():
     mapped = providers._comicvine_issue_to_comicinfo(
         {
