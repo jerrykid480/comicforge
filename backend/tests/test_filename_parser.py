@@ -114,6 +114,23 @@ def test_extracts_volume_from_series_before_separated_issue_title() -> None:
     }
 
 
+def test_does_not_extract_volume_marker_after_issue_number() -> None:
+    assert parse_comic_filename("Batman #1 v2 (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "1",
+        "series": "Batman",
+    }
+
+
+def test_extracts_volume_before_hash_issue_number() -> None:
+    assert parse_comic_filename("Batman Vol 2 #1 (2024).cbz") == {
+        "year": "2024",
+        "volume": "2",
+        "issue_number": "1",
+        "series": "Batman",
+    }
+
+
 def test_parses_explicit_hash_issue_and_trade_paperback_label() -> None:
     assert parse_comic_filename("Blue Beetle #02 (TPB).cbz") == {
         "format": "Trade Paperback",
