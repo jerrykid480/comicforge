@@ -1,0 +1,219 @@
+"""Public Grand Comics Database client for collected-edition identification.
+
+The public API is anonymous and rate limited. Responses are cached and requests
+are serialized to stay within GCD's published anonymous request allowance.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import threading
+import time
+from typing import Any
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+
+BASE_URL = "https://www.comics.org/api"
+USER_AGENT = "ComicSmith/0.1 (GCD catalog lookup)"
+_TIMEOUT = 15.0
+_MIN_REQUEST_INTERVAL = 2.1
+_REQUEST_LOCK = threading.Lock()
+_LAST_REQUEST_AT = 0.0
+
+
+class GCDError(RuntimeError):
+    """GCD request or response error."""
+
+
+def _cache_key(url: str) -> str:
+    return hashlib.sha256(url.encode("utf-8")).hexdigest()
+
+
+class GCDClient:
+    def __init__(self, cache: Any = None, *, opener=urlopen, timeout: float = _TIMEOUT):
+        self.cache = cache
+        self.opener = opener
+        self.timeout = timeout
+
+    def _get(self, path: str, category: str = "provider_response") -> Any:
+        url = BASE_URL + "/" + path.strip("/") + "/"
+        key = _cache_key(url)
+        if self.cache is not None:
+            cached = self.cache.get_json(category, key)
+            if cached is not None:
+                return cached
+
+        global _LAST_REQUEST_AT
+        with _REQUEST_LOCK:
+            wait = _MIN_REQUEST_INTERVAL - (time.monotonic() - _LAST_REQUEST_AT)
+            if wait > 0:
+                time.sleep(wait)
+            request = Request(url, headers={
+                "Accept": "application/json",
+                "User-Agent": USER_AGENT,
+            })
+            try:
+                with self.opener(request, timeout=self.timeout) as response:
+                    raw = response.read(5 * 1024 * 1024 + 1)
+                _LAST_REQUEST_AT = time.monotonic()
+            except HTTPError as exc:
+                if exc.code == 429:
+                    retry_after = exc.headers.get("Retry-After", "unknown")
+                    raise GCDError(f"GCD rate limit reached. Retry-After: {retry_after}.") from exc
+                raise GCDError(f"GCD returned HTTP {exc.code}.") from exc
+            except (URLError, TimeoutError, OSError) as exc:
+                raise GCDError(f"Unable to contact GCD: {type(exc).__name__}.") from exc
+
+        if len(raw) > 5 * 1024 * 1024:
+            raise GCDError("GCD response exceeded the 5 MiB safety limit.")
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise GCDError("GCD returned an invalid JSON response.") from exc
+        if self.cache is not None:
+            self.cache.put_json(category, key, payload)
+        return payload
+
+    def search_collected_editions(
+        self, *, series: str, title: str = "", number: str = "", year: str = "",
+        publisher: str = "", limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        """Find likely GCD issue records using series, story/book title and publication clues."""
+        series = " ".join(series.split()).strip()
+        title = " ".join(title.split()).strip()
+        if not series:
+            return []
+
+        year_value = int(year) if str(year).isdigit() and len(str(year)) == 4 else None
+        start_number = _range_start(number)
+        path = f"series/name/{quote(series, safe='')}"
+        if year_value:
+            path += f"/year/{year_value}"
+        payload = self._get(path, "series_search")
+        records = payload.get("results", []) if isinstance(payload, dict) else []
+        if not isinstance(records, list):
+            return []
+
+        candidates: list[dict[str, Any]] = []
+        for series_record in records[:40]:
+            if not isinstance(series_record, dict):
+                continue
+            series_name = str(series_record.get("name") or "")
+            series_year = str(series_record.get("year_began") or "")
+            if year_value and series_year and series_year != str(year_value):
+                continue
+            descriptors = series_record.get("issue_descriptors") or []
+            issue_urls = series_record.get("active_issues") or []
+            if not isinstance(descriptors, list) or not isinstance(issue_urls, list):
+                continue
+
+            for index, issue_url in enumerate(issue_urls):
+                descriptor = str(descriptors[index]) if index < len(descriptors) else ""
+                descriptor_number = _descriptor_number(descriptor)
+                descriptor_title = _descriptor_title(descriptor)
+                if start_number and descriptor_number and _normalize_number(descriptor_number) != _normalize_number(start_number):
+                    continue
+                if title and not _contains_title(descriptor_title, title):
+                    continue
+                issue_id_match = re.search(r"/issue/(\d+)/", str(issue_url))
+                if not issue_id_match:
+                    continue
+                issue_id = int(issue_id_match.group(1))
+                issue_payload = self._get(f"issue/{issue_id}", "issue_metadata")
+                issue = issue_payload.get("results", issue_payload) if isinstance(issue_payload, dict) else {}
+                if not isinstance(issue, dict):
+                    continue
+                issue_title = str(issue.get("title") or issue.get("variant_name") or descriptor_title).strip()
+                if title and not _contains_title(issue_title, title):
+                    continue
+                issue_number = str(issue.get("number") or descriptor_number or "").strip()
+                publication = str(issue.get("publication_date") or issue.get("key_date") or "")
+                issue_year = publication[:4] if len(publication) >= 4 else series_year
+                score = 0
+                evidence = []
+                if title:
+                    exact = _normalize_text(issue_title) == _normalize_text(title)
+                    score += 70 if exact else 45
+                    evidence.append({
+                        "code": "edition_title", "status": "exact" if exact else "close",
+                        "score": 70 if exact else 45, "observed": title,
+                        "candidate": issue_title,
+                        "explanation": "GCD issue title matches the requested collected-edition title." if exact else "GCD issue title contains the requested title.",
+                    })
+                if start_number and issue_number:
+                    exact_number = _normalize_number(issue_number) == _normalize_number(start_number)
+                    score += 20 if exact_number else 0
+                    evidence.append({
+                        "code": "issue_number", "status": "match" if exact_number else "different",
+                        "score": 20 if exact_number else 0, "observed": start_number,
+                        "candidate": issue_number,
+                        "explanation": "Collected-edition publication number matches." if exact_number else "Publication number differs.",
+                    })
+                if year_value and issue_year == str(year_value):
+                    score += 15
+                    evidence.append({
+                        "code": "publication_year", "status": "match", "score": 15,
+                        "observed": str(year_value), "candidate": issue_year,
+                        "explanation": "Publication year matches.",
+                    })
+                publisher_name = str(issue.get("indicia_publisher") or "")
+                if publisher and publisher.casefold() in publisher_name.casefold():
+                    score += 10
+                    evidence.append({
+                        "code": "publisher", "status": "match", "score": 10,
+                        "observed": publisher, "candidate": publisher_name,
+                        "explanation": "Publisher matches.",
+                    })
+                candidates.append({
+                    "provider": "GCD",
+                    "series": {
+                        "name": series_name,
+                        "year_began": series_year,
+                        "publisher": series_record.get("publisher"),
+                        "publishing_format": series_record.get("publishing_format"),
+                    },
+                    "issue": issue,
+                    "score": score,
+                    "evidence": evidence,
+                    "source_url": f"https://www.comics.org/issue/{issue_id}/",
+                    "series_source_url": str(series_record.get("api_url") or ""),
+                })
+                if len(candidates) >= limit:
+                    break
+            if len(candidates) >= limit:
+                break
+
+        candidates.sort(key=lambda item: item["score"], reverse=True)
+        return candidates
+
+
+def _range_start(value: str) -> str:
+    raw = str(value or "").strip()
+    match = re.match(r"^0*(\d+(?:\.\d+)?)(?:\s*[-–]\s*\d+(?:\.\d+)?)?$", raw)
+    return match.group(1) if match else raw
+
+
+def _descriptor_number(value: str) -> str:
+    match = re.match(r"^\s*#?\s*(\d+(?:\.\d+)?[A-Za-z]?)", value)
+    return match.group(1) if match else ""
+
+
+def _descriptor_title(value: str) -> str:
+    return re.sub(r"^\s*#?\s*\d+(?:\.\d+)?[A-Za-z]?\s*[-:.,]*\s*", "", value).strip()
+
+
+def _normalize_number(value: str) -> str:
+    match = re.fullmatch(r"0*(\d+)(?:\.(\d+))?([a-z]?)", str(value or "").strip(), re.I)
+    return (str(int(match.group(1))) + (("." + match.group(2)) if match.group(2) else "") + match.group(3).lower()) if match else str(value or "").strip().casefold()
+
+
+def _normalize_text(value: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", str(value or "").casefold()))
+
+
+def _contains_title(candidate: str, requested: str) -> bool:
+    wanted = _normalize_text(requested)
+    observed = _normalize_text(candidate)
+    return bool(wanted and observed and (wanted == observed or wanted in observed or observed in wanted))
