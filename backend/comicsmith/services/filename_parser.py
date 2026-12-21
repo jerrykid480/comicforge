@@ -77,7 +77,7 @@ def _issue_search_text(value: str) -> str:
     value = re.sub(r"(?i)of\s+\d+", lambda m: " " * len(m.group()), value)
     # Preserve signs and compound issue separators while normalizing ordinary
     # filename punctuation, so "-1" and "100-2" remain single tokens.
-    value = re.sub(r"(?<!#)-(?=\d)", "§", value)
+    value = re.sub(r"-(?=\d)", "§", value)
     value = re.sub(r"(?<=\d)-(?=\d)", "¤", value)
     value = re.sub(r"[-_]", " ", value)
     return value.replace("§", "-").replace("¤", "-")
