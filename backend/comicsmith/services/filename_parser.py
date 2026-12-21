@@ -24,6 +24,8 @@ _FORMATS = {
     "graphic novel": "Graphic Novel",
     "annual": "Annual",
     "one-shot": "One-Shot",
+    "one shot": "One-Shot",
+    "special": "Special",
     "oneshot": "One-Shot",
     "manga": "Manga",
 }
@@ -103,6 +105,22 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
             continue
         if normalized in _RELEASE_MARKERS or format_seen or release_groups:
             release_groups.append(group)
+
+    # Recognize special issue labels embedded in common filename stems.
+    # These labels describe the publication, not part of the series title.
+    for marker, label in ((r"one[ -]?shot", "One-Shot"), (r"annual", "Annual"), (r"special", "Special")):
+        marker_match = re.search(rf"(?<![A-Za-z]){marker}(?![A-Za-z])", core, re.IGNORECASE)
+        if marker_match:
+            inferred.setdefault("format", label)
+            core = (core[:marker_match.start()] + " " + core[marker_match.end():]).strip()
+
+    # A bare terminal year after a special-issue marker is publication year,
+    # not an issue number (for example, "Batman Annual 2024").
+    if "year" not in inferred:
+        terminal_year = re.search(r"(?:^|[\\s._-])((?:19|20)\\d{2})$", core)
+        if terminal_year and inferred.get("format") in {"Annual", "One-Shot", "Special"}:
+            inferred["year"] = terminal_year.group(1)
+            core = core[:terminal_year.start()].strip()
 
     # Also recognize explicit volume tokens outside parentheses, such as v1.
     volume_match = re.search(r"(?<!\w)(?:v|vol\.?|volume)\s*(\d+)(?!\w)", core, re.IGNORECASE)
