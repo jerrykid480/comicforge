@@ -181,6 +181,10 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .cache-summary span, .cache-category span { color: #8998ad; font-size: 11px; }
 .cache-summary strong { color: #e2e8f0; font-size: 17px; }
 .cache-location { margin: 15px 0; color: #8998ad; font-size: 11px; overflow-wrap: anywhere; }
+.rename-field-tokens { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin:15px 0; color:#8998ad; font-size:11px; }
+.rename-field-token { padding:5px 9px; border:1px solid #3a4961; border-radius:6px; color:#cbd5e1; background:#1a263b; font:600 11px "DM Sans",sans-serif; cursor:pointer; }
+.rename-field-token:hover { border-color:#d97735; color:#fff; background:#26364e; }
+.rename-field-token:focus-visible { outline:2px solid #d97735; outline-offset:2px; }
 .cache-category-list { border-top: 1px solid #2a3549; }
 .cache-category { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid #2a3549; }
 .cache-category > div { display: flex; flex-direction: column; gap: 5px; }

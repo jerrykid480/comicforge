@@ -11,6 +11,7 @@ from comicsmith.api.comics import router as upload_router
 from comicsmith.api.files import router as files_router
 from comicsmith.api.cache import router as cache_router, cache_store
 from comicsmith.api.providers import router as providers_router
+from comicsmith.api.settings import router as settings_router
 from comicsmith import __version__
 from comicsmith.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
 
@@ -54,6 +55,7 @@ app.include_router(upload_router)
 app.include_router(files_router)
 app.include_router(cache_router)
 app.include_router(providers_router)
+app.include_router(settings_router)
 
 
 @app.get("/api/health", tags=["system"])
