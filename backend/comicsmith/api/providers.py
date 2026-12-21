@@ -592,50 +592,9 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             and saved_cover_verification
             and saved_cover_verification.get("status") != "match"
         )
-        history_reused = bool(history_matches) and not request.force_search
-        if request.force_search or (not verified_saved_id and not history_reused):
-            candidates = []
-            search_requests = [request]
-            # When saved identity is disproven by the cover, do not let the
-            # potentially corrupt ComicInfo series name be the only search.
-            # Search the independently parsed filename as a second query.
-            if cover_failed and filename_series:
-                normalized_primary = " ".join(request.query.casefold().split())
-                normalized_filename = " ".join(filename_series.casefold().split())
-                if normalized_filename and normalized_filename != normalized_primary:
-                    search_requests.append(request.model_copy(update={
-                        "query": filename_series,
-                        "publisher": None,
-                        "issue_number": filename_issue_number or request.issue_number,
-                        "year": filename_metadata.get("year"),
-                        "series_year": filename_metadata.get("series_year"),
-                    }))
-            search_infos = []
-            ranked_search_candidates: dict[int, Any] = {}
-            filename_candidate_ids: set[int] = set()
-            for search_request in search_requests:
-                searched, info = _search_relevant_volumes(client, search_request, None)
-                search_infos.append(info)
-                if cover_failed and filename_series and search_request.query == filename_series:
-                    filename_candidate_ids.update(int(item["id"]) for item in searched if item.get("id") is not None)
-                # Keep each clue's ranking tied to its own query and metadata.
-                for ranked_item in rank_volume_candidates(
-                    searched, series=search_request.query,
-                    publisher=search_request.publisher, year=search_request.series_year,
-                ):
-                    volume_key = int(ranked_item.volume["id"])
-                    current = ranked_search_candidates.get(volume_key)
-                    if current is None or ranked_item.score > current.score:
-                        ranked_search_candidates[volume_key] = ranked_item
-            candidates = [item.volume for item in ranked_search_candidates.values()]
-            search_info = {
-                "total_results": sum(info.get("total_results") or 0 for info in search_infos),
-                "page_results": len(candidates),
-                "offset": request.offset,
-                "pages_fetched": sum(info.get("pages_fetched", 0) for info in search_infos),
-                "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
-                "search_queries": [item.query for item in search_requests],
-            }
+        ranked_search_candidates: dict[int, Any] = {}
+        filename_candidate_ids: set[int] = set()
+
         # Persistent confirmations survive cache expiry and can recover a previously
         # selected series volume even when this archive has no ComicInfo IDs yet.
         history_matches = []
@@ -659,6 +618,51 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     history_matches.append(volume)
                 except ComicVineError as exc:
                     warnings.append(f"Previously confirmed volume {history['volume_id']} could not be refreshed: {exc}")
+
+        history_reused = bool(history_matches) and not request.force_search
+        if request.force_search or (not verified_saved_id and not history_reused):
+            candidates = []
+            search_requests = [request]
+            # When saved identity is disproven by the cover, do not let the
+            # potentially corrupt ComicInfo series name be the only search.
+            if cover_failed and filename_series:
+                normalized_primary = " ".join(request.query.casefold().split())
+                normalized_filename = " ".join(filename_series.casefold().split())
+                if normalized_filename and normalized_filename != normalized_primary:
+                    search_requests.append(request.model_copy(update={
+                        "query": filename_series,
+                        "publisher": None,
+                        "issue_number": filename_issue_number or request.issue_number,
+                        "year": filename_metadata.get("year"),
+                        "series_year": filename_metadata.get("series_year"),
+                    }))
+            search_infos = []
+            for search_request in search_requests:
+                searched, info = _search_relevant_volumes(client, search_request, None)
+                search_infos.append(info)
+                if cover_failed and filename_series and search_request.query == filename_series:
+                    filename_candidate_ids.update(int(item["id"]) for item in searched if item.get("id") is not None)
+                # Keep each clue's ranking tied to its own query and metadata.
+                for ranked_item in rank_volume_candidates(
+                    searched, series=search_request.query,
+                    publisher=search_request.publisher, year=search_request.series_year,
+                ):
+                    volume_key = int(ranked_item.volume["id"])
+                    current = ranked_search_candidates.get(volume_key)
+                    if current is None or ranked_item.score > current.score:
+                        ranked_search_candidates[volume_key] = ranked_item
+            candidates = [item.volume for item in ranked_search_candidates.values()]
+            search_info = {
+                "total_results": sum(info.get("total_results") or 0 for info in search_infos),
+                "page_results": len(candidates),
+                "offset": request.offset,
+                "pages_fetched": sum(info.get("pages_fetched", 0) for info in search_infos),
+                "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
+                "search_queries": [item.query for item in search_requests],
+            }
+        else:
+            candidates = list(history_matches)
+
         known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
         candidates.extend(item for item in history_matches if int(item["id"]) not in known_ids)
         if request.force_search or not verified_saved_id:
