@@ -247,7 +247,7 @@ export default function App() {
 
   function applyIdentifiedMatch() {
     if (!selectedVolume || !selectedIssue) return;
-    setIdentifiedMatch({ volume: selectedVolume, issue: selectedIssue.issue });
+    setIdentifiedMatch({ volume: selectedVolume, issue: selectedIssue });
     addIdentifyLog("Match added to the metadata review panel. The comic archive has not been changed.");
     setIdentifyOpen(false);
   }
