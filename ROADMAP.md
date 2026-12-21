@@ -147,8 +147,7 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [x] Read CBZ archives without extracting or modifying originals.
 - [x] Read and normalize a useful subset of existing ComicInfo.xml metadata.
 - [x] Add read-only CBR/RAR archive inspection through rarfile.
-- [x] Add the unar backend utility to the Docker image for compressed RAR member reads.
-- [x] Accept both CBZ and CBR uploads through the same inspection API.
+- [x] Add the unar backend utility to the Docker image for compressed RAR member reads.- [x] Accept both CBZ and CBR uploads through the same inspection API.
 - [x] Extend the frontend file picker and inspection details to show both formats.
 - [x] Add focused CBR tests for page ordering, metadata parsing, password-protected metadata, and invalid archives.
 - [ ] Verify the CBR path against real RAR3 and RAR5 comic samples in Docker.
@@ -297,7 +296,6 @@ Maintain a regression suite as real examples are discovered. Initial scenarios t
 - Preserve existing working behavior when adapting upstream logic, and add regression tests for fixes.
 
 ## Change log
-
 - **2026-12-20:** Created the repository project direction and initial roadmap.
 - **2026-12-20:** Reviewed ComicTagger's current develop branch, packaging dependencies, license notices, and comicapi/provider architecture. Documented the preliminary architecture and dependency strategy. Phase 0 remains open pending container compatibility tests and final reuse decisions.
 - **2026-12-20:** Adopted the selective-reuse decision: reuse stable domain capabilities where practical, adapt search/matching selectively, and build ComicSmith's application architecture and workflows independently.
@@ -444,10 +442,9 @@ ComicSmith recognizes the provenance format written by InkTag and ComicTagger, i
 - [x] Return counts for excluded mismatched and missing parent-volume records to support diagnosis.
 - [x] Add regression coverage for overlapping issue numbers across unrelated series, missing parent IDs, prefixed IDs, and pagination.
 
-The provider-side `filter=volume:4050-<id>` remains in place. Parent-volume validation is a second, mandatory safeguard, not a replacement for the API filter. This does not yet establish that ComicVine's live endpoint returns the expected issue set for every volume; that requires a configured-key integration test.
+The provider-side `/issues/` filter uses the bare numeric volume ID (`filter=volume:<id>`). The `4050-` prefix is used for `/volume/{guid}` resource URLs, not in the issue-list filter. Parent-volume validation remains a second, mandatory safeguard. A configured-key live API test is still required.
 
 ### ComicVine Auto Identify workflow (2026-12-21)
-
 **Implementation status:** Initial interactive series-to-issue identification workflow added on `feature-auto-identify-workflow`, pending CI and review.
 
 - [x] Add a mapped-file Auto Identify action beside the selected comic details.
@@ -512,3 +509,12 @@ The earlier implementation filtered out cross-volume records but still returned 
 - [ ] Verify responsive behavior and live cover rendering in the Docker image.
 
 The redesign changes identification viewer presentation and navigation only. It does not change provider search, candidate ranking, volume validation, caching, or archive write behavior.
+
+### ComicVine issue filter correction (2026-12-21)
+
+- [x] Correct the `/issues/` filter to send `volume:<numeric-id>` without the `4050-` resource prefix.
+- [x] Add a client regression test asserting the exact decoded filter value and pagination parameters.
+- [x] Preserve strict response-side parent Volume ID validation before issue candidates are ranked or displayed.
+- [ ] Verify the corrected request against ComicVine with the configured API key, including the `Absolute Batman: Beyond Ark M` one-shot.
+
+The incorrect prefixed filter could return an empty issue list even when the selected volume was correct. The fix does not broaden results across volumes. Existing page cache entries use a different request key, so the corrected request naturally fetches and caches the newly keyed response.
