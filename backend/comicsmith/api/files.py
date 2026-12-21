@@ -318,16 +318,17 @@ def _rename_target(source: Path, template: str, metadata: dict[str, Any] | None)
         "title": str((metadata or {}).get("title") or ""),
         "publisher": str((metadata or {}).get("publisher") or ""),
     }
-    fields = re.findall(r"\\{([^{}]+)\\}", template)
+    fields = re.findall(r"\{([^{}]+)\}", template)
     if not fields or any(field not in RENAME_FIELDS for field in fields):
         raise HTTPException(status_code=400, detail="Use supported filename fields: {series}, {year}, {volume}, {issue}, {title}, {publisher}.")
-    if re.search(r"\\{[^{}]*\\}", re.sub(r"\\{(?:series|year|volume|issue|title|publisher)\\}", "", template)):
+    if re.search(r"\{[^{}]*\}", re.sub(r"\{(?:series|year|volume|issue|title|publisher)\}", "", template)):
         raise HTTPException(status_code=400, detail="The filename format contains an unsupported field.")
     rendered = template
     for field, value in values.items():
         rendered = rendered.replace("{" + field + "}", value)
-    rendered = re.sub(r"\\s+", " ", rendered).strip(" .")
-    rendered = _INVALID_FILENAME_CHARS.sub("", rendered).strip(" .")
+    rendered = re.sub(r"\s+", " ", rendered).strip(" .")
+    rendered = _INVALID_FILENAME_CHARS.sub("", rendered)
+    rendered = re.sub(r"[\x00-\x1f]", "", rendered).strip(" .")
     rendered = re.sub(r"[. ]+$", "", rendered)
     if not rendered:
         raise HTTPException(status_code=422, detail="The filename format produced an empty name. Check the comic metadata.")
