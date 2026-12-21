@@ -289,12 +289,12 @@ export default function App() {
               ? exact.filter((item: any) => String(item.issue?.cover_date ?? "").slice(0, 4) === String(issueYear))
               : exact;
             for (const item of exact) {
-              const volumeId = Number(item.issue?.volume?.id);
+              const volumeId = Number(String(item.issue?.volume?.id ?? "").split("-").pop());
               const volume = volumesById.get(volumeId);
               if (!volume) continue;
               issueMatches.push({
                 volume,
-                candidates: allCandidates.filter((candidate: any) => Number(candidate.issue?.volume?.id) === volumeId),
+                candidates: allCandidates.filter((candidate: any) => Number(String(candidate.issue?.volume?.id ?? "").split("-").pop()) === volumeId),
                 issue: item.issue,
                 coverMatch: item.cover_verification?.status === "match",
                 yearMatch: yearMatches.some((match: any) => Number(match.issue?.id) === Number(item.issue?.id)),
