@@ -209,10 +209,19 @@ def _extract_publisher_and_volume(core: str, inferred: dict[str, str]) -> str:
         value = publisher.group(1).casefold()
         inferred["publisher"] = "DC Comics" if value in {"dc", "dc comics"} else "Marvel"
         core = core[publisher.end():]
-    volume = re.search(r"(?<!\w)(?:v|vol\.?|volume)\s*(\d+)(?!\w)", core, re.IGNORECASE)
+
+    # A volume marker belongs to the series identifier, not an issue title
+    # after a spaced dash. Do not consume title text such as
+    # "Batman - The Long Halloween Vol 1 #1".
+    series_part, separator, title_part = core.partition(" - ")
+    volume = re.search(r"(?<!\w)(?:v|vol\.?|volume)\s*(\d+)(?!\w)", series_part, re.IGNORECASE)
     if volume and "volume" not in inferred:
         inferred["volume"] = volume.group(1)
-        core = f"{core[:volume.start()]} {core[volume.end():]}"
+        series_part = f"{series_part[:volume.start()]} {series_part[volume.end():]}"
+    if separator:
+        core = f"{series_part} - {title_part}"
+    else:
+        core = series_part
     return re.sub(r"\s+", " ", core).strip()
 
 
