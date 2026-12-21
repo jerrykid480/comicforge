@@ -56,6 +56,7 @@ class ComicVineClient:
                 if wait > 0:
                     time.sleep(wait)
                 _LAST_REQUEST_AT = time.monotonic()
+            request = Request(url, headers={"User-Agent": "ComicSmith/0.1 (metadata client)", "Accept": "application/json"})
             try:
                 with self.opener(request, timeout=self.timeout) as response:
                     payload = json.loads(response.read(8 * 1024 * 1024 + 1))
