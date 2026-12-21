@@ -32,7 +32,7 @@ type Props = {
   metadata: ComicMetadata;
   pageNames: string[];
   proposedMetadata?: Record<string, string> | null;
-  onSaved: (inspection: Inspection) => void;
+  onSaved: (inspection: Inspection, savedPath?: string) => void;
 };
 
 const tabs = ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"] as const;
@@ -148,7 +148,11 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
   }
 
   async function saveMetadata() {
-    if (!hasChanges || saving || archiveType.toLowerCase() !== "cbz") return;
+    if (!hasChanges || saving) return;
+    const convertingCbr = archiveType.toLowerCase() === "cbr";
+    if (convertingCbr && !window.confirm(
+      "Saving this CBR will convert it to CBZ and delete the original CBR after the new archive has been validated. Continue?"
+    )) return;
     setSaving(true);
     setError(null);
     setSaved(false);
@@ -162,7 +166,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
-      onSaved(payload.inspection as Inspection);
+      onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setSaved(true);
       setPagesTouched(false);
     } catch (reason) {
@@ -185,11 +189,11 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
           <h3>Edit ComicInfo.xml</h3>
           <span>{metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
-        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving || archiveType.toLowerCase() !== "cbz"}>
+        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
           {saving ? "Saving..." : saved ? <><Check size={15} /> Saved</> : <><Save size={15} /> Save metadata</>}
         </button>
       </div>
-      {archiveType.toLowerCase() !== "cbz" && <p className="editor-notice">CBR files can be inspected, but metadata writing is currently supported for CBZ files only.</p>}
+      {archiveType.toLowerCase() === "cbr" && <p className="editor-notice">Saving will convert this CBR to CBZ. The original CBR is deleted only after the converted archive passes validation.</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
       {saved && <p className="editor-success" role="status">ComicInfo.xml was validated and saved. The existing archive was overwritten without creating a backup.</p>}
       {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing data</span><span><i className="metadata-source-new" /> New value</span><span><i className="metadata-source-replaced" /> Replacing existing value</span><small>Uncheck “Use match” beside any suggestion you want to keep out of the save.</small></div>}
