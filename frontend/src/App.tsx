@@ -202,6 +202,14 @@ export default function App() {
 
   async function searchGcdCandidates(query: string, metadata: Record<string, any>, number: string, year: string, sessionId: number, controller: AbortController) {
     try {
+      const statusResponse = await fetch("/api/providers/gcd/status", { signal: controller.signal });
+      const status = await statusResponse.json();
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
+      if (!statusResponse.ok || !status.enabled) {
+        addIdentifyLog("GCD search skipped: " + (status.message ?? "GCD credentials are missing or could not be authenticated."));
+        return;
+      }
+      addIdentifyLog("GCD credentials verified. Searching GCD.");
       const response = await fetch("/api/providers/gcd/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
