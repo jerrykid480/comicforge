@@ -109,6 +109,7 @@ export default function App() {
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [results, setResults] = useState<InspectionResult[]>([]);
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
+  const [loadedCoverPath, setLoadedCoverPath] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
@@ -1022,7 +1023,30 @@ export default function App() {
                   </div>
                   <div className="comic-detail-layout">
                     <div className="cover-column">
-                      <img className="cover-preview large-cover" src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)} alt={"Cover preview for " + activeResult.path.split("/").pop()} />
+                      <div className={"large-cover-frame" + (loadedCoverPath === activeResult.path ? " cover-ready" : " cover-loading")} aria-busy={loadedCoverPath !== activeResult.path}>
+                        {loadedCoverPath !== activeResult.path && (
+                          <div className="cover-loading-placeholder" role="status" aria-label="Loading comic cover">
+                            <svg viewBox="0 0 220 300" aria-hidden="true">
+                              <rect className="placeholder-page" x="1" y="1" width="218" height="298" rx="8" />
+                              <path className="placeholder-top" d="M1 9 Q1 1 9 1 H211 Q219 1 219 9 V54 H1Z" />
+                              <text className="placeholder-brand" x="110" y="35" textAnchor="middle">COMICSMITH</text>
+                              <path className="placeholder-panel" d="M24 76 L196 76 L184 224 L36 224Z" />
+                              <path className="placeholder-book" d="M78 120 Q110 99 142 120 V185 Q110 164 78 185Z" />
+                              <path className="placeholder-book-line" d="M110 119 V179" />
+                              <circle className="placeholder-orbit" cx="110" cy="153" r="57" />
+                              <text className="placeholder-loading-text" x="110" y="260" textAnchor="middle">LOADING COVER</text>
+                              <rect className="placeholder-progress-track" x="54" y="273" width="112" height="4" rx="2" />
+                              <rect className="placeholder-progress" x="54" y="273" width="42" height="4" rx="2" />
+                            </svg>
+                          </div>
+                        )}
+                        <img
+                          className="cover-preview large-cover"
+                          src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)}
+                          alt={"Cover preview for " + activeResult.path.split("/").pop()}
+                          onLoad={() => setLoadedCoverPath(activeResult.path)}
+                        />
+                      </div>
                       <span>Embedded cover</span>
                       <div className="cover-inspection-details" aria-label="Archive details">
                         <div><span>Format</span><strong>{activeResult.inspection.archive_type.toUpperCase()}</strong></div>
