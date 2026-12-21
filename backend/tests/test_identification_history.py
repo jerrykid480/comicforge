@@ -94,4 +94,7 @@ def test_verified_use_refreshes_series_history_inactivity_timestamp(tmp_path, mo
         last_used = connection.execute(
             "SELECT last_used_at FROM comicvine_series WHERE volume_id=301"
         ).fetchone()[0]
-    assert last_used >= "2000-01-01"
+    with sqlite3.connect(database_path) as connection:
+        assert connection.execute(
+            "SELECT last_used_at >= datetime('now', '-1 day') FROM comicvine_series WHERE volume_id=301"
+        ).fetchone()[0] == 1
