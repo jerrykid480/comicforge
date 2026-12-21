@@ -157,9 +157,11 @@ def test_page_update_discards_unknown_attributes_on_retained_pages() -> None:
     assert b'VendorAttr="keep"' not in updated
 
 
-def test_schema_validation_rejects_invalid_age_rating() -> None:
-    with pytest.raises(ComicInfoXmlError, match="schema v2.0"):
-        update_comicinfo_xml(b"<ComicInfo />", {"age_rating": "12+"})
+def test_pinned_xsd_rejects_invalid_age_rating() -> None:
+    from comicsmith.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+
+    with pytest.raises(SchemaValidationError):
+        validate_comicinfo_xml(b"<ComicInfo><AgeRating>12+</AgeRating></ComicInfo>")
 
 
 def test_save_normalizes_legacy_element_order() -> None:
