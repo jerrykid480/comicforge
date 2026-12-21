@@ -164,6 +164,7 @@ export default function App() {
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
   const selectedFileListRef = useRef<HTMLDivElement | null>(null);
+  const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (identifySession.open && identifySession.comicPath && activeResultPath !== identifySession.comicPath) resetIdentifySession();
@@ -1039,11 +1040,29 @@ export default function App() {
               <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => { if (window.confirm("Clear all ComicSmith cache entries? Comic files, settings, and backups will not be affected.")) void runCacheAction("/api/cache", "DELETE"); }}>Clear all cache</button></footer>
             </> : <div className="modal-content settings-section">
               <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
-              <label className="metadata-editor-field">Format<input value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
+              <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
               <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => setIssuePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
               <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => setVolumePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
               <p className="cache-location">Settings: {renameSettingsStatus === "loading" ? "Loading..." : renameSettingsStatus === "saving" ? "Saving..." : renameSettingsStatus === "saved" ? "Saved" : "Save failed"}</p>
-              <p className="cache-location">Fields: <code>{'{series}'}</code> <code>{'{year}'}</code> <code>{'{volume}'}</code> <code>{'{issue}'}</code> <code>{'{title}'}</code> <code>{'{publisher}'}</code></p>
+              <div className="rename-field-tokens" aria-label="Insert filename fields">
+                <span>Insert field:</span>
+                {(["series", "year", "volume", "issue", "title", "publisher"] as const).map((field) => (
+                  <button key={field} type="button" className="rename-field-token" onClick={() => {
+                    const input = renameFormatInputRef.current;
+                    const start = input?.selectionStart ?? renameFormat.length;
+                    const end = input?.selectionEnd ?? start;
+                    const token = `{${field}}`;
+                    const next = renameFormat.slice(0, start) + token + renameFormat.slice(end);
+                    setRenameFormat(next);
+                    window.requestAnimationFrame(() => {
+                      if (!input) return;
+                      input.focus();
+                      const cursor = start + token.length;
+                      input.setSelectionRange(cursor, cursor);
+                    });
+                  }}>{`{${field}}`}</button>
+                ))}
+              </div>
               <p className="cache-location">Live example (sample metadata): <strong>{buildRenameExample(renameFormat, issuePadding, volumePadding)}</strong></p>
               <p className="muted">The example updates as you change the format or padding. Missing metadata fields are left blank, and invalid filename characters are removed.</p>
             </div>}
