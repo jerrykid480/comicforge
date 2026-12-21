@@ -48,6 +48,24 @@ def test_issue_search_ranks_exact_number_and_year(monkeypatch):
     assert result["excluded_missing_volume"] == 0
 
 
+def test_issue_search_matches_zero_padded_filename_number(monkeypatch):
+    client = FakeClient({
+        0: {
+            "number_of_total_results": 1,
+            "results": [issue(10, "1", cover_date="2027-01-01")],
+        }
+    })
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(volume_id=456, issue_number="001", year="2027")
+    )
+
+    assert [item["issue"]["id"] for item in result["candidates"]] == [10]
+    assert result["exact_match_count"] == 1
+    assert result["candidates"][0]["evidence"][0]["status"] == "exact"
+
+
 def test_issue_search_excludes_issues_from_other_volumes(monkeypatch):
     client = FakeClient({
         0: {
