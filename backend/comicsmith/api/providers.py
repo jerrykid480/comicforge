@@ -659,7 +659,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             saved_ranked = rank_volume_candidates(
                 [saved_volume], series=request.query, publisher=request.publisher,
                 year=effective_series_year, previous_volume_id=int(saved_volume["id"]),
-                publication_format=effective_format,
+                publication_format=effective_format, title=effective_title,
             )[0]
             ranked_search_candidates[int(saved_volume["id"])] = saved_ranked
         # The broad search below must run even when an ID was verified.
@@ -763,7 +763,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     publisher=search_publisher,
                     year=effective_series_year,
                     publisher_source=search_publisher_source,
-                    publication_format=search_format,
+                    publication_format=search_format, title=effective_title,
                 ):
                     volume_key = int(ranked_item.volume["id"])
                     current = ranked_search_candidates.get(volume_key)
@@ -787,7 +787,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     ranked_search_candidates[volume_key] = rank_volume_candidates(
                         [item], series=request.query, publisher=effective_publisher,
                         year=effective_series_year, publisher_source=effective_publisher_source,
-                        publication_format=effective_format,
+                        publication_format=effective_format, title=effective_title,
                     )[0]
 
         ranked = list(ranked_search_candidates.values())
