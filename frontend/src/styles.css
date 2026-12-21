@@ -497,3 +497,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .metadata-editor-tabs { top: 0; }
   .metadata-page-row { gap: 6px; padding: 7px; }
 }
+
+
+/* Compact inspection progress without a persistent success banner. */
+.workspace-activity { display:flex; align-items:center; gap:7px; margin:0 0 12px; color:#9ba9bd; font-size:11px; }

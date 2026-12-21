@@ -61,7 +61,6 @@ export default function App() {
   const [results, setResults] = useState<InspectionResult[]>([]);
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
-  const [resultNotice, setResultNotice] = useState<string | null>(null);
   const [saveFlash, setSaveFlash] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cacheOpen, setCacheOpen] = useState(false);
@@ -496,7 +495,6 @@ export default function App() {
     setActiveResultPath(null);
     setIdentifiedMatch(null);
     resetIdentifySession();
-    setResultNotice(null);
     try {
       const response = await fetch("/api/comics/inspect-mapped", {
         method: "POST",
@@ -508,7 +506,6 @@ export default function App() {
       const inspected = payload.results as InspectionResult[];
       setResults(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
-      setResultNotice(inspected.length + " file(s) inspected.");
       setPickerMode(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to inspect selected comics.");
@@ -524,7 +521,6 @@ export default function App() {
     setActiveResultPath(null);
     setIdentifiedMatch(null);
     resetIdentifySession();
-    setResultNotice(null);
     try {
       const response = await fetch("/api/comics/inspect-folder", {
         method: "POST",
@@ -536,9 +532,6 @@ export default function App() {
       const inspected = payload.results as InspectionResult[];
       setResults(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
-      setResultNotice(payload.truncated
-        ? "More than 100 comics found. Showing the first 100."
-        : "Found " + payload.total_found + " comic file(s) recursively.");
       setPickerMode(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to inspect this folder.");
@@ -590,13 +583,8 @@ export default function App() {
           </nav>
         </header>
 
-        <div className="workspace-heading">
-          <div><p className="eyebrow">COMIC METADATA WORKSPACE</p><h1>Comic inspection</h1><p className="muted">Choose comics from the mapped /comics directory. Files are read directly from the mount and are never uploaded through the browser.</p></div>
-          {inspecting && <span className="working-indicator"><RefreshCw size={14} /> Inspecting...</span>}
-        </div>
 
         {error && <p className="error-message" role="alert">{error}</p>}
-        {resultNotice && <p className="muted result-notice">{resultNotice}</p>}
         <section className="workspace-columns">
           <aside className="selected-files-panel">
             <div className="column-heading"><div><p className="eyebrow">SELECTION</p><h2>Selected files</h2></div><span className="count-pill">{results.length}</span></div>
@@ -660,7 +648,6 @@ export default function App() {
                           setResults((current) => current.map((item) => item.path === activeResult.path
                             ? { ...item, path: nextPath, inspection }
                             : item));
-                          setResultNotice(null);
                           setSaveFlash(true);
                           window.setTimeout(() => setSaveFlash(false), 1100);
                           if (savedPath && savedPath !== activeResult.path) {
