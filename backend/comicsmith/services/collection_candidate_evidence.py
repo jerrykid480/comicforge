@@ -9,7 +9,26 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
-from comicsmith.services.collected_edition_numbering import IssueRange
+import re
+
+from comicsmith.services.collected_edition_numbering import IssueRange, parse_collected_issue_range
+
+
+_COLLECTION_RANGE_RE = re.compile(
+    r"\\b(?:collects?|collecting|contains?|includes?|reprints?)\\b"
+    r"[^.!?]{0,160}?#?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:-|to|through)\\s*#?\\s*(\\d+(?:\\.\\d+)?)",
+    re.IGNORECASE,
+)
+
+
+def extract_contained_issue_range(text: str | None) -> IssueRange | None:
+    """Extract an original-issue range only when ComicVine describes contents."""
+    if not text:
+        return None
+    match = _COLLECTION_RANGE_RE.search(text)
+    if not match:
+        return None
+    return parse_collected_issue_range(f"{match.group(1)}-{match.group(2)}")
 
 
 @dataclass(frozen=True, slots=True)
