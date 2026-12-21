@@ -206,6 +206,26 @@ class ComicVineClient:
             "field_list": ISSUE_FIELDS,
         }, "issue_metadata")
 
+    def list_issues_for_volumes(
+        self, volume_ids: list[int], *, issue_number: str | None = None,
+        limit: int = 100, offset: int = 0,
+    ) -> dict[str, Any]:
+        """List issues for several volumes in one ComicVine request."""
+        ids = sorted({int(value) for value in volume_ids})
+        if not ids or len(ids) > 20 or any(not 0 < value <= 2_147_483_647 for value in ids):
+            raise ValueError("Invalid ComicVine volume ID list")
+        limit = max(1, min(int(limit), 100))
+        offset = max(0, min(int(offset), 400))
+        # ComicVine accepts pipe-separated alternatives for one filter field.
+        filters = ["volume:" + "|".join(str(value) for value in ids)]
+        if issue_number:
+            filters.append("issue_number:" + str(issue_number).strip())
+        return self._request("issues/", {
+            "filter": ",".join(filters),
+            "limit": limit,
+            "offset": offset,
+            "field_list": ISSUE_FIELDS,
+        }, "issue_metadata")
     def get_volume(self, volume_id: int) -> dict[str, Any]:
         if not 0 < int(volume_id) <= 2_147_483_647:
             raise ValueError("Invalid ComicVine volume ID")
