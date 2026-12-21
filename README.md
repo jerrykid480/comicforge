@@ -2,8 +2,6 @@
 
 ComicSmith is a self-hosted comic archive inspection, identification, and metadata editing application. It provides a web workspace for browsing comics stored on your server, reviewing ComicVine matches, and updating embedded ComicInfo metadata.
 
-ComicSmith is designed to keep your comic files on your own storage. The application reads from a mapped comics directory and performs archive operations inside the container. It does not require uploading your library through the browser.
-
 ## Features
 
 - Browse a mapped comics directory and inspect individual files or a selected folder.
