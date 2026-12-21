@@ -539,3 +539,5 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .gcd-search-form label { color:#f0b183; }
 .gcd-search-form input { border-color:#8b603d; }
 @media (max-width:600px) { .series-search-actions { align-items:stretch; flex-direction:column; } .series-search-actions .series-search-form { flex-wrap:wrap; } .gcd-search-switch { width:100%; } }
+
+.gcd-search-controls { display:flex; align-items:center; gap:8px; }
