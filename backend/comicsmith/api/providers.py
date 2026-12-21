@@ -164,6 +164,7 @@ class VolumeIssueSearchRequest(BaseModel):
     issue_number: str | None = Field(default=None, max_length=32)
     year: str | None = Field(default=None, max_length=8)
     collected_issue_range: str | None = Field(default=None, max_length=32)
+    page_count: int | None = Field(default=None, ge=1, le=10_000)
     limit: int = Field(default=100, ge=1, le=100)
     max_pages: int = Field(default=5, ge=1, le=5)
     comic_path: str | None = Field(default=None, max_length=2_000)
@@ -451,6 +452,40 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                 else:
                     evidence.append({"code":"cover_year","status":"unknown","score":0,"observed":wanted_year,"candidate":None,"explanation":"Provider did not supply a cover date."})
             requested_collection_range = parse_collected_issue_range(request.collected_issue_range)
+            if request.page_count is not None:
+                raw_provider_page_count = issue.get("count_of_pages")
+                try:
+                    provider_page_count = int(raw_provider_page_count)
+                    if provider_page_count < 1:
+                        provider_page_count = None
+                except (TypeError, ValueError):
+                    provider_page_count = None
+                if provider_page_count is None:
+                    evidence.append({
+                        "code": "page_count", "status": "unknown", "score": 0,
+                        "observed": request.page_count, "candidate": None,
+                        "explanation": "ComicVine did not provide a usable page count for this issue.",
+                    })
+                else:
+                    page_delta = abs(provider_page_count - request.page_count)
+                    if page_delta == 0:
+                        page_status, page_score = "exact", 20
+                        page_explanation = "ComicVine page count exactly matches the local archive."
+                    elif page_delta <= 2:
+                        page_status, page_score = "close", 15
+                        page_explanation = "ComicVine page count is within two pages of the local archive."
+                    elif page_delta <= 6:
+                        page_status, page_score = "near", 8
+                        page_explanation = "ComicVine page count is close to the local archive."
+                    else:
+                        page_status, page_score = "different", -5
+                        page_explanation = "ComicVine page count differs from the local archive."
+                    score += page_score
+                    evidence.append({
+                        "code": "page_count", "status": page_status, "score": page_score,
+                        "observed": request.page_count, "candidate": provider_page_count,
+                        "explanation": page_explanation,
+                    })
             if requested_collection_range:
                 provider_description = " ".join(
                     str(issue.get(key) or "") for key in ("name", "deck", "description")
