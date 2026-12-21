@@ -169,6 +169,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       {archiveType.toLowerCase() !== "cbz" && <p className="editor-notice">CBR files can be inspected, but metadata writing is currently supported for CBZ files only.</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
       {saved && <p className="editor-success" role="status">ComicInfo.xml was validated and saved. The existing archive was overwritten without creating a backup.</p>}
+      {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing ComicInfo data</span><span><i className="metadata-source-changed" /> New or changed values</span></div>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
         {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}
       </nav>
@@ -177,8 +178,14 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
           {groups[activeTab].map(({ field, label, multiline }) => (
             <label className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
               <span>{label}</span>
-              {multiline ? <textarea rows={field === "summary" || field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} /> :
-                <input value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
+              {(() => {
+                const value = draft[field] ?? "";
+                const original = String(metadata?.[field] ?? "");
+                const sourceClass = !value ? "" : value === original ? " metadata-value-existing" : " metadata-value-changed";
+                return multiline
+                  ? <textarea className={sourceClass.trim()} rows={field === "summary" || field === "review" || field === "notes" ? 4 : 2} value={value} onChange={(event) => updateField(field, event.target.value)} />
+                  : <input className={sourceClass.trim()} value={value} onChange={(event) => updateField(field, event.target.value)} />;
+              })()}
             </label>
           ))}
         </div>
