@@ -136,14 +136,13 @@ def test_composite_identity_requires_candidate_suffix_to_be_explained():
 def test_composite_identity_improves_candidate_ranking():
     ranked = rank_volume_candidates(
         [
-            {"id": 30, "name": "Batman 2026 Annual", "publisher": {"name": "DC Comics"}, "start_year": "2026"},
-            {"id": 31, "name": "Batman: Detective Comics", "publisher": {"name": "DC Comics"}, "start_year": "2026"},
+            {"id": 30, "name": "Batman: One Bad Day", "publisher": {"name": "DC Comics"}, "start_year": "2022"},
+            {"id": 31, "name": "Batman: Detective Comics", "publisher": {"name": "DC Comics"}, "start_year": "2022"},
         ],
         series="Batman",
         publisher="DC Comics",
-        year="2026",
-        publication_format="Annual",
-        title="2026 Annual",
+        year="2022",
+        title="One Bad Day",
     )
     assert ranked[0].volume["id"] == 30
     evidence = next(item for item in ranked[0].evidence if item.code == "series_title")
