@@ -411,6 +411,8 @@ export default function App() {
           publisher: metadata.publisher ?? null,
           year: filenameYear ?? metadata.year ?? null,
           series_year: metadata.series_year ?? null,
+          title: metadata.title ?? null,
+          format: metadata.format ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
           issue_number: issueNumber || null,
@@ -609,7 +611,7 @@ export default function App() {
     const issue = selectedIssue;
     const publisher = volume.publisher?.name ?? volume.publisher;
     for (const [key, value] of Object.entries({
-      series: volume.name,
+      series: activeResult?.inspection?.metadata?.series || volume.name,
       issue_number: issue.issue_number,
       title: issue.name,
       publisher,
@@ -626,7 +628,10 @@ export default function App() {
       const response = await fetch("/api/providers/comicvine/issue-metadata", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ issue_id: Number(issue.id) }),
+        body: JSON.stringify({
+          issue_id: Number(issue.id),
+          existing_metadata: activeResult?.inspection?.metadata ?? {},
+        }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
