@@ -77,6 +77,8 @@ def stage_cbr_as_cbz_metadata_update(
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 for info in entries:
                     name = str(info.filename).replace("\\", "/")
+                    if info.is_dir() and not name.endswith("/"):
+                        name += "/"
                     try:
                         date_time = tuple(info.date_time)
                     except (AttributeError, TypeError):
