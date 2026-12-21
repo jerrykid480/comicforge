@@ -434,6 +434,18 @@ ComicSmith recognizes the provenance format written by InkTag and ComicTagger, i
 - [ ] Display existing provider provenance in the metadata review UI without rewriting Notes.
 
 
+### ComicVine issue parent-volume validation (2026-12-21)
+
+**Status:** Implemented on `fix-comicvine-issue-volume-filter`, pending CI and review.
+
+- [x] Independently verify each returned issue's parent Volume ID against the selected series before ranking or displaying it.
+- [x] Exclude issue records with missing or mismatched parent-volume IDs.
+- [x] Do not stop pagination because an unrelated volume happens to contain the requested issue number.
+- [x] Return counts for excluded mismatched and missing parent-volume records to support diagnosis.
+- [x] Add regression coverage for overlapping issue numbers across unrelated series, missing parent IDs, prefixed IDs, and pagination.
+
+The provider-side `filter=volume:4050-<id>` remains in place. Parent-volume validation is a second, mandatory safeguard, not a replacement for the API filter. This does not yet establish that ComicVine's live endpoint returns the expected issue set for every volume; that requires a configured-key integration test.
+
 ### ComicVine Auto Identify workflow (2026-12-21)
 
 **Implementation status:** Initial interactive series-to-issue identification workflow added on `feature-auto-identify-workflow`, pending CI and review.
