@@ -1,9 +1,5 @@
-"""Staged CBZ ComicInfo updates without extracting comic pages to disk.
+"""Staged CBZ metadata updates and safe CBR-to-CBZ conversion."""
 
-CBR/RAR writing is intentionally not implemented here. Python's common RAR
-libraries are read-oriented, and ComicSmith must not fake CBR support by
-renaming or silently converting archives.
-"""
 from __future__ import annotations
 
 import copy
@@ -11,10 +7,12 @@ import os
 import shutil
 import tempfile
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+import rarfile
 
 from comicsmith.services.archive_safety import UnsafeArchiveError, validate_archive_entries
-from comicsmith.services.archive_inspector import ArchiveInspectionError, inspect_cbz
+from comicsmith.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
 from comicsmith.services.comicinfo_xml import (
     ComicInfoXmlError,
     MAX_COMICINFO_BYTES,
@@ -23,7 +21,113 @@ from comicsmith.services.comicinfo_xml import (
 
 
 class CBZWriteError(RuntimeError):
-    """Raised when a staged CBZ metadata update cannot be completed safely."""
+    """Raised when a staged comic archive update cannot be completed safely."""
+
+
+def stage_cbr_as_cbz_metadata_update(
+    source_path: str | Path,
+    staged_path: str | Path,
+    updates: dict[str, object | None],
+) -> Path:
+    """Convert a CBR to a staged CBZ, update ComicInfo, and leave the CBR untouched.
+
+    Comic page and attachment bytes are copied unchanged and stored without
+    recompression. The caller is responsible for atomically installing the
+    staged CBZ and deleting the source only after installation succeeds.
+    """
+    source = Path(source_path).resolve(strict=True)
+    staged = Path(staged_path).resolve()
+    if source.suffix.casefold() != ".cbr":
+        raise CBZWriteError("Source comic must be a CBR file")
+    if not source.is_file() or source == staged:
+        raise CBZWriteError("Source and staged archive paths are invalid")
+    if staged.exists() or not staged.parent.is_dir():
+        raise CBZWriteError("Staged archive path already exists or its directory is missing")
+    if not updates:
+        raise CBZWriteError("At least one metadata field must be supplied")
+
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".comicsmith-cbr-convert-", suffix=".cbz", dir=staged.parent,
+    )
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        with rarfile.RarFile(source, mode="r", errors="strict") as original:
+            entries = original.infolist()
+            validate_archive_entries(entries)
+            files = [entry for entry in entries if not entry.is_dir()]
+            metadata_entries = [
+                entry for entry in files
+                if PurePosixPath(str(entry.filename).replace("\\", "/")).name.casefold() == "comicinfo.xml"
+            ]
+            if len(metadata_entries) > 1:
+                raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
+            if metadata_entries:
+                info = metadata_entries[0]
+                if int(getattr(info, "file_size", 0)) > MAX_COMICINFO_BYTES:
+                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+                with original.open(info, mode="r") as member:
+                    existing_xml = member.read(MAX_COMICINFO_BYTES + 1)
+                if len(existing_xml) > MAX_COMICINFO_BYTES:
+                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+            else:
+                existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
+            updated_xml = update_comicinfo_xml(existing_xml, updates)
+            replaced = False
+            with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
+                for info in entries:
+                    name = str(info.filename).replace("\\", "/")
+                    if info.is_dir() and not name.endswith("/"):
+                        name += "/"
+                    try:
+                        date_time = tuple(info.date_time)
+                    except (AttributeError, TypeError):
+                        date_time = (1980, 1, 1, 0, 0, 0)
+                    zip_info = zipfile.ZipInfo(name, date_time=date_time)
+                    zip_info.compress_type = zipfile.ZIP_STORED
+                    zip_info.create_system = 3
+                    if info.is_dir():
+                        zip_info.external_attr = (0o40755 << 16) | 0x10
+                        output.writestr(zip_info, b"")
+                    elif metadata_entries and info is metadata_entries[0]:
+                        output.writestr(zip_info, updated_xml)
+                        replaced = True
+                    else:
+                        with original.open(info, mode="r") as source_member:
+                            with output.open(zip_info, "w") as target_member:
+                                shutil.copyfileobj(source_member, target_member, length=1024 * 1024)
+                if not replaced:
+                    metadata_info = zipfile.ZipInfo("ComicInfo.xml")
+                    metadata_info.compress_type = zipfile.ZIP_STORED
+                    output.writestr(metadata_info, updated_xml)
+
+        with zipfile.ZipFile(temporary, "r") as validation:
+            bad_member = validation.testzip()
+            if bad_member is not None:
+                raise CBZWriteError(f"Converted archive failed CRC validation: {bad_member}")
+        with temporary.open("rb") as stream:
+            converted = inspect_cbz(stream, source.stem + ".cbz")
+        with source.open("rb") as stream:
+            original_inspection = inspect_cbr(stream, source.name)
+        if converted.get("metadata") is None:
+            raise CBZWriteError("Converted archive does not contain readable ComicInfo metadata")
+        if converted.get("page_count") != original_inspection.get("page_count"):
+            raise CBZWriteError("Converted archive page count does not match the original CBR")
+        if converted.get("pages") != original_inspection.get("pages"):
+            raise CBZWriteError("Converted archive page names or reading order do not match the original CBR")
+        os.replace(temporary, staged)
+        return staged
+    except (rarfile.Error, zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError,
+            UnsafeArchiveError, ArchiveInspectionError, ComicInfoXmlError) as exc:
+        temporary.unlink(missing_ok=True)
+        if isinstance(exc, CBZWriteError):
+            raise
+        raise CBZWriteError(f"Unable to convert CBR to CBZ safely: {exc}") from exc
+    except Exception as exc:
+        temporary.unlink(missing_ok=True)
+        if isinstance(exc, CBZWriteError):
+            raise
+        raise CBZWriteError(f"Unable to convert CBR to CBZ safely: {exc}") from exc
 
 
 def stage_cbz_metadata_update(

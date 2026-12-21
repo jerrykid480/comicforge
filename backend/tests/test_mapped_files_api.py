@@ -111,12 +111,64 @@ def test_invalid_metadata_does_not_modify_original_cbz(tmp_path: Path, monkeypat
     assert sorted(path.name for path in tmp_path.iterdir()) == ["Batman 001.cbz"]
 
 
-def test_save_metadata_rejects_cbr_and_parent_traversal(tmp_path: Path, monkeypatch) -> None:
+def test_save_metadata_rejects_invalid_cbr_and_parent_traversal(tmp_path: Path, monkeypatch) -> None:
     (tmp_path / "comic.cbr").write_bytes(b"not a cbz")
     monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
 
     cbr = client.post("/api/comics/save-metadata", json={"path": "comic.cbr", "updates": {"title": "x"}})
     traversal = client.post("/api/comics/save-metadata", json={"path": "../comic.cbz", "updates": {"title": "x"}})
 
-    assert cbr.status_code == 400
+    assert cbr.status_code == 422
     assert traversal.status_code == 400
+
+
+def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman 001.cbr"
+    source.write_bytes(b"original CBR bytes")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    def stage_conversion(_source: Path, staged: Path, _updates: dict) -> Path:
+        with ZipFile(staged, "w", ZIP_DEFLATED) as archive:
+            archive.writestr("001.jpg", b"unchanged page bytes")
+            archive.writestr(
+                "ComicInfo.xml",
+                b"<ComicInfo><Series>Batman</Series><Number>2</Number></ComicInfo>",
+            )
+        return staged
+
+    monkeypatch.setattr(
+        "comicsmith.api.files.stage_cbr_as_cbz_metadata_update",
+        stage_conversion,
+    )
+    response = client.post("/api/comics/save-metadata", json={
+        "path": "Batman 001.cbr",
+        "updates": {"issue_number": "2"},
+    })
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["path"] == "Batman 001.cbz"
+    assert payload["converted_from_cbr"] is True
+    assert payload["original_cbr_deleted"] is True
+    assert payload["inspection"]["archive_type"] == "cbz"
+    assert payload["inspection"]["metadata"]["series"] == "Batman"
+    assert not source.exists()
+    with ZipFile(tmp_path / "Batman 001.cbz", "r") as archive:
+        assert archive.read("001.jpg") == b"unchanged page bytes"
+
+
+def test_cbr_conversion_does_not_overwrite_existing_cbz(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman 001.cbr"
+    source.write_bytes(b"original CBR bytes")
+    destination = tmp_path / "Batman 001.cbz"
+    destination.write_bytes(b"existing CBZ bytes")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/save-metadata", json={
+        "path": "Batman 001.cbr",
+        "updates": {"title": "Updated"},
+    })
+
+    assert response.status_code == 409
+    assert source.read_bytes() == b"original CBR bytes"
+    assert destination.read_bytes() == b"existing CBZ bytes"

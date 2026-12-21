@@ -1,9 +1,14 @@
+from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 import pytest
 
-from comicsmith.services.cbz_writer import CBZWriteError, stage_cbz_metadata_update
+from comicsmith.services.cbz_writer import (
+    CBZWriteError,
+    stage_cbz_metadata_update,
+    stage_cbr_as_cbz_metadata_update,
+)
 
 
 def make_cbz(path: Path, *, with_metadata: bool = True) -> None:
@@ -74,3 +79,82 @@ def test_refuses_cbr_writes(tmp_path: Path) -> None:
 
     with pytest.raises(CBZWriteError, match="CBZ files only"):
         stage_cbz_metadata_update(source, staged, {"title": "Updated"})
+
+
+
+class FakeRarInfo:
+    def __init__(self, filename: str, data: bytes):
+        self.filename = filename
+        self.data = data
+        self.file_size = len(data)
+        self.compress_size = max(1, len(data))
+        self.date_time = (2020, 1, 2, 3, 4, 6)
+
+    def is_dir(self) -> bool:
+        return False
+
+    def needs_password(self) -> bool:
+        return False
+
+
+class FakeRarFile:
+    entries: list[FakeRarInfo] = []
+
+    def __init__(self, *_args, **_kwargs):
+        self._entries = self.entries
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def infolist(self):
+        return self._entries
+
+    def open(self, info, mode="r"):
+        return BytesIO(info.data)
+
+
+def test_converts_cbr_to_cbz_without_changing_page_bytes(tmp_path: Path, monkeypatch) -> None:
+    import rarfile
+
+    source = tmp_path / "Batman 001.cbr"
+    source.write_bytes(b"fake rar source")
+    staged = tmp_path / "staged.cbz"
+    pages = [
+        FakeRarInfo("001.jpg", b"original page one bytes"),
+        FakeRarInfo("002.jpg", b"original page two bytes"),
+        FakeRarInfo("ComicInfo.xml", b"<ComicInfo><Series>Batman</Series><Number>1</Number></ComicInfo>"),
+    ]
+    FakeRarFile.entries = pages
+    monkeypatch.setattr(rarfile, "RarFile", FakeRarFile)
+
+    result = stage_cbr_as_cbz_metadata_update(
+        source, staged, {"series": "Detective Comics", "issue_number": "2"},
+    )
+
+    assert result == staged
+    assert source.read_bytes() == b"fake rar source"
+    with ZipFile(staged, "r") as archive:
+        assert archive.read("001.jpg") == b"original page one bytes"
+        assert archive.read("002.jpg") == b"original page two bytes"
+        assert archive.getinfo("001.jpg").compress_type == ZIP_STORED
+        xml = archive.read("ComicInfo.xml")
+    assert b"<Series>Detective Comics</Series>" in xml
+    assert b"<Number>2</Number>" in xml
+
+
+def test_cbr_conversion_rejects_unsafe_archive_paths(tmp_path: Path, monkeypatch) -> None:
+    import rarfile
+
+    source = tmp_path / "unsafe.cbr"
+    source.write_bytes(b"fake rar source")
+    FakeRarFile.entries = [FakeRarInfo("../escape.jpg", b"page")]
+    monkeypatch.setattr(rarfile, "RarFile", FakeRarFile)
+
+    with pytest.raises(CBZWriteError, match="Unable to convert CBR"):
+        stage_cbr_as_cbz_metadata_update(source, tmp_path / "staged.cbz", {"title": "Updated"})
+
+    assert source.exists()
+    assert not (tmp_path / "staged.cbz").exists()
