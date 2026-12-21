@@ -121,6 +121,7 @@ export default function App() {
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
+  const selectedFileListRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (identifySession.open && identifySession.comicPath && activeResultPath !== identifySession.comicPath) resetIdentifySession();
@@ -634,7 +635,28 @@ export default function App() {
               </div>
             )}
             {results.length ? (
-              <div className="selected-file-list">
+              <div
+                className="selected-file-list"
+                ref={selectedFileListRef}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                  if ((event.target as HTMLElement).tagName === "INPUT") return;
+                  const currentIndex = results.findIndex((item) => item.path === activeResult?.path);
+                  const nextIndex = event.key === "ArrowDown"
+                    ? Math.min(results.length - 1, Math.max(0, currentIndex) + 1)
+                    : Math.max(0, (currentIndex < 0 ? 0 : currentIndex) - 1);
+                  if (nextIndex === currentIndex || !results[nextIndex]) return;
+                  event.preventDefault();
+                  const nextItem = results[nextIndex];
+                  setIdentifiedMatch(null);
+                  resetIdentifySession();
+                  setActiveResultPath(nextItem.path);
+                  selectedFileListRef.current
+                    ?.querySelector<HTMLButtonElement>(`[data-file-index="${nextIndex}"]`)
+                    ?.focus();
+                }}
+                aria-label="Selected comics. Use the up and down arrow keys to navigate files."
+              >
                 {results.map((item) => (
                   <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "")} key={item.path}>
                     <input
@@ -649,7 +671,7 @@ export default function App() {
                         return next;
                       })}
                     />
-                    <button className="selected-file" onClick={() => {
+                    <button className="selected-file" data-file-index={results.indexOf(item)} onClick={() => {
                       if (activeResult?.path !== item.path) {
                         setIdentifiedMatch(null);
                         resetIdentifySession();
