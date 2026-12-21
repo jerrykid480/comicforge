@@ -170,6 +170,39 @@ class GCDClient:
             self.cache.put_json(category, key, payload)
         return payload
 
+    def fetch_issue(self, issue_id: int) -> dict[str, Any]:
+        """Fetch and normalize a single GCD issue record by its numeric ID."""
+        if isinstance(issue_id, bool) or not isinstance(issue_id, int) or issue_id <= 0:
+            raise GCDError("A positive GCD issue ID is required.")
+        payload = self._get(f"issue/{issue_id}", "issue_metadata")
+        issue = payload.get("results", payload) if isinstance(payload, dict) else {}
+        if not isinstance(issue, dict) or not issue:
+            raise GCDError(f"GCD issue {issue_id} was not found or returned no issue details.")
+        publication = str(issue.get("publication_date") or issue.get("key_date") or "")
+        publisher_name = str(issue.get("indicia_publisher") or "")
+        series_name = str(issue.get("series_name") or issue.get("series_name_display") or "GCD issue")
+        return {
+            "provider": "GCD",
+            "issue_id": issue_id,
+            "series": {
+                "name": series_name,
+                "year_began": publication[:4] if len(publication) >= 4 else "",
+                "publisher": publisher_name,
+            },
+            "issue": issue,
+            "score": 100,
+            "evidence": [{
+                "code": "manual_gcd_issue_id",
+                "status": "exact",
+                "score": 100,
+                "observed": str(issue_id),
+                "candidate": str(issue_id),
+                "explanation": "This exact GCD issue record was fetched using the supplied issue ID or URL.",
+            }],
+            "source_url": f"https://www.comics.org/issue/{issue_id}/",
+            "series_source_url": "",
+        }
+
     def search_everything(self, *, query: str, series: str = "", title: str = "", number: str = "", year: str = "", publisher: str = "", limit: int = 20) -> list[dict[str, Any]]:
         """Search GCD Everything, then hydrate issue hits via the JSON API."""
         query = " ".join(query.split()).strip()
