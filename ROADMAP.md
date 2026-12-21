@@ -480,3 +480,20 @@ The workflow deliberately separates series selection from issue selection. It do
 - [ ] Run backend tests, frontend production build, and Docker validation through CI.
 
 The issue-list retrieval remains bounded to five pages of up to 100 records each per selection. A volume larger than 500 issues may require a future explicit pagination control. ComicVine responses are cached page-by-page, so subsequent lookups reuse already fetched pages.
+
+
+### ComicVine identification viewer redesign (2026-12-21)
+
+**Status:** Implemented on feature branch, pending automated checks and review.
+
+- [x] Split identification into Series, Issues, and Review stages.
+- [x] Keep the local comic cover and filename visible in a compact context strip.
+- [x] Add cover-first series and issue galleries with a list-view toggle.
+- [x] Show publisher, year, issue count, provider IDs, and candidate evidence.
+- [x] Keep issue candidates scoped to the verified selected ComicVine volume.
+- [x] Add a dedicated side-by-side cover review before accepting a candidate.
+- [x] Make search activity collapsible while retaining progress and errors.
+- [x] Preserve read-only behavior: accepting a candidate only creates a workspace proposal.
+- [ ] Verify responsive behavior and live cover rendering in the Docker image.
+
+The redesign changes identification viewer presentation and navigation only. It does not change provider search, candidate ranking, volume validation, caching, or archive write behavior.
