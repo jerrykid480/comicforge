@@ -289,3 +289,18 @@ The initial implementation is in draft PR [#1](https://github.com/jerrykid480/co
 - Test the user's CBZ and RAR5 CBR fixtures in the actual Docker runtime.
 
 The Python implementation must remain one runtime, one image, and one container. The mapped-folder browser is exposed through the read-only `/comics` mount. `/config` is reserved as persistent application storage. No code in this branch is production deployed.
+
+
+### UI direction update: compact workspace and modal workflows
+
+**Decision adopted:** keep the mapped-folder browser as the primary workspace and move detailed inspection into focused modal dialogs rather than expanding every comic into a long page section.
+
+- Inspection results should render as a compact, clickable result list.
+- Selecting a result opens a large, responsive detail dialog with Overview, Metadata, and Archive tabs.
+- Dialogs should support close button, backdrop click, and Escape key, with an internally scrollable content area on small screens.
+- Keep file/folder browsing and selection visible behind the dialog; do not navigate away from the current folder.
+- Use the same modal pattern for future series search, issue matching, metadata review/editing, and settings workflows.
+- Do not imply cover-image preview exists until a bounded cover extraction and preview endpoint is implemented.
+- This UI refactor does not add metadata writes, scraping, or automatic scanning.
+
+**Implementation status:** initial inspection-result modal and tabbed details implemented on the UI feature branch. Frontend build and interaction verification are pending.
