@@ -436,7 +436,7 @@ ComicSmith recognizes the provenance format written by InkTag and ComicTagger, i
 
 ### ComicVine issue parent-volume validation (2026-12-21)
 
-**Status:** Implemented on `fix-comicvine-issue-volume-filter`, pending CI and review.
+**Status:** Initial parent-volume validation merged into `main` through PR #14. Exact issue-number filtering is corrected in the follow-up work described below.
 
 - [x] Independently verify each returned issue's parent Volume ID against the selected series before ranking or displaying it.
 - [x] Exclude issue records with missing or mismatched parent-volume IDs.
