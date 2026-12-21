@@ -73,3 +73,29 @@ def test_parses_combined_digital_release_group() -> None:
         "series": "Batman",
         "scan_information": "Empire",
     }
+
+
+def test_parses_annual_issue_marker_without_treating_it_as_series_title() -> None:
+    assert parse_comic_filename("Batman Annual #1 (2024).cbz") == {
+        "format": "Annual",
+        "year": "2024",
+        "issue_number": "1",
+        "series": "Batman",
+    }
+
+
+def test_parses_annual_publication_year_without_fabricating_issue_number() -> None:
+    assert parse_comic_filename("Batman Annual 2024.cbz") == {
+        "format": "Annual",
+        "year": "2024",
+        "series": "Batman",
+    }
+
+
+def test_parses_one_shot_as_publication_format() -> None:
+    assert parse_comic_filename("Batman One-Shot #1 (2025).cbz") == {
+        "format": "One-Shot",
+        "year": "2025",
+        "issue_number": "1",
+        "series": "Batman",
+    }
