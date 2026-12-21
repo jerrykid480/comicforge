@@ -473,6 +473,37 @@ export default function App() {
     const fallback: Record<string, string> = {};
     const volume = selectedVolume;
     const issue = selectedIssue;
+    if (volume.provider === "GCD") {
+      const gcd = volume.gcdCandidate;
+      const publisher = issue.indicia_publisher || "";
+      const fallback: Record<string, string> = {};
+      const values: Record<string, any> = {
+        series: gcd?.series?.name ?? issue.series_name ?? volume.name,
+        issue_number: issue.number,
+        title: issue.title || issue.variant_name,
+        publisher,
+        year: String(issue.publication_date ?? issue.key_date ?? "").slice(0, 4),
+        summary: (Array.isArray(issue.story_set) ? issue.story_set : []).map((story: any) => story.synopsis).filter(Boolean).join("\n\n"),
+        web: gcd?.source_url,
+      };
+      for (const [key, value] of Object.entries(values)) {
+        if (value !== null && value !== undefined && String(value).trim()) fallback[key] = String(value).trim();
+      }
+      const credits: Record<string, string[]> = { writer: [], penciller: [], inker: [], colorist: [], letterer: [], editor: [] };
+      for (const story of Array.isArray(issue.story_set) ? issue.story_set : []) {
+        for (const [source, target] of [["script", "writer"], ["pencils", "penciller"], ["inks", "inker"], ["colors", "colorist"], ["letters", "letterer"], ["editing", "editor"]]) {
+          const names = String(story?.[source] ?? "").split(/[,;]/).map((name) => name.trim()).filter(Boolean);
+          for (const name of names) if (!credits[target].includes(name)) credits[target].push(name);
+        }
+      }
+      for (const [field, names] of Object.entries(credits)) if (names.length) fallback[field] = names.join(", ");
+      const retainedLines = originalNotes.split(/\r?\n/).filter((line) => !/^\s*Tagged\s+with\s+(?:ComicTagger|InkTag|ComicSmith)\b/i.test(line));
+      const provenance = "Tagged with ComicSmith " + (apiStatus?.version ?? "0.1.0") + " using data from Grand Comics Database (GCD) on " + formatComicVineTimestamp() + ". Source: " + gcd.source_url + ". GCD data licensed CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/.";
+      fallback.notes = [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
+      setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: fallback });
+      resetIdentifySession();
+      return;
+    }
     const publisher = volume.publisher?.name ?? volume.publisher;
     for (const [key, value] of Object.entries({
       series: volume.name,
