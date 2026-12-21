@@ -274,3 +274,18 @@ def test_parenthesized_year_before_issue_is_series_year_not_publication_year() -
         "issue_number": "1",
         "series": "Batman",
     }
+
+def test_parses_comictagger_double_dash_year_notation() -> None:
+    assert parse_comic_filename("Batman #1 --2024--.cbz") == {
+        "year": "2024",
+        "issue_number": "1",
+        "series": "Batman",
+    }
+
+
+def test_parses_inline_issue_count_suffix() -> None:
+    assert parse_comic_filename("Batman #1 of 6.cbz") == {
+        "count": "6",
+        "issue_number": "1",
+        "series": "Batman",
+    }
