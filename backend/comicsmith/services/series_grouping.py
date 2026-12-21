@@ -14,7 +14,9 @@ from typing import Any
 from comicsmith.services.candidate_ranking import normalize_title
 from comicsmith.services.filename_parser import parse_comic_filename
 
-_GENERIC_SERIES_RE = re.compile(r"^(?:scan|scanned|image|img|page|comic|untitled)(?:\\s*[_-]?\\s*[a-z0-9]+)?$", re.IGNORECASE)\n\n_GENERIC_FOLDERS = {
+_GENERIC_SERIES_RE = re.compile(r"^(?:scan|scanned|image|img|page|comic|untitled)(?:\s*[_-]?\s*[a-z0-9]+)?$", re.IGNORECASE)
+
+_GENERIC_FOLDERS = {
     "comic", "comics", "comic books", "downloads", "library", "manga",
     "new", "new comics", "sorted", "unsorted", "to sort", "unknown",
 }
