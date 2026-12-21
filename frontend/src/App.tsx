@@ -218,14 +218,24 @@ export default function App() {
     }
     const savedIssue = payload.saved_issue_resolution?.issue;
     const savedIssueVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
-    // A verified saved ID is evidence, not an automatic selection. It must
-    // compete with the freshly searched series runs like every other candidate.
-    let chosen: any = null;
-    let reason = "clear title, publisher, and year evidence";
+    // A verified saved ID is authoritative when the backend confirms that
+    // it skipped discovery. Preserve the explicit force-search escape hatch.
+    const verifiedSavedVolumeId = Number(
+      payload.saved_issue_resolution?.volume?.id
+      ?? payload.saved_issue_resolution?.issue?.volume?.id
+    );
+    const verifiedSavedCandidate = payload.search_skipped_for_verified_saved_id
+      && payload.saved_id_verification?.verified
+      ? candidates.find((candidate) => Number(candidate.volume?.id) === verifiedSavedVolumeId)
+      : null;
+    let chosen: any = verifiedSavedCandidate ?? null;
+    let reason = verifiedSavedCandidate
+      ? "verified saved ComicVine ID and cover"
+      : "clear title, publisher, and year evidence";
     const filenameCandidateIds = new Set<number>(
       (payload.filename_candidate_ids ?? []).map((id: number) => Number(id))
     );
-    const eligible = candidates.filter((candidate) => {
+    const eligible = chosen ? [] : candidates.filter((candidate) => {
       if (payload.deep_search_triggered
           && (!filenameCandidateIds.size || !filenameCandidateIds.has(Number(candidate.volume.id)))) return false;
       const evidence = candidate.evidence ?? [];
