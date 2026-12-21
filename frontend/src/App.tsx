@@ -615,9 +615,17 @@ export default function App() {
                         metadata={activeResult.inspection.metadata}
                         pageNames={activeResult.inspection.pages ?? []}
                         proposedMetadata={identifiedMatch?.metadata ?? null}
-                        onSaved={(inspection) => {
-                          setResults((current) => current.map((item) => item.path === activeResult.path ? { ...item, inspection } : item));
-                          setResultNotice("Saved and reloaded ComicInfo.xml for " + activeResult.path.split("/").pop() + ".");
+                        onSaved={(inspection, savedPath) => {
+                          const nextPath = savedPath ?? activeResult.path;
+                          setResults((current) => current.map((item) => item.path === activeResult.path
+                            ? { ...item, path: nextPath, inspection }
+                            : item));
+                          if (savedPath && savedPath !== activeResult.path) {
+                            setActiveResultPath(savedPath);
+                            setResultNotice("Converted and saved as " + savedPath.split("/").pop() + ". The original CBR was removed.");
+                          } else {
+                            setResultNotice("Saved and reloaded ComicInfo.xml for " + activeResult.path.split("/").pop() + ".");
+                          }
                         }}
                       />
                     </div>
