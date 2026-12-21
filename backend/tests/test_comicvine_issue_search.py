@@ -7,7 +7,7 @@ class FakeClient:
         self.offsets = []
         self.volume_ids = []
 
-    def list_volume_issues(self, volume_id, *, limit, offset):
+    def list_volume_issues(self, volume_id, *, issue_number=None, year=None, limit, offset):
         self.volume_ids.append(volume_id)
         self.offsets.append(offset)
         return self.pages[offset]
