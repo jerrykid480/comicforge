@@ -271,3 +271,39 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
     assert candidate_ids[0] == 200
     assert 100 in candidate_ids  # Keep the metadata-based result available as a manual alternative.
     assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
+
+
+
+def test_persistent_history_reuses_volume_id_without_broad_search(monkeypatch):
+    volume = {
+        "id": 4050, "name": "Absolute Batman",
+        "publisher": {"name": "DC Comics"}, "start_year": "2024",
+    }
+
+    class HistoryClient:
+        search_calls = []
+
+        def get_volume(self, volume_id):
+            assert volume_id == 4050
+            return {"results": volume}
+
+        def search_volumes(self, query, *, limit, offset):
+            self.search_calls.append(query)
+            raise AssertionError("Persistent history should avoid a broad volume search")
+
+    client = HistoryClient()
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [{
+        "volume_id": 4050, "series_name": "Absolute Batman",
+        "publisher": "DC Comics", "series_start_year": "2024",
+    }])
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Absolute Batman", publisher="DC Comics",
+        year="2026", series_year="2024", issue_number="25",
+    ))
+
+    assert result["search_skipped_for_persistent_history"] is True
+    assert result["search_skipped_for_verified_saved_id"] is False
+    assert [item["volume"]["id"] for item in result["candidates"]] == [4050]
+    assert client.search_calls == []
