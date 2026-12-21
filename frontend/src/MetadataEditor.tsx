@@ -200,7 +200,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
         <div className="metadata-editor-fields">
           {groups[activeTab].map(({ field, label, multiline }) => (
             <label className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
-              <span className="metadata-field-label">{label}{hasProposal(field) && <label className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has(field)} onChange={(event) => toggleProposal(field, event.target.checked)} /> Use match</label>}</span>
+              <span className="metadata-field-label">{label}{hasProposal(field) && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has(field)} onChange={(event) => toggleProposal(field, event.target.checked)} /> Use match</span>}</span>
               {multiline
                 ? <textarea className={valueClass(field)} rows={field === "summary" || field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />
                 : <input className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
