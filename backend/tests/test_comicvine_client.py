@@ -107,4 +107,5 @@ def test_list_volume_issues_uses_bare_numeric_volume_filter_and_issue_cache():
     assert params["filter"] == ["volume:456"]
     assert params["limit"] == ["25"]
     assert params["offset"] == ["0"]
+    assert "associated_images" in params["field_list"][0].split(",")
     assert calls[-1][1] == "issue_metadata"
