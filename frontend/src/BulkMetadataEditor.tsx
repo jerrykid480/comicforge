@@ -56,7 +56,7 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
   const [values, setValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [results, setResults] = useState<{ path: string; ok: boolean; error?: string }[]>([]);
+  const [results, setResults] = useState<{ path: string; ok: boolean; error?: string; warning?: string }[]>([]);
   const [finished, setFinished] = useState(false);
 
   function toggleField(field: string, checked: boolean) {
@@ -79,7 +79,7 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
     setResults([]);
     setFinished(false);
     const updates = Object.fromEntries([...selectedFields].map((field) => [field, values[field] ?? ""]));
-    const outcomes: { path: string; ok: boolean; error?: string }[] = [];
+    const outcomes: { path: string; ok: boolean; error?: string; warning?: string }[] = [];
 
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index];
@@ -91,8 +91,30 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
         });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.detail ?? "Unable to save metadata.");
-        onSaved(file.path, payload.inspection as Inspection, payload.path as string | undefined);
-        outcomes.push({ path: file.path, ok: true });
+
+        const savedPath = (payload.path as string | undefined) ?? file.path;
+        let refreshedInspection = payload.inspection as Inspection | undefined;
+        let refreshWarning: string | undefined;
+        try {
+          const refreshResponse = await fetch("/api/comics/inspect-mapped", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paths: [savedPath] }),
+          });
+          const refreshPayload = await refreshResponse.json();
+          if (!refreshResponse.ok) throw new Error(refreshPayload.detail ?? "Inspection request failed.");
+          const refreshedResult = (refreshPayload.results as { ok: boolean; inspection?: Inspection; error?: string }[] | undefined)?.[0];
+          if (!refreshedResult?.ok || !refreshedResult.inspection) {
+            throw new Error(refreshedResult?.error ?? "The refreshed inspection did not return comic details.");
+          }
+          refreshedInspection = refreshedResult.inspection;
+        } catch (reason) {
+          refreshWarning = "Metadata was saved, but the comic details could not be refreshed: "
+            + (reason instanceof Error ? reason.message : "Inspection failed.");
+        }
+
+        if (refreshedInspection) onSaved(file.path, refreshedInspection, savedPath);
+        outcomes.push({ path: file.path, ok: true, warning: refreshWarning });
       } catch (reason) {
         outcomes.push({
           path: file.path,
@@ -165,6 +187,9 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
             </div>
             <div className="bulk-edit-progress-track"><span style={{ width: (progress / files.length * 100) + "%" }} /></div>
             {finished && <p><CheckCircle2 size={15} /> {successCount} saved, {failureCount} failed. Each file was processed separately.</p>}
+            {results.filter((result) => result.warning).map((result) => (
+              <p className="bulk-edit-failure" key={result.path}><strong>{result.path}</strong>: {result.warning}</p>
+            ))}
             {results.filter((result) => !result.ok).map((result) => (
               <p className="bulk-edit-failure" key={result.path}><strong>{result.path}</strong>: {result.error}</p>
             ))}
