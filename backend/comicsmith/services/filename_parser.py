@@ -111,6 +111,10 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
         inferred["volume"] = volume_match.group(1)
         core = (core[:volume_match.start()] + " " + core[volume_match.end():]).strip()
 
+    # Parenthesized series years and other annotations are not issue metadata.
+    core = re.sub(r"\([^)]*\)|\[[^]]*\]", " ", core)
+    core = re.sub(r"\s+", " ", core).strip()
+
     # A spaced dash is the clearest common delimiter between series and issue title.
     series_part = core
     issue_part = ""
