@@ -3,6 +3,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from comicsmith import __version__
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError
 
 
@@ -40,6 +41,7 @@ def test_search_uses_volume_resource_and_bounded_pagination():
 
     client = ComicVineClient("secret", min_interval=0, opener=opener)
     client.search_volumes(" Batman  ", limit=500, offset=999)
+    assert seen[0][0].get_header("User-agent") == f"ComicSmith/{__version__} (metadata client)"
     params = parse_qs(urlparse(seen[0][0].full_url).query)
     assert params["resources"] == ["volume"]
     assert params["query"] == ["Batman"]
