@@ -331,3 +331,10 @@ def test_parses_hash_issue_at_end_of_dash_separated_title() -> None:
         "title": "The Long Halloween",
         "series": "Batman",
     }
+
+def test_parses_bare_issue_in_single_word_dash_separated_title() -> None:
+    assert parse_comic_filename("Batman - 1 (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "1",
+        "series": "Batman",
+    }
