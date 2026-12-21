@@ -170,7 +170,7 @@ export default function App() {
     let chosen = savedCandidate;
     let reason = "verified saved ComicVine Volume ID";
     if (!chosen) {
-      const eligible = candidates.filter((candidate) => {
+      const eligible = candidates.filter((candidate) => candidate.provider !== "GCD").filter((candidate) => {
         const evidence = candidate.evidence ?? [];
         const title = evidence.find((item: any) => item.code === "series_title");
         const hasTitleSupport = title && ["exact", "close"].includes(title.status);
@@ -200,6 +200,52 @@ export default function App() {
     return isCurrentIdentifyRequest(sessionId, controller);
   }
 
+  async function searchGcdCandidates(query: string, metadata: Record<string, any>, number: string, year: string, sessionId: number, controller: AbortController) {
+    try {
+      const response = await fetch("/api/providers/gcd/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          query, series: metadata.series ?? "", title: metadata.title ?? "",
+          number, year, publisher: metadata.publisher ?? "", limit: 20,
+        }),
+      });
+      const payload = await response.json();
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
+      if (!response.ok) throw new Error(payload.detail ?? "GCD search failed.");
+      const candidates = (Array.isArray(payload.candidates) ? payload.candidates : []).map((candidate: any) => ({
+        provider: "GCD",
+        volume: {
+          id: "gcd-" + candidate.issue_id,
+          name: candidate.series?.name ?? candidate.issue?.series_name ?? "GCD series",
+          start_year: candidate.series?.year_began ?? "",
+          publisher: candidate.issue?.indicia_publisher ?? "",
+          provider: "GCD",
+          gcdCandidate: candidate,
+        },
+        score: candidate.score,
+        evidence: candidate.evidence ?? [],
+      }));
+      setIdentifyField("seriesCandidates", (current) => [
+        ...current.filter((item: any) => item.provider !== "GCD"),
+        ...candidates,
+      ]);
+      addIdentifyLog("GCD returned " + candidates.length + " candidate(s).");
+    } catch (reason) {
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
+      if (reason instanceof DOMException && reason.name === "AbortError") return;
+      addIdentifyLog("GCD search unavailable: " + (reason instanceof Error ? reason.message : "Unknown provider error"));
+    }
+  }
+
+  function selectGcdCandidate(candidate: any) {
+    setSelectedVolume(candidate.volume);
+    setSelectedIssue(candidate.volume.gcdCandidate.issue);
+    setIdentifyStage("review");
+    addIdentifyLog("Selected GCD record " + candidate.volume.gcdCandidate.source_url + ". Review before accepting it.");
+  }
+
   async function startAutoIdentify() {
     setIdentifiedMatch(null);
     const inspection = activeResult?.inspection;
@@ -214,14 +260,18 @@ export default function App() {
     const yearMatch = baseName.match(/\b((?:19|20)\d{2})\b/);
     const filenameSeries = filenameCore.replace(/(?:^|[\s._-])#?\d+(?:\.\d+)?$/, "").replace(/[\s._-]+$/, "").trim();
     const inferredSeries = String(metadata.series ?? "").trim() || filenameSeries || baseName;
-    const query = inferredSeries;
+    const rawIssueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
+    const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
+    const issueNumber = collectedRange ? "" : rawIssueNumber;
+    // A title without a publication issue number is often the distinguishing
+    // title of a collected edition (for example, Batman - Daylight).
+    // Include it in the volume search instead of searching only the parent series.
+    const editionTitle = !issueNumber ? String(metadata.title ?? "").trim() : "";
+    const query = [inferredSeries, editionTitle].filter(Boolean).join(" ");
     identifyAbortRef.current?.abort();
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
     identifyAbortRef.current = controller;
-    const rawIssueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
-    const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
-    const issueNumber = collectedRange ? "" : rawIssueNumber;
     setIdentifySession({
       ...createIdentifySession(sessionId, activeResult.path), open: true, busy: true,
       seriesSearchQuery: query, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
@@ -229,7 +279,8 @@ export default function App() {
     addIdentifyLog("Reading embedded ComicInfo.xml and filename clues.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
-    addIdentifyLog("Checking saved ComicVine IDs before searching by series: " + query);
+    addIdentifyLog("Checking saved ComicVine IDs before searching ComicVine volumes: " + query);
+    void searchGcdCandidates(query, metadata, rawIssueNumber, String(metadata.year ?? yearMatch?.[1] ?? ""), sessionId, controller);
     try {
       const response = await fetch("/api/providers/comicvine/search", {
         method: "POST",
@@ -249,7 +300,10 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
-      setSeriesCandidates(candidates);
+      setIdentifyField("seriesCandidates", (current) => [
+        ...current.filter((item: any) => item.provider === "GCD"),
+        ...candidates.map((item: any) => ({ ...item, provider: "ComicVine" })),
+      ]);
       addIdentifyLog(payload.search_skipped_for_verified_saved_id
         ? "Verified saved ComicVine Volume ID, skipped broad series search."
         : "ComicVine returned " + candidates.length + " ranked series candidate(s).");
@@ -262,8 +316,8 @@ export default function App() {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       else {
         const message = reason instanceof Error ? reason.message : "Unable to identify this comic.";
-        setIdentifyError(message);
-        addIdentifyLog("Search failed: " + message);
+        setIdentifyError("ComicVine search failed. GCD was searched independently: " + message);
+        addIdentifyLog("ComicVine search failed: " + message);
       }
     } finally {
       if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
@@ -284,7 +338,8 @@ export default function App() {
     setSelectedVolume(null);
     setIssueCandidates([]);
     setSelectedIssue(null);
-    addIdentifyLog("Searching ComicVine series again using: " + query);
+    addIdentifyLog("Searching ComicVine and GCD again using: " + query);
+    void searchGcdCandidates(query, activeResult.inspection.metadata ?? {}, issueSearchNumber, String(activeResult.inspection.metadata?.year ?? ""), sessionId, controller);
     try {
       const metadata = activeResult.inspection.metadata ?? {};
       const response = await fetch("/api/providers/comicvine/search", {
@@ -305,15 +360,18 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
-      setSeriesCandidates(candidates);
-      addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
+      setIdentifyField("seriesCandidates", (current) => [
+        ...current.filter((item: any) => item.provider === "GCD"),
+        ...candidates.map((item: any) => ({ ...item, provider: "ComicVine" })),
+      ]);
+      addIdentifyLog("ComicVine re-search returned " + candidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (candidates.length) await tryAutoSelectSeries(candidates, payload, issueSearchNumber, sessionId, controller);
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to search this series.";
-      setIdentifyError(message);
+      setIdentifyError("ComicVine re-search failed. GCD was searched independently: " + message);
       addIdentifyLog("Re-search failed: " + message);
     } finally {
       if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
@@ -415,6 +473,38 @@ export default function App() {
     const fallback: Record<string, string> = {};
     const volume = selectedVolume;
     const issue = selectedIssue;
+    if (volume.provider === "GCD") {
+      const gcd = volume.gcdCandidate;
+      const publisher = issue.indicia_publisher || "";
+      const values: Record<string, any> = {
+        series: gcd?.series?.name ?? issue.series_name ?? volume.name,
+        issue_number: issue.number,
+        title: issue.title || issue.variant_name,
+        publisher,
+        year: String(issue.publication_date ?? issue.key_date ?? "").slice(0, 4),
+        summary: (Array.isArray(issue.story_set) ? issue.story_set : []).map((story: any) => story.synopsis).filter(Boolean).join("\n\n"),
+        web: gcd?.source_url,
+      };
+      for (const [key, value] of Object.entries(values)) {
+        if (value !== null && value !== undefined && String(value).trim()) fallback[key] = String(value).trim();
+      }
+      const credits: Record<string, string[]> = { writer: [], penciller: [], inker: [], colorist: [], letterer: [], editor: [] };
+      for (const story of Array.isArray(issue.story_set) ? issue.story_set : []) {
+        for (const [source, target] of [["script", "writer"], ["pencils", "penciller"], ["inks", "inker"], ["colors", "colorist"], ["letters", "letterer"], ["editing", "editor"]]) {
+          const names = String(story?.[source] ?? "").split(/[,;]/).map((name) => name.trim()).filter(Boolean);
+          for (const name of names) if (!credits[target].includes(name)) credits[target].push(name);
+        }
+      }
+      for (const [field, names] of Object.entries(credits)) if (names.length) fallback[field] = names.join(", ");
+      const retainedLines = originalNotes.split(/\r?\n/).filter((line) => !/^\s*Tagged\s+with\s+(?:ComicTagger|InkTag|ComicSmith)\b/i.test(line));
+      const gcdIssueId = String(gcd?.issue_id ?? issue?.id ?? "").trim();
+      const gcdSeriesId = String(gcd?.series?.id ?? "").trim();
+      const provenance = "Tagged with ComicSmith " + (apiStatus?.version ?? "0.1.0") + " using metadata from Grand Comics Database (GCD) on " + formatComicVineTimestamp() + ". [GCD Issue ID " + (gcdIssueId || "unknown") + "]" + (gcdSeriesId ? " [GCD Series ID " + gcdSeriesId + "]" : "") + ". Source: " + gcd.source_url + ". GCD data licensed CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/.";
+      fallback.notes = [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
+      setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: fallback });
+      resetIdentifySession();
+      return;
+    }
     const publisher = volume.publisher?.name ?? volume.publisher;
     for (const [key, value] of Object.entries({
       series: volume.name,
@@ -691,7 +781,7 @@ export default function App() {
         <div className="modal-backdrop identify-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelIdentification(); }}>
           <section className="detail-modal identify-modal" role="dialog" aria-modal="true" aria-labelledby="identify-title">
             <header className="modal-header">
-              <div><p className="eyebrow">COMICVINE AUTO IDENTIFY</p><h2 id="identify-title">Identify comic</h2><p className="modal-subtitle">{activeResult?.path}</p></div>
+              <div><p className="eyebrow">COMIC IDENTIFICATION</p><h2 id="identify-title">Identify comic</h2><p className="modal-subtitle">{activeResult?.path}</p></div>
               <button className="icon-button" aria-label="Close identification" onClick={cancelIdentification}><X size={19} /></button>
             </header>
 
@@ -706,7 +796,7 @@ export default function App() {
               <button className="activity-toggle" onClick={() => setActivityOpen((open) => !open)} aria-expanded={activityOpen}><span className={identifyBusy ? "working-pulse" : "status-dot online"} />{identifyBusy ? "Working" : "Activity"} <small>{identifyLog.length}</small></button>
             </div>
             {activityOpen && <div className="identify-status compact-activity">
-              <div className="identify-status-title">{identifyBusy ? "Searching ComicVine..." : identifyError ? "Identification needs attention" : "Search activity"}</div>
+              <div className="identify-status-title">{identifyBusy ? "Searching ComicVine and GCD..." : identifyError ? "Identification needs attention" : "Search activity"}</div>
               <div className="identify-progress"><span className={identifyBusy ? "progress-indeterminate" : ""} /></div>
               <div className="identify-log" role="log" aria-live="polite">{identifyLog.map((line, index) => <p key={index}>{line}</p>)}</div>
             </div>}
@@ -716,7 +806,7 @@ export default function App() {
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
                 <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
                 <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
-                  {seriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
+                  {seriesCandidates.map((candidate) => { const volume = candidate.volume; const isGcd = candidate.provider === "GCD"; const gcdIssue = volume.gcdCandidate?.issue; const selected = selectedVolume?.id === volume.id; const publisher = isGcd ? (volume.publisher || "Publisher unknown") : (volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"); return <button key={String(volume.id)} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => isGcd ? selectGcdCandidate(candidate) : void loadIssuesForVolume(volume)}><img src={gcdIssue?.cover ?? volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}{isGcd && gcdIssue?.title ? " · " + gcdIssue.title : ""}</strong><small>{volume.start_year || (gcdIssue?.publication_date ?? "").slice(0, 4) || "Year unknown"} · {publisher}</small><small>{isGcd ? "GCD catalog record" : (volume.count_of_issues ?? "?") + " issues · ComicVine #" + volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{isGcd ? "GCD" : candidate.score + " pts"}</span></button>; })}
                 </div>
                 {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
               </>}
@@ -730,14 +820,14 @@ export default function App() {
                 {!issueCandidates.length && <p className="muted">{selectedVolume ? (identifyBusy ? "Checking this series for the requested issue..." : issueSearchNumber.trim() ? "No matching issue number was found in this selected series. Try another issue number or review the selected series." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
               </>}
               {identifyStage === "review" && selectedIssue && selectedVolume && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Review candidate match</h3><span>Compare the local and ComicVine covers before using this match.</span></div></div>
-                <div className="review-cover-pair"><div><span>Your comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) : ""} alt="Local comic cover" /></div><div><span>ComicVine candidate</span><img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt="Selected ComicVine issue cover" /></div></div>
-                <div className="review-match-facts"><strong>{selectedVolume.name} #{selectedIssue.issue_number ?? "?"}</strong><span>{selectedVolume.publisher?.name ?? selectedVolume.publisher ?? "Publisher unknown"} · {selectedIssue.cover_date ?? "Date unknown"}</span><span>Volume ID {selectedVolume.id} · Issue ID {selectedIssue.id}</span></div>
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Review candidate match</h3><span>Compare the local cover and selected provider record before using this match.</span></div></div>
+                <div className="review-cover-pair"><div><span>Your comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) : ""} alt="Local comic cover" /></div><div><span>{selectedVolume.provider === "GCD" ? "GCD candidate" : "ComicVine candidate"}</span><img src={selectedVolume.provider === "GCD" ? (selectedIssue.cover ?? "") : (selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? "")} alt="Selected provider issue cover" /></div></div>
+                <div className="review-match-facts"><strong>{selectedVolume.name} #{selectedIssue.number ?? selectedIssue.issue_number ?? "?"}{selectedIssue.title ? " · " + selectedIssue.title : ""}</strong><span>{selectedVolume.publisher?.name ?? selectedVolume.publisher ?? "Publisher unknown"} · {selectedIssue.cover_date ?? "Date unknown"}</span><span>{selectedVolume.provider === "GCD" ? "GCD record " + selectedVolume.gcdCandidate?.source_url : "Volume ID " + selectedVolume.id + " · Issue ID " + selectedIssue.id}</span></div>
                 <p className="review-safety-note">This adds a proposal to the workspace only. The comic archive is not modified.</p>
               </>}
             </div>
             <footer className="modal-footer identify-footer">
-              <span>{identifyStage === "series" ? seriesCandidates.length + " series candidates" : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : "Ready to propose issue ID " + selectedIssue?.id}</span>
+              <span>{identifyStage === "series" ? seriesCandidates.length + " provider candidates" : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : selectedVolume?.provider === "GCD" ? "Ready to propose GCD record" : "Ready to propose issue ID " + selectedIssue?.id}</span>
               <button className="secondary-button" onClick={cancelIdentification}>Cancel</button>
               {identifyStage === "issues" && <button className="secondary-button" onClick={() => setIdentifyStage("series")}>Back to series</button>}
               {identifyStage === "review" && <button className="secondary-button" onClick={() => setIdentifyStage("issues")}>Back to issues</button>}
