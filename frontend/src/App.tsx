@@ -95,7 +95,7 @@ export default function App() {
   const setSavedIssueId = (value: number | null) => setIdentifyField("savedIssueId", value);
   const setIssueSearchNumber = (value: string) => setIdentifyField("issueSearchNumber", value);
   const setCollectedRangeHint = (value: boolean) => setIdentifyField("collectedRangeHint", value);
-  const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any } | null>(null);
+  const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string } | null>(null);
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
@@ -382,11 +382,41 @@ export default function App() {
     resetIdentifySession();
   }
 
-  function applyIdentifiedMatch() {
+  async function applyIdentifiedMatch() {
     if (!selectedVolume || !selectedIssue) return;
-    setIdentifiedMatch({ volume: selectedVolume, issue: selectedIssue });
-    addIdentifyLog("Match added to the metadata review panel. The comic archive has not been changed.");
-    resetIdentifySession();
+    const fallback: Record<string, string> = {};
+    const volume = selectedVolume;
+    const issue = selectedIssue;
+    const publisher = volume.publisher?.name ?? volume.publisher;
+    for (const [key, value] of Object.entries({
+      series: volume.name,
+      issue_number: issue.issue_number,
+      title: issue.name,
+      publisher,
+      year: issue.cover_date?.slice(0, 4),
+      summary: issue.deck ?? issue.description,
+      web: issue.site_detail_url,
+    })) {
+      if (value !== null && value !== undefined && String(value).trim()) fallback[key] = String(value).trim();
+    }
+    setIdentifyBusy(true);
+    addIdentifyLog("Fetching the selected ComicVine issue's full metadata and creator credits.");
+    try {
+      const response = await fetch("/api/providers/comicvine/issue-metadata", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ issue_id: Number(issue.id) }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
+      const metadata = { ...fallback, ...(payload.metadata ?? {}) };
+      setIdentifiedMatch({ volume, issue, metadata });
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Creator credits could not be retrieved.";
+      setIdentifiedMatch({ volume, issue, metadata: fallback, enrichmentError: message });
+    } finally {
+      resetIdentifySession();
+    }
   }
 
   async function browseTo(nextPath: string) {
@@ -511,15 +541,7 @@ export default function App() {
   }
 
   const proposedMetadata: [string, string][] = identifiedMatch
-    ? Object.entries({
-        series: identifiedMatch.volume.name,
-        issue_number: identifiedMatch.issue.issue_number,
-        title: identifiedMatch.issue.name,
-        publisher: identifiedMatch.volume.publisher?.name ?? identifiedMatch.volume.publisher,
-        year: identifiedMatch.issue.cover_date?.slice(0, 4),
-        summary: identifiedMatch.issue.deck ?? identifiedMatch.issue.description,
-        web: identifiedMatch.issue.site_detail_url,
-      }).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim().length > 0)
+    ? Object.entries(identifiedMatch.metadata)
     : [];
 
   return (
@@ -594,7 +616,7 @@ export default function App() {
                           <p>Issue #{identifiedMatch.issue.issue_number ?? "?"}{identifiedMatch.issue.name ? " · " + identifiedMatch.issue.name : ""}</p>
                           <p>{identifiedMatch.volume.publisher?.name ?? identifiedMatch.volume.publisher ?? "Publisher unknown"} · ComicVine Volume ID {identifiedMatch.volume.id} · Issue ID {identifiedMatch.issue.id}</p>
                           <dl className="metadata-grid proposed-metadata-grid">{proposedMetadata.map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
-                          <p className="muted">This is a proposed match only. No ComicInfo.xml or archive data has been written.</p>
+                          <p className="muted">{identifiedMatch.enrichmentError ? "Creator-credit lookup failed: " + identifiedMatch.enrichmentError + ". Basic issue fields are still available." : "ComicVine fields are mapped to their corresponding ComicInfo fields. Blank existing fields will be filled, while existing metadata is preserved. Review and save below."} No archive data has been written.</p>
                         </section>
                       )}
                       <MetadataEditor
@@ -603,6 +625,7 @@ export default function App() {
                         archiveType={activeResult.inspection.archive_type}
                         metadata={activeResult.inspection.metadata}
                         pageNames={activeResult.inspection.pages ?? []}
+                        proposedMetadata={identifiedMatch?.metadata ?? null}
                         onSaved={(inspection) => {
                           setResults((current) => current.map((item) => item.path === activeResult.path ? { ...item, inspection } : item));
                           setResultNotice("Saved and reloaded ComicInfo.xml for " + activeResult.path.split("/").pop() + ".");
