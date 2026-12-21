@@ -417,6 +417,7 @@ export default function App() {
           comic_path: activeResult.path,
           issue_number: issueNumber || null,
           force_search: false,
+          use_filename_parser: !String(metadata.series ?? "").trim(),
           max_pages: 5,
         }),
       });
