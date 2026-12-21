@@ -46,6 +46,8 @@ class SaveMetadataRequest(BaseModel):
 class RenameFilesRequest(BaseModel):
     paths: list[str] = Field(min_length=1, max_length=100)
     format: str = Field(min_length=1, max_length=240)
+    issue_padding: int = Field(default=3, ge=0, le=5)
+    volume_padding: int = Field(default=2, ge=0, le=5)
 
 
 RENAME_FIELDS = {"series", "year", "volume", "issue", "title", "publisher"}
@@ -309,12 +311,25 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
             rollback_path = None
         raise
 
-def _rename_target(source: Path, template: str, metadata: dict[str, Any] | None) -> str:
+def _pad_number(value: object, padding: int) -> str:
+    if padding not in {0, 2, 3, 4, 5}:
+        raise HTTPException(status_code=400, detail="Number padding must be None or between 2 and 5 digits.")
+    text_value = str(value or "").strip()
+    return text_value if padding == 0 else text_value.zfill(padding)
+
+
+def _rename_target(
+    source: Path,
+    template: str,
+    metadata: dict[str, Any] | None,
+    issue_padding: int = 3,
+    volume_padding: int = 2,
+) -> str:
     values = {
         "series": str((metadata or {}).get("series") or ""),
         "year": str((metadata or {}).get("year") or ""),
-        "volume": str((metadata or {}).get("volume") or ""),
-        "issue": str((metadata or {}).get("issue_number") or (metadata or {}).get("number") or "").strip().zfill(3),
+        "volume": _pad_number((metadata or {}).get("volume"), volume_padding),
+        "issue": _pad_number((metadata or {}).get("issue_number") or (metadata or {}).get("number"), issue_padding),
         "title": str((metadata or {}).get("title") or ""),
         "publisher": str((metadata or {}).get("publisher") or ""),
     }
@@ -337,7 +352,12 @@ def _rename_target(source: Path, template: str, metadata: dict[str, Any] | None)
     return rendered + source.suffix.lower()
 
 
-def _build_rename_preview(paths: list[str], template: str) -> list[dict[str, Any]]:
+def _build_rename_preview(
+    paths: list[str],
+    template: str,
+    issue_padding: int = 3,
+    volume_padding: int = 2,
+) -> list[dict[str, Any]]:
     preview: list[dict[str, Any]] = []
     destinations: set[str] = set()
     for relative in paths:
@@ -351,7 +371,7 @@ def _build_rename_preview(paths: list[str], template: str) -> list[dict[str, Any
         except (ArchiveInspectionError, OSError) as exc:
             preview.append({"path": relative, "ok": False, "error": str(exc)})
             continue
-        new_name = _rename_target(source, template, inspection.get("metadata"))
+        new_name = _rename_target(source, template, inspection.get("metadata"), issue_padding, volume_padding)
         destination = source.with_name(new_name)
         target_relative = destination.relative_to(_configured_root()).as_posix()
         collision = destination.exists() and destination != source
@@ -371,13 +391,13 @@ def _build_rename_preview(paths: list[str], template: str) -> list[dict[str, Any
 @router.post("/comics/rename-preview")
 def preview_comic_renames(request: RenameFilesRequest) -> dict[str, Any]:
     """Build a metadata-based rename preview without changing any files."""
-    return {"results": _build_rename_preview(request.paths, request.format)}
+    return {"results": _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding)}
 
 
 @router.post("/comics/rename")
 def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
     """Rename selected archives after rechecking all destinations for conflicts."""
-    preview = _build_rename_preview(request.paths, request.format)
+    preview = _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding)
     failures = [item for item in preview if not item["ok"]]
     if failures:
         return {"renamed": [], "results": preview, "ok": False}
