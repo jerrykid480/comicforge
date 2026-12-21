@@ -7,6 +7,9 @@ from importlib.resources import files
 from lxml import etree
 
 
+COMICINFO_SCHEMA_VERSION = "2.0"
+
+
 class SchemaValidationError(ValueError):
     """Raised when ComicInfo XML does not satisfy the selected XSD."""
 
@@ -23,7 +26,7 @@ def _compiled_schema(version: str) -> etree.XMLSchema:
         raise SchemaValidationError(f"Unable to load pinned ComicInfo schema v{version}: {exc}") from exc
 
 
-def validate_comicinfo_xml(xml_bytes: bytes, version: str = "2.0") -> None:
+def validate_comicinfo_xml(xml_bytes: bytes, version: str = COMICINFO_SCHEMA_VERSION) -> None:
     """Validate XML against a repository-pinned schema, never a network resource."""
     parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)
     try:

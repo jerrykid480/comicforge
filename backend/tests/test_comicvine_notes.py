@@ -52,3 +52,15 @@ def test_multiple_provenance_entries_keep_ids_scoped_to_each_entry():
     )
     entries = parse_comicvine_note_entries(notes)
     assert [(entry.issue_id, entry.volume_id) for entry in entries] == [(1200818, 160511), (900357, None)]
+
+def test_parses_comicsmith_provenance_without_a_version():
+    notes = "Tagged with ComicSmith using info from Comic Vine on 2026-12-20 21:15:30. [Issue ID 1204479] [Volume ID 160511]"
+    entries = parse_comicvine_note_entries(notes)
+    assert len(entries) == 1
+    assert entries[0].application == "ComicSmith"
+    assert entries[0].version is None
+    assert entries[0].tagged_at == "2026-12-20 21:15:30"
+    assert entries[0].issue_id == 1204479
+    assert entries[0].volume_id == 160511
+    assert extract_comicvine_issue_ids(notes) == (1204479,)
+    assert extract_comicvine_volume_ids(notes) == (160511,)

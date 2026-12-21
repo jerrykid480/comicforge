@@ -4,6 +4,8 @@ Notable user-visible changes merged into the default branch. This is a concise r
 
 ## 2026-12-21
 
+- Preview a ComicSmith ComicVine provenance line in amber before save, replacing prior ComicTagger/InkTag attribution while preserving unrelated Notes text. Include the application version, retrieval timestamp, ComicVine Volume ID and Issue ID, and the actual pinned ComicInfo schema version.
+
 - **PR #28:** Normalize legacy ComicInfo Page DoublePage values such as True, False, 1, and 0 into schema-valid lowercase XML booleans during metadata save; reject invalid values.
 - **PR #27:** Render and edit ComicVine Summary HTML in the metadata editor while sanitizing displayed markup.
 - **PR #26:** Enable metadata saving for CBR by converting to CBZ on explicit save. Validate the staged archive before installation and delete the source CBR only after successful installation.
