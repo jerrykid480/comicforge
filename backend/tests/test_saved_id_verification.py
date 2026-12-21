@@ -108,6 +108,42 @@ def test_annual_saved_volume_is_verified_using_filename_format_and_two_years(mon
     assert client.search_calls == []
 
 
+def test_annual_research_adds_format_qualified_series_query(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2026",
+    }
+    annual_volume = {
+        "id": 200, "name": "Batman Annual", "publisher": {"name": "DC Comics"},
+        "start_year": "2026",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2027-01-01",
+        "volume": {"id": 100},
+    }
+
+    class AnnualSearchClient(FakeComicVineClient):
+        def search_volumes(self, query, *, limit, offset):
+            self.search_calls.append((query, limit, offset))
+            found = [annual_volume] if query == "Batman Annual" else []
+            return {"results": found, "number_of_total_results": len(found)}
+
+    client = AnnualSearchClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "mismatch", "reason": "Cover mismatch.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", series_year="2026",
+        year="2027", issue_number="001", notes=_notes(),
+        comic_path="Batman 2026 Annual #001 (2027).cbz",
+    ))
+
+    assert [call[0] for call in client.search_calls] == ["Batman", "Batman Annual"]
+    assert 200 in [item["volume"]["id"] for item in result["candidates"]]
+
+
 def test_force_search_bypasses_verified_saved_id_shortcut(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
