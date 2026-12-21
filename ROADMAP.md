@@ -466,6 +466,20 @@ The older modal-detail UI direction is superseded by this workspace layout. The 
 - **2026-12-20:** Reworked the inspection UI into a horizontal top menu with separate Open files and Open dir modal pickers, a selected-comics column, and a combined cover/metadata detail column. Added responsive styling and recorded the new UI direction. CI and live Docker verification pending.
 
 
+### Archive integrity verification after writes and conversions (2026-12-21)
+
+**Status:** Implemented on `fix/verify-installed-archive-integrity`, pending CI and review.
+
+- [x] Read every member of staged CBZ output and verify ZIP CRCs before installation.
+- [x] Re-open and inspect the final installed CBZ after a metadata write or CBR conversion.
+- [x] Verify archive structure and readable ComicInfo metadata at the final destination.
+- [x] Keep the original CBR until the installed CBZ passes the final integrity check.
+- [x] Preserve the original CBZ in a temporary rollback copy until the installed replacement passes validation; remove the temporary copy after success.
+- [x] Add regression tests for full archive validation, corrupted archives, and page-order mismatch.
+- [ ] Verify backend tests and Docker runtime behavior through CI.
+
+A failed post-install check must not be reported as a successful save. Failed CBR conversion removes the newly installed CBZ and retains the source CBR. Failed CBZ metadata replacement restores the original archive from its temporary rollback copy.
+
 ### ComicVine API-call minimization update (2026-12-21)
 
 The provider now resolves saved Issue IDs before broad volume search, uses the issue's parent volume to avoid redundant identifier lookups, and skips broad search when a saved volume successfully verifies unless `force_search` is explicitly requested. Identical concurrent requests are coalesced. The provider exposes process-lifetime request, cache-hit, coalescing, retry, rate-limit, and error counters through its status and search responses. Provider response size is capped at 8 MiB. These counters reset when the application process restarts; durable historical usage accounting remains future work. Relevance-aware pagination now stops when a fetched page contains no title-relevant candidates, with a hard five-page cap.
