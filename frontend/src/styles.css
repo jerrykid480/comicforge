@@ -656,3 +656,70 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* A failed cover request leaves a calm, static unavailable state. */
 .large-cover-frame.cover-failed .placeholder-orbit,
 .large-cover-frame.cover-failed .placeholder-progress { animation: none; }
+
+
+.batch-identification-modal {
+  max-width: 860px;
+}
+
+.batch-review-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 14px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.batch-identification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: min(42vh, 430px);
+  overflow: auto;
+  padding: 2px 1px;
+}
+
+.batch-identification-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface-secondary);
+}
+
+.batch-identification-row > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.batch-identification-row strong,
+.batch-identification-row small {
+  overflow-wrap: anywhere;
+}
+
+.batch-identification-row small {
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.batch-review-status {
+  color: var(--warning-color, #c28b32);
+  font-weight: 650;
+}
+
+@media (max-width: 620px) {
+  .batch-identification-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .batch-identification-row > button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

@@ -1,0 +1,281 @@
+import { useRef, useState } from "react";
+import { CheckCircle2, Sparkles, X } from "lucide-react";
+import { runBatch, type BatchOutcome } from "./shared/batchProcessing";
+import { filenamePublicationYear, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
+import { buildComicSmithNotes } from "./shared/comicSmithProvenance";
+import type { ComicInspection } from "./shared/comicTypes";
+
+type Inspection = Pick<ComicInspection, "archive_type" | "metadata">;
+type BatchFile = { path: string; inspection: Inspection };
+type BatchItemResult = { status: "saved" | "review"; detail: string };
+type Props = {
+  files: BatchFile[];
+  appVersion: string;
+  schemaVersion: string;
+  onClose: () => void;
+  onSaved: (originalPath: string, inspection: any, savedPath?: string) => void;
+  onOpenReview: (path: string) => void;
+};
+
+async function postJson(url: string, body: unknown): Promise<any> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.detail ?? "The request failed.");
+  return payload;
+}
+
+function filenameIssueNumber(path: string, metadata: Record<string, any>): { number: string; collectedRange: string | null } {
+  const embedded = String(metadata.issue_number ?? "").trim();
+  if (/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(embedded)) {
+    return { number: "", collectedRange: embedded };
+  }
+  if (embedded) return { number: embedded, collectedRange: null };
+  const filename = path.split(/[\\/]/).pop() ?? "";
+  const withoutExtension = filename.replace(/\.(?:cbz|cbr)$/i, "");
+  const filenameCore = withoutExtension.replace(/(?:\s*[\[(][^)\]]*[)\]])+\s*$/, "").trim();
+  const explicit = withoutExtension.match(/#\s*(\d+(?:\.\d+)?)/i);
+  const trailing = filenameCore.match(/(?:^|[\s._-])#?(\d+(?:\.\d+)?)$/);
+  return { number: explicit?.[1] ?? trailing?.[1] ?? "", collectedRange: null };
+}
+
+function provenanceFallback(volume: any, issue: any, metadata: Record<string, any>): Record<string, string> {
+  const publisher = volume.publisher?.name ?? volume.publisher;
+  const values: Record<string, unknown> = {
+    ...(String(metadata.series ?? "").trim() ? {} : { series: volume.name }),
+    issue_number: issue.issue_number,
+    title: issue.name,
+    publisher,
+    count: volume.count_of_issues,
+    year: issue.cover_date?.slice(0, 4),
+    summary: issue.deck ?? issue.description,
+    web: issue.site_detail_url,
+  };
+  return Object.fromEntries(Object.entries(values)
+    .filter(([, value]) => value !== null && value !== undefined && String(value).trim())
+    .map(([key, value]) => [key, String(value).trim()]));
+}
+
+export default function BatchIdentification({ files, appVersion, schemaVersion, onClose, onSaved, onOpenReview }: Props) {
+  const [running, setRunning] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
+  const cancelRequestedRef = useRef(false);
+  const [requireReview, setRequireReview] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [current, setCurrent] = useState<{ path: string; stage: string } | null>(null);
+  const [outcomes, setOutcomes] = useState<BatchOutcome<BatchFile, BatchItemResult>[]>([]);
+
+  async function processFile(file: BatchFile): Promise<BatchItemResult> {
+    const metadata = file.inspection.metadata ?? {};
+    const filename = file.path.split(/[\\/]/).pop() ?? file.path;
+    const baseName = filename.replace(/\.(?:cbz|cbr)$/i, "");
+    const inferredSeries = String(metadata.series ?? "").trim() || baseName;
+    const issueClue = filenameIssueNumber(file.path, metadata);
+    const issueYear = filenamePublicationYear(file.path) ?? (String(metadata.year ?? "").trim() || null);
+
+    setCurrent({ path: file.path, stage: "Checking saved IDs and searching ComicVine series." });
+    const search = await postJson("/api/providers/comicvine/search", {
+      query: inferredSeries,
+      publisher: metadata.publisher ?? null,
+      year: issueYear,
+      series_year: metadata.series_year ?? null,
+      title: metadata.title ?? null,
+      format: metadata.format ?? null,
+      notes: metadata.notes ?? null,
+      comic_path: file.path,
+      issue_number: issueClue.number || null,
+      force_search: false,
+      use_filename_parser: !String(metadata.series ?? "").trim(),
+      max_pages: 5,
+    });
+    const seriesCandidates: any[] = Array.isArray(search.candidates) ? search.candidates : [];
+    const seriesSelection = selectSeriesCandidate(seriesCandidates, search, true);
+    let volume = seriesSelection.candidate?.volume ?? null;
+    let issueSelection: any = null;
+    let selectionReason = seriesSelection.reason;
+
+    if (!volume && issueClue.number && issueYear) {
+      const possibleVolumes = seriesCandidates.filter((candidate: any) => {
+        const title = candidate.evidence?.find((item: any) => item.code === "series_title");
+        const publisherConflict = candidate.evidence?.some((item: any) =>
+          item.code === "publisher" && item.status === "conflict"
+        );
+        return title && ["exact", "close", "composite"].includes(title.status) && !publisherConflict;
+      }).slice(0, 20);
+      if (possibleVolumes.length) {
+        setCurrent({ path: file.path, stage: "Resolving ambiguous series using issue number, year, and cover evidence." });
+        const crossSearch = await postJson("/api/providers/comicvine/issues", {
+          volume_ids: possibleVolumes.map((candidate: any) => Number(candidate.volume.id)),
+          issue_number: issueClue.number,
+          year: issueYear,
+          comic_path: file.path,
+          limit: 100,
+          max_pages: 5,
+        });
+            const crossCandidates = Array.isArray(crossSearch.candidates) ? crossSearch.candidates : [];
+        const crossMatch = selectSeriesFromCrossVolumeIssues(possibleVolumes, crossCandidates, issueClue.number, issueYear);
+        if (crossMatch) {
+          volume = crossMatch.volume;
+          issueSelection = { issue: crossMatch.issue };
+          selectionReason = crossMatch.coverMatch ? "unique issue and exact cover across series runs" : "unique issue number and publication year across series runs";
+        }
+      }
+    }
+    if (!volume) {
+      return { status: "review", detail: "Series match is ambiguous or lacks sufficient evidence. " + seriesCandidates.length + " candidate(s) found." };
+    }
+
+    if (!issueSelection) {
+      setCurrent({ path: file.path, stage: "Checking issue number, year, and cover against " + volume.name + "." });
+      const issueSearch = await postJson("/api/providers/comicvine/issues", {
+        volume_id: Number(volume.id),
+        issue_number: issueClue.number || null,
+        year: issueYear,
+        collected_issue_range: issueClue.collectedRange,
+        comic_path: file.path,
+        limit: 100,
+        max_pages: 5,
+      });
+        const preferredSavedIssueId = search.saved_id_verification?.verified
+        && search.saved_issue_resolution?.issue?.id
+        && Number(search.saved_issue_resolution?.volume?.id ?? search.saved_issue_resolution?.issue?.volume?.id) === Number(volume.id)
+        ? Number(search.saved_issue_resolution.issue.id)
+        : null;
+      const issueCandidates = Array.isArray(issueSearch.candidates) ? issueSearch.candidates : [];
+      issueSelection = selectIssueCandidate(
+        issueCandidates, issueClue.number, String(issueYear ?? ""), preferredSavedIssueId, Boolean(issueClue.collectedRange),
+      );
+    }
+    if (!issueSelection) {
+      return { status: "review", detail: "Series " + volume.name + " was identified, but no single issue has sufficiently strong evidence." };
+    }
+    const issue = issueSelection.issue;
+    if (requireReview) {
+      return { status: "review", detail: "Strong match found: " + volume.name + " #" + String(issue.issue_number ?? "?") + ". Automatic saving is disabled by the review-all setting." };
+    }
+
+    setCurrent({ path: file.path, stage: "Retrieving full issue metadata and creator credits." });
+    let enriched: any;
+    try {
+      enriched = await postJson("/api/providers/comicvine/issue-metadata", {
+        issue_id: Number(issue.id),
+        existing_metadata: metadata,
+      });
+    } catch (reason) {
+      return { status: "review", detail: "Strong match found, but full metadata retrieval failed: " + (reason instanceof Error ? reason.message : "Unknown error.") };
+    }
+    const updates: Record<string, string> = {
+      ...provenanceFallback(volume, issue, metadata),
+      ...(enriched.metadata ?? {}),
+    };
+    updates.notes = buildComicSmithNotes(
+      Number(issue.id), Number(volume.id), appVersion, schemaVersion,
+    );
+
+    setCurrent({ path: file.path, stage: "Saving validated ComicInfo metadata." });
+    const saved = await postJson("/api/comics/save-metadata", {
+      path: file.path,
+      updates,
+      series_year: volume.start_year == null ? null : String(volume.start_year),
+    });
+    if (!saved.inspection) throw new Error("Save completed without returning the updated inspection.");
+    onSaved(file.path, saved.inspection, saved.path);
+    return { status: "saved", detail: "Saved " + volume.name + " #" + String(issue.issue_number ?? "?") + " using " + selectionReason + "." };
+  }
+
+  async function startBatch() {
+    if (running || finished) return;
+    cancelRequestedRef.current = false;
+    setCancelled(false);
+    setRunning(true);
+    setProgress(0);
+    setOutcomes([]);
+    const results = await runBatch(files, processFile, (completed, currentOutcomes) => {
+      setProgress(completed);
+      setOutcomes(currentOutcomes);
+    }, () => !cancelRequestedRef.current);
+    setOutcomes(results);
+    setCurrent(null);
+    setRunning(false);
+    setCancelled(cancelRequestedRef.current);
+    setFinished(true);
+  }
+
+  function stopAfterCurrentComic() {
+    cancelRequestedRef.current = true;
+  }
+
+  const savedCount = outcomes.filter((outcome) => outcome.ok && outcome.value.status === "saved").length;
+  const reviewCount = outcomes.filter((outcome) => outcome.ok && outcome.value.status === "review").length;
+  const failureCount = outcomes.filter((outcome) => !outcome.ok).length;
+
+  return (
+    <div className="modal-backdrop bulk-edit-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !running) onClose(); }}>
+      <section className="detail-modal bulk-edit-modal batch-identification-modal" role="dialog" aria-modal="true" aria-labelledby="batch-identification-title">
+        <header className="modal-header">
+          <div>
+            <p className="eyebrow">COMICVINE BATCH IDENTIFICATION</p>
+            <h2 id="batch-identification-title">Auto identify and save</h2>
+            <p className="modal-subtitle">Search {files.length} comics independently. Only unambiguous matches are saved automatically.</p>
+          </div>
+          <button className="icon-button" aria-label="Close batch identification" onClick={onClose} disabled={running}><X size={19} /></button>
+        </header>
+        <div className="bulk-edit-guidance">
+          Saved ComicVine IDs are verified first. Series, issue number, publication year, and cover evidence must support one clear match. Ambiguous items are left unchanged for individual review.
+        </div>
+        <label className="batch-review-option">
+          <input type="checkbox" checked={requireReview} onChange={(event) => setRequireReview(event.target.checked)} disabled={running || finished} />
+          Require individual review for every match, do not save automatically
+        </label>
+        {(running || finished) && (
+          <div className="bulk-edit-progress" role="status">
+            <div className="bulk-edit-progress-heading">
+              <strong>{running ? "Processing comics..." : cancelled ? "Batch stopped" : "Batch identification complete"}</strong>
+              <span>{progress} / {files.length}</span>
+            </div>
+            <div className="bulk-edit-progress-track"><span style={{ width: (progress / files.length * 100) + "%" }} /></div>
+            {current && <p className="muted">{current.path}: {current.stage}</p>}
+            {finished && <p><CheckCircle2 size={15} /> {savedCount} saved, {reviewCount} need review, {failureCount} failed.</p>}
+          </div>
+        )}
+        <div className="batch-identification-list">
+          {files.map((file) => {
+            const outcome = outcomes.find((item) => item.item.path === file.path);
+            const active = current?.path === file.path;
+            return (
+              <div className="batch-identification-row" key={file.path}>
+                <div>
+                  <strong>{file.path.split("/").pop()}</strong>
+                  <small>{!outcome ? active ? current?.stage : "Waiting" : !outcome.ok ? outcome.error : outcome.value.detail}</small>
+                </div>
+                <span className={outcome?.ok ? outcome.value.status === "saved" ? "file-valid" : "batch-review-status" : outcome ? "file-invalid" : active ? "working-pulse" : "muted"}>
+                  {outcome?.ok ? outcome.value.status === "saved" ? "Saved" : "Review" : outcome ? "Failed" : active ? "Working" : "Waiting"}
+                </span>
+                {outcome && (!outcome.ok || outcome.value.status === "review") && (
+                  <button className="secondary-button" onClick={() => onOpenReview(file.path)} disabled={running}>Review</button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <footer className="modal-footer">
+          <span>{files.length} comic(s) selected</span>
+          {finished ? (
+            <button className="primary-button" onClick={onClose}>Done</button>
+          ) : (
+            <>
+              <button className="secondary-button" onClick={running ? stopAfterCurrentComic : onClose}>{running ? "Stop after current comic" : "Cancel"}</button>
+              <button className="primary-button" onClick={() => void startBatch()} disabled={running || !files.length}>
+                <Sparkles size={15} /> {running ? "Identifying..." : "Start batch identification"}
+              </button>
+            </>
+          )}
+        </footer>
+      </section>
+    </div>
+  );
+}

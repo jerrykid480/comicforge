@@ -1,55 +1,17 @@
 import { useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
+import { bulkMetadataFieldGroups as fieldGroups, formatOptions } from "./shared/metadataFields";
+import { runBatch } from "./shared/batchProcessing";
+import type { ComicInspection as Inspection } from "./shared/comicTypes";
 
 type BulkFile = { path: string; archiveType: string };
-type Inspection = {
-  filename: string;
-  archive_type: string;
-  valid: boolean;
-  entry_count: number;
-  page_count: number;
-  cover_entry: string | null;
-  file_size_bytes: number;
-  metadata_source: string | null;
-  metadata: Record<string, any> | null;
-  pages: string[];
-};
-
 type Props = {
   files: BulkFile[];
   onClose: () => void;
   onSaved: (originalPath: string, inspection: Inspection, savedPath?: string) => void;
 };
 
-const fieldGroups = [
-  { title: "Issue", fields: [
-    ["series", "Series"], ["issue_number", "Issue number"], ["title", "Issue title"],
-    ["volume", "Volume"], ["count", "Series issue count"], ["publisher", "Publisher"],
-    ["imprint", "Imprint"], ["year", "Year"], ["month", "Month"], ["day", "Day"],
-    ["format", "Format"], ["language", "Language (ISO)"], ["age_rating", "Age rating"],
-    ["alternate_series", "Alternate series"], ["alternate_number", "Alternate number"],
-    ["alternate_count", "Alternate count"],
-  ] },
-  { title: "Credits", fields: [
-    ["writer", "Writer"], ["penciller", "Penciller"], ["inker", "Inker"],
-    ["colorist", "Colorist"], ["letterer", "Letterer"], ["cover_artist", "Cover artist"],
-    ["editor", "Editor"],
-  ] },
-  { title: "Story & Content", fields: [
-    ["summary", "Summary"], ["genre", "Genre"], ["characters", "Characters"],
-    ["teams", "Teams"], ["locations", "Locations"], ["story_arc", "Story arc"],
-    ["series_group", "Series group"], ["main_character_or_team", "Main character or team"],
-    ["review", "Review"],
-  ] },
-  { title: "Notes & Sources", fields: [
-    ["notes", "Notes"], ["web", "Web URL"], ["community_rating", "Community rating (0 to 5)"],
-  ] },
-  { title: "Technical", fields: [
-    ["black_and_white", "Black and white"], ["manga", "Manga"], ["scan_information", "Scan information"],
-  ] },
-] as const;
 
-const formatOptions = ["Annual", "Anthology", "Crossover", "Director's Cut", "Graphic Novel", "Hard Cover", "Manga", "One-Shot", "Prestige", "Series", "Trade Paperback", "Webcomic"];
 
 export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
   const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set());
@@ -79,52 +41,27 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
     setResults([]);
     setFinished(false);
     const updates = Object.fromEntries([...selectedFields].map((field) => [field, values[field] ?? ""]));
-    const outcomes: { path: string; ok: boolean; error?: string; warning?: string }[] = [];
-
-    for (let index = 0; index < files.length; index += 1) {
-      const file = files[index];
-      try {
-        const response = await fetch("/api/comics/save-metadata", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path: file.path, updates }),
-        });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.detail ?? "Unable to save metadata.");
-
-        const savedPath = (payload.path as string | undefined) ?? file.path;
-        let refreshedInspection = payload.inspection as Inspection | undefined;
-        let refreshWarning: string | undefined;
-        try {
-          const refreshResponse = await fetch("/api/comics/inspect-mapped", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ paths: [savedPath] }),
-          });
-          const refreshPayload = await refreshResponse.json();
-          if (!refreshResponse.ok) throw new Error(refreshPayload.detail ?? "Inspection request failed.");
-          const refreshedResult = (refreshPayload.results as { ok: boolean; inspection?: Inspection; error?: string }[] | undefined)?.[0];
-          if (!refreshedResult?.ok || !refreshedResult.inspection) {
-            throw new Error(refreshedResult?.error ?? "The refreshed inspection did not return comic details.");
-          }
-          refreshedInspection = refreshedResult.inspection;
-        } catch (reason) {
-          refreshWarning = "Metadata was saved, but the comic details could not be refreshed: "
-            + (reason instanceof Error ? reason.message : "Inspection failed.");
-        }
-
-        if (refreshedInspection) onSaved(file.path, refreshedInspection, savedPath);
-        outcomes.push({ path: file.path, ok: true, warning: refreshWarning });
-      } catch (reason) {
-        outcomes.push({
-          path: file.path,
-          ok: false,
-          error: reason instanceof Error ? reason.message : "Unable to save metadata.",
-        });
-      }
-      setProgress(index + 1);
-      setResults([...outcomes]);
-    }
+    const outcomes = await runBatch(files, async (file) => {
+      const response = await fetch("/api/comics/save-metadata", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: file.path, updates }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to save metadata.");
+      const savedPath = (payload.path as string | undefined) ?? file.path;
+      if (!payload.inspection) throw new Error("Metadata was saved, but the API did not return the updated inspection.");
+      onSaved(file.path, payload.inspection as Inspection, savedPath);
+      return { warning: undefined as string | undefined };
+    }, (completed, current) => {
+      setProgress(completed);
+      setResults(current.map((outcome) => outcome.ok
+        ? { path: outcome.item.path, ok: true, warning: outcome.value.warning }
+        : { path: outcome.item.path, ok: false, error: outcome.error }));
+    });
+    setResults(outcomes.map((outcome) => outcome.ok
+      ? { path: outcome.item.path, ok: true, warning: outcome.value.warning }
+      : { path: outcome.item.path, ok: false, error: outcome.error }));
 
     setSaving(false);
     setFinished(true);
@@ -152,7 +89,7 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
             <section className="bulk-edit-group" key={group.title}>
               <h3>{group.title}</h3>
               <div className="bulk-edit-grid">
-                {group.fields.map(([field, label]) => (
+                {group.fields.map(({ field, label }) => (
                   <label className={"bulk-edit-field" + (field === "summary" || field === "review" || field === "notes" || field === "scan_information" ? " wide" : "")} key={field}>
                     <span className="bulk-edit-field-heading">
                       <input type="checkbox" checked={selectedFields.has(field)} onChange={(event) => toggleField(field, event.target.checked)} disabled={saving || finished} />

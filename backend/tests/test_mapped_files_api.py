@@ -159,7 +159,7 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
         return staged
 
     monkeypatch.setattr(
-        "comicsmith.api.files.stage_cbr_as_cbz_metadata_update",
+        "comicsmith.services.metadata_save.stage_cbr_as_cbz_metadata_update",
         stage_conversion,
     )
     response = client.post("/api/comics/save-metadata", json={
