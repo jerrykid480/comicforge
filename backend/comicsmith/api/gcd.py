@@ -64,7 +64,8 @@ def search_gcd(request: GCDSearchRequest) -> dict[str, Any]:
     if not series:
         raise HTTPException(status_code=422, detail="Enter a series name to search GCD.")
     try:
-        candidates = client.search_collected_editions(
+        candidates = client.search_everything(
+            query=request.query or " ".join(part for part in (series, title) if part),
             series=series, title=title, number=request.number, year=request.year,
             publisher=request.publisher, limit=request.limit,
         )
