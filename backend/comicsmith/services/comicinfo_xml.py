@@ -184,7 +184,7 @@ def _insert_in_schema_order(root, element, tag_name: str) -> None:
         return
     for index, child in enumerate(list(root)):
         existing = order.get(_local_name(child.tag).casefold())
-        if existing is not None and existing > target:
+        if existing is not None and existing >= target:
             root.insert(index, element)
             return
     root.append(element)
