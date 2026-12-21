@@ -125,6 +125,32 @@ def test_composite_comicinfo_fields_match_subtitle_volume_title():
     )
 
 
+def test_composite_identity_preserves_leading_article_in_title_suffix():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert composite_series_title_match(
+        "BRZRKR", "The Bleeding Tide", "", "2025",
+        "BRZRKR: The Bleeding Tide", "2025",
+    )
+
+
+def test_composite_identity_ranks_brzrkr_subtitle_candidate_as_composite():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 50, "name": "BRZRKR: The Bleeding Tide", "publisher": {"name": "BOOM! Studios"}, "start_year": "2025"},
+            {"id": 51, "name": "BRZRKR: Bloodlines", "publisher": {"name": "BOOM! Studios"}, "start_year": "2025"},
+        ],
+        series="BRZRKR",
+        publisher="BOOM! Studios",
+        year="2025",
+        title="The Bleeding Tide",
+    )
+
+    assert ranked[0].volume["id"] == 50
+    evidence = next(item for item in ranked[0].evidence if item.code == "series_title")
+    assert evidence.status == "composite"
+
+
 def test_composite_identity_requires_candidate_suffix_to_be_explained():
     from comicsmith.services.candidate_ranking import composite_series_title_match
 
