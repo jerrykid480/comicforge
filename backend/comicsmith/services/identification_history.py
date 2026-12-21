@@ -64,7 +64,10 @@ def _id(value: Any) -> int | None:
 
 
 def normalize_series(value: Any) -> str:
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", str(value or "").casefold()).split())
+    tokens = re.sub(r"[^a-z0-9]+", " ", str(value or "").casefold()).split()
+    if tokens and tokens[0] == "the":
+        tokens = tokens[1:]
+    return " ".join(tokens)
 
 
 def record_confirmation(
@@ -105,12 +108,11 @@ def find_series(series_name: str, publisher: str | None = None) -> list[dict[str
         rows = connection.execute("""
             SELECT volume_id,series_name,publisher,series_start_year,confirmed_at,last_used_at
             FROM comicvine_series
-            WHERE (lower(series_name)=lower(?)
-               OR lower(replace(series_name, ':', ''))=lower(replace(?, ':', '')))
-              AND last_used_at > datetime('now', ?)
+            WHERE last_used_at > datetime('now', ?)
             ORDER BY last_used_at DESC
-        """, (series_name.strip(), series_name.strip(), f"-{SERIES_HISTORY_TTL_DAYS} days")).fetchall()
-    results = [dict(row) for row in rows]
+        """, (f"-{SERIES_HISTORY_TTL_DAYS} days",)).fetchall()
+    wanted_series = normalize_series(series_name)
+    results = [dict(row) for row in rows if normalize_series(row["series_name"]) == wanted_series]
     if publisher:
         wanted = normalize_series(publisher)
         results = [row for row in results if not row["publisher"] or normalize_series(row["publisher"]) == wanted]
