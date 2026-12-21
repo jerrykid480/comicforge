@@ -875,6 +875,7 @@ export default function App() {
                         metadataSource={activeResult.inspection.metadata_source}
                         pageNames={activeResult.inspection.pages ?? []}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
+                        seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
                         onSaved={(inspection, savedPath) => {
                           const nextPath = savedPath ?? activeResult.path;
                           setResults((current) => current.map((item) => item.path === activeResult.path
