@@ -65,7 +65,8 @@ def composite_series_title_match(
         return False
     if year and year not in suffix:
         provider_year = str(candidate_start_year or "").strip()
-        if provider_year != year:
+        title_years = set(re.findall(r"\\b(?:19|20)\\d{2}\\b", str(candidate_title or "")))
+        if year not in title_years and provider_year != year:
             return False
     return True
 
