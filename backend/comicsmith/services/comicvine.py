@@ -77,17 +77,19 @@ class ComicVineClient:
 
     def _request(self, endpoint: str, params: dict[str, Any], cache_category: str | None = None) -> Any:
         cache_key = self._key([endpoint, params])
+        # Keep requests from clients with different credentials isolated.
+        flight_key = self._key([cache_key, self.api_key])
         cached = self._cached(cache_category, cache_key)
         if cached is not None:
             return cached
 
         # Coalesce identical concurrent misses so only one provider request is made.
         with _INFLIGHT_LOCK:
-            flight = _INFLIGHT.get(cache_key)
+            flight = _INFLIGHT.get(flight_key)
             leader = flight is None
             if leader:
                 flight = {"event": threading.Event(), "result": None, "error": None}
-                _INFLIGHT[cache_key] = flight
+                _INFLIGHT[flight_key] = flight
             else:
                 _metric("coalesced_requests")
 
@@ -174,7 +176,7 @@ class ComicVineClient:
         finally:
             with _INFLIGHT_LOCK:
                 flight["event"].set()
-                _INFLIGHT.pop(cache_key, None)
+                _INFLIGHT.pop(flight_key, None)
 
     def search_volumes(self, query: str, *, limit: int = 100, offset: int = 0) -> dict[str, Any]:
         query = " ".join(query.split())
@@ -210,8 +212,12 @@ class ComicVineClient:
         volume = issue.get("volume")
         volume_id = volume.get("id") if isinstance(volume, dict) else None
         if include_volume_details and volume_id:
-            volume_payload = self.get_volume(int(volume_id))
-            resolved_volume = volume_payload.get("results")
-            if isinstance(resolved_volume, dict):
-                return {"issue": issue, "volume": resolved_volume}
+            try:
+                volume_payload = self.get_volume(int(volume_id))
+                resolved_volume = volume_payload.get("results")
+                if isinstance(resolved_volume, dict):
+                    return {"issue": issue, "volume": resolved_volume}
+            except ComicVineError:
+                # Keep the issue and embedded parent reference if optional enrichment fails.
+                pass
         return {"issue": issue, "volume": volume if isinstance(volume, dict) else None}
