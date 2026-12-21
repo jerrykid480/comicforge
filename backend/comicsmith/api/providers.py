@@ -147,13 +147,10 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     continue
                 page_matches.append(issue)
             matches.extend(page_matches)
-            exact_found = any(
-                str(item.get("issue_number") or "").strip().casefold() == target
-                for item in page_matches
-            ) if target else False
-            # Only a verified issue from the selected volume can end the
-            # targeted lookup early. Unrelated results must not hide later pages.
-            if exact_found or len(page_items) < request.limit:
+            # Load the selected volume's issue list, not just the first matching
+            # issue. The request cache stores each page so subsequent number/year
+            # searches reuse the same records without additional provider calls.
+            if len(page_items) < request.limit:
                 break
             if isinstance(total_results, int) and offset + len(page_items) >= total_results:
                 break
@@ -190,6 +187,10 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             "total_results": total_results, "pages_fetched": pages_fetched,
             "excluded_wrong_volume": excluded_wrong_volume,
             "excluded_missing_volume": excluded_missing_volume,
+            "exact_match_count": sum(
+                1 for item in matches
+                if target and str(item.get("issue_number") or "").strip().casefold() == target
+            ),
             "candidates": ranked, "usage": comicvine_usage(),
             "scores_are_probabilities": False,
         }
