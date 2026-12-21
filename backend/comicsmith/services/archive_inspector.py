@@ -26,6 +26,7 @@ MAX_ARCHIVE_ENTRIES = 10_000
 MAX_COMICINFO_BYTES = 2 * 1024 * 1024
 MAX_COVER_SOURCE_BYTES = 32 * 1024 * 1024
 MAX_COVER_PIXELS = 50_000_000
+COVER_PREVIEW_SIZE = (512, 512)
 
 class ArchiveInspectionError(ValueError):
     """Raised when an archive cannot be safely inspected."""
@@ -274,8 +275,9 @@ def _make_cover_preview(raw: bytes) -> bytes:
                 background.close()
             else:
                 preview_image = image.convert("RGB")
+            preview_image.thumbnail(COVER_PREVIEW_SIZE, Image.Resampling.LANCZOS)
             output = io.BytesIO()
-            preview_image.save(output, format="JPEG", quality=90, optimize=True)
+            preview_image.save(output, format="JPEG", quality=82, optimize=True)
             preview_image.close()
             return output.getvalue()
     except ArchiveInspectionError:

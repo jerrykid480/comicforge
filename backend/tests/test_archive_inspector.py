@@ -193,8 +193,8 @@ def test_extracts_bounded_jpeg_cover_preview_from_cbz() -> None:
     preview = extract_cover_preview(stream, "sample.cbz")
     with Image.open(BytesIO(preview)) as image:
         assert image.format == "JPEG"
-        assert image.width == 900
-        assert image.height == 1400
+        assert image.width == 329
+        assert image.height == 512
 
 
 def test_cover_preview_falls_back_to_first_natural_page() -> None:
