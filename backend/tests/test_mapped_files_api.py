@@ -40,6 +40,11 @@ def test_inspect_selected_mapped_file_without_upload(tmp_path: Path, monkeypatch
     result = response.json()["results"][0]
     assert result["ok"] is True
     assert result["inspection"]["metadata"]["series"] == "Batman"
+    evidence = result["inspection"]["identification_evidence"]
+    assert evidence["series"] == "Batman"
+    assert evidence["filename"] == "Batman 001.cbz"
+    assert evidence["directory_names"] == []
+    assert evidence["publication_type"] == "single_issue"
     assert (tmp_path / "Batman 001.cbz").read_bytes() == original
 
 
