@@ -16,7 +16,8 @@ from pydantic import BaseModel, Field
 
 from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
 from comicsmith.api.cache import cache_store
-from comicsmith.services.series_grouping import group_inspected_comics\nfrom comicsmith.services.cbz_writer import (
+from comicsmith.services.series_grouping import group_inspected_comics
+from comicsmith.services.cbz_writer import (
     CBZWriteError,
     stage_cbz_metadata_update,
     stage_cbr_as_cbz_metadata_update,
