@@ -401,7 +401,7 @@ export default function App() {
     if (!selectedVolume || !selectedIssue) return;
     const targetComicPath = activeResult?.path;
     if (!targetComicPath) return;
-    const originalNotes = originalNotes;
+    const originalNotes = String(activeResult?.inspection?.metadata?.notes ?? "");
     const fallback: Record<string, string> = {};
     const volume = selectedVolume;
     const issue = selectedIssue;
@@ -494,6 +494,8 @@ export default function App() {
     setError(null);
     setResults([]);
     setActiveResultPath(null);
+    setIdentifiedMatch(null);
+    resetIdentifySession();
     setResultNotice(null);
     try {
       const response = await fetch("/api/comics/inspect-mapped", {
@@ -520,6 +522,8 @@ export default function App() {
     setError(null);
     setResults([]);
     setActiveResultPath(null);
+    setIdentifiedMatch(null);
+    resetIdentifySession();
     setResultNotice(null);
     try {
       const response = await fetch("/api/comics/inspect-folder", {
