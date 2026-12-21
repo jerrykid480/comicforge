@@ -23,6 +23,25 @@ def test_parses_comictagger_style_volume_issue_and_year() -> None:
     }
 
 
+def test_does_not_extract_volume_marker_from_issue_title() -> None:
+    assert parse_comic_filename("Batman - The Long Halloween Vol 1 #1 (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "1",
+        "title": "The Long Halloween Vol 1",
+        "series": "Batman",
+    }
+
+
+def test_extracts_volume_from_series_before_separated_issue_title() -> None:
+    assert parse_comic_filename("Batman Vol 2 - The Long Halloween #1 (2024).cbz") == {
+        "year": "2024",
+        "volume": "2",
+        "issue_number": "1",
+        "title": "The Long Halloween",
+        "series": "Batman",
+    }
+
+
 def test_parses_explicit_hash_issue_and_trade_paperback_label() -> None:
     assert parse_comic_filename("Blue Beetle #02 (TPB).cbz") == {
         "format": "Trade Paperback",
