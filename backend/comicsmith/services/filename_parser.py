@@ -83,15 +83,24 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
     # partially decoded into _28 and _29 placeholders.
     if stem.count("_28") > 1 and stem.count("_29") > 1:
         stem = stem.replace("_28", "(").replace("_29", ")")
+    # ComicTagger recognizes --YYYY-- as an alternate publication-year
+    # notation before treating other double-dash text as release remainder.
+    delimited_year = re.search(r"--((?:19|20)\\d{2})--", stem)
+    if delimited_year:
+        delimited_publication_year = delimited_year.group(1)
+    else:
+        delimited_publication_year = None
     # Double-dash and double-underscore are established release-name
-    # delimiters. ComicTagger treats the text after the first delimiter as
-    # remainder rather than part of the series/issue identity.
+    # delimiters. Text after the first delimiter is normally release
+    # remainder, except for the explicit year notation handled above.
     stem = re.split(r"(?:--|__)", stem, maxsplit=1)[0].rstrip(" ._-")
     if not stem:
         return {}
 
     core, groups = _take_trailing_groups(stem)
     inferred: dict[str, str] = {}
+    if delimited_publication_year:
+        inferred["year"] = delimited_publication_year
     format_seen = False
     release_groups: list[str] = []
 
