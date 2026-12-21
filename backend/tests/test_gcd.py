@@ -257,3 +257,42 @@ def test_gcd_startup_authentication_logs_failure(monkeypatch, caplog):
     assert "authentication failed" in caplog.text
     assert "GCD search disabled" in caplog.text
     assert "secret" not in caplog.text
+
+
+def test_gcd_issue_reference_accepts_numeric_id_and_full_url():
+    from comicsmith.api.gcd import _parse_gcd_issue_reference
+    assert _parse_gcd_issue_reference("1234567") == 1234567
+    assert _parse_gcd_issue_reference(" https://www.comics.org/issue/1234567/ ") == 1234567
+    assert _parse_gcd_issue_reference("https://comics.org/issue/1234567") == 1234567
+
+
+def test_gcd_issue_reference_rejects_non_issue_urls():
+    import pytest
+    from fastapi import HTTPException
+    from comicsmith.api.gcd import _parse_gcd_issue_reference
+    for value in ("https://www.comics.org/series/123/", "https://example.com/issue/123/", "0", "abc"):
+        with pytest.raises(HTTPException) as error:
+            _parse_gcd_issue_reference(value)
+        assert error.value.status_code == 422
+
+
+def test_fetch_gcd_issue_returns_normalized_candidate(monkeypatch):
+    monkeypatch.setattr(gcd, "_MIN_REQUEST_INTERVAL", 0)
+    monkeypatch.setattr(gcd, "_LAST_REQUEST_AT", 0)
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit):
+            return json.dumps({"results": {
+                "number": "1", "title": "Daylight", "series_name": "Batman",
+                "publication_date": "2026-06-02", "indicia_publisher": "DC Comics",
+                "cover": "https://www.comics.org/cover/999/",
+            }}).encode()
+    def fake_opener(request, timeout):
+        assert request.full_url.endswith("/api/issue/999/")
+        return FakeResponse()
+    candidate = GCDClient(opener=fake_opener, username="reader", password="secret").fetch_issue(999)
+    assert candidate["issue_id"] == 999
+    assert candidate["series"]["name"] == "Batman"
+    assert candidate["issue"]["title"] == "Daylight"
+    assert candidate["source_url"] == "https://www.comics.org/issue/999/"
