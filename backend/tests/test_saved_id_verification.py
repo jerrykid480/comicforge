@@ -246,3 +246,26 @@ def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypa
     assert result["deep_search_queries"] == ["Batman", "Iron Man"]
     assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
+
+
+def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
+    batman = {"id": 100, "name": "Batman", "publisher": {"name": "DC Comics"}, "start_year": "2025"}
+    iron_man = {"id": 200, "name": "Iron Man", "publisher": {"name": "Marvel"}, "start_year": "2024"}
+
+    class QueryClient(FakeComicVineClient):
+        def search_volumes(self, query, *, limit, offset):
+            self.search_calls.append((query, limit, offset))
+            found = [batman] if query == "Batman" else [iron_man]
+            return {"results": found, "number_of_total_results": len(found)}
+
+    client = QueryClient(saved_volume=batman, saved_issue={
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01", "volume": {"id": 100},
+    }, search_results=[])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {"status": "mismatch", "reason": "Cover mismatch."})
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes=_notes(), comic_path="Iron Man 001 (2024).cbz",
+    ))
+    assert [item["volume"]["id"] for item in result["candidates"]] == [200]
+    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
