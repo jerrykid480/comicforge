@@ -59,7 +59,7 @@ def composite_series_title_match(
     # occur after the base series (for example, "BRZRKR: The Bleeding Tide").
     # Preserve it as supported suffix evidence when it begins the ComicInfo
     # Title field, rather than rejecting an otherwise exact composite match.
-    if re.match(r"^the\b, raw_title, flags=re.IGNORECASE):
+    if re.match(r"^the\\b", raw_title, flags=re.IGNORECASE):
         support.add("the")
     normalized_format = normalize_title(publication_format)
     format_tokens = normalized_format.split() if normalized_format else []
