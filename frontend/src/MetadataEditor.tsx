@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Save } from "lucide-react";
 
 type ComicPage = {
@@ -31,6 +31,7 @@ type Props = {
   archiveType: string;
   metadata: ComicMetadata;
   pageNames: string[];
+  proposedMetadata?: Record<string, string> | null;
   onSaved: (inspection: Inspection) => void;
 };
 
@@ -86,13 +87,30 @@ function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, archiveType, metadata, pageNames, onSaved }: Props) {
+export default function MetadataEditor({ path, archiveType, metadata, pageNames, proposedMetadata, onSaved }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [draft, setDraft] = useState<Record<string, string>>(() => {
     const fields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
     return Object.fromEntries(fields.map((field) => [field, String(metadata?.[field] ?? "")]));
   });
+  useEffect(() => {
+    if (!proposedMetadata) return;
+    setDraft((current) => {
+      const next = { ...current };
+      let changed = false;
+      for (const [field, value] of Object.entries(proposedMetadata)) {
+        // Accepting a match fills missing values but never silently overwrites
+        // metadata that was already present or entered by the user.
+        if (value.trim() && !String(metadata?.[field] ?? "").trim() && !String(current[field] ?? "").trim()) {
+          next[field] = value;
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+    setSaved(false);
+  }, [proposedMetadata, metadata]);
   const [pages, setPages] = useState<ComicPage[]>(initialPages);
   const [pagesTouched, setPagesTouched] = useState(false);
   const [saving, setSaving] = useState(false);
