@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -156,6 +157,19 @@ def _candidate(item: Any) -> bool:
     return isinstance(item, dict) and item.get("id") is not None
 
 
+def _normalize_issue_number(value: Any) -> str:
+    """Compare numeric issue values without treating filename padding as significant."""
+    raw = str(value or "").strip().casefold()
+    match = re.fullmatch(r"0*(\d+)(?:\.(\d+))?([a-z]{0,3})", raw)
+    if not match:
+        return raw
+    whole, fraction, suffix = match.groups()
+    normalized = str(int(whole))
+    if fraction is not None:
+        normalized += "." + fraction
+    return normalized + suffix
+
+
 def _comicvine_resource_id(value: Any, resource_prefix: str) -> int | None:
     """Normalize ComicVine numeric IDs and prefixed resource IDs."""
     if isinstance(value, bool) or value is None:
@@ -259,7 +273,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         pages_fetched = 0
         excluded_wrong_volume = 0
         excluded_missing_volume = 0
-        target = (request.issue_number or "").strip().casefold()
+        target = _normalize_issue_number(request.issue_number) if request.issue_number else ""
         for page in range(request.max_pages):
             offset = page * request.limit
             payload = client.list_volume_issues(
@@ -301,7 +315,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             score = 0
             evidence = []
             if target:
-                exact = number.casefold() == target
+                exact = _normalize_issue_number(number) == target
                 score += 60 if exact else -10
                 evidence.append({
                     "code": "issue_number", "status": "exact" if exact else "different",
@@ -321,7 +335,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         ranked.sort(key=lambda item: (item["score"], str(item["issue"].get("issue_number") or "")), reverse=True)
         exact_matches = [
             item for item in ranked
-            if target and str(item["issue"].get("issue_number") or "").strip().casefold() == target
+            if target and _normalize_issue_number(item["issue"].get("issue_number")) == target
         ]
         # When an issue number is supplied, do not pad the result with other
         # issues from the selected volume. Without a number, keep the full list
