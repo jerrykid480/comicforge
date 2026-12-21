@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
 
 type BulkFile = { path: string; archiveType: string };
@@ -52,7 +52,6 @@ const fieldGroups = [
 const formatOptions = ["Annual", "Anthology", "Crossover", "Director's Cut", "Graphic Novel", "Hard Cover", "Manga", "One-Shot", "Prestige", "Series", "Trade Paperback", "Webcomic"];
 
 export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
-  const fields = useMemo(() => fieldGroups.flatMap((group) => group.fields), []);
   const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set());
   const [values, setValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
