@@ -91,7 +91,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [draft, setDraft] = useState<Record<string, string>>(() => {
     const fields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
-    return Object.fromEntries(fields.map((field) => [field, String(metadata?.[field] ?? (field === "black_and_white" || field === "manga" ? "Unknown" : ""))]));
+    return Object.fromEntries(fields.map((field) => [field, String(metadata?.[field] ?? "")]));
   });
   const [pages, setPages] = useState<ComicPage[]>(initialPages);
   const [pagesTouched, setPagesTouched] = useState(false);
@@ -167,8 +167,8 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       ) : (
         <div className="metadata-technical">
           <div className="metadata-editor-fields">
-            <label className="metadata-editor-field"><span>Black and white</span><select value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}><option>Unknown</option><option>No</option><option>Yes</option></select></label>
-            <label className="metadata-editor-field"><span>Manga</span><select value={draft.manga ?? String(metadata?.manga ?? "Unknown")} onChange={(event) => updateField("manga", event.target.value)}><option>Unknown</option><option>No</option><option>Yes</option><option>YesAndRightToLeft</option></select></label>
+            <label className="metadata-editor-field"><span>Black and white</span><select value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option></select></label>
+            <label className="metadata-editor-field"><span>Manga</span><select value={draft.manga ?? String(metadata?.manga ?? "Unknown")} onChange={(event) => updateField("manga", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option><option>YesAndRightToLeft</option></select></label>
             <label className="metadata-editor-field wide"><span>Scan information</span><textarea rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
           </div>
           <div className="metadata-pages-heading"><div><strong>Page metadata</strong><span>{pageNames.length} archive image(s)</span></div><small>Page types and double-page flags are written into ComicInfo.xml.</small></div>
