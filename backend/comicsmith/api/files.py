@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import stat
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -19,6 +20,7 @@ from comicsmith.services.cbz_writer import (
     CBZWriteError,
     stage_cbz_metadata_update,
     stage_cbr_as_cbz_metadata_update,
+    validate_cbz_integrity,
 )
 
 router = APIRouter(prefix="/api", tags=["comics"])
@@ -189,8 +191,17 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
     os.close(descriptor)
     staged_path = Path(temporary_name)
     staged_path.unlink()
+    rollback_path: Path | None = None
+    installed_conversion_path = False
     try:
         original_stat = comic_path.stat()
+        if not converting_cbr:
+            backup_descriptor, backup_name = tempfile.mkstemp(
+                prefix=".comicsmith-rollback-", suffix=".cbz", dir=comic_path.parent,
+            )
+            os.close(backup_descriptor)
+            rollback_path = Path(backup_name)
+            shutil.copy2(comic_path, rollback_path)
         if converting_cbr:
             stage_cbr_as_cbz_metadata_update(comic_path, staged_path, request.updates)
         else:
@@ -215,12 +226,14 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
                     status_code=409,
                     detail="A CBZ with this filename already exists. The original CBR was not changed.",
                 ) from exc
+            installed_conversion_path = True
             staged_path.unlink()
             saved_path = destination_path
             inspection = validate_cbz_integrity(saved_path)
             if inspection.get("metadata") is None:
                 raise CBZWriteError("Installed CBZ does not contain readable ComicInfo metadata")
             comic_path.unlink()
+            installed_conversion_path = False
         else:
             os.replace(staged_path, comic_path)
             saved_path = comic_path
@@ -249,12 +262,26 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
         }
     except HTTPException:
         staged_path.unlink(missing_ok=True)
+        if installed_conversion_path:
+            destination_path.unlink(missing_ok=True)
+        if rollback_path is not None:
+            rollback_path.unlink(missing_ok=True)
         raise
     except CBZWriteError as exc:
         staged_path.unlink(missing_ok=True)
+        if installed_conversion_path:
+            destination_path.unlink(missing_ok=True)
+        if rollback_path is not None and rollback_path.exists():
+            os.replace(rollback_path, comic_path)
+            rollback_path = None
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except OSError as exc:
         staged_path.unlink(missing_ok=True)
+        if installed_conversion_path:
+            destination_path.unlink(missing_ok=True)
+        if rollback_path is not None and rollback_path.exists():
+            os.replace(rollback_path, comic_path)
+            rollback_path = None
         raise HTTPException(status_code=500, detail="Unable to safely save or convert the comic archive") from exc
 
 @router.get("/comics/cover-preview")
