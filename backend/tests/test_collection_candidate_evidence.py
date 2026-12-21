@@ -145,7 +145,8 @@ def test_provider_issue_search_uses_explicit_collected_issue_count(monkeypatch) 
     from comicsmith.api import providers
 
     class Client:
-        def list_volume_issues(self, volume_id, *, limit, offset):
+        def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
+            volume_id = volume_ids[0] if isinstance(volume_ids, list) else volume_ids
             return {
                 "number_of_total_results": 1,
                 "results": [{
