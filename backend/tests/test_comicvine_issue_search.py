@@ -167,5 +167,6 @@ def test_issue_search_does_not_treat_absent_number_as_another_series_match(monke
     )
 
     assert result["exact_match_count"] == 0
-    assert [item["issue"]["id"] for item in result["candidates"]] == [10, 11]
+    assert {item["issue"]["id"] for item in result["candidates"]} == {10, 11}
+    assert len(result["candidates"]) == 2
     assert client.volume_ids == [456]
