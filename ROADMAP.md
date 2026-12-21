@@ -321,3 +321,24 @@ The Python implementation must remain one runtime, one image, and one container.
 - This UI direction does not add metadata writes, scraping, or automatic scanning.
 
 **Implementation status:** modal inspection workflow merged. On-demand CBZ/CBR cover preview is implemented on the current feature branch; build and real-archive verification are pending.
+
+
+## Cache and persistence implementation
+
+**Status:** Implemented on the `sqlite-cache-management` feature branch, pending CI and review.
+
+ComicSmith has a dedicated disposable SQLite cache at `/config/cache/comicsmith_cache.sqlite3`, separate from application settings, job state, backups, and mapped comic files.
+
+- [x] Add provider-oriented cache categories for series searches, series metadata, issue metadata, and provider responses.
+- [x] Add a separate cover-thumbnail cache, keyed by mapped file path, size, and modification timestamp so changed comic files receive fresh previews.
+- [x] Apply default expiration: series searches 7 days, series and issue metadata 365 days, provider responses 30 days, cover thumbnails 30 days.
+- [x] Expire stale entries on access and run cleanup at startup and every six hours.
+- [x] Enforce a 1 GiB cache payload limit with least-recently-used eviction.
+- [x] Preserve complete cached records when an incomplete response arrives.
+- [x] Add cache schema versioning, SQLite WAL mode, and incremental space reclamation.
+- [x] Add API endpoints and a Cache management dialog to view usage, clear individual categories, clear everything, and run cleanup manually.
+- [x] Keep cache deletion isolated from comic archives, application settings, and backups.
+- [ ] Verify behavior through CI and a live Docker deployment.
+- [ ] Connect the series/issue/provider search workflows to these cache interfaces as those workflows are implemented.
+
+Cache retention defaults are centralized in `backend/comicsmith/services/cache_store.py`. The initial UI exposes the current fixed defaults; configurable retention values can be added later without changing the cache data model.
