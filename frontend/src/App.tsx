@@ -46,6 +46,7 @@ export default function App() {
   const [selectedVolume, setSelectedVolume] = useState<any | null>(null);
   const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
   const [issueSearchNumber, setIssueSearchNumber] = useState("");
+  const [collectedRangeHint, setCollectedRangeHint] = useState(false);
   const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any } | null>(null);
   const identifyAbortRef = useRef<AbortController | null>(null);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
@@ -84,7 +85,10 @@ export default function App() {
     const inferredSeries = String(metadata.series ?? baseName.replace(/\s*#?\s*\d+(?:\.\d+)?(?:[- ].*)?$/, "").trim());
     const query = inferredSeries || baseName;
     setSeriesSearchQuery(query);
-    const issueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
+    const rawIssueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
+    const collectedRange = /^\\d+(?:\\.\\d+)?\\s*-\\s*\\d+(?:\\.\\d+)?$/.test(rawIssueNumber);
+    const issueNumber = collectedRange ? "" : rawIssueNumber;
+    setCollectedRangeHint(collectedRange);
     setIssueSearchNumber(issueNumber);
     setIdentifyOpen(true);
     setIdentifyBusy(true);
@@ -99,6 +103,7 @@ export default function App() {
     identifyAbortRef.current = controller;
     addIdentifyLog("Reading embedded ComicInfo.xml and filename clues.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
+    if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
     addIdentifyLog("Searching ComicVine series using: " + query);
     try {
       const response = await fetch("/api/providers/comicvine/search", {
@@ -507,9 +512,10 @@ export default function App() {
               <section className="identify-candidate-section issue-section">
                 <div className="identify-section-heading"><div><h3>Issue candidates</h3><span>{selectedVolume ? "Issues in " + selectedVolume.name : "Choose a series to load its issues"}</span></div></div>
                 {selectedVolume && <form className="issue-search-form" onSubmit={(event) => { event.preventDefault(); void loadIssuesForVolume(selectedVolume, issueSearchNumber); }}>
-                  <label htmlFor="issue-number-search">Issue number</label><input id="issue-number-search" value={issueSearchNumber} onChange={(event) => setIssueSearchNumber(event.target.value)} placeholder="e.g. 23" />
+                  <label htmlFor="issue-number-search">Provider issue number</label><input id="issue-number-search" value={issueSearchNumber} onChange={(event) => setIssueSearchNumber(event.target.value)} placeholder="e.g. 23" />
                   <button className="secondary-button" type="submit" disabled={identifyBusy}>Search issues</button>
                 </form>}
+                {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range. It is kept separate from the provider publication issue number.</p>}
                 {issueCandidates.length ? <div className="identify-issue-list">
                   {issueCandidates.map((candidate) => {
                     const issue = candidate.issue;
