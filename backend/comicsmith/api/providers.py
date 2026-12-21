@@ -324,7 +324,7 @@ def _search_relevant_volumes(client, request, previous_volume_id, publication_fo
         )
         relevant = [
             item for item in page_ranked
-            if any(e.code == "series_title" and e.status in ("exact", "close", "partial")
+            if any(e.code == "series_title" and e.status in ("exact", "close", "partial", "composite")
                    for e in item.evidence)
         ]
         # ComicVine search relevance is not consistently ordered across pages.
