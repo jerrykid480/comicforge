@@ -148,3 +148,59 @@ def test_gcd_search_api_rejects_missing_credentials(monkeypatch):
     with pytest.raises(HTTPException) as error:
         search_gcd(GCDSearchRequest(query="Batman"))
     assert error.value.status_code == 503
+
+
+
+def test_gcd_title_filters_descriptors_before_issue_detail_requests(monkeypatch):
+    calls = []
+    client = GCDClient(username="test-user", password="test-password")
+
+    def fake_get(path, category="provider_response", **_kwargs):
+        calls.append(path)
+        if path == "series/name/Batman":
+            return {"results": [{
+                "name": "Batman",
+                "year_began": 2025,
+                "issue_descriptors": [
+                    "1 - The Other Story",
+                    "1 - Daylight",
+                    "2",
+                ],
+                "active_issues": [
+                    "https://www.comics.org/api/issue/101/",
+                    "https://www.comics.org/api/issue/102/",
+                    "https://www.comics.org/api/issue/103/",
+                ],
+            }]}
+        if path == "issue/102":
+            return {"results": {
+                "number": "1", "title": "Daylight",
+                "publication_date": "2026-06-02",
+            }}
+        raise AssertionError(f"Unexpected GCD request: {path}")
+
+    monkeypatch.setattr(client, "_get", fake_get)
+    results = client.search_collected_editions(
+        series="Batman", title="Daylight", number="001-6", year="2026"
+    )
+
+    assert [item["issue_id"] for item in results] == [102]
+    assert calls == ["series/name/Batman", "issue/102"]
+
+
+def test_gcd_requires_year_when_edition_title_is_missing(monkeypatch):
+    client = GCDClient(username="test-user", password="test-password")
+    calls = []
+
+    def fake_get(path, category="provider_response", **_kwargs):
+        calls.append(path)
+        if path == "series/name/Batman/year/2026":
+            return {"results": []}
+        raise AssertionError(f"Unexpected GCD request: {path}")
+
+    monkeypatch.setattr(client, "_get", fake_get)
+    assert client.search_collected_editions(series="Batman") == []
+    assert calls == []
+
+    assert client.search_collected_editions(series="Batman", year="2026") == []
+    assert calls == ["series/name/Batman/year/2026"]
