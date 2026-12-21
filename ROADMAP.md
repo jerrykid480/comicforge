@@ -409,7 +409,11 @@ The older modal-detail UI direction is superseded by this workspace layout. The 
 - **2026-12-20:** Reworked the inspection UI into a horizontal top menu with separate Open files and Open dir modal pickers, a selected-comics column, and a combined cover/metadata detail column. Added responsive styling and recorded the new UI direction. CI and live Docker verification pending.
 
 
-### ComicVine API-call minimization update (2026-12-21)\n\nThe provider now resolves saved Issue IDs before broad volume search, uses the issue's parent volume to avoid redundant identifier lookups, and skips broad search when a saved volume successfully verifies unless `force_search` is explicitly requested. Identical concurrent requests are coalesced. The provider exposes process-lifetime request, cache-hit, coalescing, retry, rate-limit, and error counters through its status and search responses. Provider response size is capped at 8 MiB. These counters reset when the application process restarts; durable historical usage accounting and relevance-aware automatic multi-page termination remain future work.\n\n### ComicVine integration notes (2026-12-21)
+### ComicVine API-call minimization update (2026-12-21)
+
+The provider now resolves saved Issue IDs before broad volume search, uses the issue's parent volume to avoid redundant identifier lookups, and skips broad search when a saved volume successfully verifies unless `force_search` is explicitly requested. Identical concurrent requests are coalesced. The provider exposes process-lifetime request, cache-hit, coalescing, retry, rate-limit, and error counters through its status and search responses. Provider response size is capped at 8 MiB. These counters reset when the application process restarts; durable historical usage accounting and relevance-aware automatic multi-page termination remain future work.
+
+### ComicVine integration notes (2026-12-21)
 
 The first provider slice is implemented on the current collected-edition PR branch. It adds a server-side ComicVine client, volume search endpoint, bounded pagination, persistent cache integration, retry handling, Notes identifier extraction, saved issue-ID resolution, and explainable initial volume ranking. The API key is currently read from the `COMIC_VINE_API_KEY` container environment variable and is never sent to the browser. A settings UI and persistent credential management are still outstanding.
 
