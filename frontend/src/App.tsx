@@ -113,7 +113,10 @@ export default function App() {
       return false;
     }
     addIdentifyLog("Auto-selected series " + chosen.volume.name + " using " + reason + ".");
-    await loadIssuesForVolume(chosen.volume);
+    const preferredSavedIssueId = payload.saved_issue_resolution?.issue?.id
+      ? Number(payload.saved_issue_resolution.issue.id)
+      : null;
+    await loadIssuesForVolume(chosen.volume, issueSearchNumber, preferredSavedIssueId);
     return true;
   }
 
@@ -237,7 +240,11 @@ export default function App() {
     }
   }
 
-  async function loadIssuesForVolume(volume: any, requestedNumber = issueSearchNumber) {
+  async function loadIssuesForVolume(
+    volume: any,
+    requestedNumber = issueSearchNumber,
+    preferredSavedIssueId: number | null = savedIssueId,
+  ) {
     setSelectedVolume(volume);
     setIdentifyStage("issues");
     setSelectedIssue(null);
@@ -273,10 +280,10 @@ export default function App() {
       if (payload.excluded_wrong_volume) addIdentifyLog("Excluded " + payload.excluded_wrong_volume + " issue record(s) belonging to a different ComicVine volume.");
       if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
       if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
-      else if (requestedNumber.trim() || savedIssueId) {
+      else if (requestedNumber.trim() || preferredSavedIssueId) {
         const wantedYear = String(activeResult?.inspection?.metadata?.year ?? "").trim();
-        const savedIssueCandidate = savedIssueId
-          ? candidates.find((candidate: any) => Number(candidate.issue?.id) === savedIssueId)
+        const savedIssueCandidate = preferredSavedIssueId
+          ? candidates.find((candidate: any) => Number(candidate.issue?.id) === preferredSavedIssueId)
           : null;
         const exactCandidates = candidates.filter((candidate: any) =>
           String(candidate.issue?.issue_number ?? "").trim().toLocaleLowerCase() === requestedNumber.trim().toLocaleLowerCase()
