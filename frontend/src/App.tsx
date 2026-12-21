@@ -76,7 +76,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
   const [renameOpen, setRenameOpen] = useState(false);
-  const [renameFormat, setRenameFormat] = useState(() => localStorage.getItem("comicsmith.renameFormat") || "{series} ({year}) #{issue}");
+  const [renameFormat, setRenameFormat] = useState(() => localStorage.getItem("comicsmith.renameFormat") || "{series} #{issue} ({year})");
   const [renamePreview, setRenamePreview] = useState<any[]>([]);
   const [renameBusy, setRenameBusy] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
@@ -938,7 +938,7 @@ export default function App() {
               <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => { if (window.confirm("Clear all ComicSmith cache entries? Comic files, settings, and backups will not be affected.")) void runCacheAction("/api/cache", "DELETE"); }}>Clear all cache</button></footer>
             </> : <div className="modal-content settings-section">
               <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
-              <label className="metadata-editor-field">Format<input value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} ({year}) #{issue}" /></label>
+              <label className="metadata-editor-field">Format<input value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
               <p className="cache-location">Fields: <code>{'{series}'}</code> <code>{'{year}'}</code> <code>{'{volume}'}</code> <code>{'{issue}'}</code> <code>{'{title}'}</code> <code>{'{publisher}'}</code></p>
               <p className="muted">Example: <strong>Batman (2024) #12.cbz</strong>. Missing metadata fields are left blank. Invalid filename characters are removed.</p>
             </div>}
