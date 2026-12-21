@@ -592,7 +592,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             and saved_cover_verification
             and saved_cover_verification.get("status") != "match"
         )
-        if request.force_search or not verified_saved_id:
+        history_reused = bool(history_matches) and not request.force_search
+        if request.force_search or (not verified_saved_id and not history_reused):
             candidates = []
             search_requests = [request]
             # When saved identity is disproven by the cover, do not let the
@@ -697,6 +698,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "pages_fetched": search_info.get("pages_fetched", 0) if search_info else 0,
             "pagination_stopped_for_irrelevance": search_info.get("pagination_stopped_for_irrelevance", False) if search_info else False,
             "search_skipped_for_verified_saved_id": bool(verified_saved_id and not request.force_search),
+            "search_skipped_for_persistent_history": bool(history_reused),
             "saved_id_verification": saved_id_verification,
             "saved_issue_ids": list(saved_ids),
             "saved_volume_ids": list(saved_volume_ids),
