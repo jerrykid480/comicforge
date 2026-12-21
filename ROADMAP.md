@@ -167,12 +167,28 @@ The InkTag review covered its Docker wrapper and upstream application, including
 **Exit criteria:** complete read-only inspection for supported formats, cover preview, normalized metadata, and safe staged-write design. Current CBZ/CBR implementation is an initial slice, not full phase completion.
 
 ### Phase 3: Search and identification engine
-**Status: Not started**
+**Status: Identification evidence foundation in progress, ComicVine integration not started**
+
+**Required identification model decisions:**
+
+- Treat existing ComicInfo.xml values and provider IDs as evidence with provenance, not authority.
+- Read and preserve Notes, including explicitly labelled prior ComicVine IDs and ComicVine URLs. Verify a stored ID against current comic evidence before accepting it.
+- Keep a collected edition's own Volume separate from the collected source issue range in Number. For example, Volume=2 and Number=2-7 are independent values.
+- Preserve issue ranges such as 2-7 exactly in ComicInfo Number; parse start/end separately for matching. Never coerce a range to issue 2 or 7.
+- Classify single issues, annuals, one-shots, TPBs, compendiums, omnibuses, hardcovers, deluxe/absolute editions, complete collections, graphic novels, manga omnibuses, box sets, and annual collections as distinct publication forms.
+- Match collected editions against their collected issue ranges and edition metadata. A collection may span multiple source series, so do not assume one source series or one issue.
+- Use ISBN/GTIN, publisher/imprint, edition title, publication year, volume, story arc, and issue range as additional evidence where present.
+- Keep retrieval, evidence extraction, candidate scoring, and final user approval as separate stages.
+
 
 - [ ] Implement issue-level search as its own workflow.
 - [ ] Implement series-level search as its own workflow.
 - [ ] Reuse and adapt proven ComicTagger matching logic where licensing permits.
-- [ ] Use filename, existing metadata, issue number, year, publisher, volume, and title variants as evidence.
+- [ ] Use filename and parent-directory context, existing metadata, issue number/range, year, publisher/imprint, volume, ISBN/GTIN, format, and title variants as evidence.
+- [ ] Parse previous ComicVine IDs from ComicInfo Notes and verify them against the current comic before accepting.
+- [ ] Preserve and parse collected issue ranges such as 2-7, without treating them as a single issue number.
+- [ ] Classify collected editions separately from single issues, including TPB, compendium, omnibus, hardcover, deluxe, absolute, complete collection, graphic novel, manga omnibus, box set, and annual collection.
+- [ ] Support collected editions containing issues from multiple source series.
 - [ ] Add result ranking and explainable match evidence.
 - [ ] Handle annuals, one-shots, variants, reprints, collected editions, and ambiguous volumes.
 - [ ] Add caching and rate-limit-aware API access.
@@ -238,6 +254,9 @@ Maintain a regression suite as real examples are discovered. Initial scenarios t
 5. A new series and issue where the year is essential to disambiguation, including Batman (2025).
 6. A collected or renamed series such as Batman: Daylight, where series-level identification must not be reduced to filename matching.
 7. Annuals, one-shots, variants, reprints, and multi-issue collections.
+8. Collected editions with Number values such as 2-7, while the edition has its own separate Volume value.
+9. TPBs, compendiums, omnibuses, hardcovers, deluxe/absolute editions, complete collections, graphic novels, manga omnibuses, box sets, and annual collections.
+10. Collected editions spanning multiple original series, and stored ComicVine IDs in Notes that are stale or contradictory.
 8. Missing or misleading filename information where embedded tags or user search input provide better clues.
 
 ## Working agreement
