@@ -1,9 +1,5 @@
-"""Staged CBZ ComicInfo updates without extracting comic pages to disk.
+"""Staged CBZ metadata updates and safe CBR-to-CBZ conversion."""
 
-CBR/RAR writing is intentionally not implemented here. Python's common RAR
-libraries are read-oriented, and ComicSmith must not fake CBR support by
-renaming or silently converting archives.
-"""
 from __future__ import annotations
 
 import copy
@@ -62,7 +58,7 @@ def stage_cbr_as_cbz_metadata_update(
             files = [entry for entry in entries if not entry.is_dir()]
             metadata_entries = [
                 entry for entry in files
-                if PurePosixPath(str(entry.filename).replace("\\\\", "/")).name.casefold() == "comicinfo.xml"
+                if PurePosixPath(str(entry.filename).replace("\\", "/")).name.casefold() == "comicinfo.xml"
             ]
             if len(metadata_entries) > 1:
                 raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
@@ -80,7 +76,7 @@ def stage_cbr_as_cbz_metadata_update(
             replaced = False
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 for info in entries:
-                    name = str(info.filename).replace("\\\\", "/")
+                    name = str(info.filename).replace("\\", "/")
                     try:
                         date_time = tuple(info.date_time)
                     except (AttributeError, TypeError):
