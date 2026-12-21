@@ -193,29 +193,34 @@ class ComicVineClient:
         }, "series_search")
 
     def list_volume_issues(
-        self, volume_id: int, *, issue_number: str | None = None,
-        year: str | int | None = None, limit: int = 100, offset: int = 0,
+        self, volume_id: int | list[int] | tuple[int, ...], *,
+        issue_number: str | None = None, year: str | int | None = None,
+        limit: int = 100, offset: int = 0,
     ) -> dict[str, Any]:
-        """List issues constrained by one ComicVine volume and optional issue/year filters."""
-        if not 0 < int(volume_id) <= 2_147_483_647:
+        """List issues for one or more volumes with optional issue/year filters.
+
+        ComicVine accepts pipe-separated volume IDs in one filter.
+        Comma-separated filters are combined with AND semantics.
+        """
+        volume_ids = [volume_id] if isinstance(volume_id, int) else list(volume_id)
+        normalized_ids = sorted(set(int(value) for value in volume_ids))
+        if not normalized_ids or any(not 0 < value <= 2_147_483_647 for value in normalized_ids):
             raise ValueError("Invalid ComicVine volume ID")
-        filters = [f"volume:{int(volume_id)}"]
+        filters = ["volume:" + "|".join(str(value) for value in normalized_ids)]
         if issue_number is not None:
             number = str(issue_number).strip()
             if not number or any(char in number for char in ",|"):
                 raise ValueError("Invalid ComicVine issue number filter")
-            number = re.sub(r"^0+(?=\d)", "", number)
+            number = re.sub(r"^0+(?=\\d)", "", number)
             filters.append(f"issue_number:{number}")
         if year is not None:
             year_text = str(year).strip()
-            if not re.fullmatch(r"(?:19|20)\d{2}", year_text):
+            if not re.fullmatch(r"(?:19|20)\\d{2}", year_text):
                 raise ValueError("Invalid ComicVine issue year filter")
             year_value = int(year_text)
-            filters.append(f"cover_date:{year_value - 1}-01-01|{year_value + 1}-12-31")
+            filters.append(f"cover_date:{year_value}-1-1|{year_value + 1}-1-1")
         limit = max(1, min(int(limit), 100))
         offset = max(0, min(int(offset), 400))
-        # ComicVine combines comma-separated filters with AND semantics.
-        # Query one candidate volume at a time instead of assuming an OR filter.
         return self._request("issues/", {
             "filter": ",".join(filters),
             "limit": limit,
