@@ -79,6 +79,14 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
     """Return conservative ComicInfo field values inferred from a CBZ/CBR filename."""
     name = PurePosixPath(filename.replace("\\", "/")).name
     stem = unquote(_EXTENSION_RE.sub("", name)).replace("+", " ").strip()
+    # ComicTagger handles archives whose URL-encoded parentheses were
+    # partially decoded into _28 and _29 placeholders.
+    if stem.count("_28") > 1 and stem.count("_29") > 1:
+        stem = stem.replace("_28", "(").replace("_29", ")")
+    # Double-dash and double-underscore are established release-name
+    # delimiters. ComicTagger treats the text after the first delimiter as
+    # remainder rather than part of the series/issue identity.
+    stem = re.split(r"(?:--|__)", stem, maxsplit=1)[0].rstrip(" ._-")
     if not stem:
         return {}
 
