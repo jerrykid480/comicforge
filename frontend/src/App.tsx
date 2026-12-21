@@ -200,6 +200,52 @@ export default function App() {
     return isCurrentIdentifyRequest(sessionId, controller);
   }
 
+  async function searchGcdCandidates(query: string, metadata: Record<string, any>, number: string, year: string, sessionId: number, controller: AbortController) {
+    try {
+      const response = await fetch("/api/providers/gcd/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          query, series: metadata.series ?? "", title: metadata.title ?? "",
+          number, year, publisher: metadata.publisher ?? "", limit: 20,
+        }),
+      });
+      const payload = await response.json();
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
+      if (!response.ok) throw new Error(payload.detail ?? "GCD search failed.");
+      const candidates = (Array.isArray(payload.candidates) ? payload.candidates : []).map((candidate: any) => ({
+        provider: "GCD",
+        volume: {
+          id: "gcd-" + candidate.issue?.id,
+          name: candidate.series?.name ?? candidate.issue?.series_name ?? "GCD series",
+          start_year: candidate.series?.year_began ?? "",
+          publisher: candidate.issue?.indicia_publisher ?? "",
+          provider: "GCD",
+          gcdCandidate: candidate,
+        },
+        score: candidate.score,
+        evidence: candidate.evidence ?? [],
+      }));
+      setIdentifyField("seriesCandidates", (current) => [
+        ...current.filter((item: any) => item.provider !== "GCD"),
+        ...candidates,
+      ]);
+      addIdentifyLog("GCD returned " + candidates.length + " candidate(s).");
+    } catch (reason) {
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
+      if (reason instanceof DOMException && reason.name === "AbortError") return;
+      addIdentifyLog("GCD search unavailable: " + (reason instanceof Error ? reason.message : "Unknown provider error"));
+    }
+  }
+
+  function selectGcdCandidate(candidate: any) {
+    setSelectedVolume(candidate.volume);
+    setSelectedIssue(candidate.volume.gcdCandidate.issue);
+    setIdentifyStage("review");
+    addIdentifyLog("Selected GCD record " + candidate.volume.gcdCandidate.source_url + ". Review before accepting it.");
+  }
+
   async function startAutoIdentify() {
     setIdentifiedMatch(null);
     const inspection = activeResult?.inspection;
