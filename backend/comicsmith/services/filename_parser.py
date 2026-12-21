@@ -98,6 +98,12 @@ def _find_issue_token(value: str, *, include_first_word: bool = False) -> tuple[
         attached = re.search(r"#-?(?:\d*\.\d+|\d+)\w*|#\S+", value, re.IGNORECASE)
         if attached:
             return attached.group()[1:], attached.start(), attached.end()
+        # When parsing a separated title section, its sole word can be the
+        # bare issue number (for example, "Batman - 1").
+        if include_first_word and words:
+            bare = re.fullmatch(r"-?(?:\d*\.\d+|\d+)(?:-\d+)?\w*", words[0].group())
+            if bare and not _BARE_YEAR_RE.fullmatch(bare.group()):
+                return bare.group(), words[0].start(), words[0].end()
         return None
     if not include_first_word:
         words = words[1:]  # ComicTagger skips the first word in a complete filename.
