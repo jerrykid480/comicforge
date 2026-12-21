@@ -232,6 +232,10 @@ export default function App() {
                 ) : detailTab === "overview" ? (
                   <>
                     <div className="modal-status"><CheckCircle2 size={17} /> Archive inspected successfully, source file unchanged.</div>
+                    <div className="cover-preview-wrap">
+                      <img className="cover-preview" src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)} alt={"Cover preview for " + activeResult.path.split("/").pop()} />
+                      <span>Embedded cover preview</span>
+                    </div>
                     <div className="inspection-stats">
                       <div><span>Format</span><strong>{activeResult.inspection.archive_type.toUpperCase()}</strong></div>
                       <div><span>Pages</span><strong>{activeResult.inspection.page_count}</strong></div>
