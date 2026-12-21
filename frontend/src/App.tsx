@@ -77,6 +77,8 @@ export default function App() {
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormat, setRenameFormat] = useState(() => localStorage.getItem("comicsmith.renameFormat") || "{series} #{issue} ({year})");
+  const [issuePadding, setIssuePadding] = useState(() => localStorage.getItem("comicsmith.issuePadding") || "3");
+  const [volumePadding, setVolumePadding] = useState(() => localStorage.getItem("comicsmith.volumePadding") || "2");
   const [renamePreview, setRenamePreview] = useState<any[]>([]);
   const [renameBusy, setRenameBusy] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
@@ -587,6 +589,8 @@ export default function App() {
   }
 
   useEffect(() => { localStorage.setItem("comicsmith.renameFormat", renameFormat); }, [renameFormat]);
+  useEffect(() => { localStorage.setItem("comicsmith.issuePadding", issuePadding); }, [issuePadding]);
+  useEffect(() => { localStorage.setItem("comicsmith.volumePadding", volumePadding); }, [volumePadding]);
 
   async function loadCacheStats() {
     setCacheBusy(true);
@@ -623,7 +627,7 @@ export default function App() {
     if (!paths.length) return;
     setRenameBusy(true); setRenameError(null);
     try {
-      const response = await fetch("/api/comics/rename-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat }) });
+      const response = await fetch("/api/comics/rename-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding) }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to preview filenames.");
       setRenamePreview(payload.results ?? []);
@@ -939,6 +943,8 @@ export default function App() {
             </> : <div className="modal-content settings-section">
               <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
               <label className="metadata-editor-field">Format<input value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
+              <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => setIssuePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
+              <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => setVolumePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
               <p className="cache-location">Fields: <code>{'{series}'}</code> <code>{'{year}'}</code> <code>{'{volume}'}</code> <code>{'{issue}'}</code> <code>{'{title}'}</code> <code>{'{publisher}'}</code></p>
               <p className="muted">Example: <strong>Batman (2024) #12.cbz</strong>. Missing metadata fields are left blank. Invalid filename characters are removed.</p>
             </div>}
@@ -952,6 +958,7 @@ export default function App() {
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => setRenameOpen(false)}><X size={19} /></button></header>
             <div className="modal-content">
               <label className="metadata-editor-field">Filename format<input value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); }} /></label>
+              <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
               <p className="cache-location">Fields: <code>{'{series}'}</code> <code>{'{year}'}</code> <code>{'{volume}'}</code> <code>{'{issue}'}</code> <code>{'{title}'}</code> <code>{'{publisher}'}</code></p>
               {renameError && <p className="error-message" role="alert">{renameError}</p>}
               {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.ok ? "rename-ready" : "rename-conflict"}>{item.ok ? "Ready" : item.error}</small></div>)}</div>}
