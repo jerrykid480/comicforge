@@ -13,10 +13,15 @@ from pydantic import BaseModel, Field
 from comicsmith.api.cache import cache_store
 from comicsmith.services.candidate_ranking import infer_publication_format, rank_volume_candidates
 from comicsmith.services.archive_inspector import extract_cover_preview
-from comicsmith.services.cover_hash import compute_cover_hashes, hamming_distance
+from comicsmith.services.cover_hash import compute_cover_hashes, compute_cover_hash_variants, hamming_distance
 from comicsmith.api.files import _safe_path
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from comicsmith.services.filename_parser import parse_comic_filename
+from comicsmith.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
+from comicsmith.services.collected_edition_numbering import parse_collected_issue_range
+from comicsmith.services.collection_candidate_evidence import (
+    CollectionCandidate, compare_collection_candidate, extract_collection_issue_count, extract_contained_issue_range,
+)
 from comicsmith.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
 )
@@ -28,6 +33,7 @@ class VolumeSearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=200)
     publisher: str | None = Field(default=None, max_length=120)
     year: str | None = Field(default=None, max_length=8)
+    series_year: str | None = Field(default=None, max_length=8)
     notes: str | None = Field(default=None, max_length=20_000)
     comic_path: str | None = Field(default=None, max_length=2_000)
     issue_number: str | None = Field(default=None, max_length=32)
@@ -154,9 +160,11 @@ def _comicvine_issue_to_comicinfo(issue: dict[str, Any]) -> dict[str, str]:
 
 
 class VolumeIssueSearchRequest(BaseModel):
-    volume_id: int = Field(ge=1, le=2_147_483_647)
+    volume_id: int | None = Field(default=None, ge=1, le=2_147_483_647)
+    volume_ids: list[int] | None = Field(default=None, min_length=1, max_length=20)
     issue_number: str | None = Field(default=None, max_length=32)
     year: str | None = Field(default=None, max_length=8)
+    collected_issue_range: str | None = Field(default=None, max_length=32)
     limit: int = Field(default=100, ge=1, le=100)
     max_pages: int = Field(default=5, ge=1, le=5)
     comic_path: str | None = Field(default=None, max_length=2_000)
@@ -182,46 +190,97 @@ def _normalize_issue_number(value: Any) -> str:
 _COMICVINE_IMAGE_HOSTS = {"comicvine.gamespot.com", "static.comicvine.com", "comicvine1.cbsistatic.com"}
 
 
-def _compare_issue_cover(local_hash, issue: dict[str, Any]) -> dict[str, Any]:
-    """Compare a precomputed local cover hash with one ComicVine issue cover."""
+def _issue_cover_image_urls(issue: dict[str, Any]) -> list[str]:
+    """Return trusted primary and associated ComicVine image URLs, without duplicates."""
+    urls: list[str] = []
     image = issue.get("image")
-    image_url = None
     if isinstance(image, dict):
-        image_url = image.get("original_url") or image.get("medium_url") or image.get("small_url")
-    if not isinstance(image_url, str):
-        return {"status": "unavailable", "reason": "ComicVine did not provide an issue cover image."}
-    parsed = urlparse(image_url)
-    if parsed.scheme != "https" or (parsed.hostname or "").casefold() not in _COMICVINE_IMAGE_HOSTS:
-        return {"status": "unavailable", "reason": "The issue cover URL was not a trusted ComicVine image URL."}
-    try:
-        request = UrlRequest(image_url, headers={"User-Agent": "ComicSmith/0.1", "Accept": "image/*"})
-        with urlopen(request, timeout=12) as response:
-            final_host = (urlparse(response.geturl()).hostname or "").casefold()
-            if final_host not in _COMICVINE_IMAGE_HOSTS:
-                return {"status": "unavailable", "reason": "The ComicVine cover redirected to an untrusted host."}
-            remote_cover = response.read(8 * 1024 * 1024 + 1)
-        if not remote_cover or len(remote_cover) > 8 * 1024 * 1024:
-            return {"status": "unavailable", "reason": "The ComicVine cover image was empty or exceeded the size limit."}
-        remote_hash = compute_cover_hashes(remote_cover)
-        phash_distance = hamming_distance(local_hash.perceptual_hash, remote_hash.perceptual_hash)
-        dhash_distance = hamming_distance(local_hash.difference_hash, remote_hash.difference_hash)
-        details = {"perceptual_distance": phash_distance, "difference_distance": dhash_distance}
-        if phash_distance <= 12 and dhash_distance <= 20:
-            return {"status": "match", "reason": "Local cover visually matches this ComicVine issue cover.", **details}
-        if phash_distance >= 22 and dhash_distance >= 26:
-            return {"status": "mismatch", "reason": "Local cover differs from this ComicVine issue cover.", **details}
-        return {"status": "inconclusive", "reason": "Cover similarity is inconclusive.", **details}
-    except Exception as exc:
-        return {"status": "unavailable", "reason": f"Cover comparison could not be completed: {type(exc).__name__}."}
+        for key in ("original_url", "medium_url", "small_url"):
+            value = image.get(key)
+            if isinstance(value, str):
+                urls.append(value)
+    associated = issue.get("associated_images")
+    if isinstance(associated, list):
+        for item in associated:
+            if isinstance(item, dict) and isinstance(item.get("original_url"), str):
+                urls.append(item["original_url"])
+    trusted: list[str] = []
+    for value in urls:
+        parsed = urlparse(value)
+        host = (parsed.hostname or "").casefold()
+        if parsed.scheme == "https" and host in _COMICVINE_IMAGE_HOSTS and value not in trusted:
+            trusted.append(value)
+    return trusted[:12]
+
+
+def _compare_issue_cover(local_hashes, issue: dict[str, Any]) -> dict[str, Any]:
+    """Compare local pages against the primary cover and up to eleven associated images."""
+    if not isinstance(local_hashes, (list, tuple)):
+        local_hashes = [local_hashes]
+    local_hashes = [item for item in local_hashes if item is not None]
+    if not local_hashes:
+        return {"status": "unavailable", "reason": "No readable local comic pages were available."}
+    image_urls = _issue_cover_image_urls(issue)
+    if not image_urls:
+        return {"status": "unavailable", "reason": "ComicVine did not provide trusted issue cover images."}
+    comparisons = []
+    failures = 0
+    for image_index, image_url in enumerate(image_urls):
+        try:
+            request = UrlRequest(image_url, headers={"User-Agent": "ComicSmith/1.1", "Accept": "image/*"})
+            with urlopen(request, timeout=12) as response:
+                final_host = (urlparse(response.geturl()).hostname or "").casefold()
+                if final_host not in _COMICVINE_IMAGE_HOSTS:
+                    failures += 1
+                    continue
+                remote_cover = response.read(8 * 1024 * 1024 + 1)
+            if not remote_cover or len(remote_cover) > 8 * 1024 * 1024:
+                failures += 1
+                continue
+            remote_hash = compute_cover_hashes(remote_cover)
+            for page_index, local_hash in enumerate(local_hashes):
+                phash_distance = hamming_distance(local_hash.perceptual_hash, remote_hash.perceptual_hash)
+                dhash_distance = hamming_distance(local_hash.difference_hash, remote_hash.difference_hash)
+                comparisons.append((phash_distance + dhash_distance, image_index, page_index, phash_distance, dhash_distance))
+        except Exception:
+            failures += 1
+    if not comparisons:
+        return {"status": "unavailable", "reason": "ComicVine cover images could not be downloaded or compared."}
+    _, image_index, page_index, phash_distance, dhash_distance = min(comparisons)
+    details = {
+        "perceptual_distance": phash_distance,
+        "difference_distance": dhash_distance,
+        "matched_local_page_index": page_index,
+        "matched_image_index": image_index,
+        "local_pages_compared": len(local_hashes),
+        "provider_images_compared": len(image_urls) - failures,
+    }
+    if any(item[3] <= 12 and item[4] <= 20 for item in comparisons):
+        return {"status": "match", "reason": "A primary or associated ComicVine image matches one of the first three local comic pages.", **details}
+    if failures == 0 and all(item[3] >= 22 and item[4] >= 26 for item in comparisons):
+        return {"status": "mismatch", "reason": "All available ComicVine issue images differ from the first three local comic pages.", **details}
+    return {"status": "inconclusive", "reason": "Cover similarity is inconclusive across the available ComicVine images.", **details}
+
+def _local_comic_page_hashes(comic_path: str):
+    """Hash the preferred cover and up to two following pages for identification."""
+    path = _safe_path(comic_path)
+    hashes = []
+    with path.open("rb") as stream:
+        for page_index in range(3):
+            try:
+                preview = extract_cover_preview(stream, path.name, page_index=page_index)
+                hashes.extend(compute_cover_hash_variants(preview))
+            except Exception:
+                if page_index == 0:
+                    raise
+                break
+    return hashes
 
 
 def _verify_saved_issue_cover(comic_path: str, saved_issue: dict[str, Any]) -> dict[str, Any]:
-    """Compare the local archive cover with the saved ComicVine issue cover."""
+    """Compare the saved ComicVine cover against multiple local archive pages."""
     try:
-        path = _safe_path(comic_path)
-        with path.open("rb") as stream:
-            local_preview = extract_cover_preview(stream, path.name)
-        return _compare_issue_cover(compute_cover_hashes(local_preview), saved_issue)
+        return _compare_issue_cover(_local_comic_page_hashes(comic_path), saved_issue)
     except Exception as exc:
         return {"status": "unavailable", "reason": f"Cover verification could not be completed: {type(exc).__name__}."}
 
@@ -250,9 +309,13 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
         issue = payload.get("results")
         if not isinstance(issue, dict):
             raise HTTPException(status_code=404, detail="ComicVine issue was not found.")
+        volume = issue.get("volume") if isinstance(issue.get("volume"), dict) else {}
+        cover_date = str(issue.get("cover_date") or "")
         return {
             "provider": "ComicVine",
             "issue_id": request.issue_id,
+            "series_year": str(volume.get("start_year") or "") or None,
+            "issue_year": cover_date[:4] if len(cover_date) >= 4 and cover_date[:4].isdigit() else None,
             "metadata": _comicvine_issue_to_comicinfo(issue),
             "usage": comicvine_usage(),
         }
@@ -291,18 +354,22 @@ def _search_relevant_volumes(client, request, previous_volume_id):
         page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
         page_ranked = rank_volume_candidates(
             page_items, series=request.query, publisher=request.publisher,
-            year=request.year, previous_volume_id=previous_volume_id,
+            year=request.series_year, previous_volume_id=previous_volume_id,
         )
         relevant = [
             item for item in page_ranked
             if any(e.code == "series_title" and e.status in ("exact", "close", "partial")
                    for e in item.evidence)
         ]
-        if page_items and not relevant:
-            stopped_for_irrelevance = True
-            break
+        # ComicVine search relevance is not consistently ordered across pages.
+        # Do not stop on an irrelevant page: a matching series run can appear
+        # later in the result set. Keep only title-supported candidates while
+        # continuing through the bounded page window.
+        relevant_ids = {item.volume.get("id") for item in relevant}
         for item in page_items:
-            if not any(existing.get("id") == item.get("id") for existing in candidates):
+            if item.get("id") in relevant_ids and not any(
+                existing.get("id") == item.get("id") for existing in candidates
+            ):
                 candidates.append(item)
         if len(page_items) < page_size:
             break
@@ -324,25 +391,38 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
     """Find issue records within a user-selected ComicVine volume."""
     try:
         client = ComicVineClient(cache=cache_store)
+        requested_volume_ids = sorted(set(request.volume_ids or ([request.volume_id] if request.volume_id else [])))
+        if not requested_volume_ids:
+            raise HTTPException(status_code=422, detail="At least one ComicVine volume ID is required.")
+        if len(requested_volume_ids) > 20:
+            raise HTTPException(status_code=422, detail="A maximum of 20 ComicVine volume IDs can be searched at once.")
+        if len(requested_volume_ids) > 1 and (not request.issue_number or not request.year):
+            raise HTTPException(status_code=422, detail="An issue number and publication year are required for a cross-series batch search.")
+        if any(value <= 0 or value > 2_147_483_647 for value in requested_volume_ids):
+            raise HTTPException(status_code=422, detail="ComicVine volume IDs must be positive numeric IDs.")
         matches: list[dict[str, Any]] = []
-        total_results = None
         pages_fetched = 0
         excluded_wrong_volume = 0
         excluded_missing_volume = 0
         target = _normalize_issue_number(request.issue_number) if request.issue_number else ""
         wanted_year = (request.year or "").strip()
         pagination_stopped_for_unique_match = False
+        total_results = None
         for page in range(request.max_pages):
             offset = page * request.limit
             payload = client.list_volume_issues(
-                request.volume_id, limit=request.limit, offset=offset,
+                requested_volume_ids,
+                issue_number=request.issue_number,
+                year=request.year,
+                limit=request.limit,
+                offset=offset,
             )
             pages_fetched += 1
             if total_results is None:
-                total_results = payload.get("number_of_total_results")
+                reported_total = payload.get("number_of_total_results")
+                total_results = reported_total if isinstance(reported_total, int) else None
             raw = payload.get("results")
             page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
-            page_matches = []
             for issue in page_items:
                 parent = issue.get("volume")
                 parent_id = _comicvine_resource_id(
@@ -351,41 +431,20 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                 if parent_id is None:
                     excluded_missing_volume += 1
                     continue
-                if parent_id != request.volume_id:
+                if parent_id not in requested_volume_ids:
                     excluded_wrong_volume += 1
                     continue
-                page_matches.append(issue)
-            matches.extend(page_matches)
-
-            # A requested issue number needs only enough pages to establish one
-            # unambiguous exact candidate. If multiple exact candidates exist,
-            # keep paging so year evidence can distinguish them or the user can
-            # choose manually. With no requested number, fetch the full list for
-            # collected-edition and publication browsing.
-            if target:
-                exact_so_far = [
-                    item for item in matches
-                    if _normalize_issue_number(item.get("issue_number")) == target
-                ]
-                if len(exact_so_far) == 1:
-                    candidate_year = str(exact_so_far[0].get("cover_date") or "")[:4]
-                    if not wanted_year or candidate_year == wanted_year:
-                        pagination_stopped_for_unique_match = True
-                        break
-
+                matches.append(issue)
             if len(page_items) < request.limit:
                 break
             if isinstance(total_results, int) and offset + len(page_items) >= total_results:
                 break
-
-        local_cover_hash = None
+        local_cover_hashes = None
         if request.comic_path:
             try:
-                local_path = _safe_path(request.comic_path)
-                with local_path.open("rb") as stream:
-                    local_cover_hash = compute_cover_hashes(extract_cover_preview(stream, local_path.name))
+                local_cover_hashes = _local_comic_page_hashes(request.comic_path)
             except Exception:
-                local_cover_hash = None
+                local_cover_hashes = None
 
         ranked = []
         for issue in matches:
@@ -411,8 +470,35 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     evidence.append({"code":"cover_year","status":"conflict","score":-5,"observed":wanted_year,"candidate":issue_year,"explanation":"Issue cover year differs."})
                 else:
                     evidence.append({"code":"cover_year","status":"unknown","score":0,"observed":wanted_year,"candidate":None,"explanation":"Provider did not supply a cover date."})
+            requested_collection_range = parse_collected_issue_range(request.collected_issue_range)
+            if requested_collection_range:
+                provider_description = " ".join(
+                    str(issue.get(key) or "") for key in ("name", "deck", "description")
+                )
+                provider_collection_range = extract_contained_issue_range(provider_description)
+                provider_collection_count = (
+                    extract_collection_issue_count(provider_description)
+                    if provider_collection_range is None else None
+                )
+                collection_result = compare_collection_candidate(
+                    collected_issue_range=requested_collection_range,
+                    candidate=CollectionCandidate(
+                        provider_issue_number=number or None,
+                        contained_issue_range=provider_collection_range,
+                        contained_issue_count=provider_collection_count,
+                    ),
+                )
+                score += collection_result.score
+                evidence.extend({
+                    "code": item.code,
+                    "status": item.status,
+                    "score": item.score,
+                    "observed": item.observed,
+                    "candidate": item.candidate,
+                    "explanation": item.explanation,
+                } for item in collection_result.evidence)
             is_exact_target = bool(target) and _normalize_issue_number(number) == target
-            cover_check = _compare_issue_cover(local_cover_hash, issue) if local_cover_hash and is_exact_target else {
+            cover_check = _compare_issue_cover(local_cover_hashes, issue) if local_cover_hashes and is_exact_target else {
                 "status": "unavailable", "reason": "Cover comparison is only run for exact issue-number candidates.",
             }
             if cover_check["status"] == "match":
@@ -437,7 +523,9 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         # available for collected-edition browsing.
         candidates = exact_matches if target else ranked
         return {
-            "provider": "ComicVine", "volume_id": request.volume_id,
+            "provider": "ComicVine",
+            "volume_id": requested_volume_ids[0] if len(requested_volume_ids) == 1 else None,
+            "volume_ids": requested_volume_ids,
             "total_results": total_results, "pages_fetched": pages_fetched,
             "excluded_wrong_volume": excluded_wrong_volume,
             "excluded_missing_volume": excluded_missing_volume,
@@ -548,8 +636,13 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         "status": "unavailable",
                         "reason": "A saved issue ID is required to verify the comic cover.",
                     }
-                if saved_cover_verification["status"] != "match":
-                    verification_reasons.append(saved_cover_verification["reason"])
+            else:
+                saved_cover_verification = {
+                    "status": "unavailable",
+                    "reason": "The local comic path is unavailable, so the saved cover cannot be verified.",
+                }
+            if saved_cover_verification["status"] != "match":
+                verification_reasons.append(saved_cover_verification["reason"])
 
             if not verification_reasons:
                 saved_id_verification = {
@@ -572,10 +665,10 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "reason": "The saved ComicVine identifier could not be resolved to a verifiable volume.",
             }
 
-        # Only a verified saved identity may skip broad search or influence
-        # ranking. A failed or forced verification runs a clean search with
-        # no saved-ID score bonus and does not retain the suspect volume.
-        verified_saved_id = bool(saved_id_verification["verified"])
+        # A verified saved identity is authoritative unless the user explicitly
+        # forces a re-search. Do not spend API calls evaluating competing runs.
+        saved_id_was_verified = bool(saved_id_verification["verified"])
+        search_required = bool(request.force_search or not saved_id_was_verified)
         search_info = None
         filename_metadata = parse_comic_filename(request.comic_path or "")
         filename_series = str(filename_metadata.get("series") or "").strip()
@@ -586,25 +679,61 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             and saved_cover_verification
             and saved_cover_verification.get("status") != "match"
         )
-        if request.force_search or not verified_saved_id:
+        ranked_search_candidates: dict[int, Any] = {}
+        filename_candidate_ids: set[int] = set()
+        # Keep a verified saved volume available when a forced re-search runs.
+        # Without force_search, this is the sole candidate and no discovery runs.
+        if saved_id_was_verified and saved_volume:
+            saved_ranked = rank_volume_candidates(
+                [saved_volume], series=request.query, publisher=request.publisher,
+                year=request.series_year, previous_volume_id=int(saved_volume["id"]),
+            )[0]
+            ranked_search_candidates[int(saved_volume["id"])] = saved_ranked
+        # The broad search below must run even when an ID was verified.
+
+        # Persistent confirmations survive cache expiry and can recover a previously
+        # selected series volume even when this archive has no ComicInfo IDs yet.
+        history_matches = []
+        if search_required:
+            for history in find_identified_series(request.query, request.publisher):
+                try:
+                    payload = client.get_volume(int(history["volume_id"]))
+                    volume = payload.get("results")
+                    if not _candidate(volume):
+                        continue
+                    title_evidence = rank_volume_candidates(
+                        [volume], series=request.query, publisher=request.publisher,
+                        year=request.series_year,
+                    )[0].evidence
+                    title_match = next((item for item in title_evidence if item.code == "series_title"), None)
+                    publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
+                    if not title_match or title_match.status not in ("exact", "close"):
+                        continue
+                    if publisher_match and publisher_match.status == "conflict":
+                        continue
+                    mark_series_used(history["volume_id"])
+                    update_series_start_year(history["volume_id"], volume.get("start_year"))
+                    history_matches.append(volume)
+                except ComicVineError as exc:
+                    warnings.append(f"Previously confirmed volume {history['volume_id']} could not be refreshed: {exc}")
+
+        if search_required:
             candidates = []
             search_requests = [request]
             # When saved identity is disproven by the cover, do not let the
             # potentially corrupt ComicInfo series name be the only search.
-            # Search the independently parsed filename as a second query.
             if cover_failed and filename_series:
                 normalized_primary = " ".join(request.query.casefold().split())
                 normalized_filename = " ".join(filename_series.casefold().split())
                 if normalized_filename and normalized_filename != normalized_primary:
                     search_requests.append(request.model_copy(update={
                         "query": filename_series,
-                        "publisher": None,
+                        "publisher": filename_metadata.get("publisher"),
                         "issue_number": filename_issue_number or request.issue_number,
                         "year": filename_metadata.get("year"),
+                        "series_year": filename_metadata.get("series_year"),
                     }))
             search_infos = []
-            ranked_search_candidates: dict[int, Any] = {}
-            filename_candidate_ids: set[int] = set()
             for search_request in search_requests:
                 searched, info = _search_relevant_volumes(client, search_request, None)
                 search_infos.append(info)
@@ -613,7 +742,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 # Keep each clue's ranking tied to its own query and metadata.
                 for ranked_item in rank_volume_candidates(
                     searched, series=search_request.query,
-                    publisher=search_request.publisher, year=search_request.year,
+                    publisher=search_request.publisher, year=search_request.series_year,
                 ):
                     volume_key = int(ranked_item.volume["id"])
                     current = ranked_search_candidates.get(volume_key)
@@ -628,25 +757,25 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
                 "search_queries": [item.query for item in search_requests],
             }
-        previous_volume_id = int(saved_volume["id"]) if verified_saved_id and saved_volume and not request.force_search else None
+        known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
+        candidates.extend(item for item in history_matches if int(item["id"]) not in known_ids)
+        if search_required:
+            for item in history_matches:
+                volume_key = int(item["id"])
+                if volume_key not in ranked_search_candidates:
+                    ranked_search_candidates[volume_key] = rank_volume_candidates(
+                        [item], series=request.query, publisher=request.publisher,
+                        year=request.series_year,
+                    )[0]
 
-        if request.force_search or not verified_saved_id:
-            ranked = list(ranked_search_candidates.values())
-            # When the saved cover disproves the existing metadata, filename
-            # matches lead the shortlist. ComicInfo matches remain available
-            # as alternatives but cannot outrank independent filename evidence.
-            ranked.sort(
-                key=lambda item: (int(item.volume.get("id") in filename_candidate_ids), item.score),
-                reverse=True,
-            )
-        else:
-            ranked = rank_volume_candidates(
-                candidates,
-                series=request.query,
-                publisher=request.publisher,
-                year=request.year,
-                previous_volume_id=previous_volume_id,
-            )
+        ranked = list(ranked_search_candidates.values())
+        # When the saved cover disproves the existing metadata, filename
+        # matches lead the shortlist. ComicInfo matches remain available
+        # as alternatives but cannot outrank independent filename evidence.
+        ranked.sort(
+            key=lambda item: (int(item.volume.get("id") in filename_candidate_ids), item.score),
+            reverse=True,
+        )
         return {
             "provider": "ComicVine",
             "query": request.query,
@@ -655,7 +784,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "offset": search_info.get("offset", request.offset) if search_info else 0,
             "pages_fetched": search_info.get("pages_fetched", 0) if search_info else 0,
             "pagination_stopped_for_irrelevance": search_info.get("pagination_stopped_for_irrelevance", False) if search_info else False,
-            "search_skipped_for_verified_saved_id": bool(verified_saved_id and not request.force_search),
+            "search_skipped_for_verified_saved_id": bool(saved_id_was_verified and not request.force_search),
+            "search_skipped_for_persistent_history": False,
             "saved_id_verification": saved_id_verification,
             "saved_issue_ids": list(saved_ids),
             "saved_volume_ids": list(saved_volume_ids),
@@ -667,7 +797,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 }
                 for entry in provenance
             ],
-            "saved_issue_resolution": resolved_saved if verified_saved_id else None,
+            "saved_issue_resolution": resolved_saved if saved_id_was_verified else None,
             "saved_cover_verification": saved_cover_verification if (issue_id or volume_id) else None,
             "saved_cover_requires_manual_review": bool(request.comic_path and (issue_id or volume_id) and (not saved_cover_verification or saved_cover_verification.get("status") != "match")),
             "filename_evidence": filename_metadata,

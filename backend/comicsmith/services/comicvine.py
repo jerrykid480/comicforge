@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import threading
 import time
 from datetime import datetime, timezone
@@ -17,7 +18,7 @@ from comicsmith import __version__
 
 BASE_URL = "https://comicvine.gamespot.com/api"
 VOLUME_FIELDS = "id,name,aliases,start_year,publisher,count_of_issues,first_issue,last_issue,deck,description,image,site_detail_url"
-ISSUE_FIELDS = "id,name,issue_number,cover_date,volume,deck,description,image,site_detail_url,person_credits,character_credits,team_credits,location_credits,story_arc,story_arc_credits"
+ISSUE_FIELDS = "id,name,issue_number,cover_date,associated_images,volume,deck,description,image,site_detail_url,person_credits,character_credits,team_credits,location_credits,story_arc,story_arc_credits"
 
 _REQUEST_LOCK = threading.Lock()
 _LAST_REQUEST_AT = 0.0
@@ -191,21 +192,67 @@ class ComicVineClient:
             "field_list": VOLUME_FIELDS,
         }, "series_search")
 
-    def list_volume_issues(self, volume_id: int, *, limit: int = 100, offset: int = 0) -> dict[str, Any]:
-        """List issues for one verified volume, using ComicVine's numeric filter ID."""
-        if not 0 < int(volume_id) <= 2_147_483_647:
+    def list_volume_issues(
+        self, volume_id: int | list[int] | tuple[int, ...], *,
+        issue_number: str | None = None, year: str | int | None = None,
+        limit: int = 100, offset: int = 0,
+    ) -> dict[str, Any]:
+        """List issues for one or more volumes with optional issue/year filters.
+
+        ComicVine accepts pipe-separated volume IDs in one filter.
+        Comma-separated filters are combined with AND semantics.
+        """
+        volume_ids = [volume_id] if isinstance(volume_id, int) else list(volume_id)
+        normalized_ids = sorted(set(int(value) for value in volume_ids))
+        if not normalized_ids or any(not 0 < value <= 2_147_483_647 for value in normalized_ids):
             raise ValueError("Invalid ComicVine volume ID")
+        filters = ["volume:" + "|".join(str(value) for value in normalized_ids)]
+        if issue_number is not None:
+            number = str(issue_number).strip()
+            if not number or any(char in number for char in ",|"):
+                raise ValueError("Invalid ComicVine issue number filter")
+            number = re.sub(r"^0+(?=\d)", "", number)
+            filters.append(f"issue_number:{number}")
+        if year is not None:
+            year_text = str(year).strip()
+            if not re.fullmatch(r"(?:19|20)\d{2}", year_text):
+                raise ValueError("Invalid ComicVine issue year filter")
+            year_value = int(year_text)
+            filters.append(f"cover_date:{year_value}-1-1|{year_value + 1}-1-1")
         limit = max(1, min(int(limit), 100))
         offset = max(0, min(int(offset), 400))
-        # The /issues/ filter syntax requires the bare numeric volume ID.
-        # The 4050- prefix is only used for /volume/{guid} resource URLs.
         return self._request("issues/", {
-            "filter": f"volume:{int(volume_id)}",
+            "filter": ",".join(filters),
             "limit": limit,
             "offset": offset,
             "field_list": ISSUE_FIELDS,
         }, "issue_metadata")
 
+    def search_issues_by_number(
+        self, issue_number: str, *, year: str | int | None = None,
+        limit: int = 100, offset: int = 0,
+    ) -> dict[str, Any]:
+        """Search one issue number across all ComicVine series in a single request."""
+        number = str(issue_number).strip()
+        if not number or any(char in number for char in ",|"):
+            raise ValueError("Invalid ComicVine issue number filter")
+        # ComicVine's issue-number filter does not reliably match leading zeros.
+        number = re.sub(r"^0+(?=\d)", "", number)
+        filters = ["issue_number:" + number]
+        if year is not None:
+            year_text = str(year).strip()
+            if not re.fullmatch(r"(?:19|20)\d{2}", year_text):
+                raise ValueError("Invalid ComicVine issue year filter")
+            year_value = int(year_text)
+            filters.append(f"cover_date:{year_value - 1}-01-01|{year_value + 1}-12-31")
+        limit = max(1, min(int(limit), 100))
+        offset = max(0, min(int(offset), 400))
+        return self._request("issues/", {
+            "filter": ",".join(filters),
+            "limit": limit,
+            "offset": offset,
+            "field_list": ISSUE_FIELDS,
+        }, "issue_metadata")
     def get_volume(self, volume_id: int) -> dict[str, Any]:
         if not 0 < int(volume_id) <= 2_147_483_647:
             raise ValueError("Invalid ComicVine volume ID")

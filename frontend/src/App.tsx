@@ -216,51 +216,145 @@ export default function App() {
         payload.deep_search_queries.forEach((query: string) => addIdentifyLog("Deep-search query: " + query));
       }
     }
-    const warnings: string[] = Array.isArray(payload.warnings) ? payload.warnings : [];
     const savedIssue = payload.saved_issue_resolution?.issue;
     const savedIssueVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
-    const savedVolumeConflict = warnings.some((warning) => /saved volume id .* differs from the parent volume/i.test(warning));
-    const savedCandidate = !savedVolumeConflict && candidates.find((candidate) =>
-      candidate.evidence?.some((item: any) => item.code === "previous_volume_id" && item.status === "match")
-      && (!savedIssue || !savedIssueVolumeId || Number(candidate.volume.id) === savedIssueVolumeId)
+    // A verified saved ID is authoritative when the backend confirms that
+    // it skipped discovery. Preserve the explicit force-search escape hatch.
+    const verifiedSavedVolumeId = Number(
+      payload.saved_issue_resolution?.volume?.id
+      ?? payload.saved_issue_resolution?.issue?.volume?.id
     );
-    let chosen = savedCandidate;
-    let reason = "verified saved ComicVine Volume ID";
-    if (!chosen) {
-      const filenameCandidateIds = new Set<number>(
-        (payload.filename_candidate_ids ?? []).map((id: number) => Number(id))
+    const verifiedSavedCandidate = payload.search_skipped_for_verified_saved_id
+      && payload.saved_id_verification?.verified
+      ? candidates.find((candidate) => Number(candidate.volume?.id) === verifiedSavedVolumeId)
+      : null;
+    let chosen: any = verifiedSavedCandidate ?? null;
+    let reason = verifiedSavedCandidate
+      ? "verified saved ComicVine ID and cover"
+      : "clear title, publisher, and year evidence";
+    const filenameCandidateIds = new Set<number>(
+      (payload.filename_candidate_ids ?? []).map((id: number) => Number(id))
+    );
+    const eligible = chosen ? [] : candidates.filter((candidate) => {
+      if (payload.deep_search_triggered
+          && (!filenameCandidateIds.size || !filenameCandidateIds.has(Number(candidate.volume.id)))) return false;
+      const evidence = candidate.evidence ?? [];
+      const title = evidence.find((item: any) => item.code === "series_title");
+      const hasTitleSupport = title && ["exact", "close"].includes(title.status);
+      const hasConflict = evidence.some((item: any) =>
+        (item.code === "publisher" && item.status === "conflict")
+        || (item.code === "start_year" && item.status === "conflict")
       );
-      const eligible = candidates.filter((candidate) => {
-        if (payload.deep_search_triggered
-            && (!filenameCandidateIds.size || !filenameCandidateIds.has(Number(candidate.volume.id)))) return false;
-        const evidence = candidate.evidence ?? [];
-        const title = evidence.find((item: any) => item.code === "series_title");
-        const hasTitleSupport = title && ["exact", "close"].includes(title.status);
-        const hasConflict = evidence.some((item: any) =>
-          (item.code === "publisher" && item.status === "conflict")
-          || (item.code === "start_year" && item.status === "conflict")
+      return hasTitleSupport && !hasConflict && Number(candidate.score) >= 50;
+    });
+    const first = eligible[0];
+    const second = eligible[1];
+    if (first && (!second || Number(first.score) - Number(second.score) >= 15)) {
+      chosen = first;
+    }
+    // If title/publisher/year evidence cannot distinguish several series runs,
+    // use the issue number, publication year, and actual cover to identify the
+    // correct run. This is especially important for filename-only comics.
+    const issueYear = activeResult?.inspection?.metadata?.year
+      ?? payload.filename_evidence?.year
+      ?? null;
+    if (!chosen && requestedIssueNumber.trim() && issueYear && controller
+        && isCurrentIdentifyRequest(sessionId, controller)) {
+      const possibleVolumes = candidates.filter((candidate) => {
+        const title = candidate.evidence?.find((item: any) => item.code === "series_title");
+        const publisherConflict = candidate.evidence?.some((item: any) =>
+          item.code === "publisher" && item.status === "conflict"
         );
-        return hasTitleSupport && !hasConflict && Number(candidate.score) >= 50;
-      });
-      const first = eligible[0];
-      const second = eligible[1];
-      if (first && (!second || Number(first.score) - Number(second.score) >= 15)) {
-        chosen = first;
-        reason = "clear title, publisher, and year evidence";
+        return title && ["exact", "close"].includes(title.status) && !publisherConflict;
+      // Search a broader bounded set of qualified runs. The issue number and cover,
+      // not the initial series score, should decide between overlapping series.
+      }).slice(0, 20);
+      addIdentifyLog("Series ranking is ambiguous. Checking the requested issue and cover across "
+        + possibleVolumes.length + " likely series runs.");
+      const issueMatches: Array<{ volume: any; candidates: any[]; issue: any; coverMatch: boolean; yearMatch: boolean }> = [];
+      if (possibleVolumes.length) {
+        try {
+          const response = await fetch("/api/providers/comicvine/issues", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              volume_ids: possibleVolumes.map((candidate) => Number(candidate.volume.id)),
+              issue_number: requestedIssueNumber.trim(),
+              year: issueYear,
+              collected_issue_range: collectedRangeHint ? activeResult?.inspection?.metadata?.issue_number ?? null : null,
+              comic_path: activeResult?.path ?? null,
+              limit: 100,
+              max_pages: 5,
+            }),
+          });
+          const issuePayload = await response.json();
+          if (response.ok) {
+            const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
+            const volumesById = new Map(possibleVolumes.map((candidate) => [Number(candidate.volume.id), candidate.volume]));
+            const exact = allCandidates.filter((item: any) =>
+              normalizeIssueNumber(item.issue?.issue_number) === normalizeIssueNumber(requestedIssueNumber)
+            );
+            const yearMatches = issueYear
+              ? exact.filter((item: any) => String(item.issue?.cover_date ?? "").slice(0, 4) === String(issueYear))
+              : exact;
+            for (const item of exact) {
+              const volumeId = Number(String(item.issue?.volume?.id ?? "").split("-").pop());
+              const volume = volumesById.get(volumeId);
+              if (!volume) continue;
+              issueMatches.push({
+                volume,
+                candidates: allCandidates.filter((candidate: any) => Number(String(candidate.issue?.volume?.id ?? "").split("-").pop()) === volumeId),
+                issue: item.issue,
+                coverMatch: item.cover_verification?.status === "match",
+                yearMatch: yearMatches.some((match: any) => Number(match.issue?.id) === Number(item.issue?.id)),
+              });
+            }
+          } else {
+            addIdentifyLog("Cross-series issue search failed: " + String(issuePayload.detail ?? response.status));
+          }
+        } catch (reason) {
+          if (reason instanceof DOMException && reason.name === "AbortError") return false;
+          addIdentifyLog("Cross-series issue search failed: " + (reason instanceof Error ? reason.message : "Unknown error."));
+        }
       }
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return false;
+            const coverMatches = issueMatches.filter((item) => item.coverMatch);
+      const datedMatches = issueMatches.filter((item) => item.yearMatch);
+      const identified = coverMatches.length === 1
+        ? coverMatches[0]
+        : coverMatches.length === 0 && datedMatches.length === 1
+          ? datedMatches[0]
+          : coverMatches.length === 0 && !issueYear && issueMatches.length === 1
+            ? issueMatches[0]
+            : null;
+      if (identified) {
+        setSelectedVolume(identified.volume);
+        setIssueCandidates(identified.candidates);
+        setSelectedIssue(identified.issue);
+        setIdentifyStage("review");
+        addIdentifyLog("Identified " + identified.volume.name + " #" + identified.issue.issue_number
+          + (identified.coverMatch ? " using an exact cover match." : " using a unique issue-number and year match. Review the covers before accepting."));
+        return true;
+      }
+      addIdentifyLog(issueMatches.length
+        ? "Found issue-number candidates, but the series or cover match remains ambiguous. Choose the correct series manually."
+        : "The requested issue was not found in the likely series runs. Choose a series to inspect its issues.");
     }
     if (!chosen) {
+      if (requestedIssueNumber.trim() && !issueYear) {
+        addIdentifyLog("A publication year is needed for an efficient cross-series issue search. Choose a series manually to continue.");
+      }
       addIdentifyLog("Series candidates need manual selection because the best match is ambiguous or lacks enough evidence.");
       return false;
     }
     addIdentifyLog("Auto-selected series " + chosen.volume.name + " using " + reason + ".");
-    const preferredSavedIssueId = payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id
+    const preferredSavedIssueId = payload.saved_id_verification?.verified
+      && payload.saved_issue_resolution?.issue?.id
+      && savedIssueVolumeId === Number(chosen.volume.id)
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
     if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
-    const issueYear = payload.deep_search_triggered
-      ? payload.filename_evidence?.year ?? null
-      : activeResult?.inspection?.metadata?.year ?? null;
     await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller, issueYear);
     return isCurrentIdentifyRequest(sessionId, controller);
   }
@@ -304,6 +398,7 @@ export default function App() {
           query,
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? yearMatch?.[1] ?? null,
+          series_year: metadata.series_year ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
           issue_number: issueNumber || null,
@@ -364,6 +459,7 @@ export default function App() {
           query,
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? null,
+          series_year: metadata.series_year ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
           force_search: true,
@@ -419,6 +515,7 @@ export default function App() {
           volume_id: Number(volume.id),
           issue_number: requestedNumber.trim() || null,
           year: requestedYear,
+          collected_issue_range: collectedRangeHint ? activeResult?.inspection?.metadata?.issue_number ?? null : null,
           comic_path: activeResult?.path ?? null,
           limit: 100,
           max_pages: 5,
@@ -875,6 +972,7 @@ export default function App() {
                         metadataSource={activeResult.inspection.metadata_source}
                         pageNames={activeResult.inspection.pages ?? []}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
+                        seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
                         onSaved={(inspection, savedPath) => {
                           const nextPath = savedPath ?? activeResult.path;
                           setResults((current) => current.map((item) => item.path === activeResult.path

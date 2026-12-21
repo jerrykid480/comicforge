@@ -7,8 +7,9 @@ class FakeClient:
         self.offsets = []
         self.volume_ids = []
 
-    def list_volume_issues(self, volume_id, *, limit, offset):
-        self.volume_ids.append(volume_id)
+    def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
+        ids = [volume_ids] if isinstance(volume_ids, int) else list(volume_ids)
+        self.volume_ids.append(ids[0] if len(ids) == 1 else ids)
         self.offsets.append(offset)
         return self.pages[offset]
 
@@ -148,10 +149,10 @@ def test_issue_search_accepts_prefixed_parent_volume_id(monkeypatch):
     assert [item["issue"]["id"] for item in result["candidates"]] == [10]
 
 
-def test_issue_search_stops_after_unique_exact_number_match(monkeypatch):
+def test_issue_search_continues_past_unique_exact_number_match(monkeypatch):
     client = FakeClient({
         0: {
-            "number_of_total_results": 250,
+            "number_of_total_results": 200,
             "results": [issue(index, index) for index in range(1, 100)]
             + [issue(123, "123", cover_date="2026-01-01")],
         },
@@ -166,11 +167,11 @@ def test_issue_search_stops_after_unique_exact_number_match(monkeypatch):
         providers.VolumeIssueSearchRequest(volume_id=456, issue_number="123", year="2026", max_pages=5)
     )
 
-    assert client.offsets == [0]
+    assert client.offsets == [0, 100]
     assert result["candidates"][0]["issue"]["id"] == 123
-    assert result["pages_fetched"] == 1
+    assert result["pages_fetched"] == 2
     assert result["exact_match_count"] == 1
-    assert result["pagination_stopped_for_unique_match"] is True
+    assert result["pagination_stopped_for_unique_match"] is False
 
 
 def test_issue_search_continues_when_exact_number_has_multiple_possible_matches(monkeypatch):
@@ -325,3 +326,128 @@ def test_issue_metadata_returns_not_found_for_missing_issue(monkeypatch):
     with pytest.raises(HTTPException) as error:
         providers.get_issue_metadata(providers.IssueMetadataRequest(issue_id=123))
     assert error.value.status_code == 404
+
+
+def test_issue_search_uses_cover_to_distinguish_same_number_and_year_variants(monkeypatch):
+    client = FakeClient({
+        0: {
+            "number_of_total_results": 2,
+            "results": [
+                issue(101, "1", cover_date="2025-01-01"),
+                issue(102, "1", cover_date="2025-01-01"),
+            ],
+        }
+    })
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+    monkeypatch.setattr(
+        providers,
+        "_local_comic_page_hashes",
+        lambda path: [object()],
+    )
+    monkeypatch.setattr(
+        providers,
+        "_compare_issue_cover",
+        lambda hashes, candidate: {
+            "status": "match" if candidate["id"] == 102 else "mismatch",
+            "reason": "test cover comparison",
+        },
+    )
+
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(
+            volume_id=456, issue_number="1", year="2025", comic_path="/comics/test.cbz"
+        )
+    )
+
+    assert [item["issue"]["id"] for item in result["candidates"]] == [102, 101]
+    assert result["candidates"][0]["cover_verification"]["status"] == "match"
+    assert result["candidates"][1]["cover_verification"]["status"] == "mismatch"
+
+def test_issue_cover_comparison_checks_associated_images(monkeypatch):
+    from types import SimpleNamespace
+
+    local_hash = SimpleNamespace(perceptual_hash=0, difference_hash=0)
+
+    class Response:
+        def __init__(self, url):
+            self.url = url
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def geturl(self):
+            return self.url
+
+        def read(self, limit):
+            return b"alternate" if "alternate" in self.url else b"primary"
+
+    monkeypatch.setattr(providers, "UrlRequest", lambda url, headers: url)
+    monkeypatch.setattr(providers, "urlopen", lambda request, timeout: Response(request))
+    monkeypatch.setattr(
+        providers, "compute_cover_hashes",
+        lambda data: SimpleNamespace(
+            perceptual_hash=1 if data == b"alternate" else 30,
+            difference_hash=1 if data == b"alternate" else 30,
+        ),
+    )
+    monkeypatch.setattr(providers, "hamming_distance", lambda left, right: abs(left - right))
+
+    result = providers._compare_issue_cover([local_hash], {
+        "image": {"original_url": "https://comicvine.gamespot.com/primary.jpg"},
+        "associated_images": [{
+            "id": 2, "original_url": "https://comicvine.gamespot.com/alternate.jpg",
+        }],
+    })
+
+    assert result["status"] == "match"
+    assert result["matched_image_index"] == 1
+    assert result["provider_images_compared"] == 2
+
+
+def test_issue_cover_image_urls_ignore_untrusted_hosts_and_deduplicate():
+    urls = providers._issue_cover_image_urls({
+        "image": {
+            "original_url": "https://comicvine.gamespot.com/cover.jpg",
+            "medium_url": "https://comicvine.gamespot.com/cover.jpg",
+        },
+        "associated_images": [
+            {"original_url": "https://comicvine.gamespot.com/cover.jpg"},
+            {"original_url": "https://example.com/untrusted.jpg"},
+            {"original_url": "http://comicvine.gamespot.com/insecure.jpg"},
+            {"original_url": "https://static.comicvine.com/alternate.jpg"},
+        ],
+    })
+
+    assert urls == [
+        "https://comicvine.gamespot.com/cover.jpg",
+        "https://static.comicvine.com/alternate.jpg",
+    ]
+
+def test_batch_issue_search_uses_one_provider_query_for_all_candidate_volumes(monkeypatch):
+    class Client:
+        def __init__(self):
+            self.calls = []
+
+        def list_volume_issues(self, volume_ids, *, issue_number, year, limit, offset):
+            self.calls.append((volume_ids, issue_number, year, limit, offset))
+            return {
+                "number_of_total_results": 2,
+                "results": [
+                    {"id": 801, "issue_number": "1", "cover_date": "2025-01-01", "volume": {"id": 100}},
+                    {"id": 802, "issue_number": "1", "cover_date": "1996-01-01", "volume": {"id": 200}},
+                ],
+            }
+
+    client = Client()
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(volume_ids=[100, 200], issue_number="1", year="2025")
+    )
+
+    assert client.calls == [([100, 200], "1", "2025", 100, 0)]
+    assert {item["issue"]["volume"]["id"] for item in result["candidates"]} == {100, 200}
+    assert result["volume_ids"] == [100, 200]
+    assert len(result["candidates"]) == 2

@@ -11,7 +11,7 @@ class PagedClient:
         return self.pages[offset]
 
 
-def test_search_pagination_stops_after_results_become_irrelevant():
+def test_search_pagination_continues_after_an_irrelevant_page():
     client = PagedClient({
         0: {
             "number_of_total_results": 6,
@@ -36,10 +36,10 @@ def test_search_pagination_stops_after_results_become_irrelevant():
 
     candidates, info = _search_relevant_volumes(client, request, None)
 
-    assert [item["id"] for item in candidates] == [1, 2]
-    assert client.offsets == [0, 2]
-    assert info["pages_fetched"] == 2
-    assert info["pagination_stopped_for_irrelevance"] is True
+    assert [item["id"] for item in candidates] == [1, 5]
+    assert client.offsets == [0, 2, 4]
+    assert info["pages_fetched"] == 3
+    assert info["pagination_stopped_for_irrelevance"] is False
 
 
 def test_search_pagination_respects_five_page_limit():

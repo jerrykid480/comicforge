@@ -18,6 +18,8 @@ from pydantic import BaseModel, Field
 from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
 from comicsmith.api.cache import cache_store
 from comicsmith.services.series_grouping import group_inspected_comics
+from comicsmith.services.comicvine_notes import extract_comicvine_volume_ids
+from comicsmith.services.identification_history import record_confirmation
 from comicsmith.services.cbz_writer import (
     CBZWriteError,
     stage_cbz_metadata_update,
@@ -42,6 +44,7 @@ class InspectFolderRequest(BaseModel):
 class SaveMetadataRequest(BaseModel):
     path: str = Field(min_length=1)
     updates: dict[str, object | None] = Field(min_length=1)
+    series_year: str | None = Field(default=None, max_length=8)
 
 
 class RenameFilesRequest(BaseModel):
@@ -294,6 +297,16 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
         relative_saved_path = saved_path.relative_to(_configured_root()).as_posix()
         inspection["path"] = relative_saved_path
         inspection["file_size_bytes"] = staged_size
+        saved_metadata = inspection.get("metadata") or {}
+        saved_notes = str(saved_metadata.get("notes") or "")
+        saved_volume_ids = extract_comicvine_volume_ids(saved_notes)
+        if saved_volume_ids:
+            record_confirmation(
+                volume_id=saved_volume_ids[-1],
+                series_name=saved_metadata.get("series"),
+                publisher=saved_metadata.get("publisher"),
+                series_start_year=request.series_year or saved_metadata.get("series_year"),
+            )
         return {
             "path": relative_saved_path,
             "converted_from_cbr": converting_cbr,

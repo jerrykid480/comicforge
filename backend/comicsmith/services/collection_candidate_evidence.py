@@ -9,7 +9,55 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
-from comicsmith.services.collected_edition_numbering import IssueRange
+import re
+
+from comicsmith.services.collected_edition_numbering import IssueRange, parse_collected_issue_range
+
+
+_COLLECTION_RANGE_RE = re.compile(
+    r"\b(?:collects?|collecting|contains?|includes?|reprints?)\b"
+    r"[^.!?]{0,160}?#?\s*(\d+(?:\.\d+)?)\s*(?:-|to|through)\s*#?\s*(\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+
+
+def extract_contained_issue_range(text: str | None) -> IssueRange | None:
+    """Extract an original-issue range only when ComicVine describes contents."""
+    if not text:
+        return None
+    match = _COLLECTION_RANGE_RE.search(text)
+    if not match:
+        return None
+    return parse_collected_issue_range(f"{match.group(1)}-{match.group(2)}")
+
+_COLLECTION_COUNT_RE = re.compile(
+    r"\b(?:collects?|collecting|contains?|includes?|reprints?)\b"
+    r"[^.!?]{0,100}?\b(\d+)\s+issues?\b",
+    re.IGNORECASE,
+)
+
+
+def extract_collection_issue_count(text: str | None) -> int | None:
+    """Extract an issue count only from explicit collection-content language."""
+    if not text:
+        return None
+    match = _COLLECTION_COUNT_RE.search(text)
+    if not match:
+        return None
+    count = int(match.group(1))
+    return count if 1 <= count <= 500 else None
+
+
+def _expected_issue_count(issue_range: IssueRange) -> int | None:
+    try:
+        start = Decimal(issue_range.start)
+        end = Decimal(issue_range.end)
+        if start != start.to_integral_value() or end != end.to_integral_value():
+            return None
+        count = int(end - start) + 1
+        return count if 1 <= count <= 500 else None
+    except (InvalidOperation, ValueError):
+        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +67,7 @@ class CollectionCandidate:
     provider_issue_number: str | None = None
     provider_volume_number: str | None = None
     contained_issue_range: IssueRange | None = None
+    contained_issue_count: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +163,26 @@ def compare_collection_candidate(
                 observed=collected_issue_range.raw,
                 candidate=provider_range.raw,
                 explanation="The provider's reported contents do not cover the ComicInfo range.",
+            ))
+
+    # When the provider gives no explicit range, an explicitly stated number
+    # of collected issues can still corroborate an integer ComicInfo range.
+    if provider_range is None:
+        expected_count = _expected_issue_count(collected_issue_range)
+        provider_count = candidate.contained_issue_count
+        if expected_count is not None and provider_count is not None:
+            same_count = expected_count == provider_count
+            evidence.append(CollectionMatchEvidence(
+                code="contained_issue_count",
+                status="match" if same_count else "conflict",
+                score=15 if same_count else -10,
+                observed=str(expected_count),
+                candidate=str(provider_count),
+                explanation=(
+                    "The provider's stated collected-issue count matches the ComicInfo range length."
+                    if same_count else
+                    "The provider's stated collected-issue count differs from the ComicInfo range length."
+                ),
             ))
 
     if publication_number_hint is not None:

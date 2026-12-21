@@ -2,7 +2,7 @@ from io import BytesIO
 
 from PIL import Image
 
-from comicsmith.services.cover_hash import compute_cover_hashes, hamming_distance
+from comicsmith.services.cover_hash import compute_cover_hashes, compute_cover_hash_variants, hamming_distance
 
 
 def make_image(color: tuple[int, int, int]) -> bytes:
@@ -27,3 +27,28 @@ def test_hashes_are_64_bit_values() -> None:
 
 def test_hamming_distance() -> None:
     assert hamming_distance(0b1010, 0b1001) == 2
+
+
+
+def test_cover_hash_variants_include_right_half_of_double_page_spread() -> None:
+    image = Image.new("RGB", (160, 100), "white")
+    image.paste(Image.new("RGB", (80, 100), "black"), (80, 0))
+    output = BytesIO()
+    image.save(output, format="PNG")
+    image.close()
+
+    variants = compute_cover_hash_variants(output.getvalue())
+
+    assert len(variants) >= 2
+
+
+def test_cover_hash_variants_crop_excessive_black_borders() -> None:
+    image = Image.new("RGB", (120, 160), "black")
+    image.paste(Image.new("RGB", (80, 120), "white"), (20, 20))
+    output = BytesIO()
+    image.save(output, format="PNG")
+    image.close()
+
+    variants = compute_cover_hash_variants(output.getvalue())
+
+    assert len(variants) >= 2

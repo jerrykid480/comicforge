@@ -26,23 +26,27 @@ def _notes():
     return "Tagged with ComicSmith using info from Comic Vine. [Issue ID 9001] [Volume ID 100]"
 
 
-def test_verified_saved_id_skips_broad_search(monkeypatch):
+def test_verified_saved_id_shortcuts_broad_search_and_uses_saved_volume(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    newer_volume = {
+        "id": 200, "name": "Batman", "publisher": {"name": "DC Comics"},
         "start_year": "2025",
     }
     saved_issue = {
         "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
         "volume": {"id": 100},
     }
-    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[newer_volume])
     monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
     monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
         "status": "match", "reason": "Test cover match.",
     })
 
     result = providers.search_volumes(providers.VolumeSearchRequest(
-        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        query="Batman", publisher="DC Comics", year="2025", series_year="2025", issue_number="1",
         notes=_notes(), comic_path="Batman/Batman-001.cbz",
     ))
 
@@ -51,7 +55,37 @@ def test_verified_saved_id_skips_broad_search(monkeypatch):
     assert result["saved_issue_resolution"]["issue"]["id"] == 9001
     assert client.search_calls == []
     assert client.volume_calls == []
-    assert result["candidates"][0]["volume"]["id"] == 100
+    assert [item["volume"]["id"] for item in result["candidates"]] == [100]
+
+
+def test_force_search_bypasses_verified_saved_id_shortcut(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    newer_volume = {
+        "id": 200, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[newer_volume])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "match", "reason": "Test cover match.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", series_year="2025", issue_number="1",
+        notes=_notes(), comic_path="Batman/Batman-001.cbz", force_search=True,
+    ))
+
+    assert result["saved_id_verification"]["verified"] is True
+    assert result["search_skipped_for_verified_saved_id"] is False
+    assert client.search_calls == [("Batman", 100, 0)]
+    assert {item["volume"]["id"] for item in result["candidates"]} == {100, 200}
 
 
 def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
@@ -271,3 +305,136 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
     assert candidate_ids[0] == 200
     assert 100 in candidate_ids  # Keep the metadata-based result available as a manual alternative.
     assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
+
+
+
+def test_persistent_history_adds_volume_without_skipping_broad_search(monkeypatch):
+    volume = {
+        "id": 4050, "name": "Absolute Batman",
+        "publisher": {"name": "DC Comics"}, "start_year": "2024",
+    }
+
+    class HistoryClient:
+        search_calls = []
+
+        def get_volume(self, volume_id):
+            assert volume_id == 4050
+            return {"results": volume}
+
+        def search_volumes(self, query, *, limit, offset):
+            self.search_calls.append(query)
+            return {"results": [], "number_of_total_results": 0}
+
+    client = HistoryClient()
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [{
+        "volume_id": 4050, "series_name": "Absolute Batman",
+        "publisher": "DC Comics", "series_start_year": "2024",
+    }])
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Absolute Batman", publisher="DC Comics",
+        year="2026", series_year="2024", issue_number="25",
+    ))
+
+    assert result["search_skipped_for_persistent_history"] is False
+    assert result["search_skipped_for_verified_saved_id"] is False
+    assert [item["volume"]["id"] for item in result["candidates"]] == [4050]
+    assert client.search_calls == ["Absolute Batman"]
+
+
+
+def test_series_search_continues_after_irrelevant_comicvine_page():
+    unrelated = [
+        {"id": 10, "name": "Nightwing Adventures Special"},
+        {"id": 11, "name": "Batman"},
+    ]
+    matching = {
+        "id": 1450, "name": "Nightwing",
+        "publisher": {"name": "DC Comics"}, "start_year": "1996",
+    }
+
+    class PaginatedClient:
+        def __init__(self):
+            self.calls = []
+
+        def search_volumes(self, query, *, limit, offset):
+            self.calls.append((query, limit, offset))
+            if offset == 0:
+                return {"results": unrelated, "number_of_total_results": 3}
+            if offset == 2:
+                return {"results": [matching], "number_of_total_results": 3}
+            return {"results": [], "number_of_total_results": 3}
+
+    client = PaginatedClient()
+    request = providers.VolumeSearchRequest(
+        query="Nightwing", limit=2, max_pages=3,
+    )
+
+    candidates, info = providers._search_relevant_volumes(client, request, None)
+
+    assert [item["id"] for item in candidates] == [1450]
+    assert client.calls == [("Nightwing", 2, 0), ("Nightwing", 2, 2)]
+    assert info["pages_fetched"] == 2
+    assert info["pagination_stopped_for_irrelevance"] is False
+
+def test_persistent_history_is_added_alongside_newer_search_results(monkeypatch):
+    remembered = {
+        "id": 4050, "name": "Nightwing",
+        "publisher": {"name": "DC Comics"}, "start_year": "1996",
+    }
+    newer = {
+        "id": 5050, "name": "Nightwing",
+        "publisher": {"name": "DC Comics"}, "start_year": "2025",
+    }
+
+    class HistoryClient:
+        def __init__(self):
+            self.search_calls = []
+
+        def get_volume(self, volume_id):
+            assert volume_id == 4050
+            return {"results": remembered}
+
+        def search_volumes(self, query, *, limit, offset):
+            self.search_calls.append((query, limit, offset))
+            return {"results": [newer], "number_of_total_results": 1}
+
+    client = HistoryClient()
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [{
+        "volume_id": 4050, "series_name": "Nightwing",
+        "publisher": "DC Comics", "series_start_year": "1996",
+    }])
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Nightwing", publisher="DC Comics", series_year="2025",
+    ))
+
+    assert client.search_calls == [("Nightwing", 100, 0)]
+    assert [item["volume"]["id"] for item in result["candidates"]] == [5050, 4050]
+    assert result["search_skipped_for_persistent_history"] is False
+
+def test_saved_id_without_local_cover_path_cannot_use_shortcut(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(
+        saved_volume=saved_volume, saved_issue=saved_issue, search_results=[saved_volume],
+    )
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes=_notes(),
+    ))
+
+    assert result["saved_id_verification"]["verified"] is False
+    assert result["saved_cover_verification"]["status"] == "unavailable"
+    assert result["search_skipped_for_verified_saved_id"] is False
+    assert client.search_calls == [("Batman", 100, 0)]

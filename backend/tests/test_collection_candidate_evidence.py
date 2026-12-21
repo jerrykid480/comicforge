@@ -73,3 +73,98 @@ def test_volume_and_publication_number_hints_are_independent() -> None:
     assert by_code["volume_number"].status == "match"
     assert by_code["contained_issue_range"].status == "unknown"
     assert result.score == 5
+
+
+def test_extracts_collection_range_only_from_explicit_contents_language() -> None:
+    from comicsmith.services.collection_candidate_evidence import extract_contained_issue_range
+
+    result = extract_contained_issue_range("Collects Batman #404 through #407.")
+    assert result is not None
+    assert (result.start, result.end, result.raw) == ("404", "407", "404-407")
+    assert extract_contained_issue_range("Batman #404-407") is None
+
+
+def test_collection_range_evidence_is_used_for_provider_issue_candidates(monkeypatch) -> None:
+    from comicsmith.api import providers
+
+    class Client:
+        def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
+            volume_id = volume_ids[0] if isinstance(volume_ids, list) else volume_ids
+            return {
+                "number_of_total_results": 1,
+                "results": [{
+                    "id": 900,
+                    "issue_number": "1",
+                    "cover_date": "2020-01-01",
+                    "name": "Batman: Collected Edition",
+                    "description": "Collects Batman #404-407.",
+                    "volume": {"id": volume_id},
+                }],
+            }
+
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: Client())
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(
+            volume_id=456, collected_issue_range="404-407",
+        )
+    )
+
+    candidate = result["candidates"][0]
+    evidence = next(item for item in candidate["evidence"] if item["code"] == "contained_issue_range")
+    assert evidence["status"] == "exact"
+    assert evidence["score"] == 50
+    assert candidate["score"] == 50
+
+ 
+def test_extracts_issue_count_only_from_explicit_collection_language() -> None:
+    from comicsmith.services.collection_candidate_evidence import extract_collection_issue_count
+
+    assert extract_collection_issue_count("Collects 4 issues of Batman.") == 4
+    assert extract_collection_issue_count("Contains 12 issues.") == 12
+    assert extract_collection_issue_count("Batman has 4 issues.") is None
+
+
+def test_issue_count_supports_collected_edition_when_range_is_not_listed() -> None:
+    from comicsmith.services.collection_candidate_evidence import extract_collection_issue_count
+
+    collected_range = _range("404-407")
+    provider_count = extract_collection_issue_count("Collects 4 issues of Batman.")
+    result = compare_collection_candidate(
+        collected_issue_range=collected_range,
+        candidate=CollectionCandidate(contained_issue_count=provider_count),
+    )
+
+    by_code = {item.code: item for item in result.evidence}
+    assert by_code["contained_issue_range"].status == "unknown"
+    assert by_code["contained_issue_count"].status == "match"
+    assert by_code["contained_issue_count"].score == 15
+    assert result.score == 15
+
+
+def test_provider_issue_search_uses_explicit_collected_issue_count(monkeypatch) -> None:
+    from comicsmith.api import providers
+
+    class Client:
+        def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
+            volume_id = volume_ids[0] if isinstance(volume_ids, list) else volume_ids
+            return {
+                "number_of_total_results": 1,
+                "results": [{
+                    "id": 903,
+                    "issue_number": "1",
+                    "name": "Batman Collected Edition",
+                    "description": "Collects 4 issues of Batman.",
+                    "volume": {"id": volume_id},
+                }],
+            }
+
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: Client())
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(volume_id=456, collected_issue_range="404-407")
+    )
+
+    candidate = result["candidates"][0]
+    evidence = next(item for item in candidate["evidence"] if item["code"] == "contained_issue_count")
+    assert evidence["status"] == "match"
+    assert evidence["score"] == 15
+    assert candidate["score"] == 15
