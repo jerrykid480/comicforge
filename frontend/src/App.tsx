@@ -109,6 +109,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
   const [renameOpen, setRenameOpen] = useState(false);
+  const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
   const [renameFormat, setRenameFormat] = useState("{series} #{issue} ({year})");
   const [issuePadding, setIssuePadding] = useState("3");
   const [volumePadding, setVolumePadding] = useState("2");
@@ -185,11 +186,12 @@ export default function App() {
         setPickerMode(null);
         setSettingsOpen(false);
         setRenameOpen(false);
+        setRenameFormatEditorOpen(false);
       }
     }
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [pickerMode, settingsOpen, renameOpen]);
+  }, [pickerMode, settingsOpen, renameOpen, renameFormatEditorOpen]);
 
   function addIdentifyLog(message: string) {
     setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
@@ -1083,13 +1085,55 @@ export default function App() {
           <section className="detail-modal rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => setRenameOpen(false)}><X size={19} /></button></header>
             <div className="modal-content">
-              <label className="metadata-editor-field">Filename format<input value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); }} /></label>
+              <div className="rename-format-summary">
+                <div><span>Filename format</span><strong>{renameFormat}</strong></div>
+                <button className="secondary-button" onClick={() => setRenameFormatEditorOpen(true)}>Edit format</button>
+              </div>
               <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
-              <p className="cache-location">Fields: <code>{'{series}'}</code> <code>{'{year}'}</code> <code>{'{volume}'}</code> <code>{'{issue}'}</code> <code>{'{title}'}</code> <code>{'{publisher}'}</code></p>
               {renameError && <p className="error-message" role="alert">{renameError}</p>}
               {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.ok ? "rename-ready" : "rename-conflict"}>{item.ok ? "Ready" : item.error}</small></div>)}</div>}
             </div>
             <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok).length + " of " + renamePreview.length + " ready" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.length || renamePreview.some((item) => !item.ok)} onClick={() => { if (window.confirm("Rename the selected comic files using the previewed format?")) void applyRenames(); }}>Apply rename</button></footer>
+          </section>
+        </div>
+      )}
+      {renameFormatEditorOpen && (
+        <div className="modal-backdrop rename-format-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRenameFormatEditorOpen(false); }}>
+          <section className="detail-modal rename-format-modal" role="dialog" aria-modal="true" aria-labelledby="rename-format-title">
+            <header className="modal-header">
+              <div><p className="eyebrow">FILE NAMING</p><h2 id="rename-format-title">Edit filename format</h2><p className="modal-subtitle">Changes are saved to your application settings.</p></div>
+              <button className="icon-button" aria-label="Close filename format editor" onClick={() => setRenameFormatEditorOpen(false)}><X size={19} /></button>
+            </header>
+            <div className="modal-content settings-section">
+              <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); }} /></label>
+              <div className="rename-padding-grid">
+                <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => { setIssuePadding(event.target.value); setRenamePreview([]); }}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
+                <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => { setVolumePadding(event.target.value); setRenamePreview([]); }}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
+              </div>
+              <div className="rename-field-tokens" aria-label="Insert filename fields">
+                <span>Insert field:</span>
+                {(["series", "year", "volume", "issue", "title", "publisher"] as const).map((field) => (
+                  <button key={field} type="button" className="rename-field-token" onClick={() => {
+                    const input = renameFormatInputRef.current;
+                    const start = input?.selectionStart ?? renameFormat.length;
+                    const end = input?.selectionEnd ?? start;
+                    const token = "{" + field + "}";
+                    const next = renameFormat.slice(0, start) + token + renameFormat.slice(end);
+                    setRenameFormat(next);
+                    setRenamePreview([]);
+                    window.requestAnimationFrame(() => {
+                      if (!input) return;
+                      input.focus();
+                      const cursor = start + token.length;
+                      input.setSelectionRange(cursor, cursor);
+                    });
+                  }}>{"{" + field + "}"}</button>
+                ))}
+              </div>
+              <p className="cache-location">Live example: <strong>{buildRenameExample(renameFormat, issuePadding, volumePadding)}</strong></p>
+              <p className="muted">Missing metadata fields are left blank. Invalid filename characters are removed.</p>
+            </div>
+            <footer className="modal-footer"><span>Preview will need refreshing after changes.</span><button className="primary-button" onClick={() => setRenameFormatEditorOpen(false)}>Done</button></footer>
           </section>
         </div>
       )}
