@@ -313,3 +313,21 @@ def test_series_extraction_stops_at_issue_token() -> None:
         "issue_number": "1",
         "series": "Batman",
     }
+
+
+def test_parses_hash_issue_at_start_of_dash_separated_title() -> None:
+    assert parse_comic_filename("Batman - #1 The Long Halloween (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "1",
+        "title": "The Long Halloween",
+        "series": "Batman",
+    }
+
+
+def test_parses_hash_issue_at_end_of_dash_separated_title() -> None:
+    assert parse_comic_filename("Batman - The Long Halloween #1 (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "1",
+        "title": "The Long Halloween",
+        "series": "Batman",
+    }
