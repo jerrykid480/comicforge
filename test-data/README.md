@@ -13,8 +13,9 @@ by Git, and set the fixture environment variables described below.
 
 ## Run the real-sample tests
 
-From the repository root, after installing backend development dependencies and a supported
-RAR utility (such as `unar`):
+From the repository root, install backend development dependencies and make sure 7-Zip
+with its RAR support plugin is available on the host. On Debian-based systems, the packages
+are `7zip` and `7zip-rar`. The Docker image installs these packages as part of its runtime.
 
 ```bash
 cd backend
@@ -34,8 +35,8 @@ curl -f -X POST \
 ```
 
 The API response should report `archive_type: cbr`, `page_count: 31`, and populated
-ComicInfo metadata. This exercises the deployed container's installed `rarfile` and `unar`
-combination rather than the mocked RAR reader.
+ComicInfo metadata. This exercises the deployed container's `rarfile` and 7-Zip RAR backend
+rather than the mocked RAR reader.
 
 These tests are optional in ordinary CI because the copyrighted archives are not present
 there. The synthetic archive tests remain the always-on CI regression coverage.
