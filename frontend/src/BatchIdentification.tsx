@@ -92,7 +92,6 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
       use_filename_parser: !String(metadata.series ?? "").trim(),
       max_pages: 5,
     });
-    if (cancelRequestedRef.current) return { status: "review", detail: "Batch stopped before this comic was saved." };
     const seriesCandidates: any[] = Array.isArray(search.candidates) ? search.candidates : [];
     const seriesSelection = selectSeriesCandidate(seriesCandidates, search, true);
     let volume = seriesSelection.candidate?.volume ?? null;
@@ -117,8 +116,7 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
           limit: 100,
           max_pages: 5,
         });
-        if (cancelRequestedRef.current) return { status: "review", detail: "Batch stopped before this comic was saved." };
-        const crossCandidates = Array.isArray(crossSearch.candidates) ? crossSearch.candidates : [];
+            const crossCandidates = Array.isArray(crossSearch.candidates) ? crossSearch.candidates : [];
         const crossMatch = selectSeriesFromCrossVolumeIssues(possibleVolumes, crossCandidates, issueClue.number, issueYear);
         if (crossMatch) {
           volume = crossMatch.volume;
@@ -142,8 +140,7 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
         limit: 100,
         max_pages: 5,
       });
-      if (cancelRequestedRef.current) return { status: "review", detail: "Batch stopped before this comic was saved." };
-      const preferredSavedIssueId = search.saved_id_verification?.verified
+        const preferredSavedIssueId = search.saved_id_verification?.verified
         && search.saved_issue_resolution?.issue?.id
         && Number(search.saved_issue_resolution?.volume?.id ?? search.saved_issue_resolution?.issue?.volume?.id) === Number(volume.id)
         ? Number(search.saved_issue_resolution.issue.id)
@@ -171,7 +168,6 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
     } catch (reason) {
       return { status: "review", detail: "Strong match found, but full metadata retrieval failed: " + (reason instanceof Error ? reason.message : "Unknown error.") };
     }
-    if (cancelRequestedRef.current) return { status: "review", detail: "Batch stopped before this comic was saved." };
     const updates: Record<string, string> = {
       ...provenanceFallback(volume, issue, metadata),
       ...(enriched.metadata ?? {}),
