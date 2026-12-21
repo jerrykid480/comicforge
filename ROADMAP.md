@@ -639,3 +639,15 @@ The metadata parser reads legacy ComicInfo files into the normalized model. On m
 - [ ] Add archive-derived page dimensions and byte sizes to the page inspection model, without making unnecessary ComicVine requests.
 
 **Compatibility notes:** ComicInfo creator roles remain single XML elements whose multiple names are represented as comma-separated values. The editor may present those values as individual people, but must serialize them according to the format. ComicInfo `Notes`, `Review`, and `Web` remain separate fields. ComicVine provenance must be managed without overwriting unrelated user text. The v2.1 draft is not treated as the stable write target. Unknown and draft-only data is intentionally discarded on save, per product decision. No backups are created. Archive replacement must be atomic and must leave the original archive untouched if validation or writing fails.
+
+
+### Saved ComicVine ID verification before fast-path (2026-12-21)
+
+- [x] Resolve the saved Issue ID and its parent Volume ID before any broad search.
+- [x] Verify the saved volume title against the comic's local series name.
+- [x] Reject the fast path when publisher, saved issue number, issue year, or saved Issue ID parent-volume evidence clearly conflicts.
+- [x] Skip broad search only when the saved identity passes verification.
+- [x] On mismatch or unresolved IDs, run a fresh broad search without including the suspect saved volume or awarding it a ranking bonus.
+- [x] Do not pass an unverified saved Issue ID into issue auto-selection.
+- [ ] Add automated cover-image comparison to saved-ID verification. Perceptual cover evidence must account for alternate covers and collected editions, and must not treat a low similarity score alone as proof of a different series.
+- [ ] Verify the fast path and fallback against live ComicVine records and representative incorrect saved IDs.
