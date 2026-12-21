@@ -87,9 +87,11 @@ def main() -> int:
         raise RuntimeError("Upstream repository did not expose any stable schema XSD paths")
 
     latest = max(stable_paths, key=version_key)
-    candidates = []
-    if latest != approved:
-        candidates.append((latest, stable_paths[latest], "new stable version"))
+    candidates = [
+        (version, path, "new stable version")
+        for version, path in sorted(stable_paths.items(), key=lambda item: version_key(item[0]))
+        if version_key(version) > version_key(approved)
+    ]
     approved_path_upstream = stable_paths.get(approved, f"schema/v{approved}/ComicInfo.xsd")
     approved_upstream = fetch(RAW_ROOT + approved_path_upstream)
     if digest(approved_upstream) != digest(approved_bytes):
