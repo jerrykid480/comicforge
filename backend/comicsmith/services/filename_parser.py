@@ -75,7 +75,12 @@ def _issue_search_text(value: str) -> str:
     """Mirror ComicTagger's cleanup before issue-token detection."""
     value = re.sub(r"\(.*?\)|\[.*?\]", lambda m: " " * len(m.group()), value)
     value = re.sub(r"(?i)of\s+\d+", lambda m: " " * len(m.group()), value)
-    return re.sub(r"[-_]", " ", value)
+    # Preserve signs and compound issue separators while normalizing ordinary
+    # filename punctuation, so "-1" and "100-2" remain single tokens.
+    value = re.sub(r"(?<!#)-(?=\\d)", "\\u0000", value)
+    value = re.sub(r"(?<=\\d)-(?=\\d)", "\\u0001", value)
+    value = re.sub(r"[-_]", " ", value)
+    return value.replace("\\u0000", "-").replace("\\u0001", "-")
 
 
 def _find_issue_token(value: str) -> tuple[str, int, int] | None:
@@ -183,7 +188,8 @@ def _extract_inline_count(core: str, inferred: dict[str, str]) -> str:
 
 def _extract_special_format(core: str, inferred: dict[str, str]) -> str:
     for pattern, label in _SPECIAL_MARKERS:
-        match = re.search(rf"(?<![A-Za-z]){pattern}(?![A-Za-z])", core, re.IGNORECASE)
+        # A hash-prefixed token is an issue candidate, not a format marker.
+        match = re.search(rf"(?<![A-Za-z#]){pattern}(?![A-Za-z])", core, re.IGNORECASE)
         if match:
             inferred.setdefault("format", label)
             core = f"{core[:match.start()]} {core[match.end():]}"
