@@ -30,9 +30,14 @@ _RELEASE_MARKERS = {"c2c", "c2c scan", "complete"}
 _ISSUE_TOKEN = r"(?:[A-Za-z]{1,2})?-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{0,3}"
 _BARE_YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
 _SPECIAL_MARKERS = (
-    (r"one[ -]?shot", "One-Shot"), (r"annual", "Annual"),
-    (r"special", "Special"), (r"ogn", "Graphic Novel"),
-    (r"gn", "Graphic Novel"), (r"os", "One-Shot"),
+    (r"one[ -]?shot", "One-Shot"),
+    (r"trade[ -]?paperback|tpb", "Trade Paperback"),
+    (r"hard[ -]?cover|hardcover|hc", "Hard Cover"),
+    (r"graphic[ -]?novel|ogn|gn", "Graphic Novel"),
+    (r"annual", "Annual"),
+    (r"special", "Special"),
+    (r"manga", "Manga"),
+    (r"os", "One-Shot"),
 )
 
 
@@ -194,12 +199,24 @@ def _extract_inline_count(core: str, inferred: dict[str, str]) -> str:
 
 
 def _extract_special_format(core: str, inferred: dict[str, str]) -> str:
+    # Format labels describe the series/publication, not arbitrary words in
+    # an issue title. Restrict extraction to the series side of a spaced dash.
+    series_part, separator, title_part = core.partition(" - ")
     for pattern, label in _SPECIAL_MARKERS:
-        # A hash-prefixed token is an issue candidate, not a format marker.
-        match = re.search(rf"(?<![A-Za-z#]){pattern}(?![A-Za-z])", core, re.IGNORECASE)
-        if match:
+        # Accept a standalone terminal marker, optionally followed by the
+        # issue token or publication year. This avoids stripping "Special"
+        # from "Batman - The Special #1" or "Batman Special Edition #1".
+        marker = re.search(
+            rf"(?<![A-Za-z])(?:{pattern})(?![A-Za-z])"
+            rf"(?=\s*(?:#?-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{{0,3}}|(?:19|20)\d{{2}})?\s*$)",
+            series_part,
+            re.IGNORECASE,
+        )
+        if marker:
             inferred.setdefault("format", label)
-            core = f"{core[:match.start()]} {core[match.end():]}"
+            series_part = f"{series_part[:marker.start()]} {series_part[marker.end():]}"
+            break
+    core = f"{series_part} - {title_part}" if separator else series_part
     return re.sub(r"\s+", " ", core).strip()
 
 

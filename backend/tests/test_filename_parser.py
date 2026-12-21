@@ -32,6 +32,78 @@ def test_does_not_extract_volume_marker_from_issue_title() -> None:
     }
 
 
+def test_keeps_special_word_in_separated_issue_title() -> None:
+    assert parse_comic_filename("Batman - The Special #1 (2025).cbz") == {
+        "year": "2025",
+        "issue_number": "1",
+        "title": "The Special",
+        "series": "Batman",
+    }
+
+
+def test_keeps_special_edition_as_ordinary_series_name() -> None:
+    assert parse_comic_filename("Batman Special Edition #1 (2025).cbz") == {
+        "year": "2025",
+        "issue_number": "1",
+        "series": "Batman Special Edition",
+    }
+
+
+def test_extracts_special_format_before_issue_number() -> None:
+    assert parse_comic_filename("Batman Special #1 (2025).cbz") == {
+        "format": "Special",
+        "year": "2025",
+        "issue_number": "1",
+        "series": "Batman",
+    }
+
+
+def test_extracts_annual_format_with_bare_publication_year() -> None:
+    assert parse_comic_filename("Batman Annual 2025.cbz") == {
+        "format": "Annual",
+        "year": "2025",
+        "series": "Batman",
+    }
+
+
+def test_keeps_annual_word_in_separated_issue_title() -> None:
+    assert parse_comic_filename("Batman - The Annual #1 (2025).cbz") == {
+        "year": "2025",
+        "issue_number": "1",
+        "title": "The Annual",
+        "series": "Batman",
+    }
+
+
+def test_extracts_inline_trade_paperback_marker() -> None:
+    assert parse_comic_filename("Batman TPB.cbz") == {
+        "format": "Trade Paperback",
+        "series": "Batman",
+    }
+
+
+def test_extracts_inline_hardcover_marker() -> None:
+    assert parse_comic_filename("Batman Hardcover.cbz") == {
+        "format": "Hard Cover",
+        "series": "Batman",
+    }
+
+
+def test_extracts_inline_manga_marker() -> None:
+    assert parse_comic_filename("Akira Manga.cbz") == {
+        "format": "Manga",
+        "series": "Akira",
+    }
+
+
+def test_extracts_graphic_novel_marker_before_issue_title() -> None:
+    assert parse_comic_filename("Batman OGN - The Long Halloween.cbz") == {
+        "format": "Graphic Novel",
+        "title": "The Long Halloween",
+        "series": "Batman",
+    }
+
+
 def test_extracts_volume_from_series_before_separated_issue_title() -> None:
     assert parse_comic_filename("Batman Vol 2 - The Long Halloween #1 (2024).cbz") == {
         "year": "2024",
