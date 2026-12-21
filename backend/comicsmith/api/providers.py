@@ -396,8 +396,8 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             raise HTTPException(status_code=422, detail="At least one ComicVine volume ID is required.")
         if len(requested_volume_ids) > 20:
             raise HTTPException(status_code=422, detail="A maximum of 20 ComicVine volume IDs can be searched at once.")
-        if len(requested_volume_ids) > 1 and not request.issue_number:
-            raise HTTPException(status_code=422, detail="An issue number is required for a cross-series batch search.")
+        if len(requested_volume_ids) > 1 and (not request.issue_number or not request.year):
+            raise HTTPException(status_code=422, detail="An issue number and publication year are required for a cross-series batch search.")
         if any(value <= 0 or value > 2_147_483_647 for value in requested_volume_ids):
             raise HTTPException(status_code=422, detail="ComicVine volume IDs must be positive numeric IDs.")
         matches: list[dict[str, Any]] = []
