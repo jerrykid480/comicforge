@@ -47,3 +47,10 @@ def test_rejects_duplicate_known_elements() -> None:
     xml = b"<ComicInfo><Series>A</Series><Series>B</Series></ComicInfo>"
     with pytest.raises(ComicInfoXmlError, match="duplicate Series"):
         update_comicinfo_xml(xml, {"series": "C"})
+
+
+def test_notes_field_can_be_updated_without_losing_existing_text() -> None:
+    original = b"<ComicInfo><Notes>Tagged with ComicTagger [CVDB123]</Notes></ComicInfo>"
+    updated = update_comicinfo_xml(original, {"notes": "Tagged with ComicSmith [CVDB123]"})
+    assert b"ComicSmith" in updated
+    assert b"CVDB123" in updated
