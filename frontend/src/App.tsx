@@ -248,7 +248,7 @@ export default function App() {
     const issueYear = activeResult?.inspection?.metadata?.year
       ?? payload.filename_evidence?.year
       ?? null;
-    if (!chosen && requestedIssueNumber.trim() && controller
+    if (!chosen && requestedIssueNumber.trim() && issueYear && controller
         && isCurrentIdentifyRequest(sessionId, controller)) {
       const possibleVolumes = candidates.filter((candidate) => {
         const title = candidate.evidence?.find((item: any) => item.code === "series_title");
@@ -332,6 +332,9 @@ export default function App() {
         : "The requested issue was not found in the likely series runs. Choose a series to inspect its issues.");
     }
     if (!chosen) {
+      if (requestedIssueNumber.trim() && !issueYear) {
+        addIdentifyLog("A publication year is needed for an efficient cross-series issue search. Choose a series manually to continue.");
+      }
       addIdentifyLog("Series candidates need manual selection because the best match is ambiguous or lacks enough evidence.");
       return false;
     }
