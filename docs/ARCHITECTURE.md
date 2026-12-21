@@ -43,6 +43,23 @@ This suggests a useful separation for ComicSmith:
 
 Provider search should retrieve candidates. A separate ranking layer should decide which candidates best fit the comic.
 
+### Collected editions use two independent numbering systems
+
+A collected edition can have a ComicInfo `Number` value that describes the original issues contained in the book, while a provider's issue number or volume number describes the collected publication itself. These values must remain separate in parsing, provider normalization, candidate ranking, UI presentation, and metadata writes.
+
+For example, ComicInfo `Number=2-7` can mean that the book collects original issues #2 through #7. A provider may identify the collected publication as volume 2, issue 2. The provider's issue number must not be compared with the start of the local range as if both fields described the same numbering system.
+
+ComicSmith's provider-neutral model should therefore retain:
+- The exact local ComicInfo range string, plus parsed inclusive start/end values.
+- Provider publication issue number.
+- Provider volume number.
+- Explicit contained-issue coverage, when the provider actually supplies it.
+- The source series identity for each coverage range, because collections can include issues from multiple series.
+
+Candidate evidence should compare local contained-issue ranges only with explicit provider contents/coverage. Publication-number hints compare only with provider publication issue numbers, and volume hints compare only with provider volume numbers. Missing provider coverage is unknown, not a match or a conflict. Exact coverage should rank above broader coverage, and contradictory coverage should be a negative signal.
+
+The initial provider-neutral comparison utility is `backend/comicsmith/services/collection_candidate_evidence.py`. It returns explainable evidence items and a provisional aggregate score. Its weights are not calibrated confidence and it is not yet connected to ComicVine retrieval. Provider response normalization, multi-series coverage, and integration with the complete evidence ranker remain implementation work.
+
 ### Series search and issue search remain separate workflows
 
 Series search should rank series-level attributes such as normalized title, aliases, start year, publisher, volume, issue count, and format. It should not assume that the filename alone identifies the series.
@@ -400,3 +417,22 @@ Initial PR CI reported 35 passed and 2 skipped for the backend, and the frontend
 Python RAR libraries are generally much stronger at reading than writing RAR archives. ComicSmith must not silently rename or convert CBR archives to CBZ. Implement and test CBZ metadata rewriting first, while separately evaluating a safe and legally distributable CBR metadata-write strategy. Until that is proven, CBR metadata writes must be clearly unsupported rather than risking archive corruption.
 
 Mapped-folder scanning, persistent SQLite state, bounded cover extraction, ComicInfo unknown-field preservation, and explicit review/approval before writes remain required foundational work.
+
+
+## ComicVine provider and identification foundation
+
+The initial ComicVine integration is server-side. The API key is read from the `COMIC_VINE_API_KEY` container environment variable and is never returned to the browser. Provider responses use the existing SQLite cache, bounded pagination, request timeouts, and conservative retry handling for transient/rate-limit responses.
+
+The mapped archive inspector preserves ComicInfo `Notes`. The Notes parser recognizes ComicTagger/Mylar CVDB and ComicVine Issue ID stamps, Comicbox issue URNs, and ComicVine issue URLs. A saved issue ID is resolved through the issue endpoint, then its parent volume is retrieved where possible. This identifier is strong prior evidence, not unconditional authority: the associated series metadata is still compared with current local evidence.
+
+The first volume ranker uses normalized series title/aliases, publisher, start year, and a previously resolved volume ID. Scores are relative evidence points, not calibrated probabilities. Format labels such as TPB, compendium, omnibus, and hardcover are inferred only from explicit descriptive text. ComicVine does not provide a dependable dedicated format field for all records, and the current provider model does not claim to expose original collected-issue coverage. Missing coverage therefore remains unknown. Issue-level matching, additional metadata signals, UI credential configuration, and calibration remain future work.
+
+
+## ComicVine Notes provenance compatibility
+
+ComicInfo `Notes` may contain provenance records such as:
+
+- `Tagged with InkTag 0.14.1 using info from Comic Vine on YYYY-MM-DD HH:MM:SS. [Issue ID 1200818] [Volume ID 160511]`
+- `Tagged with ComicTagger 1.6.0b5 using info from Comic Vine on YYYY-MM-DD HH:MM:SS. [Issue ID 900357]`
+
+ComicSmith parses the application name, version, timestamp, Issue ID, and optional Volume ID without changing the original Notes text. Issue ID and Volume ID are separate provider references: the former identifies one issue, the latter identifies its parent series/volume. When both are available, ComicSmith independently verifies both references and uses the saved volume as prior series evidence. The issue lookup is also used to check its parent volume. A saved ID is not treated as infallible if current metadata conflicts with it.

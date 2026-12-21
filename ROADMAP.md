@@ -167,15 +167,25 @@ The InkTag review covered its Docker wrapper and upstream application, including
 **Exit criteria:** complete read-only inspection for supported formats, cover preview, normalized metadata, and safe staged-write design. Current CBZ/CBR implementation is an initial slice, not full phase completion.
 
 ### Phase 3: Search and identification engine
-**Status: Not started**
+**Status: In progress, initial ComicVine provider foundation added**
 
 - [ ] Implement issue-level search as its own workflow.
-- [ ] Implement series-level search as its own workflow.
+- [x] Add initial server-side ComicVine volume search API and provider client.
+- [x] Add bounded offset pagination, SQLite response caching, request timeout, and conservative retry handling.
+- [x] Read and preserve ComicInfo Notes, including ComicTagger/Mylar ComicVine issue-ID formats.
+- [x] Resolve a previously saved ComicVine issue ID and retrieve its associated volume as a candidate.
+- [x] Add explainable initial volume ranking using series title/aliases, publisher, start year, and saved volume ID.
+- [ ] Add issue-level search and issue metadata matching using issue number, title, cover date, and credits.
+- [ ] Add user-facing provider configuration and credential storage instead of relying only on container environment configuration.
 - [ ] Reuse and adapt proven ComicTagger matching logic where licensing permits.
 - [ ] Use filename, existing metadata, issue number, year, publisher, volume, and title variants as evidence.
 - [ ] Add result ranking and explainable match evidence.
 - [ ] Handle annuals, one-shots, variants, reprints, collected editions, and ambiguous volumes.
-- [ ] Add caching and rate-limit-aware API access.
+- [ ] Preserve collected-edition numbering semantics: ComicInfo Number ranges such as 2-7 represent the original issues collected, while provider issue/volume numbers may identify the collected publication itself. Keep these values separate and never compare them as if they were the same field.
+- [ ] Parse explicit collected issue ranges into structured start/end values while preserving the exact original ComicInfo Number string.
+- [ ] Match collected-edition range coverage independently from the provider's own publication number and volume number.
+- [x] Add initial caching and rate-limit-aware API access for ComicVine.
+- [ ] Expand provider format normalization and explicit collection coverage when the provider actually supplies it.
 - [ ] Support cancellation and visible progress.
 - [ ] Build regression tests from known difficult matches, including Batman 2025 and Batman Daylight cases.
 - [ ] Test cases where existing ComicInfo.xml points to the wrong series or issue.
@@ -226,6 +236,38 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [ ] Run an end-to-end test against a representative comic collection.
 
 **Exit criteria:** a documented, repeatable Docker release with reliable core workflows.
+
+## Collected-edition numbering decision
+
+ComicInfo Number and provider publication numbering can describe different things for the same collected edition. ComicSmith must preserve this distinction throughout parsing, candidate retrieval, ranking, display, and metadata writing.
+
+- A user's ComicInfo Number value such as 2-7 means the original issues contained in the collected edition. Preserve that exact string and expose structured inclusive start/end values for matching.
+- A provider's issue number may instead be the collected publication's own number, often corresponding to its volume number. Keep provider issue number and provider volume number in separate fields.
+- Never compare a local collected-issue range such as 2-7 directly with a provider issue number such as 2. They are different numbering systems, not conflicting values.
+- Match the collection's contents against provider collection coverage or issue lists when available. Match the collection's own publication number/volume against corresponding provider publication fields.
+- A plain ComicInfo Number such as 2 remains an ordinary issue/publication number unless there is separate evidence that the item is a collected edition. Do not infer a range or reinterpret a plain number automatically.
+- Preserve the original ComicInfo Number when writing metadata unless the user explicitly changes it.
+
+Example: a Trade Paperback may have ComicInfo Number 2-7 because it collects original issues #2 through #7, while ComicVine may identify that same book as volume 2, issue 2. Both values can be correct in their respective contexts.
+
+The initial parser utility and tests live in backend/comicsmith/services/collected_edition_numbering.py and backend/tests/test_collected_edition_numbering.py. This is a parsing foundation only; provider mapping, collection coverage retrieval, and candidate scoring are not implemented yet.
+
+## Collected-edition candidate evidence implementation
+
+**Status:** Initial provider-neutral comparison layer implemented on the `collection-candidate-evidence` branch. It is not yet connected to ComicVine retrieval or the UI.
+
+- [x] Compare a local ComicInfo contained-issue range only against explicit provider contained-issue coverage.
+- [x] Give exact coverage a stronger signal than broader coverage.
+- [x] Record an explicit conflict when provider coverage does not include the local range.
+- [x] Compare a separately supplied publication-number hint only with the provider's own issue/publication number.
+- [x] Compare a separately supplied volume hint only with the provider volume number.
+- [x] Return explainable evidence records and an aggregate score rather than a bare match/no-match result.
+- [ ] Normalize actual ComicVine collected-edition and issue-list responses into this provider-neutral model.
+- [ ] Support collections containing issues from multiple source series, with coverage evidence scoped to each source series.
+- [ ] Integrate these signals with title, publisher, year, format, ISBN, prior provider IDs, and filename/folder evidence in the full candidate ranker.
+- [ ] Verify weights against real collected-edition fixtures before treating scores as confidence.
+
+Important limitation: a provider issue number matching the first number in a local range is not evidence of matching collection contents. If the provider supplies no contents/coverage data, that evidence remains unknown rather than being guessed from its publication number.
 
 ## Matching quality test cases
 
@@ -361,3 +403,23 @@ Cache retention defaults are centralized in `backend/comicsmith/services/cache_s
 The older modal-detail UI direction is superseded by this workspace layout. The cache management dialog remains available from the top menu.
 
 - **2026-12-20:** Reworked the inspection UI into a horizontal top menu with separate Open files and Open dir modal pickers, a selected-comics column, and a combined cover/metadata detail column. Added responsive styling and recorded the new UI direction. CI and live Docker verification pending.
+
+
+### ComicVine integration notes (2026-12-21)
+
+The first provider slice is implemented on the current collected-edition PR branch. It adds a server-side ComicVine client, volume search endpoint, bounded pagination, persistent cache integration, retry handling, Notes identifier extraction, saved issue-ID resolution, and explainable initial volume ranking. The API key is currently read from the `COMIC_VINE_API_KEY` container environment variable and is never sent to the browser. A settings UI and persistent credential management are still outstanding.
+
+ComicVine volume records expose descriptive text, publisher, start year, issue count, and first/last issue references, but a reliable dedicated format field and definitive collected-issue contents are not assumed. Format inference is only a descriptive-text hint. Missing contents remain unknown. Issue-level search and matching are a separate remaining stage.
+
+
+### ComicVine Notes provenance compatibility
+
+ComicSmith recognizes the provenance format written by InkTag and ComicTagger, including application name/version, scrape timestamp, `[Issue ID ...]`, and optional `[Volume ID ...]` stamps. The Issue ID identifies the exact provider issue; the Volume ID identifies its parent series/volume. These identifiers must remain distinct.
+
+- [x] Parse InkTag provenance records and both ComicVine identifiers.
+- [x] Parse ComicTagger provenance records and Issue ID stamps when no Volume ID is present.
+- [x] Preserve and expose application, version, timestamp, issue ID, and volume ID as provenance.
+- [x] Verify a saved Volume ID directly through ComicVine and add its volume to candidate ranking.
+- [x] Resolve a saved Issue ID independently and retrieve its parent volume where possible.
+- [x] Add regression tests using the user's exact InkTag and ComicTagger Notes examples.
+- [ ] Display existing provider provenance in the metadata review UI without rewriting Notes.

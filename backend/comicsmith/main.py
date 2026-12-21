@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from comicsmith.api.comics import router as upload_router
 from comicsmith.api.files import router as files_router
 from comicsmith.api.cache import router as cache_router, cache_store
+from comicsmith.api.providers import router as providers_router
 
 
 async def _cache_maintenance() -> None:
@@ -50,6 +51,7 @@ app.add_middleware(
 app.include_router(upload_router)
 app.include_router(files_router)
 app.include_router(cache_router)
+app.include_router(providers_router)
 
 
 @app.get("/api/health", tags=["system"])
