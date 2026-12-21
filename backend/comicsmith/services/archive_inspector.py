@@ -116,7 +116,7 @@ def _inspection_result(
             metadata_schema_valid = False
     else:
         # Filename-derived values are provisional editor defaults, not embedded XML.
-        metadata = parse_comic_filename(source_name) or None
+        fallback_name = PurePosixPath(source_name).name.casefold()\n        metadata = (\n            parse_comic_filename(source_name) or None\n            if fallback_name not in {"uploaded.cbz", "uploaded.cbr"}\n            else None\n        )
 
     metadata_source = "ComicInfo.xml" if comicinfo_entries else "Filename" if metadata else None
 
