@@ -70,7 +70,7 @@ const groups: Record<Exclude<Tab, "Technical & Pages">, { field: string; label: 
 
 const pageTypes = ["FrontCover", "InnerCover", "Roundup", "Story", "Advertisement", "Editorial", "Letters", "Preview", "BackCover", "Other", "Deleted"];
 
-function normalizePages(metadata: ComicMetadata): ComicPage[] {
+function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
   if (Array.isArray(metadata?.pages)) {
     return metadata.pages.map((page: any) => ({
       image: Number(page.image),
@@ -83,14 +83,14 @@ function normalizePages(metadata: ComicMetadata): ComicPage[] {
       ...(Number.isInteger(page.image_height) ? { image_height: Number(page.image_height) } : {}),
     }));
   }
-  return [];
+  return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
 export default function MetadataEditor({ path, archiveType, metadata, pageNames, onSaved }: Props) {
-  const initialPages = useMemo(() => normalizePages(metadata), [metadata]);
+  const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [draft, setDraft] = useState<Record<string, string>>(() => {
-    const fields = Object.values(groups).flat().map((item) => item.field);
+    const fields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
     return Object.fromEntries(fields.map((field) => [field, String(metadata?.[field] ?? "")]));
   });
   const [pages, setPages] = useState<ComicPage[]>(initialPages);
@@ -172,7 +172,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
             <label className="metadata-editor-field wide"><span>Scan information</span><textarea rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
           </div>
           <div className="metadata-pages-heading"><div><strong>Page metadata</strong><span>{pageNames.length} archive image(s)</span></div><small>Page types and double-page flags are written into ComicInfo.xml.</small></div>
-          {initialPages.length ? (
+          {pages.length ? (
             <div className="metadata-page-list">
               {pages.map((page) => (
                 <div className="metadata-page-row" key={page.image}>
