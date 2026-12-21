@@ -656,8 +656,13 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         "status": "unavailable",
                         "reason": "A saved issue ID is required to verify the comic cover.",
                     }
-                if saved_cover_verification["status"] != "match":
-                    verification_reasons.append(saved_cover_verification["reason"])
+            else:
+                saved_cover_verification = {
+                    "status": "unavailable",
+                    "reason": "The local comic path is unavailable, so the saved cover cannot be verified.",
+                }
+            if saved_cover_verification["status"] != "match":
+                verification_reasons.append(saved_cover_verification["reason"])
 
             if not verification_reasons:
                 saved_id_verification = {
