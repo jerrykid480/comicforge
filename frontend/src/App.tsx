@@ -243,6 +243,7 @@ export default function App() {
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? yearMatch?.[1] ?? null,
           notes: metadata.notes ?? null,
+          issue_number: issueNumber || null,
           force_search: false,
           max_pages: 5,
         }),
@@ -251,11 +252,12 @@ export default function App() {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
-      setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
+      setSavedIssueId(payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
       addIdentifyLog(payload.search_skipped_for_verified_saved_id
-        ? "Verified saved ComicVine Volume ID, skipped broad series search."
-        : "ComicVine returned " + candidates.length + " ranked series candidate(s).");
+        ? "Saved ComicVine ID passed identity verification, skipped broad series search."
+        : "Saved ComicVine ID was not trusted. Ran a fresh broad series search and ignored the saved ID.");
+      if (payload.saved_id_verification?.reason) addIdentifyLog("Saved-ID verification: " + payload.saved_id_verification.reason);
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
