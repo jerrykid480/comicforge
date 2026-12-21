@@ -532,3 +532,16 @@ The incorrect prefixed filter could return an empty issue list even when the sel
 - [ ] Verify behavior through frontend build and interactive tests, including duplicate issue variants and conflicting saved IDs.
 
 Scores remain evidence points, not probabilities. Auto-selection is deliberately conservative and never treats a score alone as proof.
+
+
+### Identification session state isolation (2026-12-21)
+
+- [x] Group temporary Auto Identify workflow state into one structured session object.
+- [x] Associate each session with the selected comic path and a monotonically increasing session ID.
+- [x] Abort active provider requests and invalidate the session when the user closes the dialog.
+- [x] Start each new Auto Identify operation with clean state and freshly derived filename/ComicInfo clues.
+- [x] Reset identification state when the selected comic changes while the dialog is open.
+- [x] Ignore asynchronous responses and completion handlers from cancelled or superseded sessions.
+- [x] Abort a previous issue-list request when another series is selected, preventing late results from replacing the newer selection.
+- [x] Keep the persistent SQLite provider cache untouched when resetting temporary UI state.
+- [ ] Verify TypeScript production build and interactive cancellation/switch-comic behavior through CI and Docker.

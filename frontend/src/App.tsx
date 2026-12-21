@@ -13,6 +13,24 @@ type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; er
 type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
 
+type IdentifySessionState = {
+  sessionId: number; comicPath: string | null; open: boolean; busy: boolean;
+  error: string | null; log: string[]; stage: "series" | "issues" | "review";
+  resultLayout: "grid" | "list"; activityOpen: boolean; seriesSearchQuery: string;
+  seriesCandidates: any[]; issueCandidates: any[]; selectedVolume: any | null;
+  selectedIssue: any | null; savedIssueId: number | null; issueSearchNumber: string;
+  collectedRangeHint: boolean;
+};
+
+function createIdentifySession(sessionId = 0, comicPath: string | null = null): IdentifySessionState {
+  return {
+    sessionId, comicPath, open: false, busy: false, error: null, log: [],
+    stage: "series", resultLayout: "grid", activityOpen: false, seriesSearchQuery: "",
+    seriesCandidates: [], issueCandidates: [], selectedVolume: null, selectedIssue: null,
+    savedIssueId: null, issueSearchNumber: "", collectedRangeHint: false,
+  };
+}
+
 function formatSize(bytes = 0) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KiB";
   return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
@@ -36,24 +54,54 @@ export default function App() {
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
   const [cacheBusy, setCacheBusy] = useState(false);
   const [cacheError, setCacheError] = useState<string | null>(null);
-  const [identifyOpen, setIdentifyOpen] = useState(false);
-  const [identifyBusy, setIdentifyBusy] = useState(false);
-  const [identifyError, setIdentifyError] = useState<string | null>(null);
-  const [identifyLog, setIdentifyLog] = useState<string[]>([]);
-  const [identifyStage, setIdentifyStage] = useState<"series" | "issues" | "review">("series");
-  const [resultLayout, setResultLayout] = useState<"grid" | "list">("grid");
-  const [activityOpen, setActivityOpen] = useState(false);
-  const [seriesSearchQuery, setSeriesSearchQuery] = useState("");
-  const [seriesCandidates, setSeriesCandidates] = useState<any[]>([]);
-  const [issueCandidates, setIssueCandidates] = useState<any[]>([]);
-  const [selectedVolume, setSelectedVolume] = useState<any | null>(null);
-  const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
-  const [savedIssueId, setSavedIssueId] = useState<number | null>(null);
-  const [issueSearchNumber, setIssueSearchNumber] = useState("");
-  const [collectedRangeHint, setCollectedRangeHint] = useState(false);
+  const [identifySession, setIdentifySession] = useState<IdentifySessionState>(() => createIdentifySession());
+  const identifyOpen = identifySession.open;
+  const identifyBusy = identifySession.busy;
+  const identifyError = identifySession.error;
+  const identifyLog = identifySession.log;
+  const identifyStage = identifySession.stage;
+  const resultLayout = identifySession.resultLayout;
+  const activityOpen = identifySession.activityOpen;
+  const seriesSearchQuery = identifySession.seriesSearchQuery;
+  const seriesCandidates = identifySession.seriesCandidates;
+  const issueCandidates = identifySession.issueCandidates;
+  const selectedVolume = identifySession.selectedVolume;
+  const selectedIssue = identifySession.selectedIssue;
+  const savedIssueId = identifySession.savedIssueId;
+  const issueSearchNumber = identifySession.issueSearchNumber;
+  const collectedRangeHint = identifySession.collectedRangeHint;
+  function setIdentifyField<K extends keyof IdentifySessionState>(
+    key: K, value: IdentifySessionState[K] | ((current: IdentifySessionState[K]) => IdentifySessionState[K]),
+  ) {
+    setIdentifySession((current) => ({
+      ...current,
+      [key]: typeof value === "function"
+        ? (value as (current: IdentifySessionState[K]) => IdentifySessionState[K])(current[key])
+        : value,
+    }));
+  }
+  const setIdentifyBusy = (value: boolean) => setIdentifyField("busy", value);
+  const setIdentifyError = (value: string | null) => setIdentifyField("error", value);
+  const setIdentifyLog = (value: string[] | ((current: string[]) => string[])) => setIdentifyField("log", value);
+  const setIdentifyStage = (value: IdentifySessionState["stage"]) => setIdentifyField("stage", value);
+  const setResultLayout = (value: IdentifySessionState["resultLayout"]) => setIdentifyField("resultLayout", value);
+  const setActivityOpen = (value: boolean | ((current: boolean) => boolean)) => setIdentifyField("activityOpen", value);
+  const setSeriesSearchQuery = (value: string) => setIdentifyField("seriesSearchQuery", value);
+  const setSeriesCandidates = (value: any[]) => setIdentifyField("seriesCandidates", value);
+  const setIssueCandidates = (value: any[]) => setIdentifyField("issueCandidates", value);
+  const setSelectedVolume = (value: any | null) => setIdentifyField("selectedVolume", value);
+  const setSelectedIssue = (value: any | null) => setIdentifyField("selectedIssue", value);
+  const setSavedIssueId = (value: number | null) => setIdentifyField("savedIssueId", value);
+  const setIssueSearchNumber = (value: string) => setIdentifyField("issueSearchNumber", value);
+  const setCollectedRangeHint = (value: boolean) => setIdentifyField("collectedRangeHint", value);
   const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any } | null>(null);
   const identifyAbortRef = useRef<AbortController | null>(null);
+  const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
+
+  useEffect(() => {
+    if (identifySession.open && identifySession.comicPath && activeResultPath !== identifySession.comicPath) resetIdentifySession();
+  }, [activeResultPath, identifySession.open, identifySession.comicPath]);
 
   useEffect(() => {
     fetch("/api/status").then((response) => {
@@ -78,7 +126,18 @@ export default function App() {
     setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
   }
 
-  async function tryAutoSelectSeries(candidates: any[], payload: any, requestedIssueNumber = issueSearchNumber) {
+  function isCurrentIdentifyRequest(sessionId: number, controller: AbortController) {
+    return identifySessionIdRef.current === sessionId && !controller.signal.aborted;
+  }
+
+  function resetIdentifySession() {
+    identifyAbortRef.current?.abort();
+    identifySessionIdRef.current += 1;
+    identifyAbortRef.current = null;
+    setIdentifySession(createIdentifySession(identifySessionIdRef.current));
+  }
+
+  async function tryAutoSelectSeries(candidates: any[], payload: any, requestedIssueNumber = issueSearchNumber, sessionId = identifySessionIdRef.current, controller = identifyAbortRef.current) {
     if (!candidates.length) return false;
     const warnings: string[] = Array.isArray(payload.warnings) ? payload.warnings : [];
     const savedIssue = payload.saved_issue_resolution?.issue;
@@ -116,8 +175,9 @@ export default function App() {
     const preferredSavedIssueId = payload.saved_issue_resolution?.issue?.id
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
-    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId);
-    return true;
+    if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
+    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller);
+    return isCurrentIdentifyRequest(sessionId, controller);
   }
 
   async function startAutoIdentify() {
@@ -130,26 +190,17 @@ export default function App() {
     const yearMatch = baseName.match(/\b((?:19|20)\d{2})\b/);
     const inferredSeries = String(metadata.series ?? baseName.replace(/\s*#?\s*\d+(?:\.\d+)?(?:[- ].*)?$/, "").trim());
     const query = inferredSeries || baseName;
-    setSeriesSearchQuery(query);
+    identifyAbortRef.current?.abort();
+    const sessionId = ++identifySessionIdRef.current;
+    const controller = new AbortController();
+    identifyAbortRef.current = controller;
     const rawIssueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
     const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
     const issueNumber = collectedRange ? "" : rawIssueNumber;
-    setCollectedRangeHint(collectedRange);
-    setIssueSearchNumber(issueNumber);
-    setIdentifyOpen(true);
-    setIdentifyBusy(true);
-    setIdentifyError(null);
-    setIdentifyLog([]);
-    setIdentifyStage("series");
-    setResultLayout("grid");
-    setActivityOpen(false);
-    setSeriesCandidates([]);
-    setIssueCandidates([]);
-    setSelectedVolume(null);
-    setSelectedIssue(null);
-    identifyAbortRef.current?.abort();
-    const controller = new AbortController();
-    identifyAbortRef.current = controller;
+    setIdentifySession({
+      ...createIdentifySession(sessionId, activeResult.path), open: true, busy: true,
+      seriesSearchQuery: query, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
+    });
     addIdentifyLog("Reading embedded ComicInfo.xml and filename clues.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
@@ -169,6 +220,7 @@ export default function App() {
         }),
       });
       const payload = await response.json();
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
@@ -179,17 +231,17 @@ export default function App() {
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else if (!(await tryAutoSelectSeries(candidates, payload, issueNumber))) addIdentifyLog("Select the correct series to search its issue records.");
+      else if (!(await tryAutoSelectSeries(candidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
     } catch (reason) {
-      if (reason instanceof DOMException && reason.name === "AbortError") {
-        addIdentifyLog("Identification cancelled.");
-      } else {
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
+      if (reason instanceof DOMException && reason.name === "AbortError") return;
+      else {
         const message = reason instanceof Error ? reason.message : "Unable to identify this comic.";
         setIdentifyError(message);
         addIdentifyLog("Search failed: " + message);
       }
     } finally {
-      setIdentifyBusy(false);
+      if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
     }
   }
 
@@ -197,6 +249,7 @@ export default function App() {
     const query = seriesSearchQuery.trim();
     if (!query || !activeResult?.inspection) return;
     identifyAbortRef.current?.abort();
+    const sessionId = identifySessionIdRef.current;
     const controller = new AbortController();
     identifyAbortRef.current = controller;
     setIdentifyBusy(true);
@@ -223,20 +276,22 @@ export default function App() {
         }),
       });
       const payload = await response.json();
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
       addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
-      if (candidates.length) await tryAutoSelectSeries(candidates, payload);
+      if (candidates.length) await tryAutoSelectSeries(candidates, payload, issueSearchNumber, sessionId, controller);
     } catch (reason) {
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to search this series.";
       setIdentifyError(message);
       addIdentifyLog("Re-search failed: " + message);
     } finally {
-      setIdentifyBusy(false);
+      if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
     }
   }
 
@@ -244,6 +299,8 @@ export default function App() {
     volume: any,
     requestedNumber = issueSearchNumber,
     preferredSavedIssueId: number | null = savedIssueId,
+    sessionId = identifySessionIdRef.current,
+    requestController?: AbortController | null,
   ) {
     setSelectedVolume(volume);
     setIdentifyStage("issues");
@@ -251,8 +308,11 @@ export default function App() {
     setIssueCandidates([]);
     setIdentifyError(null);
     setIdentifyBusy(true);
-    const controller = identifyAbortRef.current ?? new AbortController();
-    identifyAbortRef.current = controller;
+    const controller = requestController ?? new AbortController();
+    if (!requestController) {
+      identifyAbortRef.current?.abort();
+      identifyAbortRef.current = controller;
+    }
     addIdentifyLog("Loading issue records for " + (volume.name ?? "selected series") + ".");
     try {
       const response = await fetch("/api/providers/comicvine/issues", {
@@ -268,6 +328,7 @@ export default function App() {
         }),
       });
       const payload = await response.json();
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine issue lookup failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setIssueCandidates(candidates);
@@ -306,26 +367,25 @@ export default function App() {
         }
       } else addIdentifyLog("No issue number was supplied. Choose a publication manually, especially for collected editions.");
     } catch (reason) {
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to load issue records.";
       setIdentifyError(message);
       addIdentifyLog("Issue lookup failed: " + message);
     } finally {
-      setIdentifyBusy(false);
+      if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
     }
   }
 
   function cancelIdentification() {
-    identifyAbortRef.current?.abort();
-    setIdentifyBusy(false);
-    setIdentifyOpen(false);
+    resetIdentifySession();
   }
 
   function applyIdentifiedMatch() {
     if (!selectedVolume || !selectedIssue) return;
     setIdentifiedMatch({ volume: selectedVolume, issue: selectedIssue });
     addIdentifyLog("Match added to the metadata review panel. The comic archive has not been changed.");
-    setIdentifyOpen(false);
+    resetIdentifySession();
   }
 
   async function browseTo(nextPath: string) {
