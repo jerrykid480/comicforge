@@ -1,0 +1,10 @@
+{
+  "approved_write_version": "2.0",
+  "latest_upstream_stable_version": "2.0",
+  "latest_upstream_draft_version": "2.1",
+  "draft_schema_paths": {
+    "2.1": "drafts/v2.1/ComicInfo.xsd"
+  },
+  "production_write_version_changed": false,
+  "proposals": {}
+}
