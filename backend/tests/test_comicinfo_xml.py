@@ -33,9 +33,15 @@ def test_discards_unknown_elements_and_draft_extensions_without_field_updates() 
     assert b"<StoryArcNumber>" not in updated
 
 
-def test_empty_string_clears_existing_value() -> None:
-    updated = update_comicinfo_xml(b"<ComicInfo><Title>Old</Title></ComicInfo>", {"title": ""})
-    assert b"<Title />" in updated or b"<Title></Title>" in updated
+def test_empty_string_omits_cleared_element() -> None:
+    updated = update_comicinfo_xml(b"<ComicInfo><Title>Old</Title><Year>2020</Year></ComicInfo>", {"title": "", "year": " "})
+    assert b"<Title" not in updated
+    assert b"<Year" not in updated
+
+
+def test_blank_numeric_field_does_not_fail_validation() -> None:
+    updated = update_comicinfo_xml(b"<ComicInfo><Year>2020</Year></ComicInfo>", {"year": ""})
+    assert b"<Year" not in updated
 
 
 def test_rejects_nonstandard_namespace() -> None:
@@ -126,6 +132,13 @@ def test_writes_new_fields_in_comicinfo_schema_order() -> None:
 def test_rejects_invalid_comicinfo_values(field: str, value: object) -> None:
     with pytest.raises(ComicInfoXmlError):
         update_comicinfo_xml(b"<ComicInfo />", {field: value})
+
+
+def test_page_type_and_double_page_can_be_cleared() -> None:
+    original = b'<ComicInfo><Pages><Page Image="0" Type="Story" DoublePage="true"/></Pages></ComicInfo>'
+    updated = update_comicinfo_xml(original, {"pages": [{"image": 0}]})
+    assert b'Type="Story"' not in updated
+    assert b'DoublePage="true"' not in updated
 
 
 def test_rejects_duplicate_pages_elements() -> None:
