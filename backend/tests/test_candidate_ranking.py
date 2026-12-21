@@ -340,3 +340,61 @@ def test_writer_evidence_is_used_in_volume_candidate_ranking():
     assert next(
         item for item in ranked[0].evidence if item.code == "series_title"
     ).status == "composite"
+
+
+def test_creator_led_omnibus_matches_with_blank_title_and_format():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert composite_series_title_match(
+        "Daredevil", "", "", "2024",
+        "Daredevil by Chip Zdarsky Omnibus", "2024",
+        writer="Chip Zdarsky",
+    )
+
+
+def test_creator_led_omnibus_ranks_with_blank_title_and_format():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 74, "name": "Daredevil by Chip Zdarsky Omnibus",
+             "publisher": {"name": "Marvel"}, "start_year": "2024"},
+            {"id": 75, "name": "Daredevil by Frank Miller Omnibus",
+             "publisher": {"name": "Marvel"}, "start_year": "2024"},
+        ],
+        series="Daredevil",
+        publisher="Marvel",
+        year="2024",
+        writer="Chip Zdarsky",
+    )
+
+    assert ranked[0].volume["id"] == 74
+    assert next(
+        item for item in ranked[0].evidence if item.code == "series_title"
+    ).status == "composite"
+
+
+def test_writer_name_only_counts_immediately_after_by():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Daredevil", "", "", "2024",
+        "Daredevil: Chip Zdarsky Omnibus", "2024",
+        writer="Chip Zdarsky",
+    )
+
+
+def test_omnibus_descriptor_alone_does_not_create_composite_match():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Daredevil", "", "", "2024",
+        "Daredevil Omnibus", "2024",
+        writer="Chip Zdarsky",
+    )
+
+
+def test_annual_still_requires_independent_title_or_format_evidence():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Batman", "", "", "2026", "Batman 2026 Annual", "2026",
+    )
