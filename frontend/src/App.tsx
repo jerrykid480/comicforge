@@ -263,7 +263,9 @@ export default function App() {
           item.code === "publisher" && item.status === "conflict"
         );
         return title && ["exact", "close"].includes(title.status) && !publisherConflict;
-      }).slice(0, 8);
+      // Search a broader bounded set of qualified runs. The issue number and cover,
+      // not the initial series score, should decide between overlapping series.
+      }).slice(0, 20);
       addIdentifyLog("Series ranking is ambiguous. Checking the requested issue and cover across "
         + possibleVolumes.length + " likely series runs.");
       const issueMatches: Array<{ volume: any; candidates: any[]; issue: any; coverMatch: boolean; yearMatch: boolean }> = [];
