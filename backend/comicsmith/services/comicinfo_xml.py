@@ -269,6 +269,21 @@ attributes are discarded as part of the save.
                 for attribute in list(page_element.attrib):
                     if attribute.casefold() not in allowed_attributes:
                         del page_element.attrib[attribute]
+                # Legacy ComicInfo files may contain Python-style booleans
+                # such as "False". XML Schema boolean values are lowercase
+                # true/false (or 1/0), so normalize retained page attributes
+                # even when the Pages field itself was not edited.
+                for attribute in list(page_element.attrib):
+                    if attribute.casefold() == "doublepage":
+                        raw_value = page_element.attrib[attribute].strip().casefold()
+                        if raw_value in {"true", "1"}:
+                            page_element.set(attribute, "true")
+                        elif raw_value in {"false", "0"}:
+                            page_element.set(attribute, "false")
+                        else:
+                            raise ComicInfoXmlError(
+                                "Page DoublePage must be true, false, 1, or 0"
+                            )
 
     # Normalize retained fields into the exact sequence required by v2.0.
     order = {tag.casefold(): index for index, tag in enumerate(FIELD_TAGS.values())}
