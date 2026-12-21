@@ -342,3 +342,22 @@ ComicSmith has a dedicated disposable SQLite cache at `/config/cache/comicsmith_
 - [ ] Connect the series/issue/provider search workflows to these cache interfaces as those workflows are implemented.
 
 Cache retention defaults are centralized in `backend/comicsmith/services/cache_store.py`. The initial UI exposes the current fixed defaults; configurable retention values can be added later without changing the cache data model.
+
+
+### UI direction update: top menu and two-column inspection workspace
+
+**Decision adopted:** replace the persistent folder-browser page and per-comic detail modal with a focused inspection workspace.
+
+- [x] Move primary actions into a horizontal top menu: Open files, Open dir, and Cache settings.
+- [x] Make Open files launch a modal mapped-directory picker with multi-file selection.
+- [x] Make Open dir launch the same modal picker in directory mode, with recursive inspection of the chosen directory.
+- [x] Display inspected/selected comics in a dedicated left column.
+- [x] Display the active comic's cover preview and embedded metadata together in the right column.
+- [x] Keep mapped-folder access read-only and avoid browser uploads.
+- [x] Keep the layout responsive, stacking the columns on narrow screens.
+- [ ] Verify frontend production build and picker interactions through CI.
+- [ ] Verify the layout and cover preview in the running Docker image.
+
+The older modal-detail UI direction is superseded by this workspace layout. The cache management dialog remains available from the top menu.
+
+- **2026-12-20:** Reworked the inspection UI into a horizontal top menu with separate Open files and Open dir modal pickers, a selected-comics column, and a combined cover/metadata detail column. Added responsive styling and recorded the new UI direction. CI and live Docker verification pending.
