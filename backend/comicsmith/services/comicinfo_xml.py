@@ -41,6 +41,11 @@ FIELD_TAGS = {
     "locations": "Locations",
     "story_arc": "StoryArc",
     "series_group": "SeriesGroup",
+    "notes": "Notes",
+    "isbn": "ISBN",
+    "gtin": "GTIN",
+    "imprint": "Imprint",
+    "scan_information": "ScanInformation",
 }
 
 
