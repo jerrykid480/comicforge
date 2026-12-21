@@ -1,7 +1,7 @@
 """Read-only inspection of CBZ and CBR comic archives.
 
 CBZ is read with Python's ZIP support. CBR is parsed with rarfile, which uses
-an external RAR backend (unar in the project container) for compressed members.
+the 7-Zip RAR backend for compressed members.
 No archive members are extracted to the application workspace or modified.
 """
 
