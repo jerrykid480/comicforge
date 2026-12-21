@@ -356,6 +356,17 @@ export default function App() {
   const metadata = activeResult?.inspection?.metadata
     ? Object.entries(activeResult.inspection.metadata).filter(([, value]) => value)
     : [];
+  const proposedMetadata: [string, string][] = identifiedMatch
+    ? Object.entries({
+        series: identifiedMatch.volume.name,
+        issue_number: identifiedMatch.issue.issue_number,
+        title: identifiedMatch.issue.name,
+        publisher: identifiedMatch.volume.publisher?.name ?? identifiedMatch.volume.publisher,
+        year: identifiedMatch.issue.cover_date?.slice(0, 4),
+        summary: identifiedMatch.issue.deck ?? identifiedMatch.issue.description,
+        web: identifiedMatch.issue.site_detail_url,
+      }).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim().length > 0)
+    : [];
 
   return (
     <main className="app-shell">
@@ -428,6 +439,7 @@ export default function App() {
                           <p><strong>{identifiedMatch.volume.name}</strong> ({identifiedMatch.volume.start_year ?? "year unknown"})</p>
                           <p>Issue #{identifiedMatch.issue.issue_number ?? "?"}{identifiedMatch.issue.name ? " · " + identifiedMatch.issue.name : ""}</p>
                           <p>{identifiedMatch.volume.publisher?.name ?? identifiedMatch.volume.publisher ?? "Publisher unknown"} · ComicVine Volume ID {identifiedMatch.volume.id} · Issue ID {identifiedMatch.issue.id}</p>
+                          <dl className="metadata-grid proposed-metadata-grid">{proposedMetadata.map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
                           <p className="muted">This is a proposed match only. No ComicInfo.xml or archive data has been written.</p>
                         </section>
                       )}
