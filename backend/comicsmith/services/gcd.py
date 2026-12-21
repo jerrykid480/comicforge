@@ -5,8 +5,10 @@ are serialized to stay within GCD's published anonymous request allowance.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
+import os
 import re
 import threading
 import time
@@ -32,15 +34,30 @@ def _cache_key(url: str) -> str:
 
 
 class GCDClient:
-    def __init__(self, cache: Any = None, *, opener=urlopen, timeout: float = _TIMEOUT):
+    def __init__(self, cache: Any = None, *, opener=urlopen, timeout: float = _TIMEOUT, username: str | None = None, password: str | None = None):
         self.cache = cache
         self.opener = opener
         self.timeout = timeout
+        self.username = username if username is not None else os.environ.get("GCD_USERNAME", "").strip()
+        self.password = password if password is not None else os.environ.get("GCD_PASSWORD", "")
 
-    def _get(self, path: str, category: str = "provider_response") -> Any:
+    @property
+    def configured(self) -> bool:
+        return bool(self.username and self.password)
+
+    def check_auth(self) -> bool:
+        """Verify configured credentials against the authenticated GCD API."""
+        if not self.configured:
+            return False
+        payload = self._get("series", category="auth_check", use_cache=False)
+        return isinstance(payload, dict) and isinstance(payload.get("results"), list)
+
+    def _get(self, path: str, category: str = "provider_response", *, use_cache: bool = True) -> Any:
+        if not self.configured:
+            raise GCDError("GCD search requires both GCD_USERNAME and GCD_PASSWORD.")
         url = BASE_URL + "/" + path.strip("/") + "/"
         key = _cache_key(url)
-        if self.cache is not None:
+        if use_cache and self.cache is not None:
             cached = self.cache.get_json(category, key)
             if cached is not None:
                 return cached
@@ -50,15 +67,19 @@ class GCDClient:
             wait = _MIN_REQUEST_INTERVAL - (time.monotonic() - _LAST_REQUEST_AT)
             if wait > 0:
                 time.sleep(wait)
+            credentials = base64.b64encode(f"{self.username}:{self.password}".encode("utf-8")).decode("ascii")
             request = Request(url, headers={
                 "Accept": "application/json",
                 "User-Agent": USER_AGENT,
+                "Authorization": "Basic " + credentials,
             })
             try:
                 with self.opener(request, timeout=self.timeout) as response:
                     raw = response.read(5 * 1024 * 1024 + 1)
                 _LAST_REQUEST_AT = time.monotonic()
             except HTTPError as exc:
+                if exc.code in (401, 403):
+                    raise GCDError("GCD authentication failed. Check GCD_USERNAME and GCD_PASSWORD.") from exc
                 if exc.code == 429:
                     retry_after = exc.headers.get("Retry-After", "unknown")
                     raise GCDError(f"GCD rate limit reached. Retry-After: {retry_after}.") from exc
@@ -72,7 +93,7 @@ class GCDClient:
             payload = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise GCDError("GCD returned an invalid JSON response.") from exc
-        if self.cache is not None:
+        if use_cache and self.cache is not None:
             self.cache.put_json(category, key, payload)
         return payload
 
