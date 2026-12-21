@@ -110,7 +110,7 @@ def test_list_volume_issues_uses_bare_numeric_volume_filter_and_issue_cache():
     assert "associated_images" in params["field_list"][0].split(",")
     assert calls[-1][1] == "issue_metadata"
 
-def test_list_issues_for_volumes_uses_single_multi_volume_filter_request():
+def test_search_issues_by_number_uses_one_global_issue_query():
     calls = []
 
     class Response:
@@ -128,9 +128,9 @@ def test_list_issues_for_volumes_uses_single_multi_volume_filter_request():
         return Response()
 
     client = ComicVineClient(api_key="test-key", min_interval=0, opener=opener)
-    client.list_issues_for_volumes([456, 123, 456], issue_number="7", limit=100, offset=0)
+    client.search_issues_by_number("7", year="2025", limit=100, offset=0)
 
     params = parse_qs(urlparse(calls[0]).query)
-    assert params["filter"] == ["volume:123|456,issue_number:7"]
+    assert params["filter"] == ["issue_number:7,cover_date:2024-01-01|2026-12-31"]
     assert params["limit"] == ["100"]
     assert params["offset"] == ["0"]
