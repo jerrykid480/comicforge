@@ -56,6 +56,11 @@ _METADATA_FIELDS = {
     "locations": "Locations",
     "story_arc": "StoryArc",
     "series_group": "SeriesGroup",
+    "notes": "Notes",
+    "isbn": "ISBN",
+    "gtin": "GTIN",
+    "imprint": "Imprint",
+    "scan_information": "ScanInformation",
 }
 
 
@@ -94,6 +99,11 @@ class ComicMetadata:
     locations: str | None = None
     story_arc: str | None = None
     series_group: str | None = None
+    notes: str | None = None
+    isbn: str | None = None
+    gtin: str | None = None
+    imprint: str | None = None
+    scan_information: str | None = None
 
 
 def _natural_key(value: str) -> list[tuple[int, object]]:
