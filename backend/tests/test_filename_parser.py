@@ -164,3 +164,46 @@ def test_parses_issue_number_attached_to_series_without_space() -> None:
         "issue_number": "1A",
         "series": "Batman",
     }
+
+
+def test_parses_year_based_volume_before_issue_number() -> None:
+    assert parse_comic_filename("Nightwing (2024) #145 (2027).cbz") == {
+        "series_year": "2024",
+        "year": "2027",
+        "issue_number": "145",
+        "series": "Nightwing",
+    }
+
+
+def test_parses_year_range_as_series_volume_clue() -> None:
+    assert parse_comic_filename("Batman (2024-2025) #1.cbz") == {
+        "series_year": "2024",
+        "issue_number": "1",
+        "series": "Batman",
+    }
+
+
+def test_parses_publisher_from_explicit_trailing_group() -> None:
+    assert parse_comic_filename("Batman #1 (2024) (DC).cbz") == {
+        "year": "2024",
+        "publisher": "DC Comics",
+        "issue_number": "1",
+        "series": "Batman",
+    }
+
+
+def test_parses_publisher_prefix_with_clear_delimiter() -> None:
+    assert parse_comic_filename("Marvel - Spider-Man #1 (2024).cbz") == {
+        "year": "2024",
+        "publisher": "Marvel",
+        "issue_number": "1",
+        "series": "Spider-Man",
+    }
+
+
+def test_does_not_extract_publisher_word_from_series_title() -> None:
+    assert parse_comic_filename("Marvel Team-Up #1 (1972).cbz") == {
+        "year": "1972",
+        "issue_number": "1",
+        "series": "Marvel Team-Up",
+    }
