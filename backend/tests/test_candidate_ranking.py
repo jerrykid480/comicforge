@@ -25,3 +25,79 @@ def test_normalizes_leading_the_and_title_punctuation():
     assert normalize_title("The Amazing Spider-Man!") == "amazing spider man"
     assert normalize_title("Amazing Spider Man") == "amazing spider man"
     assert normalize_title("The Flash: Rebirth") == "flash rebirth"
+
+def test_publisher_aliases_match_common_comicvine_names():
+    from comicsmith.services.candidate_ranking import normalize_publisher
+
+    assert normalize_publisher("DC Comics") == normalize_publisher("DC Entertainment")
+    assert normalize_publisher("Marvel Comics") == normalize_publisher("Marvel")
+    assert normalize_publisher("Image Comics") == normalize_publisher("Image")
+    assert normalize_publisher("IDW Publishing") == normalize_publisher("IDW")
+
+
+def test_supplied_publisher_is_a_strong_ranking_signal():
+    candidates = [
+        {"id": 20, "name": "Batman", "publisher": {"name": "DC Comics"}},
+        {"id": 21, "name": "Batman", "publisher": {"name": "Abril"}},
+        {"id": 22, "name": "Batman", "publisher": {"name": "Urban Comics"}},
+    ]
+
+    ranked = rank_volume_candidates(candidates, series="Batman", publisher="DC Entertainment")
+
+    assert ranked[0].volume["id"] == 20
+    assert next(item for item in ranked[0].evidence if item.code == "publisher").score == 40
+    assert all(
+        next(item for item in candidate.evidence if item.code == "publisher").status == "conflict"
+        for candidate in ranked[1:]
+    )
+
+
+def test_confirmed_history_publisher_is_a_soft_preference_not_a_filter():
+    from comicsmith.services.candidate_ranking import infer_confirmed_publisher
+
+    history = [
+        {"volume_id": 100, "publisher": "DC Comics"},
+        {"volume_id": 101, "publisher": "DC Entertainment"},
+    ]
+    inferred = infer_confirmed_publisher(history)
+    assert inferred is not None
+    assert inferred["publisher"] == "DC Comics"
+    assert inferred["confirmed_volume_count"] == 2
+
+    ranked = rank_volume_candidates(
+        [
+            {"id": 20, "name": "Batman", "publisher": {"name": "DC Entertainment"}},
+            {"id": 21, "name": "Batman", "publisher": {"name": "Abril"}},
+        ],
+        series="Batman",
+        publisher=inferred["publisher"],
+        publisher_source="confirmed_history",
+    )
+    assert ranked[0].volume["id"] == 20
+    alternate = next(item for item in ranked[1].evidence if item.code == "publisher")
+    assert alternate.status == "different"
+    assert alternate.score == -8
+
+
+def test_conflicting_confirmed_publishers_do_not_create_a_preference():
+    from comicsmith.services.candidate_ranking import infer_confirmed_publisher
+
+    assert infer_confirmed_publisher([
+        {"volume_id": 100, "publisher": "DC Comics"},
+        {"volume_id": 101, "publisher": "Abril"},
+    ]) is None
+
+
+def test_history_publisher_does_not_penalize_candidates_without_publisher():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 20, "name": "Batman", "publisher": {"name": "DC Comics"}},
+            {"id": 21, "name": "Batman"},
+        ],
+        series="Batman",
+        publisher="DC Comics",
+        publisher_source="confirmed_history",
+    )
+    unknown = next(item for item in ranked[1].evidence if item.code == "publisher")
+    assert unknown.status == "unknown"
+    assert unknown.score == 0

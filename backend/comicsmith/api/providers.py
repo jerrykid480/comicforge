@@ -9,7 +9,9 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from comicsmith.api.cache import cache_store
-from comicsmith.services.candidate_ranking import infer_publication_format, rank_volume_candidates
+from comicsmith.services.candidate_ranking import (
+    infer_confirmed_publisher, infer_publication_format, rank_volume_candidates,
+)
 from comicsmith.services.archive_inspector import extract_cover_image_bytes
 from comicsmith.services.cover_hash import compute_cover_hash_variant_details
 from comicsmith.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
@@ -643,17 +645,36 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
 
         # Persistent confirmations survive cache expiry and can recover a previously
         # selected series volume even when this archive has no ComicInfo IDs yet.
+        history_records = find_identified_series(request.query, request.publisher)
+        effective_publisher = request.publisher
+        effective_publisher_source = "comic_metadata" if request.publisher else "none"
+        inferred_publisher = None
+        if not effective_publisher:
+            inferred_publisher = infer_confirmed_publisher(history_records)
+            if inferred_publisher:
+                effective_publisher = inferred_publisher["publisher"]
+                effective_publisher_source = "confirmed_history"
+        publisher_context = {
+            "publisher": effective_publisher,
+            "source": effective_publisher_source,
+            "confirmed_volume_count": (
+                inferred_publisher["confirmed_volume_count"]
+                if effective_publisher_source == "confirmed_history" else 0
+            ),
+            "is_preference_only": effective_publisher_source == "confirmed_history",
+        }
+
         history_matches = []
         if search_required:
-            for history in find_identified_series(request.query, request.publisher):
+            for history in history_records:
                 try:
                     payload = client.get_volume(int(history["volume_id"]))
                     volume = payload.get("results")
                     if not _candidate(volume):
                         continue
                     title_evidence = rank_volume_candidates(
-                        [volume], series=request.query, publisher=request.publisher,
-                        year=request.series_year,
+                        [volume], series=request.query, publisher=effective_publisher,
+                        year=request.series_year, publisher_source=effective_publisher_source,
                     )[0].evidence
                     title_match = next((item for item in title_evidence if item.code == "series_title"), None)
                     publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
@@ -692,7 +713,11 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 # Keep each clue's ranking tied to its own query and metadata.
                 for ranked_item in rank_volume_candidates(
                     searched, series=search_request.query,
-                    publisher=search_request.publisher, year=search_request.series_year,
+                    publisher=search_request.publisher or effective_publisher,
+                    year=search_request.series_year,
+                    publisher_source=(
+                        "provided" if search_request.publisher else effective_publisher_source
+                    ),
                 ):
                     volume_key = int(ranked_item.volume["id"])
                     current = ranked_search_candidates.get(volume_key)
@@ -714,8 +739,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 volume_key = int(item["id"])
                 if volume_key not in ranked_search_candidates:
                     ranked_search_candidates[volume_key] = rank_volume_candidates(
-                        [item], series=request.query, publisher=request.publisher,
-                        year=request.series_year,
+                        [item], series=request.query, publisher=effective_publisher,
+                        year=request.series_year, publisher_source=effective_publisher_source,
                     )[0]
 
         ranked = list(ranked_search_candidates.values())
@@ -729,6 +754,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         return {
             "provider": "ComicVine",
             "query": request.query,
+            "publisher_context": publisher_context,
             "total_results": search_info.get("total_results") if search_info else len(candidates),
             "page_results": search_info.get("page_results") if search_info else len(candidates),
             "offset": search_info.get("offset", request.offset) if search_info else 0,
