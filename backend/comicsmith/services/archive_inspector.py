@@ -217,8 +217,15 @@ def _make_cover_preview(raw: bytes) -> bytes:
         raise ArchiveInspectionError(f"Unable to decode cover image: {exc}") from exc
 
 
-def extract_cover_preview(file_obj: BinaryIO, source_name: str) -> bytes:
-    """Return a small JPEG preview from a CBZ/CBR without extracting to disk."""
+def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int = 0) -> bytes:
+    """Return a bounded JPEG preview for a selected archive page without extracting to disk.
+
+    Page zero prefers a conventionally named cover. Later indexes inspect subsequent
+    pages in natural filename order, allowing issue identification to recover when
+    the first image is a back cover, splash page, or otherwise unhelpful.
+    """
+    if page_index < 0 or page_index > 2:
+        raise ArchiveInspectionError("Only the first three archive pages can be previewed for identification")
     suffix = PurePosixPath(source_name).suffix.casefold()
     try:
         file_obj.seek(0)
@@ -235,6 +242,10 @@ def extract_cover_preview(file_obj: BinaryIO, source_name: str) -> bytes:
                 chosen = _cover_member_name(names)
                 if chosen is None:
                     raise ArchiveInspectionError("Archive does not contain a cover image")
+                ordered_names = [chosen] + [name for name in sorted(names, key=_natural_key) if name != chosen]
+                if page_index >= len(ordered_names):
+                    raise ArchiveInspectionError("Archive does not contain that many image pages")
+                chosen = ordered_names[page_index]
                 info = archive.getinfo(chosen)
                 if info.file_size > MAX_COVER_SOURCE_BYTES:
                     raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
@@ -254,6 +265,10 @@ def extract_cover_preview(file_obj: BinaryIO, source_name: str) -> bytes:
                 chosen = _cover_member_name(names)
                 if chosen is None:
                     raise ArchiveInspectionError("Archive does not contain a cover image")
+                ordered_names = [chosen] + [name for name in sorted(names, key=_natural_key) if name != chosen]
+                if page_index >= len(ordered_names):
+                    raise ArchiveInspectionError("Archive does not contain that many image pages")
+                chosen = ordered_names[page_index]
                 info = next(item for item in entries if str(item.filename) == chosen)
                 if int(getattr(info, "file_size", 0)) > MAX_COVER_SOURCE_BYTES:
                     raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
