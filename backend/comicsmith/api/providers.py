@@ -401,54 +401,44 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         if any(value <= 0 or value > 2_147_483_647 for value in requested_volume_ids):
             raise HTTPException(status_code=422, detail="ComicVine volume IDs must be positive numeric IDs.")
         matches: list[dict[str, Any]] = []
-        total_results = 0
-        total_results_known = True
         pages_fetched = 0
         excluded_wrong_volume = 0
         excluded_missing_volume = 0
         target = _normalize_issue_number(request.issue_number) if request.issue_number else ""
         wanted_year = (request.year or "").strip()
         pagination_stopped_for_unique_match = False
-        for volume_id in requested_volume_ids:
-            volume_total = None
-            for page in range(request.max_pages):
-                offset = page * request.limit
-                payload = client.list_volume_issues(
-                    volume_id,
-                    issue_number=request.issue_number,
-                    year=request.year,
-                    limit=request.limit,
-                    offset=offset,
+        total_results = None
+        for page in range(request.max_pages):
+            offset = page * request.limit
+            payload = client.list_volume_issues(
+                requested_volume_ids,
+                issue_number=request.issue_number,
+                year=request.year,
+                limit=request.limit,
+                offset=offset,
+            )
+            pages_fetched += 1
+            if total_results is None:
+                reported_total = payload.get("number_of_total_results")
+                total_results = reported_total if isinstance(reported_total, int) else None
+            raw = payload.get("results")
+            page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
+            for issue in page_items:
+                parent = issue.get("volume")
+                parent_id = _comicvine_resource_id(
+                    parent.get("id") if isinstance(parent, dict) else None, "4050",
                 )
-                pages_fetched += 1
-                if volume_total is None:
-                    volume_total = payload.get("number_of_total_results")
-                    if isinstance(volume_total, int):
-                        total_results += volume_total
-                    else:
-                        total_results_known = False
-                raw = payload.get("results")
-                page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
-                for issue in page_items:
-                    parent = issue.get("volume")
-                    parent_id = _comicvine_resource_id(
-                        parent.get("id") if isinstance(parent, dict) else None, "4050",
-                    )
-                    if parent_id is None:
-                        excluded_missing_volume += 1
-                        continue
-                    if parent_id != volume_id:
-                        excluded_wrong_volume += 1
-                        continue
-                    matches.append(issue)
-
-                if len(page_items) < request.limit:
-                    break
-                if isinstance(volume_total, int) and offset + len(page_items) >= volume_total:
-                    break
-        if not total_results_known:
-            total_results = None
-
+                if parent_id is None:
+                    excluded_missing_volume += 1
+                    continue
+                if parent_id not in requested_volume_ids:
+                    excluded_wrong_volume += 1
+                    continue
+                matches.append(issue)
+            if len(page_items) < request.limit:
+                break
+            if isinstance(total_results, int) and offset + len(page_items) >= total_results:
+                break
         local_cover_hashes = None
         if request.comic_path:
             try:
