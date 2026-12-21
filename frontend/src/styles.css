@@ -406,8 +406,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-source-legend { display:flex; flex-wrap:wrap; gap:14px; margin:10px 0 2px; color:#9ba9bd; font-size:10px; }
 .metadata-source-legend span { display:inline-flex; align-items:center; gap:7px; }
 .metadata-source-legend i { width:8px; height:8px; display:inline-block; border-radius:50%; }
-.metadata-source-existing { color:#9ba9bd !important; }
-.metadata-source-changed { color:#69d39a !important; }
+.metadata-source-legend i.metadata-source-existing { background:#9ba9bd; }
+.metadata-source-legend i.metadata-source-changed { background:#69d39a; }
 .metadata-editor-field input.metadata-value-existing, .metadata-editor-field textarea.metadata-value-existing, .metadata-editor-field select.metadata-value-existing { color:#9ba9bd; }
 .metadata-editor-field input.metadata-value-changed, .metadata-editor-field textarea.metadata-value-changed, .metadata-editor-field select.metadata-value-changed { color:#69d39a; }
 .metadata-editor-tabs { display: flex; gap: 5px; margin: 18px 0; padding-bottom: 8px; border-bottom: 1px solid #29364d; overflow-x: auto; }
