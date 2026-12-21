@@ -339,7 +339,6 @@ def _rename_target(source: Path, template: str, metadata: dict[str, Any] | None)
 def _build_rename_preview(paths: list[str], template: str) -> list[dict[str, Any]]:
     preview: list[dict[str, Any]] = []
     destinations: set[str] = set()
-    selected_sources = {str(_safe_path(path)) for path in paths}
     for relative in paths:
         source = _safe_path(relative)
         if not source.is_file() or source.suffix.casefold() not in COMIC_EXTENSIONS:
@@ -354,7 +353,7 @@ def _build_rename_preview(paths: list[str], template: str) -> list[dict[str, Any
         new_name = _rename_target(source, template, inspection.get("metadata"))
         destination = source.with_name(new_name)
         target_relative = destination.relative_to(_configured_root()).as_posix()
-        collision = destination.exists() and str(destination) not in selected_sources
+        collision = destination.exists() and destination != source
         duplicate = str(destination).casefold() in destinations
         destinations.add(str(destination).casefold())
         preview.append({
