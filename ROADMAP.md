@@ -410,3 +410,16 @@ The older modal-detail UI direction is superseded by this workspace layout. The 
 The first provider slice is implemented on the current collected-edition PR branch. It adds a server-side ComicVine client, volume search endpoint, bounded pagination, persistent cache integration, retry handling, Notes identifier extraction, saved issue-ID resolution, and explainable initial volume ranking. The API key is currently read from the `COMIC_VINE_API_KEY` container environment variable and is never sent to the browser. A settings UI and persistent credential management are still outstanding.
 
 ComicVine volume records expose descriptive text, publisher, start year, issue count, and first/last issue references, but a reliable dedicated format field and definitive collected-issue contents are not assumed. Format inference is only a descriptive-text hint. Missing contents remain unknown. Issue-level search and matching are a separate remaining stage.
+
+
+### ComicVine Notes provenance compatibility
+
+ComicSmith recognizes the provenance format written by InkTag and ComicTagger, including application name/version, scrape timestamp, `[Issue ID ...]`, and optional `[Volume ID ...]` stamps. The Issue ID identifies the exact provider issue; the Volume ID identifies its parent series/volume. These identifiers must remain distinct.
+
+- [x] Parse InkTag provenance records and both ComicVine identifiers.
+- [x] Parse ComicTagger provenance records and Issue ID stamps when no Volume ID is present.
+- [x] Preserve and expose application, version, timestamp, issue ID, and volume ID as provenance.
+- [x] Verify a saved Volume ID directly through ComicVine and add its volume to candidate ranking.
+- [x] Resolve a saved Issue ID independently and retrieve its parent volume where possible.
+- [x] Add regression tests using the user's exact InkTag and ComicTagger Notes examples.
+- [ ] Display existing provider provenance in the metadata review UI without rewriting Notes.
