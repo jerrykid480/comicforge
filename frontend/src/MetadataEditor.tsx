@@ -69,6 +69,41 @@ const groups: Record<Exclude<Tab, "Technical & Pages">, { field: string; label: 
   ],
 };
 
+const summaryAllowedTags = new Set(["P", "BR", "B", "STRONG", "I", "EM", "U", "UL", "OL", "LI", "BLOCKQUOTE", "A"]);
+const summaryDropTags = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "TEMPLATE"]);
+
+function sanitizeSummaryHtml(html: string): string {
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+
+  function copySafeNode(node: Node, parent: Node): void {
+    if (node.nodeType === Node.TEXT_NODE) {
+      parent.appendChild(document.createTextNode(node.textContent ?? ""));
+      return;
+    }
+    if (!(node instanceof Element)) return;
+    if (summaryDropTags.has(node.tagName)) return;
+    if (!summaryAllowedTags.has(node.tagName)) {
+      node.childNodes.forEach((child) => copySafeNode(child, parent));
+      return;
+    }
+
+    const safeElement = document.createElement(node.tagName.toLowerCase());
+    if (node.tagName === "A") {
+      const href = node.getAttribute("href") ?? "";
+      if (/^https?:\/\//i.test(href)) {
+        safeElement.setAttribute("href", href);
+        safeElement.setAttribute("rel", "noopener noreferrer");
+      }
+    }
+    node.childNodes.forEach((child) => copySafeNode(child, safeElement));
+    parent.appendChild(safeElement);
+  }
+
+  const clean = document.createElement("div");
+  parsed.body.childNodes.forEach((node) => copySafeNode(node, clean));
+  return clean.innerHTML;
+}
+
 const pageTypes = ["FrontCover", "InnerCover", "Roundup", "Story", "Advertisement", "Editorial", "Letters", "Preview", "BackCover", "Other", "Deleted"];
 
 function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
@@ -202,7 +237,19 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
             <label className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
               <span className="metadata-field-label">{label}{hasProposal(field) && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has(field)} onChange={(event) => toggleProposal(field, event.target.checked)} /> Use match</span>}</span>
               {multiline
-                ? <textarea className={valueClass(field)} rows={field === "summary" || field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />
+                ? field === "summary"
+                  ? <div
+                      className={`metadata-summary-editor ${valueClass(field)}`}
+                      role="textbox"
+                      aria-label="Summary"
+                      aria-multiline="true"
+                      contentEditable
+                      suppressContentEditableWarning
+                      dangerouslySetInnerHTML={{ __html: sanitizeSummaryHtml(draft.summary ?? "") }}
+                      onInput={(event) => updateField("summary", sanitizeSummaryHtml(event.currentTarget.innerHTML))}
+                      style={{ minHeight: 112, padding: "10px 12px", border: "1px solid var(--border-color, #555)", borderRadius: 6, overflowY: "auto", lineHeight: 1.5 }}
+                    />
+                  : <textarea className={valueClass(field)} rows={field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />
                 : <input className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
             </label>
           ))}
