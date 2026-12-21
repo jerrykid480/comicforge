@@ -267,5 +267,7 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
         query="Batman", publisher="DC Comics", year="2025", issue_number="1",
         notes=_notes(), comic_path="Iron Man 001 (2024).cbz",
     ))
-    assert [item["volume"]["id"] for item in result["candidates"]] == [200]
+    candidate_ids = [item["volume"]["id"] for item in result["candidates"]]
+    assert candidate_ids[0] == 200
+    assert 100 in candidate_ids  # Keep the metadata-based result available as a manual alternative.
     assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
