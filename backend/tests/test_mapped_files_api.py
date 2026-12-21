@@ -12,7 +12,7 @@ client = TestClient(app)
 def make_cbz(path: Path) -> None:
     with ZipFile(path, "w", ZIP_DEFLATED) as archive:
         archive.writestr("001.jpg", b"page")
-        archive.writestr("ComicInfo.xml", b"<ComicInfo><Series>Batman</Series><Number>1</Number></ComicInfo>")
+        archive.writestr("ComicInfo.xml", b"<ComicInfo><Series>Batman</Series><Volume>1</Volume><Number>1</Number></ComicInfo>")
 
 
 def test_browse_mapped_root_and_subdirectory(tmp_path: Path, monkeypatch) -> None:
@@ -230,3 +230,34 @@ def test_rename_preview_blocks_existing_destination_and_unknown_fields(tmp_path:
     assert invalid.status_code == 400
     assert source.exists()
     assert (tmp_path / "Batman #1.cbz").read_bytes() == b"do not overwrite"
+
+
+
+def test_issue_and_volume_padding_are_independent(tmp_path: Path, monkeypatch) -> None:
+    make_cbz(tmp_path / "old-name.cbz")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"],
+        "format": "{series} Vol. {volume} #{issue}",
+        "issue_padding": 3,
+        "volume_padding": 2,
+    })
+
+    assert response.status_code == 200
+    assert response.json()["results"][0]["new_name"] == "Batman Vol. 01 #001.cbz"
+
+
+def test_number_padding_can_be_disabled_independently(tmp_path: Path, monkeypatch) -> None:
+    make_cbz(tmp_path / "old-name.cbz")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"],
+        "format": "{series} Vol. {volume} #{issue}",
+        "issue_padding": 0,
+        "volume_padding": 3,
+    })
+
+    assert response.status_code == 200
+    assert response.json()["results"][0]["new_name"] == "Batman Vol. 001 #1.cbz"
