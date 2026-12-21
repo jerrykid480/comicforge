@@ -47,7 +47,7 @@ def test_parses_comictagger_provenance_and_both_comicvine_ids():
 
 def test_multiple_provenance_entries_keep_ids_scoped_to_each_entry():
     notes = (
-        "Tagged with InkTag 0.14.1 using info from Comic Vine on 2026-11-25 14:31:24. [Issue ID 1200818] [Volume ID 160511]\\n"
+        "Tagged with InkTag 0.14.1 using info from Comic Vine on 2026-11-25 14:31:24. [Issue ID 1200818] [Volume ID 160511]\n"
         "Tagged with ComicTagger 1.6.0b5 using info from Comic Vine on 2025-08-30 02:56:59. [Issue ID 900357]"
     )
     entries = parse_comicvine_note_entries(notes)
