@@ -27,6 +27,7 @@ def composite_series_title_match(
     series_year: str | int | None,
     candidate_title: str | None,
     candidate_start_year: str | int | None = None,
+    writer: str | None = None,
 ) -> bool:
     """Match a ComicVine volume against the combined ComicInfo identity fields.
 
@@ -63,6 +64,8 @@ def composite_series_title_match(
         return False
     raw_title = str(title or "").strip()
     support = set(normalize_title(raw_title).split())
+    # ComicInfo Writer can identify creator-led collected editions.
+    support.update(normalize_title(writer).split())
     # normalize_title intentionally ignores a leading article when comparing
     # standalone titles. In a composite volume name, that same article may
     # occur after the base series (for example, "BRZRKR: The Bleeding Tide").
@@ -184,6 +187,7 @@ def rank_volume_candidates(
     publisher_source: str = "provided",
     publication_format: str | None = None,
     title: str | None = None,
+    writer: str | None = None,
 ) -> list[RankedVolume]:
     """Rank results using independent evidence; scores are not probabilities."""
     ranked: list[RankedVolume] = []
@@ -207,7 +211,7 @@ def rank_volume_candidates(
         best_name = max(names, key=lambda name: max((SequenceMatcher(None, wanted, normalize_title(name)).ratio() for wanted in wanted_titles), default=0), default="")
         ratio = max((SequenceMatcher(None, wanted, normalize_title(best_name)).ratio() for wanted in wanted_titles), default=0)
         composite_match = composite_series_title_match(
-            series, title, publication_format, year, best_name, volume.get("start_year"),
+            series, title, publication_format, year, best_name, volume.get("start_year"), writer,
         )
         if wanted_title:
             best_tokens = normalize_title(best_name).split()
