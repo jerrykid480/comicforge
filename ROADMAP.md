@@ -172,6 +172,10 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [ ] Implement issue-level search as its own workflow.
 - [x] Add initial server-side ComicVine volume search API and provider client.
 - [x] Add bounded offset pagination, SQLite response caching, request timeout, and conservative retry handling.
+- [x] Resolve saved issue/volume identifiers before broad searches and skip broad search when a saved volume verifies, unless explicitly forced.
+- [x] Coalesce concurrent identical provider requests and expose process-lifetime request/cache/retry/rate-limit counters.
+- [x] Keep API calls paced across concurrent requests and reject oversized provider responses.
+- [ ] Add relevance-aware multi-page search termination and durable usage history across container restarts.
 - [x] Read and preserve ComicInfo Notes, including ComicTagger/Mylar ComicVine issue-ID formats.
 - [x] Resolve a previously saved ComicVine issue ID and retrieve its associated volume as a candidate.
 - [x] Add explainable initial volume ranking using series title/aliases, publisher, start year, and saved volume ID.
@@ -405,7 +409,7 @@ The older modal-detail UI direction is superseded by this workspace layout. The 
 - **2026-12-20:** Reworked the inspection UI into a horizontal top menu with separate Open files and Open dir modal pickers, a selected-comics column, and a combined cover/metadata detail column. Added responsive styling and recorded the new UI direction. CI and live Docker verification pending.
 
 
-### ComicVine integration notes (2026-12-21)
+### ComicVine API-call minimization update (2026-12-21)\n\nThe provider now resolves saved Issue IDs before broad volume search, uses the issue's parent volume to avoid redundant identifier lookups, and skips broad search when a saved volume successfully verifies unless `force_search` is explicitly requested. Identical concurrent requests are coalesced. The provider exposes process-lifetime request, cache-hit, coalescing, retry, rate-limit, and error counters through its status and search responses. Provider response size is capped at 8 MiB. These counters reset when the application process restarts; durable historical usage accounting and relevance-aware automatic multi-page termination remain future work.\n\n### ComicVine integration notes (2026-12-21)
 
 The first provider slice is implemented on the current collected-edition PR branch. It adds a server-side ComicVine client, volume search endpoint, bounded pagination, persistent cache integration, retry handling, Notes identifier extraction, saved issue-ID resolution, and explainable initial volume ranking. The API key is currently read from the `COMIC_VINE_API_KEY` container environment variable and is never sent to the browser. A settings UI and persistent credential management are still outstanding.
 
