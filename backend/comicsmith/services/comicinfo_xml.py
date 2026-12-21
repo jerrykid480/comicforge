@@ -205,12 +205,19 @@ attributes are discarded as part of the save.
     for field, value in updates.items():
         if field not in known_fields:
             raise ComicInfoXmlError(f"Unsupported ComicInfo field: {field}")
-        if value is None:
-            continue
         tag_name = known_fields[field]
         qualified_tag = f"{{{namespace}}}{tag_name}" if namespace else tag_name
         matches = [child for child in list(root)
                    if _local_name(child.tag).casefold() == tag_name.casefold()]
+        # An explicit null or whitespace-only string means the user cleared
+        # this field. Remove the XML element rather than emitting an empty
+        # element (which is invalid for numeric and enumerated fields).
+        if value is None or (isinstance(value, str) and not value.strip()):
+            if len(matches) > 1:
+                raise ComicInfoXmlError(f"ComicInfo.xml contains duplicate {tag_name} elements")
+            for match in matches:
+                root.remove(match)
+            continue
         if len(matches) > 1:
             raise ComicInfoXmlError(f"ComicInfo.xml contains duplicate {tag_name} elements")
         element = matches[0] if matches else StdElementTree.Element(qualified_tag)
