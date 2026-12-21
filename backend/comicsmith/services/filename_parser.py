@@ -117,7 +117,7 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
     # A bare terminal year after a special-issue marker is publication year,
     # not an issue number (for example, "Batman Annual 2024").
     if "year" not in inferred:
-        terminal_year = re.search(r"(?:^|[\\s._-])((?:19|20)\\d{2})$", core)
+        terminal_year = re.search(r"(?:^|[\s._-])((?:19|20)\d{2})$", core)
         if terminal_year and inferred.get("format") in {"Annual", "One-Shot", "Special"}:
             inferred["year"] = terminal_year.group(1)
             core = core[:terminal_year.start()].strip()
