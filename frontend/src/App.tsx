@@ -497,7 +497,9 @@ export default function App() {
       }
       for (const [field, names] of Object.entries(credits)) if (names.length) fallback[field] = names.join(", ");
       const retainedLines = originalNotes.split(/\r?\n/).filter((line) => !/^\s*Tagged\s+with\s+(?:ComicTagger|InkTag|ComicSmith)\b/i.test(line));
-      const provenance = "Tagged with ComicSmith " + (apiStatus?.version ?? "0.1.0") + " using data from Grand Comics Database (GCD) on " + formatComicVineTimestamp() + ". Source: " + gcd.source_url + ". GCD data licensed CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/.";
+      const gcdIssueId = String(gcd?.issue_id ?? issue?.id ?? "").trim();
+      const gcdSeriesId = String(gcd?.series?.id ?? "").trim();
+      const provenance = "Tagged with ComicSmith " + (apiStatus?.version ?? "0.1.0") + " using metadata from Grand Comics Database (GCD) on " + formatComicVineTimestamp() + ". [GCD Issue ID " + (gcdIssueId || "unknown") + "]" + (gcdSeriesId ? " [GCD Series ID " + gcdSeriesId + "]" : "") + ". Source: " + gcd.source_url + ". GCD data licensed CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/.";
       fallback.notes = [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
       setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: fallback });
       resetIdentifySession();
