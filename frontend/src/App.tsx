@@ -583,16 +583,13 @@ export default function App() {
           </nav>
         </header>
 
-        <div className="workspace-heading">
-          <div><p className="eyebrow">COMIC METADATA WORKSPACE</p><h1>Comic inspection</h1><p className="muted">Choose comics from the mapped /comics directory. Files are read directly from the mount and are never uploaded through the browser.</p></div>
-          {inspecting && <span className="working-indicator"><RefreshCw size={14} /> Inspecting...</span>}
-        </div>
+        {inspecting && <p className="workspace-activity" role="status"><RefreshCw size={13} /> Inspecting comics...</p>}
 
         {error && <p className="error-message" role="alert">{error}</p>}
-        {resultNotice && <p className="muted result-notice">{resultNotice}</p>}
         <section className="workspace-columns">
           <aside className="selected-files-panel">
             <div className="column-heading"><div><p className="eyebrow">SELECTION</p><h2>Selected files</h2></div><span className="count-pill">{results.length}</span></div>
+            {resultNotice && <p className="result-notice" role="status">{resultNotice}</p>}
             {results.length ? (
               <div className="selected-file-list">
                 {results.map((item) => (
