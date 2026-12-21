@@ -200,8 +200,13 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
                 prefix=".comicsmith-rollback-", suffix=".cbz", dir=comic_path.parent,
             )
             os.close(backup_descriptor)
-            rollback_path = Path(backup_name)
-            shutil.copy2(comic_path, rollback_path)
+            backup_path = Path(backup_name)
+            try:
+                shutil.copy2(comic_path, backup_path)
+                rollback_path = backup_path
+            except Exception:
+                backup_path.unlink(missing_ok=True)
+                raise
         if converting_cbr:
             stage_cbr_as_cbz_metadata_update(comic_path, staged_path, request.updates)
         else:
