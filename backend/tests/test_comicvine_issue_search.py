@@ -424,3 +424,37 @@ def test_issue_cover_image_urls_ignore_untrusted_hosts_and_deduplicate():
         "https://comicvine.gamespot.com/cover.jpg",
         "https://static.comicvine.com/alternate.jpg",
     ]
+
+def test_batch_issue_search_checks_multiple_series_in_one_provider_request(monkeypatch):
+    from comicsmith.api import providers
+
+    class Client:
+        def __init__(self):
+            self.calls = []
+
+        def list_issues_for_volumes(self, volume_ids, *, issue_number, limit, offset):
+            self.calls.append((volume_ids, issue_number, limit, offset))
+            return {
+                "number_of_total_results": 2,
+                "results": [
+                    {
+                        "id": 801, "issue_number": "1", "cover_date": "2025-01-01",
+                        "volume": {"id": 100, "name": "Nightwing (2025)"},
+                    },
+                    {
+                        "id": 802, "issue_number": "1", "cover_date": "1996-01-01",
+                        "volume": {"id": 200, "name": "Nightwing (1996)"},
+                    },
+                ],
+            }
+
+    client = Client()
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(volume_ids=[100, 200], issue_number="1")
+    )
+
+    assert client.calls == [([100, 200], "1", 100, 0)]
+    assert {item["issue"]["volume"]["id"] for item in result["candidates"]} == {100, 200}
+    assert result["volume_ids"] == [100, 200]
+    assert len(result["candidates"]) == 2
