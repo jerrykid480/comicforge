@@ -264,7 +264,9 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
     if title_part and issue_number:
         found = _find_issue_token(title_part, include_first_word=True)
         if found:
-            inferred["title"] = _clean_words(title_part[:found[1]] + " " + title_part[found[2]:])
+            remaining_title = _clean_words(title_part[:found[1]] + " " + title_part[found[2]:])
+            if remaining_title:
+                inferred["title"] = remaining_title
     # When a spaced dash separates series, issue number, and title, identify
     # the issue in the series-side prefix before treating the title as metadata.
     elif title_part and not issue_number:
