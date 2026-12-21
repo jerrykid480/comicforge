@@ -363,6 +363,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             "excluded_wrong_volume": excluded_wrong_volume,
             "excluded_missing_volume": excluded_missing_volume,
             "exact_match_count": len(exact_matches),
+            "pagination_stopped_for_unique_match": pagination_stopped_for_unique_match,
             "candidates": candidates, "usage": comicvine_usage(),
             "scores_are_probabilities": False,
         }
