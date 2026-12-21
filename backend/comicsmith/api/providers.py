@@ -580,8 +580,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 for entry in provenance
             ],
             "saved_issue_resolution": resolved_saved if verified_saved_id else None,
-            "saved_cover_verification": saved_cover_verification if issue_id else None,
-            "saved_cover_requires_manual_review": bool(request.comic_path and issue_id and (not saved_cover_verification or saved_cover_verification.get("status") != "match")),
+            "saved_cover_verification": saved_cover_verification if (issue_id or volume_id) else None,
+            "saved_cover_requires_manual_review": bool(request.comic_path and (issue_id or volume_id) and (not saved_cover_verification or saved_cover_verification.get("status") != "match")),
             "warnings": warnings,
             "scores_are_probabilities": False,
             "usage": comicvine_usage(),
