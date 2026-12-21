@@ -77,7 +77,7 @@ export default function App() {
     setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
   }
 
-  function tryAutoSelectSeries(candidates: any[], payload: any) {
+  async function tryAutoSelectSeries(candidates: any[], payload: any) {
     if (!candidates.length) return false;
     const warnings: string[] = Array.isArray(payload.warnings) ? payload.warnings : [];
     const savedIssue = payload.saved_issue_resolution?.issue;
@@ -174,7 +174,7 @@ export default function App() {
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else if (!tryAutoSelectSeries(candidates, payload)) addIdentifyLog("Select the correct series to search its issue records.");
+      else if (!(await tryAutoSelectSeries(candidates, payload))) addIdentifyLog("Select the correct series to search its issue records.");
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === "AbortError") {
         addIdentifyLog("Identification cancelled.");
@@ -223,7 +223,7 @@ export default function App() {
       setSeriesCandidates(candidates);
       addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
-      if (candidates.length) tryAutoSelectSeries(candidates, payload);
+      if (candidates.length) await tryAutoSelectSeries(candidates, payload);
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to search this series.";
