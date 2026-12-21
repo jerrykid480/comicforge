@@ -269,15 +269,14 @@ export default function App() {
       addIdentifyLog("Series ranking is ambiguous. Checking the requested issue and cover across "
         + possibleVolumes.length + " likely series runs.");
       const issueMatches: Array<{ volume: any; candidates: any[]; issue: any; coverMatch: boolean; yearMatch: boolean }> = [];
-      for (const candidate of possibleVolumes) {
-        if (!isCurrentIdentifyRequest(sessionId, controller)) return false;
+      if (possibleVolumes.length) {
         try {
           const response = await fetch("/api/providers/comicvine/issues", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             signal: controller.signal,
             body: JSON.stringify({
-              volume_id: Number(candidate.volume.id),
+              volume_ids: possibleVolumes.map((candidate) => Number(candidate.volume.id)),
               issue_number: requestedIssueNumber.trim(),
               year: issueYear,
               collected_issue_range: collectedRangeHint ? activeResult?.inspection?.metadata?.issue_number ?? null : null,
@@ -287,28 +286,37 @@ export default function App() {
             }),
           });
           const issuePayload = await response.json();
-          if (!response.ok) continue;
-          const exact = (Array.isArray(issuePayload.candidates) ? issuePayload.candidates : []).filter((item: any) =>
-            normalizeIssueNumber(item.issue?.issue_number) === normalizeIssueNumber(requestedIssueNumber)
-          );
-          const yearMatches = issueYear
-            ? exact.filter((item: any) => String(item.issue?.cover_date ?? "").slice(0, 4) === String(issueYear))
-            : exact;
-          for (const item of exact) {
-            issueMatches.push({
-              volume: candidate.volume,
-              candidates: issuePayload.candidates,
-              issue: item.issue,
-              coverMatch: item.cover_verification?.status === "match",
-              yearMatch: yearMatches.some((match: any) => Number(match.issue?.id) === Number(item.issue?.id)),
-            });
+          if (response.ok) {
+            const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
+            const volumesById = new Map(possibleVolumes.map((candidate) => [Number(candidate.volume.id), candidate.volume]));
+            const exact = allCandidates.filter((item: any) =>
+              normalizeIssueNumber(item.issue?.issue_number) === normalizeIssueNumber(requestedIssueNumber)
+            );
+            const yearMatches = issueYear
+              ? exact.filter((item: any) => String(item.issue?.cover_date ?? "").slice(0, 4) === String(issueYear))
+              : exact;
+            for (const item of exact) {
+              const volumeId = Number(item.issue?.volume?.id);
+              const volume = volumesById.get(volumeId);
+              if (!volume) continue;
+              issueMatches.push({
+                volume,
+                candidates: allCandidates.filter((candidate: any) => Number(candidate.issue?.volume?.id) === volumeId),
+                issue: item.issue,
+                coverMatch: item.cover_verification?.status === "match",
+                yearMatch: yearMatches.some((match: any) => Number(match.issue?.id) === Number(item.issue?.id)),
+              });
+            }
+          } else {
+            addIdentifyLog("Cross-series issue search failed: " + String(issuePayload.detail ?? response.status));
           }
         } catch (reason) {
           if (reason instanceof DOMException && reason.name === "AbortError") return false;
+          addIdentifyLog("Cross-series issue search failed: " + (reason instanceof Error ? reason.message : "Unknown error."));
         }
       }
       if (!isCurrentIdentifyRequest(sessionId, controller)) return false;
-      const coverMatches = issueMatches.filter((item) => item.coverMatch);
+            const coverMatches = issueMatches.filter((item) => item.coverMatch);
       const datedMatches = issueMatches.filter((item) => item.yearMatch);
       const identified = coverMatches.length === 1
         ? coverMatches[0]
