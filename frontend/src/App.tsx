@@ -258,9 +258,11 @@ export default function App() {
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
     if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
-    const issueYear = payload.deep_search_triggered
-      ? payload.filename_evidence?.year ?? null
-      : activeResult?.inspection?.metadata?.year ?? null;
+    // The filename year is the issue's publication year when ComicInfo.xml
+    // is absent. Pass it through to issue matching instead of dropping it.
+    const issueYear = activeResult?.inspection?.metadata?.year
+      ?? payload.filename_evidence?.year
+      ?? null;
     await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller, issueYear);
     return isCurrentIdentifyRequest(sessionId, controller);
   }
