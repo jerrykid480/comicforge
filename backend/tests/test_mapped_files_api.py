@@ -215,6 +215,25 @@ def test_rename_preview_uses_comic_metadata_without_modifying_files(tmp_path: Pa
     assert not (tmp_path / "Batman #001.cbz").exists()
 
 
+def test_rename_preview_marks_identical_filename_as_unchanged(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman #001.cbz"
+    make_cbz(source)
+    original = source.read_bytes()
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename-preview", json={
+        "paths": ["Batman #001.cbz"],
+        "format": "{series} #{issue}",
+    })
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["ok"] is True
+    assert result["unchanged"] is True
+    assert result["old_name"] == result["new_name"] == "Batman #001.cbz"
+    assert source.read_bytes() == original
+
+
 def test_rename_applies_after_preview_and_preserves_archive_contents(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "old-name.cbz"
     make_cbz(source)
