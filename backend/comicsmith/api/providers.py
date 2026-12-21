@@ -17,6 +17,7 @@ from comicsmith.services.cover_hash import compute_cover_hashes, hamming_distanc
 from comicsmith.api.files import _safe_path
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from comicsmith.services.filename_parser import parse_comic_filename
+from comicsmith.services.identification_history import find_series as find_identified_series
 from comicsmith.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
 )
@@ -28,6 +29,7 @@ class VolumeSearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=200)
     publisher: str | None = Field(default=None, max_length=120)
     year: str | None = Field(default=None, max_length=8)
+    series_year: str | None = Field(default=None, max_length=8)
     notes: str | None = Field(default=None, max_length=20_000)
     comic_path: str | None = Field(default=None, max_length=2_000)
     issue_number: str | None = Field(default=None, max_length=32)
@@ -291,7 +293,7 @@ def _search_relevant_volumes(client, request, previous_volume_id):
         page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
         page_ranked = rank_volume_candidates(
             page_items, series=request.query, publisher=request.publisher,
-            year=request.year, previous_volume_id=previous_volume_id,
+            year=request.series_year, previous_volume_id=previous_volume_id,
         )
         relevant = [
             item for item in page_ranked
@@ -601,6 +603,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         "publisher": None,
                         "issue_number": filename_issue_number or request.issue_number,
                         "year": filename_metadata.get("year"),
+                        "series_year": filename_metadata.get("series_year"),
                     }))
             search_infos = []
             ranked_search_candidates: dict[int, Any] = {}
@@ -613,7 +616,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 # Keep each clue's ranking tied to its own query and metadata.
                 for ranked_item in rank_volume_candidates(
                     searched, series=search_request.query,
-                    publisher=search_request.publisher, year=search_request.year,
+                    publisher=search_request.publisher, year=search_request.series_year,
                 ):
                     volume_key = int(ranked_item.volume["id"])
                     current = ranked_search_candidates.get(volume_key)
@@ -628,6 +631,40 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
                 "search_queries": [item.query for item in search_requests],
             }
+        # Persistent confirmations survive cache expiry and can recover a previously
+        # selected series volume even when this archive has no ComicInfo IDs yet.
+        history_matches = []
+        if not verified_saved_id:
+            for history in find_identified_series(request.query, request.publisher):
+                try:
+                    payload = client.get_volume(int(history["volume_id"]))
+                    volume = payload.get("results")
+                    if not _candidate(volume):
+                        continue
+                    title_evidence = rank_volume_candidates(
+                        [volume], series=request.query, publisher=request.publisher,
+                        year=request.series_year,
+                    )[0].evidence
+                    title_match = next((item for item in title_evidence if item.code == "series_title"), None)
+                    publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
+                    if not title_match or title_match.status not in ("exact", "close"):
+                        continue
+                    if publisher_match and publisher_match.status == "conflict":
+                        continue
+                    history_matches.append(volume)
+                except ComicVineError as exc:
+                    warnings.append(f"Previously confirmed volume {history['volume_id']} could not be refreshed: {exc}")
+        known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
+        candidates.extend(item for item in history_matches if int(item["id"]) not in known_ids)
+        if request.force_search or not verified_saved_id:
+            for item in history_matches:
+                volume_key = int(item["id"])
+                if volume_key not in ranked_search_candidates:
+                    ranked_search_candidates[volume_key] = rank_volume_candidates(
+                        [item], series=request.query, publisher=request.publisher,
+                        year=request.series_year,
+                    )[0]
+
         previous_volume_id = int(saved_volume["id"]) if verified_saved_id and saved_volume and not request.force_search else None
 
         if request.force_search or not verified_saved_id:
