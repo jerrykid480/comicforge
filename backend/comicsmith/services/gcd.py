@@ -99,8 +99,12 @@ class GCDClient:
 
         candidates: list[dict[str, Any]] = []
         if year_value:
-            records.sort(key=lambda item: abs(int(item.get("year_began") or year_value) - year_value)
-                         if isinstance(item, dict) else 9999)
+            def year_distance(item: Any) -> int:
+                try:
+                    return abs(int(item.get("year_began")) - year_value)
+                except (AttributeError, TypeError, ValueError):
+                    return 9999
+            records.sort(key=year_distance)
         for series_record in records[:60]:
             if not isinstance(series_record, dict):
                 continue
@@ -179,6 +183,7 @@ class GCDClient:
                     })
                 candidates.append({
                     "provider": "GCD",
+                    "issue_id": issue_id,
                     "series": {
                         "name": series_name,
                         "year_began": series_year,
