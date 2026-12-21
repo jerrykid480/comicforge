@@ -206,23 +206,23 @@ class ComicVineClient:
             "field_list": ISSUE_FIELDS,
         }, "issue_metadata")
 
-    def list_issues_for_volumes(
-        self, volume_ids: list[int], *, issue_number: str | None = None,
+    def search_issues_by_number(
+        self, issue_number: str, *, year: str | int | None = None,
         limit: int = 100, offset: int = 0,
     ) -> dict[str, Any]:
-        """List issues for several volumes in one ComicVine request."""
-        ids = sorted({int(value) for value in volume_ids})
-        if not ids or len(ids) > 20 or any(not 0 < value <= 2_147_483_647 for value in ids):
-            raise ValueError("Invalid ComicVine volume ID list")
+        """Search one issue number across all ComicVine series in a single request."""
+        number = str(issue_number).strip()
+        if not number or any(char in number for char in ",|"):
+            raise ValueError("Invalid ComicVine issue number filter")
+        filters = ["issue_number:" + number]
+        if year is not None:
+            year_text = str(year).strip()
+            if not re.fullmatch(r"(?:19|20)\\d{2}", year_text):
+                raise ValueError("Invalid ComicVine issue year filter")
+            year_value = int(year_text)
+            filters.append(f"cover_date:{year_value - 1}-01-01|{year_value + 1}-12-31")
         limit = max(1, min(int(limit), 100))
         offset = max(0, min(int(offset), 400))
-        # ComicVine accepts pipe-separated alternatives for one filter field.
-        filters = ["volume:" + "|".join(str(value) for value in ids)]
-        if issue_number:
-            normalized_issue_number = str(issue_number).strip()
-            if not normalized_issue_number or any(char in normalized_issue_number for char in ",|"):
-                raise ValueError("Invalid ComicVine issue number filter")
-            filters.append("issue_number:" + normalized_issue_number)
         return self._request("issues/", {
             "filter": ",".join(filters),
             "limit": limit,
