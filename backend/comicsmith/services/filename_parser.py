@@ -88,6 +88,11 @@ def _find_issue_token(value: str) -> tuple[str, int, int] | None:
     cleaned = _issue_search_text(value)
     words = list(re.finditer(r"\S+", cleaned))
     if len(words) <= 1:
+        # ComicSmith additionally supports an attached marker such as
+        # "Batman#1A", which ComicTagger's first-word exclusion misses.
+        attached = re.search(r"#-?(?:\d*\.\d+|\d+)\w*|#\S+", value, re.IGNORECASE)
+        if attached:
+            return attached.group()[1:], attached.start(), attached.end()
         return None
     words = words[1:]  # ComicTagger does not treat the first word as an issue.
 
