@@ -76,19 +76,10 @@ def rank_volume_candidates(
         elif isinstance(aliases, list):
             names.extend(str(item) for item in aliases if item)
         best_name = max(names, key=lambda name: SequenceMatcher(None, wanted_title, normalize_title(name)).ratio(), default="")
-        normalized_best = normalize_title(best_name)
-        ratio = SequenceMatcher(None, wanted_title, normalized_best).ratio() if wanted_title else 0
-        # Multi-word searches such as "Batman Daylight" must still retain
-        # the parent "Batman" volume as a lower-ranked candidate, while an
-        # exact collected-edition title receives the strongest title score.
-        wanted_tokens = set(wanted_title.split())
-        candidate_tokens = set(normalized_best.split())
-        token_overlap = bool(wanted_tokens and candidate_tokens) and (
-            wanted_tokens.issubset(candidate_tokens) or candidate_tokens.issubset(wanted_tokens)
-        )
+        ratio = SequenceMatcher(None, wanted_title, normalize_title(best_name)).ratio() if wanted_title else 0
         if wanted_title:
-            points = 50 if ratio == 1 else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else 8 if token_overlap else -15
-            status = "exact" if ratio == 1 else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 or token_overlap else "conflict"
+            points = 50 if ratio == 1 else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else -15
+            status = "exact" if ratio == 1 else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
             score += points
             evidence.append(CandidateEvidence("series_title", status, points, series, best_name,
                 "Series title/alias similarity supports this candidate." if points > 0 else "Series title differs substantially."))
