@@ -167,10 +167,16 @@ The InkTag review covered its Docker wrapper and upstream application, including
 **Exit criteria:** complete read-only inspection for supported formats, cover preview, normalized metadata, and safe staged-write design. Current CBZ/CBR implementation is an initial slice, not full phase completion.
 
 ### Phase 3: Search and identification engine
-**Status: Not started**
+**Status: In progress, initial ComicVine provider foundation added**
 
 - [ ] Implement issue-level search as its own workflow.
-- [ ] Implement series-level search as its own workflow.
+- [x] Add initial server-side ComicVine volume search API and provider client.
+- [x] Add bounded offset pagination, SQLite response caching, request timeout, and conservative retry handling.
+- [x] Read and preserve ComicInfo Notes, including ComicTagger/Mylar ComicVine issue-ID formats.
+- [x] Resolve a previously saved ComicVine issue ID and retrieve its associated volume as a candidate.
+- [x] Add explainable initial volume ranking using series title/aliases, publisher, start year, and saved volume ID.
+- [ ] Add issue-level search and issue metadata matching using issue number, title, cover date, and credits.
+- [ ] Add user-facing provider configuration and credential storage instead of relying only on container environment configuration.
 - [ ] Reuse and adapt proven ComicTagger matching logic where licensing permits.
 - [ ] Use filename, existing metadata, issue number, year, publisher, volume, and title variants as evidence.
 - [ ] Add result ranking and explainable match evidence.
@@ -178,7 +184,8 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [ ] Preserve collected-edition numbering semantics: ComicInfo Number ranges such as 2-7 represent the original issues collected, while provider issue/volume numbers may identify the collected publication itself. Keep these values separate and never compare them as if they were the same field.
 - [ ] Parse explicit collected issue ranges into structured start/end values while preserving the exact original ComicInfo Number string.
 - [ ] Match collected-edition range coverage independently from the provider's own publication number and volume number.
-- [ ] Add caching and rate-limit-aware API access.
+- [x] Add initial caching and rate-limit-aware API access for ComicVine.
+- [ ] Expand provider format normalization and explicit collection coverage when the provider actually supplies it.
 - [ ] Support cancellation and visible progress.
 - [ ] Build regression tests from known difficult matches, including Batman 2025 and Batman Daylight cases.
 - [ ] Test cases where existing ComicInfo.xml points to the wrong series or issue.
@@ -396,3 +403,10 @@ Cache retention defaults are centralized in `backend/comicsmith/services/cache_s
 The older modal-detail UI direction is superseded by this workspace layout. The cache management dialog remains available from the top menu.
 
 - **2026-12-20:** Reworked the inspection UI into a horizontal top menu with separate Open files and Open dir modal pickers, a selected-comics column, and a combined cover/metadata detail column. Added responsive styling and recorded the new UI direction. CI and live Docker verification pending.
+
+
+### ComicVine integration notes (2026-12-21)
+
+The first provider slice is implemented on the current collected-edition PR branch. It adds a server-side ComicVine client, volume search endpoint, bounded pagination, persistent cache integration, retry handling, Notes identifier extraction, saved issue-ID resolution, and explainable initial volume ranking. The API key is currently read from the `COMIC_VINE_API_KEY` container environment variable and is never sent to the browser. A settings UI and persistent credential management are still outstanding.
+
+ComicVine volume records expose descriptive text, publisher, start year, issue count, and first/last issue references, but a reliable dedicated format field and definitive collected-issue contents are not assumed. Format inference is only a descriptive-text hint. Missing contents remain unknown. Issue-level search and matching are a separate remaining stage.
