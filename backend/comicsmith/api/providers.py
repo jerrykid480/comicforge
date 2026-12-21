@@ -25,6 +25,7 @@ class VolumeSearchRequest(BaseModel):
     limit: int = Field(default=100, ge=1, le=100)
     offset: int = Field(default=0, ge=0, le=400)
     force_search: bool = False
+    max_pages: int = Field(default=5, ge=1, le=5)
 
 
 def _candidate(item: Any) -> bool:
@@ -42,6 +43,50 @@ def comicvine_status() -> dict[str, Any]:
 
 
 @router.post("/search")
+def _search_relevant_volumes(client, request, previous_volume_id):
+    """Fetch at most five pages, stopping when a page loses title relevance."""
+    candidates = []
+    total_results = None
+    pages_fetched = 0
+    page_size = request.limit
+    for page in range(request.max_pages):
+        offset = request.offset + page * page_size
+        if offset > 400:
+            break
+        payload = client.search_volumes(request.query, limit=page_size, offset=offset)
+        pages_fetched += 1
+        if total_results is None:
+            total_results = payload.get("number_of_total_results")
+        raw = payload.get("results")
+        page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
+        page_ranked = rank_volume_candidates(
+            page_items, series=request.query, publisher=request.publisher,
+            year=request.year, previous_volume_id=previous_volume_id,
+        )
+        relevant = [
+            item for item in page_ranked
+            if any(e.code == "series_title" and e.status in ("exact", "close", "partial")
+                   for e in item.evidence)
+        ]
+        if page_items and not relevant:
+            break
+        for item in page_items:
+            if not any(existing.get("id") == item.get("id") for existing in candidates):
+                candidates.append(item)
+        if len(page_items) < page_size:
+            break
+        if isinstance(total_results, int) and offset + len(page_items) >= total_results:
+            break
+    return candidates, {
+        "total_results": total_results,
+        "page_results": len(candidates),
+        "offset": request.offset,
+        "pages_fetched": pages_fetched,
+        "max_pages": request.max_pages,
+        "pagination_stopped_for_irrelevance": pages_fetched > 0 and len(candidates) < pages_fetched * page_size,
+    }
+
+
 def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
     try:
         client = ComicVineClient(cache=cache_store)
@@ -91,14 +136,11 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
 
         # A verified saved volume is the best starting point. Avoid broad
         # search unless the caller explicitly requests cross-checking.
-        search_payload = None
+        search_info = None
         if request.force_search or not candidates:
-            search_payload = client.search_volumes(
-                request.query, limit=request.limit, offset=request.offset
-            )
-            raw = search_payload.get("results")
-            for item in raw if isinstance(raw, list) else []:
-                if _candidate(item) and not any(existing.get("id") == item.get("id") for existing in candidates):
+            searched, search_info = _search_relevant_volumes(client, request, previous_volume_id)
+            for item in searched:
+                if not any(existing.get("id") == item.get("id") for existing in candidates):
                     candidates.append(item)
 
         ranked = rank_volume_candidates(
@@ -111,9 +153,11 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         return {
             "provider": "ComicVine",
             "query": request.query,
-            "total_results": search_payload.get("number_of_total_results") if search_payload else len(candidates),
-            "page_results": search_payload.get("number_of_page_results") if search_payload else len(candidates),
-            "offset": search_payload.get("offset", request.offset) if search_payload else 0,
+            "total_results": search_info.get("total_results") if search_info else len(candidates),
+            "page_results": search_info.get("page_results") if search_info else len(candidates),
+            "offset": search_info.get("offset", request.offset) if search_info else 0,
+            "pages_fetched": search_info.get("pages_fetched", 0) if search_info else 0,
+            "pagination_stopped_for_irrelevance": search_info.get("pagination_stopped_for_irrelevance", False) if search_info else False,
             "search_skipped_for_verified_saved_id": bool(candidates and not request.force_search),
             "saved_issue_ids": list(saved_ids),
             "saved_volume_ids": list(saved_volume_ids),
