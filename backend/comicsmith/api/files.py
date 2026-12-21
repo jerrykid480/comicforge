@@ -314,7 +314,7 @@ def _rename_target(source: Path, template: str, metadata: dict[str, Any] | None)
         "series": str((metadata or {}).get("series") or ""),
         "year": str((metadata or {}).get("year") or ""),
         "volume": str((metadata or {}).get("volume") or ""),
-        "issue": str((metadata or {}).get("issue_number") or (metadata or {}).get("number") or ""),
+        "issue": str((metadata or {}).get("issue_number") or (metadata or {}).get("number") or "").strip().zfill(3),
         "title": str((metadata or {}).get("title") or ""),
         "publisher": str((metadata or {}).get("publisher") or ""),
     }
