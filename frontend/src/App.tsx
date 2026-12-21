@@ -8,7 +8,7 @@ type BrowseResult = { path: string; parent: string | null; entries: Entry[]; tru
 type Inspection = {
   filename: string; archive_type: string; valid: boolean; entry_count: number;
   page_count: number; cover_entry: string | null; file_size_bytes: number;
-  metadata_source: string | null; metadata_schema_valid: boolean | null; metadata: Record<string, any> | null; pages: string[];
+  metadata_source: string | null; metadata_schema_valid?: boolean | null; metadata: Record<string, any> | null; pages: string[];
 };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
