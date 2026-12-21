@@ -1,10 +1,13 @@
+import json
+
+from comicsmith.services import gcd
 from comicsmith.services.gcd import (
-    _contains_title, _descriptor_number, _descriptor_title, _range_start,
+    GCDClient, _contains_title, _descriptor_number, _descriptor_title, _range_start,
 )
 
 
 def test_collected_range_uses_first_publication_number():
-    assert _range_start("001-6") == "001"
+    assert _range_start("001-6") == "1"
     assert _range_start("1-6") == "1"
     assert _range_start("12") == "12"
 
@@ -19,3 +22,64 @@ def test_title_match_is_normalized_and_case_insensitive():
     assert _contains_title("Daylight", "daylight")
     assert _contains_title("Batman: Daylight", "Daylight")
     assert not _contains_title("Batman", "Daylight")
+
+
+def test_gcd_search_matches_collected_edition_title_and_range(monkeypatch):
+    monkeypatch.setattr(gcd, "_MIN_REQUEST_INTERVAL", 0)
+    monkeypatch.setattr(gcd, "_LAST_REQUEST_AT", 0)
+    payloads = {
+        "/api/series/name/Batman/": {
+            "results": [{
+                "name": "Batman",
+                "year_began": 2025,
+                "publisher": "https://www.comics.org/api/publisher/54/",
+                "publishing_format": "Ongoing",
+                "issue_descriptors": ["1 - Daylight"],
+                "active_issues": ["https://www.comics.org/api/issue/999/"],
+            }]
+        },
+        "/api/issue/999/": {
+            "results": {
+                "number": "1",
+                "title": "Daylight",
+                "publication_date": "2026-06-02",
+                "indicia_publisher": "DC Comics",
+                "isbn": "9781799506225",
+                "story_set": [],
+                "cover": "https://www.comics.org/cover/999/",
+            }
+        },
+    }
+
+    class FakeResponse:
+        def __init__(self, payload):
+            self.raw = json.dumps(payload).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit):
+            return self.raw
+
+    def fake_opener(request, timeout):
+        from urllib.parse import urlparse
+        path = urlparse(request.full_url).path
+        assert request.get_header("User-agent") == gcd.USER_AGENT
+        return FakeResponse(payloads[path])
+
+    candidates = GCDClient(opener=fake_opener).search_collected_editions(
+        series="Batman", title="Daylight", number="001-6",
+        year="2026", publisher="DC Comics",
+    )
+
+    assert len(candidates) == 1
+    candidate = candidates[0]
+    assert candidate["issue"]["title"] == "Daylight"
+    assert candidate["issue"]["isbn"] == "9781799506225"
+    assert candidate["source_url"] == "https://www.comics.org/issue/999/"
+    assert {item["code"] for item in candidate["evidence"]} == {
+        "edition_title", "issue_number", "publication_year", "publisher",
+    }
