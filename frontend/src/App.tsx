@@ -214,14 +214,18 @@ export default function App() {
     const yearMatch = baseName.match(/\b((?:19|20)\d{2})\b/);
     const filenameSeries = filenameCore.replace(/(?:^|[\s._-])#?\d+(?:\.\d+)?$/, "").replace(/[\s._-]+$/, "").trim();
     const inferredSeries = String(metadata.series ?? "").trim() || filenameSeries || baseName;
-    const query = inferredSeries;
+    const rawIssueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
+    const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
+    const issueNumber = collectedRange ? "" : rawIssueNumber;
+    // A title without a publication issue number is often the distinguishing
+    // title of a collected edition (for example, Batman - Daylight).
+    // Include it in the volume search instead of searching only the parent series.
+    const editionTitle = !issueNumber ? String(metadata.title ?? "").trim() : "";
+    const query = [inferredSeries, editionTitle].filter(Boolean).join(" ");
     identifyAbortRef.current?.abort();
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
     identifyAbortRef.current = controller;
-    const rawIssueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
-    const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
-    const issueNumber = collectedRange ? "" : rawIssueNumber;
     setIdentifySession({
       ...createIdentifySession(sessionId, activeResult.path), open: true, busy: true,
       seriesSearchQuery: query, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
@@ -229,7 +233,7 @@ export default function App() {
     addIdentifyLog("Reading embedded ComicInfo.xml and filename clues.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
-    addIdentifyLog("Checking saved ComicVine IDs before searching by series: " + query);
+    addIdentifyLog("Checking saved ComicVine IDs before searching ComicVine volumes: " + query);
     try {
       const response = await fetch("/api/providers/comicvine/search", {
         method: "POST",
