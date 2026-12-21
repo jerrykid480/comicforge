@@ -160,7 +160,8 @@ def _comicvine_issue_to_comicinfo(issue: dict[str, Any]) -> dict[str, str]:
 
 
 class VolumeIssueSearchRequest(BaseModel):
-    volume_id: int = Field(ge=1, le=2_147_483_647)
+    volume_id: int | None = Field(default=None, ge=1, le=2_147_483_647)
+    volume_ids: list[int] | None = Field(default=None, min_length=1, max_length=20)
     issue_number: str | None = Field(default=None, max_length=32)
     year: str | None = Field(default=None, max_length=8)
     collected_issue_range: str | None = Field(default=None, max_length=32)
@@ -390,6 +391,11 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
     """Find issue records within a user-selected ComicVine volume."""
     try:
         client = ComicVineClient(cache=cache_store)
+        requested_volume_ids = sorted(set(request.volume_ids or ([request.volume_id] if request.volume_id else [])))
+        if not requested_volume_ids:
+            raise HTTPException(status_code=422, detail="At least one ComicVine volume ID is required.")
+        if len(requested_volume_ids) > 20:
+            raise HTTPException(status_code=422, detail="A maximum of 20 ComicVine volume IDs can be searched at once.")
         matches: list[dict[str, Any]] = []
         total_results = None
         pages_fetched = 0
@@ -400,9 +406,15 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         pagination_stopped_for_unique_match = False
         for page in range(request.max_pages):
             offset = page * request.limit
-            payload = client.list_volume_issues(
-                request.volume_id, limit=request.limit, offset=offset,
-            )
+            if len(requested_volume_ids) == 1:
+                payload = client.list_volume_issues(
+                    requested_volume_ids[0], limit=request.limit, offset=offset,
+                )
+            else:
+                payload = client.list_issues_for_volumes(
+                    requested_volume_ids, issue_number=request.issue_number,
+                    limit=request.limit, offset=offset,
+                )
             pages_fetched += 1
             if total_results is None:
                 total_results = payload.get("number_of_total_results")
@@ -417,7 +429,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                 if parent_id is None:
                     excluded_missing_volume += 1
                     continue
-                if parent_id != request.volume_id:
+                if parent_id not in requested_volume_ids:
                     excluded_wrong_volume += 1
                     continue
                 page_matches.append(issue)
@@ -527,7 +539,9 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         # available for collected-edition browsing.
         candidates = exact_matches if target else ranked
         return {
-            "provider": "ComicVine", "volume_id": request.volume_id,
+            "provider": "ComicVine",
+            "volume_id": requested_volume_ids[0] if len(requested_volume_ids) == 1 else None,
+            "volume_ids": requested_volume_ids,
             "total_results": total_results, "pages_fetched": pages_fetched,
             "excluded_wrong_volume": excluded_wrong_volume,
             "excluded_missing_volume": excluded_missing_volume,
