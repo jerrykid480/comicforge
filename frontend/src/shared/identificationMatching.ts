@@ -1,6 +1,6 @@
 type Candidate = any;
 
-export function selectSeriesCandidate(candidates: Candidate[], payload: any): { candidate: Candidate | null; reason: string } {
+export function selectSeriesCandidate(candidates: Candidate[], payload: any, allowComposite = false): { candidate: Candidate | null; reason: string } {
   const savedIssue = payload.saved_issue_resolution?.issue;
   const savedVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
   if (payload.search_skipped_for_verified_saved_id && payload.saved_id_verification?.verified) {
@@ -12,7 +12,7 @@ export function selectSeriesCandidate(candidates: Candidate[], payload: any): { 
     if (payload.deep_search_triggered && (!filenameIds.size || !filenameIds.has(Number(candidate.volume?.id)))) return false;
     const evidence = candidate.evidence ?? [];
     const title = evidence.find((item: any) => item.code === "series_title");
-    const titleSupported = title && ["exact", "close"].includes(title.status);
+    const titleSupported = title && (["exact", "close"].includes(title.status) || (allowComposite && title.status === "composite"));
     const conflict = evidence.some((item: any) =>
       (item.code === "publisher" && item.status === "conflict")
       || (item.code === "start_year" && item.status === "conflict")
