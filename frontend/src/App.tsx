@@ -324,6 +324,7 @@ export default function App() {
           year: filenameYear ?? metadata.year ?? null,
           series_year: metadata.series_year ?? null,
           title: metadata.title ?? null,
+          writer: metadata.writer ?? null,
           format: metadata.format ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
