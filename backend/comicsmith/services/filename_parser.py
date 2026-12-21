@@ -232,6 +232,14 @@ def _extract_publisher_and_volume(core: str, inferred: dict[str, str]) -> str:
     # "Batman - The Long Halloween Vol 1 #1".
     series_part, separator, title_part = core.partition(" - ")
     issue = _find_issue_token(series_part)
+    volume_suffix = re.search(
+        r"(?<!\\w)(?:v|vol\\.?|volume)\\s*\\d+\\s*$",
+        series_part,
+        re.IGNORECASE,
+    )
+    # A bare number that is itself the value in "Vol 2" is not an issue.
+    if issue and volume_suffix and issue[1] >= volume_suffix.start():
+        issue = None
     # Volume markers after the issue token are not part of the series
     # identity. ComicTagger derives the series/volume from the prefix before
     # the issue, so apply the same boundary here.
