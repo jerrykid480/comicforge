@@ -219,7 +219,10 @@ class ComicVineClient:
         # ComicVine accepts pipe-separated alternatives for one filter field.
         filters = ["volume:" + "|".join(str(value) for value in ids)]
         if issue_number:
-            filters.append("issue_number:" + str(issue_number).strip())
+            normalized_issue_number = str(issue_number).strip()
+            if not normalized_issue_number or any(char in normalized_issue_number for char in ",|"):
+                raise ValueError("Invalid ComicVine issue number filter")
+            filters.append("issue_number:" + normalized_issue_number)
         return self._request("issues/", {
             "filter": ",".join(filters),
             "limit": limit,
