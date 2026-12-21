@@ -101,7 +101,7 @@ function sanitizeSummaryHtml(html: string): string {
 
   const clean = document.createElement("div");
   parsed.body.childNodes.forEach((node) => copySafeNode(node, clean));
-  return clean.innerHTML;
+  return clean.textContent?.trim() ? clean.innerHTML : "";
 }
 
 const pageTypes = ["FrontCover", "InnerCover", "Roundup", "Story", "Advertisement", "Editorial", "Letters", "Preview", "BackCover", "Other", "Deleted"];
