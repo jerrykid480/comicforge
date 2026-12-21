@@ -75,7 +75,7 @@ The repository includes `docker-compose.yml`. These are the supported environmen
 | `COMICSMITH_COMICS_PATH` | `./comics` | Host directory containing comic archives |
 | `COMICSMITH_CONFIG_PATH` | `./config` | Host directory for persistent application cache |
 | `COMIC_VINE_API_KEY` | empty | Optional ComicVine API key |
-| `COMICSMITH_IMAGE` | `comicsmith:develop` | Local image name used by Compose |
+| `COMICSMITH_IMAGE` | `comicsmith:latest` | Local image name used by Compose |
 
 The container paths are fixed by the Compose file:
 
