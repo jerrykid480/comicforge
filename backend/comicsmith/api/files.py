@@ -399,12 +399,14 @@ def _build_rename_preview(
         collision = destination.exists() and destination != source
         duplicate = str(destination).casefold() in destinations
         destinations.add(str(destination).casefold())
+        unchanged = destination == source
         preview.append({
             "path": relative,
             "new_path": target_relative,
             "old_name": source.name,
             "new_name": new_name,
             "ok": not collision and not duplicate,
+            "unchanged": unchanged,
             "error": "A file with this name already exists." if collision else "Multiple selected files would receive this name." if duplicate else None,
         })
     return preview
@@ -428,7 +430,6 @@ def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
         source = _safe_path(item["path"])
         destination = _safe_path(item["new_path"], must_exist=False)
         if source == destination:
-            operations.append((source, destination))
             continue
         if destination.exists():
             raise HTTPException(status_code=409, detail=f"Destination already exists: {item['new_name']}")
