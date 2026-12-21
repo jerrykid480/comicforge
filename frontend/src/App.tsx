@@ -57,6 +57,38 @@ function formatSize(bytes = 0) {
   return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
 }
 
+function buildRenameExample(template: string, issuePadding: string, volumePadding: string) {
+  const values = {
+    series: "Batman",
+    year: "2024",
+    volume: "1",
+    issue: "12",
+    title: "The Dark Knight Returns",
+    publisher: "DC Comics",
+  };
+  const supportedFields = Object.keys(values);
+  const fields = [...template.matchAll(/\\{([^{}]+)\\}/g)].map((match) => match[1]);
+  const withoutSupportedFields = template.replace(/\\{(?:series|year|volume|issue|title|publisher)\\}/g, "");
+  if (!fields.length || fields.some((field) => !supportedFields.includes(field)) || /\\{[^{}]*\\}/.test(withoutSupportedFields)) {
+    return "Invalid filename format";
+  }
+
+  const rendered = template.replace(/\\{(series|year|volume|issue|title|publisher)\\}/g, (_match, field: string) => {
+    const value = values[field as keyof typeof values];
+    if (field === "issue") return value.padStart(Number(issuePadding), "0");
+    if (field === "volume") return value.padStart(Number(volumePadding), "0");
+    return value;
+  });
+  const filename = rendered
+    .replace(/\\s+/g, " ")
+    .replace(/^[ .]+|[ .]+$/g, "")
+    .replace(/[<>:"/|?*]/g, "")
+    .replace(/\\\\/g, "")
+    .replace(/[\\x00-\\x1f]/g, "")
+    .replace(/[. ]+$/g, "");
+  return filename ? filename + ".cbz" : "No filename generated";
+}
+
 export default function App() {
   const [apiStatus, setApiStatus] = useState<ApiStatus | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -946,7 +978,8 @@ export default function App() {
               <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => setIssuePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
               <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => setVolumePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
               <p className="cache-location">Fields: <code>{'{series}'}</code> <code>{'{year}'}</code> <code>{'{volume}'}</code> <code>{'{issue}'}</code> <code>{'{title}'}</code> <code>{'{publisher}'}</code></p>
-              <p className="muted">Example: <strong>Batman (2024) #12.cbz</strong>. Missing metadata fields are left blank. Invalid filename characters are removed.</p>
+              <p className="cache-location">Live example (sample metadata): <strong>{buildRenameExample(renameFormat, issuePadding, volumePadding)}</strong></p>
+              <p className="muted">The example updates as you change the format or padding. Missing metadata fields are left blank, and invalid filename characters are removed.</p>
             </div>}
             <footer className="modal-footer"><span>Renaming always shows a preview before files are changed.</span><button className="secondary-button" onClick={() => setSettingsOpen(false)}>Close</button></footer>
           </section>
