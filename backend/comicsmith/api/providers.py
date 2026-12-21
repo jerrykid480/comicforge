@@ -33,25 +33,27 @@ class IssueMetadataRequest(BaseModel):
 
 
 _COMICINFO_CREDIT_ROLES = {
-    "writer": "writer",
-    "co writer": "writer",
-    "penciler": "penciller",
-    "penciller": "penciller",
-    "pencils": "penciller",
-    "inker": "inker",
-    "inks": "inker",
-    "colorist": "colorist",
-    "colourist": "colorist",
-    "letterer": "letterer",
-    "letters": "letterer",
-    "editor": "editor",
-    "cover": "cover_artist",
-    "cover artist": "cover_artist",
-    "cover penciler": "cover_artist",
-    "cover penciller": "cover_artist",
-    "cover inker": "cover_artist",
-    "cover colorist": "cover_artist",
-    "cover colourist": "cover_artist",
+    "writer": ("writer",),
+    "co writer": ("writer",),
+    "penciler": ("penciller",),
+    "penciller": ("penciller",),
+    "pencils": ("penciller",),
+    "artist": ("penciller", "inker"),
+    "inker": ("inker",),
+    "inks": ("inker",),
+    "colorist": ("colorist",),
+    "colourist": ("colorist",),
+    "colorer": ("colorist",),
+    "letterer": ("letterer",),
+    "letters": ("letterer",),
+    "editor": ("editor",),
+    "cover": ("cover_artist",),
+    "cover artist": ("cover_artist",),
+    "cover penciler": ("cover_artist",),
+    "cover penciller": ("cover_artist",),
+    "cover inker": ("cover_artist",),
+    "cover colorist": ("cover_artist",),
+    "cover colourist": ("cover_artist",),
 }
 
 
@@ -96,11 +98,16 @@ def _comicvine_issue_to_comicinfo(issue: dict[str, Any]) -> dict[str, str]:
             role = credit.get("role")
             if isinstance(role, dict):
                 role = role.get("name")
-            normalized_role = " ".join(str(role or "").casefold().replace("_", " ").replace("-", " ").split())
-            field = _COMICINFO_CREDIT_ROLES.get(normalized_role)
             name = _credit_name(credit)
-            if field and name and name not in credits.setdefault(field, []):
-                credits[field].append(name)
+            if not name:
+                continue
+            # ComicVine may return comma-separated roles for one person.
+            for raw_role in str(role or "").split(","):
+                normalized_role = " ".join(raw_role.casefold().replace("_", " ").replace("-", " ").split())
+                fields = _COMICINFO_CREDIT_ROLES.get(normalized_role, ())
+                for field in fields:
+                    if name not in credits.setdefault(field, []):
+                        credits[field].append(name)
     for field, names in credits.items():
         metadata[field] = ", ".join(names)
 
