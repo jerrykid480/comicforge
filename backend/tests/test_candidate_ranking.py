@@ -156,3 +156,66 @@ def test_composite_identity_accepts_year_qualified_same_series_title():
     assert composite_series_title_match(
         "Amazing Spider-Man", "", "", "2022", "Amazing Spider-Man (2022)", "2022",
     )
+
+
+
+def test_missing_format_can_be_explained_by_title_and_missing_year():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert composite_series_title_match(
+        "Batman", "2026 Annual", "", None, "Batman 2026 Annual",
+    )
+
+
+def test_missing_format_and_title_do_not_infer_annual_from_series_name():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Batman", "", "", None, "Batman 2026 Annual", "2026",
+    )
+
+
+def test_missing_format_and_year_can_still_use_explicit_title():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert composite_series_title_match(
+        "Batman", "One Bad Day", "", None, "Batman: One Bad Day",
+    )
+
+
+def test_unexplained_annual_cannot_beat_exact_regular_series_match():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 40, "name": "Batman 2026 Annual", "publisher": {"name": "DC Comics"}, "start_year": "2026"},
+            {"id": 41, "name": "Batman", "publisher": {"name": "DC Comics"}, "start_year": "2025"},
+        ],
+        series="Batman",
+        publisher="DC Comics",
+        year="2026",
+    )
+
+    assert ranked[0].volume["id"] == 41
+    annual_evidence = next(
+        item for item in ranked[1].evidence if item.code == "series_title"
+    )
+    assert annual_evidence.status == "conflict"
+    assert annual_evidence.score == -35
+
+
+def test_supported_annual_can_still_beat_regular_series_when_metadata_says_annual():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 42, "name": "Batman 2026 Annual", "publisher": {"name": "DC Comics"}, "start_year": "2026"},
+            {"id": 43, "name": "Batman", "publisher": {"name": "DC Comics"}, "start_year": "2025"},
+        ],
+        series="Batman",
+        publisher="DC Comics",
+        year="2026",
+        publication_format="Annual",
+        title="2026 Annual",
+    )
+
+    assert ranked[0].volume["id"] == 42
+    assert next(
+        item for item in ranked[0].evidence if item.code == "series_title"
+    ).status == "composite"
