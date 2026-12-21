@@ -15,8 +15,8 @@ from comicsmith.services.collected_edition_numbering import IssueRange, parse_co
 
 
 _COLLECTION_RANGE_RE = re.compile(
-    r"\\b(?:collects?|collecting|contains?|includes?|reprints?)\\b"
-    r"[^.!?]{0,160}?#?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:-|to|through)\\s*#?\\s*(\\d+(?:\\.\\d+)?)",
+    r"\b(?:collects?|collecting|contains?|includes?|reprints?)\b"
+    r"[^.!?]{0,160}?#?\s*(\d+(?:\.\d+)?)\s*(?:-|to|through)\s*#?\s*(\d+(?:\.\d+)?)",
     re.IGNORECASE,
 )
 
