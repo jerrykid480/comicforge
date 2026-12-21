@@ -133,7 +133,7 @@ def update_series_start_year(volume_id: Any, series_start_year: Any) -> None:
     """Enrich a confirmed volume association with ComicVine's canonical start year."""
     volume = _id(volume_id)
     year = str(series_start_year or "").strip()
-    if not volume or not re.fullmatch(r"(?:19|20)\\d{2}", year):
+    if not volume or not re.fullmatch(r"(?:19|20)\d{2}", year):
         return
     with _LOCK, _connect() as connection:
         connection.execute(
