@@ -110,6 +110,13 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
         inferred["volume"] = volume_match.group(1)
         core = (core[:volume_match.start()] + " " + core[volume_match.end():]).strip()
 
+    # A year embedded beside the series title is a series-run clue when a
+    # separate trailing year group already supplied the issue publication year.
+    # Example: "Nightwing (2024) #145 (2027)".
+    embedded_years = list(re.finditer(r"\((?:19|20)\d{2}\)", core))
+    if embedded_years and "year" in inferred and "series_year" not in inferred:
+        inferred["series_year"] = embedded_years[-1].group(0)[1:-1]
+
     # Parenthesized series years and other annotations are not issue metadata.
     core = re.sub(r"\([^)]*\)|\[[^]]*\]", " ", core)
     core = re.sub(r"\s+", " ", core).strip()
