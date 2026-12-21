@@ -175,6 +175,9 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [ ] Use filename, existing metadata, issue number, year, publisher, volume, and title variants as evidence.
 - [ ] Add result ranking and explainable match evidence.
 - [ ] Handle annuals, one-shots, variants, reprints, collected editions, and ambiguous volumes.
+- [ ] Preserve collected-edition numbering semantics: ComicInfo Number ranges such as 2-7 represent the original issues collected, while provider issue/volume numbers may identify the collected publication itself. Keep these values separate and never compare them as if they were the same field.
+- [ ] Parse explicit collected issue ranges into structured start/end values while preserving the exact original ComicInfo Number string.
+- [ ] Match collected-edition range coverage independently from the provider's own publication number and volume number.
 - [ ] Add caching and rate-limit-aware API access.
 - [ ] Support cancellation and visible progress.
 - [ ] Build regression tests from known difficult matches, including Batman 2025 and Batman Daylight cases.
@@ -226,6 +229,21 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [ ] Run an end-to-end test against a representative comic collection.
 
 **Exit criteria:** a documented, repeatable Docker release with reliable core workflows.
+
+## Collected-edition numbering decision
+
+ComicInfo Number and provider publication numbering can describe different things for the same collected edition. ComicSmith must preserve this distinction throughout parsing, candidate retrieval, ranking, display, and metadata writing.
+
+- A user's ComicInfo Number value such as 2-7 means the original issues contained in the collected edition. Preserve that exact string and expose structured inclusive start/end values for matching.
+- A provider's issue number may instead be the collected publication's own number, often corresponding to its volume number. Keep provider issue number and provider volume number in separate fields.
+- Never compare a local collected-issue range such as 2-7 directly with a provider issue number such as 2. They are different numbering systems, not conflicting values.
+- Match the collection's contents against provider collection coverage or issue lists when available. Match the collection's own publication number/volume against corresponding provider publication fields.
+- A plain ComicInfo Number such as 2 remains an ordinary issue/publication number unless there is separate evidence that the item is a collected edition. Do not infer a range or reinterpret a plain number automatically.
+- Preserve the original ComicInfo Number when writing metadata unless the user explicitly changes it.
+
+Example: a Trade Paperback may have ComicInfo Number 2-7 because it collects original issues #2 through #7, while ComicVine may identify that same book as volume 2, issue 2. Both values can be correct in their respective contexts.
+
+The initial parser utility and tests live in backend/comicsmith/services/collected_edition_numbering.py and backend/tests/test_collected_edition_numbering.py. This is a parsing foundation only; provider mapping, collection coverage retrieval, and candidate scoring are not implemented yet.
 
 ## Matching quality test cases
 
