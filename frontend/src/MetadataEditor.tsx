@@ -124,6 +124,12 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
     setSaved(false);
   };
 
+  const valueClass = (field: string) => {
+    const value = String(draft[field] ?? "");
+    if (!value) return "";
+    return value === String(metadata?.[field] ?? "") ? "metadata-value-existing" : "metadata-value-changed";
+  };
+
   async function saveMetadata() {
     if (!hasChanges || saving || archiveType.toLowerCase() !== "cbz") return;
     setSaving(true);
@@ -178,23 +184,18 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
           {groups[activeTab].map(({ field, label, multiline }) => (
             <label className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
               <span>{label}</span>
-              {(() => {
-                const value = draft[field] ?? "";
-                const original = String(metadata?.[field] ?? "");
-                const sourceClass = !value ? "" : value === original ? " metadata-value-existing" : " metadata-value-changed";
-                return multiline
-                  ? <textarea className={sourceClass.trim()} rows={field === "summary" || field === "review" || field === "notes" ? 4 : 2} value={value} onChange={(event) => updateField(field, event.target.value)} />
-                  : <input className={sourceClass.trim()} value={value} onChange={(event) => updateField(field, event.target.value)} />;
-              })()}
+              {multiline
+                ? <textarea className={valueClass(field)} rows={field === "summary" || field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />
+                : <input className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
             </label>
           ))}
         </div>
       ) : (
         <div className="metadata-technical">
           <div className="metadata-editor-fields">
-            <label className="metadata-editor-field"><span>Black and white</span><select value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option></select></label>
-            <label className="metadata-editor-field"><span>Manga</span><select value={draft.manga ?? String(metadata?.manga ?? "Unknown")} onChange={(event) => updateField("manga", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option><option>YesAndRightToLeft</option></select></label>
-            <label className="metadata-editor-field wide"><span>Scan information</span><textarea rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
+            <label className="metadata-editor-field"><span>Black and white</span><select className={valueClass("black_and_white")} value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option></select></label>
+            <label className="metadata-editor-field"><span>Manga</span><select className={valueClass("manga")} value={draft.manga ?? String(metadata?.manga ?? "Unknown")} onChange={(event) => updateField("manga", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option><option>YesAndRightToLeft</option></select></label>
+            <label className="metadata-editor-field wide"><span>Scan information</span><textarea className={valueClass("scan_information")} rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
           </div>
           <div className="metadata-pages-heading"><div><strong>Page metadata</strong><span>{pageNames.length} archive image(s)</span></div><small>Page types and double-page flags are written into ComicInfo.xml.</small></div>
           {pages.length ? (
