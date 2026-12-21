@@ -629,7 +629,6 @@ export default function App() {
                         <div><span>Format</span><strong>{activeResult.inspection.archive_type.toUpperCase()}</strong></div>
                         <div><span>Pages</span><strong>{activeResult.inspection.page_count}</strong></div>
                         <div><span>File size</span><strong>{formatSize(activeResult.inspection.file_size_bytes)}</strong></div>
-                        <div><span>Archive entries</span><strong>{activeResult.inspection.entry_count}</strong></div>
                         <div><span>Metadata source</span><strong>{activeResult.inspection.metadata_source ?? "No ComicInfo.xml found"}</strong></div>
                         <div className="cover-entry-fact"><span>Cover entry</span><strong>{activeResult.inspection.cover_entry ?? "Not identified"}</strong></div>
                       </div>
