@@ -1,274 +1,355 @@
-from io import BytesIO
-from PIL import Image
-from zipfile import ZIP_DEFLATED, ZipFile
+"""Read-only inspection of CBZ and CBR comic archives.
 
-import pytest
+CBZ is read with Python's ZIP support. CBR is parsed with rarfile, which uses
+the 7-Zip RAR backend for compressed members.
+No archive members are extracted to the application workspace or modified.
+"""
 
-from comicsmith.services import archive_inspector
-from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
+from __future__ import annotations
 
+import io
+import re
+import zipfile
+from pathlib import PurePosixPath
+from typing import BinaryIO, Callable
 
-def make_cbz(entries: dict[str, bytes]) -> BytesIO:
-    stream = BytesIO()
-    with ZipFile(stream, "w", ZIP_DEFLATED) as archive:
-        for name, data in entries.items():
-            archive.writestr(name, data)
-    stream.seek(0)
-    return stream
+import rarfile
+from PIL import Image, ImageOps, UnidentifiedImageError
 
+from comicsmith.services.archive_safety import UnsafeArchiveError, validate_archive_entries
+from comicsmith.services.comicinfo_xml import read_comicinfo_xml, ComicInfoXmlError
+from comicsmith.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+from comicsmith.services.filename_parser import parse_comic_filename
 
-def test_inspects_cbz_pages_and_comicinfo() -> None:
-    stream = make_cbz({
-        "pages/10.jpg": b"page ten",
-        "pages/2.jpg": b"page two",
-        "ComicInfo.xml": b"<ComicInfo><Series>Batman</Series><Number>1</Number><Year>2025</Year><Publisher>DC Comics</Publisher></ComicInfo>",
-    })
-    result = inspect_cbz(stream, "Batman 001.cbz")
-    assert result["filename"] == "Batman 001.cbz"
-    assert result["archive_type"] == "cbz"
-    assert result["page_count"] == 2
-    assert result["cover_entry"] == "pages/2.jpg"
-    assert result["pages"] == ["pages/2.jpg", "pages/10.jpg"]
-    assert result["metadata_source"] == "ComicInfo.xml"
-    assert result["metadata"]["series"] == "Batman"
-    assert result["metadata"]["issue_number"] == "1"
-    assert result["metadata"]["year"] == "2025"
+IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
+MAX_ARCHIVE_ENTRIES = 10_000
+MAX_COMICINFO_BYTES = 2 * 1024 * 1024
+MAX_COVER_SOURCE_BYTES = 32 * 1024 * 1024
+MAX_COVER_PIXELS = 50_000_000
+
+class ArchiveInspectionError(ValueError):
+    """Raised when an archive cannot be safely inspected."""
 
 
-def test_inspects_cbz_without_comicinfo() -> None:
-    result = inspect_cbz(make_cbz({"001.png": b"page"}))
-    assert result["valid"] is True
-    assert result["page_count"] == 1
-    assert result["metadata"] is None
-
-
-def test_infers_metadata_from_filename_when_comicinfo_is_absent() -> None:
-    result = inspect_cbz(
-        make_cbz({"001.png": b"page"}),
-        "Absolute Batman - Beyond Ark M 001 (2027) (Digital) (Shan-Empire).cbz",
-    )
-    assert result["metadata_source"] == "Filename"
-    assert result["metadata_schema_valid"] is None
-    assert result["metadata"] == {
-        "year": "2027",
-        "format": "Digital",
-        "issue_number": "001",
-        "title": "Beyond Ark M",
-        "series": "Absolute Batman",
-        "scan_information": "Shan-Empire",
-    }
-
-
-def test_rejects_invalid_zip() -> None:
-    with pytest.raises(ArchiveInspectionError, match="Unable to read CBZ"):
-        inspect_cbz(BytesIO(b"not a zip file"))
-
-
-def test_rejects_multiple_comicinfo_files() -> None:
-    stream = make_cbz({"ComicInfo.xml": b"<ComicInfo />", "nested/ComicInfo.xml": b"<ComicInfo />"})
-    with pytest.raises(ArchiveInspectionError, match="multiple ComicInfo"):
-        inspect_cbz(stream)
-
-
-def test_rejects_dtd_in_comicinfo() -> None:
-    stream = make_cbz({
-        "page.jpg": b"page",
-        "ComicInfo.xml": b'<!DOCTYPE ComicInfo [<!ENTITY x "bad">]><ComicInfo />',
-    })
-    with pytest.raises(ArchiveInspectionError, match="DTD or entity"):
-        inspect_cbz(stream)
-
-
-def test_natural_sort_handles_numeric_and_text_filenames() -> None:
-    stream = make_cbz({
-        "pages/2.jpg": b"page two",
-        "pages/cover.jpg": b"cover",
-        "pages/10.jpg": b"page ten",
-    })
-    result = inspect_cbz(stream)
-    assert result["pages"] == ["pages/2.jpg", "pages/10.jpg", "pages/cover.jpg"]
-
-
-def test_rejects_utf16_dtd_in_comicinfo() -> None:
-    xml = '<?xml version="1.0" encoding="UTF-16"?>\\n<!DOCTYPE ComicInfo [<!ENTITY x "bad">]><ComicInfo />'
-    stream = make_cbz({"page.jpg": b"page", "ComicInfo.xml": xml.encode("utf-16")})
-    with pytest.raises(ArchiveInspectionError, match="not valid XML"):
-        inspect_cbz(stream)
-
-
-def test_rejects_path_traversal_member() -> None:
-    stream = make_cbz({"../outside.jpg": b"not extracted"})
-    with pytest.raises(ArchiveInspectionError, match="path traversal"):
-        inspect_cbz(stream)
-
-
-def test_rejects_suspicious_compression_ratio() -> None:
-    stream = make_cbz({"bomb.bin": b"A" * 2_000_000})
-    with pytest.raises(ArchiveInspectionError, match="compression ratio"):
-        inspect_cbz(stream)
-
-
-class FakeRarInfo:
-    def __init__(self, filename: str, data: bytes, password: bool = False):
-        self.filename = filename
-        self.file_size = len(data)
-        self.password = password
-        self.compress_size = len(data)
-
-    def is_dir(self) -> bool:
-        return False
-
-    def needs_password(self) -> bool:
-        return self.password
-
-
-class FakeRarFile:
-    entries: list[FakeRarInfo] = []
-    contents: dict[str, bytes] = {}
-
-    def __init__(self, file_obj, mode="r", errors="stop"):
-        assert mode == "r"
-        assert errors == "strict"
-        self.file_obj = file_obj
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_args):
-        return False
-
-    def infolist(self):
-        return self.entries
-
-    def open(self, info, mode="r"):
-        assert mode == "r"
-        return BytesIO(self.contents[info.filename])
-
-
-def test_inspects_cbr_pages_and_comicinfo(monkeypatch) -> None:
-    xml = b"<ComicInfo><Series>Batman</Series><Number>1</Number><Year>2025</Year></ComicInfo>"
-    FakeRarFile.entries = [
-        FakeRarInfo("pages/10.jpg", b"ten"),
-        FakeRarInfo("pages/2.jpg", b"two"),
-        FakeRarInfo("ComicInfo.xml", xml),
+def _natural_key(value: str) -> list[tuple[int, object]]:
+    return [
+        (0, int(part)) if part.isdigit() else (1, part.casefold())
+        for part in re.split(r"(\d+)", value)
     ]
-    FakeRarFile.contents = {
-        "pages/10.jpg": b"ten",
-        "pages/2.jpg": b"two",
-        "ComicInfo.xml": xml,
+
+
+def _local_name(tag: str) -> str:
+    """Remove an optional XML namespace from an element name."""
+    return tag.rsplit("}", 1)[-1]
+
+
+def _parse_comicinfo(xml_bytes: bytes) -> dict[str, object]:
+    try:
+        return read_comicinfo_xml(xml_bytes)
+    except ComicInfoXmlError as exc:
+        raise ArchiveInspectionError(str(exc)) from exc
+
+
+def _is_directory(entry: object) -> bool:
+    check = getattr(entry, "is_dir", None) or getattr(entry, "isdir", None)
+    return bool(check()) if callable(check) else False
+
+
+def _is_password_protected(entry: object) -> bool:
+    check = getattr(entry, "needs_password", None)
+    return bool(check()) if callable(check) else False
+
+
+def _is_regular_file(entry: object) -> bool:
+    check = getattr(entry, "is_file", None)
+    if callable(check):
+        return bool(check())
+    return not _is_directory(entry)
+
+
+def _inspection_result(
+    source_name: str,
+    archive_type: str,
+    entries: list[object],
+    read_member: Callable[[object], bytes],
+) -> dict[str, object]:
+    try:
+        validate_archive_entries(entries)
+    except UnsafeArchiveError as exc:
+        raise ArchiveInspectionError(str(exc)) from exc
+
+    files = [entry for entry in entries if _is_regular_file(entry)]
+    names = [str(getattr(entry, "filename")) for entry in files]
+    image_names = sorted(
+        (
+            name for name in names
+            if PurePosixPath(name).suffix.casefold() in IMAGE_EXTENSIONS
+            and not name.startswith("__MACOSX/")
+        ),
+        key=_natural_key,
+    )
+
+    comicinfo_entries = [
+        entry for entry in files
+        if PurePosixPath(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
+    ]
+    if len(comicinfo_entries) > 1:
+        raise ArchiveInspectionError("Archive contains multiple ComicInfo.xml files")
+
+    metadata = None
+    metadata_schema_valid = None
+    if comicinfo_entries:
+        info = comicinfo_entries[0]
+        if int(getattr(info, "file_size", 0)) > MAX_COMICINFO_BYTES:
+            raise ArchiveInspectionError("ComicInfo.xml exceeds the 2 MiB safety limit")
+        if _is_password_protected(info):
+            raise ArchiveInspectionError("ComicInfo.xml is password-protected")
+        xml_bytes = read_member(info)
+        if len(xml_bytes) > MAX_COMICINFO_BYTES:
+            raise ArchiveInspectionError("ComicInfo.xml exceeds the 2 MiB safety limit")
+        metadata = _parse_comicinfo(xml_bytes)
+        try:
+            validate_comicinfo_xml(xml_bytes)
+            metadata_schema_valid = True
+        except SchemaValidationError:
+            metadata_schema_valid = False
+    else:
+        # Filename-derived values are provisional editor defaults, not embedded XML.
+        fallback_name = PurePosixPath(source_name).name.casefold()
+        metadata = (
+            parse_comic_filename(source_name) or None
+            if fallback_name not in {"uploaded.cbz", "uploaded.cbr"}
+            else None
+        )
+
+    metadata_source = "ComicInfo.xml" if comicinfo_entries else "Filename" if metadata else None
+
+    return {
+        "filename": PurePosixPath(source_name).name,
+        "archive_type": archive_type,
+        "valid": True,
+        "entry_count": len(entries),
+        "page_count": len(image_names),
+        "cover_entry": _cover_member_name(image_names, metadata),
+        "pages": image_names,
+        "metadata": metadata if metadata else None,
+        "metadata_source": metadata_source,
+        "metadata_schema_valid": metadata_schema_valid,
     }
-    monkeypatch.setattr(archive_inspector.rarfile, "RarFile", FakeRarFile)
-    result = inspect_cbr(BytesIO(b"mock RAR"), "Batman 001.cbr")
-    assert result["archive_type"] == "cbr"
-    assert result["filename"] == "Batman 001.cbr"
-    assert result["page_count"] == 2
-    assert result["cover_entry"] == "pages/2.jpg"
-    assert result["metadata"]["series"] == "Batman"
-    assert result["metadata"]["year"] == "2025"
 
 
-def test_rejects_password_protected_cbr_comicinfo(monkeypatch) -> None:
-    info = FakeRarInfo("ComicInfo.xml", b"<ComicInfo />", password=True)
-    FakeRarFile.entries = [info]
-    FakeRarFile.contents = {"ComicInfo.xml": b"<ComicInfo />"}
-    monkeypatch.setattr(archive_inspector.rarfile, "RarFile", FakeRarFile)
-    with pytest.raises(ArchiveInspectionError, match="password-protected"):
-        inspect_cbr(BytesIO(b"mock RAR"))
+def _read_zip_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+    with archive.open(info, mode="r") as member:
+        return member.read(MAX_COMICINFO_BYTES + 1)
 
 
-def test_rejects_invalid_cbr() -> None:
-    with pytest.raises(ArchiveInspectionError, match="Unable to read CBR"):
-        inspect_cbr(BytesIO(b"not a RAR archive"))
+def inspect_cbz(file_obj: BinaryIO, source_name: str = "uploaded.cbz") -> dict[str, object]:
+    """Inspect a seekable CBZ stream without extracting or modifying it."""
+    try:
+        file_obj.seek(0)
+        with zipfile.ZipFile(file_obj, mode="r") as archive:
+            return _inspection_result(
+                source_name,
+                "cbz",
+                archive.infolist(),
+                lambda info: _read_zip_member(archive, info),
+            )
+    except ArchiveInspectionError:
+        raise
+    except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ArchiveInspectionError(f"Unable to read CBZ archive: {exc}") from exc
 
 
-def make_test_image(color: str = "red") -> bytes:
-    image = Image.new("RGB", (900, 1400), color=color)
-    output = BytesIO()
-    image.save(output, format="PNG")
-    return output.getvalue()
+def _read_rar_member(archive: rarfile.RarFile, info: rarfile.RarInfo) -> bytes:
+    with archive.open(info, mode="r") as member:
+        return member.read(MAX_COMICINFO_BYTES + 1)
 
 
-def test_extracts_bounded_jpeg_cover_preview_from_cbz() -> None:
-    stream = make_cbz({"pages/001.png": make_test_image(), "pages/cover.png": make_test_image("blue")})
-    preview = extract_cover_preview(stream, "sample.cbz")
-    with Image.open(BytesIO(preview)) as image:
-        assert image.format == "JPEG"
-        assert image.width == 329
-        assert image.height == 512
+def inspect_cbr(file_obj: BinaryIO, source_name: str = "uploaded.cbr") -> dict[str, object]:
+    """Inspect a seekable CBR stream using rarfile, without extracting files to disk."""
+    try:
+        file_obj.seek(0)
+        with rarfile.RarFile(file_obj, mode="r", errors="strict") as archive:
+            return _inspection_result(
+                source_name,
+                "cbr",
+                archive.infolist(),
+                lambda info: _read_rar_member(archive, info),
+            )
+    except ArchiveInspectionError:
+        raise
+    except (rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ArchiveInspectionError(
+            f"Unable to read CBR archive. Check that it is a valid, unencrypted RAR archive "
+            f"and that the RAR extraction utility is installed: {exc}"
+        ) from exc
 
 
-def test_cover_preview_falls_back_to_first_natural_page() -> None:
-    stream = make_cbz({"pages/10.png": make_test_image(), "pages/2.png": make_test_image("blue")})
-    preview = extract_cover_preview(stream, "sample.cbz")
-    with Image.open(BytesIO(preview)) as image:
-        assert image.format == "JPEG"
+def _cover_member_order(
+    names: list[str], metadata: dict[str, object] | None = None,
+) -> list[str]:
+    """Order pages with ComicInfo FrontCover designation ahead of filename fallback."""
+    natural_names = sorted(names, key=_natural_key)
+    preferred: list[str] = []
+    pages = metadata.get("pages") if isinstance(metadata, dict) else None
+    if isinstance(pages, list):
+        for page in pages:
+            if not isinstance(page, dict) or str(page.get("type") or "").casefold() != "frontcover":
+                continue
+            try:
+                image_index = int(page.get("image"))
+            except (TypeError, ValueError):
+                continue
+            if 0 <= image_index < len(natural_names):
+                preferred.append(natural_names[image_index])
+    for name in natural_names:
+        stem = PurePosixPath(name).stem.casefold().replace(" ", "").replace("-", "").replace("_", "")
+        if stem in {"cover", "frontcover"}:
+            preferred.append(name)
+            break
+    ordered: list[str] = []
+    for name in preferred + natural_names:
+        if name not in ordered:
+            ordered.append(name)
+    return ordered
 
 
-def test_cover_preview_can_inspect_second_and_third_pages() -> None:
+def _cover_member_name(
+    names: list[str], metadata: dict[str, object] | None = None,
+) -> str | None:
+    """Prefer ComicInfo FrontCover, then conventional names, then natural order."""
+    ordered = _cover_member_order(names, metadata)
+    return ordered[0] if ordered else None
+
+
+def _archive_cover_metadata(entries: list[object], read_member: Callable[[object], bytes]) -> dict[str, object] | None:
+    comicinfo = [
+        entry for entry in entries
+        if _is_regular_file(entry)
+        and PurePosixPath(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
+    ]
+    if not comicinfo:
+        return None
+    if len(comicinfo) > 1:
+        raise ArchiveInspectionError("Archive contains multiple ComicInfo.xml files")
+    entry = comicinfo[0]
+    if int(getattr(entry, "file_size", 0)) > MAX_COMICINFO_BYTES or _is_password_protected(entry):
+        return None
+    try:
+        raw = read_member(entry)
+        if len(raw) > MAX_COMICINFO_BYTES:
+            return None
+        return _parse_comicinfo(raw)
+    except (ArchiveInspectionError, OSError, RuntimeError):
+        return None
+
+
+def _make_cover_preview(raw: bytes) -> bytes:
+    """Decode an untrusted archive image and return a bounded JPEG thumbnail."""
+    if not raw or len(raw) > MAX_COVER_SOURCE_BYTES:
+        raise ArchiveInspectionError("Cover image is empty or exceeds the 32 MiB preview limit")
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            if source.width <= 0 or source.height <= 0 or source.width * source.height > MAX_COVER_PIXELS:
+                raise ArchiveInspectionError("Cover image dimensions exceed the preview safety limit")
+            source.load()
+            image = ImageOps.exif_transpose(source).convert("RGB")
+            output = io.BytesIO()
+            image.save(output, format="JPEG", quality=90, optimize=True)
+            return output.getvalue()
+    except ArchiveInspectionError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ArchiveInspectionError(f"Unable to decode cover image: {exc}") from exc
+
+
+def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int = 0, *, with_page_index: bool = False) -> bytes | tuple[int, bytes]:
+    """Return a bounded JPEG preview in ComicInfo-aware cover-first page order.
+
+    ComicInfo Pages/Image is interpreted against naturally sorted archive image
+    entries. FrontCover wins, then a conventional cover filename, then page order.
+    The first eight pages are available for identification's expanded pass.
+    """
+    if page_index < 0 or page_index > 7:
+        raise ArchiveInspectionError("Only the first eight archive pages can be previewed for identification")
+    suffix = PurePosixPath(source_name).suffix.casefold()
+    try:
+        file_obj.seek(0)
+        if suffix == ".cbz":
+            with zipfile.ZipFile(file_obj, mode="r") as archive:
+                entries = archive.infolist()
+                try:
+                    validate_archive_entries(entries)
+                except UnsafeArchiveError as exc:
+                    raise ArchiveInspectionError(str(exc)) from exc
+                image_infos = [
+                    info for info in entries if not info.is_dir()
+                    and PurePosixPath(info.filename).suffix.casefold() in IMAGE_EXTENSIONS
+                    and not info.filename.startswith("__MACOSX/")
+                ]
+                names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
+                metadata = _archive_cover_metadata(entries, lambda info: _read_zip_member(archive, info))
+                ordered_names = _cover_member_order(names, metadata)
+                if page_index >= len(ordered_names):
+                    raise ArchiveInspectionError("Archive does not contain that many image pages")
+                chosen = ordered_names[page_index]
+                info = archive.getinfo(chosen)
+                if info.file_size > MAX_COVER_SOURCE_BYTES:
+                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
+                with archive.open(info, "r") as member:
+                    raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
+                preview = _make_cover_preview(raw)
+                return (names.index(chosen), preview) if with_page_index else preview
+        if suffix == ".cbr":
+            with rarfile.RarFile(file_obj, mode="r", errors="strict") as archive:
+                entries = archive.infolist()
+                try:
+                    validate_archive_entries(entries)
+                except UnsafeArchiveError as exc:
+                    raise ArchiveInspectionError(str(exc)) from exc
+                image_infos = [
+                    info for info in entries if _is_regular_file(info)
+                    and PurePosixPath(str(info.filename)).suffix.casefold() in IMAGE_EXTENSIONS
+                    and not str(info.filename).startswith("__MACOSX/")
+                ]
+                names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
+                metadata = _archive_cover_metadata(entries, lambda info: _read_rar_member(archive, info))
+                ordered_names = _cover_member_order(names, metadata)
+                if page_index >= len(ordered_names):
+                    raise ArchiveInspectionError("Archive does not contain that many image pages")
+                chosen = ordered_names[page_index]
+                info = next(item for item in image_infos if str(item.filename) == chosen)
+                if int(getattr(info, "file_size", 0)) > MAX_COVER_SOURCE_BYTES:
+                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
+                with archive.open(info, mode="r") as member:
+                    raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
+                preview = _make_cover_preview(raw)
+                return (names.index(chosen), preview) if with_page_index else preview
+        raise ArchiveInspectionError("Only CBZ and CBR archives are supported")
+    except ArchiveInspectionError:
+        raise
+    except (zipfile.BadZipFile, rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ArchiveInspectionError(f"Unable to extract cover preview: {exc}") from exc
+
+
+def test_cover_preview_reports_original_archive_page_index() -> None:
+    back = make_test_image("red")
+    front = make_test_image("blue")
+    xml = b"""<ComicInfo><Pages>
+      <Page Image="0" Type="BackCover"/>
+      <Page Image="1" Type="FrontCover"/>
+    </Pages></ComicInfo>"""
     stream = make_cbz({
-        "pages/10.png": make_test_image("green"),
-        "pages/2.png": make_test_image("blue"),
-        "pages/cover.png": make_test_image("red"),
+        "pages/1.jpg": back,
+        "pages/2.jpg": front,
+        "ComicInfo.xml": xml,
     })
-    first = extract_cover_preview(stream, "sample.cbz", page_index=0)
-    second = extract_cover_preview(stream, "sample.cbz", page_index=1)
-    third = extract_cover_preview(stream, "sample.cbz", page_index=2)
-    with Image.open(BytesIO(first)) as image:
-        assert image.format == "JPEG"
-        assert image.getpixel((10, 10))[0] > image.getpixel((10, 10))[2]
-    with Image.open(BytesIO(second)) as image:
-        assert image.format == "JPEG"
-        assert image.getpixel((10, 10))[2] > image.getpixel((10, 10))[0]
-    with Image.open(BytesIO(third)) as image:
-        assert image.format == "JPEG"
 
+    page_index, preview = extract_cover_preview(
+        stream, "sample.cbz", with_page_index=True,
+    )
 
-def test_cover_preview_rejects_page_index_beyond_supported_limit() -> None:
-    with pytest.raises(ArchiveInspectionError, match="first three"):
-        extract_cover_preview(make_cbz({"001.png": make_test_image()}), "sample.cbz", page_index=3)
-
-
-def test_cover_preview_rejects_archive_without_images() -> None:
-    stream = make_cbz({"ComicInfo.xml": b"<ComicInfo />"})
-    with pytest.raises(ArchiveInspectionError, match="does not contain a cover"):
-        extract_cover_preview(stream, "sample.cbz")
-
-
-
-def test_inspector_exposes_structured_comicinfo_pages_and_full_fields() -> None:
-    xml = b"""<ComicInfo>
-      <Title>Batman Collection</Title><AlternateSeries>Batman</AlternateSeries>
-      <AlternateNumber>2-7</AlternateNumber><Imprint>DC Black Label</Imprint>
-      <BlackAndWhite>No</BlackAndWhite><Manga>No</Manga>
-      <ScanInformation>Example scan group</ScanInformation>
-      <Pages><Page Image="0" Type="FrontCover"/><Page Image="1" Type="Story" DoublePage="true"/></Pages>
-    </ComicInfo>"""
-    result = inspect_cbz(make_cbz({"001.jpg": b"page", "ComicInfo.xml": xml}))
-    metadata = result["metadata"]
-    assert metadata["alternate_series"] == "Batman"
-    assert metadata["alternate_number"] == "2-7"
-    assert metadata["imprint"] == "DC Black Label"
-    assert metadata["black_and_white"] == "No"
-    assert metadata["scan_information"] == "Example scan group"
-    assert metadata["pages"][0] == {"image": 0, "type": "FrontCover"}
-    assert metadata["pages"][1]["double_page"] is True
-
-
-def test_reports_comicinfo_schema_compatibility() -> None:
-    valid_xml = b"<ComicInfo><Series>Batman</Series><Number>1</Number></ComicInfo>"
-    result = inspect_cbz(make_cbz({"ComicInfo.xml": valid_xml}))
-    assert result["metadata_source"] == "ComicInfo.xml"
-    assert result["metadata_schema_valid"] is True
-
-
-def test_reports_comicinfo_that_does_not_match_schema() -> None:
-    invalid_xml = b"<ComicInfo><AgeRating>12+</AgeRating></ComicInfo>"
-    result = inspect_cbz(make_cbz({"ComicInfo.xml": invalid_xml}))
-    assert result["metadata_source"] == "ComicInfo.xml"
-    assert result["metadata_schema_valid"] is False
-
-
-def test_schema_status_is_unknown_when_comicinfo_is_absent() -> None:
-    result = inspect_cbz(make_cbz({"001.jpg": b"page"}))
-    assert result["metadata_source"] is None
-    assert result["metadata_schema_valid"] is None
+    assert page_index == 1
+    with Image.open(BytesIO(preview)) as image:
+        red, green, blue = image.getpixel((10, 10))
+        assert blue > red

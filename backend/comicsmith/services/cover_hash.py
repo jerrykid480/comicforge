@@ -35,16 +35,21 @@ def _grayscale(image: Image.Image, size: tuple[int, int]) -> list[int]:
     return list(normalized.tobytes())
 
 
+def _resize_then_grayscale(image: Image.Image, size: tuple[int, int]) -> list[int]:
+    normalized = ImageOps.exif_transpose(image).resize(size, Image.Resampling.LANCZOS).convert("L")
+    return list(normalized.tobytes())
+
+
 def _average_hash(image: Image.Image) -> int:
-    pixels = _grayscale(image, (8, 8))
+    pixels = _resize_then_grayscale(image, (8, 8))
     threshold = sum(pixels) / len(pixels)
-    return _bits_to_int([pixel >= threshold for pixel in pixels])
+    return _bits_to_int([pixel > threshold for pixel in pixels])
 
 
 def _difference_hash(image: Image.Image) -> int:
-    pixels = _grayscale(image, (9, 8))
+    pixels = _resize_then_grayscale(image, (9, 8))
     bits = [
-        pixels[row * 9 + column] > pixels[row * 9 + column + 1]
+        pixels[row * 9 + column] < pixels[row * 9 + column + 1]
         for row in range(8)
         for column in range(8)
     ]
@@ -67,8 +72,8 @@ def _dct_low_frequency_hash(image: Image.Image) -> int:
                     ) * cy
             coefficients.append(total)
 
-    threshold = median(coefficients[1:])
-    return _bits_to_int([value >= threshold for value in coefficients])
+    threshold = median(coefficients)
+    return _bits_to_int([value > threshold for value in coefficients])
 
 
 def compute_cover_hashes(source: Image.Image | bytes | BinaryIO) -> CoverHashes:
@@ -94,12 +99,10 @@ def compute_cover_hashes(source: Image.Image | bytes | BinaryIO) -> CoverHashes:
 
 
 
-def compute_cover_hash_variants(source: Image.Image | bytes | BinaryIO) -> list[CoverHashes]:
-    """Hash the original cover plus safe border-cropped and spread-cropped variants.
-
-    Comic scans often include black borders or a two-page spread. Comparing these
-    normalized views reduces false mismatches without changing the archive.
-    """
+def compute_cover_hash_variant_details(
+    source: Image.Image | bytes | BinaryIO,
+) -> list[tuple[str, CoverHashes]]:
+    """Hash original, border-cropped, and spread-cropped views with labels."""
     if isinstance(source, Image.Image):
         image = source.copy()
     elif isinstance(source, bytes):
@@ -107,46 +110,60 @@ def compute_cover_hash_variants(source: Image.Image | bytes | BinaryIO) -> list[
     else:
         image = Image.open(source)
 
-    variants: list[Image.Image] = []
+    variants: list[tuple[str, Image.Image]] = []
     try:
         image.load()
-        normalized = ImageOps.exif_transpose(image).convert("RGB")
-        variants.append(normalized)
+        normalized = ImageOps.exif_transpose(image)
+        if normalized.mode in ("RGBA", "LA") or "transparency" in normalized.info:
+            rgba = normalized.convert("RGBA")
+            background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+            background.alpha_composite(rgba)
+            base = background.convert("RGB")
+            rgba.close()
+            background.close()
+        else:
+            base = normalized.convert("RGB")
+        variants.append(("original", base))
 
-        background = Image.new("RGB", normalized.size, "black")
-        difference = ImageChops.difference(normalized, background)
+        background = Image.new("RGB", base.size, "black")
+        difference = ImageChops.difference(base, background)
         difference = ImageChops.add(difference, difference, 2.0, -100)
         bounds = difference.getbbox()
+        background.close()
+        difference.close()
         if bounds:
             width = bounds[2] - bounds[0]
             height = bounds[3] - bounds[1]
-            width_removed = 100 - int(width / normalized.width * 100)
-            height_removed = 100 - int(height / normalized.height * 100)
+            width_removed = 100 - int(width / base.width * 100)
+            height_removed = 100 - int(height / base.height * 100)
             if width_removed > 4 or height_removed > 4:
-                cropped = normalized.crop(bounds)
-                if cropped.size != normalized.size:
-                    variants.append(cropped)
+                cropped = base.crop(bounds)
+                if cropped.size != base.size:
+                    variants.append(("black_border_crop", cropped))
 
-        if normalized.width > normalized.height:
-            # ComicTagger treats a landscape first page as a likely two-page
-            # spread and compares the right-hand page independently.
-            half = normalized.crop((normalized.width // 2, 0, normalized.width, normalized.height))
-            if half.size != normalized.size:
-                variants.append(half)
+        if base.width > base.height:
+            right = base.crop((base.width // 2, 0, base.width, base.height))
+            if right.size != base.size:
+                variants.append(("right_spread_crop", right))
 
-        hashes: list[CoverHashes] = []
+        results: list[tuple[str, CoverHashes]] = []
         seen: set[tuple[int, int, int]] = set()
-        for variant in variants:
+        for label, variant in variants:
             result = compute_cover_hashes(variant)
             key = (result.average_hash, result.difference_hash, result.perceptual_hash)
             if key not in seen:
                 seen.add(key)
-                hashes.append(result)
-        return hashes
+                results.append((label, result))
+        return results
     finally:
         image.close()
-        for variant in variants:
+        for _, variant in variants:
             variant.close()
+
+
+def compute_cover_hash_variants(source: Image.Image | bytes | BinaryIO) -> list[CoverHashes]:
+    """Compatibility wrapper returning hashes without transformation labels."""
+    return [hashes for _, hashes in compute_cover_hash_variant_details(source)]
 
 
 def hamming_distance(left: int, right: int) -> int:
