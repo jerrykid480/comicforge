@@ -253,14 +253,14 @@ def test_parses_comictagger_double_dash_release_delimiter() -> None:
 
 
 def test_parses_comictagger_double_underscore_release_delimiter() -> None:
-    assert parse_comic_filename("Batman__001 (2024).cbz") == {
+    assert parse_comic_filename("Batman 001__releasegroup.cbz") == {
         "issue_number": "001",
         "series": "Batman",
     }
 
 
 def test_recovers_partially_decoded_parentheses() -> None:
-    assert parse_comic_filename("Batman _28 2024 _29 #1 _28Digital_29.cbz") == {
+    assert parse_comic_filename("Batman _282024_29 #1 _28Digital_29.cbz") == {
         "series_year": "2024",
         "format": "Digital",
         "issue_number": "1",
