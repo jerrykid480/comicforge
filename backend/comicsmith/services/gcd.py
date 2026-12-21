@@ -108,11 +108,18 @@ class GCDClient:
             return []
 
         year_value = int(year) if str(year).isdigit() and len(str(year)) == 4 else None
+        # Do not run an unbounded franchise-only search. A title is the
+        # preferred discriminator; without one, require a year as a fallback.
+        if not title and not year_value:
+            return []
         start_number = _range_start(number)
-        # GCD's year filter applies to the series start year, not the
-        # publication year of a collected edition. Search by series name,
-        # then verify the returned issue publication year.
+        # GCD v1 only filters series by their starting year, not an issue's
+        # publication year. Use that fallback only when no edition title is
+        # available. With a title, inspect descriptors first and only fetch
+        # issue details when the descriptor itself matches the title.
         path = f"series/name/{quote(series, safe='')}"
+        if not title and year_value:
+            path += f"/year/{year_value}"
         payload = self._get(path, "series_search")
         records = payload.get("results", []) if isinstance(payload, dict) else []
         if not isinstance(records, list):
@@ -142,9 +149,7 @@ class GCDClient:
                 descriptor_title = _descriptor_title(descriptor)
                 if start_number and descriptor_number and _normalize_number(descriptor_number) != _normalize_number(start_number):
                     continue
-                if title and descriptor_title and not _contains_title(descriptor_title, title) and not start_number:
-                    continue
-                if title and not descriptor_title and not start_number:
+                if title and not _contains_title(descriptor_title, title):
                     continue
                 issue_id_match = re.search(r"/issue/(\d+)/", str(issue_url))
                 if not issue_id_match:
