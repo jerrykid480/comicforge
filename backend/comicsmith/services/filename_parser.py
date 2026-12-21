@@ -90,7 +90,7 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
         if _YEAR_RE.fullmatch(group) and "year" not in inferred:
             inferred["year"] = group
             continue
-        volume_year = re.fullmatch(r"((?:19|20)\\d{2})(?:-((?:19|20)\\d{2})?)?", group)
+        volume_year = re.fullmatch(r"((?:19|20)\d{2})(?:-((?:19|20)\d{2})?)?", group)
         if volume_year and "series_year" not in inferred:
             inferred["series_year"] = volume_year.group(1)
             continue
@@ -138,7 +138,7 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
 
     # Recognize publisher prefixes only when separated from the series by a
     # clear delimiter, avoiding false positives inside series names.
-    publisher_prefix = re.match(r"^(DC Comics|DC|Marvel)\\s+-\\s+", core, re.IGNORECASE)
+    publisher_prefix = re.match(r"^(DC Comics|DC|Marvel)\s+-\s+", core, re.IGNORECASE)
     if publisher_prefix and "publisher" not in inferred:
         publisher_name = publisher_prefix.group(1).casefold()
         inferred["publisher"] = "DC Comics" if publisher_name in {"dc", "dc comics"} else "Marvel"
