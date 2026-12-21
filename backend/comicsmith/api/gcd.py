@@ -46,7 +46,9 @@ def gcd_status() -> dict[str, Any]:
         return {"provider": "GCD", "configured": False, "authenticated": False, "enabled": False,
                 "message": "Set GCD_USERNAME and GCD_PASSWORD in the container environment to enable GCD."}
     try:
-        client.check_auth()
+        if not client.check_auth():
+            return {"provider": "GCD", "configured": True, "authenticated": False, "enabled": False,
+                    "message": "GCD credentials could not be verified by the API."}
         return {"provider": "GCD", "configured": True, "authenticated": True, "enabled": True}
     except GCDError as exc:
         return {"provider": "GCD", "configured": True, "authenticated": False, "enabled": False,
@@ -76,5 +78,6 @@ def search_gcd(request: GCDSearchRequest) -> dict[str, Any]:
             "attribution": "Data from Grand Comics Database (GCD), https://www.comics.org/, licensed CC BY-SA 4.0.",
         }
     except GCDError as exc:
-        status = 429 if "rate limit" in str(exc).casefold() else 502
+        message = str(exc).casefold()
+        status = 429 if "rate limit" in message else (503 if "authentication" in message else 502)
         raise HTTPException(status_code=status, detail=str(exc)) from exc
