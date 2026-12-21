@@ -17,3 +17,11 @@ def test_ranks_title_publisher_year_and_previous_id():
 def test_format_inference_uses_text_and_missing_is_unknown():
     assert infer_publication_format({"name": "Batman: The Court of Owls Omnibus"})[0] == "omnibus"
     assert infer_publication_format({"name": "Batman Vol. 2"})[0] is None
+
+
+def test_normalizes_leading_the_and_title_punctuation():
+    from comicsmith.services.candidate_ranking import normalize_title
+
+    assert normalize_title("The Amazing Spider-Man!") == "amazing spider man"
+    assert normalize_title("Amazing Spider Man") == "amazing spider man"
+    assert normalize_title("The Flash: Rebirth") == "flash rebirth"
