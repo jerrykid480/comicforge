@@ -42,7 +42,6 @@ def comicvine_status() -> dict[str, Any]:
     }
 
 
-@router.post("/search")
 def _search_relevant_volumes(client, request, previous_volume_id):
     """Fetch at most five pages, stopping when a page loses title relevance."""
     candidates = []
@@ -89,6 +88,8 @@ def _search_relevant_volumes(client, request, previous_volume_id):
     }
 
 
+
+@router.post("/search")
 def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
     try:
         client = ComicVineClient(cache=cache_store)
