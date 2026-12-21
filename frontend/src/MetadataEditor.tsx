@@ -237,7 +237,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       )}
       <div className="metadata-editor-footer">
         <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : saved ? "All changes saved" : "No unsaved changes"}</span>
-        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving || archiveType.toLowerCase() !== "cbz"}>{saving ? "Saving..." : "Save metadata"}</button>
+        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving ? "Saving..." : "Save metadata"}</button>
       </div>
     </section>
   );
