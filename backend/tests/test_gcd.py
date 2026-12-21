@@ -129,14 +129,32 @@ def test_gcd_authentication_check_uses_basic_auth(monkeypatch):
 
 
 
-def test_gcd_api_status_is_disabled_without_credentials(monkeypatch):
+def test_gcd_api_status_returns_startup_cached_state(monkeypatch):
     from comicsmith.api.gcd import gcd_status
-    monkeypatch.delenv("GCD_USERNAME", raising=False)
-    monkeypatch.delenv("GCD_PASSWORD", raising=False)
+    monkeypatch.setattr(gcd, "_AUTH_STATUS", {
+        "provider": "GCD", "configured": False, "authenticated": False,
+        "enabled": False, "message": "GCD credentials are not configured.",
+    })
+    monkeypatch.setattr(GCDClient, "check_auth", lambda self: (_ for _ in ()).throw(AssertionError("status endpoint must not contact GCD")))
     status = gcd_status()
     assert status["configured"] is False
     assert status["authenticated"] is False
     assert status["enabled"] is False
+    assert status["message"] == "GCD credentials are not configured."
+
+
+def test_gcd_startup_authentication_is_cached(monkeypatch):
+    monkeypatch.setenv("GCD_USERNAME", "reader")
+    monkeypatch.setenv("GCD_PASSWORD", "secret")
+    calls = []
+    monkeypatch.setattr(GCDClient, "check_auth", lambda self: calls.append(True) or True)
+    status = gcd.refresh_gcd_auth_status()
+    assert status["enabled"] is True
+    assert status["authenticated"] is True
+    assert len(calls) == 1
+    from comicsmith.api.gcd import gcd_status
+    assert gcd_status()["enabled"] is True
+    assert len(calls) == 1
 
 
 def test_gcd_search_api_rejects_missing_credentials(monkeypatch):
