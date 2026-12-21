@@ -204,6 +204,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .workspace-content { width: min(1500px, 100%); padding: 28px 34px 36px; }
 .workspace-topbar { min-height: 64px; margin-bottom: 30px; padding: 12px 0 18px; border-bottom: 1px solid #26334a; }
 .workspace-topbar .brand { padding: 0; }
+.workspace-topbar .brand-version { align-self: center; color: #8b929e; font: 600 11px Manrope, sans-serif; letter-spacing: 0; }
 .menu-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .workspace-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 22px; }
 .workspace-heading h1 { margin-bottom: 8px; }
@@ -605,6 +606,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .rename-preview-row small { flex:0 0 auto; max-width:35%; text-align:right; font-size:10px; }
 .rename-ready { color:#78d7a6; }
 .rename-conflict { color:#ff9c9c; }
+.rename-unchanged { color:#9aa3b2; }
 @media (max-width:600px) {
   .rename-preview-row { align-items:flex-start; flex-direction:column; gap:7px; }
   .rename-preview-row small { max-width:100%; text-align:left; }

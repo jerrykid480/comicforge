@@ -738,7 +738,8 @@ export default function App() {
 
   async function applyRenames() {
     const paths = [...bulkSelection];
-    if (!paths.length || !renamePreview.length || renamePreview.some((item) => !item.ok)) return;
+    if (!paths.length || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)) return;
+    const preview = renamePreview;
     setRenameBusy(true); setRenameError(null);
     try {
       const response = await fetch("/api/comics/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding) }) });
@@ -748,7 +749,7 @@ export default function App() {
       const renamed = new Map<string, string>((payload.renamed ?? []).map((item: any) => [String(item.old_path), String(item.path)] as [string, string]));
       setResults((current) => current.map((item) => renamed.has(item.path) ? { ...item, path: renamed.get(item.path) as string } : item));
       if (activeResultPath && renamed.has(activeResultPath)) setActiveResultPath(renamed.get(activeResultPath) as string);
-      setBulkSelection(new Set([...renamed.values()])); setRenamePreview([]); setRenameOpen(false);
+      setBulkSelection(new Set([...renamed.values(), ...preview.filter((item: any) => item.unchanged).map((item: any) => String(item.path))])); setRenamePreview([]); setRenameOpen(false);
     } catch (reason) { setRenameError(reason instanceof Error ? reason.message : "Rename operation failed."); }
     finally { setRenameBusy(false); }
   }
@@ -757,7 +758,7 @@ export default function App() {
     <main className="app-shell">
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
-          <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>ComicSmith</span></div>
+          <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>ComicSmith</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
           <nav className="menu-actions" aria-label="Main menu">
             <button className="primary-button" onClick={() => openPicker("files")}><FilePlus2 size={16} /> Open files</button>
             <button className="secondary-button" onClick={() => openPicker("directory")}><FolderOpen size={16} /> Open dir</button>
@@ -899,7 +900,6 @@ export default function App() {
           </section>
         </section>
 
-        <p className="footer-note">Automatic candidate preselection with manual review. ComicSmith does not automatically or periodically scan your folders.</p>
       </section>
 
       {identifyOpen && (
@@ -1091,9 +1091,9 @@ export default function App() {
               </div>
               <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
               {renameError && <p className="error-message" role="alert">{renameError}</p>}
-              {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.ok ? "rename-ready" : "rename-conflict"}>{item.ok ? "Ready" : item.error}</small></div>)}</div>}
+              {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
             </div>
-            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok).length + " of " + renamePreview.length + " ready" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.length || renamePreview.some((item) => !item.ok)} onClick={() => { if (window.confirm("Rename the selected comic files using the previewed format?")) void applyRenames(); }}>Apply rename</button></footer>
+            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => { if (window.confirm("Rename the selected comic files using the previewed format?")) void applyRenames(); }}>Apply rename</button></footer>
           </section>
         </div>
       )}
