@@ -31,7 +31,7 @@ This is the durable record of decisions that should not depend on conversation h
 - Schema updates are monitored separately and require reviewed model, serializer, UI, and regression-test changes before adoption.
 - Validate serialized XML against the pinned schema before staging it into an archive.
 - Creator roles are serialized as their ComicInfo elements with comma-separated names where the format requires it.
-- Keep Notes, Review, and Web distinct. Do not overwrite unrelated provenance/user text when managing ComicVine identifiers.
+- Keep Notes, Review, and Web distinct. When a ComicVine match is accepted, replace existing ComicTagger/InkTag provenance with a ComicSmith provenance line, while retaining unrelated user-written Notes text. Include the matched ComicVine Issue ID and Volume ID.
 - The current v2.0 writer emits supported fields and does not guarantee preservation of unknown elements, root attributes, draft-only extensions, or unsupported attributes. This limitation is tracked in KNOWN_ISSUES.md and must remain visible in future design discussions.
 
 ## Metadata editor and save behavior
