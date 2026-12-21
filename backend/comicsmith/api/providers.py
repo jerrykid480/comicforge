@@ -690,7 +690,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 candidates,
                 series=request.query,
                 publisher=request.publisher,
-                year=request.year,
+                year=request.series_year,
                 previous_volume_id=previous_volume_id,
             )
         return {
