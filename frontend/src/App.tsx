@@ -541,10 +541,6 @@ export default function App() {
     }
   }
 
-  const proposedMetadata: [string, string][] = identifiedMatch
-    ? Object.entries(identifiedMatch.metadata)
-    : [];
-
   return (
     <main className="app-shell">
       <section className="content workspace-content">
