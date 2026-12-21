@@ -91,7 +91,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [draft, setDraft] = useState<Record<string, string>>(() => {
     const fields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
-    return Object.fromEntries(fields.map((field) => [field, String(metadata?.[field] ?? "")]));
+    return Object.fromEntries(fields.map((field) => [field, String(metadata?.[field] ?? (field === "black_and_white" || field === "manga" ? "Unknown" : ""))]));
   });
   const [pages, setPages] = useState<ComicPage[]>(initialPages);
   const [pagesTouched, setPagesTouched] = useState(false);
