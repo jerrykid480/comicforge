@@ -175,7 +175,8 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [x] Resolve saved issue/volume identifiers before broad searches and skip broad search when a saved volume verifies, unless explicitly forced.
 - [x] Coalesce concurrent identical provider requests and expose process-lifetime request/cache/retry/rate-limit counters.
 - [x] Keep API calls paced across concurrent requests and reject oversized provider responses.
-- [ ] Add relevance-aware multi-page search termination and durable usage history across container restarts.
+- [x] Add relevance-aware multi-page search termination with a five-page cap and stop when an entire page falls below the title-relevance threshold.
+- [ ] Add durable usage history across container restarts.
 - [x] Read and preserve ComicInfo Notes, including ComicTagger/Mylar ComicVine issue-ID formats.
 - [x] Resolve a previously saved ComicVine issue ID and retrieve its associated volume as a candidate.
 - [x] Add explainable initial volume ranking using series title/aliases, publisher, start year, and saved volume ID.
@@ -411,7 +412,7 @@ The older modal-detail UI direction is superseded by this workspace layout. The 
 
 ### ComicVine API-call minimization update (2026-12-21)
 
-The provider now resolves saved Issue IDs before broad volume search, uses the issue's parent volume to avoid redundant identifier lookups, and skips broad search when a saved volume successfully verifies unless `force_search` is explicitly requested. Identical concurrent requests are coalesced. The provider exposes process-lifetime request, cache-hit, coalescing, retry, rate-limit, and error counters through its status and search responses. Provider response size is capped at 8 MiB. These counters reset when the application process restarts; durable historical usage accounting and relevance-aware automatic multi-page termination remain future work.
+The provider now resolves saved Issue IDs before broad volume search, uses the issue's parent volume to avoid redundant identifier lookups, and skips broad search when a saved volume successfully verifies unless `force_search` is explicitly requested. Identical concurrent requests are coalesced. The provider exposes process-lifetime request, cache-hit, coalescing, retry, rate-limit, and error counters through its status and search responses. Provider response size is capped at 8 MiB. These counters reset when the application process restarts; durable historical usage accounting remains future work. Relevance-aware pagination now stops when a fetched page contains no title-relevant candidates, with a hard five-page cap.
 
 ### ComicVine integration notes (2026-12-21)
 
