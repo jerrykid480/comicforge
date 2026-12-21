@@ -244,3 +244,33 @@ def test_does_not_strip_os_inside_another_word() -> None:
         "issue_number": "1",
         "series": "Chaos",
     }
+
+def test_parses_comictagger_double_dash_release_delimiter() -> None:
+    assert parse_comic_filename("Batman #12--Digital-Group.cbz") == {
+        "issue_number": "12",
+        "series": "Batman",
+    }
+
+
+def test_parses_comictagger_double_underscore_release_delimiter() -> None:
+    assert parse_comic_filename("Batman__001 (2024).cbz") == {
+        "issue_number": "001",
+        "series": "Batman",
+    }
+
+
+def test_recovers_partially_decoded_parentheses() -> None:
+    assert parse_comic_filename("Batman _28 2024 _29 #1 _28Digital_29.cbz") == {
+        "series_year": "2024",
+        "format": "Digital",
+        "issue_number": "1",
+        "series": "Batman",
+    }
+
+
+def test_parenthesized_year_before_issue_is_series_year_not_publication_year() -> None:
+    assert parse_comic_filename("Batman (2024) #1.cbz") == {
+        "series_year": "2024",
+        "issue_number": "1",
+        "series": "Batman",
+    }
