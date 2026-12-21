@@ -1,12 +1,13 @@
-"""Small server-side ComicVine API client with cache and conservative retries."""
+"""Rate-limited ComicVine client with persistent caching and request coalescing."""
 from __future__ import annotations
 
 import hashlib
 import json
 import os
 import random
-import time
 import threading
+import time
+from datetime import datetime, timezone
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -18,10 +19,36 @@ ISSUE_FIELDS = "id,name,issue_number,cover_date,volume,deck,description,image,si
 
 _REQUEST_LOCK = threading.Lock()
 _LAST_REQUEST_AT = 0.0
+_BACKOFF_UNTIL = 0.0
+_INFLIGHT_LOCK = threading.Lock()
+_INFLIGHT: dict[str, dict[str, Any]] = {}
+_METRICS_LOCK = threading.Lock()
+_METRICS: dict[str, Any] = {
+    "requests": 0, "cache_hits": 0, "coalesced_requests": 0,
+    "retries": 0, "rate_limit_responses": 0, "errors": 0,
+    "last_request_at": None,
+}
 
 
 class ComicVineError(RuntimeError):
     """Provider request, authentication, or response error."""
+
+
+def comicvine_usage() -> dict[str, Any]:
+    """Return process-lifetime request counters without exposing credentials."""
+    with _METRICS_LOCK:
+        return dict(_METRICS)
+
+
+def _metric(name: str, amount: int = 1) -> None:
+    with _METRICS_LOCK:
+        _METRICS[name] = int(_METRICS.get(name, 0)) + amount
+
+
+def _record_request() -> None:
+    with _METRICS_LOCK:
+        _METRICS["requests"] += 1
+        _METRICS["last_request_at"] = datetime.now(timezone.utc).isoformat()
 
 
 class ComicVineClient:
@@ -40,50 +67,116 @@ class ComicVineClient:
         raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         return hashlib.sha256(raw.encode()).hexdigest()
 
+    def _cached(self, category: str | None, key: str) -> Any | None:
+        if self.cache is None or category is None:
+            return None
+        cached = self.cache.get_json(category, key)
+        if cached is not None:
+            _metric("cache_hits")
+        return cached
+
     def _request(self, endpoint: str, params: dict[str, Any], cache_category: str | None = None) -> Any:
         cache_key = self._key([endpoint, params])
-        if self.cache and cache_category:
-            cached = self.cache.get_json(cache_category, cache_key)
+        # Keep requests from clients with different credentials isolated.
+        flight_key = self._key([cache_key, self.api_key])
+        cached = self._cached(cache_category, cache_key)
+        if cached is not None:
+            return cached
+
+        # Coalesce identical concurrent misses so only one provider request is made.
+        with _INFLIGHT_LOCK:
+            flight = _INFLIGHT.get(flight_key)
+            leader = flight is None
+            if leader:
+                flight = {"event": threading.Event(), "result": None, "error": None}
+                _INFLIGHT[flight_key] = flight
+            else:
+                _metric("coalesced_requests")
+
+        if not leader:
+            if not flight["event"].wait(self.timeout * 3 + 45):
+                raise ComicVineError("Timed out waiting for an identical ComicVine request.")
+            if flight["error"] is not None:
+                raise ComicVineError(str(flight["error"]))
+            return flight["result"]
+
+        try:
+            # A preceding request may have populated the cache before this
+            # thread acquired the in-flight slot.
+            cached = self._cached(cache_category, cache_key)
             if cached is not None:
+                flight["result"] = cached
                 return cached
 
-        query = dict(params, api_key=self.api_key, format="json")
-        url = f"{BASE_URL}/{endpoint.strip('/')}/?{urlencode(query)}"
-        for attempt in range(3):
-            global _LAST_REQUEST_AT
-            with _REQUEST_LOCK:
-                wait = self.min_interval - (time.monotonic() - _LAST_REQUEST_AT)
-                if wait > 0:
-                    time.sleep(wait)
-                _LAST_REQUEST_AT = time.monotonic()
-            request = Request(url, headers={"User-Agent": "ComicSmith/0.1 (metadata client)", "Accept": "application/json"})
-            try:
-                with self.opener(request, timeout=self.timeout) as response:
-                    payload = json.loads(response.read(8 * 1024 * 1024 + 1))
-                if not isinstance(payload, dict) or payload.get("status_code") != 1:
-                    code = payload.get("status_code") if isinstance(payload, dict) else None
-                    raise ComicVineError(f"ComicVine returned an API error (status {code}).")
-                if cache_category and self.cache:
-                    self.cache.put_json(cache_category, cache_key, payload)
-                return payload
-            except HTTPError as exc:
-                if exc.code in (420, 429, 500, 502, 503, 504) and attempt < 2:
-                    retry_after = exc.headers.get("Retry-After")
-                    try:
-                        delay = min(30.0, max(1.0, float(retry_after))) if retry_after else (2 ** attempt) + random.random()
-                    except ValueError:
-                        delay = (2 ** attempt) + random.random()
-                    time.sleep(delay)
-                    continue
-                if exc.code in (401, 403):
-                    raise ComicVineError("ComicVine rejected the API key or access.") from exc
-                raise ComicVineError(f"ComicVine request failed with HTTP {exc.code}.") from exc
-            except (URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-                if attempt < 2:
-                    time.sleep((2 ** attempt) + random.random())
-                    continue
-                raise ComicVineError(f"Unable to contact ComicVine: {type(exc).__name__}.") from exc
-        raise ComicVineError("ComicVine request failed after retries.")
+            query = dict(params, api_key=self.api_key, format="json")
+            url = f"{BASE_URL}/{endpoint.strip('/')}/?{urlencode(query)}"
+            for attempt in range(3):
+                global _LAST_REQUEST_AT, _BACKOFF_UNTIL
+                with _REQUEST_LOCK:
+                    now = time.monotonic()
+                    wait = max(self.min_interval - (now - _LAST_REQUEST_AT), _BACKOFF_UNTIL - now, 0.0)
+                    if wait > 0:
+                        time.sleep(wait)
+                    _LAST_REQUEST_AT = time.monotonic()
+                request = Request(url, headers={
+                    "User-Agent": "ComicSmith/0.1 (metadata client)",
+                    "Accept": "application/json",
+                })
+                try:
+                    _record_request()
+                    with self.opener(request, timeout=self.timeout) as response:
+                        raw = response.read(8 * 1024 * 1024 + 1)
+                    if len(raw) > 8 * 1024 * 1024:
+                        raise ComicVineError("ComicVine response exceeded the 8 MiB safety limit.")
+                    payload = json.loads(raw)
+                    if not isinstance(payload, dict) or payload.get("status_code") != 1:
+                        code = payload.get("status_code") if isinstance(payload, dict) else None
+                        message = str(payload.get("error", "")) if isinstance(payload, dict) else ""
+                        rate_limited = "rate limit" in message.casefold() or "too many requests" in message.casefold()
+                        if rate_limited:
+                            _metric("rate_limit_responses")
+                            if attempt < 2:
+                                _metric("retries")
+                                delay = min(60.0, 2 ** (attempt + 1) + random.random())
+                                with _REQUEST_LOCK:
+                                    _BACKOFF_UNTIL = max(_BACKOFF_UNTIL, time.monotonic() + delay)
+                                continue
+                        raise ComicVineError(f"ComicVine returned an API error (status {code}).")
+                    if cache_category and self.cache:
+                        self.cache.put_json(cache_category, cache_key, payload)
+                    flight["result"] = payload
+                    return payload
+                except HTTPError as exc:
+                    if exc.code in (420, 429):
+                        _metric("rate_limit_responses")
+                    if exc.code in (420, 429, 500, 502, 503, 504) and attempt < 2:
+                        _metric("retries")
+                        retry_after = exc.headers.get("Retry-After")
+                        try:
+                            delay = min(60.0, max(1.0, float(retry_after))) if retry_after else (2 ** attempt) + random.random()
+                        except (TypeError, ValueError):
+                            delay = (2 ** attempt) + random.random()
+                        with _REQUEST_LOCK:
+                            _BACKOFF_UNTIL = max(_BACKOFF_UNTIL, time.monotonic() + delay)
+                        continue
+                    if exc.code in (401, 403):
+                        raise ComicVineError("ComicVine rejected the API key or access.") from exc
+                    raise ComicVineError(f"ComicVine request failed with HTTP {exc.code}.") from exc
+                except (URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+                    if attempt < 2:
+                        _metric("retries")
+                        time.sleep((2 ** attempt) + random.random())
+                        continue
+                    raise ComicVineError(f"Unable to contact ComicVine: {type(exc).__name__}.") from exc
+            raise ComicVineError("ComicVine request failed after retries.")
+        except Exception as exc:
+            flight["error"] = exc
+            _metric("errors")
+            raise
+        finally:
+            with _INFLIGHT_LOCK:
+                flight["event"].set()
+                _INFLIGHT.pop(flight_key, None)
 
     def search_volumes(self, query: str, *, limit: int = 100, offset: int = 0) -> dict[str, Any]:
         query = " ".join(query.split())
@@ -110,20 +203,21 @@ class ComicVineClient:
             "field_list": ISSUE_FIELDS,
         }, "issue_metadata")
 
-    def resolve_saved_issue(self, issue_id: int) -> dict[str, Any]:
-        """Resolve saved issue ID and enrich its volume, without assuming validity."""
+    def resolve_saved_issue(self, issue_id: int, *, include_volume_details: bool = True) -> dict[str, Any]:
+        """Resolve an issue ID and optionally enrich its parent volume."""
         issue_payload = self.get_issue(issue_id)
         issue = issue_payload.get("results")
         if not isinstance(issue, dict):
             raise ComicVineError("Saved ComicVine issue ID did not resolve to an issue.")
         volume = issue.get("volume")
         volume_id = volume.get("id") if isinstance(volume, dict) else None
-        if volume_id:
+        if include_volume_details and volume_id:
             try:
                 volume_payload = self.get_volume(int(volume_id))
                 resolved_volume = volume_payload.get("results")
                 if isinstance(resolved_volume, dict):
                     return {"issue": issue, "volume": resolved_volume}
             except ComicVineError:
+                # Keep the issue and embedded parent reference if optional enrichment fails.
                 pass
         return {"issue": issue, "volume": volume if isinstance(volume, dict) else None}
