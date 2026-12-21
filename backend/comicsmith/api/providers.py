@@ -781,25 +781,14 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         year=request.series_year,
                     )[0]
 
-        previous_volume_id = int(saved_volume["id"]) if saved_id_was_verified and saved_volume else None
-
-        if search_required:
-            ranked = list(ranked_search_candidates.values())
-            # When the saved cover disproves the existing metadata, filename
-            # matches lead the shortlist. ComicInfo matches remain available
-            # as alternatives but cannot outrank independent filename evidence.
-            ranked.sort(
-                key=lambda item: (int(item.volume.get("id") in filename_candidate_ids), item.score),
-                reverse=True,
-            )
-        else:
-            ranked = rank_volume_candidates(
-                candidates,
-                series=request.query,
-                publisher=request.publisher,
-                year=request.series_year,
-                previous_volume_id=previous_volume_id,
-            )
+        ranked = list(ranked_search_candidates.values())
+        # When the saved cover disproves the existing metadata, filename
+        # matches lead the shortlist. ComicInfo matches remain available
+        # as alternatives but cannot outrank independent filename evidence.
+        ranked.sort(
+            key=lambda item: (int(item.volume.get("id") in filename_candidate_ids), item.score),
+            reverse=True,
+        )
         return {
             "provider": "ComicVine",
             "query": request.query,
