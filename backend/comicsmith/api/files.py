@@ -15,7 +15,11 @@ from pydantic import BaseModel, Field
 
 from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
 from comicsmith.api.cache import cache_store
-from comicsmith.services.cbz_writer import CBZWriteError, stage_cbz_metadata_update
+from comicsmith.services.cbz_writer import (
+    CBZWriteError,
+    stage_cbz_metadata_update,
+    stage_cbr_as_cbz_metadata_update,
+)
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -164,12 +168,20 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
 
 @router.post("/comics/save-metadata")
 def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
-    """Validate and atomically replace ComicInfo.xml in a mapped CBZ, without a backup."""
+    """Save metadata to CBZ, converting CBR to CBZ and removing CBR after validation."""
     comic_path = _safe_path(request.path)
-    if comic_path.suffix.casefold() != ".cbz" or not comic_path.is_file():
-        raise HTTPException(status_code=400, detail="Metadata writing is currently supported for CBZ files only")
+    if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
+        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
     if not stat.S_ISREG(comic_path.stat().st_mode):
         raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
+
+    converting_cbr = comic_path.suffix.casefold() == ".cbr"
+    destination_path = comic_path.with_suffix(".cbz") if converting_cbr else comic_path
+    if converting_cbr and destination_path.exists():
+        raise HTTPException(
+            status_code=409,
+            detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.",
+        )
 
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=".comicsmith-update-", suffix=".cbz", dir=comic_path.parent,
@@ -179,22 +191,56 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
     staged_path.unlink()
     try:
         original_stat = comic_path.stat()
-        stage_cbz_metadata_update(comic_path, staged_path, request.updates)
+        if converting_cbr:
+            stage_cbr_as_cbz_metadata_update(comic_path, staged_path, request.updates)
+        else:
+            stage_cbz_metadata_update(comic_path, staged_path, request.updates)
         os.chmod(staged_path, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
-        os.replace(staged_path, comic_path)
-        with comic_path.open("rb") as stream:
-            inspection = inspect_cbz(stream, comic_path.name)
-        inspection["path"] = request.path
-        inspection["file_size_bytes"] = comic_path.stat().st_size
-        return {"path": request.path, "ok": True, "inspection": inspection}
+
+        if converting_cbr:
+            # Hard-link installation fails rather than overwriting a CBZ created
+            # by another process after the earlier collision check.
+            try:
+                os.link(staged_path, destination_path)
+            except FileExistsError as exc:
+                raise HTTPException(
+                    status_code=409,
+                    detail="A CBZ with this filename already exists. The original CBR was not changed.",
+                ) from exc
+            staged_path.unlink(missing_ok=True)
+            try:
+                comic_path.unlink()
+            except OSError:
+                destination_path.unlink(missing_ok=True)
+                raise
+            saved_path = destination_path
+        else:
+            os.replace(staged_path, comic_path)
+            saved_path = comic_path
+
+        with saved_path.open("rb") as stream:
+            inspection = inspect_cbz(stream, saved_path.name)
+        relative_saved_path = saved_path.relative_to(_configured_root()).as_posix()
+        inspection["path"] = relative_saved_path
+        inspection["file_size_bytes"] = saved_path.stat().st_size
+        return {
+            "path": relative_saved_path,
+            "converted_from_cbr": converting_cbr,
+            "original_cbr_deleted": converting_cbr,
+            "ok": True,
+            "inspection": inspection,
+        }
+    except HTTPException:
+        staged_path.unlink(missing_ok=True)
+        raise
     except CBZWriteError as exc:
         staged_path.unlink(missing_ok=True)
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except OSError as exc:
         staged_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail="Unable to safely replace the comic archive") from exc
+        raise HTTPException(status_code=500, detail="Unable to safely save or convert the comic archive") from exc
 
 @router.get("/comics/cover-preview")
 def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
