@@ -7,6 +7,8 @@ import json
 import re
 import urllib.request
 import xml.etree.ElementTree as ET
+
+from lxml import etree
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +28,15 @@ def fetch(url: str) -> bytes:
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
+
+
+def validate_xsd(data: bytes, version: str) -> None:
+    parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)
+    try:
+        schema_root = etree.fromstring(data, parser)
+        etree.XMLSchema(schema_root)
+    except (etree.XMLSyntaxError, etree.XMLSchemaParseError) as exc:
+        raise RuntimeError(f"Upstream ComicInfo schema v{version} is not a compilable XSD: {exc}") from exc
 
 
 def digest(data: bytes) -> str:
@@ -112,6 +123,7 @@ def main() -> int:
     proposal_versions = {}
     for version, upstream_path, reason in candidates:
         content = fetch(RAW_ROOT + upstream_path)
+        validate_xsd(content, version)
         target = CANDIDATE_ROOT / f"v{version}" / "ComicInfo.xsd"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
