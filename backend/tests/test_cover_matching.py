@@ -30,6 +30,12 @@ class DummyCache:
     def put_bytes(self, *_args, **_kwargs):
         return None
 
+    def get_json(self, *_args):
+        return None
+
+    def put_json(self, *_args, **_kwargs):
+        return None
+
 
 def test_issue_cover_urls_rejects_untrusted_hosts_and_duplicates():
     issue = {
@@ -92,3 +98,41 @@ def test_weak_primary_expands_to_alternate_images_and_all_local_variants(monkeyp
     assert result["matched_image_index"] == 1
     assert result["matched_local_page_index"] == 6
     assert result["matched_transformation"] == "black_border_crop"
+
+
+
+def test_provider_hashes_are_reused_from_the_existing_cache(monkeypatch):
+    raw = _image_bytes("blue")
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=compute_cover_hashes(raw),
+    )
+    issue = {"image": {"original_url": "https://comicvine.gamespot.com/cached.png"}}
+    calls = []
+    cached = {}
+
+    class HashCache(DummyCache):
+        def get_json(self, category, key):
+            assert category == "provider_response"
+            return cached.get(key)
+
+        def put_json(self, category, key, value):
+            cached[key] = value
+
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: raw)
+    original = cover_matching.compute_cover_hashes
+
+    def count_hash(data):
+        calls.append(data)
+        return original(data)
+
+    monkeypatch.setattr(cover_matching, "compute_cover_hashes", count_hash)
+    cache = HashCache()
+
+    first = compare_cover_variants([local], issue, cache)
+    second = compare_cover_variants([local], issue, cache)
+
+    assert first["status"] == second["status"] == "match"
+    assert len(calls) == 1
+    assert len(cached) == 1

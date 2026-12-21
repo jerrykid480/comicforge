@@ -136,6 +136,37 @@ def _distances(local: CoverHashes, remote: CoverHashes) -> tuple[int, int, int]:
     )
 
 
+def _cached_provider_hash(url: str, raw: bytes, cache_store) -> CoverHashes:
+    """Cache provider perceptual hashes separately from image bytes."""
+    key = hashlib.sha256(
+        f"{COVER_MATCH_ALGORITHM_VERSION}:hash:{url}".encode("utf-8")
+    ).hexdigest()
+    try:
+        cached = cache_store.get_json("provider_response", key)
+        if isinstance(cached, dict):
+            values = (
+                cached.get("average_hash"),
+                cached.get("difference_hash"),
+                cached.get("perceptual_hash"),
+            )
+            if all(isinstance(value, int) and 0 <= value < 2**64 for value in values):
+                return CoverHashes(
+                    average_hash=values[0],
+                    difference_hash=values[1],
+                    perceptual_hash=values[2],
+                )
+    except (AttributeError, TypeError, ValueError):
+        pass
+
+    hashes = compute_cover_hashes(raw)
+    cache_store.put_json("provider_response", key, {
+        "average_hash": hashes.average_hash,
+        "difference_hash": hashes.difference_hash,
+        "perceptual_hash": hashes.perceptual_hash,
+    })
+    return hashes
+
+
 def compare_cover_variants(
     local_variants: Iterable[LocalCoverVariant],
     issue: dict[str, Any],
@@ -158,7 +189,7 @@ def compare_cover_variants(
     primary_url = urls[0]
     try:
         primary_raw = fetch_provider_image(primary_url, cache_store)
-        primary_hash = compute_cover_hashes(primary_raw)
+        primary_hash = _cached_provider_hash(primary_url, primary_raw, cache_store)
         downloaded.append((0, primary_url, primary_hash))
     except (HTTPError, URLError, OSError, ValueError, TimeoutError, TypeError):
         failures += 1
@@ -194,7 +225,7 @@ def compare_cover_variants(
     for image_index, url in enumerate(urls[1:], start=1):
         try:
             raw = fetch_provider_image(url, cache_store)
-            downloaded.append((image_index, url, compute_cover_hashes(raw)))
+            downloaded.append((image_index, url, _cached_provider_hash(url, raw, cache_store)))
         except (HTTPError, URLError, OSError, ValueError, TimeoutError, TypeError):
             failures += 1
 
