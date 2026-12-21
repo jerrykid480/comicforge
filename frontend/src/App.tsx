@@ -38,12 +38,10 @@ function formatComicVineTimestamp(date = new Date()) {
   return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
 }
 
-function buildComicSmithNotes(existingNotes: string, issueId: number, volumeId: number, appVersion: string, schemaVersion: string) {
-  const retainedLines = existingNotes
-    .split(/\r?\n/)
-    .filter((line) => !/^\s*Tagged\s+with\s+(?:ComicTagger|InkTag|ComicSmith)\b/i.test(line));
+function buildComicSmithNotes(issueId: number, volumeId: number, appVersion: string, schemaVersion: string, comicVineNotes?: unknown) {
   const provenance = "Tagged with ComicSmith " + appVersion + " using info from Comic Vine on " + formatComicVineTimestamp() + ". [Volume ID " + volumeId + "] [Issue ID " + issueId + "] [ComicInfo Schema v" + schemaVersion + "]";
-  return [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
+  const providerNotes = String(comicVineNotes ?? "").trim();
+  return providerNotes ? provenance + "\n" + providerNotes : provenance;
 }
 function filenamePublicationYear(path: string | null | undefined): string | null {
   const filename = String(path ?? "").split(/[\\/]/).pop() ?? "";
@@ -660,7 +658,6 @@ export default function App() {
     if (!selectedVolume || !selectedIssue) return;
     const targetComicPath = activeResult?.path;
     if (!targetComicPath) return;
-    const originalNotes = String(activeResult?.inspection?.metadata?.notes ?? "");
     const fallback: Record<string, string> = {};
     const volume = selectedVolume;
     const issue = selectedIssue;
@@ -692,21 +689,21 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
       const metadata = { ...fallback, ...(payload.metadata ?? {}) };
       metadata.notes = buildComicSmithNotes(
-        originalNotes,
         Number(issue.id),
         Number(volume.id),
         apiStatus?.version ?? "0.1.0",
         apiStatus?.comicinfo_schema_version ?? "2.0",
+        metadata.notes ?? issue.notes,
       );
       setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata });
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Creator credits could not be retrieved.";
       fallback.notes = buildComicSmithNotes(
-        originalNotes,
         Number(issue.id),
         Number(volume.id),
         apiStatus?.version ?? "0.1.0",
         apiStatus?.comicinfo_schema_version ?? "2.0",
+        issue.notes,
       );
       setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: fallback, enrichmentError: message });
     } finally {
