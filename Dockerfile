@@ -1,8 +1,14 @@
-# Build the React application.
+# syntax=docker/dockerfile:1.7
+
+# Build the React application. Keep dependency installation separate from
+# application source so source changes do not invalidate the npm layer.
 FROM node:22-alpine AS frontend-build
 WORKDIR /frontend
+
 COPY frontend/package.json ./
-RUN npm install
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm install --no-audit --no-fund
+
 COPY frontend/ ./
 RUN npm run build
 
@@ -27,8 +33,11 @@ RUN set -eux; \
     7z i | grep -q 'Rar'; \
     rm -rf /var/lib/apt/lists/*
 
+# Install Python dependencies before copying frequently changing app code.
 COPY backend/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    pip install --no-warn-script-location -r requirements.txt
+
 COPY backend/comicsmith ./comicsmith
 COPY --from=frontend-build /frontend/dist ./frontend-dist
 
