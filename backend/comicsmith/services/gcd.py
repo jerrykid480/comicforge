@@ -88,22 +88,24 @@ class GCDClient:
 
         year_value = int(year) if str(year).isdigit() and len(str(year)) == 4 else None
         start_number = _range_start(number)
+        # GCD's year filter applies to the series start year, not the
+        # publication year of a collected edition. Search by series name,
+        # then verify the returned issue publication year.
         path = f"series/name/{quote(series, safe='')}"
-        if year_value:
-            path += f"/year/{year_value}"
         payload = self._get(path, "series_search")
         records = payload.get("results", []) if isinstance(payload, dict) else []
         if not isinstance(records, list):
             return []
 
         candidates: list[dict[str, Any]] = []
-        for series_record in records[:40]:
+        if year_value:
+            records.sort(key=lambda item: abs(int(item.get("year_began") or year_value) - year_value)
+                         if isinstance(item, dict) else 9999)
+        for series_record in records[:60]:
             if not isinstance(series_record, dict):
                 continue
             series_name = str(series_record.get("name") or "")
             series_year = str(series_record.get("year_began") or "")
-            if year_value and series_year and series_year != str(year_value):
-                continue
             descriptors = series_record.get("issue_descriptors") or []
             issue_urls = series_record.get("active_issues") or []
             if not isinstance(descriptors, list) or not isinstance(issue_urls, list):
@@ -115,7 +117,9 @@ class GCDClient:
                 descriptor_title = _descriptor_title(descriptor)
                 if start_number and descriptor_number and _normalize_number(descriptor_number) != _normalize_number(start_number):
                     continue
-                if title and not _contains_title(descriptor_title, title):
+                if title and descriptor_title and not _contains_title(descriptor_title, title) and not start_number:
+                    continue
+                if title and not descriptor_title and not start_number:
                     continue
                 issue_id_match = re.search(r"/issue/(\d+)/", str(issue_url))
                 if not issue_id_match:
@@ -133,6 +137,20 @@ class GCDClient:
                 issue_year = publication[:4] if len(publication) >= 4 else series_year
                 score = 0
                 evidence = []
+                if year_value and issue_year == str(year_value):
+                    score += 15
+                    evidence.append({
+                        "code": "publication_year", "status": "match", "score": 15,
+                        "observed": str(year_value), "candidate": issue_year,
+                        "explanation": "Publication year matches.",
+                    })
+                elif year_value and issue_year:
+                    score -= 10
+                    evidence.append({
+                        "code": "publication_year", "status": "conflict", "score": -10,
+                        "observed": str(year_value), "candidate": issue_year,
+                        "explanation": "Publication year differs.",
+                    })
                 if title:
                     exact = _normalize_text(issue_title) == _normalize_text(title)
                     score += 70 if exact else 45
@@ -150,13 +168,6 @@ class GCDClient:
                         "score": 20 if exact_number else 0, "observed": start_number,
                         "candidate": issue_number,
                         "explanation": "Collected-edition publication number matches." if exact_number else "Publication number differs.",
-                    })
-                if year_value and issue_year == str(year_value):
-                    score += 15
-                    evidence.append({
-                        "code": "publication_year", "status": "match", "score": 15,
-                        "observed": str(year_value), "candidate": issue_year,
-                        "explanation": "Publication year matches.",
                     })
                 publisher_name = str(issue.get("indicia_publisher") or "")
                 if publisher and publisher.casefold() in publisher_name.casefold():
