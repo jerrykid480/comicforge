@@ -329,3 +329,5 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .series-search-form label { color:#9ba9bd; font-size:11px; white-space:nowrap; }
 .series-search-form input { min-width:0; flex:1; min-height:36px; padding:8px 10px; border:1px solid #3a4961; border-radius:7px; color:#e5e7eb; background:#101a2b; }
 @media (max-width:600px) { .series-search-form { align-items:stretch; flex-wrap:wrap; } .series-search-form label { width:100%; } .series-search-form input { flex:1 1 100%; } }
+
+.collected-range-hint { margin:-3px 0 12px; color:#d4a779; font-size:10px; line-height:1.5; }
