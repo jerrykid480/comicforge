@@ -728,7 +728,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 if normalized_filename and normalized_filename != normalized_primary:
                     search_requests.append(request.model_copy(update={
                         "query": filename_series,
-                        "publisher": None,
+                        "publisher": filename_metadata.get("publisher"),
                         "issue_number": filename_issue_number or request.issue_number,
                         "year": filename_metadata.get("year"),
                         "series_year": filename_metadata.get("series_year"),
