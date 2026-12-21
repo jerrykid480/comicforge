@@ -38,7 +38,8 @@ class ComicVineNoteEntry:
 
 _PROVENANCE = re.compile(
     r"Tagged\s+with\s+(?P<app>InkTag|ComicTagger|ComicSmith)\s+"
-    r"(?P<version>[^\s]+)\s+using\s+info\s+from\s+Comic\s+Vine"
+    r"(?:(?P<version>[^\s]+)\s+)?"
+    r"using\s+info\s+from\s+Comic\s+Vine"
     r"(?:\s+on\s+(?P<date>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}))?",
     re.I,
 )
