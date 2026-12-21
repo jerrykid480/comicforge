@@ -1,7 +1,7 @@
-"""Public Grand Comics Database client for collected-edition identification.
+"""Authenticated Grand Comics Database client for collected-edition identification.
 
-The public API is anonymous and rate limited. Responses are cached and requests
-are serialized to stay within GCD's published anonymous request allowance.
+Credentials are supplied by container environment variables. Responses are cached
+and requests are serialized to respect GCD registered-account rate limits.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from urllib.request import Request, urlopen
 BASE_URL = "https://www.comics.org/api"
 USER_AGENT = "ComicSmith/0.1 (GCD catalog lookup)"
 _TIMEOUT = 15.0
-_MIN_REQUEST_INTERVAL = 2.1
+_MIN_REQUEST_INTERVAL = 2.5
 _REQUEST_LOCK = threading.Lock()
 _LAST_REQUEST_AT = 0.0
 
