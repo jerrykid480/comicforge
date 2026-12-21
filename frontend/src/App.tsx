@@ -182,6 +182,7 @@ export default function App() {
   }
 
   async function startAutoIdentify() {
+    setIdentifiedMatch(null);
     const inspection = activeResult?.inspection;
     if (!inspection || !activeResult?.ok) return;
     const metadata = inspection.metadata ?? {};
@@ -379,6 +380,7 @@ export default function App() {
   }
 
   function cancelIdentification() {
+    setIdentifiedMatch(null);
     resetIdentifySession();
   }
 
