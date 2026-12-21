@@ -659,7 +659,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # Without force_search, this is the sole candidate and no discovery runs.
         if saved_id_was_verified and saved_volume:
             saved_ranked = rank_volume_candidates(
-                [saved_volume], series=request.query, publisher=request.publisher,
+                [saved_volume], series=effective_series, publisher=request.publisher,
                 year=effective_series_year, previous_volume_id=int(saved_volume["id"]),
                 publication_format=effective_format, title=effective_title,
             )[0]
@@ -696,7 +696,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     if not _candidate(volume):
                         continue
                     title_evidence = rank_volume_candidates(
-                        [volume], series=request.query, publisher=effective_publisher,
+                        [volume], series=effective_series, publisher=effective_publisher,
                         year=effective_series_year, publisher_source=effective_publisher_source,
                         publication_format=effective_format, title=effective_title,
                     )[0].evidence
@@ -792,7 +792,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 volume_key = int(item["id"])
                 if volume_key not in ranked_search_candidates:
                     ranked_search_candidates[volume_key] = rank_volume_candidates(
-                        [item], series=request.query, publisher=effective_publisher,
+                        [item], series=effective_series, publisher=effective_publisher,
                         year=effective_series_year, publisher_source=effective_publisher_source,
                         publication_format=effective_format, title=effective_title,
                     )[0]
