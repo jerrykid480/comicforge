@@ -252,9 +252,13 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
         issue = payload.get("results")
         if not isinstance(issue, dict):
             raise HTTPException(status_code=404, detail="ComicVine issue was not found.")
+        volume = issue.get("volume") if isinstance(issue.get("volume"), dict) else {}
+        cover_date = str(issue.get("cover_date") or "")
         return {
             "provider": "ComicVine",
             "issue_id": request.issue_id,
+            "series_year": str(volume.get("start_year") or "") or None,
+            "issue_year": cover_date[:4] if len(cover_date) >= 4 and cover_date[:4].isdigit() else None,
             "metadata": _comicvine_issue_to_comicinfo(issue),
             "usage": comicvine_usage(),
         }
