@@ -618,6 +618,36 @@ export default function App() {
     }
   }
 
+  async function previewRenames() {
+    const paths = [...bulkSelection];
+    if (!paths.length) return;
+    setRenameBusy(true); setRenameError(null);
+    try {
+      const response = await fetch("/api/comics/rename-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat }) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to preview filenames.");
+      setRenamePreview(payload.results ?? []);
+    } catch (reason) { setRenameError(reason instanceof Error ? reason.message : "Unable to preview filenames."); }
+    finally { setRenameBusy(false); }
+  }
+
+  async function applyRenames() {
+    const paths = [...bulkSelection];
+    if (!paths.length || !renamePreview.length || renamePreview.some((item) => !item.ok)) return;
+    setRenameBusy(true); setRenameError(null);
+    try {
+      const response = await fetch("/api/comics/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat }) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Rename operation failed.");
+      if (!payload.ok) { setRenamePreview(payload.results ?? []); throw new Error("A destination is no longer available. Review the updated preview."); }
+      const renamed = new Map((payload.renamed ?? []).map((item: any) => [item.old_path, item.path]));
+      setResults((current) => current.map((item) => renamed.has(item.path) ? { ...item, path: renamed.get(item.path) as string } : item));
+      if (activeResultPath && renamed.has(activeResultPath)) setActiveResultPath(renamed.get(activeResultPath) as string);
+      setBulkSelection(new Set([...renamed.values()])); setRenamePreview([]); setRenameOpen(false);
+    } catch (reason) { setRenameError(reason instanceof Error ? reason.message : "Rename operation failed."); }
+    finally { setRenameBusy(false); }
+  }
+
   return (
     <main className="app-shell">
       <section className="content workspace-content">
