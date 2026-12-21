@@ -83,7 +83,7 @@ def _issue_search_text(value: str) -> str:
     return value.replace("§", "-").replace("¤", "-")
 
 
-def _find_issue_token(value: str) -> tuple[str, int, int] | None:
+def _find_issue_token(value: str, *, include_first_word: bool = False) -> tuple[str, int, int] | None:
     """Find an issue using ComicTagger's ordered candidate strategies.
 
     Explicit hash markers are searched right-to-left. If none match, only the
@@ -99,7 +99,8 @@ def _find_issue_token(value: str) -> tuple[str, int, int] | None:
         if attached:
             return attached.group()[1:], attached.start(), attached.end()
         return None
-    words = words[1:]  # ComicTagger does not treat the first word as an issue.
+    if not include_first_word:
+        words = words[1:]  # ComicTagger skips the first word in a complete filename.
 
     numeric_hash = re.compile(r"#-?(?:\d*\.\d+|\d+)\w*", re.IGNORECASE)
     for word in reversed(words):
@@ -122,9 +123,9 @@ def _find_issue_token(value: str) -> tuple[str, int, int] | None:
     return None
 
 
-def _extract_issue(value: str) -> tuple[str, str | None]:
-    """Return the series-side text and the identified issue token."""
-    found = _find_issue_token(value)
+def _extract_issue(value: str, *, include_first_word: bool = False) -> tuple[str, str | None]:
+    """Return the text before an issue token and the identified issue token."""
+    found = _find_issue_token(value, include_first_word=include_first_word)
     if not found:
         trailing = re.search(rf"(?:^|[\s._-])#?({_ISSUE_TOKEN})$", value, re.IGNORECASE)
         if not trailing or _BARE_YEAR_RE.fullmatch(trailing.group(1)):
@@ -248,11 +249,19 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
 
     series_part, title_part = _split_series_and_title(core_without_annotations)
     issue_source = title_part or series_part
-    series_after_issue, issue_number = _extract_issue(issue_source)
+    series_after_issue, issue_number = _extract_issue(
+        issue_source, include_first_word=bool(title_part)
+    )
 
+    # A title section may itself begin or end with the issue token, for example
+    # "Batman - #1 The Long Halloween". Keep all title text around that token.
+    if title_part and issue_number:
+        found = _find_issue_token(title_part, include_first_word=True)
+        if found:
+            inferred["title"] = _clean_words(title_part[:found[1]] + " " + title_part[found[2]:])
     # When a spaced dash separates series, issue number, and title, identify
     # the issue in the series-side prefix before treating the title as metadata.
-    if title_part and not issue_number:
+    elif title_part and not issue_number:
         prefix_series, prefix_issue = _extract_issue(series_part)
         if prefix_issue:
             issue_number = prefix_issue
