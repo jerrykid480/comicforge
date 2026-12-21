@@ -26,15 +26,15 @@ def _split_query(query: str, series: str, title: str) -> tuple[str, str]:
     query = " ".join(query.split()).strip()
     series = " ".join(series.split()).strip()
     title = " ".join(title.split()).strip()
-    if series and query.casefold().startswith(series.casefold()):
-        remainder = query[len(series):].strip(" :,-")
-        if remainder:
-            title = remainder
-    elif query and not series:
-        # The final word(s) are treated as an edition title only when the
-        # caller supplied a separate title. Otherwise search the whole phrase
-        # as a possible series name rather than guessing its segmentation.
-        series = query
+    if query:
+        if series and query.casefold().startswith(series.casefold()):
+            # A manual query overrides the embedded title, including when the
+            # user intentionally searches only the series name.
+            title = query[len(series):].strip(" :,-")
+        else:
+            # A different manual phrase replaces the embedded series/title.
+            series = query
+            title = ""
     return series, title
 
 
