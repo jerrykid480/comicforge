@@ -425,6 +425,7 @@ export default function App() {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      setSeriesSearchQuery(payload.query ?? query);
       if (payload.publisher_context?.source === "confirmed_history" && payload.publisher_context.publisher) {
         addIdentifyLog("No publisher was supplied by the comic. Preferring "
           + payload.publisher_context.publisher + " based on "
