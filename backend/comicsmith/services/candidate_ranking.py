@@ -13,7 +13,6 @@ def normalize_title(value: str | None) -> str:
     value = value.casefold().replace("&", " and ")
     value = re.sub(r"\s*\((?:19|20)\d{2}\)\s*", " ", value)
     value = re.sub(r"\b(?:19|20)\d{2}\b(?=\s+(?:annual|one[ -]?shot|special)\b)", " ", value)
-    value = re.sub(r"\b(tmnt)\b", "teenage mutant ninja turtles", value)
     tokens = re.findall(r"[a-z0-9]+", value)
     # Ignore a leading article when matching series titles.
     if tokens and tokens[0] == "the":
