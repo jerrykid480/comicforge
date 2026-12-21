@@ -459,7 +459,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             candidates = []
             searched, search_info = _search_relevant_volumes(client, request, None)
             candidates.extend(searched)
-        previous_volume_id = int(saved_volume["id"]) if verified_saved_id and saved_volume else None
+        previous_volume_id = int(saved_volume["id"]) if verified_saved_id and saved_volume and not request.force_search else None
 
         ranked = rank_volume_candidates(
             candidates,
