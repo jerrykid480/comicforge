@@ -649,6 +649,7 @@ export default function App() {
                         path={activeResult.path}
                         archiveType={activeResult.inspection.archive_type}
                         metadata={activeResult.inspection.metadata}
+                        metadataSource={activeResult.inspection.metadata_source}
                         pageNames={activeResult.inspection.pages ?? []}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         onSaved={(inspection, savedPath) => {
