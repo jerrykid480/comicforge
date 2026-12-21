@@ -172,3 +172,61 @@ def test_cbr_conversion_does_not_overwrite_existing_cbz(tmp_path: Path, monkeypa
     assert response.status_code == 409
     assert source.read_bytes() == b"original CBR bytes"
     assert destination.read_bytes() == b"existing CBZ bytes"
+
+
+def test_rename_preview_uses_comic_metadata_without_modifying_files(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "old-name.cbz"
+    make_cbz(source)
+    original = source.read_bytes()
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"],
+        "format": "{series} #{issue}",
+    })
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["ok"] is True
+    assert result["new_name"] == "Batman #1.cbz"
+    assert source.read_bytes() == original
+    assert not (tmp_path / "Batman #1.cbz").exists()
+
+
+def test_rename_applies_after_preview_and_preserves_archive_contents(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "old-name.cbz"
+    make_cbz(source)
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename", json={
+        "paths": ["old-name.cbz"],
+        "format": "{series} #{issue}",
+    })
+
+    destination = tmp_path / "Batman #1.cbz"
+    assert response.status_code == 200
+    assert response.json()["ok"] is True
+    assert response.json()["renamed"] == [{"old_path": "old-name.cbz", "path": "Batman #1.cbz"}]
+    assert not source.exists()
+    with ZipFile(destination, "r") as archive:
+        assert archive.read("001.jpg") == b"page"
+
+
+def test_rename_preview_blocks_existing_destination_and_unknown_fields(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "old-name.cbz"
+    make_cbz(source)
+    (tmp_path / "Batman #1.cbz").write_bytes(b"do not overwrite")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    collision = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"], "format": "{series} #{issue}",
+    })
+    invalid = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"], "format": "{series} {unknown}",
+    })
+
+    assert collision.status_code == 200
+    assert collision.json()["results"][0]["ok"] is False
+    assert invalid.status_code == 400
+    assert source.exists()
+    assert (tmp_path / "Batman #1.cbz").read_bytes() == b"do not overwrite"
