@@ -139,20 +139,17 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       for (const [field, value] of proposedEntries) next[field] = value;
       return next;
     });
-    setSaved(false);
   }, [proposedMetadata]);
   const [pages, setPages] = useState<ComicPage[]>(initialPages);
   const [pagesTouched, setPagesTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
   const changedFields = Object.entries(draft).filter(([field, value]) => value !== String(metadata?.[field] ?? ""));
   const hasChanges = changedFields.length > 0 || pagesTouched;
   const updateField = (field: string, value: string) => {
     setDraft((current) => ({ ...current, [field]: value }));
-    setSaved(false);
   };
 
   const valueClass = (field: string) => {
@@ -180,14 +177,12 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
         ? String(proposedMetadata?.[field] ?? "")
         : String(metadata?.[field] ?? ""),
     }));
-    setSaved(false);
   }
 
   async function saveMetadata() {
     if (!hasChanges || saving) return;
     setSaving(true);
     setError(null);
-    setSaved(false);
     const updates: Record<string, unknown> = Object.fromEntries(changedFields.map(([field, value]) => [field, value]));
     if (pagesTouched) updates.pages = pages;
     try {
@@ -199,7 +194,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
-      setSaved(true);
+        setActiveTab("Issue");
       setPagesTouched(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.");
@@ -211,7 +206,6 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
   function updatePage(index: number, patch: Partial<ComicPage>) {
     setPages((current) => current.map((page) => page.image === index ? { ...page, ...patch } : page));
     setPagesTouched(true);
-    setSaved(false);
   }
 
   return (
@@ -222,11 +216,10 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
           <span>{metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
         <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
-          {saving ? "Saving..." : saved ? <><Check size={15} /> Saved</> : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
+          {saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
         </button>
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}
-      {saved && <p className="editor-success" role="status">ComicInfo.xml was validated and saved. The existing archive was overwritten without creating a backup.</p>}
       {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing data</span><span><i className="metadata-source-new" /> New value</span><span><i className="metadata-source-replaced" /> Replacing existing value</span><small>Uncheck “Use match” beside any suggestion you want to keep out of the save.</small></div>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
         {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}
@@ -279,7 +272,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
         </div>
       )}
       <div className="metadata-editor-footer">
-        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : saved ? "All changes saved" : "No unsaved changes"}</span>
+        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
         <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving ? "Saving..." : archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
       </div>
     </section>

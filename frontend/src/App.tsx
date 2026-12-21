@@ -62,6 +62,7 @@ export default function App() {
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [resultNotice, setResultNotice] = useState<string | null>(null);
+  const [saveFlash, setSaveFlash] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cacheOpen, setCacheOpen] = useState(false);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
@@ -607,7 +608,7 @@ export default function App() {
             )}
           </aside>
 
-          <section className="metadata-panel">
+          <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")}>
             {activeResult ? (
               !activeResult.ok || !activeResult.inspection ? (
                 <div className="metadata-empty-state"><p className="error-message">{activeResult.error ?? "Inspection failed."}</p></div>
@@ -646,11 +647,14 @@ export default function App() {
                           setResults((current) => current.map((item) => item.path === activeResult.path
                             ? { ...item, path: nextPath, inspection }
                             : item));
+                          setResultNotice(null);
+                          setSaveFlash(true);
+                          window.setTimeout(() => setSaveFlash(false), 1100);
                           if (savedPath && savedPath !== activeResult.path) {
                             setActiveResultPath(savedPath);
-                            setResultNotice("Converted and saved as " + savedPath.split("/").pop() + ". The original CBR was removed.");
+
                           } else {
-                            setResultNotice("Saved and reloaded ComicInfo.xml for " + activeResult.path.split("/").pop() + ".");
+
                           }
                         }}
                       />
