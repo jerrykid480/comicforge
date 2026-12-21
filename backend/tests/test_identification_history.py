@@ -98,3 +98,10 @@ def test_verified_use_refreshes_series_history_inactivity_timestamp(tmp_path, mo
         assert connection.execute(
             "SELECT last_used_at >= datetime('now', '-1 day') FROM comicvine_series WHERE volume_id=301"
         ).fetchone()[0] == 1
+
+
+def test_history_matches_leading_article_and_punctuation_variants(tmp_path, monkeypatch):
+    monkeypatch.setenv("COMICSMITH_CONFIG_DIR", str(tmp_path))
+    record_confirmation(volume_id=701, series_name="The Amazing Spider-Man")
+    matches = find_series("Amazing Spider Man!")
+    assert [item["volume_id"] for item in matches] == [701]
