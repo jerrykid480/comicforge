@@ -500,3 +500,27 @@ def test_saved_id_without_local_cover_path_cannot_use_shortcut(monkeypatch):
     assert result["saved_cover_verification"]["status"] == "unavailable"
     assert result["search_skipped_for_verified_saved_id"] is False
     assert client.search_calls == [("Batman", 100, 0)]
+
+
+
+def test_issue_metadata_mapping_preserves_custom_series_when_other_fields_explain_volume():
+    mapped = providers._comicvine_issue_to_comicinfo(
+        {
+            "issue_number": "1",
+            "name": "Annual",
+            "cover_date": "2027-01-01",
+            "volume": {
+                "name": "Batman 2026 Annual",
+                "start_year": "2026",
+                "publisher": {"name": "DC Comics"},
+            },
+        },
+        {
+            "series": "Batman",
+            "title": "2026 Annual",
+            "format": "Annual",
+        },
+    )
+
+    assert mapped["series"] == "Batman"
+    assert mapped["title"] == "Annual"
