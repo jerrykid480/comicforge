@@ -145,7 +145,7 @@ class GCDClient:
             raise GCDError("GCD search response exceeded the 5 MiB safety limit.")
         parser = _GCDIssueLinkParser()
         parser.feed(raw.decode("utf-8", errors="replace"))
-        issue_ids = parser.issue_ids[:min(max(limit * 3, limit), 60)]
+        issue_ids = parser.issue_ids[:min(limit, 8)]
         candidates: list[dict[str, Any]] = []
         start_number = _range_start(number)
         for issue_id in issue_ids:
