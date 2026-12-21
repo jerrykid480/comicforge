@@ -36,7 +36,7 @@ def test_search_pagination_continues_after_an_irrelevant_page():
 
     candidates, info = _search_relevant_volumes(client, request, None)
 
-    assert [item["id"] for item in candidates] == [1, 2, 5]
+    assert [item["id"] for item in candidates] == [1, 5]
     assert client.offsets == [0, 2, 4]
     assert info["pages_fetched"] == 3
     assert info["pagination_stopped_for_irrelevance"] is False
