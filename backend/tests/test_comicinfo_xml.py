@@ -47,3 +47,17 @@ def test_rejects_duplicate_known_elements() -> None:
     xml = b"<ComicInfo><Series>A</Series><Series>B</Series></ComicInfo>"
     with pytest.raises(ComicInfoXmlError, match="duplicate Series"):
         update_comicinfo_xml(xml, {"series": "C"})
+
+
+
+def test_updates_notes_and_collected_edition_fields() -> None:
+    original = b"<ComicInfo><Number>2-7</Number><Volume>2</Volume></ComicInfo>"
+    updated = update_comicinfo_xml(
+        original,
+        {"notes": "ComicVine ID: 12345", "isbn": "9780000000000", "format": "Trade Paperback"},
+    )
+    assert b"<Number>2-7</Number>" in updated
+    assert b"<Volume>2</Volume>" in updated
+    assert b"<Notes>ComicVine ID: 12345</Notes>" in updated
+    assert b"<ISBN>9780000000000</ISBN>" in updated
+    assert b"<Format>Trade Paperback</Format>" in updated
