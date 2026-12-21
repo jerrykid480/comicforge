@@ -680,10 +680,10 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "reason": "The saved ComicVine identifier could not be resolved to a verifiable volume.",
             }
 
-        # Every identification performs fresh discovery. A verified saved ID
-        # remains a candidate and a weak tie-breaker, never a search shortcut.
+        # A verified saved identity is authoritative unless the user explicitly
+        # forces a re-search. Do not spend API calls evaluating competing runs.
         saved_id_was_verified = bool(saved_id_verification["verified"])
-        search_required = True
+        search_required = bool(request.force_search or not saved_id_was_verified)
         search_info = None
         filename_metadata = parse_comic_filename(request.comic_path or "")
         filename_series = str(filename_metadata.get("series") or "").strip()
@@ -696,8 +696,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         )
         ranked_search_candidates: dict[int, Any] = {}
         filename_candidate_ids: set[int] = set()
-        # A saved ID is a useful candidate, not permission to skip discovery.
-        # Keep it in the ranking while still searching for newer series runs.
+        # Keep a verified saved volume available when a forced re-search runs.
+        # Without force_search, this is the sole candidate and no discovery runs.
         if saved_id_was_verified and saved_volume:
             saved_ranked = rank_volume_candidates(
                 [saved_volume], series=request.query, publisher=request.publisher,
@@ -799,7 +799,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "offset": search_info.get("offset", request.offset) if search_info else 0,
             "pages_fetched": search_info.get("pages_fetched", 0) if search_info else 0,
             "pagination_stopped_for_irrelevance": search_info.get("pagination_stopped_for_irrelevance", False) if search_info else False,
-            "search_skipped_for_verified_saved_id": False,
+            "search_skipped_for_verified_saved_id": bool(saved_id_was_verified and not request.force_search),
             "search_skipped_for_persistent_history": False,
             "saved_id_verification": saved_id_verification,
             "saved_issue_ids": list(saved_ids),
