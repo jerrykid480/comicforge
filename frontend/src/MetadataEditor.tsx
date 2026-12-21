@@ -124,6 +124,13 @@ function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
+function normalizeNotesForChangeDetection(value: unknown): string {
+  return String(value ?? "").replace(
+    /(Tagged\s+with\s+ComicSmith\s+)\S+(\s+using info from Comic Vine on\s+)\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}/gi,
+    "$1<version>$2<timestamp>"
+  );
+}
+
 export default function MetadataEditor({ path, archiveType, metadata, metadataSource, pageNames, proposedMetadata, onSaved }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
@@ -148,8 +155,14 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   const [error, setError] = useState<string | null>(null);
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
-  const changedFields = Object.entries(draft).filter(([field, value]) => value !== String(metadata?.[field] ?? ""));
-  const filenameNeedsSave = metadataSource === "Filename" && Object.values(draft).some((value) => value.trim());
+  const changedFields = Object.entries(draft).filter(([field, value]) => field === "notes"
+    ? normalizeNotesForChangeDetection(value) !== normalizeNotesForChangeDetection(metadata?.[field])
+    : value !== String(metadata?.[field] ?? ""));
+  const filenameNeedsSave = metadataSource === "Filename" && Object.entries(draft).some(([field, value]) =>
+    field === "notes"
+      ? normalizeNotesForChangeDetection(value) !== normalizeNotesForChangeDetection(metadata?.[field])
+      : Boolean(value.trim())
+  );
   const hasChanges = changedFields.length > 0 || pagesTouched || filenameNeedsSave;
   const updateField = (field: string, value: string) => {
     setDraft((current) => ({ ...current, [field]: value }));
