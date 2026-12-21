@@ -37,12 +37,10 @@ function formatComicVineTimestamp(date = new Date()) {
   return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
 }
 
-function buildComicSmithNotes(existingNotes: string, issueId: number, volumeId: number, appVersion: string, schemaVersion: string) {
-  const retainedLines = existingNotes
-    .split(/\r?\n/)
-    .filter((line) => !/^\s*Tagged\s+with\s+(?:ComicTagger|InkTag|ComicSmith)\b/i.test(line));
+function buildComicSmithNotes(issueId: number, volumeId: number, appVersion: string, schemaVersion: string, comicVineNotes?: unknown) {
   const provenance = "Tagged with ComicSmith " + appVersion + " using info from Comic Vine on " + formatComicVineTimestamp() + ". [Volume ID " + volumeId + "] [Issue ID " + issueId + "] [ComicInfo Schema v" + schemaVersion + "]";
-  return [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
+  const providerNotes = String(comicVineNotes ?? "").trim();
+  return providerNotes ? provenance + "\n" + providerNotes : provenance;
 }
 function formatSize(bytes = 0) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KiB";
