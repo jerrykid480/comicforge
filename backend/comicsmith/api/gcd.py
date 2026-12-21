@@ -38,13 +38,31 @@ def _split_query(query: str, series: str, title: str) -> tuple[str, str]:
     return series, title
 
 
+@router.get("/status")
+def gcd_status() -> dict[str, Any]:
+    """Expose GCD search only after configured credentials are verified."""
+    client = GCDClient(cache=cache_store)
+    if not client.configured:
+        return {"provider": "GCD", "configured": False, "authenticated": False, "enabled": False,
+                "message": "Set GCD_USERNAME and GCD_PASSWORD in the container environment to enable GCD."}
+    try:
+        client.check_auth()
+        return {"provider": "GCD", "configured": True, "authenticated": True, "enabled": True}
+    except GCDError as exc:
+        return {"provider": "GCD", "configured": True, "authenticated": False, "enabled": False,
+                "message": str(exc)}
+
+
 @router.post("/search")
 def search_gcd(request: GCDSearchRequest) -> dict[str, Any]:
+    client = GCDClient(cache=cache_store)
+    if not client.configured:
+        raise HTTPException(status_code=503, detail="GCD search is disabled. Set GCD_USERNAME and GCD_PASSWORD in the container environment.")
     series, title = _split_query(request.query, request.series, request.title)
     if not series:
         raise HTTPException(status_code=422, detail="Enter a series name to search GCD.")
     try:
-        candidates = GCDClient(cache=cache_store).search_collected_editions(
+        candidates = client.search_collected_editions(
             series=series, title=title, number=request.number, year=request.year,
             publisher=request.publisher, limit=request.limit,
         )
