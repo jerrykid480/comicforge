@@ -170,7 +170,7 @@ export default function App() {
     let chosen = savedCandidate;
     let reason = "verified saved ComicVine Volume ID";
     if (!chosen) {
-      const eligible = candidates.filter((candidate) => {
+      const eligible = candidates.filter((candidate) => candidate.provider !== "GCD").filter((candidate) => {
         const evidence = candidate.evidence ?? [];
         const title = evidence.find((item: any) => item.code === "series_title");
         const hasTitleSupport = title && ["exact", "close"].includes(title.status);
@@ -280,6 +280,7 @@ export default function App() {
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
     addIdentifyLog("Checking saved ComicVine IDs before searching ComicVine volumes: " + query);
+    void searchGcdCandidates(query, metadata, rawIssueNumber, String(metadata.year ?? yearMatch?.[1] ?? ""), sessionId, controller);
     try {
       const response = await fetch("/api/providers/comicvine/search", {
         method: "POST",
@@ -299,7 +300,10 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
-      setSeriesCandidates(candidates);
+      setIdentifyField("seriesCandidates", (current) => [
+        ...current.filter((item: any) => item.provider === "GCD"),
+        ...candidates.map((item: any) => ({ ...item, provider: "ComicVine" })),
+      ]);
       addIdentifyLog(payload.search_skipped_for_verified_saved_id
         ? "Verified saved ComicVine Volume ID, skipped broad series search."
         : "ComicVine returned " + candidates.length + " ranked series candidate(s).");
@@ -334,7 +338,8 @@ export default function App() {
     setSelectedVolume(null);
     setIssueCandidates([]);
     setSelectedIssue(null);
-    addIdentifyLog("Searching ComicVine series again using: " + query);
+    addIdentifyLog("Searching ComicVine and GCD again using: " + query);
+    void searchGcdCandidates(query, activeResult.inspection.metadata ?? {}, issueSearchNumber, String(activeResult.inspection.metadata?.year ?? ""), sessionId, controller);
     try {
       const metadata = activeResult.inspection.metadata ?? {};
       const response = await fetch("/api/providers/comicvine/search", {
@@ -355,8 +360,11 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
-      setSeriesCandidates(candidates);
-      addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
+      setIdentifyField("seriesCandidates", (current) => [
+        ...current.filter((item: any) => item.provider === "GCD"),
+        ...candidates.map((item: any) => ({ ...item, provider: "ComicVine" })),
+      ]);
+      addIdentifyLog("ComicVine re-search returned " + candidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (candidates.length) await tryAutoSelectSeries(candidates, payload, issueSearchNumber, sessionId, controller);
     } catch (reason) {
