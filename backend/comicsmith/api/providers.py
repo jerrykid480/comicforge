@@ -48,6 +48,7 @@ def _search_relevant_volumes(client, request, previous_volume_id):
     candidates = []
     total_results = None
     pages_fetched = 0
+    stopped_for_irrelevance = False
     page_size = request.limit
     for page in range(request.max_pages):
         offset = request.offset + page * page_size
@@ -69,6 +70,7 @@ def _search_relevant_volumes(client, request, previous_volume_id):
                    for e in item.evidence)
         ]
         if page_items and not relevant:
+            stopped_for_irrelevance = True
             break
         for item in page_items:
             if not any(existing.get("id") == item.get("id") for existing in candidates):
@@ -83,7 +85,7 @@ def _search_relevant_volumes(client, request, previous_volume_id):
         "offset": request.offset,
         "pages_fetched": pages_fetched,
         "max_pages": request.max_pages,
-        "pagination_stopped_for_irrelevance": pages_fetched > 0 and len(candidates) < pages_fetched * page_size,
+        "pagination_stopped_for_irrelevance": stopped_for_irrelevance,
     }
 
 
