@@ -102,7 +102,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       for (const [field, value] of Object.entries(proposedMetadata)) {
         // Accepting a match fills missing values but never silently overwrites
         // metadata that was already present or entered by the user.
-        if (value.trim() && !String(metadata?.[field] ?? "").trim() && !String(current[field] ?? "").trim()) {
+        if (value.trim() && !String(current[field] ?? "").trim()) {
           next[field] = value;
           changed = true;
         }
