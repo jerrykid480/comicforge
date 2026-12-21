@@ -108,9 +108,11 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
   const [renameOpen, setRenameOpen] = useState(false);
-  const [renameFormat, setRenameFormat] = useState(() => localStorage.getItem("comicsmith.renameFormat") || "{series} #{issue} ({year})");
-  const [issuePadding, setIssuePadding] = useState(() => localStorage.getItem("comicsmith.issuePadding") || "3");
-  const [volumePadding, setVolumePadding] = useState(() => localStorage.getItem("comicsmith.volumePadding") || "2");
+  const [renameFormat, setRenameFormat] = useState("{series} #{issue} ({year})");
+  const [issuePadding, setIssuePadding] = useState("3");
+  const [volumePadding, setVolumePadding] = useState("2");
+  const [renameSettingsLoaded, setRenameSettingsLoaded] = useState(false);
+  const [renameSettingsStatus, setRenameSettingsStatus] = useState<"loading" | "saving" | "saved" | "error">("loading");
   const [renamePreview, setRenamePreview] = useState<any[]>([]);
   const [renameBusy, setRenameBusy] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
@@ -620,9 +622,72 @@ export default function App() {
     }
   }
 
-  useEffect(() => { localStorage.setItem("comicsmith.renameFormat", renameFormat); }, [renameFormat]);
-  useEffect(() => { localStorage.setItem("comicsmith.issuePadding", issuePadding); }, [issuePadding]);
-  useEffect(() => { localStorage.setItem("comicsmith.volumePadding", volumePadding); }, [volumePadding]);
+  useEffect(() => {
+    let active = true;
+    async function loadRenameSettings() {
+      try {
+        const response = await fetch("/api/settings");
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.detail ?? "Unable to load saved settings.");
+        let settings = payload.settings;
+        if (!payload.configured) {
+          const legacyFormat = localStorage.getItem("comicsmith.renameFormat");
+          const legacyIssuePadding = localStorage.getItem("comicsmith.issuePadding");
+          const legacyVolumePadding = localStorage.getItem("comicsmith.volumePadding");
+          if (legacyFormat !== null || legacyIssuePadding !== null || legacyVolumePadding !== null) {
+            settings = {
+              rename_format: legacyFormat ?? settings.rename_format,
+              issue_padding: Number(legacyIssuePadding ?? settings.issue_padding),
+              volume_padding: Number(legacyVolumePadding ?? settings.volume_padding),
+            };
+            const migration = await fetch("/api/settings", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(settings),
+            });
+            if (!migration.ok) throw new Error("Unable to migrate existing filename preferences.");
+          }
+        }
+        if (!active) return;
+        setRenameFormat(settings.rename_format);
+        setIssuePadding(String(settings.issue_padding));
+        setVolumePadding(String(settings.volume_padding));
+        setRenameSettingsLoaded(true);
+        setRenameSettingsStatus("saved");
+      } catch (reason) {
+        if (!active) return;
+        setRenameError(reason instanceof Error ? reason.message : "Unable to load saved settings.");
+        setRenameSettingsStatus("error");
+      }
+    }
+    void loadRenameSettings();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!renameSettingsLoaded) return;
+    setRenameSettingsStatus("saving");
+    const timeout = window.setTimeout(async () => {
+      try {
+        const response = await fetch("/api/settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rename_format: renameFormat,
+            issue_padding: Number(issuePadding),
+            volume_padding: Number(volumePadding),
+          }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.detail ?? "Unable to save settings.");
+        setRenameSettingsStatus("saved");
+      } catch (reason) {
+        setRenameSettingsStatus("error");
+        setRenameError(reason instanceof Error ? reason.message : "Unable to save settings.");
+      }
+    }, 500);
+    return () => window.clearTimeout(timeout);
+  }, [renameFormat, issuePadding, volumePadding, renameSettingsLoaded]);
 
   async function loadCacheStats() {
     setCacheBusy(true);
