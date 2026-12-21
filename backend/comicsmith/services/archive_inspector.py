@@ -244,18 +244,39 @@ def _archive_cover_metadata(entries: list[object], read_member: Callable[[object
         return None
 
 
-def _make_cover_preview(raw: bytes) -> bytes:
-    """Decode an untrusted archive image and return a bounded JPEG thumbnail."""
+def _validate_cover_source(raw: bytes) -> None:
+    """Validate untrusted archive image bytes before hashing or previewing."""
     if not raw or len(raw) > MAX_COVER_SOURCE_BYTES:
-        raise ArchiveInspectionError("Cover image is empty or exceeds the 32 MiB preview limit")
+        raise ArchiveInspectionError("Cover image is empty or exceeds the 32 MiB source limit")
     try:
         with Image.open(io.BytesIO(raw)) as source:
             if source.width <= 0 or source.height <= 0 or source.width * source.height > MAX_COVER_PIXELS:
                 raise ArchiveInspectionError("Cover image dimensions exceed the preview safety limit")
             source.load()
-            image = ImageOps.exif_transpose(source).convert("RGB")
+    except ArchiveInspectionError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ArchiveInspectionError(f"Unable to decode cover image: {exc}") from exc
+
+
+def _make_cover_preview(raw: bytes) -> bytes:
+    """Decode an archive image and return a bounded JPEG preview for the UI."""
+    _validate_cover_source(raw)
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            image = ImageOps.exif_transpose(source)
+            if image.mode in ("RGBA", "LA") or "transparency" in image.info:
+                rgba = image.convert("RGBA")
+                background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+                background.alpha_composite(rgba)
+                preview_image = background.convert("RGB")
+                rgba.close()
+                background.close()
+            else:
+                preview_image = image.convert("RGB")
             output = io.BytesIO()
-            image.save(output, format="JPEG", quality=90, optimize=True)
+            preview_image.save(output, format="JPEG", quality=90, optimize=True)
+            preview_image.close()
             return output.getvalue()
     except ArchiveInspectionError:
         raise
@@ -263,8 +284,11 @@ def _make_cover_preview(raw: bytes) -> bytes:
         raise ArchiveInspectionError(f"Unable to decode cover image: {exc}") from exc
 
 
-def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int = 0, *, with_page_index: bool = False) -> bytes | tuple[int, bytes]:
-    """Return a bounded JPEG preview in ComicInfo-aware cover-first page order.
+def extract_cover_image_bytes(
+    file_obj: BinaryIO, source_name: str, page_index: int = 0, *,
+    with_page_index: bool = False,
+) -> bytes | tuple[int, bytes]:
+    """Return validated original image bytes in ComicInfo-aware cover-first order.
 
     ComicInfo Pages/Image is interpreted against naturally sorted archive image
     entries. FrontCover wins, then a conventional cover filename, then page order.
@@ -297,11 +321,11 @@ def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int 
                 chosen = ordered_names[page_index]
                 info = archive.getinfo(chosen)
                 if info.file_size > MAX_COVER_SOURCE_BYTES:
-                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
+                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB source limit")
                 with archive.open(info, "r") as member:
                     raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
-                preview = _make_cover_preview(raw)
-                return (names.index(chosen), preview) if with_page_index else preview
+                _validate_cover_source(raw)
+                return (names.index(chosen), raw) if with_page_index else raw
         if suffix == ".cbr":
             with rarfile.RarFile(file_obj, mode="r", errors="strict") as archive:
                 entries = archive.infolist()
@@ -324,13 +348,27 @@ def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int 
                 chosen = ordered_names[page_index]
                 info = next(item for item in image_infos if str(item.filename) == chosen)
                 if int(getattr(info, "file_size", 0)) > MAX_COVER_SOURCE_BYTES:
-                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
+                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB source limit")
                 with archive.open(info, mode="r") as member:
                     raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
-                preview = _make_cover_preview(raw)
-                return (names.index(chosen), preview) if with_page_index else preview
+                _validate_cover_source(raw)
+                return (names.index(chosen), raw) if with_page_index else raw
         raise ArchiveInspectionError("Only CBZ and CBR archives are supported")
     except ArchiveInspectionError:
         raise
     except (zipfile.BadZipFile, rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
-        raise ArchiveInspectionError(f"Unable to extract cover preview: {exc}") from exc
+        raise ArchiveInspectionError(f"Unable to extract cover image: {exc}") from exc
+
+
+def extract_cover_preview(
+    file_obj: BinaryIO, source_name: str, page_index: int = 0, *,
+    with_page_index: bool = False,
+) -> bytes | tuple[int, bytes]:
+    """Return a bounded JPEG preview for the UI, preserving optional page index."""
+    result = extract_cover_image_bytes(
+        file_obj, source_name, page_index, with_page_index=with_page_index,
+    )
+    if with_page_index:
+        archive_page_index, raw = result
+        return archive_page_index, _make_cover_preview(raw)
+    return _make_cover_preview(result)

@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import pytest
 
 from comicsmith.services import archive_inspector
-from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
+from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_image_bytes, extract_cover_preview, inspect_cbr, inspect_cbz
 
 
 def make_cbz(entries: dict[str, bytes]) -> BytesIO:
@@ -318,3 +318,13 @@ def test_cover_preview_reports_original_archive_page_index() -> None:
     with Image.open(BytesIO(preview)) as image:
         red, green, blue = image.getpixel((10, 10))
         assert blue > red
+
+
+
+def test_cover_hashing_can_read_original_archive_image_bytes() -> None:
+    original = make_test_image("blue")
+    stream = make_cbz({"pages/001.png": original})
+
+    extracted = extract_cover_image_bytes(stream, "sample.cbz")
+
+    assert extracted == original

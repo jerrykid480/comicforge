@@ -77,7 +77,7 @@ def _dct_low_frequency_hash(image: Image.Image) -> int:
 
 
 def compute_cover_hashes(source: Image.Image | bytes | BinaryIO) -> CoverHashes:
-    """Compute 64-bit aHash, dHash, and pHash values from a cover image."""
+    """Compute ComicTagger-compatible 64-bit aHash, dHash, and pHash values."""
     if isinstance(source, Image.Image):
         image = source.copy()
     elif isinstance(source, bytes):
@@ -85,18 +85,32 @@ def compute_cover_hashes(source: Image.Image | bytes | BinaryIO) -> CoverHashes:
     else:
         image = Image.open(source)
 
+    base: Image.Image | None = None
     try:
         image.load()
-        if image.width <= 0 or image.height <= 0:
-            raise ValueError("Cover image has invalid dimensions")
+        if image.width <= 0 or image.height <= 0 or image.width * image.height > 50_000_000:
+            raise ValueError("Cover image dimensions exceed the hashing safety limit")
+        normalized = ImageOps.exif_transpose(image)
+        if normalized.mode in ("RGBA", "LA") or "transparency" in normalized.info:
+            rgba = normalized.convert("RGBA")
+            background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+            background.alpha_composite(rgba)
+            base = background.convert("RGB")
+            rgba.close()
+            background.close()
+        else:
+            base = normalized.convert("RGB")
+        if normalized is not image:
+            normalized.close()
         return CoverHashes(
-            average_hash=_average_hash(image),
-            difference_hash=_difference_hash(image),
-            perceptual_hash=_dct_low_frequency_hash(image),
+            average_hash=_average_hash(base),
+            difference_hash=_difference_hash(base),
+            perceptual_hash=_dct_low_frequency_hash(base),
         )
     finally:
         image.close()
-
+        if base is not None:
+            base.close()
 
 
 def compute_cover_hash_variant_details(
@@ -113,6 +127,8 @@ def compute_cover_hash_variant_details(
     variants: list[tuple[str, Image.Image]] = []
     try:
         image.load()
+        if image.width <= 0 or image.height <= 0 or image.width * image.height > 50_000_000:
+            raise ValueError("Cover image dimensions exceed the hashing safety limit")
         normalized = ImageOps.exif_transpose(image)
         if normalized.mode in ("RGBA", "LA") or "transparency" in normalized.info:
             rgba = normalized.convert("RGBA")
@@ -123,6 +139,8 @@ def compute_cover_hash_variant_details(
             background.close()
         else:
             base = normalized.convert("RGB")
+        if normalized is not image:
+            normalized.close()
         variants.append(("original", base))
 
         background = Image.new("RGB", base.size, "black")

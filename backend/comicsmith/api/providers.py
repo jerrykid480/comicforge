@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from comicsmith.api.cache import cache_store
 from comicsmith.services.candidate_ranking import infer_publication_format, rank_volume_candidates
-from comicsmith.services.archive_inspector import extract_cover_preview
+from comicsmith.services.archive_inspector import extract_cover_image_bytes
 from comicsmith.services.cover_hash import compute_cover_hash_variant_details
 from comicsmith.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
 from comicsmith.api.files import _safe_path
@@ -211,7 +211,7 @@ def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
     with path.open("rb") as stream:
         for page_index in range(8):
             try:
-                archive_page_index, preview = extract_cover_preview(
+                archive_page_index, preview = extract_cover_image_bytes(
                     stream, path.name, page_index=page_index, with_page_index=True,
                 )
                 for transformation, hashes in compute_cover_hash_variant_details(preview):
