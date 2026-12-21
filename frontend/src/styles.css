@@ -166,3 +166,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .result-card { align-items: flex-start; }
   .result-card > .result-ok, .result-card > .result-error { max-width: 75px; text-align: right; }
 }
+
+
+.cover-preview-wrap { display: flex; align-items: center; gap: 18px; margin: 20px 0; padding: 15px; border: 1px solid #29364d; border-radius: 10px; background: #172338; }
+.cover-preview { display: block; width: 132px; height: 184px; object-fit: contain; border-radius: 5px; background: #0b1020; }
+.cover-preview-wrap span { color: #8998ad; font-size: 12px; }

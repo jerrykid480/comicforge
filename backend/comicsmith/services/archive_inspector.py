@@ -7,6 +7,7 @@ No archive members are extracted to the application workspace or modified.
 
 from __future__ import annotations
 
+import io
 import re
 import zipfile
 from dataclasses import asdict, dataclass
@@ -14,6 +15,7 @@ from pathlib import PurePosixPath
 from typing import BinaryIO, Callable
 
 import rarfile
+from PIL import Image, ImageOps, UnidentifiedImageError
 from defusedxml import ElementTree
 from defusedxml.common import DefusedXmlException
 
@@ -22,6 +24,9 @@ from comicsmith.services.archive_safety import UnsafeArchiveError, validate_arch
 IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 MAX_ARCHIVE_ENTRIES = 10_000
 MAX_COMICINFO_BYTES = 2 * 1024 * 1024
+MAX_COVER_SOURCE_BYTES = 32 * 1024 * 1024
+MAX_COVER_PIXELS = 50_000_000
+COVER_PREVIEW_SIZE = (512, 512)
 
 _METADATA_FIELDS = {
     "series": "Series",
@@ -187,7 +192,7 @@ def _inspection_result(
         "valid": True,
         "entry_count": len(entries),
         "page_count": len(image_names),
-        "cover_entry": image_names[0] if image_names else None,
+        "cover_entry": _cover_member_name(image_names),
         "pages": image_names,
         "metadata": asdict(metadata) if metadata else None,
         "metadata_source": "ComicInfo.xml" if metadata else None,
@@ -239,3 +244,84 @@ def inspect_cbr(file_obj: BinaryIO, source_name: str = "uploaded.cbr") -> dict[s
             f"Unable to read CBR archive. Check that it is a valid, unencrypted RAR archive "
             f"and that the RAR extraction utility is installed: {exc}"
         ) from exc
+
+
+def _cover_member_name(names: list[str]) -> str | None:
+    """Prefer conventional cover filenames, otherwise use the first natural page."""
+    if not names:
+        return None
+    for name in names:
+        stem = PurePosixPath(name).stem.casefold().replace(" ", "").replace("-", "").replace("_", "")
+        if stem in {"cover", "frontcover"}:
+            return name
+    return sorted(names, key=_natural_key)[0]
+
+
+def _make_cover_preview(raw: bytes) -> bytes:
+    """Decode an untrusted archive image and return a bounded JPEG thumbnail."""
+    if not raw or len(raw) > MAX_COVER_SOURCE_BYTES:
+        raise ArchiveInspectionError("Cover image is empty or exceeds the 32 MiB preview limit")
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            if source.width <= 0 or source.height <= 0 or source.width * source.height > MAX_COVER_PIXELS:
+                raise ArchiveInspectionError("Cover image dimensions exceed the preview safety limit")
+            source.load()
+            image = ImageOps.exif_transpose(source).convert("RGB")
+            image.thumbnail(COVER_PREVIEW_SIZE, Image.Resampling.LANCZOS)
+            output = io.BytesIO()
+            image.save(output, format="JPEG", quality=82, optimize=True)
+            return output.getvalue()
+    except ArchiveInspectionError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ArchiveInspectionError(f"Unable to decode cover image: {exc}") from exc
+
+
+def extract_cover_preview(file_obj: BinaryIO, source_name: str) -> bytes:
+    """Return a small JPEG preview from a CBZ/CBR without extracting to disk."""
+    suffix = PurePosixPath(source_name).suffix.casefold()
+    try:
+        file_obj.seek(0)
+        if suffix == ".cbz":
+            with zipfile.ZipFile(file_obj, mode="r") as archive:
+                entries = archive.infolist()
+                try:
+                    validate_archive_entries(entries)
+                except UnsafeArchiveError as exc:
+                    raise ArchiveInspectionError(str(exc)) from exc
+                names = [str(info.filename) for info in entries if not info.is_dir()
+                    and PurePosixPath(info.filename).suffix.casefold() in IMAGE_EXTENSIONS
+                    and not info.filename.startswith("__MACOSX/")]
+                chosen = _cover_member_name(names)
+                if chosen is None:
+                    raise ArchiveInspectionError("Archive does not contain a cover image")
+                info = archive.getinfo(chosen)
+                if info.file_size > MAX_COVER_SOURCE_BYTES:
+                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
+                with archive.open(info, "r") as member:
+                    raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
+                return _make_cover_preview(raw)
+        if suffix == ".cbr":
+            with rarfile.RarFile(file_obj, mode="r", errors="strict") as archive:
+                entries = archive.infolist()
+                try:
+                    validate_archive_entries(entries)
+                except UnsafeArchiveError as exc:
+                    raise ArchiveInspectionError(str(exc)) from exc
+                names = [str(info.filename) for info in entries if _is_regular_file(info)
+                    and PurePosixPath(str(info.filename)).suffix.casefold() in IMAGE_EXTENSIONS
+                    and not str(info.filename).startswith("__MACOSX/")]
+                chosen = _cover_member_name(names)
+                if chosen is None:
+                    raise ArchiveInspectionError("Archive does not contain a cover image")
+                info = next(item for item in entries if str(item.filename) == chosen)
+                if int(getattr(info, "file_size", 0)) > MAX_COVER_SOURCE_BYTES:
+                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
+                with archive.open(info, mode="r") as member:
+                    raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
+                return _make_cover_preview(raw)
+        raise ArchiveInspectionError("Only CBZ and CBR archives are supported")
+    except ArchiveInspectionError:
+        raise
+    except (zipfile.BadZipFile, rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ArchiveInspectionError(f"Unable to extract cover preview: {exc}") from exc

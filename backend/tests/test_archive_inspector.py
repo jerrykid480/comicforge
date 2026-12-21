@@ -1,10 +1,11 @@
 from io import BytesIO
+from PIL import Image
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
 from comicsmith.services import archive_inspector
-from comicsmith.services.archive_inspector import ArchiveInspectionError, inspect_cbr, inspect_cbz
+from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
 
 
 def make_cbz(entries: dict[str, bytes]) -> BytesIO:
@@ -161,3 +162,32 @@ def test_rejects_password_protected_cbr_comicinfo(monkeypatch) -> None:
 def test_rejects_invalid_cbr() -> None:
     with pytest.raises(ArchiveInspectionError, match="Unable to read CBR"):
         inspect_cbr(BytesIO(b"not a RAR archive"))
+
+
+def make_test_image(color: str = "red") -> bytes:
+    image = Image.new("RGB", (900, 1400), color=color)
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def test_extracts_bounded_jpeg_cover_preview_from_cbz() -> None:
+    stream = make_cbz({"pages/001.png": make_test_image(), "pages/cover.png": make_test_image("blue")})
+    preview = extract_cover_preview(stream, "sample.cbz")
+    with Image.open(BytesIO(preview)) as image:
+        assert image.format == "JPEG"
+        assert image.width == 329
+        assert image.height == 512
+
+
+def test_cover_preview_falls_back_to_first_natural_page() -> None:
+    stream = make_cbz({"pages/10.png": make_test_image(), "pages/2.png": make_test_image("blue")})
+    preview = extract_cover_preview(stream, "sample.cbz")
+    with Image.open(BytesIO(preview)) as image:
+        assert image.format == "JPEG"
+
+
+def test_cover_preview_rejects_archive_without_images() -> None:
+    stream = make_cbz({"ComicInfo.xml": b"<ComicInfo />"})
+    with pytest.raises(ArchiveInspectionError, match="does not contain a cover"):
+        extract_cover_preview(stream, "sample.cbz")

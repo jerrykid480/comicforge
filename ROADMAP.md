@@ -4,7 +4,7 @@ This document is the persistent project tracker and source of truth for the inte
 
 **Current phase:** Phase 1, Python archive and metadata foundation  
 **Overall status:** Read-only CBZ and CBR inspection implemented, single-container packaging and Docker Hub publishing workflow added, deployment verification pending  
-**Last updated:** 2026-12-20
+**Last updated:** 2026-12-21
 
 ## Product goal
 
@@ -155,7 +155,9 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [x] Record real-world Teenage Mutant Ninja Turtles (TMNT) #023 CBZ and Teenage Mutant Ninja Turtles (TMNT) #024 RAR5 CBR reference cases without committing copyrighted archives.
 - [x] Add optional real-archive integration tests driven by local fixture paths.
 - [x] Ignore the local real-comics fixture directory so sample archives cannot be committed accidentally.
-- [ ] Display archive details, embedded metadata, and cover image preview.
+- [x] Display archive details and embedded metadata in tabbed inspection dialogs.
+- [x] Extract a bounded cover thumbnail directly from CBZ/CBR archives for an on-demand preview, without writing image files to disk.
+- [ ] Verify cover preview against real CBZ and RAR5 CBR samples in the running Docker image.
 - [ ] Add metadata validation and safe write-to-copy behavior.
 - [ ] Integrate and validate ComicTagger/comicapi archive handling before deciding whether the temporary ZIP path should be replaced.
 - [ ] Add 7Z support.
@@ -304,3 +306,18 @@ The Python implementation must remain one runtime, one image, and one container.
 - This UI refactor does not add metadata writes, scraping, or automatic scanning.
 
 **Implementation status:** initial inspection-result modal and tabbed details implemented on the UI feature branch. Frontend build and interaction verification are pending.
+
+
+### UI direction update: compact workspace and modal workflows
+
+**Decision adopted:** keep the mapped-folder browser as the primary workspace and move detailed inspection into focused modal dialogs rather than expanding every comic into a long page section.
+
+- Inspection results render as a compact, clickable result list.
+- Selecting a result opens a large, responsive detail dialog with Overview, Metadata, and Archive tabs.
+- Dialogs support close button, backdrop click, and Escape, with internally scrollable content on small screens.
+- Keep file/folder browsing and selection visible behind the dialog.
+- Use the same modal pattern for future series search, issue matching, metadata review/editing, and settings workflows.
+- Cover previews are generated on demand in memory from the archive, converted to bounded JPEG thumbnails, and never extracted to a persistent directory.
+- This UI direction does not add metadata writes, scraping, or automatic scanning.
+
+**Implementation status:** modal inspection workflow merged. On-demand CBZ/CBR cover preview is implemented on the current feature branch; build and real-archive verification are pending.
