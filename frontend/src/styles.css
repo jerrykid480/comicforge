@@ -611,3 +611,22 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .rename-modal .modal-footer { flex-wrap:wrap; }
   .rename-modal .modal-footer > * { flex:1 1 100%; }
 }
+
+
+/* Compact secondary editor for rename-preview settings. */
+.rename-format-summary { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:11px 12px; border:1px solid #34435b; border-radius:8px; background:#172338; }
+.rename-format-summary > div { min-width:0; display:grid; gap:4px; }
+.rename-format-summary span { color:#91a0b5; font-size:10px; }
+.rename-format-summary strong { color:#e5eaf2; font-size:12px; overflow-wrap:anywhere; }
+.rename-format-summary button { flex:0 0 auto; }
+.rename-format-backdrop { z-index:30; }
+.rename-format-modal { width:min(620px,100%); }
+.rename-padding-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.rename-format-modal .metadata-editor-field input,
+.rename-format-modal .metadata-editor-field select { width:100%; min-height:38px; padding:9px 11px; border:1px solid #35445c; border-radius:7px; color:#e5eaf2; background:#0b1424; font:12px "DM Sans",sans-serif; }
+.rename-format-modal .metadata-editor-field input:focus,
+.rename-format-modal .metadata-editor-field select:focus { border-color:#d97735; outline:none; }
+@media (max-width:600px) {
+  .rename-format-summary { align-items:stretch; flex-direction:column; }
+  .rename-padding-grid { grid-template-columns:1fr; }
+}
