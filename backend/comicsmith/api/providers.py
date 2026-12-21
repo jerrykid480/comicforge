@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import os
 import re
-from io import BytesIO
 from typing import Any
 from urllib.parse import urlparse
 from urllib.request import Request as UrlRequest, urlopen
@@ -199,6 +198,9 @@ def _verify_saved_issue_cover(comic_path: str, saved_issue: dict[str, Any]) -> d
             local_preview = extract_cover_preview(stream, path.name)
         request = UrlRequest(image_url, headers={"User-Agent": "ComicSmith/0.1", "Accept": "image/*"})
         with urlopen(request, timeout=12) as response:
+            final_host = (urlparse(response.geturl()).hostname or "").casefold()
+            if final_host not in allowed_hosts:
+                return {"status": "unavailable", "reason": "The ComicVine cover redirected to an untrusted host."}
             remote_cover = response.read(8 * 1024 * 1024 + 1)
         if not remote_cover or len(remote_cover) > 8 * 1024 * 1024:
             return {"status": "unavailable", "reason": "The ComicVine cover image was empty or exceeded the size limit."}
@@ -483,6 +485,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 warnings.append(f"Saved ComicVine volume ID {selected_volume_id} could not be verified: {exc}")
 
         verification_reasons: list[str] = []
+        saved_cover_verification = None
         if saved_volume:
             title_evidence = rank_volume_candidates(
                 [saved_volume], series=request.query, publisher=request.publisher,
@@ -506,7 +509,6 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 if saved_issue_year and saved_issue_year != str(request.year).strip():
                     verification_reasons.append("Saved issue cover year conflicts with the comic's year.")
 
-            saved_cover_verification = None
             if request.comic_path:
                 if isinstance(saved_issue, dict):
                     saved_cover_verification = _verify_saved_issue_cover(request.comic_path, saved_issue)
