@@ -153,14 +153,16 @@ def _validate_pages(value: object) -> list[dict[str, object]]:
             raise ComicInfoXmlError("Page image indexes must be unique non-negative integers")
         seen.add(image)
         normalized: dict[str, object] = {"image": image}
-        page_type = page.get("type", "Story")
-        if not isinstance(page_type, str) or not page_type or any(t not in PAGE_TYPES for t in page_type.split()):
+        page_type = page.get("type", "")
+        if not isinstance(page_type, str) or (page_type and any(t not in PAGE_TYPES for t in page_type.split())):
             raise ComicInfoXmlError("Page Type contains an unsupported ComicInfo page type")
-        normalized["type"] = page_type
-        double_page = page.get("double_page", False)
-        if not isinstance(double_page, bool):
-            raise ComicInfoXmlError("Page DoublePage must be a boolean")
-        normalized["double_page"] = double_page
+        if page_type:
+            normalized["type"] = page_type
+        double_page = page.get("double_page")
+        if double_page is not None:
+            if not isinstance(double_page, bool):
+                raise ComicInfoXmlError("Page DoublePage must be a boolean")
+            normalized["double_page"] = double_page
         for key in ("image_size", "image_width", "image_height"):
             if key in page:
                 number = page[key]
@@ -241,8 +243,14 @@ attributes are discarded as part of the save.
                 if page_element is None:
                     page_element = StdElementTree.Element(page_tag)
                 page_element.set("Image", str(page["image"]))
-                page_element.set("Type", str(page["type"]))
-                page_element.set("DoublePage", "true" if page["double_page"] else "false")
+                if "type" in page:
+                    page_element.set("Type", str(page["type"]))
+                else:
+                    page_element.attrib.pop("Type", None)
+                if "double_page" in page:
+                    page_element.set("DoublePage", "true" if page["double_page"] else "false")
+                else:
+                    page_element.attrib.pop("DoublePage", None)
                 for key, attr in (("image_size", "ImageSize"), ("key", "Key"),
                                   ("bookmark", "Bookmark"), ("image_width", "ImageWidth"),
                                   ("image_height", "ImageHeight")):
