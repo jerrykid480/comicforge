@@ -1,12 +1,12 @@
 from comicsmith.api import providers
 
 
-def test_comicvine_issue_notes_are_mapped_only_when_provider_supplies_them():
+def test_comicvine_issue_notes_are_not_mapped_to_comicinfo():
     issue = {
         "id": 887001,
         "name": "Example Issue",
         "issue_number": "1",
-        "notes": "Publisher-provided issue note.",
+        "notes": "Provider notes must not be copied into ComicInfo Notes.",
         "volume": {"id": 123456, "name": "Example Series"},
     }
 
@@ -15,7 +15,7 @@ def test_comicvine_issue_notes_are_mapped_only_when_provider_supplies_them():
         existing_metadata={"notes": "Old InkTag and ComicTagger provenance."},
     )
 
-    assert metadata["notes"] == "Publisher-provided issue note."
+    assert "notes" not in metadata
 
 
 def test_comicvine_issue_without_notes_does_not_copy_existing_notes():
