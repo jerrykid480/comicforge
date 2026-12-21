@@ -361,3 +361,66 @@ def test_issue_search_uses_cover_to_distinguish_same_number_and_year_variants(mo
     assert [item["issue"]["id"] for item in result["candidates"]] == [102, 101]
     assert result["candidates"][0]["cover_verification"]["status"] == "match"
     assert result["candidates"][1]["cover_verification"]["status"] == "mismatch"
+
+def test_issue_cover_comparison_checks_associated_images(monkeypatch):
+    from types import SimpleNamespace
+
+    local_hash = SimpleNamespace(perceptual_hash=0, difference_hash=0)
+
+    class Response:
+        def __init__(self, url):
+            self.url = url
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def geturl(self):
+            return self.url
+
+        def read(self, limit):
+            return b"alternate" if "alternate" in self.url else b"primary"
+
+    monkeypatch.setattr(providers, "UrlRequest", lambda url, headers: url)
+    monkeypatch.setattr(providers, "urlopen", lambda request, timeout: Response(request))
+    monkeypatch.setattr(
+        providers, "compute_cover_hashes",
+        lambda data: SimpleNamespace(
+            perceptual_hash=1 if data == b"alternate" else 30,
+            difference_hash=1 if data == b"alternate" else 30,
+        ),
+    )
+    monkeypatch.setattr(providers, "hamming_distance", lambda left, right: abs(left - right))
+
+    result = providers._compare_issue_cover([local_hash], {
+        "image": {"original_url": "https://comicvine.gamespot.com/primary.jpg"},
+        "associated_images": [{
+            "id": 2, "original_url": "https://comicvine.gamespot.com/alternate.jpg",
+        }],
+    })
+
+    assert result["status"] == "match"
+    assert result["matched_image_index"] == 1
+    assert result["provider_images_compared"] == 2
+
+
+def test_issue_cover_image_urls_ignore_untrusted_hosts_and_deduplicate():
+    urls = providers._issue_cover_image_urls({
+        "image": {
+            "original_url": "https://comicvine.gamespot.com/cover.jpg",
+            "medium_url": "https://comicvine.gamespot.com/cover.jpg",
+        },
+        "associated_images": [
+            {"original_url": "https://comicvine.gamespot.com/cover.jpg"},
+            {"original_url": "https://example.com/untrusted.jpg"},
+            {"original_url": "http://comicvine.gamespot.com/insecure.jpg"},
+            {"original_url": "https://static.comicvine.com/alternate.jpg"},
+        ],
+    })
+
+    assert urls == [
+        "https://comicvine.gamespot.com/cover.jpg",
+        "https://static.comicvine.com/alternate.jpg",
+    ]
