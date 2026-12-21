@@ -757,7 +757,7 @@ export default function App() {
     <main className="app-shell">
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
-          <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>ComicSmith</span></div>
+          <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>ComicSmith</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
           <nav className="menu-actions" aria-label="Main menu">
             <button className="primary-button" onClick={() => openPicker("files")}><FilePlus2 size={16} /> Open files</button>
             <button className="secondary-button" onClick={() => openPicker("directory")}><FolderOpen size={16} /> Open dir</button>
