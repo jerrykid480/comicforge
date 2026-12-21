@@ -79,3 +79,34 @@ def test_inspect_selected_folder_recursively(tmp_path: Path, monkeypatch) -> Non
     assert payload["truncated"] is False
     assert payload["results"][0]["path"] == "Publisher/Series/Issue 001.cbz"
     assert payload["results"][0]["ok"] is True
+
+
+
+def test_mapped_inspection_keeps_collected_issue_range_and_prior_provider_id(tmp_path: Path, monkeypatch) -> None:
+    folder = tmp_path / "Publisher" / "Example"
+    folder.mkdir(parents=True)
+    archive_path = folder / "Example Vol 2 TPB.cbz"
+    with ZipFile(archive_path, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+        archive.writestr(
+            "ComicInfo.xml",
+            b"<ComicInfo><Series>Example</Series><Number>2-7</Number><Volume>2</Volume>"
+            b"<Format>Trade Paperback</Format><Notes>ComicVine ID: 12345</Notes></ComicInfo>",
+        )
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post(
+        "/api/comics/inspect-mapped",
+        json={"paths": ["Publisher/Example/Example Vol 2 TPB.cbz"]},
+    )
+    assert response.status_code == 200
+    inspection = response.json()["results"][0]["inspection"]
+    evidence = inspection["identification_evidence"]
+    assert inspection["metadata"]["issue_number"] == "2-7"
+    assert inspection["metadata"]["volume"] == "2"
+    assert evidence["issue_number"] == "2-7"
+    assert evidence["issue_range"] == {"raw": "2-7", "start": "2", "end": "7"}
+    assert evidence["volume"] == "2"
+    assert evidence["publication_type"] == "trade_paperback"
+    assert evidence["directory_names"] == ["Publisher", "Example"]
+    assert evidence["comicvine_ids"] == ["12345"]
