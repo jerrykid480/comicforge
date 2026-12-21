@@ -151,14 +151,22 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
     root = _configured_root()
     selected_paths: list[str] = []
     if request.recursive:
-        candidates = (
-            Path(current) / filename
-            for current, _directories, filenames in os.walk(directory, topdown=True, followlinks=False)
-            for filename in sorted(filenames, key=str.casefold)
-            if not filename.startswith(".")
-            and not (Path(current) / filename).is_symlink()
-            and (Path(current) / filename).suffix.casefold() in COMIC_EXTENSIONS
-        )
+        candidates = []
+        for current, directories, filenames in os.walk(directory, topdown=True, followlinks=False):
+            current_path = Path(current)
+            directories[:] = sorted(
+                [name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()],
+                key=str.casefold,
+            )
+            candidates.extend(
+                current_path / filename
+                for filename in sorted(filenames, key=str.casefold)
+                if not filename.startswith(".")
+                and not (current_path / filename).is_symlink()
+                and (current_path / filename).suffix.casefold() in COMIC_EXTENSIONS
+            )
+            if len(candidates) > 100:
+                break
     else:
         try:
             with os.scandir(directory) as entries:
