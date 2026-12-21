@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 
 BASE_URL = "https://comicvine.gamespot.com/api"
 VOLUME_FIELDS = "id,name,aliases,start_year,publisher,count_of_issues,first_issue,last_issue,deck,description,image,site_detail_url"
-ISSUE_FIELDS = "id,name,issue_number,cover_date,volume,deck,description,image,site_detail_url"
+ISSUE_FIELDS = "id,name,issue_number,cover_date,volume,deck,description,image,site_detail_url,person_credits,character_credits,team_credits,location_credits,story_arc"
 
 _REQUEST_LOCK = threading.Lock()
 _LAST_REQUEST_AT = 0.0
