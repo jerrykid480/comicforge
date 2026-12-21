@@ -188,9 +188,9 @@ def test_rename_preview_uses_comic_metadata_without_modifying_files(tmp_path: Pa
     assert response.status_code == 200
     result = response.json()["results"][0]
     assert result["ok"] is True
-    assert result["new_name"] == "Batman #1.cbz"
+    assert result["new_name"] == "Batman #001.cbz"
     assert source.read_bytes() == original
-    assert not (tmp_path / "Batman #1.cbz").exists()
+    assert not (tmp_path / "Batman #001.cbz").exists()
 
 
 def test_rename_applies_after_preview_and_preserves_archive_contents(tmp_path: Path, monkeypatch) -> None:
@@ -203,10 +203,10 @@ def test_rename_applies_after_preview_and_preserves_archive_contents(tmp_path: P
         "format": "{series} #{issue}",
     })
 
-    destination = tmp_path / "Batman #1.cbz"
+    destination = tmp_path / "Batman #001.cbz"
     assert response.status_code == 200
     assert response.json()["ok"] is True
-    assert response.json()["renamed"] == [{"old_path": "old-name.cbz", "path": "Batman #1.cbz"}]
+    assert response.json()["renamed"] == [{"old_path": "old-name.cbz", "path": "Batman #001.cbz"}]
     assert not source.exists()
     with ZipFile(destination, "r") as archive:
         assert archive.read("001.jpg") == b"page"
