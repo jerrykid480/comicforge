@@ -158,9 +158,10 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   const changedFields = Object.entries(draft).filter(([field, value]) => field === "notes"
     ? normalizeNotesForChangeDetection(value) !== normalizeNotesForChangeDetection(metadata?.[field])
     : value !== String(metadata?.[field] ?? ""));
-  // Filename-derived values are provisional suggestions, not unsaved metadata.
-  // They become saveable only after the user edits a field or accepts a match.
-  const hasChanges = changedFields.length > 0 || pagesTouched;
+  // Filename-derived suggestions are valid metadata candidates and can be saved
+  // immediately, while remaining visually marked as new until written.
+  const filenameHasValues = metadataSource === "Filename" && Object.values(draft).some((value) => value.trim());
+  const hasChanges = changedFields.length > 0 || pagesTouched || filenameHasValues;
   const updateField = (field: string, value: string) => {
     setDraft((current) => ({ ...current, [field]: value }));
   };
