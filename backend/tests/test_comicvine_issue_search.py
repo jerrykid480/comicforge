@@ -187,3 +187,73 @@ def test_issue_search_without_requested_number_keeps_selected_series_list(monkey
 
     assert [item["issue"]["id"] for item in result["candidates"]] == [11, 10]
     assert result["exact_match_count"] == 0
+
+
+
+def test_issue_metadata_maps_comicvine_person_roles_and_related_entities(monkeypatch):
+    class DetailClient:
+        def get_issue(self, issue_id):
+            assert issue_id == 123
+            return {"results": {
+                "id": 123,
+                "name": "The Dark Knight Returns",
+                "issue_number": "1",
+                "cover_date": "1986-02-01",
+                "deck": "A future Gotham.",
+                "site_detail_url": "https://comicvine.gamespot.com/issue/123/",
+                "volume": {"name": "Batman", "publisher": {"name": "DC Comics"}},
+                "person_credits": [
+                    {"name": "Frank Miller", "role": "Writer"},
+                    {"name": "Frank Miller", "role": "Penciler"},
+                    {"name": "Klaus Janson", "role": "Inker"},
+                    {"name": "Lynn Varley", "role": "Colorist"},
+                    {"name": "John Costanza", "role": "Letterer"},
+                    {"name": "Frank Miller", "role": "Cover Artist"},
+                    {"name": "Dennis O'Neil", "role": "Editor"},
+                    {"name": "Unmapped Person", "role": "Photographer"},
+                ],
+                "character_credits": [{"name": "Batman"}, {"name": "Joker"}],
+                "team_credits": [{"name": "Justice League"}],
+                "location_credits": [{"name": "Gotham City"}],
+                "story_arc": {"name": "The Dark Knight Returns"},
+            }}
+
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: DetailClient())
+    result = providers.get_issue_metadata(providers.IssueMetadataRequest(issue_id=123))
+
+    assert result["metadata"] == {
+        "series": "Batman",
+        "issue_number": "1",
+        "title": "The Dark Knight Returns",
+        "publisher": "DC Comics",
+        "summary": "A future Gotham.",
+        "web": "https://comicvine.gamespot.com/issue/123/",
+        "year": "1986",
+        "month": "2",
+        "day": "1",
+        "writer": "Frank Miller",
+        "penciller": "Frank Miller",
+        "inker": "Klaus Janson",
+        "colorist": "Lynn Varley",
+        "letterer": "John Costanza",
+        "cover_artist": "Frank Miller",
+        "editor": "Dennis O'Neil",
+        "characters": "Batman, Joker",
+        "teams": "Justice League",
+        "locations": "Gotham City",
+        "story_arc": "The Dark Knight Returns",
+    }
+
+
+def test_issue_metadata_returns_not_found_for_missing_issue(monkeypatch):
+    class DetailClient:
+        def get_issue(self, issue_id):
+            return {"results": None}
+
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: DetailClient())
+    from fastapi import HTTPException
+    import pytest
+
+    with pytest.raises(HTTPException) as error:
+        providers.get_issue_metadata(providers.IssueMetadataRequest(issue_id=123))
+    assert error.value.status_code == 404
