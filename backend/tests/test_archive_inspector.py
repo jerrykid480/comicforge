@@ -42,6 +42,23 @@ def test_inspects_cbz_without_comicinfo() -> None:
     assert result["metadata"] is None
 
 
+def test_infers_metadata_from_filename_when_comicinfo_is_absent() -> None:
+    result = inspect_cbz(
+        make_cbz({"001.png": b"page"}),
+        "Absolute Batman - Beyond Ark M 001 (2027) (Digital) (Shan-Empire).cbz",
+    )
+    assert result["metadata_source"] == "Filename"
+    assert result["metadata_schema_valid"] is None
+    assert result["metadata"] == {
+        "year": "2027",
+        "format": "Digital",
+        "issue_number": "001",
+        "title": "Beyond Ark M",
+        "series": "Absolute Batman",
+        "scan_information": "Shan-Empire",
+    }
+
+
 def test_rejects_invalid_zip() -> None:
     with pytest.raises(ArchiveInspectionError, match="Unable to read CBZ"):
         inspect_cbz(BytesIO(b"not a zip file"))
