@@ -92,11 +92,17 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
             inferred["volume"] = volume_match.group(1)
             continue
         normalized = re.sub(r"\s+", " ", group.casefold()).strip()
+        combined_digital = re.fullmatch(r"digital\s*[-:]\s*(.+)", group, re.IGNORECASE)
+        if combined_digital:
+            inferred["format"] = "Digital"
+            format_seen = True
+            release_groups.append(combined_digital.group(1).strip())
+            continue
         if normalized in _FORMATS:
             inferred["format"] = _FORMATS[normalized]
             format_seen = True
             continue
-        if normalized in _RELEASE_MARKERS or format_seen:
+        if normalized in _RELEASE_MARKERS or format_seen or release_groups:
             release_groups.append(group)
 
     # Also recognize explicit volume tokens outside parentheses, such as v1.
