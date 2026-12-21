@@ -25,35 +25,57 @@ ComicSmith is actively developed. The current workflow is user-directed: you cho
 - ComicVine identification is a guided, manual-review workflow. Candidate preselection and cover comparison assist the decision, but ComicSmith does not automatically tag and save an entire library.
 - ComicSmith edits embedded ComicInfo metadata. It is not a comic reader or library server replacement.
 
-## Install with Docker Compose
+## Install on Unraid
 
-1. Clone the repository and enter the folder:
+ComicSmith runs in a single Docker container. In Unraid, open the **Docker** tab, choose **Add Container**, and configure the following settings.
 
-   ```bash
-   git clone https://github.com/jerrykid480/comicsmith.git
-   cd comicsmith
-   ```
+### Basic settings
 
-2. Create the folders and environment file:
+| Setting | Value |
+|---|---|
+| Name | `comicsmith` |
+| Repository | `jerrykid480/comicsmith:latest` |
+| Network Type | `Bridge` |
 
-   ```bash
-   mkdir -p comics config
-   cp .env.example .env
-   ```
+### Port mapping
 
-3. Edit `.env` to set your comics and config paths. Add a `COMIC_VINE_API_KEY` if you want ComicVine search and identification.
+| Container Port | Host Port | Purpose |
+|---|---:|---|
+| `8000` | `8000` | ComicSmith web interface |
 
-4. Start ComicSmith:
+You can choose a different host port if port 8000 is already in use. Keep the container port set to `8000`.
 
-   ```bash
-   docker compose up -d --build
-   ```
+### Path mappings
 
-5. Open [http://localhost:8000](http://localhost:8000).
+Add these two **Path** mappings. Replace the example host paths with the locations used on your Unraid server.
 
-Your comics folder is mounted read/write so ComicSmith can save metadata. The config folder stores persistent application data and cache.
+| Container Path | Example Host Path | Access |
+|---|---|---|
+| `/comics` | `/mnt/user/Comics` | Read/write |
+| `/config` | `/mnt/user/appdata/comicsmith` | Read/write |
 
-For logs, run `docker compose logs -f comicsmith`. To stop ComicSmith, run `docker compose down`.
+- **Comics**: Map the folder containing your comic library. Read/write access is required because ComicSmith saves metadata and converts CBR files to CBZ.
+- **Config**: Stores ComicSmith's persistent application data and cache. Keep this mapping so that data survives container updates and recreations.
+
+### Environment variable
+
+Add this variable if you want to use ComicVine search and identification:
+
+| Name | Value |
+|---|---|
+| `COMIC_VINE_API_KEY` | Your ComicVine API key |
+
+The API key is optional for browsing and editing existing metadata. ComicVine features require a valid key.
+
+### Finish installation
+
+1. Click **Apply** in Unraid to create and start the container.
+2. Open `http://UNRAID-IP:8000` in a browser, replacing `UNRAID-IP` with your server's IP address.
+3. Open the comics browser and confirm that your mapped library is visible.
+
+When updating ComicSmith, use **Check for Updates** on the Unraid Docker tab and then update the container. Your comics and application data remain in their mapped host directories.
+
+**Important:** ComicSmith modifies comic archives when you save metadata. CBR saves create a CBZ and remove the original CBR after the new archive has been validated. Keep a separate backup of your comic library.
 
 ## Using ComicSmith
 
@@ -87,28 +109,29 @@ ComicSmith caches provider responses to reduce repeat requests and handle provid
 
 ## Troubleshooting
 
-**The mapped comics folder is unavailable**
+**The comics folder is empty or unavailable**
 
-- Confirm the host path exists.
-- Confirm the container has permission to read the directory.
-- Confirm the Compose volume maps the host folder to `/comics`.
+- Confirm the host path exists in Unraid.
+- Confirm the path is mapped to the container path `/comics`.
+- Confirm the mapping has read/write access.
 
 **Metadata saves fail**
 
-- Confirm the comics volume is mounted read/write.
+- Confirm the `/comics` mapping is read/write.
 - Check the container logs for archive validation errors.
 - Keep a separate backup before making bulk changes.
 
 **ComicVine search is unavailable**
 
-- Set a valid `COMIC_VINE_API_KEY` in the root `.env` file and recreate the container with `docker compose up -d`.
+- Confirm `COMIC_VINE_API_KEY` is set to a valid key in the container's environment variables.
+- Apply the container configuration again after changing the variable.
 - Check the ComicVine provider status in the application and review the container logs.
 
 **A CBR will not convert**
 
 - Confirm the CBR can be read and inspected.
 - Confirm there is not already a CBZ with the same base filename in that directory.
-- Ensure the comics volume is writable and enough disk space is available for a temporary converted archive.
+- Ensure the comics mapping is writable and enough disk space is available for a temporary converted archive.
 
 ## Development
 
