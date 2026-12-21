@@ -204,6 +204,30 @@ def test_cover_preview_falls_back_to_first_natural_page() -> None:
         assert image.format == "JPEG"
 
 
+def test_cover_preview_can_inspect_second_and_third_pages() -> None:
+    stream = make_cbz({
+        "pages/10.png": make_test_image("green"),
+        "pages/2.png": make_test_image("blue"),
+        "pages/cover.png": make_test_image("red"),
+    })
+    first = extract_cover_preview(stream, "sample.cbz", page_index=0)
+    second = extract_cover_preview(stream, "sample.cbz", page_index=1)
+    third = extract_cover_preview(stream, "sample.cbz", page_index=2)
+    with Image.open(BytesIO(first)) as image:
+        assert image.format == "JPEG"
+        assert image.getpixel((10, 10))[0] > image.getpixel((10, 10))[2]
+    with Image.open(BytesIO(second)) as image:
+        assert image.format == "JPEG"
+        assert image.getpixel((10, 10))[2] > image.getpixel((10, 10))[0]
+    with Image.open(BytesIO(third)) as image:
+        assert image.format == "JPEG"
+
+
+def test_cover_preview_rejects_page_index_beyond_supported_limit() -> None:
+    with pytest.raises(ArchiveInspectionError, match="first three"):
+        extract_cover_preview(make_cbz({"001.png": make_test_image()}), "sample.cbz", page_index=3)
+
+
 def test_cover_preview_rejects_archive_without_images() -> None:
     stream = make_cbz({"ComicInfo.xml": b"<ComicInfo />"})
     with pytest.raises(ArchiveInspectionError, match="does not contain a cover"):
