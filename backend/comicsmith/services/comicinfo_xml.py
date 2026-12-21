@@ -52,7 +52,10 @@ def _parse(xml_bytes: bytes):
         root = ElementTree.fromstring(xml_bytes, forbid_dtd=True,
                                       forbid_entities=True, forbid_external=True)
     except Exception as exc:
-        raise ComicInfoXmlError(f"ComicInfo.xml is not safe, valid XML: {exc}") from exc
+        detail = str(exc)
+        if any(token in type(exc).__name__.casefold() for token in ("dtdforbidden", "entitiesforbidden", "externalreferenceforbidden")):
+            detail = f"prohibited DTD or entity declaration: {detail}"
+        raise ComicInfoXmlError(f"ComicInfo.xml is not valid XML: {detail}") from exc
     if _local_name(root.tag).casefold() != "comicinfo":
         raise ComicInfoXmlError("XML root element must be ComicInfo")
     return root
