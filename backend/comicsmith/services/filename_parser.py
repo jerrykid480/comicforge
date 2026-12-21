@@ -129,8 +129,7 @@ def _extract_issue(value: str) -> tuple[str, str | None]:
     issue, start, end = found
     # Keep the original string's title/remainder while dropping the issue token.
     before = value[:start]
-    after = value[end:]
-    return _clean_words(f"{before} {after}"), issue
+    return _clean_words(before), issue
 
 
 def _extract_groups(groups: list[tuple[str, str]], inferred: dict[str, str]) -> tuple[bool, list[str]]:
