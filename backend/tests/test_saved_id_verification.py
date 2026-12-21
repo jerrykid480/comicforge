@@ -307,3 +307,39 @@ def test_persistent_history_reuses_volume_id_without_broad_search(monkeypatch):
     assert result["search_skipped_for_verified_saved_id"] is False
     assert [item["volume"]["id"] for item in result["candidates"]] == [4050]
     assert client.search_calls == []
+
+
+
+def test_series_search_continues_after_irrelevant_comicvine_page():
+    unrelated = [
+        {"id": 10, "name": "Nightwing Adventures Special"},
+        {"id": 11, "name": "Batman"},
+    ]
+    matching = {
+        "id": 1450, "name": "Nightwing",
+        "publisher": {"name": "DC Comics"}, "start_year": "1996",
+    }
+
+    class PaginatedClient:
+        def __init__(self):
+            self.calls = []
+
+        def search_volumes(self, query, *, limit, offset):
+            self.calls.append((query, limit, offset))
+            if offset == 0:
+                return {"results": unrelated, "number_of_total_results": 3}
+            if offset == 2:
+                return {"results": [matching], "number_of_total_results": 3}
+            return {"results": [], "number_of_total_results": 3}
+
+    client = PaginatedClient()
+    request = providers.VolumeSearchRequest(
+        query="Nightwing", limit=2, max_pages=3,
+    )
+
+    candidates, info = providers._search_relevant_volumes(client, request, None)
+
+    assert [item["id"] for item in candidates] == [1450]
+    assert client.calls == [("Nightwing", 2, 0), ("Nightwing", 2, 2)]
+    assert info["pages_fetched"] == 2
+    assert info["pagination_stopped_for_irrelevance"] is False
