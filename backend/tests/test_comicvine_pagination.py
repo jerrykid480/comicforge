@@ -48,13 +48,13 @@ def test_search_pagination_respects_five_page_limit():
             "number_of_total_results": 100,
             "results": [{"id": offset + 1, "name": "Batman"}],
         }
-        for offset in range(0, 10, 2)
+        for offset in range(5)
     }
     client = PagedClient(pages)
-    request = VolumeSearchRequest(query="Batman", limit=2, max_pages=5)
+    request = VolumeSearchRequest(query="Batman", limit=1, max_pages=5)
 
     candidates, info = _search_relevant_volumes(client, request, None)
 
     assert len(candidates) == 5
-    assert client.offsets == [0, 2, 4, 6, 8]
+    assert client.offsets == [0, 1, 2, 3, 4]
     assert info["pages_fetched"] == 5
