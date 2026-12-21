@@ -32,6 +32,18 @@ function createIdentifySession(sessionId = 0, comicPath: string | null = null): 
   };
 }
 
+function formatComicVineTimestamp(date = new Date()) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
+}
+
+function buildComicSmithNotes(existingNotes: string, issueId: number, volumeId: number) {
+  const retainedLines = existingNotes
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*Tagged\s+with\s+(?:ComicTagger|InkTag|ComicSmith)\b/i.test(line));
+  const provenance = "Tagged with ComicSmith using info from Comic Vine on " + formatComicVineTimestamp() + ". [Issue ID " + issueId + "] [Volume ID " + volumeId + "]";
+  return [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
+}
 function formatSize(bytes = 0) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KiB";
   return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
@@ -413,9 +425,19 @@ export default function App() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
       const metadata = { ...fallback, ...(payload.metadata ?? {}) };
+      metadata.notes = buildComicSmithNotes(
+        String(activeResult?.inspection?.metadata?.notes ?? ""),
+        Number(issue.id),
+        Number(volume.id),
+      );
       setIdentifiedMatch({ volume, issue, metadata });
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Creator credits could not be retrieved.";
+      fallback.notes = buildComicSmithNotes(
+        String(activeResult?.inspection?.metadata?.notes ?? ""),
+        Number(issue.id),
+        Number(volume.id),
+      );
       setIdentifiedMatch({ volume, issue, metadata: fallback, enrichmentError: message });
     } finally {
       resetIdentifySession();
