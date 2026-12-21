@@ -38,10 +38,8 @@ function formatComicVineTimestamp(date = new Date()) {
   return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
 }
 
-function buildComicSmithNotes(issueId: number, volumeId: number, appVersion: string, schemaVersion: string, comicVineNotes?: unknown) {
-  const provenance = "Tagged with ComicSmith " + appVersion + " using info from Comic Vine on " + formatComicVineTimestamp() + ". [Volume ID " + volumeId + "] [Issue ID " + issueId + "] [ComicInfo Schema v" + schemaVersion + "]";
-  const providerNotes = String(comicVineNotes ?? "").trim();
-  return providerNotes ? provenance + "\n" + providerNotes : provenance;
+function buildComicSmithNotes(issueId: number, volumeId: number, appVersion: string, schemaVersion: string) {
+  return "Tagged with ComicSmith " + appVersion + " using info from Comic Vine on " + formatComicVineTimestamp() + ". [Volume ID " + volumeId + "] [Issue ID " + issueId + "] [ComicInfo Schema v" + schemaVersion + "]";
 }
 function filenamePublicationYear(path: string | null | undefined): string | null {
   const filename = String(path ?? "").split(/[\\/]/).pop() ?? "";
@@ -695,7 +693,6 @@ export default function App() {
         Number(volume.id),
         apiStatus?.version ?? "0.1.0",
         apiStatus?.comicinfo_schema_version ?? "2.0",
-        metadata.notes ?? issue.notes,
       );
       setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata });
     } catch (reason) {
@@ -705,7 +702,6 @@ export default function App() {
         Number(volume.id),
         apiStatus?.version ?? "0.1.0",
         apiStatus?.comicinfo_schema_version ?? "2.0",
-        issue.notes,
       );
       setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: fallback, enrichmentError: message });
     } finally {
