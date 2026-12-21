@@ -10,14 +10,13 @@ import sqlite3
 import threading
 from typing import Any
 
-from comicsmith.services.cache_store import CacheStore
+from comicsmith.api.cache import cache_store
 
 _LOCK = threading.RLock()
 
 
 def _database_path():
-    # Match CacheStore's configured path exactly.
-    return CacheStore().db_path
+    return cache_store.db_path
 
 
 def _connect() -> sqlite3.Connection:
