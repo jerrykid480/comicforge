@@ -110,7 +110,7 @@ export default function App() {
     addIdentifyLog("Reading embedded ComicInfo.xml and filename clues.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
-    addIdentifyLog("Searching ComicVine series using: " + query);
+    addIdentifyLog("Checking saved ComicVine IDs before searching by series: " + query);
     try {
       const response = await fetch("/api/providers/comicvine/search", {
         method: "POST",
@@ -121,7 +121,7 @@ export default function App() {
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? yearMatch?.[1] ?? null,
           notes: metadata.notes ?? null,
-          force_search: true,
+          force_search: false,
           max_pages: 5,
         }),
       });
@@ -129,7 +129,9 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSeriesCandidates(candidates);
-      addIdentifyLog("ComicVine returned " + candidates.length + " ranked series candidate(s).");
+      addIdentifyLog(payload.search_skipped_for_verified_saved_id
+        ? "Verified saved ComicVine Volume ID, skipped broad series search."
+        : "ComicVine returned " + candidates.length + " ranked series candidate(s).");
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
