@@ -245,6 +245,23 @@ Example: a Trade Paperback may have ComicInfo Number 2-7 because it collects ori
 
 The initial parser utility and tests live in backend/comicsmith/services/collected_edition_numbering.py and backend/tests/test_collected_edition_numbering.py. This is a parsing foundation only; provider mapping, collection coverage retrieval, and candidate scoring are not implemented yet.
 
+## Collected-edition candidate evidence implementation
+
+**Status:** Initial provider-neutral comparison layer implemented on the `collection-candidate-evidence` branch. It is not yet connected to ComicVine retrieval or the UI.
+
+- [x] Compare a local ComicInfo contained-issue range only against explicit provider contained-issue coverage.
+- [x] Give exact coverage a stronger signal than broader coverage.
+- [x] Record an explicit conflict when provider coverage does not include the local range.
+- [x] Compare a separately supplied publication-number hint only with the provider's own issue/publication number.
+- [x] Compare a separately supplied volume hint only with the provider volume number.
+- [x] Return explainable evidence records and an aggregate score rather than a bare match/no-match result.
+- [ ] Normalize actual ComicVine collected-edition and issue-list responses into this provider-neutral model.
+- [ ] Support collections containing issues from multiple source series, with coverage evidence scoped to each source series.
+- [ ] Integrate these signals with title, publisher, year, format, ISBN, prior provider IDs, and filename/folder evidence in the full candidate ranker.
+- [ ] Verify weights against real collected-edition fixtures before treating scores as confidence.
+
+Important limitation: a provider issue number matching the first number in a local range is not evidence of matching collection contents. If the provider supplies no contents/coverage data, that evidence remains unknown rather than being guessed from its publication number.
+
 ## Matching quality test cases
 
 Maintain a regression suite as real examples are discovered. Initial scenarios to cover:
