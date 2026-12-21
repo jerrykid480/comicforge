@@ -207,3 +207,40 @@ def test_does_not_extract_publisher_word_from_series_title() -> None:
         "issue_number": "1",
         "series": "Marvel Team-Up",
     }
+
+
+def test_decodes_url_encoded_filename_characters() -> None:
+    assert parse_comic_filename("Spider-Man+%231+%282024%29.cbz") == {
+        "year": "2024",
+        "issue_number": "1",
+        "series": "Spider-Man",
+    }
+
+
+def test_parses_ogn_marker_as_graphic_novel_format() -> None:
+    assert parse_comic_filename("Batman OGN.cbz") == {
+        "format": "Graphic Novel",
+        "series": "Batman",
+    }
+
+
+def test_parses_gn_marker_as_graphic_novel_format() -> None:
+    assert parse_comic_filename("Batman GN.cbz") == {
+        "format": "Graphic Novel",
+        "series": "Batman",
+    }
+
+
+def test_parses_os_marker_as_one_shot_format() -> None:
+    assert parse_comic_filename("Batman OS.cbz") == {
+        "format": "One-Shot",
+        "series": "Batman",
+    }
+
+
+def test_does_not_strip_os_inside_another_word() -> None:
+    assert parse_comic_filename("Chaos #1 (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "1",
+        "series": "Chaos",
+    }
