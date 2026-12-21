@@ -610,16 +610,6 @@ export default function App() {
                         <div><span>Cover entry</span><strong>{activeResult.inspection.cover_entry ?? "Not identified"}</strong></div>
                       </div>
                       <div className="metadata-heading"><h3>Embedded ComicInfo.xml</h3><span>{activeResult.inspection.metadata_source ?? "Not present"}</span></div>
-                      {identifiedMatch && (
-                        <section className="identified-proposal">
-                          <div className="identified-proposal-heading"><div><p className="eyebrow">IDENTIFICATION RESULT</p><h3>Proposed ComicVine match</h3></div><button className="text-button" onClick={() => setIdentifiedMatch(null)}>Clear</button></div>
-                          <p><strong>{identifiedMatch.volume.name}</strong> ({identifiedMatch.volume.start_year ?? "year unknown"})</p>
-                          <p>Issue #{identifiedMatch.issue.issue_number ?? "?"}{identifiedMatch.issue.name ? " · " + identifiedMatch.issue.name : ""}</p>
-                          <p>{identifiedMatch.volume.publisher?.name ?? identifiedMatch.volume.publisher ?? "Publisher unknown"} · ComicVine Volume ID {identifiedMatch.volume.id} · Issue ID {identifiedMatch.issue.id}</p>
-                          <dl className="metadata-grid proposed-metadata-grid">{proposedMetadata.map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
-                          <p className="muted">{identifiedMatch.enrichmentError ? "Creator-credit lookup failed: " + identifiedMatch.enrichmentError + ". Basic issue fields are still available." : "ComicVine fields are mapped to their corresponding ComicInfo fields. Blank existing fields will be filled, while existing metadata is preserved. Review and save below."} No archive data has been written.</p>
-                        </section>
-                      )}
                       <MetadataEditor
                         key={activeResult.path}
                         path={activeResult.path}
