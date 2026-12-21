@@ -9,7 +9,8 @@ RUN npm run build
 # Run the API and serve the compiled frontend from one container.
 FROM python:3.12-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    COMICSMITH_CONFIG_DIR=/config
 
 WORKDIR /app
 

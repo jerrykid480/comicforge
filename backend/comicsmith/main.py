@@ -1,5 +1,6 @@
 """ComicSmith FastAPI application entry point."""
-
+import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -8,11 +9,34 @@ from fastapi.staticfiles import StaticFiles
 
 from comicsmith.api.comics import router as upload_router
 from comicsmith.api.files import router as files_router
+from comicsmith.api.cache import router as cache_router, cache_store
+
+
+async def _cache_maintenance() -> None:
+    while True:
+        await asyncio.sleep(6 * 60 * 60)
+        cache_store.cleanup()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    cache_store.cleanup()
+    task = asyncio.create_task(_cache_maintenance())
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
 
 app = FastAPI(
     title="ComicSmith API",
     description="Mapped-folder comic metadata inspection and identification.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -25,6 +49,7 @@ app.add_middleware(
 
 app.include_router(upload_router)
 app.include_router(files_router)
+app.include_router(cache_router)
 
 
 @app.get("/api/health", tags=["system"])
