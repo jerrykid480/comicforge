@@ -86,7 +86,7 @@ export default function App() {
     const query = inferredSeries || baseName;
     setSeriesSearchQuery(query);
     const rawIssueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
-    const collectedRange = /^\\d+(?:\\.\\d+)?\\s*-\\s*\\d+(?:\\.\\d+)?$/.test(rawIssueNumber);
+    const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
     const issueNumber = collectedRange ? "" : rawIssueNumber;
     setCollectedRangeHint(collectedRange);
     setIssueSearchNumber(issueNumber);
