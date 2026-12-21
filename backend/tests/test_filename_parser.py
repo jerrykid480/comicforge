@@ -99,3 +99,21 @@ def test_parses_one_shot_as_publication_format() -> None:
         "issue_number": "1",
         "series": "Batman",
     }
+
+
+def test_parses_issue_number_before_dash_separated_issue_title() -> None:
+    assert parse_comic_filename("Batman 001 - The Long Halloween (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "001",
+        "title": "The Long Halloween",
+        "series": "Batman",
+    }
+
+
+def test_parses_hash_issue_number_before_dash_separated_issue_title() -> None:
+    assert parse_comic_filename("Absolute Batman #007 - The Zoo (2025).cbz") == {
+        "year": "2025",
+        "issue_number": "007",
+        "title": "The Zoo",
+        "series": "Absolute Batman",
+    }
