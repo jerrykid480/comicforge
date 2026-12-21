@@ -14,10 +14,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# rarfile delegates compressed RAR member reads to an external utility.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends unar \
-    && rm -rf /var/lib/apt/lists/*
+# rarfile uses 7-Zip for compressed RAR members. Debian packages the RAR
+# support plugin separately in the non-free repository component.
+RUN set -eux; \
+    if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
+        sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources; \
+    else \
+        sed -i 's/ main$/ main contrib non-free non-free-firmware/' /etc/apt/sources.list; \
+    fi; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends 7zip 7zip-rar; \
+    7z i | grep -q 'Rar'; \
+    rm -rf /var/lib/apt/lists/*
 
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
