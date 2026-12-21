@@ -149,14 +149,14 @@ def test_gcd_startup_authentication_is_cached(monkeypatch):
     assert len(calls) == 1
 
 
-def test_gcd_search_api_rejects_missing_credentials(monkeypatch):
+def test_gcd_issue_api_rejects_missing_credentials(monkeypatch):
     import pytest
     from fastapi import HTTPException
-    from comicsmith.api.gcd import GCDSearchRequest, search_gcd
+    from comicsmith.api.gcd import GCDIssueRequest, fetch_gcd_issue
     monkeypatch.delenv("GCD_USERNAME", raising=False)
     monkeypatch.delenv("GCD_PASSWORD", raising=False)
     with pytest.raises(HTTPException) as error:
-        search_gcd(GCDSearchRequest(query="Batman"))
+        fetch_gcd_issue(GCDIssueRequest(reference="1234567"))
     assert error.value.status_code == 503
 
 
