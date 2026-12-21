@@ -545,3 +545,25 @@ Scores remain evidence points, not probabilities. Auto-selection is deliberately
 - [x] Abort a previous issue-list request when another series is selected, preventing late results from replacing the newer selection.
 - [x] Keep the persistent SQLite provider cache untouched when resetting temporary UI state.
 - [ ] Verify TypeScript production build and interactive cancellation/switch-comic behavior through CI and Docker.
+
+
+
+### ComicInfo schema alignment foundation (2026-12-21)
+
+**Status:** Implemented on `feature-comicinfo-schema-metadata`, pending automated checks and review.
+
+The metadata parser and writer now target the stable Anansi Project ComicInfo v2.0 element model. This is a schema-alignment foundation, not a claim that every archive is fully XSD-validated yet.
+
+- [x] Expand normalized metadata coverage to the v2.0 fields, including alternate series/number/count, imprint, page count, black-and-white, manga, scan information, age rating, community rating, main character/team, and review.
+- [x] Parse structured Pages entries, including image index, page type, double-page, image size, image dimensions, key, and bookmark.
+- [x] Preserve recognized draft-only extensions such as GTIN when reading and when updating other fields, without emitting draft-only fields as v2.0 output.
+- [x] Validate edited numeric fields, enumerations, community ratings, page indexes, page types, and page attributes before serialization.
+- [x] Insert newly created elements in the v2.0 schema sequence while preserving unknown existing elements and attributes.
+- [x] Preserve unknown attributes on retained Page elements when editing the page list.
+- [x] Expose the expanded normalized metadata through the existing archive inspection response.
+- [ ] Add schema-fixture coverage against the upstream v1.0 and v2.0 XSDs, including legacy files that should remain readable.
+- [ ] Decide and document explicit v1.0/v2.0 output compatibility behavior for consumers that have not adopted the v2.0 Manga enumeration.
+- [ ] Build the five-tab editor only after the expanded metadata model and save path are verified.
+- [ ] Add archive-derived page dimensions and byte sizes to the page inspection model, without making unnecessary ComicVine requests.
+
+**Compatibility notes:** ComicInfo creator roles remain single XML elements whose multiple names are represented as comma-separated values. The editor may present those values as individual people, but must serialize them according to the format. ComicInfo `Notes`, `Review`, and `Web` remain separate fields. ComicVine provenance must be managed without overwriting unrelated user text. The v2.1 draft is not treated as the stable write target.

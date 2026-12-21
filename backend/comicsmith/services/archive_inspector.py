@@ -10,16 +10,14 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from dataclasses import asdict, dataclass
 from pathlib import PurePosixPath
 from typing import BinaryIO, Callable
 
 import rarfile
 from PIL import Image, ImageOps, UnidentifiedImageError
-from defusedxml import ElementTree
-from defusedxml.common import DefusedXmlException
 
 from comicsmith.services.archive_safety import UnsafeArchiveError, validate_archive_entries
+from comicsmith.services.comicinfo_xml import read_comicinfo_xml, ComicInfoXmlError
 
 IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 MAX_ARCHIVE_ENTRIES = 10_000
@@ -28,74 +26,8 @@ MAX_COVER_SOURCE_BYTES = 32 * 1024 * 1024
 MAX_COVER_PIXELS = 50_000_000
 COVER_PREVIEW_SIZE = (512, 512)
 
-_METADATA_FIELDS = {
-    "series": "Series",
-    "issue_number": "Number",
-    "title": "Title",
-    "publisher": "Publisher",
-    "year": "Year",
-    "month": "Month",
-    "day": "Day",
-    "volume": "Volume",
-    "count": "Count",
-    "writer": "Writer",
-    "penciller": "Penciller",
-    "inker": "Inker",
-    "colorist": "Colorist",
-    "letterer": "Letterer",
-    "cover_artist": "CoverArtist",
-    "editor": "Editor",
-    "summary": "Summary",
-    "genre": "Genre",
-    "format": "Format",
-    "age_rating": "AgeRating",
-    "language": "LanguageISO",
-    "web": "Web",
-    "characters": "Characters",
-    "teams": "Teams",
-    "locations": "Locations",
-    "story_arc": "StoryArc",
-    "series_group": "SeriesGroup",
-    "notes": "Notes",
-}
-
-
 class ArchiveInspectionError(ValueError):
     """Raised when an archive cannot be safely inspected."""
-
-
-@dataclass(frozen=True)
-class ComicMetadata:
-    """Normalized subset of ComicInfo.xml fields, retaining source values."""
-
-    series: str | None = None
-    issue_number: str | None = None
-    title: str | None = None
-    publisher: str | None = None
-    year: str | None = None
-    month: str | None = None
-    day: str | None = None
-    volume: str | None = None
-    count: str | None = None
-    writer: str | None = None
-    penciller: str | None = None
-    inker: str | None = None
-    colorist: str | None = None
-    letterer: str | None = None
-    cover_artist: str | None = None
-    editor: str | None = None
-    summary: str | None = None
-    genre: str | None = None
-    format: str | None = None
-    age_rating: str | None = None
-    language: str | None = None
-    web: str | None = None
-    characters: str | None = None
-    teams: str | None = None
-    locations: str | None = None
-    story_arc: str | None = None
-    series_group: str | None = None
-    notes: str | None = None
 
 
 def _natural_key(value: str) -> list[tuple[int, object]]:
@@ -110,24 +42,11 @@ def _local_name(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
-def _parse_comicinfo(xml_bytes: bytes) -> ComicMetadata:
-    upper_xml = xml_bytes.upper()
-    if b"<!DOCTYPE" in upper_xml or b"<!ENTITY" in upper_xml:
-        raise ArchiveInspectionError("ComicInfo.xml contains a prohibited DTD or entity declaration")
-
+def _parse_comicinfo(xml_bytes: bytes) -> dict[str, object]:
     try:
-        root = ElementTree.fromstring(xml_bytes)
-    except (ElementTree.ParseError, DefusedXmlException) as exc:
-        raise ArchiveInspectionError(f"ComicInfo.xml is not valid XML: {exc}") from exc
-
-    values: dict[str, str | None] = {}
-    by_source_name = {source.casefold(): field for field, source in _METADATA_FIELDS.items()}
-    for child in root:
-        field = by_source_name.get(_local_name(child.tag).casefold())
-        if field:
-            value = "".join(child.itertext()).strip()
-            values[field] = value or None
-    return ComicMetadata(**values)
+        return read_comicinfo_xml(xml_bytes)
+    except ComicInfoXmlError as exc:
+        raise ArchiveInspectionError(str(exc)) from exc
 
 
 def _is_directory(entry: object) -> bool:
@@ -196,7 +115,7 @@ def _inspection_result(
         "page_count": len(image_names),
         "cover_entry": _cover_member_name(image_names),
         "pages": image_names,
-        "metadata": asdict(metadata) if metadata else None,
+        "metadata": metadata if metadata else None,
         "metadata_source": "ComicInfo.xml" if metadata else None,
     }
 

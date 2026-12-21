@@ -1,6 +1,10 @@
 import pytest
 
-from comicsmith.services.comicinfo_xml import ComicInfoXmlError, update_comicinfo_xml
+from comicsmith.services.comicinfo_xml import (
+    ComicInfoXmlError,
+    read_comicinfo_xml,
+    update_comicinfo_xml,
+)
 
 
 def test_updates_known_fields_and_preserves_unknown_fields() -> None:
@@ -54,3 +58,90 @@ def test_notes_field_can_be_updated_without_losing_existing_text() -> None:
     updated = update_comicinfo_xml(original, {"notes": "Tagged with ComicSmith [CVDB123]"})
     assert b"ComicSmith" in updated
     assert b"CVDB123" in updated
+
+
+
+def test_reads_full_comicinfo_v20_metadata_and_page_attributes() -> None:
+    xml = b"""<ComicInfo>
+      <Title>Collected Edition</Title><AlternateSeries>Batman</AlternateSeries>
+      <AlternateNumber>2-7</AlternateNumber><AlternateCount>100</AlternateCount>
+      <Imprint>DC Black Label</Imprint><PageCount>180</PageCount>
+      <BlackAndWhite>No</BlackAndWhite><Manga>YesAndRightToLeft</Manga>
+      <ScanInformation>Scanned by Example</ScanInformation>
+      <AgeRating>Teen</AgeRating><CommunityRating>4.25</CommunityRating>
+      <MainCharacterOrTeam>Batman</MainCharacterOrTeam>
+      <Review>Personal review</Review>
+      <Pages><Page Image="0" Type="FrontCover" ImageSize="1234" ImageWidth="800" ImageHeight="1200"/>
+      <Page Image="1" Type="Story" DoublePage="true" Bookmark="Chapter 1"/></Pages>
+      <GTIN>1234567890123</GTIN>
+    </ComicInfo>"""
+    metadata = read_comicinfo_xml(xml)
+    assert metadata["alternate_series"] == "Batman"
+    assert metadata["alternate_number"] == "2-7"
+    assert metadata["imprint"] == "DC Black Label"
+    assert metadata["black_and_white"] == "No"
+    assert metadata["manga"] == "YesAndRightToLeft"
+    assert metadata["community_rating"] == "4.25"
+    assert metadata["review"] == "Personal review"
+    assert metadata["gtin"] == "1234567890123"
+    assert metadata["pages"] == [
+        {"image": 0, "type": "FrontCover", "image_size": 1234,
+         "image_width": 800, "image_height": 1200},
+        {"image": 1, "type": "Story", "double_page": True, "bookmark": "Chapter 1"},
+    ]
+
+
+def test_writes_new_fields_in_comicinfo_schema_order() -> None:
+    from xml.etree import ElementTree as ET
+
+    updated = update_comicinfo_xml(
+        b"<ComicInfo><Series>Batman</Series></ComicInfo>",
+        {"review": "Review", "community_rating": "4.5", "pages": [
+            {"image": 0, "type": "FrontCover"},
+            {"image": 1, "type": "Story", "double_page": True},
+        ], "age_rating": "Teen", "alternate_series": "Detective Comics"},
+    )
+    root = ET.fromstring(updated)
+    tags = [child.tag for child in root]
+    assert tags == ["Series", "AlternateSeries", "AgeRating", "Pages",
+                    "CommunityRating", "Review"]
+    assert root.find("Pages/Page").attrib["DoublePage"] == "true"
+
+
+@pytest.mark.parametrize("field,value", [
+    ("month", 13), ("day", 32), ("page_count", -1),
+    ("black_and_white", "Sometimes"), ("manga", "LeftToRight"),
+    ("age_rating", "12+"), ("community_rating", 5.5),
+])
+def test_rejects_invalid_comicinfo_values(field: str, value: object) -> None:
+    with pytest.raises(ComicInfoXmlError):
+        update_comicinfo_xml(b"<ComicInfo />", {field: value})
+
+
+def test_rejects_duplicate_pages_elements() -> None:
+    xml = b"<ComicInfo><Pages/><Pages/></ComicInfo>"
+    with pytest.raises(ComicInfoXmlError, match="duplicate Pages"):
+        update_comicinfo_xml(xml, {"pages": []})
+
+
+def test_rejects_duplicate_page_image_indexes() -> None:
+    with pytest.raises(ComicInfoXmlError, match="unique"):
+        update_comicinfo_xml(
+            b"<ComicInfo />",
+            {"pages": [{"image": 0}, {"image": 0}]},
+        )
+
+
+def test_preserves_draft_only_gtin_when_updating_v20_fields() -> None:
+    original = b"<ComicInfo><GTIN>1234567890123</GTIN><Series>Old</Series></ComicInfo>"
+    updated = update_comicinfo_xml(original, {"series": "New"})
+    assert b"<GTIN>1234567890123</GTIN>" in updated
+
+
+
+def test_page_update_preserves_unknown_attributes_on_retained_pages() -> None:
+    original = b'<ComicInfo><Pages><Page Image="0" Type="FrontCover" VendorAttr="keep"/></Pages></ComicInfo>'
+    updated = update_comicinfo_xml(
+        original, {"pages": [{"image": 0, "type": "FrontCover"}]}
+    )
+    assert b'VendorAttr="keep"' in updated
