@@ -85,7 +85,7 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
         stem = stem.replace("_28", "(").replace("_29", ")")
     # ComicTagger recognizes --YYYY-- as an alternate publication-year
     # notation before treating other double-dash text as release remainder.
-    delimited_year = re.search(r"--((?:19|20)\\d{2})--", stem)
+    delimited_year = re.search(r"--((?:19|20)\d{2})--", stem)
     if delimited_year:
         delimited_publication_year = delimited_year.group(1)
     else:
