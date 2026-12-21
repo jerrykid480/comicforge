@@ -126,3 +126,25 @@ def test_gcd_authentication_check_uses_basic_auth(monkeypatch):
     client = GCDClient(opener=fake_opener, username="reader", password="secret")
     assert client.check_auth()
     assert seen["authorization"] == "Basic " + base64.b64encode(b"reader:secret").decode("ascii")
+
+
+
+def test_gcd_api_status_is_disabled_without_credentials(monkeypatch):
+    from comicsmith.api.gcd import gcd_status
+    monkeypatch.delenv("GCD_USERNAME", raising=False)
+    monkeypatch.delenv("GCD_PASSWORD", raising=False)
+    status = gcd_status()
+    assert status["configured"] is False
+    assert status["authenticated"] is False
+    assert status["enabled"] is False
+
+
+def test_gcd_search_api_rejects_missing_credentials(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+    from comicsmith.api.gcd import GCDSearchRequest, search_gcd
+    monkeypatch.delenv("GCD_USERNAME", raising=False)
+    monkeypatch.delenv("GCD_PASSWORD", raising=False)
+    with pytest.raises(HTTPException) as error:
+        search_gcd(GCDSearchRequest(query="Batman"))
+    assert error.value.status_code == 503
