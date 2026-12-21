@@ -216,7 +216,6 @@ export default function App() {
         payload.deep_search_queries.forEach((query: string) => addIdentifyLog("Deep-search query: " + query));
       }
     }
-    const warnings: string[] = Array.isArray(payload.warnings) ? payload.warnings : [];
     const savedIssue = payload.saved_issue_resolution?.issue;
     const savedIssueVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
     // A verified saved ID is evidence, not an automatic selection. It must
