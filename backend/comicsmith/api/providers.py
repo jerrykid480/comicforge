@@ -665,7 +665,9 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # Only a verified saved identity may skip broad search or influence
         # ranking. A failed or forced verification runs a clean search with
         # no saved-ID score bonus and does not retain the suspect volume.
-        verified_saved_id = bool(saved_id_verification["verified"])
+        saved_id_was_verified = bool(saved_id_verification["verified"])
+        # Verification validates the stored ID, but it never replaces a fresh search.
+        verified_saved_id = False
         search_info = None
         filename_metadata = parse_comic_filename(request.comic_path or "")
         filename_series = str(filename_metadata.get("series") or "").strip()
@@ -678,7 +680,6 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         )
         ranked_search_candidates: dict[int, Any] = {}
         filename_candidate_ids: set[int] = set()
-        saved_id_was_verified = bool(saved_id_verification["verified"])
         # A saved ID is a useful candidate, not permission to skip discovery.
         # Keep it in the ranking while still searching for newer series runs.
         if saved_id_was_verified and saved_volume:
