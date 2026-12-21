@@ -12,7 +12,11 @@ def normalize_title(value: str | None) -> str:
         return ""
     value = value.casefold().replace("&", " and ")
     value = re.sub(r"\b(tmnt)\b", "teenage mutant ninja turtles", value)
-    return " ".join(re.findall(r"[a-z0-9]+", value))
+    tokens = re.findall(r"[a-z0-9]+", value)
+    # Ignore a leading article when matching series titles.
+    if tokens and tokens[0] == "the":
+        tokens = tokens[1:]
+    return " ".join(tokens)
 
 
 @dataclass(frozen=True, slots=True)
