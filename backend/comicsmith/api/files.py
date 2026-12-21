@@ -1,10 +1,11 @@
-"""Mapped-folder browsing and read-only comic inspection endpoints."""
+"""Mapped-folder browsing, inspection, and safe metadata updates."""
 
 from __future__ import annotations
 
 import hashlib
 import os
 import stat
+import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -14,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
 from comicsmith.api.cache import cache_store
+from comicsmith.services.cbz_writer import CBZWriteError, stage_cbz_metadata_update
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -26,6 +28,11 @@ class InspectMappedRequest(BaseModel):
 
 class InspectFolderRequest(BaseModel):
     path: str = "."
+
+
+class SaveMetadataRequest(BaseModel):
+    path: str = Field(min_length=1)
+    updates: dict[str, object | None] = Field(min_length=1)
 
 
 def _configured_root() -> Path:
@@ -64,7 +71,7 @@ def _safe_path(relative_path: str, *, must_exist: bool = True) -> Path:
 
 @router.get("/files")
 def browse_mapped_files(path: str = Query(default=".")) -> dict[str, Any]:
-    """List folders and CBZ/CBR files beneath the read-only /comics mount."""
+    """List folders and CBZ/CBR files beneath the configured comics mount."""
     directory = _safe_path(path)
     if not directory.is_dir():
         raise HTTPException(status_code=400, detail="Selected path is not a directory")
@@ -93,7 +100,7 @@ def browse_mapped_files(path: str = Query(default=".")) -> dict[str, Any]:
 
 @router.post("/comics/inspect-mapped")
 def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
-    """Inspect selected files directly from the mapped folder without uploading or writing them."""
+    """Inspect selected files directly from the mapped folder without uploading them."""
     results = []
     for relative_path in request.paths:
         try:
@@ -154,6 +161,38 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
     result["truncated"] = len(selected_paths) > 100
     return result
 
+
+@router.post("/comics/save-metadata")
+def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
+    """Validate and atomically replace ComicInfo.xml in a mapped CBZ, without a backup."""
+    comic_path = _safe_path(request.path)
+    if comic_path.suffix.casefold() != ".cbz" or not comic_path.is_file():
+        raise HTTPException(status_code=400, detail="Metadata writing is currently supported for CBZ files only")
+    if not stat.S_ISREG(comic_path.stat().st_mode):
+        raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
+
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".comicsmith-update-", suffix=".cbz", dir=comic_path.parent,
+    )
+    os.close(descriptor)
+    staged_path = Path(temporary_name)
+    staged_path.unlink()
+    try:
+        original_mode = stat.S_IMODE(comic_path.stat().st_mode)
+        stage_cbz_metadata_update(comic_path, staged_path, request.updates)
+        os.chmod(staged_path, original_mode)
+        os.replace(staged_path, comic_path)
+        with comic_path.open("rb") as stream:
+            inspection = inspect_cbz(stream, comic_path.name)
+        inspection["path"] = request.path
+        inspection["file_size_bytes"] = comic_path.stat().st_size
+        return {"path": request.path, "ok": True, "inspection": inspection}
+    except CBZWriteError as exc:
+        staged_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except OSError as exc:
+        staged_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail="Unable to safely replace the comic archive") from exc
 
 @router.get("/comics/cover-preview")
 def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
