@@ -49,7 +49,7 @@ class RenameFilesRequest(BaseModel):
 
 
 RENAME_FIELDS = {"series", "year", "volume", "issue", "title", "publisher"}
-_INVALID_FILENAME_CHARS = re.compile(r'[<>:"/\\\\|?*\\x00-\\x1f]')
+_INVALID_FILENAME_CHARS = re.compile(r'[<>:"/|?*]')
 
 
 def _configured_root() -> Path:
@@ -327,7 +327,7 @@ def _rename_target(source: Path, template: str, metadata: dict[str, Any] | None)
     for field, value in values.items():
         rendered = rendered.replace("{" + field + "}", value)
     rendered = re.sub(r"\s+", " ", rendered).strip(" .")
-    rendered = _INVALID_FILENAME_CHARS.sub("", rendered)
+    rendered = _INVALID_FILENAME_CHARS.sub("", rendered).replace("\\", "")
     rendered = re.sub(r"[\x00-\x1f]", "", rendered).strip(" .")
     rendered = re.sub(r"[. ]+$", "", rendered)
     if not rendered:
