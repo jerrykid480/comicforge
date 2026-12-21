@@ -29,20 +29,24 @@ def _notes():
 def test_verified_saved_id_remains_candidate_while_broad_search_runs(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    newer_volume = {
+        "id": 200, "name": "Batman", "publisher": {"name": "DC Comics"},
         "start_year": "2025",
     }
     saved_issue = {
         "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
         "volume": {"id": 100},
     }
-    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[newer_volume])
     monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
     monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
         "status": "match", "reason": "Test cover match.",
     })
 
     result = providers.search_volumes(providers.VolumeSearchRequest(
-        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        query="Batman", publisher="DC Comics", year="2025", series_year="2025", issue_number="1",
         notes=_notes(), comic_path="Batman/Batman-001.cbz",
     ))
 
@@ -51,8 +55,9 @@ def test_verified_saved_id_remains_candidate_while_broad_search_runs(monkeypatch
     assert result["saved_issue_resolution"]["issue"]["id"] == 9001
     assert client.search_calls == [("Batman", 100, 0)]
     assert client.volume_calls == []
-    assert result["candidates"][0]["volume"]["id"] == 100
-    assert any(evidence["code"] == "previous_volume_id" for evidence in result["candidates"][0]["evidence"])
+    assert [item["volume"]["id"] for item in result["candidates"]] == [200, 100]
+    saved_candidate = result["candidates"][1]
+    assert any(evidence["code"] == "previous_volume_id" for evidence in saved_candidate["evidence"])
 
 
 def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
