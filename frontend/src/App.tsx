@@ -48,7 +48,12 @@ function buildComicSmithNotes(existingNotes: string, issueId: number, volumeId: 
 function filenamePublicationYear(path: string | null | undefined): string | null {
   const filename = String(path ?? "").split(/[\\/]/).pop() ?? "";
   const matches = Array.from(filename.matchAll(/\b((?:19|20)\d{2})\b/g));
-  return matches.length ? matches[matches.length - 1][1] : null;
+  if (!matches.length) return null;
+  const issue = filename.match(/#\s*-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{0,3}|(?:^|[\s._-])\d{1,3}(?:\.\d+)?(?:-\d+)?[A-Za-z]{0,3}(?=\s*(?:\(|\[|\.))/i);
+  if (!issue) return matches[matches.length - 1][1];
+  const issueIndex = issue.index ?? -1;
+  const yearsAfterIssue = matches.filter((match) => (match.index ?? -1) > issueIndex);
+  return yearsAfterIssue.length ? yearsAfterIssue[yearsAfterIssue.length - 1][1] : null;
 }
 
 function normalizeIssueNumber(value: unknown): string {
@@ -377,8 +382,7 @@ export default function App() {
     const explicitIssueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
     const trailingIssueMatch = filenameCore.match(/(?:^|[\s._-])#?(\d+(?:\.\d+)?)$/);
     const issueMatch = explicitIssueMatch ?? trailingIssueMatch;
-    const yearMatches = Array.from(baseName.matchAll(/\b((?:19|20)\d{2})\b/g));
-    const yearMatch = yearMatches.length ? yearMatches[yearMatches.length - 1] : null;
+    const filenameYear = filenamePublicationYear(activeResult.path);
     const filenameSeries = filenameCore.replace(/(?:^|[\s._-])#?\d+(?:\.\d+)?$/, "").replace(/[\s._-]+$/, "").trim();
     const inferredSeries = String(metadata.series ?? "").trim() || filenameSeries || baseName;
     const query = inferredSeries;
@@ -405,7 +409,7 @@ export default function App() {
         body: JSON.stringify({
           query,
           publisher: metadata.publisher ?? null,
-          year: metadata.year ?? yearMatch?.[1] ?? null,
+          year: filenameYear ?? metadata.year ?? null,
           series_year: metadata.series_year ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
