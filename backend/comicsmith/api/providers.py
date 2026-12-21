@@ -20,7 +20,7 @@ from comicsmith.services.filename_parser import parse_comic_filename
 from comicsmith.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
 from comicsmith.services.collected_edition_numbering import parse_collected_issue_range
 from comicsmith.services.collection_candidate_evidence import (
-    CollectionCandidate, compare_collection_candidate, extract_contained_issue_range,
+    CollectionCandidate, compare_collection_candidate, extract_collection_issue_count, extract_contained_issue_range,
 )
 from comicsmith.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
@@ -480,11 +480,16 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     str(issue.get(key) or "") for key in ("name", "deck", "description")
                 )
                 provider_collection_range = extract_contained_issue_range(provider_description)
+                provider_collection_count = (
+                    extract_collection_issue_count(provider_description)
+                    if provider_collection_range is None else None
+                )
                 collection_result = compare_collection_candidate(
                     collected_issue_range=requested_collection_range,
                     candidate=CollectionCandidate(
                         provider_issue_number=number or None,
                         contained_issue_range=provider_collection_range,
+                        contained_issue_count=provider_collection_count,
                     ),
                 )
                 score += collection_result.score
