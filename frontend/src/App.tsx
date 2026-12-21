@@ -204,15 +204,22 @@ export default function App() {
           issue_number: requestedNumber.trim() || null,
           year: activeResult?.inspection?.metadata?.year ?? null,
           limit: 100,
-          max_pages: requestedNumber.trim() ? 5 : 1,
+          max_pages: 5,
         }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine issue lookup failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setIssueCandidates(candidates);
-      addIdentifyLog("Loaded " + candidates.length + " issue candidate(s) from " + payload.pages_fetched + " page(s).");
-      if (!candidates.length) addIdentifyLog("No issue records were returned for this series.");
+      addIdentifyLog("Loaded " + candidates.length + " verified issue(s) from the selected series across " + payload.pages_fetched + " page(s).");
+      addIdentifyLog(payload.exact_match_count
+        ? "Found " + payload.exact_match_count + " exact issue-number match(es) within this series."
+        : requestedNumber.trim()
+          ? "No exact issue-number match exists in the loaded pages of this series. Other series will not be substituted."
+          : "Showing the selected series' issue list.");
+      if (payload.excluded_wrong_volume) addIdentifyLog("Excluded " + payload.excluded_wrong_volume + " issue record(s) belonging to a different ComicVine volume.");
+      if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
+      if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
       else addIdentifyLog("Compare the issue number, date, title, and cover before choosing a match.");
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -526,7 +533,7 @@ export default function App() {
                       {selected && <CheckCircle2 size={17} className="file-valid" />}
                     </button>;
                   })}
-                </div> : <p className="muted">{selectedVolume ? (identifyBusy ? "Loading issue records..." : "No issue candidates loaded. Try another issue number.") : "Select a series above to continue."}</p>}
+                </div> : <p className="muted">{selectedVolume ? (identifyBusy ? "Loading this series' issue list..." : issueSearchNumber.trim() ? "No issue records loaded for this series. Try another issue number." : "No issue records loaded for this series.") : "Select a series above to continue."}</p>}
               </section>
             </div>
             <footer className="modal-footer identify-footer">

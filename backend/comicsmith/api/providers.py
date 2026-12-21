@@ -40,6 +40,21 @@ def _candidate(item: Any) -> bool:
     return isinstance(item, dict) and item.get("id") is not None
 
 
+def _comicvine_resource_id(value: Any, resource_prefix: str) -> int | None:
+    """Normalize ComicVine numeric IDs and prefixed resource IDs."""
+    if isinstance(value, bool) or value is None:
+        return None
+    raw = str(value).strip()
+    prefix = f"{resource_prefix}-"
+    if raw.startswith(prefix):
+        raw = raw[len(prefix):]
+    try:
+        parsed = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed > 0 else None
+
+
 @router.get("/status")
 def comicvine_status() -> dict[str, Any]:
     return {
@@ -105,6 +120,8 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         matches: list[dict[str, Any]] = []
         total_results = None
         pages_fetched = 0
+        excluded_wrong_volume = 0
+        excluded_missing_volume = 0
         target = (request.issue_number or "").strip().casefold()
         for page in range(request.max_pages):
             offset = page * request.limit
@@ -116,12 +133,24 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                 total_results = payload.get("number_of_total_results")
             raw = payload.get("results")
             page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
-            matches.extend(page_items)
-            exact_found = any(
-                str(item.get("issue_number") or "").strip().casefold() == target
-                for item in page_items
-            ) if target else False
-            if exact_found or len(page_items) < request.limit:
+            page_matches = []
+            for issue in page_items:
+                parent = issue.get("volume")
+                parent_id = _comicvine_resource_id(
+                    parent.get("id") if isinstance(parent, dict) else None, "4050",
+                )
+                if parent_id is None:
+                    excluded_missing_volume += 1
+                    continue
+                if parent_id != request.volume_id:
+                    excluded_wrong_volume += 1
+                    continue
+                page_matches.append(issue)
+            matches.extend(page_matches)
+            # Load the selected volume's issue list, not just the first matching
+            # issue. The request cache stores each page so subsequent number/year
+            # searches reuse the same records without additional provider calls.
+            if len(page_items) < request.limit:
                 break
             if isinstance(total_results, int) and offset + len(page_items) >= total_results:
                 break
@@ -156,6 +185,12 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         return {
             "provider": "ComicVine", "volume_id": request.volume_id,
             "total_results": total_results, "pages_fetched": pages_fetched,
+            "excluded_wrong_volume": excluded_wrong_volume,
+            "excluded_missing_volume": excluded_missing_volume,
+            "exact_match_count": sum(
+                1 for item in matches
+                if target and str(item.get("issue_number") or "").strip().casefold() == target
+            ),
             "candidates": ranked, "usage": comicvine_usage(),
             "scores_are_probabilities": False,
         }
