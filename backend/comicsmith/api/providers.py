@@ -106,6 +106,9 @@ def _comicvine_issue_to_comicinfo(
         "title": issue.get("name"),
         "publisher": publisher_name,
         "summary": issue.get("deck") or issue.get("description"),
+        # ComicVine does not normally expose a Notes field, but preserve it
+        # if a provider response or future API variant supplies one.
+        "notes": issue.get("notes"),
         "web": issue.get("site_detail_url"),
     }
     date = str(issue.get("cover_date") or "")
