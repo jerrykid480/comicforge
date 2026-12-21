@@ -710,14 +710,25 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 search_infos.append(info)
                 if cover_failed and filename_series and search_request.query == filename_series:
                     filename_candidate_ids.update(int(item["id"]) for item in searched if item.get("id") is not None)
-                # Keep each clue's ranking tied to its own query and metadata.
+                # Keep each clue's publisher preference tied to that clue's
+                # own series. Do not carry Batman's learned DC preference onto
+                # a different filename-derived series query.
+                search_publisher = search_request.publisher
+                search_publisher_source = "provided" if search_publisher else "none"
+                if not search_publisher and search_request.query == request.query:
+                    search_publisher = effective_publisher
+                    search_publisher_source = effective_publisher_source
+                elif not search_publisher:
+                    alternate_history = find_identified_series(search_request.query)
+                    alternate_publisher = infer_confirmed_publisher(alternate_history)
+                    if alternate_publisher:
+                        search_publisher = alternate_publisher["publisher"]
+                        search_publisher_source = "confirmed_history"
                 for ranked_item in rank_volume_candidates(
                     searched, series=search_request.query,
-                    publisher=search_request.publisher or effective_publisher,
+                    publisher=search_publisher,
                     year=search_request.series_year,
-                    publisher_source=(
-                        "provided" if search_request.publisher else effective_publisher_source
-                    ),
+                    publisher_source=search_publisher_source,
                 ):
                     volume_key = int(ranked_item.volume["id"])
                     current = ranked_search_candidates.get(volume_key)

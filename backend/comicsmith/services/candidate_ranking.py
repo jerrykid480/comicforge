@@ -18,6 +18,7 @@ def normalize_title(value: str | None) -> str:
         tokens = tokens[1:]
     return " ".join(tokens)
 
+
 _PUBLISHER_ALIASES = {
     "dc": "dc", "dc comics": "dc", "dc entertainment": "dc",
     "marvel": "marvel", "marvel comics": "marvel", "marvel entertainment": "marvel",
