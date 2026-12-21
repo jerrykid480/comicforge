@@ -773,7 +773,8 @@ export default function App() {
               <div className="bulk-selection-toolbar">
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
-                <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>\n                <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); }} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
+                <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>
+                <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); }} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
               </div>
             )}
             {results.length ? (
