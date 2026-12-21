@@ -1,0 +1,7 @@
+{
+  "upstream_repository": "anansi-project/comicinfo",
+  "upstream_ref": "main",
+  "approved_write_version": "2.0",
+  "approved_schema_path": "backend/comicsmith/schemas/comicinfo/v2.0/ComicInfo.xsd",
+  "policy": "Only approved_write_version is used for production writes. Monitoring candidates never change this value."
+}
