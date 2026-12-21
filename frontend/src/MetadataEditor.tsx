@@ -150,9 +150,6 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
   async function saveMetadata() {
     if (!hasChanges || saving) return;
     const convertingCbr = archiveType.toLowerCase() === "cbr";
-    if (convertingCbr && !window.confirm(
-      "Saving this CBR will convert it to CBZ and delete the original CBR after the new archive has been validated. Continue?"
-    )) return;
     setSaving(true);
     setError(null);
     setSaved(false);
@@ -190,10 +187,9 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
           <span>{metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
         <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
-          {saving ? "Saving..." : saved ? <><Check size={15} /> Saved</> : <><Save size={15} /> Save metadata</>}
+          {saving ? "Saving..." : saved ? <><Check size={15} /> Saved</> : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
         </button>
       </div>
-      {archiveType.toLowerCase() === "cbr" && <p className="editor-notice">Saving will convert this CBR to CBZ. The original CBR is deleted only after the converted archive passes validation.</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
       {saved && <p className="editor-success" role="status">ComicInfo.xml was validated and saved. The existing archive was overwritten without creating a backup.</p>}
       {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing data</span><span><i className="metadata-source-new" /> New value</span><span><i className="metadata-source-replaced" /> Replacing existing value</span><small>Uncheck “Use match” beside any suggestion you want to keep out of the save.</small></div>}
@@ -237,7 +233,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       )}
       <div className="metadata-editor-footer">
         <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : saved ? "All changes saved" : "No unsaved changes"}</span>
-        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving ? "Saving..." : "Save metadata"}</button>
+        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving ? "Saving..." : archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
       </div>
     </section>
   );
