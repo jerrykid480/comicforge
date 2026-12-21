@@ -5,18 +5,22 @@ comic's ComicInfo.xml and are intentionally not duplicated here.
 """
 from __future__ import annotations
 
+import os
 import re
 import sqlite3
 import threading
+from pathlib import Path
 from typing import Any
-
-from comicsmith.api.cache import cache_store
 
 _LOCK = threading.RLock()
 
 
 def _database_path():
-    return cache_store.db_path
+    configured = os.environ.get("COMICSMITH_CONFIG_DIR")
+    if configured is None:
+        default_root = Path("/config")
+        configured = default_root if default_root.exists() and os.access(default_root, os.W_OK) else Path.home() / ".local/share/comicsmith"
+    return Path(configured) / "cache" / "comicsmith_cache.sqlite3"
 
 
 def _connect() -> sqlite3.Connection:
