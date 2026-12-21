@@ -8,9 +8,10 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from comicsmith.services.archive_inspector import ArchiveInspectionError, inspect_cbr, inspect_cbz
+from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -150,3 +151,20 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
     result["total_found"] = len(selected_paths)
     result["truncated"] = len(selected_paths) > 100
     return result
+
+
+@router.get("/comics/cover-preview")
+def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
+    """Serve a bounded JPEG thumbnail from a comic archive without writing to disk."""
+    comic_path = _safe_path(path)
+    if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
+    try:
+        with comic_path.open("rb") as stream:
+            preview = extract_cover_preview(stream, comic_path.name)
+    except (ArchiveInspectionError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return Response(content=preview, media_type="image/jpeg", headers={
+        "Cache-Control": "private, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+    })
