@@ -75,14 +75,14 @@ def record_confirmation(
     with _LOCK, _connect() as connection:
         connection.execute("""
             INSERT INTO comicvine_series(volume_id,series_name,publisher,series_start_year)
-            VALUES(?,?,?,?,?)
+            VALUES(?,?,?,?)
             ON CONFLICT(volume_id) DO UPDATE SET
                 series_name=excluded.series_name,
                 publisher=COALESCE(excluded.publisher,comicvine_series.publisher),
                 series_start_year=COALESCE(excluded.series_start_year,comicvine_series.series_start_year),
                 confirmed_at=CURRENT_TIMESTAMP,
                 last_used_at=CURRENT_TIMESTAMP
-        """.replace("VALUES(?,?,?,?,?)", "VALUES(?,?,?,?)"), (
+        """, (
             volume, series, str(publisher).strip() if publisher else None,
             str(series_start_year).strip() if series_start_year else None,
         ))
