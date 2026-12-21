@@ -167,7 +167,7 @@ The InkTag review covered its Docker wrapper and upstream application, including
 **Exit criteria:** complete read-only inspection for supported formats, cover preview, normalized metadata, and safe staged-write design. Current CBZ/CBR implementation is an initial slice, not full phase completion.
 
 ### Phase 3: Search and identification engine
-**Status: In progress, initial ComicVine provider foundation added**
+**Status: In progress, ComicVine provider foundation and API-call safeguards strengthened**
 
 - [ ] Implement issue-level search as its own workflow.
 - [x] Add initial server-side ComicVine volume search API and provider client.
