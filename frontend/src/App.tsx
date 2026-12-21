@@ -774,7 +774,7 @@ export default function App() {
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
                 <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>
-                <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); }} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
+                <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); void previewRenames(); }} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
               </div>
             )}
             {results.length ? (
@@ -1089,7 +1089,7 @@ export default function App() {
               {renameError && <p className="error-message" role="alert">{renameError}</p>}
               {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.ok ? "rename-ready" : "rename-conflict"}>{item.ok ? "Ready" : item.error}</small></div>)}</div>}
             </div>
-            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok).length + " of " + renamePreview.length + " ready" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Preview names"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.length || renamePreview.some((item) => !item.ok)} onClick={() => { if (window.confirm("Rename the selected comic files using the previewed format?")) void applyRenames(); }}>Apply rename</button></footer>
+            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok).length + " of " + renamePreview.length + " ready" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.length || renamePreview.some((item) => !item.ok)} onClick={() => { if (window.confirm("Rename the selected comic files using the previewed format?")) void applyRenames(); }}>Apply rename</button></footer>
           </section>
         </div>
       )}
