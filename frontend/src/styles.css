@@ -270,6 +270,9 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .picker-list .selectable-file-row.selected { background: rgba(70, 130, 210, 0.14); }
 .picker-error, .picker-hint { margin: 8px 28px; }
 .picker-footer { align-items: center; }
+.directory-open-actions { display: flex; align-items: center; gap: 14px; }
+.directory-recursive-option { display: inline-flex; align-items: center; gap: 7px; color: #aab7c9; font-size: 12px; white-space: nowrap; }
+.directory-recursive-option input { accent-color: #6b9fe8; }
 .picker-footer > span { min-width: 0; color: #8998ad; font-size: 11px; overflow-wrap: anywhere; }
 @media (max-width: 900px) {
   .workspace-content { padding: 22px 18px 30px; }
