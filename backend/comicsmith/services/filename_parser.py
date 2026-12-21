@@ -73,7 +73,7 @@ def _extract_issue(value: str) -> tuple[str, str | None]:
 
 def parse_comic_filename(filename: str) -> dict[str, str]:
     """Return conservative ComicInfo field values inferred from a CBZ/CBR filename."""
-    name = PurePosixPath(filename.replace("\", "/")).name
+    name = PurePosixPath(filename.replace("\\", "/")).name
     stem = _EXTENSION_RE.sub("", name).strip()
     if not stem:
         return {}
