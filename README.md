@@ -28,25 +28,25 @@ ComicSmith is actively developed. The current workflow is user-directed: you cho
 - Folder inspection is started by the user. There is no automatic or scheduled library scan.
 - ComicSmith edits embedded ComicInfo metadata. It is not a comic reader or library server replacement.
 
-## Quick start with Docker Compose
+## Install with Docker Compose
 
-1. Clone the repository:
+1. Clone the repository and enter the folder:
 
    ```bash
    git clone https://github.com/jerrykid480/comicsmith.git
    cd comicsmith
    ```
 
-2. Create the host folders and environment file:
+2. Create the folders and environment file:
 
    ```bash
    mkdir -p comics config
    cp .env.example .env
    ```
 
-3. Edit `.env`. Set the host paths for your comics and configuration storage. Add a ComicVine API key if you want to use ComicVine search and identification.
+3. Edit `.env` to set your comics and config paths. Add a `COMIC_VINE_API_KEY` if you want ComicVine search and identification.
 
-4. Build and start ComicSmith:
+4. Start ComicSmith:
 
    ```bash
    docker compose up -d --build
@@ -54,73 +54,9 @@ ComicSmith is actively developed. The current workflow is user-directed: you cho
 
 5. Open [http://localhost:8000](http://localhost:8000).
 
-The default Compose configuration maps the host comics directory to `/comics` and application data to `/config`. The comics directory is mounted read/write because saving metadata changes comic archives.
+Your comics folder is mounted read/write so ComicSmith can save metadata. The config folder stores persistent application data and cache.
 
-To view startup logs:
-
-```bash
-docker compose logs -f comicsmith
-```
-
-To stop the application:
-
-```bash
-docker compose down
-```
-
-## Docker Compose configuration
-
-The repository includes `docker-compose.yml`. These are the supported environment variables:
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `COMICSMITH_PORT` | `8000` | Host port mapped to container port 8000 |
-| `COMICSMITH_COMICS_PATH` | `./comics` | Host directory containing comic archives |
-| `COMICSMITH_CONFIG_PATH` | `./config` | Host directory for persistent application cache |
-| `COMIC_VINE_API_KEY` | empty | Optional ComicVine API key |
-| `COMICSMITH_IMAGE` | `comicsmith:develop` | Local image name used by Compose |
-
-The container paths are fixed by the Compose file:
-
-- `/comics`: comic archive storage, mounted read/write.
-- `/config`: persistent application configuration and cache storage.
-
-Example `.env`:
-
-```dotenv
-COMICSMITH_PORT=8000
-COMICSMITH_COMICS_PATH=/path/to/your/comics
-COMICSMITH_CONFIG_PATH=/path/to/comicsmith/config
-COMIC_VINE_API_KEY=your_comicvine_api_key
-```
-
-The ComicVine API key is optional for browsing, inspecting, and editing existing metadata. It is required for ComicVine search and issue metadata retrieval. Keep the key private and do not commit your `.env` file.
-
-## Run the published Docker image
-
-The GitHub Actions workflow publishes images to the Docker Hub account configured in the repository's `DOCKERHUB_USERNAME` secret.
-
-- `develop`: published after successful CI on pushes to `main`.
-- `latest`: published when the **ComicSmith CI** workflow is manually run from GitHub Actions.
-
-Replace `YOUR_DOCKERHUB_USERNAME` with the account that hosts the image:
-
-```bash
-docker pull YOUR_DOCKERHUB_USERNAME/comicsmith:latest
-
-docker run -d \
-  --name comicsmith \
-  --restart unless-stopped \
-  -p 8000:8000 \
-  -e COMICSMITH_COMICS_DIR=/comics \
-  -e COMICSMITH_CONFIG_DIR=/config \
-  -e COMIC_VINE_API_KEY=your_comicvine_api_key \
-  -v /path/to/your/comics:/comics:rw \
-  -v /path/to/comicsmith/config:/config \
-  YOUR_DOCKERHUB_USERNAME/comicsmith:latest
-```
-
-Omit the `COMIC_VINE_API_KEY` environment variable if you do not plan to use ComicVine features. For a headless server or Unraid host, map your comics share to `/comics` with read/write permissions and a persistent appdata directory to `/config`.
+For logs, run `docker compose logs -f comicsmith`. To stop ComicSmith, run `docker compose down`.
 
 ### Docker Hub publishing setup
 
