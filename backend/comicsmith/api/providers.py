@@ -678,6 +678,16 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         )
         ranked_search_candidates: dict[int, Any] = {}
         filename_candidate_ids: set[int] = set()
+        saved_id_was_verified = bool(saved_id_verification["verified"])
+        # A saved ID is a useful candidate, not permission to skip discovery.
+        # Keep it in the ranking while still searching for newer series runs.
+        if saved_id_was_verified and saved_volume:
+            saved_ranked = rank_volume_candidates(
+                [saved_volume], series=request.query, publisher=request.publisher,
+                year=request.series_year, previous_volume_id=int(saved_volume["id"]),
+            )[0]
+            ranked_search_candidates[int(saved_volume["id"])] = saved_ranked
+        # The broad search below must run even when an ID was verified.
 
         # Persistent confirmations survive cache expiry and can recover a previously
         # selected series volume even when this archive has no ComicInfo IDs yet.
@@ -705,8 +715,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 except ComicVineError as exc:
                     warnings.append(f"Previously confirmed volume {history['volume_id']} could not be refreshed: {exc}")
 
-        history_reused = bool(history_matches) and not request.force_search
-        if request.force_search or (not verified_saved_id and not history_reused):
+        history_reused = False
+        if request.force_search or not verified_saved_id:
             candidates = []
             search_requests = [request]
             # When saved identity is disproven by the cover, do not let the
@@ -746,9 +756,6 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
                 "search_queries": [item.query for item in search_requests],
             }
-        elif history_reused:
-            candidates = list(history_matches)
-
         known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
         candidates.extend(item for item in history_matches if int(item["id"]) not in known_ids)
         if request.force_search or not verified_saved_id:
@@ -760,7 +767,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         year=request.series_year,
                     )[0]
 
-        previous_volume_id = int(saved_volume["id"]) if verified_saved_id and saved_volume and not request.force_search else None
+        previous_volume_id = int(saved_volume["id"]) if saved_id_was_verified and saved_volume else None
 
         if request.force_search or not verified_saved_id:
             ranked = list(ranked_search_candidates.values())
@@ -800,7 +807,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 }
                 for entry in provenance
             ],
-            "saved_issue_resolution": resolved_saved if verified_saved_id else None,
+            "saved_issue_resolution": resolved_saved if saved_id_was_verified else None,
             "saved_cover_verification": saved_cover_verification if (issue_id or volume_id) else None,
             "saved_cover_requires_manual_review": bool(request.comic_path and (issue_id or volume_id) and (not saved_cover_verification or saved_cover_verification.get("status") != "match")),
             "filename_evidence": filename_metadata,
