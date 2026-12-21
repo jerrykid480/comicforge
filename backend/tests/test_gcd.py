@@ -218,3 +218,42 @@ def test_gcd_everything_parser_deduplicates_issue_links():
     parser = _GCDIssueLinkParser()
     parser.feed('<a href="/issue/12/">Issue</a><a href="/issue/12/">Duplicate</a><a href="/series/8/">Series</a>')
     assert parser.issue_ids == [12]
+
+
+
+def test_gcd_startup_authentication_logs_success(monkeypatch, caplog):
+    import logging
+    monkeypatch.setenv("GCD_USERNAME", "reader")
+    monkeypatch.setenv("GCD_PASSWORD", "secret")
+    monkeypatch.setattr(GCDClient, "check_auth", lambda self: True)
+    with caplog.at_level(logging.INFO, logger="comicsmith.services.gcd"):
+        status = gcd.refresh_gcd_auth_status()
+    assert status["enabled"] is True
+    assert "GCD startup verification: authentication successful. GCD search enabled." in caplog.text
+    assert "secret" not in caplog.text
+
+
+def test_gcd_startup_authentication_logs_missing_credentials(monkeypatch, caplog):
+    import logging
+    monkeypatch.delenv("GCD_USERNAME", raising=False)
+    monkeypatch.delenv("GCD_PASSWORD", raising=False)
+    with caplog.at_level(logging.WARNING, logger="comicsmith.services.gcd"):
+        status = gcd.refresh_gcd_auth_status()
+    assert status["enabled"] is False
+    assert "credentials are not configured" in caplog.text
+    assert "GCD search disabled" in caplog.text
+
+
+def test_gcd_startup_authentication_logs_failure(monkeypatch, caplog):
+    import logging
+    monkeypatch.setenv("GCD_USERNAME", "reader")
+    monkeypatch.setenv("GCD_PASSWORD", "secret")
+    def fail_auth(self):
+        raise gcd.GCDError("GCD authentication failed.")
+    monkeypatch.setattr(GCDClient, "check_auth", fail_auth)
+    with caplog.at_level(logging.ERROR, logger="comicsmith.services.gcd"):
+        status = gcd.refresh_gcd_auth_status()
+    assert status["enabled"] is False
+    assert "authentication failed" in caplog.text
+    assert "GCD search disabled" in caplog.text
+    assert "secret" not in caplog.text
