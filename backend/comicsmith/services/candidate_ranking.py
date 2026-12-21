@@ -52,6 +52,15 @@ def composite_series_title_match(
         return False
 
     suffix = candidate_tokens[len(base_tokens):]
+    # ComicVine volume names often insert grammatical connectors between the
+    # base series and a creator/edition descriptor (for example, "by" in
+    # "Daredevil by Chip Zdarsky Omnibus"). These words are structural, not
+    # identity evidence, so require the meaningful suffix tokens to be
+    # explained by the ComicInfo fields while allowing a small connector set.
+    connector_tokens = {"a", "an", "and", "by", "of", "the"}
+    meaningful_suffix = [token for token in suffix if token not in connector_tokens]
+    if not meaningful_suffix:
+        return False
     raw_title = str(title or "").strip()
     support = set(normalize_title(raw_title).split())
     # normalize_title intentionally ignores a leading article when comparing
@@ -67,7 +76,7 @@ def composite_series_title_match(
     year = str(series_year).strip() if series_year is not None else ""
     if year.isdigit():
         support.add(year)
-    if not set(suffix).issubset(support):
+    if not set(meaningful_suffix).issubset(support):
         return False
     if format_tokens and not set(format_tokens).issubset(suffix):
         return False
