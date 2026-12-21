@@ -676,12 +676,10 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "reason": "The saved ComicVine identifier could not be resolved to a verifiable volume.",
             }
 
-        # Only a verified saved identity may skip broad search or influence
-        # ranking. A failed or forced verification runs a clean search with
-        # no saved-ID score bonus and does not retain the suspect volume.
+        # Every identification performs fresh discovery. A verified saved ID
+        # remains a candidate and a weak tie-breaker, never a search shortcut.
         saved_id_was_verified = bool(saved_id_verification["verified"])
-        # Verification validates the stored ID, but it never replaces a fresh search.
-        verified_saved_id = False
+        search_required = True
         search_info = None
         filename_metadata = parse_comic_filename(request.comic_path or "")
         filename_series = str(filename_metadata.get("series") or "").strip()
@@ -707,7 +705,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # Persistent confirmations survive cache expiry and can recover a previously
         # selected series volume even when this archive has no ComicInfo IDs yet.
         history_matches = []
-        if not verified_saved_id:
+        if search_required:
             for history in find_identified_series(request.query, request.publisher):
                 try:
                     payload = client.get_volume(int(history["volume_id"]))
@@ -730,8 +728,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 except ComicVineError as exc:
                     warnings.append(f"Previously confirmed volume {history['volume_id']} could not be refreshed: {exc}")
 
-        history_reused = False
-        if request.force_search or not verified_saved_id:
+        if search_required:
             candidates = []
             search_requests = [request]
             # When saved identity is disproven by the cover, do not let the
@@ -773,7 +770,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             }
         known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
         candidates.extend(item for item in history_matches if int(item["id"]) not in known_ids)
-        if request.force_search or not verified_saved_id:
+        if search_required:
             for item in history_matches:
                 volume_key = int(item["id"])
                 if volume_key not in ranked_search_candidates:
@@ -784,7 +781,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
 
         previous_volume_id = int(saved_volume["id"]) if saved_id_was_verified and saved_volume else None
 
-        if request.force_search or not verified_saved_id:
+        if search_required:
             ranked = list(ranked_search_candidates.values())
             # When the saved cover disproves the existing metadata, filename
             # matches lead the shortlist. ComicInfo matches remain available
@@ -809,8 +806,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "offset": search_info.get("offset", request.offset) if search_info else 0,
             "pages_fetched": search_info.get("pages_fetched", 0) if search_info else 0,
             "pagination_stopped_for_irrelevance": search_info.get("pagination_stopped_for_irrelevance", False) if search_info else False,
-            "search_skipped_for_verified_saved_id": bool(verified_saved_id and not request.force_search),
-            "search_skipped_for_persistent_history": bool(history_reused),
+            "search_skipped_for_verified_saved_id": False,
+            "search_skipped_for_persistent_history": False,
             "saved_id_verification": saved_id_verification,
             "saved_issue_ids": list(saved_ids),
             "saved_volume_ids": list(saved_volume_ids),
