@@ -148,10 +148,10 @@ def test_issue_search_accepts_prefixed_parent_volume_id(monkeypatch):
     assert [item["issue"]["id"] for item in result["candidates"]] == [10]
 
 
-def test_issue_search_stops_after_unique_exact_number_match(monkeypatch):
+def test_issue_search_continues_past_unique_exact_number_match(monkeypatch):
     client = FakeClient({
         0: {
-            "number_of_total_results": 250,
+            "number_of_total_results": 200,
             "results": [issue(index, index) for index in range(1, 100)]
             + [issue(123, "123", cover_date="2026-01-01")],
         },
@@ -166,11 +166,11 @@ def test_issue_search_stops_after_unique_exact_number_match(monkeypatch):
         providers.VolumeIssueSearchRequest(volume_id=456, issue_number="123", year="2026", max_pages=5)
     )
 
-    assert client.offsets == [0]
+    assert client.offsets == [0, 100]
     assert result["candidates"][0]["issue"]["id"] == 123
-    assert result["pages_fetched"] == 1
+    assert result["pages_fetched"] == 2
     assert result["exact_match_count"] == 1
-    assert result["pagination_stopped_for_unique_match"] is True
+    assert result["pagination_stopped_for_unique_match"] is False
 
 
 def test_issue_search_continues_when_exact_number_has_multiple_possible_matches(monkeypatch):
