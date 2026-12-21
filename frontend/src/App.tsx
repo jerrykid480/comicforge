@@ -763,11 +763,11 @@ export default function App() {
             {pickerError && <p className="error-message picker-error" role="alert">{pickerError}</p>}
             <div className="picker-list">
               {pickerLoading ? <p className="muted browser-message">Loading mapped directory...</p> : pickerBrowse?.entries.length ? pickerBrowse.entries.map((entry) => (
-                <div className="file-row" key={entry.path}>
+                <div className={"file-row" + (entry.kind === "file" && pickerMode === "files" ? " selectable-file-row" + (pickerSelection.includes(entry.path) ? " selected" : "") : "")} key={entry.path} onClick={entry.kind === "file" && pickerMode === "files" ? () => togglePickerFile(entry.path) : undefined}>
                   {entry.kind === "directory" ? (
                     <><Folder size={18} className="folder-icon" /><button className="entry-name folder-link" onClick={() => void browseTo(entry.path)}>{entry.name}</button><span className="entry-size">Folder</span></>
                   ) : pickerMode === "files" ? (
-                    <><input type="checkbox" aria-label={"Select " + entry.name} checked={pickerSelection.includes(entry.path)} onChange={() => togglePickerFile(entry.path)} /><FileArchive size={18} className="file-icon" /><span className="entry-name">{entry.name}</span><span className="entry-size">{formatSize(entry.size_bytes)}</span></>
+                    <><input type="checkbox" aria-label={"Select " + entry.name} checked={pickerSelection.includes(entry.path)} onClick={(event) => event.stopPropagation()} onChange={() => togglePickerFile(entry.path)} /><FileArchive size={18} className="file-icon" /><span className="entry-name">{entry.name}</span><span className="entry-size">{formatSize(entry.size_bytes)}</span></>
                   ) : <><span className="folder-spacer" /><FileArchive size={18} className="file-icon" /><span className="entry-name muted">{entry.name}</span></>}
                 </div>
               )) : <p className="muted browser-message">No folders or supported comic files found here.</p>}
