@@ -47,7 +47,8 @@ export default function App() {
   const [seriesCandidates, setSeriesCandidates] = useState<any[]>([]);
   const [issueCandidates, setIssueCandidates] = useState<any[]>([]);
   const [selectedVolume, setSelectedVolume] = useState<any | null>(null);
-  const [selectedIssue, setSelectedIssue] = useState<any | null>(null);\n  const [savedIssueId, setSavedIssueId] = useState<number | null>(null);
+  const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
+  const [savedIssueId, setSavedIssueId] = useState<number | null>(null);
   const [issueSearchNumber, setIssueSearchNumber] = useState("");
   const [collectedRangeHint, setCollectedRangeHint] = useState(false);
   const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any } | null>(null);
@@ -112,7 +113,7 @@ export default function App() {
       return false;
     }
     addIdentifyLog("Auto-selected series " + chosen.volume.name + " using " + reason + ".");
-    void loadIssuesForVolume(chosen.volume);
+    await loadIssuesForVolume(chosen.volume);
     return true;
   }
 
@@ -166,7 +167,8 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
-      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];\n      setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
+      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
       addIdentifyLog(payload.search_skipped_for_verified_saved_id
         ? "Verified saved ComicVine Volume ID, skipped broad series search."
@@ -219,7 +221,8 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
-      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];\n      setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
+      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
       addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
@@ -272,7 +275,6 @@ export default function App() {
       if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
       else if (requestedNumber.trim() || savedIssueId) {
         const wantedYear = String(activeResult?.inspection?.metadata?.year ?? "").trim();
-        const exactSavedIssueId = Number(activeResult?.inspection?.metadata?.notes ? "" : 0);
         const savedIssueCandidate = savedIssueId
           ? candidates.find((candidate: any) => Number(candidate.issue?.id) === savedIssueId)
           : null;
