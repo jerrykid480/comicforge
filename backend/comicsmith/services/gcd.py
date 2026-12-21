@@ -21,7 +21,7 @@ from urllib.request import Request, urlopen
 
 BASE_URL = "https://www.comics.org/api"
 USER_AGENT = "ComicSmith/0.1 (GCD catalog lookup)"
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("uvicorn.error")
 _TIMEOUT = 15.0
 _MIN_REQUEST_INTERVAL = 2.5
 _REQUEST_LOCK = threading.Lock()
