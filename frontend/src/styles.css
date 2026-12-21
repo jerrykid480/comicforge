@@ -581,3 +581,26 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .bulk-edit-modal .modal-footer button { width:100%; }
   .bulk-selection-toolbar .primary-button { margin-left:0; }
 }
+
+
+/* Settings and safe file-renaming workflow */
+.settings-section { display:grid; gap:13px; }
+.settings-section h3 { margin:0; color:#e5eaf2; font:700 14px Manrope,sans-serif; }
+.settings-section .metadata-editor-field { margin-top:5px; }
+.settings-section .metadata-editor-field input { width:100%; min-height:38px; padding:9px 11px; border:1px solid #35445c; border-radius:7px; color:#e5eaf2; background:#0b1424; font:12px "DM Sans",sans-serif; }
+.settings-section code, .rename-modal code { padding:2px 5px; border-radius:4px; color:#f0b183; background:#202d43; }
+.rename-modal { width:min(900px,100%); }
+.rename-preview-list { display:grid; gap:7px; margin-top:18px; }
+.rename-preview-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 12px; border:1px solid #2d3b52; border-radius:8px; background:#172338; }
+.rename-preview-row > div { min-width:0; display:grid; gap:5px; }
+.rename-preview-row strong, .rename-preview-row span { overflow-wrap:anywhere; font-size:11px; }
+.rename-preview-row span { color:#aab7ca; }
+.rename-preview-row small { flex:0 0 auto; max-width:35%; text-align:right; font-size:10px; }
+.rename-ready { color:#78d7a6; }
+.rename-conflict { color:#ff9c9c; }
+@media (max-width:600px) {
+  .rename-preview-row { align-items:flex-start; flex-direction:column; gap:7px; }
+  .rename-preview-row small { max-width:100%; text-align:left; }
+  .rename-modal .modal-footer { flex-wrap:wrap; }
+  .rename-modal .modal-footer > * { flex:1 1 100%; }
+}
