@@ -377,10 +377,13 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         total_results = None
         for page in range(request.max_pages):
             offset = page * request.limit
+            # A collected edition's publication date can differ from the
+            # original issues it contains. Do not let a year filter hide the
+            # saved collection record or a candidate whose contents match.
             payload = client.list_volume_issues(
                 requested_volume_ids,
                 issue_number=request.issue_number,
-                year=request.year,
+                year=None if request.collected_issue_range else request.year,
                 limit=request.limit,
                 offset=offset,
             )
@@ -439,8 +442,12 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     evidence.append({"code":"cover_year","status":"unknown","score":0,"observed":wanted_year,"candidate":None,"explanation":"Provider did not supply a cover date."})
             requested_collection_range = parse_collected_issue_range(request.collected_issue_range)
             if requested_collection_range:
+                # ComicVine's deck is its short summary. Include all known
+                # descriptive fields because collection contents are often
+                # stated in the summary rather than the long description.
                 provider_description = " ".join(
-                    str(issue.get(key) or "") for key in ("name", "deck", "description")
+                    str(issue.get(key) or "")
+                    for key in ("name", "deck", "summary", "description")
                 )
                 provider_collection_range = extract_contained_issue_range(provider_description)
                 provider_collection_count = (
@@ -465,8 +472,15 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     "explanation": item.explanation,
                 } for item in collection_result.evidence)
             is_exact_target = bool(target) and _normalize_issue_number(number) == target
-            cover_check = _compare_issue_cover(local_cover_hashes, issue) if local_cover_hashes and is_exact_target else {
-                "status": "unavailable", "reason": "Cover comparison is only run for exact issue-number candidates.",
+            has_collection_support = any(
+                (item.code == "contained_issue_range" and item.status == "exact")
+                or (item.code == "contained_issue_count" and item.status == "match")
+                for item in collection_result.evidence
+            ) if requested_collection_range else False
+            should_compare_cover = is_exact_target or has_collection_support
+            cover_check = _compare_issue_cover(local_cover_hashes, issue) if local_cover_hashes and should_compare_cover else {
+                "status": "unavailable",
+                "reason": "Cover comparison requires an exact publication-number or collection-content match.",
             }
             if cover_check["status"] == "match":
                 score += 100
