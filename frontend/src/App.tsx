@@ -47,7 +47,7 @@ export default function App() {
   const [seriesCandidates, setSeriesCandidates] = useState<any[]>([]);
   const [issueCandidates, setIssueCandidates] = useState<any[]>([]);
   const [selectedVolume, setSelectedVolume] = useState<any | null>(null);
-  const [selectedIssue, setSelectedIssue] = useState<any | null>(null);
+  const [selectedIssue, setSelectedIssue] = useState<any | null>(null);\n  const [savedIssueId, setSavedIssueId] = useState<number | null>(null);
   const [issueSearchNumber, setIssueSearchNumber] = useState("");
   const [collectedRangeHint, setCollectedRangeHint] = useState(false);
   const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any } | null>(null);
@@ -166,7 +166,7 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
-      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];\n      setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
       addIdentifyLog(payload.search_skipped_for_verified_saved_id
         ? "Verified saved ComicVine Volume ID, skipped broad series search."
@@ -219,7 +219,7 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
-      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];\n      setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
       addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
@@ -273,21 +273,25 @@ export default function App() {
       else if (requestedNumber.trim()) {
         const wantedYear = String(activeResult?.inspection?.metadata?.year ?? "").trim();
         const exactSavedIssueId = Number(activeResult?.inspection?.metadata?.notes ? "" : 0);
+        const savedIssueCandidate = savedIssueId
+          ? candidates.find((candidate: any) => Number(candidate.issue?.id) === savedIssueId)
+          : null;
         const exactCandidates = candidates.filter((candidate: any) =>
           String(candidate.issue?.issue_number ?? "").trim().toLocaleLowerCase() === requestedNumber.trim().toLocaleLowerCase()
         );
         const yearMatches = wantedYear ? exactCandidates.filter((candidate: any) =>
           String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
         ) : [];
-        const autoCandidate = yearMatches.length === 1
-          ? yearMatches[0]
-          : !wantedYear && exactCandidates.length === 1
-            ? exactCandidates[0]
-            : null;
+        const autoCandidate = savedIssueCandidate
+          ?? (yearMatches.length === 1
+            ? yearMatches[0]
+            : !wantedYear && exactCandidates.length === 1
+              ? exactCandidates[0]
+              : null);
         if (autoCandidate) {
           setSelectedIssue(autoCandidate.issue);
           setIdentifyStage("review");
-          addIdentifyLog("Auto-selected the unique exact issue-number match" + (wantedYear ? " for cover year " + wantedYear : "") + ". Review the covers before accepting it.");
+          addIdentifyLog(savedIssueCandidate ? "Auto-selected the verified saved ComicVine Issue ID. Review the covers before accepting it." : "Auto-selected the unique exact issue-number match" + (wantedYear ? " for cover year " + wantedYear : "") + ". Review the covers before accepting it.");
         } else {
           addIdentifyLog("Issue candidates need manual selection because there is no unique exact match supported by the available year information.");
         }
