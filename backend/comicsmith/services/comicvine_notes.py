@@ -8,6 +8,7 @@ import re
 _PATTERNS = (
     re.compile(r"\[\s*CVDB\s*[-:#]?\s*(\d+)\s*\]", re.I),
     re.compile(r"\[\s*comicvine\s*:\s*(?:issue\s*id\s*)?(\d+)\s*\]", re.I),
+    re.compile(r"using\s+info\s+from\s+comic\s*vine[^\[]*\[\s*issue\s+id\s+(\d+)\s*\]", re.I),
     re.compile(r"urn:comicvine:issue:(\d+)\b", re.I),
     re.compile(r"comicvine\.gamespot\.com/api/issue/4000-(\d+)", re.I),
     re.compile(r"comicvine\.gamespot\.com/[^\s\]]*/issue-?(\d+)", re.I),
