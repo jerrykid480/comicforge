@@ -234,3 +234,31 @@ def stage_cbz_metadata_update(
         if isinstance(exc, CBZWriteError):
             raise
         raise CBZWriteError(f"Unable to stage CBZ metadata update: {exc}") from exc
+
+
+def validate_cbz_integrity(
+    archive_path: str | Path,
+    *,
+    expected_pages: list[str] | None = None,
+) -> dict[str, object]:
+    """Read every CBZ member to verify CRCs, then validate its archive structure.
+
+    This is intentionally run on the installed destination as well as on staged
+    output, so the caller only reports success after the final path is readable.
+    """
+    path = Path(archive_path)
+    try:
+        with zipfile.ZipFile(path, "r") as archive:
+            bad_member = archive.testzip()
+            if bad_member is not None:
+                raise CBZWriteError(f"Archive failed CRC validation: {bad_member}")
+        with path.open("rb") as stream:
+            inspection = inspect_cbz(stream, path.name)
+        if expected_pages is not None and inspection.get("pages") != expected_pages:
+            raise CBZWriteError("Installed archive page names or reading order do not match the source")
+        return inspection
+    except CBZWriteError:
+        raise
+    except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError,
+            ArchiveInspectionError, UnsafeArchiveError) as exc:
+        raise CBZWriteError(f"Archive integrity validation failed: {exc}") from exc
