@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
+from comicsmith.services.publication_identity import build_identification_evidence
 from comicsmith.api.cache import cache_store
 
 router = APIRouter(prefix="/api", tags=["comics"])
@@ -107,6 +108,11 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
                 result = inspector(stream, comic_path.name)
             result["path"] = relative_path
             result["file_size_bytes"] = comic_path.stat().st_size
+            result["identification_evidence"] = build_identification_evidence(
+                comic_path.name,
+                PurePosixPath(relative_path).parts[:-1],
+                result.get("metadata") or {},
+            ).to_dict()
             results.append({"path": relative_path, "ok": True, "inspection": result})
         except (HTTPException, ArchiveInspectionError, OSError) as exc:
             detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
