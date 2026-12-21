@@ -28,6 +28,105 @@ class VolumeSearchRequest(BaseModel):
     max_pages: int = Field(default=5, ge=1, le=5)
 
 
+class IssueMetadataRequest(BaseModel):
+    issue_id: int = Field(ge=1, le=2_147_483_647)
+
+
+_COMICINFO_CREDIT_ROLES = {
+    "writer": "writer",
+    "co-writer": "writer",
+    "penciler": "penciller",
+    "penciller": "penciller",
+    "pencils": "penciller",
+    "inker": "inker",
+    "inks": "inker",
+    "colorist": "colorist",
+    "colourist": "colorist",
+    "letterer": "letterer",
+    "letters": "letterer",
+    "editor": "editor",
+    "cover": "cover_artist",
+    "cover artist": "cover_artist",
+    "cover penciler": "cover_artist",
+    "cover penciller": "cover_artist",
+    "cover inker": "cover_artist",
+    "cover colorist": "cover_artist",
+    "cover colourist": "cover_artist",
+}
+
+
+def _credit_name(person: Any) -> str | None:
+    if not isinstance(person, dict):
+        return None
+    name = person.get("name")
+    return str(name).strip() if name and str(name).strip() else None
+
+
+def _comicvine_issue_to_comicinfo(issue: dict[str, Any]) -> dict[str, str]:
+    """Map ComicVine issue/volume/person-credit data to ComicInfo v2.0 field keys."""
+    metadata: dict[str, str] = {}
+    volume = issue.get("volume") if isinstance(issue.get("volume"), dict) else {}
+    publisher = volume.get("publisher")
+    publisher_name = publisher.get("name") if isinstance(publisher, dict) else publisher
+    values = {
+        "series": volume.get("name"),
+        "issue_number": issue.get("issue_number"),
+        "title": issue.get("name"),
+        "publisher": publisher_name,
+        "summary": issue.get("deck") or issue.get("description"),
+        "web": issue.get("site_detail_url"),
+    }
+    date = str(issue.get("cover_date") or "")
+    if len(date) >= 4 and date[:4].isdigit():
+        values["year"] = date[:4]
+    if len(date) >= 7 and date[5:7].isdigit():
+        values["month"] = str(int(date[5:7]))
+    if len(date) >= 10 and date[8:10].isdigit():
+        values["day"] = str(int(date[8:10]))
+    for field, value in values.items():
+        if value is not None and str(value).strip():
+            metadata[field] = str(value).strip()
+
+    credits: dict[str, list[str]] = {}
+    raw_credits = issue.get("person_credits")
+    if isinstance(raw_credits, list):
+        for credit in raw_credits:
+            if not isinstance(credit, dict):
+                continue
+            role = credit.get("role")
+            if isinstance(role, dict):
+                role = role.get("name")
+            normalized_role = " ".join(str(role or "").casefold().replace("_", " ").replace("-", " ").split())
+            field = _COMICINFO_CREDIT_ROLES.get(normalized_role)
+            name = _credit_name(credit)
+            if field and name and name not in credits.setdefault(field, []):
+                credits[field].append(name)
+    for field, names in credits.items():
+        metadata[field] = ", ".join(names)
+
+    for source_key, target_key in (
+        ("character_credits", "characters"),
+        ("team_credits", "teams"),
+        ("location_credits", "locations"),
+    ):
+        records = issue.get(source_key)
+        names = []
+        if isinstance(records, list):
+            for record in records:
+                name = _credit_name(record)
+                if name and name not in names:
+                    names.append(name)
+        if names:
+            metadata[target_key] = ", ".join(names)
+
+    story_arc = issue.get("story_arc")
+    if isinstance(story_arc, dict):
+        story_arc = story_arc.get("name")
+    if story_arc and str(story_arc).strip():
+        metadata["story_arc"] = str(story_arc).strip()
+    return metadata
+
+
 class VolumeIssueSearchRequest(BaseModel):
     volume_id: int = Field(ge=1, le=2_147_483_647)
     issue_number: str | None = Field(default=None, max_length=32)
@@ -53,6 +152,27 @@ def _comicvine_resource_id(value: Any, resource_prefix: str) -> int | None:
     except (TypeError, ValueError):
         return None
     return parsed if parsed > 0 else None
+
+
+@router.post("/issue-metadata")
+def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
+    """Fetch full ComicVine issue credits and return mapped ComicInfo fields."""
+    try:
+        client = ComicVineClient(cache=cache_store)
+        payload = client.get_issue(request.issue_id)
+        issue = payload.get("results")
+        if not isinstance(issue, dict):
+            raise HTTPException(status_code=404, detail="ComicVine issue was not found.")
+        return {
+            "provider": "ComicVine",
+            "issue_id": request.issue_id,
+            "metadata": _comicvine_issue_to_comicinfo(issue),
+            "usage": comicvine_usage(),
+        }
+    except ComicVineError as exc:
+        if "not configured" in str(exc).casefold():
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.get("/status")
