@@ -686,7 +686,7 @@ export default function App() {
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
             <header className="modal-header">
-              <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="picker-title">{pickerMode === "files" ? "Open files" : "Open directory"}</h2><p className="modal-subtitle">Browsing inside the read-only /comics mount.</p></div>
+              <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="picker-title">{pickerMode === "files" ? "Open files" : "Open directory"}</h2><p className="modal-subtitle">Browsing inside the mapped /comics directory. CBZ metadata saves overwrite in place.</p></div>
               <button className="icon-button" aria-label="Close file picker" onClick={() => setPickerMode(null)}><X size={19} /></button>
             </header>
             <div className="picker-location"><button onClick={() => void browseTo(".")}>Comics root</button><span>/</span><strong>{pickerPath === "." ? " " : pickerPath}</strong></div>
