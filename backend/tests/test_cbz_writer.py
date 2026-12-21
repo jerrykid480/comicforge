@@ -158,3 +158,32 @@ def test_cbr_conversion_rejects_unsafe_archive_paths(tmp_path: Path, monkeypatch
 
     assert source.exists()
     assert not (tmp_path / "staged.cbz").exists()
+
+
+def test_validate_cbz_integrity_checks_every_member_and_page_order(tmp_path: Path) -> None:
+    archive_path = tmp_path / "comic.cbz"
+    make_cbz(archive_path)
+
+    result = validate_cbz_integrity(archive_path, expected_pages=["001.jpg", "002.jpg"])
+
+    assert result["valid"] is True
+    assert result["page_count"] == 2
+
+
+def test_validate_cbz_integrity_rejects_page_order_mismatch(tmp_path: Path) -> None:
+    archive_path = tmp_path / "comic.cbz"
+    make_cbz(archive_path)
+
+    with pytest.raises(CBZWriteError, match="page names or reading order"):
+        validate_cbz_integrity(archive_path, expected_pages=["002.jpg", "001.jpg"])
+
+
+def test_validate_cbz_integrity_rejects_corrupted_archive(tmp_path: Path) -> None:
+    archive_path = tmp_path / "comic.cbz"
+    make_cbz(archive_path)
+    damaged = bytearray(archive_path.read_bytes())
+    damaged[len(damaged) // 2] ^= 0xFF
+    archive_path.write_bytes(damaged)
+
+    with pytest.raises(CBZWriteError, match="integrity validation failed|CRC validation"):
+        validate_cbz_integrity(archive_path)
