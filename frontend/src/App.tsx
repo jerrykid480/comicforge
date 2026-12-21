@@ -429,6 +429,7 @@ export default function App() {
         String(activeResult?.inspection?.metadata?.notes ?? ""),
         Number(issue.id),
         Number(volume.id),
+        apiStatus?.version ?? "0.1.0",
       );
       setIdentifiedMatch({ volume, issue, metadata });
     } catch (reason) {
@@ -437,6 +438,7 @@ export default function App() {
         String(activeResult?.inspection?.metadata?.notes ?? ""),
         Number(issue.id),
         Number(volume.id),
+        apiStatus?.version ?? "0.1.0",
       );
       setIdentifiedMatch({ volume, issue, metadata: fallback, enrichmentError: message });
     } finally {
