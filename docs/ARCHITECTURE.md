@@ -417,3 +417,12 @@ Initial PR CI reported 35 passed and 2 skipped for the backend, and the frontend
 Python RAR libraries are generally much stronger at reading than writing RAR archives. ComicSmith must not silently rename or convert CBR archives to CBZ. Implement and test CBZ metadata rewriting first, while separately evaluating a safe and legally distributable CBR metadata-write strategy. Until that is proven, CBR metadata writes must be clearly unsupported rather than risking archive corruption.
 
 Mapped-folder scanning, persistent SQLite state, bounded cover extraction, ComicInfo unknown-field preservation, and explicit review/approval before writes remain required foundational work.
+
+
+## ComicVine provider and identification foundation
+
+The initial ComicVine integration is server-side. The API key is read from the `COMIC_VINE_API_KEY` container environment variable and is never returned to the browser. Provider responses use the existing SQLite cache, bounded pagination, request timeouts, and conservative retry handling for transient/rate-limit responses.
+
+The mapped archive inspector preserves ComicInfo `Notes`. The Notes parser recognizes ComicTagger/Mylar CVDB and ComicVine Issue ID stamps, Comicbox issue URNs, and ComicVine issue URLs. A saved issue ID is resolved through the issue endpoint, then its parent volume is retrieved where possible. This identifier is strong prior evidence, not unconditional authority: the associated series metadata is still compared with current local evidence.
+
+The first volume ranker uses normalized series title/aliases, publisher, start year, and a previously resolved volume ID. Scores are relative evidence points, not calibrated probabilities. Format labels such as TPB, compendium, omnibus, and hardcover are inferred only from explicit descriptive text. ComicVine does not provide a dependable dedicated format field for all records, and the current provider model does not claim to expose original collected-issue coverage. Missing coverage therefore remains unknown. Issue-level matching, additional metadata signals, UI credential configuration, and calibration remain future work.
