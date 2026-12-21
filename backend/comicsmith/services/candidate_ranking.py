@@ -52,7 +52,15 @@ def composite_series_title_match(
         return False
 
     suffix = candidate_tokens[len(base_tokens):]
-    support = set(normalize_title(title).split())
+    raw_title = str(title or "").strip()
+    support = set(normalize_title(raw_title).split())
+    # normalize_title intentionally ignores a leading article when comparing
+    # standalone titles. In a composite volume name, that same article may
+    # occur after the base series (for example, "BRZRKR: The Bleeding Tide").
+    # Preserve it as supported suffix evidence when it begins the ComicInfo
+    # Title field, rather than rejecting an otherwise exact composite match.
+    if re.match(r"^the\\b", raw_title, flags=re.IGNORECASE):
+        support.add("the")
     normalized_format = normalize_title(publication_format)
     format_tokens = normalized_format.split() if normalized_format else []
     support.update(format_tokens)
