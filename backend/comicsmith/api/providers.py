@@ -773,7 +773,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 if volume_key not in ranked_search_candidates:
                     ranked_search_candidates[volume_key] = rank_volume_candidates(
                         [item], series=request.query, publisher=effective_publisher,
-                        year=request.series_year, publisher_source=effective_publisher_source,
+                        year=effective_series_year, publisher_source=effective_publisher_source,
+                        publication_format=effective_format,
                     )[0]
 
         ranked = list(ranked_search_candidates.values())
