@@ -128,7 +128,7 @@ def test_search_issues_by_number_uses_one_global_issue_query():
         return Response()
 
     client = ComicVineClient(api_key="test-key", min_interval=0, opener=opener)
-    client.search_issues_by_number("7", year="2025", limit=100, offset=0)
+    client.search_issues_by_number("007", year="2025", limit=100, offset=0)
 
     params = parse_qs(urlparse(calls[0]).query)
     assert params["filter"] == ["issue_number:7,cover_date:2024-01-01|2026-12-31"]
