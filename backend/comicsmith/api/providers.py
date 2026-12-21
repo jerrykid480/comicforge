@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from comicsmith.api.cache import cache_store
 from comicsmith.services.candidate_ranking import infer_publication_format, rank_volume_candidates
 from comicsmith.services.archive_inspector import extract_cover_preview
-from comicsmith.services.cover_hash import compute_cover_hashes, hamming_distance
+from comicsmith.services.cover_hash import compute_cover_hashes, compute_cover_hash_variants, hamming_distance
 from comicsmith.api.files import _safe_path
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from comicsmith.services.filename_parser import parse_comic_filename
@@ -239,7 +239,7 @@ def _local_comic_page_hashes(comic_path: str):
         for page_index in range(3):
             try:
                 preview = extract_cover_preview(stream, path.name, page_index=page_index)
-                hashes.append(compute_cover_hashes(preview))
+                hashes.extend(compute_cover_hash_variants(preview))
             except Exception:
                 if page_index == 0:
                     raise
