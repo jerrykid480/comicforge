@@ -283,6 +283,14 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
             os.replace(rollback_path, comic_path)
             rollback_path = None
         raise HTTPException(status_code=500, detail="Unable to safely save or convert the comic archive") from exc
+    except Exception:
+        staged_path.unlink(missing_ok=True)
+        if installed_conversion_path:
+            destination_path.unlink(missing_ok=True)
+        if rollback_path is not None and rollback_path.exists():
+            os.replace(rollback_path, comic_path)
+            rollback_path = None
+        raise
 
 @router.get("/comics/cover-preview")
 def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
