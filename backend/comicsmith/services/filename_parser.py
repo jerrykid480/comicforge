@@ -233,7 +233,7 @@ def _extract_publisher_and_volume(core: str, inferred: dict[str, str]) -> str:
     series_part, separator, title_part = core.partition(" - ")
     issue = _find_issue_token(series_part)
     volume_suffix = re.search(
-        r"(?<!\\w)(?:v|vol\\.?|volume)\\s*\\d+\\s*$",
+        r"(?<!\w)(?:v|vol\.?|volume)\s*\d+\s*$",
         series_part,
         re.IGNORECASE,
     )
@@ -244,7 +244,7 @@ def _extract_publisher_and_volume(core: str, inferred: dict[str, str]) -> str:
     # identity. ComicTagger derives the series/volume from the prefix before
     # the issue, so apply the same boundary here.
     volume_region = series_part[:issue[1]] if issue else series_part
-    volume = re.search(r"(?<!\\w)(?:v|vol\\.?|volume)\\s*(\\d+)(?!\\w)", volume_region, re.IGNORECASE)
+    volume = re.search(r"(?<!\w)(?:v|vol\.?|volume)\s*(\d+)(?!\w)", volume_region, re.IGNORECASE)
     if volume and "volume" not in inferred:
         inferred["volume"] = volume.group(1)
         series_part = f"{series_part[:volume.start()]} {series_part[volume.end():]}"
