@@ -96,6 +96,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
   });
   useEffect(() => {
     if (!proposedMetadata) return;
+    let applied = false;
     setDraft((current) => {
       const next = { ...current };
       let changed = false;
@@ -107,9 +108,10 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
           changed = true;
         }
       }
+      applied = changed;
       return changed ? next : current;
     });
-    setSaved(false);
+    if (applied) setSaved(false);
   }, [proposedMetadata, metadata]);
   const [pages, setPages] = useState<ComicPage[]>(initialPages);
   const [pagesTouched, setPagesTouched] = useState(false);
