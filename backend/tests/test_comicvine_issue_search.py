@@ -7,8 +7,9 @@ class FakeClient:
         self.offsets = []
         self.volume_ids = []
 
-    def list_volume_issues(self, volume_id, *, issue_number=None, year=None, limit, offset):
-        self.volume_ids.append(volume_id)
+    def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
+        ids = [volume_ids] if isinstance(volume_ids, int) else list(volume_ids)
+        self.volume_ids.append(ids[0] if len(ids) == 1 else ids)
         self.offsets.append(offset)
         return self.pages[offset]
 
@@ -425,21 +426,19 @@ def test_issue_cover_image_urls_ignore_untrusted_hosts_and_deduplicate():
         "https://static.comicvine.com/alternate.jpg",
     ]
 
-def test_batch_issue_search_queries_each_candidate_volume_on_the_provider(monkeypatch):
+def test_batch_issue_search_uses_one_provider_query_for_all_candidate_volumes(monkeypatch):
     class Client:
         def __init__(self):
             self.calls = []
 
-        def list_volume_issues(self, volume_id, *, issue_number, year, limit, offset):
-            self.calls.append((volume_id, issue_number, year, limit, offset))
+        def list_volume_issues(self, volume_ids, *, issue_number, year, limit, offset):
+            self.calls.append((volume_ids, issue_number, year, limit, offset))
             return {
-                "number_of_total_results": 1,
-                "results": [{
-                    "id": {100: 801, 200: 802}[volume_id],
-                    "issue_number": "1",
-                    "cover_date": "2025-01-01" if volume_id == 100 else "1996-01-01",
-                    "volume": {"id": volume_id},
-                }],
+                "number_of_total_results": 2,
+                "results": [
+                    {"id": 801, "issue_number": "1", "cover_date": "2025-01-01", "volume": {"id": 100}},
+                    {"id": 802, "issue_number": "1", "cover_date": "1996-01-01", "volume": {"id": 200}},
+                ],
             }
 
     client = Client()
@@ -448,10 +447,7 @@ def test_batch_issue_search_queries_each_candidate_volume_on_the_provider(monkey
         providers.VolumeIssueSearchRequest(volume_ids=[100, 200], issue_number="1", year="2025")
     )
 
-    assert client.calls == [
-        (100, "1", "2025", 100, 0),
-        (200, "1", "2025", 100, 0),
-    ]
+    assert client.calls == [([100, 200], "1", "2025", 100, 0)]
     assert {item["issue"]["volume"]["id"] for item in result["candidates"]} == {100, 200}
     assert result["volume_ids"] == [100, 200]
     assert len(result["candidates"]) == 2
