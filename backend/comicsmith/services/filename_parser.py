@@ -30,10 +30,11 @@ _FORMATS = {
     "manga": "Manga",
 }
 _RELEASE_MARKERS = {"c2c", "c2c scan", "complete"}
-_ISSUE_AT_END_RE = re.compile(
-    r"(?:^|[\s._-])#?((?:\d+(?:\.\d+)?[A-Za-z]?|\d+[A-Za-z]{1,3}))$",
-    re.IGNORECASE,
-)
+# ComicTagger's IssueString supports negative, decimal, prefixed, suffixed,
+# and compound issue-number forms.
+_ISSUE_TOKEN = r"(?:[A-Za-z]{1,2})?-?\\d+(?:\\.\\d+)?(?:-\\d+)?[A-Za-z]{0,3}"
+_ISSUE_AT_END_RE = re.compile(rf"(?:^|[\\s._-])#?({_ISSUE_TOKEN})$", re.IGNORECASE)
+_BARE_YEAR_RE = re.compile(r"^(?:19|20)\\d{2}$")
 
 
 def _clean_words(value: str) -> str:
@@ -55,13 +56,18 @@ def _take_trailing_groups(value: str) -> tuple[str, list[tuple[str, str]]]:
 
 
 def _extract_issue(value: str) -> tuple[str, str | None]:
-    explicit = re.search(r"(?:^|\s)#\s*((?:\d+(?:\.\d+)?[A-Za-z]?|\d+[A-Za-z]{1,3}))(?=$|\s)", value, re.IGNORECASE)
+    explicit = re.search(rf"(?<!\\w)#\\s*({_ISSUE_TOKEN})(?=$|[\\s._-])", value, re.IGNORECASE)
     if explicit:
         prefix = (value[:explicit.start()] + " " + value[explicit.end():]).strip()
         return _clean_words(prefix), explicit.group(1)
+
     trailing = _ISSUE_AT_END_RE.search(value)
     if trailing:
-        return _clean_words(value[:trailing.start()]), trailing.group(1)
+        issue_number = trailing.group(1)
+        # An unmarked four-digit year is not a reliable issue-number clue.
+        if _BARE_YEAR_RE.fullmatch(issue_number):
+            return _clean_words(value), None
+        return _clean_words(value[:trailing.start()]), issue_number
     return _clean_words(value), None
 
 
