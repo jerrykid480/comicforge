@@ -349,3 +349,40 @@ def test_series_search_continues_after_irrelevant_comicvine_page():
     assert client.calls == [("Nightwing", 2, 0), ("Nightwing", 2, 2)]
     assert info["pages_fetched"] == 2
     assert info["pagination_stopped_for_irrelevance"] is False
+
+def test_persistent_history_is_added_alongside_newer_search_results(monkeypatch):
+    remembered = {
+        "id": 4050, "name": "Nightwing",
+        "publisher": {"name": "DC Comics"}, "start_year": "1996",
+    }
+    newer = {
+        "id": 5050, "name": "Nightwing",
+        "publisher": {"name": "DC Comics"}, "start_year": "2025",
+    }
+
+    class HistoryClient:
+        def __init__(self):
+            self.search_calls = []
+
+        def get_volume(self, volume_id):
+            assert volume_id == 4050
+            return {"results": remembered}
+
+        def search_volumes(self, query, *, limit, offset):
+            self.search_calls.append((query, limit, offset))
+            return {"results": [newer], "number_of_total_results": 1}
+
+    client = HistoryClient()
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [{
+        "volume_id": 4050, "series_name": "Nightwing",
+        "publisher": "DC Comics", "series_start_year": "1996",
+    }])
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Nightwing", publisher="DC Comics", series_year="2025",
+    ))
+
+    assert client.search_calls == [("Nightwing", 100, 0)]
+    assert [item["volume"]["id"] for item in result["candidates"]] == [5050, 4050]
+    assert result["search_skipped_for_persistent_history"] is False
