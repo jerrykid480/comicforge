@@ -79,14 +79,20 @@ def main() -> int:
     approved_bytes = approved_path.read_bytes()
     tree = json.loads(fetch(API_TREE))
     stable_paths = {}
+    draft_paths = {}
     for entry in tree.get("tree", []):
-        match = re.fullmatch(r"schema/v([0-9]+(?:\.[0-9]+)*)/ComicInfo\.xsd", entry.get("path", ""))
-        if match:
-            stable_paths[match.group(1)] = entry["path"]
+        path = entry.get("path", "")
+        stable_match = re.fullmatch(r"schema/v([0-9]+(?:\.[0-9]+)*)/ComicInfo\.xsd", path)
+        draft_match = re.fullmatch(r"drafts/v([0-9]+(?:\.[0-9]+)*)/ComicInfo\.xsd", path)
+        if stable_match:
+            stable_paths[stable_match.group(1)] = path
+        elif draft_match:
+            draft_paths[draft_match.group(1)] = path
     if not stable_paths:
         raise RuntimeError("Upstream repository did not expose any stable schema XSD paths")
 
     latest = max(stable_paths, key=version_key)
+    latest_draft = max(draft_paths, key=version_key) if draft_paths else None
     candidates = [
         (version, path, "new stable version")
         for version, path in sorted(stable_paths.items(), key=lambda item: version_key(item[0]))
@@ -98,7 +104,7 @@ def main() -> int:
         candidates.append((approved, approved_path_upstream,
                            "upstream changed the currently approved version"))
 
-    if not candidates:
+    if not candidates and not draft_paths:
         print(f"No schema changes detected. Approved write version remains v{approved}.")
         return 0
 
@@ -160,6 +166,8 @@ def main() -> int:
     PROPOSAL_PATH.write_text(json.dumps({
         "approved_write_version": approved,
         "latest_upstream_stable_version": latest,
+        "latest_upstream_draft_version": latest_draft,
+        "draft_schema_paths": draft_paths,
         "production_write_version_changed": False,
         "proposals": proposal_versions,
     }, indent=2) + "\n", encoding="utf-8")
@@ -184,6 +192,11 @@ def main() -> int:
             f"- Candidate XSD: {CANDIDATE_ROOT.relative_to(ROOT)}/v{item['version']}/ComicInfo.xsd",
             f"- SHA-256: {item['sha256']}", "",
         ])
+    if draft_paths:
+        lines.extend(["## Draft schemas (informational only)", ""])
+        for version, path in sorted(draft_paths.items(), key=lambda item: version_key(item[0])):
+            lines.append(f"- v{version}: {path}. Drafts are monitored but are never production write targets.")
+        lines.append("")
     lines.extend([
         "## Review requirements", "",
         "This is a proposal only. Review the XSD and generated field catalog, implement or reject model/serializer changes, add compatibility tests, and explicitly update the approved write version only after review.",
