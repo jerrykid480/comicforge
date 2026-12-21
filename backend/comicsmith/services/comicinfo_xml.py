@@ -1,8 +1,7 @@
-"""ComicInfo.xml schema-aware parsing and loss-minimizing updates.
+"""ComicInfo.xml parsing and clean v2.0 serialization.
 
-The stable Anansi Project v2.0 field sequence is the write target. Unknown
-elements and attributes are retained. Draft-only elements (for example GTIN)
-are read as extensions but are not emitted as v2.0 fields.
+Legacy files are readable, but every metadata save emits only supported stable
+v2.0 elements and attributes. Unknown and draft-only data is discarded.
 """
 from __future__ import annotations
 
@@ -191,7 +190,12 @@ def _insert_in_schema_order(root, element, tag_name: str) -> None:
 
 
 def update_comicinfo_xml(xml_bytes: bytes, updates: dict[str, object | None]) -> bytes:
-    """Update selected v2.0 fields while preserving unknown XML and untouched fields."""
+    """Update known fields and serialize a clean stable ComicInfo v2.0 document.
+
+Recognized fields not included in ``updates`` retain their existing values.
+Unknown elements, root attributes, draft-only extensions, and unsupported
+attributes are discarded as part of the save.
+"""
     root = _parse(xml_bytes)
     namespace = root.tag[1:].split("}", 1)[0] if root.tag.startswith("{") else ""
     known_fields = dict(FIELD_TAGS)
@@ -245,6 +249,25 @@ def update_comicinfo_xml(xml_bytes: bytes, updates: dict[str, object | None]) ->
             element.text = text if text else None
         if not matches:
             _insert_in_schema_order(root, element, tag_name)
+    # A save is a normalization boundary: retain only stable v2.0 fields.
+    root.attrib.clear()
+    allowed_tags = {tag.casefold() for tag in FIELD_TAGS.values()} | {"pages"}
+    for child in list(root):
+        child_name = _local_name(child.tag).casefold()
+        if child_name not in allowed_tags:
+            root.remove(child)
+            continue
+        if child_name == "pages":
+            for page_element in list(child):
+                if _local_name(page_element.tag).casefold() != "page":
+                    child.remove(page_element)
+                    continue
+                allowed_attributes = {"image", "type", "doublepage", "imagesize",
+                                      "imagewidth", "imageheight", "key", "bookmark"}
+                for attribute in list(page_element.attrib):
+                    if attribute.casefold() not in allowed_attributes:
+                        del page_element.attrib[attribute]
+
     result = StdElementTree.tostring(root, encoding="utf-8", xml_declaration=True,
                                      short_empty_elements=True)
     _parse(result)
