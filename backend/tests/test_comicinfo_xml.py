@@ -172,3 +172,30 @@ def test_save_normalizes_legacy_element_order() -> None:
     from xml.etree import ElementTree as ET
     root = ET.fromstring(updated)
     assert [child.tag for child in root] == ["Title", "Series", "Number", "Review"]
+
+
+@pytest.mark.parametrize(("source_value", "expected_value"), [
+    ("False", "false"),
+    ("TRUE", "true"),
+    ("0", "false"),
+    ("1", "true"),
+])
+def test_save_normalizes_retained_page_double_page_boolean(
+    source_value: str, expected_value: str,
+) -> None:
+    xml = (
+        '<ComicInfo><Series>Batman</Series><Pages>'
+        f'<Page Image="0" Type="Story" DoublePage="{source_value}"/>'
+        '</Pages></ComicInfo>'
+    ).encode()
+    updated = update_comicinfo_xml(xml, {"series": "Detective Comics"})
+    assert f'DoublePage="{expected_value}"'.encode() in updated
+
+
+def test_save_rejects_invalid_retained_page_double_page_boolean() -> None:
+    xml = (
+        b'<ComicInfo><Pages><Page Image="0" Type="Story" '
+        b'DoublePage="sometimes"/></Pages></ComicInfo>'
+    )
+    with pytest.raises(ComicInfoXmlError, match="DoublePage must be"):
+        update_comicinfo_xml(xml, {"title": "Issue"})
