@@ -1,4 +1,4 @@
-"""Grand Comics Database search endpoints."""
+"""Grand Comics Database issue lookup endpoints."""
 from __future__ import annotations
 
 import re
