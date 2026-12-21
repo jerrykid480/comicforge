@@ -40,6 +40,7 @@ export default function App() {
   const [identifyBusy, setIdentifyBusy] = useState(false);
   const [identifyError, setIdentifyError] = useState<string | null>(null);
   const [identifyLog, setIdentifyLog] = useState<string[]>([]);
+  const [seriesSearchQuery, setSeriesSearchQuery] = useState("");
   const [seriesCandidates, setSeriesCandidates] = useState<any[]>([]);
   const [issueCandidates, setIssueCandidates] = useState<any[]>([]);
   const [selectedVolume, setSelectedVolume] = useState<any | null>(null);
@@ -82,6 +83,7 @@ export default function App() {
     const yearMatch = baseName.match(/\\b((?:19|20)\\d{2})\\b/);
     const inferredSeries = String(metadata.series ?? baseName.replace(/\\s*#?\\s*\\d+(?:\\.\\d+)?(?:[- ].*)?$/, "").trim());
     const query = inferredSeries || baseName;
+    setSeriesSearchQuery(query);
     const issueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
     setIssueSearchNumber(issueNumber);
     setIdentifyOpen(true);
@@ -129,6 +131,50 @@ export default function App() {
         setIdentifyError(message);
         addIdentifyLog("Search failed: " + message);
       }
+    } finally {
+      setIdentifyBusy(false);
+    }
+  }
+
+  async function rerunSeriesSearch() {
+    const query = seriesSearchQuery.trim();
+    if (!query || !activeResult?.inspection) return;
+    identifyAbortRef.current?.abort();
+    const controller = new AbortController();
+    identifyAbortRef.current = controller;
+    setIdentifyBusy(true);
+    setIdentifyError(null);
+    setSeriesCandidates([]);
+    setSelectedVolume(null);
+    setIssueCandidates([]);
+    setSelectedIssue(null);
+    addIdentifyLog("Searching ComicVine series again using: " + query);
+    try {
+      const metadata = activeResult.inspection.metadata ?? {};
+      const response = await fetch("/api/providers/comicvine/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          query,
+          publisher: metadata.publisher ?? null,
+          year: metadata.year ?? null,
+          notes: metadata.notes ?? null,
+          force_search: true,
+          max_pages: 5,
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
+      const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      setSeriesCandidates(candidates);
+      addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
+      if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
+    } catch (reason) {
+      if (reason instanceof DOMException && reason.name === "AbortError") return;
+      const message = reason instanceof Error ? reason.message : "Unable to search this series.";
+      setIdentifyError(message);
+      addIdentifyLog("Re-search failed: " + message);
     } finally {
       setIdentifyBusy(false);
     }
@@ -428,6 +474,10 @@ export default function App() {
             {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
             <div className="identify-results">
               <section className="identify-candidate-section">
+                <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}>
+                  <label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" />
+                  <button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button>
+                </form>
                 <div className="identify-section-heading"><div><h3>Series candidates</h3><span>{seriesCandidates.length} result(s), ranked by title, publisher, year, and saved IDs</span></div></div>
                 {seriesCandidates.length ? <div className="identify-candidate-list">
                   {seriesCandidates.map((candidate) => {
