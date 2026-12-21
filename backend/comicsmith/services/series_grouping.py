@@ -56,7 +56,9 @@ def group_inspected_comics(results: list[dict[str, Any]]) -> dict[str, Any]:
         filename_data = parse_comic_filename(path)
         metadata = inspection.get("metadata") if isinstance(inspection.get("metadata"), dict) else {}
         comicinfo_series = _nonempty(metadata.get("series")) if inspection.get("metadata_source") == "ComicInfo.xml" else None
-        filename_series = _nonempty(filename_data.get("series"))\n        if filename_series and _GENERIC_SERIES_RE.fullmatch(filename_series.strip()):\n            filename_series = None
+        filename_series = _nonempty(filename_data.get("series"))
+        if filename_series and _GENERIC_SERIES_RE.fullmatch(filename_series.strip()):
+            filename_series = None
         folder_series = _folder_series(path)
 
         # The filename is independent evidence and wins over plausible but
