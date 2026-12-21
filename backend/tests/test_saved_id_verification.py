@@ -414,3 +414,27 @@ def test_persistent_history_is_added_alongside_newer_search_results(monkeypatch)
     assert client.search_calls == [("Nightwing", 100, 0)]
     assert [item["volume"]["id"] for item in result["candidates"]] == [5050, 4050]
     assert result["search_skipped_for_persistent_history"] is False
+
+def test_saved_id_without_local_cover_path_cannot_use_shortcut(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(
+        saved_volume=saved_volume, saved_issue=saved_issue, search_results=[saved_volume],
+    )
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes=_notes(),
+    ))
+
+    assert result["saved_id_verification"]["verified"] is False
+    assert result["saved_cover_verification"]["status"] == "unavailable"
+    assert result["search_skipped_for_verified_saved_id"] is False
+    assert client.search_calls == [("Batman", 100, 0)]
