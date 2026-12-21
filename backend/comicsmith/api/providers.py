@@ -597,14 +597,18 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 if normalized_filename and normalized_filename != normalized_primary:
                     search_requests.append(request.model_copy(update={
                         "query": filename_series,
+                        "publisher": None,
                         "issue_number": filename_issue_number or request.issue_number,
-                        "year": filename_metadata.get("year") or request.year,
+                        "year": filename_metadata.get("year"),
                     }))
             search_infos = []
             ranked_search_candidates: dict[int, Any] = {}
+            filename_candidate_ids: set[int] = set()
             for search_request in search_requests:
                 searched, info = _search_relevant_volumes(client, search_request, None)
                 search_infos.append(info)
+                if cover_failed and filename_series and search_request.query == filename_series:
+                    filename_candidate_ids.update(int(item["id"]) for item in searched if item.get("id") is not None)
                 # Keep each clue's ranking tied to its own query and metadata.
                 for ranked_item in rank_volume_candidates(
                     searched, series=search_request.query,
@@ -627,7 +631,13 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
 
         if request.force_search or not verified_saved_id:
             ranked = list(ranked_search_candidates.values())
-            ranked.sort(key=lambda item: item.score, reverse=True)
+            # When the saved cover disproves the existing metadata, filename
+            # matches lead the shortlist. ComicInfo matches remain available
+            # as alternatives but cannot outrank independent filename evidence.
+            ranked.sort(
+                key=lambda item: (int(item.volume.get("id") in filename_candidate_ids), item.score),
+                reverse=True,
+            )
         else:
             ranked = rank_volume_candidates(
                 candidates,
