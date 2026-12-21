@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import logging
 import os
 import re
 import threading
@@ -20,6 +21,7 @@ from urllib.request import Request, urlopen
 
 BASE_URL = "https://www.comics.org/api"
 USER_AGENT = "ComicSmith/0.1 (GCD catalog lookup)"
+logger = logging.getLogger(__name__)
 _TIMEOUT = 15.0
 _MIN_REQUEST_INTERVAL = 2.5
 _REQUEST_LOCK = threading.Lock()
@@ -67,22 +69,35 @@ def set_gcd_auth_status(status: dict[str, Any]) -> None:
 
 
 def refresh_gcd_auth_status() -> dict[str, Any]:
-    """Verify GCD credentials once during application startup."""
+    """Verify GCD credentials once during application startup and log the result."""
     client = GCDClient()
     if not client.configured:
+        logger.warning("GCD startup verification: credentials are not configured. GCD search disabled.")
         status = {
             "provider": "GCD", "configured": False, "authenticated": False, "enabled": False,
             "message": "Set GCD_USERNAME and GCD_PASSWORD in the container environment to enable GCD.",
         }
     else:
+        logger.info("GCD startup verification: credentials configured, checking authentication.")
         try:
             authenticated = client.check_auth()
             status = {
                 "provider": "GCD", "configured": True, "authenticated": authenticated, "enabled": authenticated,
                 **({} if authenticated else {"message": "GCD credentials could not be verified by the API."}),
             }
+            if authenticated:
+                logger.info("GCD startup verification: authentication successful. GCD search enabled.")
+            else:
+                logger.error("GCD startup verification: authentication could not be confirmed. GCD search disabled.")
         except GCDError as exc:
             status = {"provider": "GCD", "configured": True, "authenticated": False, "enabled": False, "message": str(exc)}
+            logger.error("GCD startup verification: failed. GCD search disabled. Reason: %s", exc)
+        except Exception as exc:
+            status = {
+                "provider": "GCD", "configured": True, "authenticated": False, "enabled": False,
+                "message": "GCD authentication verification failed due to an unexpected error.",
+            }
+            logger.exception("GCD startup verification: unexpected error. GCD search disabled (%s).", type(exc).__name__)
     set_gcd_auth_status(status)
     return get_gcd_auth_status()
 
