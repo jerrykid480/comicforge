@@ -325,3 +325,39 @@ def test_issue_metadata_returns_not_found_for_missing_issue(monkeypatch):
     with pytest.raises(HTTPException) as error:
         providers.get_issue_metadata(providers.IssueMetadataRequest(issue_id=123))
     assert error.value.status_code == 404
+
+
+def test_issue_search_uses_cover_to_distinguish_same_number_and_year_variants(monkeypatch):
+    client = FakeClient({
+        0: {
+            "number_of_total_results": 2,
+            "results": [
+                issue(101, "1", cover_date="2025-01-01"),
+                issue(102, "1", cover_date="2025-01-01"),
+            ],
+        }
+    })
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+    monkeypatch.setattr(
+        providers,
+        "_local_comic_page_hashes",
+        lambda path: [object()],
+    )
+    monkeypatch.setattr(
+        providers,
+        "_compare_issue_cover",
+        lambda hashes, candidate: {
+            "status": "match" if candidate["id"] == 102 else "mismatch",
+            "reason": "test cover comparison",
+        },
+    )
+
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(
+            volume_id=456, issue_number="1", year="2025", comic_path="/comics/test.cbz"
+        )
+    )
+
+    assert [item["issue"]["id"] for item in result["candidates"]] == [102, 101]
+    assert result["candidates"][0]["cover_verification"]["status"] == "match"
+    assert result["candidates"][1]["cover_verification"]["status"] == "mismatch"
