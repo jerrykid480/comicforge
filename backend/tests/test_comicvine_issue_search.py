@@ -152,7 +152,7 @@ def test_issue_search_stops_after_unique_exact_number_match(monkeypatch):
     client = FakeClient({
         0: {
             "number_of_total_results": 250,
-            "results": [issue(index, index) for index in range(1, 101)]
+            "results": [issue(index, index) for index in range(1, 100)]
             + [issue(123, "123", cover_date="2026-01-01")],
         },
         100: {
