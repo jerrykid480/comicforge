@@ -217,7 +217,7 @@ export default function App() {
       const candidates = (Array.isArray(payload.candidates) ? payload.candidates : []).map((candidate: any) => ({
         provider: "GCD",
         volume: {
-          id: "gcd-" + candidate.issue?.id,
+          id: "gcd-" + candidate.issue_id,
           name: candidate.series?.name ?? candidate.issue?.series_name ?? "GCD series",
           start_year: candidate.series?.year_began ?? "",
           publisher: candidate.issue?.indicia_publisher ?? "",
@@ -316,8 +316,8 @@ export default function App() {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       else {
         const message = reason instanceof Error ? reason.message : "Unable to identify this comic.";
-        setIdentifyError(message);
-        addIdentifyLog("Search failed: " + message);
+        setIdentifyError("ComicVine search failed. GCD was searched independently: " + message);
+        addIdentifyLog("ComicVine search failed: " + message);
       }
     } finally {
       if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
@@ -371,7 +371,7 @@ export default function App() {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to search this series.";
-      setIdentifyError(message);
+      setIdentifyError("ComicVine re-search failed. GCD was searched independently: " + message);
       addIdentifyLog("Re-search failed: " + message);
     } finally {
       if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
