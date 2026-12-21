@@ -46,6 +46,47 @@ class GCDError(RuntimeError):
     """GCD request or response error."""
 
 
+_AUTH_STATUS_LOCK = threading.Lock()
+_AUTH_STATUS: dict[str, Any] = {
+    "provider": "GCD", "configured": False, "authenticated": False, "enabled": False,
+    "message": "GCD credentials have not been checked yet.",
+}
+
+
+def get_gcd_auth_status() -> dict[str, Any]:
+    """Return the authentication result cached for this container process."""
+    with _AUTH_STATUS_LOCK:
+        return dict(_AUTH_STATUS)
+
+
+def set_gcd_auth_status(status: dict[str, Any]) -> None:
+    """Update the process-wide GCD authentication state."""
+    with _AUTH_STATUS_LOCK:
+        _AUTH_STATUS.clear()
+        _AUTH_STATUS.update(status)
+
+
+def refresh_gcd_auth_status() -> dict[str, Any]:
+    """Verify GCD credentials once during application startup."""
+    client = GCDClient()
+    if not client.configured:
+        status = {
+            "provider": "GCD", "configured": False, "authenticated": False, "enabled": False,
+            "message": "Set GCD_USERNAME and GCD_PASSWORD in the container environment to enable GCD.",
+        }
+    else:
+        try:
+            authenticated = client.check_auth()
+            status = {
+                "provider": "GCD", "configured": True, "authenticated": authenticated, "enabled": authenticated,
+                **({} if authenticated else {"message": "GCD credentials could not be verified by the API."}),
+            }
+        except GCDError as exc:
+            status = {"provider": "GCD", "configured": True, "authenticated": False, "enabled": False, "message": str(exc)}
+    set_gcd_auth_status(status)
+    return get_gcd_auth_status()
+
+
 def _cache_key(url: str) -> str:
     return hashlib.sha256(url.encode("utf-8")).hexdigest()
 
