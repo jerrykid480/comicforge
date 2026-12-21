@@ -179,7 +179,12 @@ export default function App() {
     let chosen = savedCandidate;
     let reason = "verified saved ComicVine Volume ID";
     if (!chosen) {
+      const filenameCandidateIds = new Set<number>(
+        (payload.filename_candidate_ids ?? []).map((id: number) => Number(id))
+      );
       const eligible = candidates.filter((candidate) => {
+        if (payload.deep_search_triggered && filenameCandidateIds.size
+            && !filenameCandidateIds.has(Number(candidate.volume.id))) return false;
         const evidence = candidate.evidence ?? [];
         const title = evidence.find((item: any) => item.code === "series_title");
         const hasTitleSupport = title && ["exact", "close"].includes(title.status);
@@ -205,7 +210,10 @@ export default function App() {
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
     if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
-    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller);
+    const issueYear = payload.deep_search_triggered
+      ? payload.filename_evidence?.year ?? null
+      : activeResult?.inspection?.metadata?.year ?? null;
+    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller, issueYear);
     return isCurrentIdentifyRequest(sessionId, controller);
   }
 
@@ -340,6 +348,7 @@ export default function App() {
     preferredSavedIssueId: number | null = savedIssueId,
     sessionId = identifySessionIdRef.current,
     requestController?: AbortController | null,
+    requestedYear = activeResult?.inspection?.metadata?.year ?? null,
   ) {
     setSelectedVolume(volume);
     setIdentifyStage("issues");
@@ -361,7 +370,7 @@ export default function App() {
         body: JSON.stringify({
           volume_id: Number(volume.id),
           issue_number: requestedNumber.trim() || null,
-          year: activeResult?.inspection?.metadata?.year ?? null,
+          year: requestedYear,
           comic_path: activeResult?.path ?? null,
           limit: 100,
           max_pages: 5,
