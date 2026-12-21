@@ -613,7 +613,7 @@ export default function App() {
     const issue = selectedIssue;
     const publisher = volume.publisher?.name ?? volume.publisher;
     for (const [key, value] of Object.entries({
-      series: activeResult?.inspection?.metadata?.series || volume.name,
+      ...(activeResult?.inspection?.metadata?.series ? {} : { series: volume.name }),
       issue_number: issue.issue_number,
       title: issue.name,
       publisher,
