@@ -129,7 +129,7 @@ def test_issue_search_accepts_prefixed_parent_volume_id(monkeypatch):
     assert [item["issue"]["id"] for item in result["candidates"]] == [10]
 
 
-def test_issue_search_paginates_until_exact_issue_is_found(monkeypatch):
+def test_issue_search_loads_selected_volume_pages_even_after_exact_match(monkeypatch):
     client = FakeClient({
         0: {
             "number_of_total_results": 150,
@@ -149,3 +149,23 @@ def test_issue_search_paginates_until_exact_issue_is_found(monkeypatch):
     assert client.offsets == [0, 100]
     assert result["candidates"][0]["issue"]["id"] == 123
     assert result["pages_fetched"] == 2
+    assert result["exact_match_count"] == 1
+
+
+
+def test_issue_search_does_not_treat_absent_number_as_another_series_match(monkeypatch):
+    client = FakeClient({
+        0: {
+            "number_of_total_results": 2,
+            "results": [issue(10, "1"), issue(11, "2")],
+        }
+    })
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(volume_id=456, issue_number="99")
+    )
+
+    assert result["exact_match_count"] == 0
+    assert [item["issue"]["id"] for item in result["candidates"]] == [10, 11]
+    assert client.volume_ids == [456]
