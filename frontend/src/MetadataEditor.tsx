@@ -105,6 +105,7 @@ function sanitizeSummaryHtml(html: string): string {
 }
 
 const pageTypes = ["FrontCover", "InnerCover", "Roundup", "Story", "Advertisement", "Editorial", "Letters", "Preview", "BackCover", "Other", "Deleted"];
+const formatOptions = ["Annual", "Anthology", "Crossover", "Director’s Cut", "Graphic Novel", "Hardcover", "Manga", "One-Shot", "Prestige", "Reprint", "Trade Paperback", "Webcomic"];
 
 function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
   if (Array.isArray(metadata?.pages)) {
@@ -243,7 +244,13 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
                       style={{ minHeight: 112, padding: "10px 12px", border: "1px solid var(--border-color, #555)", borderRadius: 6, overflowY: "auto", lineHeight: 1.5 }}
                     />
                   : <textarea className={valueClass(field)} rows={field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />
-                : <input className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
+                : field === "format"
+                  ? <select className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)}>
+                      <option value="">Not set</option>
+                      {draft.format && !formatOptions.includes(draft.format) && <option value={draft.format}>{draft.format} (existing value)</option>}
+                      {formatOptions.map((format) => <option key={format} value={format}>{format}</option>)}
+                    </select>
+                  : <input className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
             </label>
           ))}
         </div>
@@ -256,7 +263,9 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
           </div>
           <div className="metadata-pages-heading"><div><strong>Page metadata</strong><span>{pageNames.length} archive image(s)</span></div><small>Page types and double-page flags are written into ComicInfo.xml.</small></div>
           {pages.length ? (
-            <div className="metadata-page-list">
+            <details className="metadata-page-details">
+              <summary>Show page-level fields</summary>
+              <div className="metadata-page-list">
               {pages.map((page) => (
                 <div className="metadata-page-row" key={page.image}>
                   <strong>Page {page.image + 1}</strong>
@@ -265,7 +274,8 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
                   <input aria-label={"Bookmark for page " + (page.image + 1)} placeholder="Bookmark (optional)" value={page.bookmark ?? ""} onChange={(event) => updatePage(page.image, { bookmark: event.target.value })} />
                 </div>
               ))}
-            </div>
+              </div>
+            </details>
           ) : (
             <p className="muted">Page-level ComicInfo entries are not currently present. Page thumbnails and archive image ordering will be added in a later pass.</p>
           )}
