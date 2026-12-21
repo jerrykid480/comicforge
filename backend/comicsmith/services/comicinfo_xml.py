@@ -9,6 +9,8 @@ from decimal import Decimal, InvalidOperation
 from xml.etree import ElementTree as StdElementTree
 from defusedxml import ElementTree
 
+from comicsmith.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+
 MAX_COMICINFO_BYTES = 2 * 1024 * 1024
 FIELD_TAGS = {
     "title": "Title", "series": "Series", "issue_number": "Number",
@@ -268,7 +270,25 @@ attributes are discarded as part of the save.
                     if attribute.casefold() not in allowed_attributes:
                         del page_element.attrib[attribute]
 
+    # Normalize retained fields into the exact sequence required by v2.0.
+    order = {tag.casefold(): index for index, tag in enumerate(FIELD_TAGS.values())}
+    order["pages"] = order["agerating"] + 0.5
+    seen = set()
+    for child in list(root):
+        name = _local_name(child.tag).casefold()
+        if name in seen:
+            raise ComicInfoXmlError(f"ComicInfo.xml contains duplicate {name} elements")
+        seen.add(name)
+    root[:] = sorted(
+        list(root),
+        key=lambda child: order.get(_local_name(child.tag).casefold(), len(order)),
+    )
+
     result = StdElementTree.tostring(root, encoding="utf-8", xml_declaration=True,
                                      short_empty_elements=True)
     _parse(result)
+    try:
+        validate_comicinfo_xml(result, "2.0")
+    except SchemaValidationError as exc:
+        raise ComicInfoXmlError(f"ComicInfo.xml does not conform to schema v2.0: {exc}") from exc
     return result

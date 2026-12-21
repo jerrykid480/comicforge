@@ -38,14 +38,12 @@ def test_empty_string_clears_existing_value() -> None:
     assert b"<Title />" in updated or b"<Title></Title>" in updated
 
 
-def test_preserves_namespace() -> None:
-    updated = update_comicinfo_xml(
-        b'<ComicInfo xmlns="urn:comic"><Series>Old</Series></ComicInfo>',
-        {"series": "New", "title": "Issue"},
-    )
-    assert b"urn:comic" in updated
-    assert b"New" in updated
-    assert b"Issue" in updated
+def test_rejects_nonstandard_namespace() -> None:
+    with pytest.raises(ComicInfoXmlError, match="schema v2.0"):
+        update_comicinfo_xml(
+            b'<ComicInfo xmlns="urn:comic"><Series>Old</Series></ComicInfo>',
+            {"series": "New", "title": "Issue"},
+        )
 
 
 def test_rejects_dtd_and_entities() -> None:
@@ -157,3 +155,18 @@ def test_page_update_discards_unknown_attributes_on_retained_pages() -> None:
         original, {"pages": [{"image": 0, "type": "FrontCover"}]}
     )
     assert b'VendorAttr="keep"' not in updated
+
+
+def test_schema_validation_rejects_invalid_age_rating() -> None:
+    with pytest.raises(ComicInfoXmlError, match="schema v2.0"):
+        update_comicinfo_xml(b"<ComicInfo />", {"age_rating": "12+"})
+
+
+def test_save_normalizes_legacy_element_order() -> None:
+    updated = update_comicinfo_xml(
+        b"<ComicInfo><Review>R</Review><Number>2</Number><Series>S</Series></ComicInfo>",
+        {"title": "T"},
+    )
+    from xml.etree import ElementTree as ET
+    root = ET.fromstring(updated)
+    assert [child.tag for child in root] == ["Title", "Series", "Number", "Review"]
