@@ -78,7 +78,7 @@ export default function App() {
     setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
   }
 
-  async function tryAutoSelectSeries(candidates: any[], payload: any) {
+  async function tryAutoSelectSeries(candidates: any[], payload: any, requestedIssueNumber = issueSearchNumber) {
     if (!candidates.length) return false;
     const warnings: string[] = Array.isArray(payload.warnings) ? payload.warnings : [];
     const savedIssue = payload.saved_issue_resolution?.issue;
@@ -116,7 +116,7 @@ export default function App() {
     const preferredSavedIssueId = payload.saved_issue_resolution?.issue?.id
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
-    await loadIssuesForVolume(chosen.volume, issueSearchNumber, preferredSavedIssueId);
+    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId);
     return true;
   }
 
@@ -179,7 +179,7 @@ export default function App() {
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else if (!(await tryAutoSelectSeries(candidates, payload))) addIdentifyLog("Select the correct series to search its issue records.");
+      else if (!(await tryAutoSelectSeries(candidates, payload, issueNumber))) addIdentifyLog("Select the correct series to search its issue records.");
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === "AbortError") {
         addIdentifyLog("Identification cancelled.");
