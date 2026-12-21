@@ -211,3 +211,23 @@ def test_inspector_exposes_structured_comicinfo_pages_and_full_fields() -> None:
     assert metadata["scan_information"] == "Example scan group"
     assert metadata["pages"][0] == {"image": 0, "type": "FrontCover"}
     assert metadata["pages"][1]["double_page"] is True
+
+
+def test_reports_comicinfo_schema_compatibility() -> None:
+    valid_xml = b"<ComicInfo><Series>Batman</Series><Number>1</Number></ComicInfo>"
+    result = inspect_cbz(make_cbz({"ComicInfo.xml": valid_xml}))
+    assert result["metadata_source"] == "ComicInfo.xml"
+    assert result["metadata_schema_valid"] is True
+
+
+def test_reports_comicinfo_that_does_not_match_schema() -> None:
+    invalid_xml = b"<ComicInfo><AgeRating>12+</AgeRating></ComicInfo>"
+    result = inspect_cbz(make_cbz({"ComicInfo.xml": invalid_xml}))
+    assert result["metadata_source"] == "ComicInfo.xml"
+    assert result["metadata_schema_valid"] is False
+
+
+def test_schema_status_is_unknown_when_comicinfo_is_absent() -> None:
+    result = inspect_cbz(make_cbz({"001.jpg": b"page"}))
+    assert result["metadata_source"] is None
+    assert result["metadata_schema_valid"] is None

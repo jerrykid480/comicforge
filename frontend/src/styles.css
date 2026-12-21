@@ -527,3 +527,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Clear-all action stays visually secondary to saving metadata. */
 .metadata-editor-actions { display:flex; align-items:center; gap:8px; }
 .metadata-clear-button { display:inline-flex; align-items:center; gap:6px; }
+
+.cover-inspection-details .schema-status-valid { color: #69c98a; cursor: help; }
+.cover-inspection-details .schema-status-invalid { color: #f07878; cursor: help; }
+.cover-inspection-details .schema-status-unknown { color: #aab7ca; cursor: help; }
