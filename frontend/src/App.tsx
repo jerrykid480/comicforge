@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, FileArchive, Folder, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronLeft, FileArchive, Folder, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
 
 type ApiStatus = { name: string; version: string; phase: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -27,6 +27,18 @@ export default function App() {
   const [inspecting, setInspecting] = useState(false);
   const [resultNotice, setResultNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<"overview" | "metadata" | "archive">("overview");
+  const activeResult = results.find((item) => item.path === activeResultPath) ?? null;
+
+  useEffect(() => {
+    if (!activeResultPath) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setActiveResultPath(null);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [activeResultPath]);
 
   async function loadDirectory(nextPath: string) {
     setLoading(true);
@@ -182,27 +194,75 @@ export default function App() {
         </section>
 
         {results.length > 0 && (
-          <section className="inspection-panel" aria-live="polite">
-            <div className="inspection-title"><div><p className="eyebrow">INSPECTION RESULTS</p><h2>{results.length} comic{results.length === 1 ? "" : "s"}</h2>{resultNotice && <p className="muted result-notice">{resultNotice}</p>}</div><span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span></div>
-            {results.map((item) => (
-              <article className="result-item" key={item.path}>
-                <div className="result-heading"><strong>{item.path}</strong><span className={item.ok ? "result-ok" : "result-error"}>{item.ok ? "Inspected" : "Failed"}</span></div>
-                {item.ok && item.inspection ? (
+          <section className="inspection-panel results-panel" aria-live="polite">
+            <div className="inspection-title">
+              <div><p className="eyebrow">INSPECTION RESULTS</p><h2>{results.length} comic{results.length === 1 ? "" : "s"} inspected</h2>{resultNotice && <p className="muted result-notice">{resultNotice}</p>}</div>
+              <span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span>
+            </div>
+            <div className="result-list">
+              {results.map((item) => (
+                <button className="result-card" key={item.path} onClick={() => { setActiveResultPath(item.path); setDetailTab("overview"); }}>
+                  <span className="result-card-icon"><FileArchive size={19} /></span>
+                  <span className="result-card-main">
+                    <strong>{item.path}</strong>
+                    <span>{item.ok && item.inspection ? `${item.inspection.archive_type.toUpperCase()} · ${item.inspection.page_count} pages · ${formatSize(item.inspection.file_size_bytes)}` : item.error ?? "Inspection failed"}</span>
+                  </span>
+                  <span className={item.ok ? "result-ok" : "result-error"}>{item.ok ? "View details" : "View error"}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {activeResult && (
+          <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveResultPath(null); }}>
+            <section className="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+              <header className="modal-header">
+                <div><p className="eyebrow">COMIC INSPECTION</p><h2 id="detail-title">{activeResult.path.split("/").pop()}</h2><p className="modal-subtitle">{activeResult.path}</p></div>
+                <button className="icon-button" aria-label="Close details" onClick={() => setActiveResultPath(null)}><X size={19} /></button>
+              </header>
+              <nav className="modal-tabs" aria-label="Inspection detail sections">
+                <button className={detailTab === "overview" ? "active" : ""} onClick={() => setDetailTab("overview")}>Overview</button>
+                <button className={detailTab === "metadata" ? "active" : ""} onClick={() => setDetailTab("metadata")}>Metadata</button>
+                <button className={detailTab === "archive" ? "active" : ""} onClick={() => setDetailTab("archive")}>Archive</button>
+              </nav>
+              <div className="modal-content">
+                {!activeResult.ok || !activeResult.inspection ? (
+                  <p className="error-message">{activeResult.error ?? "Inspection failed."}</p>
+                ) : detailTab === "overview" ? (
                   <>
+                    <div className="modal-status"><CheckCircle2 size={17} /> Archive inspected successfully, source file unchanged.</div>
                     <div className="inspection-stats">
-                      <div><span>Format</span><strong>{item.inspection.archive_type.toUpperCase()}</strong></div>
-                      <div><span>Pages</span><strong>{item.inspection.page_count}</strong></div>
-                      <div><span>File size</span><strong>{formatSize(item.inspection.file_size_bytes)}</strong></div>
+                      <div><span>Format</span><strong>{activeResult.inspection.archive_type.toUpperCase()}</strong></div>
+                      <div><span>Pages</span><strong>{activeResult.inspection.page_count}</strong></div>
+                      <div><span>File size</span><strong>{formatSize(activeResult.inspection.file_size_bytes)}</strong></div>
                     </div>
-                    <div className="metadata-heading"><h3>Embedded ComicInfo.xml</h3><span>{item.inspection.metadata_source ?? "Not present"}</span></div>
-                    {item.inspection.metadata && Object.entries(item.inspection.metadata).filter(([, value]) => value).length > 0 ? (
-                      <dl className="metadata-grid">{Object.entries(item.inspection.metadata).filter(([, value]) => value).map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
+                    <div className="detail-facts">
+                      <div><span>Archive entries</span><strong>{activeResult.inspection.entry_count}</strong></div>
+                      <div><span>Metadata source</span><strong>{activeResult.inspection.metadata_source ?? "No ComicInfo.xml found"}</strong></div>
+                      <div><span>Cover entry</span><strong>{activeResult.inspection.cover_entry ?? "Not identified"}</strong></div>
+                    </div>
+                  </>
+                ) : detailTab === "metadata" ? (
+                  <>
+                    <div className="metadata-heading"><h3>Embedded ComicInfo.xml</h3><span>{activeResult.inspection.metadata_source ?? "Not present"}</span></div>
+                    {activeResult.inspection.metadata && Object.entries(activeResult.inspection.metadata).filter(([, value]) => value).length > 0 ? (
+                      <dl className="metadata-grid">{Object.entries(activeResult.inspection.metadata).filter(([, value]) => value).map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
                     ) : <p className="muted metadata-empty">No supported embedded metadata found.</p>}
                   </>
-                ) : <p className="error-message">{item.error}</p>}
-              </article>
-            ))}
-          </section>
+                ) : (
+                  <div className="detail-facts">
+                    <div><span>Archive format</span><strong>{activeResult.inspection.archive_type.toUpperCase()}</strong></div>
+                    <div><span>Total entries</span><strong>{activeResult.inspection.entry_count}</strong></div>
+                    <div><span>Image pages</span><strong>{activeResult.inspection.page_count}</strong></div>
+                    <div><span>Cover candidate</span><strong>{activeResult.inspection.cover_entry ?? "Not identified"}</strong></div>
+                    <div><span>Original file</span><strong>Read-only, not modified</strong></div>
+                  </div>
+                )}
+              </div>
+              <footer className="modal-footer"><span>Details are read-only in this build.</span><button className="secondary-button" onClick={() => setActiveResultPath(null)}>Close</button></footer>
+            </section>
+          </div>
         )}
         <p className="footer-note">Folder selection and individual file selection are supported. Automatic and scheduled scanning are not enabled.</p>
       </section>
