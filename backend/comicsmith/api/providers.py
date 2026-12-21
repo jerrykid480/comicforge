@@ -304,11 +304,15 @@ def _search_relevant_volumes(client, request, previous_volume_id):
             if any(e.code == "series_title" and e.status in ("exact", "close", "partial")
                    for e in item.evidence)
         ]
-        if page_items and not relevant:
-            stopped_for_irrelevance = True
-            break
+        # ComicVine search relevance is not consistently ordered across pages.
+        # Do not stop on an irrelevant page: a matching series run can appear
+        # later in the result set. Keep only title-supported candidates while
+        # continuing through the bounded page window.
+        relevant_ids = {item.volume.get("id") for item in relevant}
         for item in page_items:
-            if not any(existing.get("id") == item.get("id") for existing in candidates):
+            if item.get("id") in relevant_ids and not any(
+                existing.get("id") == item.get("id") for existing in candidates
+            ):
                 candidates.append(item)
         if len(page_items) < page_size:
             break
