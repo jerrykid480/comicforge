@@ -582,7 +582,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         if saved_volume:
             title_evidence = rank_volume_candidates(
                 [saved_volume], series=request.query, publisher=request.publisher,
-                publication_format=effective_format, title=effective_title,
+                year=effective_series_year, publication_format=effective_format, title=effective_title,
             )[0].evidence
             title_match = next((item for item in title_evidence if item.code == "series_title"), None)
             publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
@@ -700,7 +700,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     )[0].evidence
                     title_match = next((item for item in title_evidence if item.code == "series_title"), None)
                     publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
-                    if not title_match or title_match.status not in ("exact", "close"):
+                    if not title_match or title_match.status not in ("exact", "close", "composite"):
                         continue
                     if publisher_match and publisher_match.status == "conflict":
                         continue
