@@ -410,6 +410,12 @@ export default function App() {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      if (payload.publisher_context?.source === "confirmed_history" && payload.publisher_context.publisher) {
+        addIdentifyLog("No publisher was supplied by the comic. Preferring "
+          + payload.publisher_context.publisher + " based on "
+          + payload.publisher_context.confirmed_volume_count
+          + " confirmed series record(s). Other publisher results remain available.");
+      }
       setSavedIssueId(payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
       addIdentifyLog(payload.search_skipped_for_verified_saved_id
