@@ -14,7 +14,7 @@ from typing import Any
 from comicsmith.services.candidate_ranking import normalize_title
 from comicsmith.services.filename_parser import parse_comic_filename
 
-_GENERIC_FOLDERS = {
+_GENERIC_SERIES_RE = re.compile(r"^(?:scan|scanned|image|img|page|comic|untitled)(?:\\s*[_-]?\\s*[a-z0-9]+)?$", re.IGNORECASE)\n\n_GENERIC_FOLDERS = {
     "comic", "comics", "comic books", "downloads", "library", "manga",
     "new", "new comics", "sorted", "unsorted", "to sort", "unknown",
 }
@@ -54,7 +54,7 @@ def group_inspected_comics(results: list[dict[str, Any]]) -> dict[str, Any]:
         filename_data = parse_comic_filename(path)
         metadata = inspection.get("metadata") if isinstance(inspection.get("metadata"), dict) else {}
         comicinfo_series = _nonempty(metadata.get("series")) if inspection.get("metadata_source") == "ComicInfo.xml" else None
-        filename_series = _nonempty(filename_data.get("series"))
+        filename_series = _nonempty(filename_data.get("series"))\n        if filename_series and _GENERIC_SERIES_RE.fullmatch(filename_series.strip()):\n            filename_series = None
         folder_series = _folder_series(path)
 
         # The filename is independent evidence and wins over plausible but
