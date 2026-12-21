@@ -451,10 +451,10 @@ def test_batch_issue_search_checks_multiple_series_with_one_global_query(monkeyp
     client = Client()
     monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
     result = providers.search_volume_issues(
-        providers.VolumeIssueSearchRequest(volume_ids=[100, 200], issue_number="1")
+        providers.VolumeIssueSearchRequest(volume_ids=[100, 200], issue_number="1", year="2025")
     )
 
-    assert client.calls == [("1", None, 100, 0)]
+    assert client.calls == [("1", "2025", 100, 0)]
     assert {item["issue"]["volume"]["id"] for item in result["candidates"]} == {100, 200}
     assert result["volume_ids"] == [100, 200]
     assert len(result["candidates"]) == 2
