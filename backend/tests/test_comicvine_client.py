@@ -1,0 +1,108 @@
+import json
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+
+from comicsmith.services.comicvine import ComicVineClient, ComicVineError
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = json.dumps(payload).encode()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self, size=-1):
+        return self.payload[:size]
+
+
+class FakeCache:
+    def __init__(self):
+        self.values = {}
+
+    def get_json(self, category, key):
+        return self.values.get((category, key))
+
+    def put_json(self, category, key, value):
+        self.values[(category, key)] = value
+
+
+def test_search_uses_volume_resource_and_bounded_pagination():
+    seen = []
+
+    def opener(request, timeout):
+        seen.append((request, timeout))
+        return FakeResponse({"status_code": 1, "results": [], "number_of_total_results": 0})
+
+    client = ComicVineClient("secret", min_interval=0, opener=opener)
+    client.search_volumes(" Batman  ", limit=500, offset=999)
+    params = parse_qs(urlparse(seen[0][0].full_url).query)
+    assert params["resources"] == ["volume"]
+    assert params["query"] == ["Batman"]
+    assert params["limit"] == ["100"]
+    assert params["offset"] == ["400"]
+
+
+def test_search_results_are_cached():
+    calls = []
+    cache = FakeCache()
+
+    def opener(request, timeout):
+        calls.append(request)
+        return FakeResponse({"status_code": 1, "results": [{"id": 1}]})
+
+    client = ComicVineClient("secret", cache=cache, min_interval=0, opener=opener)
+    assert client.search_volumes("Batman")["results"][0]["id"] == 1
+    assert client.search_volumes("Batman")["results"][0]["id"] == 1
+    assert len(calls) == 1
+
+
+def test_rejects_missing_api_key():
+    with pytest.raises(ComicVineError, match="not configured"):
+        ComicVineClient(api_key=" ")
+
+
+def test_rejects_provider_api_error():
+    client = ComicVineClient("secret", min_interval=0,
+        opener=lambda request, timeout: FakeResponse({"status_code": 100, "error": "Invalid API Key"}))
+    with pytest.raises(ComicVineError, match="API error"):
+        client.search_volumes("Batman")
+
+
+def test_list_volume_issues_uses_bare_numeric_volume_filter_and_issue_cache():
+    calls = []
+
+    class Cache:
+        def get_json(self, category, key):
+            return None
+
+        def put_json(self, category, key, value):
+            calls.append(("cache", category, value))
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, _limit):
+            return b'{"status_code":1,"results":[{"id":123,"issue_number":"1"}]}'
+
+    def opener(request, timeout):
+        calls.append(("request", request.full_url))
+        return Response()
+
+    client = ComicVineClient(api_key="test-key", cache=Cache(), min_interval=0, opener=opener)
+    payload = client.list_volume_issues(456, limit=25, offset=0)
+
+    assert payload["results"][0]["id"] == 123
+    params = parse_qs(urlparse(calls[0][1]).query)
+    assert params["filter"] == ["volume:456"]
+    assert params["limit"] == ["25"]
+    assert params["offset"] == ["0"]
+    assert calls[-1][1] == "issue_metadata"

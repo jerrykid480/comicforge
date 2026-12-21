@@ -1,0 +1,17 @@
+services:
+  comicsmith:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${COMICSMITH_IMAGE:-comicsmith:develop}
+    container_name: comicsmith
+    ports:
+      - "${COMICSMITH_PORT:-8000}:8000"
+    environment:
+      COMICSMITH_COMICS_DIR: /comics
+      COMICSMITH_CONFIG_DIR: /config
+    volumes:
+      # Point this host path at the folder containing your comics.
+      - ${COMICSMITH_COMICS_PATH:-./comics}:/comics:ro
+      - ${COMICSMITH_CONFIG_PATH:-./config}:/config
+    restart: unless-stopped
