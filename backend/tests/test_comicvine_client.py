@@ -140,3 +140,27 @@ def test_list_volume_issues_rejects_filter_delimiters_in_issue_number():
     client = ComicVineClient(api_key="test-key", min_interval=0, opener=lambda request, timeout: None)
     with pytest.raises(ValueError, match="Invalid ComicVine issue number filter"):
         client.list_volume_issues(456, issue_number="1,volume:999")
+
+
+def test_list_volume_issues_uses_comictagger_multi_volume_filter():
+    calls = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, _limit):
+            return b'{"status_code":1,"results":[]}'
+
+    def opener(request, timeout):
+        calls.append(request.full_url)
+        return Response()
+
+    client = ComicVineClient(api_key="test-key", min_interval=0, opener=opener)
+    client.list_volume_issues([456, 789, 123], issue_number="007", year="2025", limit=100, offset=0)
+
+    params = parse_qs(urlparse(calls[0]).query)
+    assert params["filter"] == ["volume:123|456|789,issue_number:7,cover_date:2025-1-1|2026-1-1"]
