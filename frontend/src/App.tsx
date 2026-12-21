@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, FileArchive, Folder, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, Folder, RefreshCw, Search, ShieldCheck, X } from "lucide-react";
 
 type ApiStatus = { name: string; version: string; phase: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -10,6 +10,7 @@ type Inspection = {
   metadata_source: string | null; metadata: Record<string, string | null> | null;
 };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
+type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 
 function formatSize(bytes = 0) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KiB";
@@ -29,6 +30,10 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [detailTab, setDetailTab] = useState<"overview" | "metadata" | "archive">("overview");
+  const [cacheOpen, setCacheOpen] = useState(false);
+  const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
+  const [cacheBusy, setCacheBusy] = useState(false);
+  const [cacheError, setCacheError] = useState<string | null>(null);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? null;
 
   useEffect(() => {
@@ -39,6 +44,36 @@ export default function App() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [activeResultPath]);
+
+  async function loadCacheStats() {
+    setCacheBusy(true);
+    setCacheError(null);
+    try {
+      const response = await fetch("/api/cache");
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to load cache information.");
+      setCacheStats(payload as CacheStats);
+    } catch (reason) {
+      setCacheError(reason instanceof Error ? reason.message : "Unable to load cache information.");
+    } finally {
+      setCacheBusy(false);
+    }
+  }
+
+  async function runCacheAction(url: string, method: "POST" | "DELETE") {
+    setCacheBusy(true);
+    setCacheError(null);
+    try {
+      const response = await fetch(url, { method });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Cache operation failed.");
+      setCacheStats(payload.stats as CacheStats);
+    } catch (reason) {
+      setCacheError(reason instanceof Error ? reason.message : "Cache operation failed.");
+    } finally {
+      setCacheBusy(false);
+    }
+  }
 
   async function loadDirectory(nextPath: string) {
     setLoading(true);
@@ -141,7 +176,7 @@ export default function App() {
       <section className="content">
         <header className="topbar">
           <div><p className="eyebrow">MAPPED COMIC FOLDERS</p><h1>Browse your comics</h1></div>
-          <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
+          <div className="topbar-tools"><button className="secondary-button" onClick={() => { setCacheOpen(true); void loadCacheStats(); }}><Database size={15} /> Cache settings</button><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
         </header>
 
         <section className="welcome-card">
@@ -265,6 +300,42 @@ export default function App() {
                 )}
               </div>
               <footer className="modal-footer"><span>Details are read-only in this build.</span><button className="secondary-button" onClick={() => setActiveResultPath(null)}>Close</button></footer>
+            </section>
+          </div>
+        )}
+        {cacheOpen && (
+          <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCacheOpen(false); }}>
+            <section className="detail-modal cache-modal" role="dialog" aria-modal="true" aria-labelledby="cache-title">
+              <header className="modal-header">
+                <div><p className="eyebrow">APPLICATION STORAGE</p><h2 id="cache-title">Cache management</h2><p className="modal-subtitle">Temporary provider data and generated cover thumbnails. Comic files and application settings are never deleted here.</p></div>
+                <button className="icon-button" aria-label="Close cache settings" onClick={() => setCacheOpen(false)}><X size={19} /></button>
+              </header>
+              <div className="modal-content">
+                {cacheError && <p className="error-message" role="alert">{cacheError}</p>}
+                {cacheStats ? (
+                  <>
+                    <div className="cache-summary">
+                      <div><span>Cache size</span><strong>{formatSize(cacheStats.total_bytes)}</strong></div>
+                      <div><span>Entries</span><strong>{cacheStats.total_entries}</strong></div>
+                      <div><span>Maximum size</span><strong>{formatSize(cacheStats.max_bytes)}</strong></div>
+                    </div>
+                    <p className="cache-location">SQLite database: {cacheStats.database}</p>
+                    <div className="cache-category-list">
+                      {Object.entries(cacheStats.categories).map(([category, info]) => (
+                        <div className="cache-category" key={category}>
+                          <div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div>
+                          <button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}
+              </div>
+              <footer className="modal-footer cache-footer">
+                <button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}> {cacheBusy ? "Working..." : "Run cleanup now"} </button>
+                <button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => { if (window.confirm("Clear all ComicSmith cache entries? Comic files, settings, and backups will not be affected.")) void runCacheAction("/api/cache", "DELETE"); }}>Clear all cache</button>
+                <button className="secondary-button" onClick={() => setCacheOpen(false)}>Close</button>
+              </footer>
             </section>
           </div>
         )}

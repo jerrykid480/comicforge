@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import stat
 from pathlib import Path, PurePosixPath
@@ -12,6 +13,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
+from comicsmith.api.cache import cache_store
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -160,11 +162,17 @@ def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
     if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
         raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
     try:
-        with comic_path.open("rb") as stream:
-            preview = extract_cover_preview(stream, comic_path.name)
+        file_info = comic_path.stat()
+        fingerprint = f"{comic_path}:{file_info.st_size}:{file_info.st_mtime_ns}"
+        cache_key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
+        preview = cache_store.get_bytes("cover_thumbnail", cache_key)
+        if preview is None:
+            with comic_path.open("rb") as stream:
+                preview = extract_cover_preview(stream, comic_path.name)
+            cache_store.put_bytes("cover_thumbnail", cache_key, preview)
     except (ArchiveInspectionError, OSError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return Response(content=preview, media_type="image/jpeg", headers={
-        "Cache-Control": "private, max-age=3600",
+        "Cache-Control": "private, max-age=86400",
         "X-Content-Type-Options": "nosniff",
     })
