@@ -37,11 +37,11 @@ function formatComicVineTimestamp(date = new Date()) {
   return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
 }
 
-function buildComicSmithNotes(existingNotes: string, issueId: number, volumeId: number) {
+function buildComicSmithNotes(existingNotes: string, issueId: number, volumeId: number, appVersion: string) {
   const retainedLines = existingNotes
     .split(/\r?\n/)
     .filter((line) => !/^\s*Tagged\s+with\s+(?:ComicTagger|InkTag|ComicSmith)\b/i.test(line));
-  const provenance = "Tagged with ComicSmith using info from Comic Vine on " + formatComicVineTimestamp() + ". [Issue ID " + issueId + "] [Volume ID " + volumeId + "]";
+  const provenance = "Tagged with ComicSmith " + appVersion + " using info from Comic Vine on " + formatComicVineTimestamp() + ". [Volume ID " + volumeId + "] [Issue ID " + issueId + "] [ComicInfo Schema v2.0]";
   return [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
 }
 function formatSize(bytes = 0) {
