@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Search, Sparkles, X } from "lucide-react";
 import MetadataEditor from "./MetadataEditor";
+import BulkMetadataEditor from "./BulkMetadataEditor";
 
 type ApiStatus = { name: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -69,6 +70,8 @@ export default function App() {
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
+  const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cacheOpen, setCacheOpen] = useState(false);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
@@ -599,20 +602,41 @@ export default function App() {
         <section className="workspace-columns">
           <aside className="selected-files-panel">
             <div className="column-heading"><div><p className="eyebrow">SELECTION</p><h2>Selected files</h2></div><span className="count-pill">{results.length}</span></div>
+            {results.length > 0 && (
+              <div className="bulk-selection-toolbar">
+                <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
+                <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
+                <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>
+              </div>
+            )}
             {results.length ? (
               <div className="selected-file-list">
                 {results.map((item) => (
-                  <button className={"selected-file" + (activeResult?.path === item.path ? " active" : "")} key={item.path} onClick={() => {
-                    if (activeResult?.path !== item.path) {
-                      setIdentifiedMatch(null);
-                      resetIdentifySession();
-                    }
-                    setActiveResultPath(item.path);
-                  }}>
-                    <FileArchive size={18} />
-                    <span><strong>{item.path.split("/").pop()}</strong><small>{item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
-                    {item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
-                  </button>
+                  <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "")} key={item.path}>
+                    <input
+                      type="checkbox"
+                      aria-label={"Include " + item.path.split("/").pop() + " in bulk edit"}
+                      checked={bulkSelection.has(item.path)}
+                      disabled={!item.ok || !item.inspection}
+                      onChange={(event) => setBulkSelection((current) => {
+                        const next = new Set(current);
+                        if (event.target.checked) next.add(item.path);
+                        else next.delete(item.path);
+                        return next;
+                      })}
+                    />
+                    <button className="selected-file" onClick={() => {
+                      if (activeResult?.path !== item.path) {
+                        setIdentifiedMatch(null);
+                        resetIdentifySession();
+                      }
+                      setActiveResultPath(item.path);
+                    }}>
+                      <FileArchive size={18} />
+                      <span><strong>{item.path.split("/").pop()}</strong><small>{item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
+                      {item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
+                    </button>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -783,6 +807,31 @@ export default function App() {
             </footer>
           </section>
         </div>
+      )}
+
+      {bulkEditOpen && (
+        <BulkMetadataEditor
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
+            path: item.path,
+            archiveType: item.inspection!.archive_type,
+          }))}
+          onClose={() => setBulkEditOpen(false)}
+          onSaved={(originalPath, inspection, savedPath) => {
+            const nextPath = savedPath ?? originalPath;
+            setResults((current) => current.map((item) => item.path === originalPath
+              ? { ...item, path: nextPath, inspection }
+              : item));
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(nextPath);
+              return next;
+            });
+            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
+            setSaveFlash(true);
+            window.setTimeout(() => setSaveFlash(false), 1100);
+          }}
+        />
       )}
 
       {cacheOpen && (
