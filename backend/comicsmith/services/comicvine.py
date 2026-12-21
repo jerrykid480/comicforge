@@ -217,7 +217,7 @@ class ComicVineClient:
         filters = ["issue_number:" + number]
         if year is not None:
             year_text = str(year).strip()
-            if not re.fullmatch(r"(?:19|20)\\d{2}", year_text):
+            if not re.fullmatch(r"(?:19|20)\d{2}", year_text):
                 raise ValueError("Invalid ComicVine issue year filter")
             year_value = int(year_text)
             filters.append(f"cover_date:{year_value - 1}-01-01|{year_value + 1}-12-31")
