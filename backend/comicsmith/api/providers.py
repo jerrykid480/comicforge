@@ -34,7 +34,7 @@ class IssueMetadataRequest(BaseModel):
 
 _COMICINFO_CREDIT_ROLES = {
     "writer": "writer",
-    "co-writer": "writer",
+    "co writer": "writer",
     "penciler": "penciller",
     "penciller": "penciller",
     "pencils": "penciller",
@@ -119,11 +119,21 @@ def _comicvine_issue_to_comicinfo(issue: dict[str, Any]) -> dict[str, str]:
         if names:
             metadata[target_key] = ", ".join(names)
 
-    story_arc = issue.get("story_arc")
-    if isinstance(story_arc, dict):
-        story_arc = story_arc.get("name")
-    if story_arc and str(story_arc).strip():
-        metadata["story_arc"] = str(story_arc).strip()
+    story_arcs = issue.get("story_arc_credits")
+    if isinstance(story_arcs, list):
+        arc_names = []
+        for record in story_arcs:
+            name = _credit_name(record)
+            if name and name not in arc_names:
+                arc_names.append(name)
+        if arc_names:
+            metadata["story_arc"] = ", ".join(arc_names)
+    if "story_arc" not in metadata:
+        story_arc = issue.get("story_arc")
+        if isinstance(story_arc, dict):
+            story_arc = story_arc.get("name")
+        if story_arc and str(story_arc).strip():
+            metadata["story_arc"] = str(story_arc).strip()
     return metadata
 
 
