@@ -94,7 +94,7 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
     });
     if (cancelRequestedRef.current) return { status: "review", detail: "Batch stopped before this comic was saved." };
     const seriesCandidates: any[] = Array.isArray(search.candidates) ? search.candidates : [];
-    const seriesSelection = selectSeriesCandidate(seriesCandidates, search);
+    const seriesSelection = selectSeriesCandidate(seriesCandidates, search, true);
     let volume = seriesSelection.candidate?.volume ?? null;
     let issueSelection: any = null;
     let selectionReason = seriesSelection.reason;
@@ -105,7 +105,7 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
         const publisherConflict = candidate.evidence?.some((item: any) =>
           item.code === "publisher" && item.status === "conflict"
         );
-        return title && ["exact", "close"].includes(title.status) && !publisherConflict;
+        return title && ["exact", "close", "composite"].includes(title.status) && !publisherConflict;
       }).slice(0, 20);
       if (possibleVolumes.length) {
         setCurrent({ path: file.path, stage: "Resolving ambiguous series using issue number, year, and cover evidence." });
