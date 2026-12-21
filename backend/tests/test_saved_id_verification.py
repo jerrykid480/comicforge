@@ -210,3 +210,39 @@ def test_saved_volume_without_issue_cover_cannot_auto_select(monkeypatch):
     assert result["saved_cover_requires_manual_review"] is True
     assert result["saved_id_verification"]["verified"] is False
     assert result["search_skipped_for_verified_saved_id"] is False
+
+
+
+def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    filename_volume = {
+        "id": 200, "name": "Iron Man", "publisher": {"name": "Marvel"},
+        "start_year": "2024",
+    }
+    client = FakeComicVineClient(
+        saved_volume=saved_volume, saved_issue=saved_issue,
+        search_results=[filename_volume],
+    )
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "mismatch", "reason": "Cover mismatch.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes=_notes(), comic_path="Iron Man 001 (2024).cbz",
+    ))
+
+    assert result["deep_search_triggered"] is True
+    assert result["filename_evidence"]["series"] == "Iron Man"
+    assert result["filename_evidence"]["issue_number"] == "001"
+    assert result["deep_search_queries"] == ["Batman", "Iron Man"]
+    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
+    assert [item["volume"]["id"] for item in result["candidates"]] == [200]
