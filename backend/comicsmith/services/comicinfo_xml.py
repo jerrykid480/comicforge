@@ -41,6 +41,7 @@ FIELD_TAGS = {
     "locations": "Locations",
     "story_arc": "StoryArc",
     "series_group": "SeriesGroup",
+    "notes": "Notes",
 }
 
 
