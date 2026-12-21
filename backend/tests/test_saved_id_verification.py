@@ -26,7 +26,7 @@ def _notes():
     return "Tagged with ComicSmith using info from Comic Vine. [Issue ID 9001] [Volume ID 100]"
 
 
-def test_verified_saved_id_skips_broad_search(monkeypatch):
+def test_verified_saved_id_remains_candidate_while_broad_search_runs(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
         "start_year": "2025",
@@ -47,11 +47,12 @@ def test_verified_saved_id_skips_broad_search(monkeypatch):
     ))
 
     assert result["saved_id_verification"]["verified"] is True
-    assert result["search_skipped_for_verified_saved_id"] is True
+    assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"]["issue"]["id"] == 9001
-    assert client.search_calls == []
+    assert client.search_calls == [("Batman", 100, 0)]
     assert client.volume_calls == []
     assert result["candidates"][0]["volume"]["id"] == 100
+    assert any(evidence["code"] == "previous_volume_id" for evidence in result["candidates"][0]["evidence"])
 
 
 def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
@@ -274,7 +275,7 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
 
 
 
-def test_persistent_history_reuses_volume_id_without_broad_search(monkeypatch):
+def test_persistent_history_adds_volume_without_skipping_broad_search(monkeypatch):
     volume = {
         "id": 4050, "name": "Absolute Batman",
         "publisher": {"name": "DC Comics"}, "start_year": "2024",
@@ -289,7 +290,7 @@ def test_persistent_history_reuses_volume_id_without_broad_search(monkeypatch):
 
         def search_volumes(self, query, *, limit, offset):
             self.search_calls.append(query)
-            raise AssertionError("Persistent history should avoid a broad volume search")
+            return {"results": [], "number_of_total_results": 0}
 
     client = HistoryClient()
     monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
@@ -303,10 +304,10 @@ def test_persistent_history_reuses_volume_id_without_broad_search(monkeypatch):
         year="2026", series_year="2024", issue_number="25",
     ))
 
-    assert result["search_skipped_for_persistent_history"] is True
+    assert result["search_skipped_for_persistent_history"] is False
     assert result["search_skipped_for_verified_saved_id"] is False
     assert [item["volume"]["id"] for item in result["candidates"]] == [4050]
-    assert client.search_calls == []
+    assert client.search_calls == ["Absolute Batman"]
 
 
 
