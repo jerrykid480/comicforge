@@ -117,7 +117,7 @@ def test_writes_new_fields_in_comicinfo_schema_order() -> None:
     tags = [child.tag for child in root]
     assert tags == ["Series", "AlternateSeries", "AgeRating", "Pages",
                     "CommunityRating", "Review"]
-    assert root.find("Pages/Page").attrib["DoublePage"] == "true"
+    assert root.findall("Pages/Page")[1].attrib["DoublePage"] == "true"
 
 
 @pytest.mark.parametrize("field,value", [
