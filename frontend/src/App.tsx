@@ -7,7 +7,7 @@ type BrowseResult = { path: string; parent: string | null; entries: Entry[]; tru
 type Inspection = {
   filename: string; archive_type: string; valid: boolean; entry_count: number;
   page_count: number; cover_entry: string | null; file_size_bytes: number;
-  metadata_source: string | null; metadata: Record<string, string | null> | null;
+  metadata_source: string | null; metadata: Record<string, unknown> | null;
 };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
@@ -509,9 +509,16 @@ export default function App() {
     }
   }
 
-  const metadata = activeResult?.inspection?.metadata
-    ? Object.entries(activeResult.inspection.metadata).filter(([, value]) => value)
+  const metadata: [string, string][] = activeResult?.inspection?.metadata
+    ? Object.entries(activeResult.inspection.metadata)
+        .filter(([key, value]) => key !== "pages" && value !== null && value !== undefined && value !== "")
+        .map(([key, value]) => [key, typeof value === "string" || typeof value === "number" || typeof value === "boolean"
+          ? String(value)
+          : JSON.stringify(value)])
     : [];
+  const comicInfoPageMetadataCount = Array.isArray(activeResult?.inspection?.metadata?.pages)
+    ? activeResult.inspection.metadata.pages.length
+    : 0;
   const proposedMetadata: [string, string][] = identifiedMatch
     ? Object.entries({
         series: identifiedMatch.volume.name,
@@ -599,8 +606,11 @@ export default function App() {
                           <p className="muted">This is a proposed match only. No ComicInfo.xml or archive data has been written.</p>
                         </section>
                       )}
-                      {metadata.length ? (
-                        <dl className="metadata-grid">{metadata.map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
+                      {metadata.length || comicInfoPageMetadataCount ? (
+                        <dl className="metadata-grid">
+                          {metadata.map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}
+                          {comicInfoPageMetadataCount > 0 && <div><dt>Page metadata</dt><dd>{comicInfoPageMetadataCount} page entries</dd></div>}
+                        </dl>
                       ) : <p className="muted metadata-empty">No supported embedded metadata found.</p>}
                     </div>
                   </div>
