@@ -7,12 +7,13 @@ or volume number. Provider numbering is kept in separate fields by callers.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 import re
 
 
 _RANGE_RE = re.compile(
-    r"^\\s*(?P<start>\\d+(?:\\.\\d+)?)\\s*[-–]\\s*"
-    r"(?P<end>\\d+(?:\\.\\d+)?)\\s*$"
+    r"^\s*(?P<start>\d+(?:\.\d+)?)\s*[-–]\s*"
+    r"(?P<end>\d+(?:\.\d+)?)\s*$"
 )
 
 
@@ -40,8 +41,6 @@ def parse_collected_issue_range(value: object) -> IssueRange | None:
 
     start = match.group("start")
     end = match.group("end")
-    from decimal import Decimal, InvalidOperation
-
     try:
         if Decimal(start) > Decimal(end):
             return None
