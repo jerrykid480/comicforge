@@ -411,8 +411,9 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     evidence.append({"code":"cover_year","status":"conflict","score":-5,"observed":wanted_year,"candidate":issue_year,"explanation":"Issue cover year differs."})
                 else:
                     evidence.append({"code":"cover_year","status":"unknown","score":0,"observed":wanted_year,"candidate":None,"explanation":"Provider did not supply a cover date."})
-            cover_check = _compare_issue_cover(local_cover_hash, issue) if local_cover_hash else {
-                "status": "unavailable", "reason": "Local cover comparison was unavailable.",
+            is_exact_target = bool(target) and _normalize_issue_number(number) == target
+            cover_check = _compare_issue_cover(local_cover_hash, issue) if local_cover_hash and is_exact_target else {
+                "status": "unavailable", "reason": "Cover comparison is only run for exact issue-number candidates.",
             }
             if cover_check["status"] == "match":
                 score += 100
@@ -672,6 +673,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "filename_evidence": filename_metadata,
             "deep_search_triggered": cover_failed,
             "deep_search_queries": search_info.get("search_queries", []) if search_info else [],
+            "filename_candidate_ids": sorted(filename_candidate_ids) if cover_failed and filename_series else [],
             "warnings": warnings,
             "scores_are_probabilities": False,
             "usage": comicvine_usage(),
