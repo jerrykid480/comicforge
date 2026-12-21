@@ -401,63 +401,53 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         if any(value <= 0 or value > 2_147_483_647 for value in requested_volume_ids):
             raise HTTPException(status_code=422, detail="ComicVine volume IDs must be positive numeric IDs.")
         matches: list[dict[str, Any]] = []
-        total_results = None
+        total_results = 0
+        total_results_known = True
         pages_fetched = 0
         excluded_wrong_volume = 0
         excluded_missing_volume = 0
         target = _normalize_issue_number(request.issue_number) if request.issue_number else ""
         wanted_year = (request.year or "").strip()
         pagination_stopped_for_unique_match = False
-        for page in range(request.max_pages):
-            offset = page * request.limit
-            if len(requested_volume_ids) == 1:
+        for volume_id in requested_volume_ids:
+            volume_total = None
+            for page in range(request.max_pages):
+                offset = page * request.limit
                 payload = client.list_volume_issues(
-                    requested_volume_ids[0], limit=request.limit, offset=offset,
+                    volume_id,
+                    issue_number=request.issue_number,
+                    year=request.year,
+                    limit=request.limit,
+                    offset=offset,
                 )
-            else:
-                payload = client.search_issues_by_number(
-                    request.issue_number or "", year=request.year,
-                    limit=request.limit, offset=offset,
-                )
-            pages_fetched += 1
-            if total_results is None:
-                total_results = payload.get("number_of_total_results")
-            raw = payload.get("results")
-            page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
-            page_matches = []
-            for issue in page_items:
-                parent = issue.get("volume")
-                parent_id = _comicvine_resource_id(
-                    parent.get("id") if isinstance(parent, dict) else None, "4050",
-                )
-                if parent_id is None:
-                    excluded_missing_volume += 1
-                    continue
-                if parent_id not in requested_volume_ids:
-                    excluded_wrong_volume += 1
-                    continue
-                page_matches.append(issue)
-            matches.extend(page_matches)
+                pages_fetched += 1
+                if volume_total is None:
+                    volume_total = payload.get("number_of_total_results")
+                    if isinstance(volume_total, int):
+                        total_results += volume_total
+                    else:
+                        total_results_known = False
+                raw = payload.get("results")
+                page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
+                for issue in page_items:
+                    parent = issue.get("volume")
+                    parent_id = _comicvine_resource_id(
+                        parent.get("id") if isinstance(parent, dict) else None, "4050",
+                    )
+                    if parent_id is None:
+                        excluded_missing_volume += 1
+                        continue
+                    if parent_id != volume_id:
+                        excluded_wrong_volume += 1
+                        continue
+                    matches.append(issue)
 
-            # A requested issue number needs only enough pages to establish one
-            # unambiguous exact candidate. If multiple exact candidates exist,
-            # keep paging so year evidence can distinguish them or the user can
-            # choose manually. With no requested number, fetch the full list for
-            # collected-edition and publication browsing.
-            if target:
-                exact_so_far = [
-                    item for item in matches
-                    if _normalize_issue_number(item.get("issue_number")) == target
-                ]
-                # Do not stop at the first apparently unique match. ComicVine's
-                # issue listing is paginated, and duplicate issue numbers can
-                # occur later in the same volume. Continue through the bounded
-                # page window before declaring the result unique.
-
-            if len(page_items) < request.limit:
-                break
-            if isinstance(total_results, int) and offset + len(page_items) >= total_results:
-                break
+                if len(page_items) < request.limit:
+                    break
+                if isinstance(volume_total, int) and offset + len(page_items) >= volume_total:
+                    break
+        if not total_results_known:
+            total_results = None
 
         local_cover_hashes = None
         if request.comic_path:
