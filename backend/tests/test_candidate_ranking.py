@@ -147,3 +147,12 @@ def test_composite_identity_improves_candidate_ranking():
     assert ranked[0].volume["id"] == 30
     evidence = next(item for item in ranked[0].evidence if item.code == "series_title")
     assert evidence.status == "composite"
+
+
+
+def test_composite_identity_accepts_year_qualified_same_series_title():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert composite_series_title_match(
+        "Amazing Spider-Man", "", "", "2022", "Amazing Spider-Man (2022)", "2022",
+    )
