@@ -36,6 +36,7 @@ class InspectMappedRequest(BaseModel):
 
 class InspectFolderRequest(BaseModel):
     path: str = "."
+    recursive: bool = False
 
 
 class SaveMetadataRequest(BaseModel):
@@ -142,32 +143,53 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
 
 @router.post("/comics/inspect-folder")
 def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
-    """Inspect comics recursively beneath one user-selected mapped folder."""
+    """Inspect comics in a selected folder, optionally including its subfolders."""
     directory = _safe_path(request.path)
     if not directory.is_dir():
         raise HTTPException(status_code=400, detail="Selected path is not a directory")
 
     root = _configured_root()
     selected_paths: list[str] = []
-    for current, directories, filenames in os.walk(directory, topdown=True, followlinks=False):
-        current_path = Path(current)
-        directories[:] = sorted(
-            [name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()],
-            key=str.casefold,
-        )
-        for filename in sorted(filenames, key=str.casefold):
-            candidate = current_path / filename
-            if filename.startswith(".") or candidate.is_symlink():
-                continue
-            if candidate.suffix.casefold() not in COMIC_EXTENSIONS:
-                continue
-            try:
-                relative = candidate.resolve(strict=True).relative_to(root).as_posix()
-            except (OSError, ValueError):
-                continue
-            selected_paths.append(relative)
-            if len(selected_paths) > 100:
+    if request.recursive:
+        candidates = []
+        for current, directories, filenames in os.walk(directory, topdown=True, followlinks=False):
+            current_path = Path(current)
+            directories[:] = sorted(
+                [name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()],
+                key=str.casefold,
+            )
+            candidates.extend(
+                current_path / filename
+                for filename in sorted(filenames, key=str.casefold)
+                if not filename.startswith(".")
+                and not (current_path / filename).is_symlink()
+                and (current_path / filename).suffix.casefold() in COMIC_EXTENSIONS
+            )
+            if len(candidates) > 100:
                 break
+    else:
+        try:
+            with os.scandir(directory) as entries:
+                candidates = sorted(
+                    (
+                        Path(entry.path)
+                        for entry in entries
+                        if not entry.name.startswith(".")
+                        and not entry.is_symlink()
+                        and entry.is_file(follow_symlinks=False)
+                        and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS
+                    ),
+                    key=lambda candidate: candidate.name.casefold(),
+                )
+        except OSError as exc:
+            raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
+
+    for candidate in candidates:
+        try:
+            relative = candidate.resolve(strict=True).relative_to(root).as_posix()
+        except (OSError, ValueError):
+            continue
+        selected_paths.append(relative)
         if len(selected_paths) > 100:
             break
 

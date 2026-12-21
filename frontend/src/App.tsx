@@ -101,6 +101,7 @@ export default function App() {
   const [results, setResults] = useState<InspectionResult[]>([]);
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
+  const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
@@ -605,7 +606,7 @@ export default function App() {
       const response = await fetch("/api/comics/inspect-folder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: pickerPath }),
+        body: JSON.stringify({ path: pickerPath, recursive: recursiveFolderInspection }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Folder inspection failed.");
@@ -923,7 +924,13 @@ export default function App() {
               {pickerMode === "files" ? (
                 <button className="primary-button" disabled={!pickerSelection.length || inspecting} onClick={() => void inspectPaths(pickerSelection)}>{inspecting ? "Inspecting..." : "Open selected files"}</button>
               ) : (
-                <button className="primary-button" disabled={pickerLoading || inspecting} onClick={() => void inspectDirectory()}>{inspecting ? "Inspecting..." : "Open this directory"}</button>
+                <div className="directory-open-actions">
+                  <label className="directory-recursive-option">
+                    <input type="checkbox" checked={recursiveFolderInspection} onChange={(event) => setRecursiveFolderInspection(event.target.checked)} disabled={pickerLoading || inspecting} />
+                    Include subfolders (recursive)
+                  </label>
+                  <button className="primary-button" disabled={pickerLoading || inspecting} onClick={() => void inspectDirectory()}>{inspecting ? "Inspecting..." : "Open this directory"}</button>
+                </div>
               )}
             </footer>
           </section>
