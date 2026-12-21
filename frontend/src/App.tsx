@@ -393,6 +393,7 @@ export default function App() {
       issue_number: issue.issue_number,
       title: issue.name,
       publisher,
+      count: volume.count_of_issues,
       year: issue.cover_date?.slice(0, 4),
       summary: issue.deck ?? issue.description,
       web: issue.site_detail_url,
