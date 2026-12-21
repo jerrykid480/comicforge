@@ -377,11 +377,10 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     item for item in matches
                     if _normalize_issue_number(item.get("issue_number")) == target
                 ]
-                if len(exact_so_far) == 1:
-                    candidate_year = str(exact_so_far[0].get("cover_date") or "")[:4]
-                    if not wanted_year or candidate_year == wanted_year:
-                        pagination_stopped_for_unique_match = True
-                        break
+                # Do not stop at the first apparently unique match. ComicVine's
+                # issue listing is paginated, and duplicate issue numbers can
+                # occur later in the same volume. Continue through the bounded
+                # page window before declaring the result unique.
 
             if len(page_items) < request.limit:
                 break
