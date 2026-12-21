@@ -111,10 +111,20 @@ def main() -> int:
         target.write_bytes(content)
         old_catalog = schema_catalog(approved_bytes)
         new_catalog = schema_catalog(content)
-        old_names = {item["name"] for item in old_catalog["elements"]}
-        new_names = {item["name"] for item in new_catalog["elements"]}
-        old_attrs = {item["name"] for item in old_catalog["page_attributes"]}
-        new_attrs = {item["name"] for item in new_catalog["page_attributes"]}
+        old_elements = {item["name"]: item for item in old_catalog["elements"]}
+        new_elements = {item["name"]: item for item in new_catalog["elements"]}
+        old_names, new_names = set(old_elements), set(new_elements)
+        old_page_attrs = {item["name"]: item for item in old_catalog["page_attributes"]}
+        new_page_attrs = {item["name"]: item for item in new_catalog["page_attributes"]}
+        old_attrs, new_attrs = set(old_page_attrs), set(new_page_attrs)
+        changed_elements = {
+            name: {"before": old_elements[name], "after": new_elements[name]}
+            for name in sorted(old_names & new_names) if old_elements[name] != new_elements[name]
+        }
+        changed_page_attributes = {
+            name: {"before": old_page_attrs[name], "after": new_page_attrs[name]}
+            for name in sorted(old_attrs & new_attrs) if old_page_attrs[name] != new_page_attrs[name]
+        }
         changed_enums = {}
         for name in sorted(set(old_catalog["enumerations"]) | set(new_catalog["enumerations"])):
             before = set(old_catalog["enumerations"].get(name, []))
@@ -133,6 +143,8 @@ def main() -> int:
             "removed_elements": sorted(old_names - new_names),
             "added_page_attributes": sorted(new_attrs - old_attrs),
             "removed_page_attributes": sorted(old_attrs - new_attrs),
+            "changed_elements": changed_elements,
+            "changed_page_attributes": changed_page_attributes,
             "changed_enumerations": changed_enums,
         })
         proposal_versions[version] = {
@@ -166,6 +178,8 @@ def main() -> int:
             f"- Removed elements: {', '.join(item['removed_elements']) or 'None'}",
             f"- Added page attributes: {', '.join(item['added_page_attributes']) or 'None'}",
             f"- Removed page attributes: {', '.join(item['removed_page_attributes']) or 'None'}",
+            f"- Changed element definitions: {json.dumps(item['changed_elements'], sort_keys=True) if item['changed_elements'] else 'None'}",
+            f"- Changed page-attribute definitions: {json.dumps(item['changed_page_attributes'], sort_keys=True) if item['changed_page_attributes'] else 'None'}",
             f"- Changed enumerations: {json.dumps(item['changed_enumerations'], sort_keys=True) if item['changed_enumerations'] else 'None'}",
             f"- Candidate XSD: {CANDIDATE_ROOT.relative_to(ROOT)}/v{item['version']}/ComicInfo.xsd",
             f"- SHA-256: {item['sha256']}", "",
