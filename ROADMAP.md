@@ -2,9 +2,59 @@
 
 This document is the persistent project tracker and source of truth for the intended direction, milestones, and important decisions. Update it as work is completed or the plan changes.
 
-**Current phase:** Phase 1, Python archive and metadata foundation  
-**Overall status:** Read-only CBZ and CBR inspection implemented, single-container packaging and Docker Hub publishing workflow added, deployment verification pending  
+**Current phase:** Phase 4, single-comic identification and metadata editing  
+**Overall status:** Identification, five-section metadata editing, validated CBZ saving, and CBR-to-CBZ conversion are merged. Bulk workflows and full runtime/compatibility verification remain outstanding.  
 **Last updated:** 2026-12-21
+
+## Current implementation snapshot (2026-12-21)
+
+This section is the authoritative current-status summary. Older milestone notes and dated implementation entries below are retained as project history. Where an older status conflicts with this snapshot, this snapshot and the merged code on main take precedence.
+
+**Current state:** ComicSmith has a working single-comic identification and metadata-editing path for mapped CBZ/CBR files. Metadata changes are explicit user actions. CBZ metadata writes validate staged ComicInfo v2.0 XML and the staged archive before replacement. Saving metadata for a CBR converts it to CBZ and removes the original CBR only after the new CBZ is validated and installed. The app is not yet a complete bulk scraping manager or production-verified deployment.
+
+### Implemented and merged
+
+- [x] Mapped local comic files and directories for inspection without browser uploads.
+- [x] Read-only CBZ and CBR/RAR archive inspection, embedded ComicInfo reading, and bounded cover previews.
+- [x] SQLite provider/cache lifecycle and cache-management UI.
+- [x] ComicVine volume search foundation, bounded/paced requests, response caching, retries, saved-ID resolution, and request coalescing.
+- [x] Auto Identify series and issue workflow with strict selected-volume issue filtering, parent-volume verification, explainable evidence, conservative auto-selection, manual review, and isolated/cancellable identification sessions.
+- [x] ComicInfo v2.0 normalized metadata model and pinned-XSD validation on save.
+- [x] Five-section metadata editor: Issue, Credits, Story & Content, Technical & Pages, and Notes & Sources.
+- [x] ComicVine issue-credit mapping into ComicInfo fields, with per-field proposal checkboxes. Unchecking restores the original value; rechecking reapplies the loaded proposal without another provider search.
+- [x] Summary HTML editing/rendering with sanitization of displayed markup.
+- [x] Safe CBZ metadata save with staged validation and atomic replacement. No backup is created.
+- [x] CBR-to-CBZ conversion during the explicit save action, with validation before installing the CBZ and deleting the source CBR.
+- [x] Normalize legacy Page DoublePage boolean spellings to schema-valid lowercase values on save.
+- [x] One-container Docker build and Docker Hub publish workflow are implemented.
+
+Key merged implementation PRs: [#1](https://github.com/jerrykid480/comicsmith/pull/1), [#6](https://github.com/jerrykid480/comicsmith/pull/6), [#7](https://github.com/jerrykid480/comicsmith/pull/7), [#10](https://github.com/jerrykid480/comicsmith/pull/10), [#11](https://github.com/jerrykid480/comicsmith/pull/11), [#13](https://github.com/jerrykid480/comicsmith/pull/13), [#14](https://github.com/jerrykid480/comicsmith/pull/14), [#16](https://github.com/jerrykid480/comicsmith/pull/16), [#18](https://github.com/jerrykid480/comicsmith/pull/18), [#19](https://github.com/jerrykid480/comicsmith/pull/19), [#20](https://github.com/jerrykid480/comicsmith/pull/20), [#21](https://github.com/jerrykid480/comicsmith/pull/21), [#22](https://github.com/jerrykid480/comicsmith/pull/22), [#23](https://github.com/jerrykid480/comicsmith/pull/23), [#25](https://github.com/jerrykid480/comicsmith/pull/25), [#26](https://github.com/jerrykid480/comicsmith/pull/26), [#27](https://github.com/jerrykid480/comicsmith/pull/27), and [#28](https://github.com/jerrykid480/comicsmith/pull/28).
+
+### Current priorities
+
+1. Reconcile the XML preservation policy and test real-world ComicInfo files. The current writer targets supported stable v2.0 fields; unknown elements, root attributes, and unsupported extensions are not guaranteed to survive a save. See KNOWN_ISSUES.md.
+2. Complete a systematic archive and metadata round-trip regression suite using representative CBZ, RAR3 CBR, and RAR5 CBR fixtures, including real Docker runtime tests.
+3. Verify the complete mapped-file workflow in the published Docker image, including UI-to-API communication, read/write permissions, CBR conversion, and failure recovery.
+4. Verify ComicVine behavior against live API responses with a configured key, including difficult titles, variants, one-shots, collected editions, and larger volumes.
+5. Make ComicInfo editor coverage genuinely schema-driven or maintain a tested explicit field registry so newly approved schema fields cannot silently be omitted from the UI.
+6. Add durable provider usage history and user-facing provider credential/configuration management.
+7. Plan batch identification and review only after single-comic correctness and runtime verification are solid.
+
+### Not yet complete
+
+- Bulk identification/scraping and batch review.
+- Automated cover-image similarity scoring and calibrated probability/confidence.
+- Full dynamic schema-driven UI generation.
+- Durable provider usage analytics across restarts.
+- User-facing ComicVine API credential management.
+- Complete live API and real-archive Docker verification.
+- Confirmed Docker Hub publish and end-to-end deployment verification.
+
+### Workflow rule
+
+Every implementation PR must update the roadmap when status, scope, or priorities change. Material architectural/product decisions belong in DECISIONS.md. New defects and unverified compatibility gaps belong in KNOWN_ISSUES.md. User-visible merged changes belong in CHANGELOG.md. Never mark work complete solely because code was written; record whether automated CI, live provider tests, real-archive tests, and Docker runtime verification actually passed.
+
+---
 
 ## Product goal
 
