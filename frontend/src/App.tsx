@@ -243,7 +243,9 @@ export default function App() {
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
-      addIdentifyLog("GCD search unavailable: " + (reason instanceof Error ? reason.message : "Unknown provider error"));
+      const message = reason instanceof Error ? reason.message : "Unknown provider error";
+      setIdentifyError("GCD search failed: " + message);
+      addIdentifyLog("GCD search unavailable: " + message);
     }
   }
 
