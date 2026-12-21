@@ -126,7 +126,7 @@ function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage
 
 function normalizeNotesForChangeDetection(value: unknown): string {
   return String(value ?? "").replace(
-    /(Tagged\\s+with\\s+ComicSmith\\s+)\\S+(\\s+using info from Comic Vine on\\s+)\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}/gi,
+    /(Tagged\s+with\s+ComicSmith\s+)\S+(\s+using info from Comic Vine on\s+)\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}/gi,
     "$1<version>$2<timestamp>"
   );
 }
