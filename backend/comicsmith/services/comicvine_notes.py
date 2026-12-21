@@ -23,10 +23,14 @@ def extract_comicvine_issue_ids(notes: str | None) -> tuple[int, ...]:
     """
     if not notes:
         return ()
-    found: list[int] = []
+    matches: list[tuple[int, int]] = []
     for pattern in _PATTERNS:
         for match in pattern.finditer(notes):
             value = int(match.group(1))
-            if 0 < value <= 2_147_483_647 and value not in found:
-                found.append(value)
+            if 0 < value <= 2_147_483_647:
+                matches.append((match.start(1), value))
+    found: list[int] = []
+    for _, value in sorted(matches):
+        if value not in found:
+            found.append(value)
     return tuple(found)
