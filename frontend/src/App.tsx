@@ -67,24 +67,24 @@ function buildRenameExample(template: string, issuePadding: string, volumePaddin
     publisher: "DC Comics",
   };
   const supportedFields = Object.keys(values);
-  const fields = [...template.matchAll(/\\{([^{}]+)\\}/g)].map((match) => match[1]);
-  const withoutSupportedFields = template.replace(/\\{(?:series|year|volume|issue|title|publisher)\\}/g, "");
-  if (!fields.length || fields.some((field) => !supportedFields.includes(field)) || /\\{[^{}]*\\}/.test(withoutSupportedFields)) {
+  const fields = [...template.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]);
+  const withoutSupportedFields = template.replace(/\{(?:series|year|volume|issue|title|publisher)\}/g, "");
+  if (!fields.length || fields.some((field) => !supportedFields.includes(field)) || /\{[^{}]*\}/.test(withoutSupportedFields)) {
     return "Invalid filename format";
   }
 
-  const rendered = template.replace(/\\{(series|year|volume|issue|title|publisher)\\}/g, (_match, field: string) => {
+  const rendered = template.replace(/\{(series|year|volume|issue|title|publisher)\}/g, (_match, field: string) => {
     const value = values[field as keyof typeof values];
     if (field === "issue") return value.padStart(Number(issuePadding), "0");
     if (field === "volume") return value.padStart(Number(volumePadding), "0");
     return value;
   });
   const filename = rendered
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .replace(/^[ .]+|[ .]+$/g, "")
     .replace(/[<>:"/|?*]/g, "")
-    .replace(/\\\\/g, "")
-    .replace(/[\\x00-\\x1f]/g, "")
+    .replace(/\\/g, "")
+    .replace(/[\x00-\x1f]/g, "")
     .replace(/[. ]+$/g, "");
   return filename ? filename + ".cbz" : "No filename generated";
 }
