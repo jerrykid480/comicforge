@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 _LOCK = threading.RLock()
+SERIES_HISTORY_TTL_DAYS = 365
 
 
 def _database_path():
@@ -33,11 +34,19 @@ def _connect() -> sqlite3.Connection:
             series_name TEXT NOT NULL,
             publisher TEXT,
             series_start_year TEXT,
-            confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_used_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(comicvine_series)")}
+    if "last_used_at" not in columns:
+        connection.execute("ALTER TABLE comicvine_series ADD COLUMN last_used_at TEXT")
+        connection.execute("UPDATE comicvine_series SET last_used_at=confirmed_at WHERE last_used_at IS NULL")
     connection.execute(
         "CREATE INDEX IF NOT EXISTS idx_cv_series_name ON comicvine_series(series_name COLLATE NOCASE)"
+    )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_cv_series_last_used ON comicvine_series(last_used_at)"
     )
     return connection
 
@@ -66,34 +75,54 @@ def record_confirmation(
     with _LOCK, _connect() as connection:
         connection.execute("""
             INSERT INTO comicvine_series(volume_id,series_name,publisher,series_start_year)
-            VALUES(?,?,?,?)
+            VALUES(?,?,?,?,?)
             ON CONFLICT(volume_id) DO UPDATE SET
                 series_name=excluded.series_name,
                 publisher=COALESCE(excluded.publisher,comicvine_series.publisher),
                 series_start_year=COALESCE(excluded.series_start_year,comicvine_series.series_start_year),
-                confirmed_at=CURRENT_TIMESTAMP
-        """, (volume, series, str(publisher).strip() if publisher else None,
-              str(series_start_year).strip() if series_start_year else None))
+                confirmed_at=CURRENT_TIMESTAMP,
+                last_used_at=CURRENT_TIMESTAMP
+        """.replace("VALUES(?,?,?,?,?)", "VALUES(?,?,?,?)"), (
+            volume, series, str(publisher).strip() if publisher else None,
+            str(series_start_year).strip() if series_start_year else None,
+        ))
     return True
 
 
 def find_series(series_name: str, publisher: str | None = None) -> list[dict[str, Any]]:
-    """Return persistent volume associations matching the supplied series and publisher."""
+    """Return matching series associations that have been used within the last year."""
     if not normalize_series(series_name):
         return []
     with _LOCK, _connect() as connection:
+        connection.execute(
+            "DELETE FROM comicvine_series WHERE last_used_at <= datetime('now', ?)",
+            (f"-{SERIES_HISTORY_TTL_DAYS} days",),
+        )
         rows = connection.execute("""
-            SELECT volume_id,series_name,publisher,series_start_year,confirmed_at
+            SELECT volume_id,series_name,publisher,series_start_year,confirmed_at,last_used_at
             FROM comicvine_series
-            WHERE lower(series_name)=lower(?)
-               OR lower(replace(series_name, ':', ''))=lower(replace(?, ':', ''))
-            ORDER BY confirmed_at DESC
-        """, (series_name.strip(), series_name.strip())).fetchall()
+            WHERE (lower(series_name)=lower(?)
+               OR lower(replace(series_name, ':', ''))=lower(replace(?, ':', '')))
+              AND last_used_at > datetime('now', ?)
+            ORDER BY last_used_at DESC
+        """, (series_name.strip(), series_name.strip(), f"-{SERIES_HISTORY_TTL_DAYS} days")).fetchall()
     results = [dict(row) for row in rows]
     if publisher:
         wanted = normalize_series(publisher)
         results = [row for row in results if not row["publisher"] or normalize_series(row["publisher"]) == wanted]
     return results
+
+
+def mark_series_used(volume_id: Any) -> None:
+    """Refresh inactivity time only after ComicVine successfully verifies the volume."""
+    volume = _id(volume_id)
+    if not volume:
+        return
+    with _LOCK, _connect() as connection:
+        connection.execute(
+            "UPDATE comicvine_series SET last_used_at=CURRENT_TIMESTAMP WHERE volume_id=?",
+            (volume,),
+        )
 
 
 def update_series_start_year(volume_id: Any, series_start_year: Any) -> None:
