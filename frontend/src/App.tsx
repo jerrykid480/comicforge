@@ -183,8 +183,8 @@ export default function App() {
         (payload.filename_candidate_ids ?? []).map((id: number) => Number(id))
       );
       const eligible = candidates.filter((candidate) => {
-        if (payload.deep_search_triggered && filenameCandidateIds.size
-            && !filenameCandidateIds.has(Number(candidate.volume.id))) return false;
+        if (payload.deep_search_triggered
+            && (!filenameCandidateIds.size || !filenameCandidateIds.has(Number(candidate.volume.id)))) return false;
         const evidence = candidate.evidence ?? [];
         const title = evidence.find((item: any) => item.code === "series_title");
         const hasTitleSupport = title && ["exact", "close"].includes(title.status);
@@ -391,7 +391,7 @@ export default function App() {
       if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
       if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
       else if (requestedNumber.trim() || preferredSavedIssueId) {
-        const wantedYear = String(activeResult?.inspection?.metadata?.year ?? "").trim();
+        const wantedYear = String(requestedYear ?? "").trim();
         const exactCandidates = candidates.filter((candidate: any) =>
           normalizeIssueNumber(candidate.issue?.issue_number) === normalizeIssueNumber(requestedNumber)
         );
