@@ -200,10 +200,14 @@ export default function App() {
     const metadata = inspection.metadata ?? {};
     const filename = activeResult.path.split("/").pop() ?? "";
     const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
-    const issueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
+    const filenameCore = baseName.replace(/(?:\s*[\[(][^)\]]*[)\]])+\s*$/, "").trim();
+    const explicitIssueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
+    const trailingIssueMatch = filenameCore.match(/(?:^|[\s._-])#?(\d+(?:\.\d+)?)$/);
+    const issueMatch = explicitIssueMatch ?? trailingIssueMatch;
     const yearMatch = baseName.match(/\b((?:19|20)\d{2})\b/);
-    const inferredSeries = String(metadata.series ?? baseName.replace(/\s*#?\s*\d+(?:\.\d+)?(?:[- ].*)?$/, "").trim());
-    const query = inferredSeries || baseName;
+    const filenameSeries = filenameCore.replace(/(?:^|[\s._-])#?\d+(?:\.\d+)?$/, "").replace(/[\s._-]+$/, "").trim();
+    const inferredSeries = String(metadata.series ?? "").trim() || filenameSeries || baseName;
+    const query = inferredSeries;
     identifyAbortRef.current?.abort();
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
