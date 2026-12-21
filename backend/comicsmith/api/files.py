@@ -160,12 +160,13 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
             break
 
     if not selected_paths:
-        return {"results": [], "total_found": 0, "truncated": False}
+        return {"results": [], "total_found": 0, "truncated": False, "series_grouping": group_inspected_comics([])}
 
     limited_paths = sorted(selected_paths[:100], key=str.casefold)
     result = inspect_mapped_comics(InspectMappedRequest(paths=limited_paths))
     result["total_found"] = len(selected_paths)
     result["truncated"] = len(selected_paths) > 100
+    result["series_grouping"] = group_inspected_comics(result["results"])
     return result
 
 
