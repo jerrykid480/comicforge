@@ -217,7 +217,7 @@ export default function App() {
     return isCurrentIdentifyRequest(sessionId, controller);
   }
 
-  async function searchGcdCandidates(query: string, metadata: Record<string, any>, number: string, year: string, sessionId: number, controller: AbortController) {
+  async function searchGcdCandidates(query: string, sessionId: number, controller: AbortController) {
     try {
       if (!gcdAvailable) {
         setIdentifyError(gcdStatusMessage);
@@ -265,8 +265,6 @@ export default function App() {
   }
 
   function enterGcdSearch() {
-    const metadata = activeResult?.inspection?.metadata ?? {};
-    const query = [String(metadata.series ?? "").trim(), String(metadata.title ?? "").trim()].filter(Boolean).join(" ") || seriesSearchQuery;
     identifyAbortRef.current?.abort();
     setIdentifyField("searchProvider", "GCD");
     setIdentifyField("gcdSearchQuery", "");
@@ -294,8 +292,7 @@ export default function App() {
     setIssueCandidates([]);
     addIdentifyLog("Fetching GCD issue record from: " + query);
     try {
-      const metadata = activeResult.inspection.metadata ?? {};
-      await searchGcdCandidates(query, metadata, String(metadata.issue_number ?? issueSearchNumber), String(metadata.year ?? ""), sessionId, controller);
+      await searchGcdCandidates(query, sessionId, controller);
     } finally {
       if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
     }
