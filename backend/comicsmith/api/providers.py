@@ -17,7 +17,7 @@ from comicsmith.services.cover_hash import compute_cover_hashes, hamming_distanc
 from comicsmith.api.files import _safe_path
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from comicsmith.services.filename_parser import parse_comic_filename
-from comicsmith.services.identification_history import find_series as find_identified_series, update_series_start_year
+from comicsmith.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
 from comicsmith.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
 )
@@ -615,6 +615,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         continue
                     if publisher_match and publisher_match.status == "conflict":
                         continue
+                    mark_series_used(history["volume_id"])
                     update_series_start_year(history["volume_id"], volume.get("start_year"))
                     history_matches.append(volume)
                 except ComicVineError as exc:
