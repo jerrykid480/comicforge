@@ -119,15 +119,6 @@ docker run -d \
 
 Omit the `COMIC_VINE_API_KEY` environment variable if you do not plan to use ComicVine features. For a headless server or Unraid host, map your comics share to `/comics` with read/write permissions and a persistent appdata directory to `/config`.
 
-### Docker Hub publishing setup
-
-To enable image publishing from this repository, configure these GitHub Actions repository secrets:
-
-- `DOCKERHUB_USERNAME`: Docker Hub username.
-- `DOCKERHUB_TOKEN`: Docker Hub access token with permission to push to the image repository.
-
-Pull requests run validation but do not publish images.
-
 ## Using ComicSmith
 
 1. Open the mapped comics browser.
