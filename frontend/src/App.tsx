@@ -561,34 +561,85 @@ export default function App() {
       if (payload.excluded_wrong_volume) addIdentifyLog("Excluded " + payload.excluded_wrong_volume + " issue record(s) belonging to a different ComicVine volume.");
       if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
       if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
-      else if (requestedNumber.trim() || preferredSavedIssueId) {
+      else {
         const wantedYear = String(requestedYear ?? "").trim();
-        const exactCandidates = candidates.filter((candidate: any) =>
+        const savedIdMatches = preferredSavedIssueId
+          ? candidates.filter((candidate: any) => Number(candidate.issue?.id) === Number(preferredSavedIssueId))
+          : [];
+        const exactCandidates = requestedNumber.trim() ? candidates.filter((candidate: any) =>
           normalizeIssueNumber(candidate.issue?.issue_number) === normalizeIssueNumber(requestedNumber)
-        );
+        ) : [];
         const coverMatches = exactCandidates.filter((candidate: any) =>
           candidate.cover_verification?.status === "match"
         );
         const yearMatches = wantedYear ? exactCandidates.filter((candidate: any) =>
           String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
         ) : [];
-        const autoCandidate = coverMatches.length === 1
-          ? coverMatches[0]
-          : coverMatches.length > 1
+        const collectionRangeMatches = collectedRangeHint ? candidates.filter((candidate: any) =>
+          (candidate.evidence ?? []).some((item: any) =>
+            item.code === "contained_issue_range" && item.status === "exact"
+          )
+        ) : [];
+        const collectionCountMatches = collectedRangeHint ? candidates.filter((candidate: any) =>
+          (candidate.evidence ?? []).some((item: any) =>
+            item.code === "contained_issue_count" && item.status === "match"
+          )
+        ) : [];
+        const collectionCoverMatches = collectionRangeMatches.filter((candidate: any) =>
+          candidate.cover_verification?.status === "match"
+        );
+        const collectionCountCoverMatches = collectionCountMatches.filter((candidate: any) =>
+          candidate.cover_verification?.status === "match"
+        );
+        const collectionCountYearMatches = wantedYear ? collectionCountMatches.filter((candidate: any) =>
+          String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
+        ) : [];
+        const autoCandidate = savedIdMatches.length === 1
+          ? savedIdMatches[0]
+          : savedIdMatches.length > 1
             ? null
-            : requestedNumber.trim() && yearMatches.length === 1
-              ? yearMatches[0]
-              : requestedNumber.trim() && !wantedYear && exactCandidates.length === 1
-                ? exactCandidates[0]
-                : null;
+            : collectionCoverMatches.length === 1
+              ? collectionCoverMatches[0]
+              : collectionCoverMatches.length > 1
+                ? null
+                : collectionRangeMatches.length === 1
+                  && collectionRangeMatches[0].cover_verification?.status !== "mismatch"
+                  ? collectionRangeMatches[0]
+                  : collectionRangeMatches.length > 1
+                    ? null
+                    : collectionCountCoverMatches.length === 1
+                      ? collectionCountCoverMatches[0]
+                      : collectionCountYearMatches.length === 1
+                        ? collectionCountYearMatches[0]
+                        : coverMatches.length === 1
+                          ? coverMatches[0]
+                          : coverMatches.length > 1
+                            ? null
+                            : requestedNumber.trim() && yearMatches.length === 1
+                              ? yearMatches[0]
+                              : requestedNumber.trim() && !wantedYear && exactCandidates.length === 1
+                                ? exactCandidates[0]
+                                : null;
         if (autoCandidate) {
           setSelectedIssue(autoCandidate.issue);
           setIdentifyStage("review");
-          addIdentifyLog(coverMatches.length === 1 ? "Auto-selected the unique exact issue-number candidate whose cover matches the local archive." : "Auto-selected the unique exact issue-number match" + (wantedYear ? " for cover year " + wantedYear : "") + ". Review the covers before accepting it.");
+          if (savedIdMatches.length === 1) {
+            addIdentifyLog("Auto-selected the exact issue identified by the verified saved ComicVine issue ID.");
+          } else if (collectionCoverMatches.includes(autoCandidate) || collectionCountCoverMatches.includes(autoCandidate)) {
+            addIdentifyLog("Auto-selected the collected edition whose contents and cover match the local archive.");
+          } else if (collectionRangeMatches.includes(autoCandidate)) {
+            addIdentifyLog("Auto-selected the unique ComicVine issue whose collected-issue range exactly matches ComicInfo.");
+          } else if (collectionCountYearMatches.includes(autoCandidate)) {
+            addIdentifyLog("Auto-selected the unique collected edition whose stated issue count and publication year match.");
+          } else {
+            addIdentifyLog(coverMatches.length === 1 ? "Auto-selected the unique exact issue-number candidate whose cover matches the local archive." : "Auto-selected the unique exact issue-number match" + (wantedYear ? " for cover year " + wantedYear : "") + ". Review the covers before accepting it.");
+          }
+        } else if (requestedNumber.trim() || preferredSavedIssueId || collectedRangeHint) {
+          addIdentifyLog("Issue candidates need manual selection because no single candidate has sufficiently strong saved-ID, collection-content, cover, or publication-number evidence.");
         } else {
-          addIdentifyLog("Issue candidates need manual selection because there is no unique exact match supported by the available year information.");
+          addIdentifyLog("No issue number was supplied. Choose a publication manually, especially for collected editions.");
         }
-      } else addIdentifyLog("No issue number was supplied. Choose a publication manually, especially for collected editions.");
+      }
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
