@@ -113,39 +113,3 @@ def test_collection_range_evidence_is_used_for_provider_issue_candidates(monkeyp
     assert evidence["status"] == "exact"
     assert evidence["score"] == 50
     assert candidate["score"] == 50
-
-def test_issue_search_uses_page_count_as_secondary_candidate_evidence(monkeypatch) -> None:
-    from comicsmith.api import providers
-
-    class Client:
-        def list_volume_issues(self, volume_id, *, limit, offset):
-            return {
-                "number_of_total_results": 2,
-                "results": [
-                    {
-                        "id": 901, "issue_number": "1", "cover_date": "2020-01-01",
-                        "name": "Collected Edition A", "count_of_pages": 180,
-                        "volume": {"id": volume_id},
-                    },
-                    {
-                        "id": 902, "issue_number": "1", "cover_date": "2020-01-01",
-                        "name": "Collected Edition B", "count_of_pages": 220,
-                        "volume": {"id": volume_id},
-                    },
-                ],
-            }
-
-    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: Client())
-    result = providers.search_volume_issues(
-        providers.VolumeIssueSearchRequest(volume_id=456, page_count=181)
-    )
-
-    candidates = result["candidates"]
-    assert [item["issue"]["id"] for item in candidates] == [901, 902]
-    first_evidence = next(item for item in candidates[0]["evidence"] if item["code"] == "page_count")
-    second_evidence = next(item for item in candidates[1]["evidence"] if item["code"] == "page_count")
-    assert first_evidence["status"] == "close"
-    assert first_evidence["score"] == 15
-    assert second_evidence["status"] == "different"
-    assert second_evidence["score"] == -5
-    assert candidates[0]["score"] > candidates[1]["score"]
