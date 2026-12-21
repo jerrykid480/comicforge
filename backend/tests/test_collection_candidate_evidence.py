@@ -168,3 +168,52 @@ def test_provider_issue_search_uses_explicit_collected_issue_count(monkeypatch) 
     assert evidence["status"] == "match"
     assert evidence["score"] == 15
     assert candidate["score"] == 15
+
+def test_extracts_collection_range_from_summary_wording() -> None:
+    from comicsmith.services.collection_candidate_evidence import extract_contained_issue_range
+
+    for summary in (
+        "Collects issues #1-4.",
+        "Collecting issues 1 through 4.",
+        "Contains #1 to #4.",
+    ):
+        result = extract_contained_issue_range(summary)
+        assert result is not None, summary
+        assert (result.start, result.end) == ("1", "4")
+
+
+def test_provider_issue_search_reads_collection_summary_and_does_not_year_filter(monkeypatch) -> None:
+    from comicsmith.api import providers
+
+    observed = {}
+
+    class Client:
+        def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
+            observed["year"] = year
+            return {
+                "number_of_total_results": 1,
+                "results": [{
+                    "id": 904,
+                    "issue_number": "1",
+                    "cover_date": "2021-01-01",
+                    "name": "BRZRKR Deluxe Edition",
+                    "deck": "Collects issues #1-4.",
+                    "volume": {"id": 456},
+                }],
+            }
+
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: Client())
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(
+            volume_id=456,
+            year="2024",
+            collected_issue_range="1-4",
+        )
+    )
+
+    assert observed["year"] is None
+    candidate = result["candidates"][0]
+    evidence = next(item for item in candidate["evidence"] if item["code"] == "contained_issue_range")
+    assert evidence["status"] == "exact"
+    assert evidence["score"] == 50
+
