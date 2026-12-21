@@ -249,6 +249,84 @@ export default function App() {
         reason = "clear title, publisher, and year evidence";
       }
     }
+    // If title/publisher/year evidence cannot distinguish several series runs,
+    // use the issue number, publication year, and actual cover to identify the
+    // correct run. This is especially important for filename-only comics.
+    const issueYear = activeResult?.inspection?.metadata?.year
+      ?? payload.filename_evidence?.year
+      ?? null;
+    if (!chosen && requestedIssueNumber.trim() && controller
+        && isCurrentIdentifyRequest(sessionId, controller)) {
+      const possibleVolumes = candidates.filter((candidate) => {
+        const title = candidate.evidence?.find((item: any) => item.code === "series_title");
+        const publisherConflict = candidate.evidence?.some((item: any) =>
+          item.code === "publisher" && item.status === "conflict"
+        );
+        return title && ["exact", "close"].includes(title.status) && !publisherConflict;
+      }).slice(0, 8);
+      addIdentifyLog("Series ranking is ambiguous. Checking the requested issue and cover across "
+        + possibleVolumes.length + " likely series runs.");
+      const issueMatches: Array<{ volume: any; candidates: any[]; issue: any; coverMatch: boolean; yearMatch: boolean }> = [];
+      for (const candidate of possibleVolumes) {
+        if (!isCurrentIdentifyRequest(sessionId, controller)) return false;
+        try {
+          const response = await fetch("/api/providers/comicvine/issues", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              volume_id: Number(candidate.volume.id),
+              issue_number: requestedIssueNumber.trim(),
+              year: issueYear,
+              comic_path: activeResult?.path ?? null,
+              limit: 100,
+              max_pages: 5,
+            }),
+          });
+          const issuePayload = await response.json();
+          if (!response.ok) continue;
+          const exact = (Array.isArray(issuePayload.candidates) ? issuePayload.candidates : []).filter((item: any) =>
+            normalizeIssueNumber(item.issue?.issue_number) === normalizeIssueNumber(requestedIssueNumber)
+          );
+          const yearMatches = issueYear
+            ? exact.filter((item: any) => String(item.issue?.cover_date ?? "").slice(0, 4) === String(issueYear))
+            : exact;
+          for (const item of exact) {
+            issueMatches.push({
+              volume: candidate.volume,
+              candidates: issuePayload.candidates,
+              issue: item.issue,
+              coverMatch: item.cover_verification?.status === "match",
+              yearMatch: yearMatches.some((match: any) => Number(match.issue?.id) === Number(item.issue?.id)),
+            });
+          }
+        } catch (reason) {
+          if (reason instanceof DOMException && reason.name === "AbortError") return false;
+        }
+      }
+      if (!isCurrentIdentifyRequest(sessionId, controller)) return false;
+      const coverMatches = issueMatches.filter((item) => item.coverMatch);
+      const datedMatches = issueMatches.filter((item) => item.yearMatch);
+      const identified = coverMatches.length === 1
+        ? coverMatches[0]
+        : coverMatches.length === 0 && datedMatches.length === 1
+          ? datedMatches[0]
+          : coverMatches.length === 0 && !issueYear && issueMatches.length === 1
+            ? issueMatches[0]
+            : null;
+      if (identified) {
+        setSelectedVolume(identified.volume);
+        setIssueCandidates(identified.candidates);
+        setSelectedIssue(identified.issue);
+        setIdentifyStage("review");
+        addIdentifyLog("Identified " + identified.volume.name + " #" + identified.issue.issue_number
+          + (identified.coverMatch ? " using an exact cover match." : " using a unique issue-number and year match. Review the covers before accepting."));
+        return true;
+      }
+      addIdentifyLog(issueMatches.length
+        ? "Found issue-number candidates, but the series or cover match remains ambiguous. Choose the correct series manually."
+        : "The requested issue was not found in the likely series runs. Choose a series to inspect its issues.");
+    }
     if (!chosen) {
       addIdentifyLog("Series candidates need manual selection because the best match is ambiguous or lacks enough evidence.");
       return false;
@@ -258,11 +336,6 @@ export default function App() {
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
     if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
-    // The filename year is the issue's publication year when ComicInfo.xml
-    // is absent. Pass it through to issue matching instead of dropping it.
-    const issueYear = activeResult?.inspection?.metadata?.year
-      ?? payload.filename_evidence?.year
-      ?? null;
     await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller, issueYear);
     return isCurrentIdentifyRequest(sessionId, controller);
   }
