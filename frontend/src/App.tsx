@@ -219,35 +219,29 @@ export default function App() {
     const warnings: string[] = Array.isArray(payload.warnings) ? payload.warnings : [];
     const savedIssue = payload.saved_issue_resolution?.issue;
     const savedIssueVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
-    const savedVolumeConflict = warnings.some((warning) => /saved volume id .* differs from the parent volume/i.test(warning));
-    const savedCandidate = !savedVolumeConflict && candidates.find((candidate) =>
-      candidate.evidence?.some((item: any) => item.code === "previous_volume_id" && item.status === "match")
-      && (!savedIssue || !savedIssueVolumeId || Number(candidate.volume.id) === savedIssueVolumeId)
+    // A verified saved ID is evidence, not an automatic selection. It must
+    // compete with the freshly searched series runs like every other candidate.
+    let chosen: any = null;
+    let reason = "clear title, publisher, and year evidence";
+    const filenameCandidateIds = new Set<number>(
+      (payload.filename_candidate_ids ?? []).map((id: number) => Number(id))
     );
-    let chosen = savedCandidate;
-    let reason = "verified saved ComicVine Volume ID";
-    if (!chosen) {
-      const filenameCandidateIds = new Set<number>(
-        (payload.filename_candidate_ids ?? []).map((id: number) => Number(id))
+    const eligible = candidates.filter((candidate) => {
+      if (payload.deep_search_triggered
+          && (!filenameCandidateIds.size || !filenameCandidateIds.has(Number(candidate.volume.id)))) return false;
+      const evidence = candidate.evidence ?? [];
+      const title = evidence.find((item: any) => item.code === "series_title");
+      const hasTitleSupport = title && ["exact", "close"].includes(title.status);
+      const hasConflict = evidence.some((item: any) =>
+        (item.code === "publisher" && item.status === "conflict")
+        || (item.code === "start_year" && item.status === "conflict")
       );
-      const eligible = candidates.filter((candidate) => {
-        if (payload.deep_search_triggered
-            && (!filenameCandidateIds.size || !filenameCandidateIds.has(Number(candidate.volume.id)))) return false;
-        const evidence = candidate.evidence ?? [];
-        const title = evidence.find((item: any) => item.code === "series_title");
-        const hasTitleSupport = title && ["exact", "close"].includes(title.status);
-        const hasConflict = evidence.some((item: any) =>
-          (item.code === "publisher" && item.status === "conflict")
-          || (item.code === "start_year" && item.status === "conflict")
-        );
-        return hasTitleSupport && !hasConflict && Number(candidate.score) >= 50;
-      });
-      const first = eligible[0];
-      const second = eligible[1];
-      if (first && (!second || Number(first.score) - Number(second.score) >= 15)) {
-        chosen = first;
-        reason = "clear title, publisher, and year evidence";
-      }
+      return hasTitleSupport && !hasConflict && Number(candidate.score) >= 50;
+    });
+    const first = eligible[0];
+    const second = eligible[1];
+    if (first && (!second || Number(first.score) - Number(second.score) >= 15)) {
+      chosen = first;
     }
     // If title/publisher/year evidence cannot distinguish several series runs,
     // use the issue number, publication year, and actual cover to identify the
@@ -343,7 +337,9 @@ export default function App() {
       return false;
     }
     addIdentifyLog("Auto-selected series " + chosen.volume.name + " using " + reason + ".");
-    const preferredSavedIssueId = payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id
+    const preferredSavedIssueId = payload.saved_id_verification?.verified
+      && payload.saved_issue_resolution?.issue?.id
+      && savedIssueVolumeId === Number(chosen.volume.id)
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
     if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
