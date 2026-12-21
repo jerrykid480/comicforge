@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Search, Sparkles, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
 import MetadataEditor from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 
@@ -73,7 +73,15 @@ export default function App() {
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cacheOpen, setCacheOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameFormat, setRenameFormat] = useState(() => localStorage.getItem("comicsmith.renameFormat") || "{series} #{issue} ({year})");
+  const [issuePadding, setIssuePadding] = useState(() => localStorage.getItem("comicsmith.issuePadding") || "3");
+  const [volumePadding, setVolumePadding] = useState(() => localStorage.getItem("comicsmith.volumePadding") || "2");
+  const [renamePreview, setRenamePreview] = useState<any[]>([]);
+  const [renameBusy, setRenameBusy] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
   const [cacheBusy, setCacheBusy] = useState(false);
   const [cacheError, setCacheError] = useState<string | null>(null);
@@ -135,16 +143,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!pickerMode && !cacheOpen) return;
+    if (!pickerMode && !settingsOpen && !renameOpen) return;
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setPickerMode(null);
-        setCacheOpen(false);
+        setSettingsOpen(false);
+        setRenameOpen(false);
       }
     }
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [pickerMode, cacheOpen]);
+  }, [pickerMode, settingsOpen, renameOpen]);
 
   function addIdentifyLog(message: string) {
     setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
@@ -579,6 +588,10 @@ export default function App() {
     }
   }
 
+  useEffect(() => { localStorage.setItem("comicsmith.renameFormat", renameFormat); }, [renameFormat]);
+  useEffect(() => { localStorage.setItem("comicsmith.issuePadding", issuePadding); }, [issuePadding]);
+  useEffect(() => { localStorage.setItem("comicsmith.volumePadding", volumePadding); }, [volumePadding]);
+
   async function loadCacheStats() {
     setCacheBusy(true);
     setCacheError(null);
@@ -609,6 +622,36 @@ export default function App() {
     }
   }
 
+  async function previewRenames() {
+    const paths = [...bulkSelection];
+    if (!paths.length) return;
+    setRenameBusy(true); setRenameError(null);
+    try {
+      const response = await fetch("/api/comics/rename-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding) }) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to preview filenames.");
+      setRenamePreview(payload.results ?? []);
+    } catch (reason) { setRenameError(reason instanceof Error ? reason.message : "Unable to preview filenames."); }
+    finally { setRenameBusy(false); }
+  }
+
+  async function applyRenames() {
+    const paths = [...bulkSelection];
+    if (!paths.length || !renamePreview.length || renamePreview.some((item) => !item.ok)) return;
+    setRenameBusy(true); setRenameError(null);
+    try {
+      const response = await fetch("/api/comics/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding) }) });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Rename operation failed.");
+      if (!payload.ok) { setRenamePreview(payload.results ?? []); throw new Error("A destination is no longer available. Review the updated preview."); }
+      const renamed = new Map<string, string>((payload.renamed ?? []).map((item: any) => [String(item.old_path), String(item.path)] as [string, string]));
+      setResults((current) => current.map((item) => renamed.has(item.path) ? { ...item, path: renamed.get(item.path) as string } : item));
+      if (activeResultPath && renamed.has(activeResultPath)) setActiveResultPath(renamed.get(activeResultPath) as string);
+      setBulkSelection(new Set([...renamed.values()])); setRenamePreview([]); setRenameOpen(false);
+    } catch (reason) { setRenameError(reason instanceof Error ? reason.message : "Rename operation failed."); }
+    finally { setRenameBusy(false); }
+  }
+
   return (
     <main className="app-shell">
       <section className="content workspace-content">
@@ -617,7 +660,7 @@ export default function App() {
           <nav className="menu-actions" aria-label="Main menu">
             <button className="primary-button" onClick={() => openPicker("files")}><FilePlus2 size={16} /> Open files</button>
             <button className="secondary-button" onClick={() => openPicker("directory")}><FolderOpen size={16} /> Open dir</button>
-            <button className="secondary-button" onClick={() => { setCacheOpen(true); void loadCacheStats(); }}><Database size={15} /> Cache settings</button>
+            <button className="secondary-button" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={15} /> Settings</button>
             <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
           </nav>
         </header>
@@ -631,7 +674,7 @@ export default function App() {
               <div className="bulk-selection-toolbar">
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
-                <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>
+                <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>\n                <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); }} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
               </div>
             )}
             {results.length ? (
@@ -880,39 +923,47 @@ export default function App() {
         />
       )}
 
-      {cacheOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCacheOpen(false); }}>
-          <section className="detail-modal cache-modal" role="dialog" aria-modal="true" aria-labelledby="cache-title">
-            <header className="modal-header">
-              <div><p className="eyebrow">APPLICATION STORAGE</p><h2 id="cache-title">Cache management</h2><p className="modal-subtitle">Temporary provider data and generated cover thumbnails. Comic files and application settings are never deleted here.</p></div>
-              <button className="icon-button" aria-label="Close cache settings" onClick={() => setCacheOpen(false)}><X size={19} /></button>
-            </header>
-            <div className="modal-content">
-              {cacheError && <p className="error-message" role="alert">{cacheError}</p>}
-              {cacheStats ? (
-                <>
-                  <div className="cache-summary">
-                    <div><span>Cache size</span><strong>{formatSize(cacheStats.total_bytes)}</strong></div>
-                    <div><span>Entries</span><strong>{cacheStats.total_entries}</strong></div>
-                    <div><span>Maximum size</span><strong>{formatSize(cacheStats.max_bytes)}</strong></div>
-                  </div>
+      {settingsOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
+          <section className="detail-modal cache-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+            <header className="modal-header"><div><p className="eyebrow">APPLICATION PREFERENCES</p><h2 id="settings-title">Settings</h2><p className="modal-subtitle">Manage cache and file naming preferences.</p></div><button className="icon-button" aria-label="Close settings" onClick={() => setSettingsOpen(false)}><X size={19} /></button></header>
+            <nav className="modal-tabs" aria-label="Settings sections">
+              <button className={settingsTab === "cache" ? "active" : ""} onClick={() => { setSettingsTab("cache"); void loadCacheStats(); }}><Database size={14} /> Cache</button>
+              <button className={settingsTab === "renaming" ? "active" : ""} onClick={() => setSettingsTab("renaming")}>File renaming</button>
+            </nav>
+            {settingsTab === "cache" ? <>
+              <div className="modal-content">
+                {cacheError && <p className="error-message" role="alert">{cacheError}</p>}
+                {cacheStats ? <><div className="cache-summary"><div><span>Cache size</span><strong>{formatSize(cacheStats.total_bytes)}</strong></div><div><span>Entries</span><strong>{cacheStats.total_entries}</strong></div><div><span>Maximum size</span><strong>{formatSize(cacheStats.max_bytes)}</strong></div></div>
                   <p className="cache-location">SQLite database: {cacheStats.database}<br />Last cleanup: {cacheStats.last_cleanup_at ? new Date(cacheStats.last_cleanup_at).toLocaleString() : "Not yet run"}</p>
-                  <div className="cache-category-list">
-                    {Object.entries(cacheStats.categories).map(([category, info]) => (
-                      <div className="cache-category" key={category}>
-                        <div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div>
-                        <button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}
+                  <div className="cache-category-list">{Object.entries(cacheStats.categories).map(([category, info]) => <div className="cache-category" key={category}><div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div><button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button></div>)}</div>
+                </> : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}
+              </div>
+              <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => { if (window.confirm("Clear all ComicSmith cache entries? Comic files, settings, and backups will not be affected.")) void runCacheAction("/api/cache", "DELETE"); }}>Clear all cache</button></footer>
+            </> : <div className="modal-content settings-section">
+              <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
+              <label className="metadata-editor-field">Format<input value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
+              <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => setIssuePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
+              <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => setVolumePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
+              <p className="cache-location">Fields: <code>{'{series}'}</code> <code>{'{year}'}</code> <code>{'{volume}'}</code> <code>{'{issue}'}</code> <code>{'{title}'}</code> <code>{'{publisher}'}</code></p>
+              <p className="muted">Example: <strong>Batman (2024) #12.cbz</strong>. Missing metadata fields are left blank. Invalid filename characters are removed.</p>
+            </div>}
+            <footer className="modal-footer"><span>Renaming always shows a preview before files are changed.</span><button className="secondary-button" onClick={() => setSettingsOpen(false)}>Close</button></footer>
+          </section>
+        </div>
+      )}
+      {renameOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) setRenameOpen(false); }}>
+          <section className="detail-modal rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => setRenameOpen(false)}><X size={19} /></button></header>
+            <div className="modal-content">
+              <label className="metadata-editor-field">Filename format<input value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); }} /></label>
+              <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
+              <p className="cache-location">Fields: <code>{'{series}'}</code> <code>{'{year}'}</code> <code>{'{volume}'}</code> <code>{'{issue}'}</code> <code>{'{title}'}</code> <code>{'{publisher}'}</code></p>
+              {renameError && <p className="error-message" role="alert">{renameError}</p>}
+              {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.ok ? "rename-ready" : "rename-conflict"}>{item.ok ? "Ready" : item.error}</small></div>)}</div>}
             </div>
-            <footer className="modal-footer cache-footer">
-              <button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button>
-              <button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => { if (window.confirm("Clear all ComicSmith cache entries? Comic files, settings, and backups will not be affected.")) void runCacheAction("/api/cache", "DELETE"); }}>Clear all cache</button>
-              <button className="secondary-button" onClick={() => setCacheOpen(false)}>Close</button>
-            </footer>
+            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok).length + " of " + renamePreview.length + " ready" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Preview names"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.length || renamePreview.some((item) => !item.ok)} onClick={() => { if (window.confirm("Rename the selected comic files using the previewed format?")) void applyRenames(); }}>Apply rename</button></footer>
           </section>
         </div>
       )}

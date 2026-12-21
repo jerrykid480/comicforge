@@ -12,7 +12,7 @@ client = TestClient(app)
 def make_cbz(path: Path) -> None:
     with ZipFile(path, "w", ZIP_DEFLATED) as archive:
         archive.writestr("001.jpg", b"page")
-        archive.writestr("ComicInfo.xml", b"<ComicInfo><Series>Batman</Series><Number>1</Number></ComicInfo>")
+        archive.writestr("ComicInfo.xml", b"<ComicInfo><Series>Batman</Series><Volume>1</Volume><Number>1</Number></ComicInfo>")
 
 
 def test_browse_mapped_root_and_subdirectory(tmp_path: Path, monkeypatch) -> None:
@@ -172,3 +172,92 @@ def test_cbr_conversion_does_not_overwrite_existing_cbz(tmp_path: Path, monkeypa
     assert response.status_code == 409
     assert source.read_bytes() == b"original CBR bytes"
     assert destination.read_bytes() == b"existing CBZ bytes"
+
+
+def test_rename_preview_uses_comic_metadata_without_modifying_files(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "old-name.cbz"
+    make_cbz(source)
+    original = source.read_bytes()
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"],
+        "format": "{series} #{issue}",
+    })
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["ok"] is True
+    assert result["new_name"] == "Batman #001.cbz"
+    assert source.read_bytes() == original
+    assert not (tmp_path / "Batman #001.cbz").exists()
+
+
+def test_rename_applies_after_preview_and_preserves_archive_contents(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "old-name.cbz"
+    make_cbz(source)
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename", json={
+        "paths": ["old-name.cbz"],
+        "format": "{series} #{issue}",
+    })
+
+    destination = tmp_path / "Batman #001.cbz"
+    assert response.status_code == 200
+    assert response.json()["ok"] is True
+    assert response.json()["renamed"] == [{"old_path": "old-name.cbz", "path": "Batman #001.cbz"}]
+    assert not source.exists()
+    with ZipFile(destination, "r") as archive:
+        assert archive.read("001.jpg") == b"page"
+
+
+def test_rename_preview_blocks_existing_destination_and_unknown_fields(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "old-name.cbz"
+    make_cbz(source)
+    (tmp_path / "Batman #001.cbz").write_bytes(b"do not overwrite")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    collision = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"], "format": "{series} #{issue}",
+    })
+    invalid = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"], "format": "{series} {unknown}",
+    })
+
+    assert collision.status_code == 200
+    assert collision.json()["results"][0]["ok"] is False
+    assert invalid.status_code == 400
+    assert source.exists()
+    assert (tmp_path / "Batman #001.cbz").read_bytes() == b"do not overwrite"
+
+
+
+def test_issue_and_volume_padding_are_independent(tmp_path: Path, monkeypatch) -> None:
+    make_cbz(tmp_path / "old-name.cbz")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"],
+        "format": "{series} Vol. {volume} #{issue}",
+        "issue_padding": 3,
+        "volume_padding": 2,
+    })
+
+    assert response.status_code == 200
+    assert response.json()["results"][0]["new_name"] == "Batman Vol. 01 #001.cbz"
+
+
+def test_number_padding_can_be_disabled_independently(tmp_path: Path, monkeypatch) -> None:
+    make_cbz(tmp_path / "old-name.cbz")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"],
+        "format": "{series} Vol. {volume} #{issue}",
+        "issue_padding": 0,
+        "volume_padding": 3,
+    })
+
+    assert response.status_code == 200
+    assert response.json()["results"][0]["new_name"] == "Batman Vol. 001 #1.cbz"
