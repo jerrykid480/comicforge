@@ -270,7 +270,7 @@ export default function App() {
       if (payload.excluded_wrong_volume) addIdentifyLog("Excluded " + payload.excluded_wrong_volume + " issue record(s) belonging to a different ComicVine volume.");
       if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
       if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
-      else if (requestedNumber.trim()) {
+      else if (requestedNumber.trim() || savedIssueId) {
         const wantedYear = String(activeResult?.inspection?.metadata?.year ?? "").trim();
         const exactSavedIssueId = Number(activeResult?.inspection?.metadata?.notes ? "" : 0);
         const savedIssueCandidate = savedIssueId
@@ -285,7 +285,7 @@ export default function App() {
         const autoCandidate = savedIssueCandidate
           ?? (yearMatches.length === 1
             ? yearMatches[0]
-            : !wantedYear && exactCandidates.length === 1
+            : requestedNumber.trim() && !wantedYear && exactCandidates.length === 1
               ? exactCandidates[0]
               : null);
         if (autoCandidate) {
