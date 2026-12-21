@@ -46,7 +46,7 @@ const groups: Record<Exclude<Tab, "Technical & Pages">, { field: string; label: 
     { field: "count", label: "Series issue count" }, { field: "publisher", label: "Publisher" },
     { field: "imprint", label: "Imprint" }, { field: "year", label: "Year" },
     { field: "month", label: "Month" }, { field: "day", label: "Day" },
-    { field: "format", label: "Format" }, { field: "page_count", label: "Page count" },
+    { field: "format", label: "Format" },
     { field: "language", label: "Language (ISO)" }, { field: "age_rating", label: "Age rating" },
     { field: "alternate_series", label: "Alternate series" }, { field: "alternate_number", label: "Alternate number" },
     { field: "alternate_count", label: "Alternate count" },
