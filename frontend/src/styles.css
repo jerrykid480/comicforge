@@ -652,3 +652,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 @keyframes cover-orbit { to { transform: rotate(360deg); } }
 @keyframes cover-progress { 0% { transform: translateX(0); opacity: .65; } 50% { transform: translateX(70px); opacity: 1; } 100% { transform: translateX(0); opacity: .65; } }
 @media (prefers-reduced-motion: reduce) { .placeholder-orbit, .placeholder-progress { animation: none; } .large-cover-frame .large-cover { transition: none; } }
+
+/* A failed cover request leaves a calm, static unavailable state. */
+.large-cover-frame.cover-failed .placeholder-orbit,
+.large-cover-frame.cover-failed .placeholder-progress { animation: none; }
