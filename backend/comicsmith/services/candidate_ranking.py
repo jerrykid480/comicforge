@@ -40,6 +40,10 @@ def composite_series_title_match(
     candidate = normalize_title(candidate_title)
     if not base or not candidate:
         return False
+    # Parenthetical volume years and harmless leading-article differences
+    # normalize away without changing the user's preferred Series value.
+    if base == candidate:
+        return True
     base_tokens = base.split()
     candidate_tokens = candidate.split()
     if len(candidate_tokens) <= len(base_tokens):
