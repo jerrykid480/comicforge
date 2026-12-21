@@ -23,6 +23,7 @@ class VolumeSearchRequest(BaseModel):
     publisher: str | None = Field(default=None, max_length=120)
     year: str | None = Field(default=None, max_length=8)
     notes: str | None = Field(default=None, max_length=20_000)
+    issue_number: str | None = Field(default=None, max_length=32)
     limit: int = Field(default=100, ge=1, le=100)
     offset: int = Field(default=0, ge=0, le=400)
     force_search: bool = False
@@ -371,47 +372,94 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         warnings: list[str] = []
         candidates: list[dict[str, Any]] = []
         resolved_saved = None
-        previous_volume_id = None
+        saved_volume = None
+        saved_id_verification = {
+            "status": "not_present" if not (issue_id or volume_id) else "unverified",
+            "verified": False,
+            "reason": "No saved ComicVine identifier was available." if not (issue_id or volume_id)
+                      else "The saved identifier has not passed identity verification.",
+        }
+        saved_issue_volume_id = None
 
-        # Resolve the most specific saved reference first. Its parent volume
-        # avoids a separate lookup when the Notes record already has an Issue ID.
+        # Resolve saved identifiers first, but do not let them bypass the
+        # normal search until their series and issue identity agree with the
+        # comic's local metadata.
         if issue_id:
             try:
                 resolved_saved = client.resolve_saved_issue(issue_id, include_volume_details=False)
                 issue_volume = resolved_saved.get("volume")
                 if _candidate(issue_volume):
-                    previous_volume_id = int(issue_volume["id"])
-                    if volume_id and previous_volume_id != volume_id:
-                        warnings.append(
-                            f"Saved Volume ID {volume_id} differs from the parent volume "
-                            f"{previous_volume_id} returned by saved Issue ID {issue_id}."
-                        )
+                    saved_issue_volume_id = int(issue_volume["id"])
             except ComicVineError as exc:
                 warnings.append(f"Saved ComicVine issue ID {issue_id} could not be verified: {exc}")
 
-        # Prefer the explicit Volume ID, otherwise the Issue ID's parent.
-        # Only one full volume request is made.
-        selected_volume_id = volume_id or previous_volume_id
+        selected_volume_id = volume_id or saved_issue_volume_id
         if selected_volume_id:
             try:
                 volume_payload = client.get_volume(selected_volume_id)
-                volume = volume_payload.get("results")
-                if _candidate(volume):
-                    previous_volume_id = int(volume["id"])
-                    candidates.append(volume)
+                resolved_volume = volume_payload.get("results")
+                if _candidate(resolved_volume):
+                    saved_volume = resolved_volume
                 else:
                     warnings.append(f"Saved ComicVine volume ID {selected_volume_id} did not resolve to a volume.")
             except ComicVineError as exc:
                 warnings.append(f"Saved ComicVine volume ID {selected_volume_id} could not be verified: {exc}")
 
-        # A verified saved volume is the best starting point. Avoid broad
-        # search unless the caller explicitly requests cross-checking.
+        verification_reasons: list[str] = []
+        if saved_volume:
+            title_evidence = rank_volume_candidates(
+                [saved_volume], series=request.query, publisher=request.publisher,
+            )[0].evidence
+            title_match = next((item for item in title_evidence if item.code == "series_title"), None)
+            publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
+            if not title_match or title_match.status not in ("exact", "close"):
+                verification_reasons.append("Saved volume title does not strongly match the comic's series.")
+            if publisher_match and publisher_match.status == "conflict":
+                verification_reasons.append("Saved volume publisher conflicts with the comic's publisher.")
+
+            saved_issue = resolved_saved.get("issue") if isinstance(resolved_saved, dict) else None
+            if volume_id and saved_issue_volume_id and volume_id != saved_issue_volume_id:
+                verification_reasons.append("Saved Volume ID conflicts with the parent volume of the saved Issue ID.")
+            if request.issue_number and isinstance(saved_issue, dict):
+                if _normalize_issue_number(saved_issue.get("issue_number")) != _normalize_issue_number(request.issue_number):
+                    verification_reasons.append("Saved issue number does not match the comic's issue number.")
+            if request.year and isinstance(saved_issue, dict):
+                saved_cover_date = str(saved_issue.get("cover_date") or "")
+                saved_issue_year = saved_cover_date[:4] if len(saved_cover_date) >= 4 else ""
+                if saved_issue_year and saved_issue_year != str(request.year).strip():
+                    verification_reasons.append("Saved issue cover year conflicts with the comic's year.")
+
+            if not verification_reasons:
+                saved_id_verification = {
+                    "status": "verified",
+                    "verified": True,
+                    "reason": "Saved ComicVine identity agrees with the supplied series, publisher, and available issue details.",
+                }
+                candidates.append(saved_volume)
+            else:
+                saved_id_verification = {
+                    "status": "mismatch",
+                    "verified": False,
+                    "reason": " ".join(verification_reasons),
+                }
+                warnings.extend(verification_reasons)
+        elif issue_id or volume_id:
+            saved_id_verification = {
+                "status": "unverified",
+                "verified": False,
+                "reason": "The saved ComicVine identifier could not be resolved to a verifiable volume.",
+            }
+
+        # Only a verified saved identity may skip broad search or influence
+        # ranking. A failed or forced verification runs a clean search with
+        # no saved-ID score bonus and does not retain the suspect volume.
+        verified_saved_id = bool(saved_id_verification["verified"])
         search_info = None
-        if request.force_search or not candidates:
-            searched, search_info = _search_relevant_volumes(client, request, previous_volume_id)
-            for item in searched:
-                if not any(existing.get("id") == item.get("id") for existing in candidates):
-                    candidates.append(item)
+        if request.force_search or not verified_saved_id:
+            candidates = []
+            searched, search_info = _search_relevant_volumes(client, request, None)
+            candidates.extend(searched)
+        previous_volume_id = int(saved_volume["id"]) if verified_saved_id and saved_volume else None
 
         ranked = rank_volume_candidates(
             candidates,
@@ -428,7 +476,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "offset": search_info.get("offset", request.offset) if search_info else 0,
             "pages_fetched": search_info.get("pages_fetched", 0) if search_info else 0,
             "pagination_stopped_for_irrelevance": search_info.get("pagination_stopped_for_irrelevance", False) if search_info else False,
-            "search_skipped_for_verified_saved_id": bool(candidates and not request.force_search),
+            "search_skipped_for_verified_saved_id": bool(verified_saved_id and not request.force_search),
+            "saved_id_verification": saved_id_verification,
             "saved_issue_ids": list(saved_ids),
             "saved_volume_ids": list(saved_volume_ids),
             "saved_provenance": [
@@ -439,7 +488,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 }
                 for entry in provenance
             ],
-            "saved_issue_resolution": resolved_saved,
+            "saved_issue_resolution": resolved_saved if verified_saved_id else None,
             "warnings": warnings,
             "scores_are_probabilities": False,
             "usage": comicvine_usage(),
