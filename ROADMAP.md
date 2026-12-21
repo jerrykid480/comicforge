@@ -518,3 +518,17 @@ The redesign changes identification viewer presentation and navigation only. It 
 - [ ] Verify the corrected request against ComicVine with the configured API key, including the `Absolute Batman: Beyond Ark M` one-shot.
 
 The incorrect prefixed filter could return an empty issue list even when the selected volume was correct. The fix does not broaden results across volumes. Existing page cache entries use a different request key, so the corrected request naturally fetches and caches the newly keyed response.
+
+### Confidence-based Auto Identify selection (2026-12-21)
+
+- [x] Automatically advance from series search when a verified saved Volume ID is available and does not conflict with the saved Issue ID parent.
+- [x] Otherwise auto-select a series only when title evidence is exact/close, the score clears a minimum threshold, there are no publisher/year conflicts, and the lead over the next eligible candidate is at least 15 points.
+- [x] Retrieve issues only from the selected, verified volume.
+- [x] Prefer a verified saved Issue ID when it appears in the selected volume's verified issue list.
+- [x] Otherwise auto-select an issue only when the requested issue number has one unique candidate, or one unique candidate also matches the supplied cover year.
+- [x] Advance directly to the side-by-side review stage after an unambiguous issue match.
+- [x] Keep ambiguous series, duplicate issue variants, and missing issue numbers without a saved Issue ID in manual selection.
+- [x] Preserve the explicit final review and Use this match action. No archive or ComicInfo.xml changes occur during auto-selection.
+- [ ] Verify behavior through frontend build and interactive tests, including duplicate issue variants and conflicting saved IDs.
+
+Scores remain evidence points, not probabilities. Auto-selection is deliberately conservative and never treats a score alone as proof.

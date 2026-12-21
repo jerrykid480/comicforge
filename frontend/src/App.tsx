@@ -283,7 +283,7 @@ export default function App() {
           String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
         ) : [];
         const autoCandidate = savedIssueCandidate
-          ?? (yearMatches.length === 1
+          ?? (requestedNumber.trim() && yearMatches.length === 1
             ? yearMatches[0]
             : requestedNumber.trim() && !wantedYear && exactCandidates.length === 1
               ? exactCandidates[0]
