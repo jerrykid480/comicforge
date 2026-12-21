@@ -73,3 +73,43 @@ def test_volume_and_publication_number_hints_are_independent() -> None:
     assert by_code["volume_number"].status == "match"
     assert by_code["contained_issue_range"].status == "unknown"
     assert result.score == 5
+
+
+def test_extracts_collection_range_only_from_explicit_contents_language() -> None:
+    from comicsmith.services.collection_candidate_evidence import extract_contained_issue_range
+
+    result = extract_contained_issue_range("Collects Batman #404 through #407.")
+    assert result is not None
+    assert (result.start, result.end, result.raw) == ("404", "407", "404-407")
+    assert extract_contained_issue_range("Batman #404-407") is None
+
+
+def test_collection_range_evidence_is_used_for_provider_issue_candidates(monkeypatch) -> None:
+    from comicsmith.api import providers
+
+    class Client:
+        def list_volume_issues(self, volume_id, *, limit, offset):
+            return {
+                "number_of_total_results": 1,
+                "results": [{
+                    "id": 900,
+                    "issue_number": "1",
+                    "cover_date": "2020-01-01",
+                    "name": "Batman: Collected Edition",
+                    "description": "Collects Batman #404-407.",
+                    "volume": {"id": volume_id},
+                }],
+            }
+
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: Client())
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(
+            volume_id=456, collected_issue_range="404-407",
+        )
+    )
+
+    candidate = result["candidates"][0]
+    evidence = next(item for item in candidate["evidence"] if item["code"] == "contained_issue_range")
+    assert evidence["status"] == "exact"
+    assert evidence["score"] == 50
+    assert candidate["score"] == 50
