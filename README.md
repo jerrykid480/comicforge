@@ -39,16 +39,6 @@ docker run -d --name comicsmith --restart unless-stopped -p 8000:8000 YOUR_DOCKE
 
 The container listens on port 8000. Set `COMICSMITH_PORT` to change the host port when using Compose.
 
-### Optional GCD authentication
-
-GCD search is enabled only when the container has valid GCD account credentials. Set `GCD_USERNAME` (your GCD login name or email) and `GCD_PASSWORD` in the environment used by Docker Compose. For example, add these to an uncommitted `.env` file beside `docker-compose.yml`:
-
-```dotenv
-GCD_USERNAME=your-gcd-username
-GCD_PASSWORD=your-gcd-password
-```
-
-Keep `.env` private and do not commit credentials. Recreate the container after changing them with `docker compose up -d --force-recreate`. ComicSmith verifies the credentials against the GCD API before offering GCD search. If credentials are missing or rejected, GCD search is disabled and ComicVine continues to work. The same variables can be passed with `docker run -e GCD_USERNAME=... -e GCD_PASSWORD=...`.
 
 ## Docker Hub publishing
 

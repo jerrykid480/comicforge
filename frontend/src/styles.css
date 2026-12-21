@@ -534,10 +534,4 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 .series-search-actions { display:flex; align-items:center; gap:9px; margin-bottom:13px; }
 .series-search-actions .series-search-form { flex:1; margin:0; }
-.gcd-search-switch { flex:0 0 auto; white-space:nowrap; }
-.gcd-search-form { padding:10px; border:1px solid #7a593e; border-radius:8px; background:#211e27; }
-.gcd-search-form label { color:#f0b183; }
-.gcd-search-form input { border-color:#8b603d; }
-@media (max-width:600px) { .series-search-actions { align-items:stretch; flex-direction:column; } .series-search-actions .series-search-form { flex-wrap:wrap; } .gcd-search-switch { width:100%; } }
 
-.gcd-search-controls { display:flex; align-items:center; gap:8px; }
