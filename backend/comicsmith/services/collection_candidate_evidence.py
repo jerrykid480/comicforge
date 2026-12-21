@@ -184,15 +184,6 @@ def compare_collection_candidate(
                     "The provider's stated collected-issue count differs from the ComicInfo range length."
                 ),
             ))
-        elif expected_count is not None:
-            evidence.append(CollectionMatchEvidence(
-                code="contained_issue_count",
-                status="unknown",
-                score=0,
-                observed=str(expected_count),
-                candidate=None,
-                explanation="The provider did not state how many original issues are collected.",
-            ))
 
     if publication_number_hint is not None:
         if candidate.provider_issue_number is None:
