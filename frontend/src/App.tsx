@@ -476,7 +476,6 @@ export default function App() {
     if (volume.provider === "GCD") {
       const gcd = volume.gcdCandidate;
       const publisher = issue.indicia_publisher || "";
-      const fallback: Record<string, string> = {};
       const values: Record<string, any> = {
         series: gcd?.series?.name ?? issue.series_name ?? volume.name,
         issue_number: issue.number,
