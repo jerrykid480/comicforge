@@ -5,9 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-import shutil
 import stat
-import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -18,14 +16,8 @@ from pydantic import BaseModel, Field
 from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
 from comicsmith.api.cache import cache_store
 from comicsmith.services.series_grouping import group_inspected_comics
-from comicsmith.services.comicvine_notes import extract_comicvine_volume_ids
-from comicsmith.services.identification_history import record_confirmation
-from comicsmith.services.cbz_writer import (
-    CBZWriteError,
-    stage_cbz_metadata_update,
-    stage_cbr_as_cbz_metadata_update,
-    validate_cbz_integrity,
-)
+from comicsmith.services.mapped_paths import configured_root, safe_mapped_path
+from comicsmith.services.metadata_save import save_comic_metadata
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -58,44 +50,10 @@ RENAME_FIELDS = {"series", "year", "volume", "issue", "title", "publisher"}
 _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/|?*]')
 
 
-def _configured_root() -> Path:
-    raw_root = os.environ.get("COMICSMITH_COMICS_DIR", "/comics")
-    root = Path(raw_root)
-    try:
-        if root.is_symlink() or not root.exists() or not root.is_dir():
-            raise HTTPException(status_code=503, detail="The mapped comics directory is unavailable")
-        return root.resolve(strict=True)
-    except OSError as exc:
-        raise HTTPException(status_code=503, detail="The mapped comics directory is unavailable") from exc
-
-
-def _safe_path(relative_path: str, *, must_exist: bool = True) -> Path:
-    root = _configured_root()
-    candidate = PurePosixPath(relative_path or ".")
-    if candidate.is_absolute() or any(part in {"..", ""} for part in candidate.parts):
-        raise HTTPException(status_code=400, detail="Invalid mapped-directory path")
-
-    current = root
-    try:
-        for part in candidate.parts:
-            if part == ".":
-                continue
-            current = current / part
-            if current.is_symlink():
-                raise HTTPException(status_code=403, detail="Symbolic links are not browsable")
-        resolved = current.resolve(strict=must_exist)
-        resolved.relative_to(root)
-    except HTTPException:
-        raise
-    except (OSError, ValueError) as exc:
-        raise HTTPException(status_code=404, detail="Mapped path was not found") from exc
-    return resolved
-
-
 @router.get("/files")
 def browse_mapped_files(path: str = Query(default=".")) -> dict[str, Any]:
     """List folders and CBZ/CBR files beneath the configured comics mount."""
-    directory = _safe_path(path)
+    directory = safe_mapped_path(path)
     if not directory.is_dir():
         raise HTTPException(status_code=400, detail="Selected path is not a directory")
 
@@ -127,7 +85,7 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
     results = []
     for relative_path in request.paths:
         try:
-            comic_path = _safe_path(relative_path)
+            comic_path = safe_mapped_path(relative_path)
             if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
                 raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
             if not stat.S_ISREG(comic_path.stat().st_mode):
@@ -147,11 +105,11 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
 @router.post("/comics/inspect-folder")
 def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
     """Inspect comics in a selected folder, optionally including its subfolders."""
-    directory = _safe_path(request.path)
+    directory = safe_mapped_path(request.path)
     if not directory.is_dir():
         raise HTTPException(status_code=400, detail="Selected path is not a directory")
 
-    root = _configured_root()
+    root = configured_root()
     selected_paths: list[str] = []
     if request.recursive:
         candidates = []
@@ -209,142 +167,9 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
 
 @router.post("/comics/save-metadata")
 def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
-    """Save metadata to CBZ, converting CBR to CBZ and removing CBR after validation."""
-    comic_path = _safe_path(request.path)
-    if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
-        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
-    if not stat.S_ISREG(comic_path.stat().st_mode):
-        raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
+    """Save metadata using the shared transactional archive writer."""
+    return save_comic_metadata(request.path, request.updates, request.series_year)
 
-    converting_cbr = comic_path.suffix.casefold() == ".cbr"
-    destination_path = comic_path.with_suffix(".cbz") if converting_cbr else comic_path
-    if converting_cbr and destination_path.exists():
-        raise HTTPException(
-            status_code=409,
-            detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.",
-        )
-
-    descriptor, temporary_name = tempfile.mkstemp(
-        prefix=".comicsmith-update-", suffix=".cbz", dir=comic_path.parent,
-    )
-    os.close(descriptor)
-    staged_path = Path(temporary_name)
-    staged_path.unlink()
-    rollback_path: Path | None = None
-    installed_conversion_path = False
-    try:
-        original_stat = comic_path.stat()
-        if not converting_cbr:
-            backup_descriptor, backup_name = tempfile.mkstemp(
-                prefix=".comicsmith-rollback-", suffix=".cbz", dir=comic_path.parent,
-            )
-            os.close(backup_descriptor)
-            backup_path = Path(backup_name)
-            try:
-                shutil.copy2(comic_path, backup_path)
-                rollback_path = backup_path
-            except Exception:
-                backup_path.unlink(missing_ok=True)
-                raise
-        if converting_cbr:
-            stage_cbr_as_cbz_metadata_update(comic_path, staged_path, request.updates)
-        else:
-            stage_cbz_metadata_update(comic_path, staged_path, request.updates)
-        os.chmod(staged_path, stat.S_IMODE(original_stat.st_mode))
-        if hasattr(os, "chown") and os.geteuid() == 0:
-            os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
-
-        # Validate staged output before installation, then validate the final path
-        # after installation. A failed final check must not consume the source CBR
-        # or leave a failed CBZ metadata update in place.
-        inspection = validate_cbz_integrity(staged_path)
-        if inspection.get("metadata") is None:
-            raise CBZWriteError("Staged CBZ does not contain readable ComicInfo metadata")
-
-        staged_size = staged_path.stat().st_size
-        if converting_cbr:
-            try:
-                os.link(staged_path, destination_path)
-            except FileExistsError as exc:
-                raise HTTPException(
-                    status_code=409,
-                    detail="A CBZ with this filename already exists. The original CBR was not changed.",
-                ) from exc
-            installed_conversion_path = True
-            staged_path.unlink()
-            saved_path = destination_path
-            inspection = validate_cbz_integrity(saved_path)
-            if inspection.get("metadata") is None:
-                raise CBZWriteError("Installed CBZ does not contain readable ComicInfo metadata")
-            comic_path.unlink()
-            installed_conversion_path = False
-        else:
-            os.replace(staged_path, comic_path)
-            saved_path = comic_path
-            try:
-                inspection = validate_cbz_integrity(saved_path)
-                if inspection.get("metadata") is None:
-                    raise CBZWriteError("Installed CBZ does not contain readable ComicInfo metadata")
-            except Exception:
-                if rollback_path is not None and rollback_path.exists():
-                    os.replace(rollback_path, comic_path)
-                    rollback_path = None
-                raise
-
-        if rollback_path is not None:
-            rollback_path.unlink(missing_ok=True)
-            rollback_path = None
-        relative_saved_path = saved_path.relative_to(_configured_root()).as_posix()
-        inspection["path"] = relative_saved_path
-        inspection["file_size_bytes"] = staged_size
-        saved_metadata = inspection.get("metadata") or {}
-        saved_notes = str(saved_metadata.get("notes") or "")
-        saved_volume_ids = extract_comicvine_volume_ids(saved_notes)
-        if saved_volume_ids:
-            record_confirmation(
-                volume_id=saved_volume_ids[-1],
-                series_name=saved_metadata.get("series"),
-                publisher=saved_metadata.get("publisher"),
-                series_start_year=request.series_year or saved_metadata.get("series_year"),
-            )
-        return {
-            "path": relative_saved_path,
-            "converted_from_cbr": converting_cbr,
-            "original_cbr_deleted": converting_cbr,
-            "ok": True,
-            "inspection": inspection,
-        }
-    except HTTPException:
-        staged_path.unlink(missing_ok=True)
-        if installed_conversion_path:
-            destination_path.unlink(missing_ok=True)
-        if rollback_path is not None:
-            rollback_path.unlink(missing_ok=True)
-        raise
-    except CBZWriteError as exc:
-        staged_path.unlink(missing_ok=True)
-        if installed_conversion_path:
-            destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except OSError as exc:
-        staged_path.unlink(missing_ok=True)
-        if installed_conversion_path:
-            destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
-        raise HTTPException(status_code=500, detail="Unable to safely save or convert the comic archive") from exc
-    except Exception:
-        staged_path.unlink(missing_ok=True)
-        if installed_conversion_path:
-            destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
-        raise
 
 def _pad_number(value: object, padding: int) -> str:
     if padding not in {0, 2, 3, 4, 5}:
@@ -396,7 +221,7 @@ def _build_rename_preview(
     preview: list[dict[str, Any]] = []
     destinations: set[str] = set()
     for relative in paths:
-        source = _safe_path(relative)
+        source = safe_mapped_path(relative)
         if not source.is_file() or source.suffix.casefold() not in COMIC_EXTENSIONS:
             raise HTTPException(status_code=400, detail=f"{relative} is not a supported comic archive.")
         inspector = inspect_cbz if source.suffix.casefold() == ".cbz" else inspect_cbr
@@ -408,7 +233,7 @@ def _build_rename_preview(
             continue
         new_name = _rename_target(source, template, inspection.get("metadata"), issue_padding, volume_padding)
         destination = source.with_name(new_name)
-        target_relative = destination.relative_to(_configured_root()).as_posix()
+        target_relative = destination.relative_to(configured_root()).as_posix()
         collision = destination.exists() and destination != source
         duplicate = str(destination).casefold() in destinations
         destinations.add(str(destination).casefold())
@@ -440,8 +265,8 @@ def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
         return {"renamed": [], "results": preview, "ok": False}
     operations: list[tuple[Path, Path]] = []
     for item in preview:
-        source = _safe_path(item["path"])
-        destination = _safe_path(item["new_path"], must_exist=False)
+        source = safe_mapped_path(item["path"])
+        destination = safe_mapped_path(item["new_path"], must_exist=False)
         if source == destination:
             continue
         if destination.exists():
@@ -461,8 +286,8 @@ def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
                 os.rename(destination, source)
         raise HTTPException(status_code=500, detail="Rename failed. Completed changes were rolled back where possible.") from exc
     renamed = [
-        {"old_path": old.relative_to(_configured_root()).as_posix(),
-         "path": new.relative_to(_configured_root()).as_posix()}
+        {"old_path": old.relative_to(configured_root()).as_posix(),
+         "path": new.relative_to(configured_root()).as_posix()}
         for old, new in completed
     ]
     return {"renamed": renamed, "results": preview, "ok": True}
@@ -471,7 +296,7 @@ def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
 @router.get("/comics/cover-preview")
 def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
     """Serve a bounded JPEG thumbnail from a comic archive without writing to disk."""
-    comic_path = _safe_path(path)
+    comic_path = safe_mapped_path(path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
         raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
     try:

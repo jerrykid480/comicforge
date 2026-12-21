@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Save, Trash2 } from "lucide-react";
+import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
+import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 
 type ComicPage = {
   image: number;
@@ -10,20 +12,6 @@ type ComicPage = {
   image_size?: number;
   image_width?: number;
   image_height?: number;
-};
-
-type ComicMetadata = Record<string, any> | null;
-type Inspection = {
-  filename: string;
-  archive_type: string;
-  valid: boolean;
-  entry_count: number;
-  page_count: number;
-  cover_entry: string | null;
-  file_size_bytes: number;
-  metadata_source: string | null;
-  metadata: ComicMetadata;
-  pages: string[];
 };
 
 type Props = {
@@ -39,37 +27,6 @@ type Props = {
 
 const tabs = ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"] as const;
 type Tab = typeof tabs[number];
-
-const groups: Record<Exclude<Tab, "Technical & Pages">, { field: string; label: string; multiline?: boolean }[]> = {
-  "Issue": [
-    { field: "series", label: "Series" }, { field: "issue_number", label: "Issue number" },
-    { field: "title", label: "Issue title" }, { field: "volume", label: "Volume" },
-    { field: "count", label: "Series issue count" }, { field: "publisher", label: "Publisher" },
-    { field: "imprint", label: "Imprint" }, { field: "year", label: "Year" },
-    { field: "month", label: "Month" }, { field: "day", label: "Day" },
-    { field: "format", label: "Format" },
-    { field: "language", label: "Language (ISO)" }, { field: "age_rating", label: "Age rating" },
-    { field: "alternate_series", label: "Alternate series" }, { field: "alternate_number", label: "Alternate number" },
-    { field: "alternate_count", label: "Alternate count" },
-  ],
-  "Credits": [
-    { field: "writer", label: "Writer" }, { field: "penciller", label: "Penciller" },
-    { field: "inker", label: "Inker" }, { field: "colorist", label: "Colorist" },
-    { field: "letterer", label: "Letterer" }, { field: "cover_artist", label: "Cover artist" },
-    { field: "editor", label: "Editor" },
-  ],
-  "Story & Content": [
-    { field: "summary", label: "Summary", multiline: true }, { field: "genre", label: "Genre" },
-    { field: "characters", label: "Characters" }, { field: "teams", label: "Teams" },
-    { field: "locations", label: "Locations" }, { field: "story_arc", label: "Story arc" },
-    { field: "series_group", label: "Series group" }, { field: "main_character_or_team", label: "Main character or team" },
-    { field: "review", label: "Review", multiline: true },
-  ],
-  "Notes & Sources": [
-    { field: "notes", label: "Notes", multiline: true }, { field: "web", label: "Web URL" },
-    { field: "community_rating", label: "Community rating (0 to 5)" },
-  ],
-};
 
 const summaryAllowedTags = new Set(["P", "BR", "B", "STRONG", "I", "EM", "U", "UL", "OL", "LI", "BLOCKQUOTE", "A"]);
 const summaryDropTags = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH", "TEMPLATE"]);
@@ -107,8 +64,6 @@ function sanitizeSummaryHtml(html: string): string {
 }
 
 const pageTypes = ["FrontCover", "InnerCover", "Roundup", "Story", "Advertisement", "Editorial", "Letters", "Preview", "BackCover", "Other", "Deleted"];
-const formatOptions = ["Annual", "Anthology", "Crossover", "Director's Cut", "Graphic Novel", "Hard Cover", "Manga", "One-Shot", "Prestige", "Series", "Trade Paperback", "Webcomic"];
-
 function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
   if (Array.isArray(metadata?.pages)) {
     return metadata.pages.map((page: any) => ({

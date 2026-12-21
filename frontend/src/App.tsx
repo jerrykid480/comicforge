@@ -2,15 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
 import MetadataEditor from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
+import BatchIdentification from "./BatchIdentification";
+import type { ComicInspection as Inspection } from "./shared/comicTypes";
+import { filenamePublicationYear, normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
+import { buildComicSmithNotes } from "./shared/comicSmithProvenance";
 
 type ApiStatus = { name: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
 type BrowseResult = { path: string; parent: string | null; entries: Entry[]; truncated: boolean };
-type Inspection = {
-  filename: string; archive_type: string; valid: boolean; entry_count: number;
-  page_count: number; cover_entry: string | null; file_size_bytes: number;
-  metadata_source: string | null; metadata_schema_valid?: boolean | null; metadata: Record<string, any> | null; pages: string[];
-};
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
@@ -31,32 +30,6 @@ function createIdentifySession(sessionId = 0, comicPath: string | null = null): 
     seriesCandidates: [], issueCandidates: [], selectedVolume: null, selectedIssue: null,
     savedIssueId: null, issueSearchNumber: "", collectedRangeHint: false,
   };
-}
-
-function formatComicVineTimestamp(date = new Date()) {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
-}
-
-function buildComicSmithNotes(issueId: number, volumeId: number, appVersion: string, schemaVersion: string) {
-  return "Tagged with ComicSmith " + appVersion + " using info from Comic Vine on " + formatComicVineTimestamp() + ". [Volume ID " + volumeId + "] [Issue ID " + issueId + "] [ComicInfo Schema v" + schemaVersion + "]";
-}
-function filenamePublicationYear(path: string | null | undefined): string | null {
-  const filename = String(path ?? "").split(/[\\/]/).pop() ?? "";
-  const matches = Array.from(filename.matchAll(/\b((?:19|20)\d{2})\b/g));
-  if (!matches.length) return null;
-  const issue = filename.match(/#\s*-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{0,3}|(?:^|[\s._-])\d{1,3}(?:\.\d+)?(?:-\d+)?[A-Za-z]{0,3}(?=\s*(?:\(|\[|\.))/i);
-  if (!issue) return matches[matches.length - 1][1];
-  const issueIndex = issue.index ?? -1;
-  const yearsAfterIssue = matches.filter((match) => (match.index ?? -1) > issueIndex);
-  return yearsAfterIssue.length ? yearsAfterIssue[yearsAfterIssue.length - 1][1] : null;
-}
-
-function normalizeIssueNumber(value: unknown): string {
-  const raw = String(value ?? "").trim().toLocaleLowerCase();
-  const match = raw.match(/^0*(\d+)(?:\.(\d+))?([a-z]{0,3})$/i);
-  if (!match) return raw;
-  return String(Number(match[1])) + (match[2] !== undefined ? "." + match[2] : "") + match[3].toLocaleLowerCase();
 }
 
 function formatSize(bytes = 0) {
@@ -114,6 +87,7 @@ export default function App() {
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [batchIdentifyOpen, setBatchIdentifyOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
@@ -227,40 +201,9 @@ export default function App() {
     }
     const savedIssue = payload.saved_issue_resolution?.issue;
     const savedIssueVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
-    // A verified saved ID is authoritative when the backend confirms that
-    // it skipped discovery. Preserve the explicit force-search escape hatch.
-    const verifiedSavedVolumeId = Number(
-      payload.saved_issue_resolution?.volume?.id
-      ?? payload.saved_issue_resolution?.issue?.volume?.id
-    );
-    const verifiedSavedCandidate = payload.search_skipped_for_verified_saved_id
-      && payload.saved_id_verification?.verified
-      ? candidates.find((candidate) => Number(candidate.volume?.id) === verifiedSavedVolumeId)
-      : null;
-    let chosen: any = verifiedSavedCandidate ?? null;
-    let reason = verifiedSavedCandidate
-      ? "verified saved ComicVine ID and cover"
-      : "clear title, publisher, and year evidence";
-    const filenameCandidateIds = new Set<number>(
-      (payload.filename_candidate_ids ?? []).map((id: number) => Number(id))
-    );
-    const eligible = chosen ? [] : candidates.filter((candidate) => {
-      if (payload.deep_search_triggered
-          && (!filenameCandidateIds.size || !filenameCandidateIds.has(Number(candidate.volume.id)))) return false;
-      const evidence = candidate.evidence ?? [];
-      const title = evidence.find((item: any) => item.code === "series_title");
-      const hasTitleSupport = title && ["exact", "close"].includes(title.status);
-      const hasConflict = evidence.some((item: any) =>
-        (item.code === "publisher" && item.status === "conflict")
-        || (item.code === "start_year" && item.status === "conflict")
-      );
-      return hasTitleSupport && !hasConflict && Number(candidate.score) >= 50;
-    });
-    const first = eligible[0];
-    const second = eligible[1];
-    if (first && (!second || Number(first.score) - Number(second.score) >= 15)) {
-      chosen = first;
-    }
+    const selection = selectSeriesCandidate(candidates, payload);
+    let chosen: any = selection.candidate;
+    const reason = selection.reason;
     // If title/publisher/year evidence cannot distinguish several series runs,
     // use the issue number, publication year, and actual cover to identify the
     // correct run. This is especially important for filename-only comics.
@@ -281,7 +224,7 @@ export default function App() {
       }).slice(0, 20);
       addIdentifyLog("Series ranking is ambiguous. Checking the requested issue and cover across "
         + possibleVolumes.length + " likely series runs.");
-      const issueMatches: Array<{ volume: any; candidates: any[]; issue: any; coverMatch: boolean; yearMatch: boolean }> = [];
+      let identified: ReturnType<typeof selectSeriesFromCrossVolumeIssues> = null;
       if (possibleVolumes.length) {
         try {
           const response = await fetch("/api/providers/comicvine/issues", {
@@ -301,25 +244,7 @@ export default function App() {
           const issuePayload = await response.json();
           if (response.ok) {
             const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
-            const volumesById = new Map(possibleVolumes.map((candidate) => [Number(candidate.volume.id), candidate.volume]));
-            const exact = allCandidates.filter((item: any) =>
-              normalizeIssueNumber(item.issue?.issue_number) === normalizeIssueNumber(requestedIssueNumber)
-            );
-            const yearMatches = issueYear
-              ? exact.filter((item: any) => String(item.issue?.cover_date ?? "").slice(0, 4) === String(issueYear))
-              : exact;
-            for (const item of exact) {
-              const volumeId = Number(String(item.issue?.volume?.id ?? "").split("-").pop());
-              const volume = volumesById.get(volumeId);
-              if (!volume) continue;
-              issueMatches.push({
-                volume,
-                candidates: allCandidates.filter((candidate: any) => Number(String(candidate.issue?.volume?.id ?? "").split("-").pop()) === volumeId),
-                issue: item.issue,
-                coverMatch: item.cover_verification?.status === "match",
-                yearMatch: yearMatches.some((match: any) => Number(match.issue?.id) === Number(item.issue?.id)),
-              });
-            }
+            identified = selectSeriesFromCrossVolumeIssues(possibleVolumes, allCandidates, requestedIssueNumber, String(issueYear));
           } else {
             addIdentifyLog("Cross-series issue search failed: " + String(issuePayload.detail ?? response.status));
           }
@@ -329,15 +254,6 @@ export default function App() {
         }
       }
       if (!isCurrentIdentifyRequest(sessionId, controller)) return false;
-            const coverMatches = issueMatches.filter((item) => item.coverMatch);
-      const datedMatches = issueMatches.filter((item) => item.yearMatch);
-      const identified = coverMatches.length === 1
-        ? coverMatches[0]
-        : coverMatches.length === 0 && datedMatches.length === 1
-          ? datedMatches[0]
-          : coverMatches.length === 0 && !issueYear && issueMatches.length === 1
-            ? issueMatches[0]
-            : null;
       if (identified) {
         setSelectedVolume(identified.volume);
         setIssueCandidates(identified.candidates);
@@ -347,9 +263,7 @@ export default function App() {
           + (identified.coverMatch ? " using an exact cover match." : " using a unique issue-number and year match. Review the covers before accepting."));
         return true;
       }
-      addIdentifyLog(issueMatches.length
-        ? "Found issue-number candidates, but the series or cover match remains ambiguous. Choose the correct series manually."
-        : "The requested issue was not found in the likely series runs. Choose a series to inspect its issues.");
+      addIdentifyLog("Found issue-number candidates, but the series or cover match remains ambiguous. Choose the correct series manually.");
     }
     if (!chosen) {
       if (requestedIssueNumber.trim() && !issueYear) {
@@ -592,32 +506,9 @@ export default function App() {
         const collectionCountYearMatches = wantedYear ? collectionCountMatches.filter((candidate: any) =>
           String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
         ) : [];
-        const autoCandidate = savedIdMatches.length === 1
-          ? savedIdMatches[0]
-          : savedIdMatches.length > 1
-            ? null
-            : collectionCoverMatches.length === 1
-              ? collectionCoverMatches[0]
-              : collectionCoverMatches.length > 1
-                ? null
-                : collectionRangeMatches.length === 1
-                  && collectionRangeMatches[0].cover_verification?.status !== "mismatch"
-                  ? collectionRangeMatches[0]
-                  : collectionRangeMatches.length > 1
-                    ? null
-                    : collectionCountCoverMatches.length === 1
-                      ? collectionCountCoverMatches[0]
-                      : collectionCountYearMatches.length === 1
-                        ? collectionCountYearMatches[0]
-                        : coverMatches.length === 1
-                          ? coverMatches[0]
-                          : coverMatches.length > 1
-                            ? null
-                            : requestedNumber.trim() && yearMatches.length === 1
-                              ? yearMatches[0]
-                              : requestedNumber.trim() && !wantedYear && exactCandidates.length === 1
-                                ? exactCandidates[0]
-                                : null;
+        const autoCandidate = selectIssueCandidate(
+          candidates, requestedNumber, wantedYear, preferredSavedIssueId, collectedRangeHint,
+        )
         if (autoCandidate) {
           setSelectedIssue(autoCandidate.issue);
           setIdentifyStage("review");
@@ -949,6 +840,7 @@ export default function App() {
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
                 <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>
+                <button className="secondary-button" onClick={() => setBatchIdentifyOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}><Sparkles size={14} /> Batch identify &amp; save</button>
                 <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); void previewRenames(); }} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
               </div>
             )}
@@ -1214,6 +1106,39 @@ export default function App() {
             archiveType: item.inspection!.archive_type,
           }))}
           onClose={() => setBulkEditOpen(false)}
+          onSaved={(originalPath, inspection, savedPath) => {
+            const nextPath = savedPath ?? originalPath;
+            setResults((current) => current.map((item) => item.path === originalPath
+              ? { ...item, path: nextPath, inspection }
+              : item));
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(nextPath);
+              return next;
+            });
+            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
+            setSaveFlash(true);
+            window.setTimeout(() => setSaveFlash(false), 1100);
+          }}
+        />
+      )}
+
+      {batchIdentifyOpen && (
+        <BatchIdentification
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
+            path: item.path,
+            inspection: item.inspection!,
+          }))}
+          appVersion={apiStatus?.version ?? "0.1.0"}
+          schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
+          onClose={() => setBatchIdentifyOpen(false)}
+          onOpenReview={(path) => {
+            setBatchIdentifyOpen(false);
+            setActiveResultPath(path);
+            setIdentifiedMatch(null);
+            resetIdentifySession();
+          }}
           onSaved={(originalPath, inspection, savedPath) => {
             const nextPath = savedPath ?? originalPath;
             setResults((current) => current.map((item) => item.path === originalPath

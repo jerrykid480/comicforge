@@ -15,7 +15,7 @@ from comicsmith.services.candidate_ranking import (
 from comicsmith.services.archive_inspector import extract_cover_image_bytes
 from comicsmith.services.cover_hash import compute_cover_hash_variant_details
 from comicsmith.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
-from comicsmith.api.files import _safe_path
+from comicsmith.services.mapped_paths import safe_mapped_path
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from comicsmith.services.filename_parser import parse_comic_filename
 from comicsmith.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
@@ -222,7 +222,7 @@ def _compare_issue_cover(local_variants, issue: dict[str, Any]) -> dict[str, Any
 
 def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
     """Hash up to eight archive pages, preserving page and transformation evidence."""
-    path = _safe_path(comic_path)
+    path = safe_mapped_path(comic_path)
     variants: list[LocalCoverVariant] = []
     with path.open("rb") as stream:
         for page_index in range(8):
