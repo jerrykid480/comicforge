@@ -30,6 +30,7 @@ type Props = {
   path: string;
   archiveType: string;
   metadata: ComicMetadata;
+  metadataSource: string | null;
   pageNames: string[];
   proposedMetadata?: Record<string, string> | null;
   onSaved: (inspection: Inspection, savedPath?: string) => void;
@@ -123,7 +124,7 @@ function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, archiveType, metadata, pageNames, proposedMetadata, onSaved }: Props) {
+export default function MetadataEditor({ path, archiveType, metadata, metadataSource, pageNames, proposedMetadata, onSaved }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set());
@@ -148,7 +149,8 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
   const changedFields = Object.entries(draft).filter(([field, value]) => value !== String(metadata?.[field] ?? ""));
-  const hasChanges = changedFields.length > 0 || pagesTouched;
+  const filenameNeedsSave = metadataSource === "Filename" && Object.values(draft).some((value) => value.trim());
+  const hasChanges = changedFields.length > 0 || pagesTouched || filenameNeedsSave;
   const updateField = (field: string, value: string) => {
     setDraft((current) => ({ ...current, [field]: value }));
   };
@@ -184,7 +186,9 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
     if (!hasChanges || saving) return;
     setSaving(true);
     setError(null);
-    const updates: Record<string, unknown> = Object.fromEntries(changedFields.map(([field, value]) => [field, value]));
+    const updates: Record<string, unknown> = metadataSource === "Filename"
+      ? Object.fromEntries(Object.entries(draft).filter(([, value]) => value.trim()))
+      : Object.fromEntries(changedFields.map(([field, value]) => [field, value]));
     if (pagesTouched) updates.pages = pages;
     try {
       const response = await fetch("/api/comics/save-metadata", {
@@ -227,7 +231,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       <div className="metadata-editor-toolbar">
         <div>
           <h3>Edit ComicInfo.xml</h3>
-          <span>{metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
+          <span>{metadataSource === "Filename" ? "Filename-derived suggestions, review before saving" : metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
         <div className="metadata-editor-actions">
           <button className="secondary-button metadata-clear-button" onClick={clearAllTags} disabled={saving || (!Object.values(draft).some((value) => value.trim()) && !pages.some((page) => Object.keys(page).some((key) => key !== "image")) && !metadata?.gtin && !metadata?.story_arc_number)}>
