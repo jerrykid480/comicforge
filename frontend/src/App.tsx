@@ -603,6 +603,7 @@ export default function App() {
               : collectionCoverMatches.length > 1
                 ? null
                 : collectionRangeMatches.length === 1
+                  && collectionRangeMatches[0].cover_verification?.status !== "mismatch"
                   ? collectionRangeMatches[0]
                   : collectionRangeMatches.length > 1
                     ? null
