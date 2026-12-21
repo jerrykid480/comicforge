@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Save } from "lucide-react";
 
 type ComicPage = {
@@ -31,6 +31,7 @@ type Props = {
   archiveType: string;
   metadata: ComicMetadata;
   pageNames: string[];
+  proposedMetadata?: Record<string, string> | null;
   onSaved: (inspection: Inspection) => void;
 };
 
@@ -86,13 +87,25 @@ function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, archiveType, metadata, pageNames, onSaved }: Props) {
+export default function MetadataEditor({ path, archiveType, metadata, pageNames, proposedMetadata, onSaved }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
+  const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set());
   const [draft, setDraft] = useState<Record<string, string>>(() => {
     const fields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
     return Object.fromEntries(fields.map((field) => [field, String(metadata?.[field] ?? "")]));
   });
+  useEffect(() => {
+    if (!proposedMetadata) return;
+    const proposedEntries = Object.entries(proposedMetadata).filter(([, value]) => value.trim());
+    setSelectedProposalFields(new Set(proposedEntries.map(([field]) => field)));
+    setDraft((current) => {
+      const next = { ...current };
+      for (const [field, value] of proposedEntries) next[field] = value;
+      return next;
+    });
+    setSaved(false);
+  }, [proposedMetadata]);
   const [pages, setPages] = useState<ComicPage[]>(initialPages);
   const [pagesTouched, setPagesTouched] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -105,6 +118,34 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
     setDraft((current) => ({ ...current, [field]: value }));
     setSaved(false);
   };
+
+  const valueClass = (field: string) => {
+    const value = String(draft[field] ?? "");
+    if (!value) return "";
+    if (value === String(metadata?.[field] ?? "")) return "metadata-value-existing";
+    return String(metadata?.[field] ?? "").trim() ? "metadata-value-replaced" : "metadata-value-new";
+  };
+
+  const hasProposal = (field: string) => {
+    const proposed = proposedMetadata?.[field];
+    return Boolean(proposed?.trim() && proposed !== String(metadata?.[field] ?? ""));
+  };
+
+  function toggleProposal(field: string, checked: boolean) {
+    setSelectedProposalFields((current) => {
+      const next = new Set(current);
+      if (checked) next.add(field);
+      else next.delete(field);
+      return next;
+    });
+    setDraft((current) => ({
+      ...current,
+      [field]: checked
+        ? String(proposedMetadata?.[field] ?? "")
+        : String(metadata?.[field] ?? ""),
+    }));
+    setSaved(false);
+  }
 
   async function saveMetadata() {
     if (!hasChanges || saving || archiveType.toLowerCase() !== "cbz") return;
@@ -151,6 +192,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       {archiveType.toLowerCase() !== "cbz" && <p className="editor-notice">CBR files can be inspected, but metadata writing is currently supported for CBZ files only.</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
       {saved && <p className="editor-success" role="status">ComicInfo.xml was validated and saved. The existing archive was overwritten without creating a backup.</p>}
+      {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing data</span><span><i className="metadata-source-new" /> New value</span><span><i className="metadata-source-replaced" /> Replacing existing value</span><small>Uncheck “Use match” beside any suggestion you want to keep out of the save.</small></div>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
         {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}
       </nav>
@@ -158,18 +200,19 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
         <div className="metadata-editor-fields">
           {groups[activeTab].map(({ field, label, multiline }) => (
             <label className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
-              <span>{label}</span>
-              {multiline ? <textarea rows={field === "summary" || field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} /> :
-                <input value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
+              <span className="metadata-field-label">{label}{hasProposal(field) && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has(field)} onChange={(event) => toggleProposal(field, event.target.checked)} /> Use match</span>}</span>
+              {multiline
+                ? <textarea className={valueClass(field)} rows={field === "summary" || field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />
+                : <input className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
             </label>
           ))}
         </div>
       ) : (
         <div className="metadata-technical">
           <div className="metadata-editor-fields">
-            <label className="metadata-editor-field"><span>Black and white</span><select value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option></select></label>
-            <label className="metadata-editor-field"><span>Manga</span><select value={draft.manga ?? String(metadata?.manga ?? "Unknown")} onChange={(event) => updateField("manga", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option><option>YesAndRightToLeft</option></select></label>
-            <label className="metadata-editor-field wide"><span>Scan information</span><textarea rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
+            <label className="metadata-editor-field"><span className="metadata-field-label">Black and white{hasProposal("black_and_white") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("black_and_white")} onChange={(event) => toggleProposal("black_and_white", event.target.checked)} /> Use match</span>}</span><select className={valueClass("black_and_white")} value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option></select></label>
+            <label className="metadata-editor-field"><span className="metadata-field-label">Manga{hasProposal("manga") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("manga")} onChange={(event) => toggleProposal("manga", event.target.checked)} /> Use match</span>}</span><select className={valueClass("manga")} value={draft.manga ?? String(metadata?.manga ?? "Unknown")} onChange={(event) => updateField("manga", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option><option>YesAndRightToLeft</option></select></label>
+            <label className="metadata-editor-field wide"><span className="metadata-field-label">Scan information{hasProposal("scan_information") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("scan_information")} onChange={(event) => toggleProposal("scan_information", event.target.checked)} /> Use match</span>}</span><textarea className={valueClass("scan_information")} rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
           </div>
           <div className="metadata-pages-heading"><div><strong>Page metadata</strong><span>{pageNames.length} archive image(s)</span></div><small>Page types and double-page flags are written into ComicInfo.xml.</small></div>
           {pages.length ? (

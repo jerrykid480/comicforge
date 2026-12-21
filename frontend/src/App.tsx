@@ -95,7 +95,7 @@ export default function App() {
   const setSavedIssueId = (value: number | null) => setIdentifyField("savedIssueId", value);
   const setIssueSearchNumber = (value: string) => setIdentifyField("issueSearchNumber", value);
   const setCollectedRangeHint = (value: boolean) => setIdentifyField("collectedRangeHint", value);
-  const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any } | null>(null);
+  const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string } | null>(null);
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
@@ -182,6 +182,7 @@ export default function App() {
   }
 
   async function startAutoIdentify() {
+    setIdentifiedMatch(null);
     const inspection = activeResult?.inspection;
     if (!inspection || !activeResult?.ok) return;
     const metadata = inspection.metadata ?? {};
@@ -379,14 +380,46 @@ export default function App() {
   }
 
   function cancelIdentification() {
+    setIdentifiedMatch(null);
     resetIdentifySession();
   }
 
-  function applyIdentifiedMatch() {
+  async function applyIdentifiedMatch() {
     if (!selectedVolume || !selectedIssue) return;
-    setIdentifiedMatch({ volume: selectedVolume, issue: selectedIssue });
-    addIdentifyLog("Match added to the metadata review panel. The comic archive has not been changed.");
-    resetIdentifySession();
+    const fallback: Record<string, string> = {};
+    const volume = selectedVolume;
+    const issue = selectedIssue;
+    const publisher = volume.publisher?.name ?? volume.publisher;
+    for (const [key, value] of Object.entries({
+      series: volume.name,
+      issue_number: issue.issue_number,
+      title: issue.name,
+      publisher,
+      count: volume.count_of_issues,
+      year: issue.cover_date?.slice(0, 4),
+      summary: issue.deck ?? issue.description,
+      web: issue.site_detail_url,
+    })) {
+      if (value !== null && value !== undefined && String(value).trim()) fallback[key] = String(value).trim();
+    }
+    setIdentifyBusy(true);
+    addIdentifyLog("Fetching the selected ComicVine issue's full metadata and creator credits.");
+    try {
+      const response = await fetch("/api/providers/comicvine/issue-metadata", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ issue_id: Number(issue.id) }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
+      const metadata = { ...fallback, ...(payload.metadata ?? {}) };
+      setIdentifiedMatch({ volume, issue, metadata });
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Creator credits could not be retrieved.";
+      setIdentifiedMatch({ volume, issue, metadata: fallback, enrichmentError: message });
+    } finally {
+      resetIdentifySession();
+    }
   }
 
   async function browseTo(nextPath: string) {
@@ -510,18 +543,6 @@ export default function App() {
     }
   }
 
-  const proposedMetadata: [string, string][] = identifiedMatch
-    ? Object.entries({
-        series: identifiedMatch.volume.name,
-        issue_number: identifiedMatch.issue.issue_number,
-        title: identifiedMatch.issue.name,
-        publisher: identifiedMatch.volume.publisher?.name ?? identifiedMatch.volume.publisher,
-        year: identifiedMatch.issue.cover_date?.slice(0, 4),
-        summary: identifiedMatch.issue.deck ?? identifiedMatch.issue.description,
-        web: identifiedMatch.issue.site_detail_url,
-      }).filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim().length > 0)
-    : [];
-
   return (
     <main className="app-shell">
       <section className="content workspace-content">
@@ -587,22 +608,13 @@ export default function App() {
                         <div><span>Cover entry</span><strong>{activeResult.inspection.cover_entry ?? "Not identified"}</strong></div>
                       </div>
                       <div className="metadata-heading"><h3>Embedded ComicInfo.xml</h3><span>{activeResult.inspection.metadata_source ?? "Not present"}</span></div>
-                      {identifiedMatch && (
-                        <section className="identified-proposal">
-                          <div className="identified-proposal-heading"><div><p className="eyebrow">IDENTIFICATION RESULT</p><h3>Proposed ComicVine match</h3></div><button className="text-button" onClick={() => setIdentifiedMatch(null)}>Clear</button></div>
-                          <p><strong>{identifiedMatch.volume.name}</strong> ({identifiedMatch.volume.start_year ?? "year unknown"})</p>
-                          <p>Issue #{identifiedMatch.issue.issue_number ?? "?"}{identifiedMatch.issue.name ? " · " + identifiedMatch.issue.name : ""}</p>
-                          <p>{identifiedMatch.volume.publisher?.name ?? identifiedMatch.volume.publisher ?? "Publisher unknown"} · ComicVine Volume ID {identifiedMatch.volume.id} · Issue ID {identifiedMatch.issue.id}</p>
-                          <dl className="metadata-grid proposed-metadata-grid">{proposedMetadata.map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
-                          <p className="muted">This is a proposed match only. No ComicInfo.xml or archive data has been written.</p>
-                        </section>
-                      )}
                       <MetadataEditor
                         key={activeResult.path}
                         path={activeResult.path}
                         archiveType={activeResult.inspection.archive_type}
                         metadata={activeResult.inspection.metadata}
                         pageNames={activeResult.inspection.pages ?? []}
+                        proposedMetadata={identifiedMatch?.metadata ?? null}
                         onSaved={(inspection) => {
                           setResults((current) => current.map((item) => item.path === activeResult.path ? { ...item, inspection } : item));
                           setResultNotice("Saved and reloaded ComicInfo.xml for " + activeResult.path.split("/").pop() + ".");
