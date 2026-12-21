@@ -519,7 +519,7 @@ export default function App() {
                 <div className={resultLayout === "grid" ? "issue-result-grid" : "issue-result-list"}>
                   {issueCandidates.map((candidate) => { const issue = candidate.issue; const selected = selectedIssue?.id === issue.id; return <button key={issue.id} className={"issue-result-card" + (selected ? " selected" : "")} onClick={() => setSelectedIssue(issue)}><img src={issue.image?.medium_url ?? issue.image?.small_url ?? issue.image?.thumb_url ?? ""} alt="" /><span><strong>#{issue.issue_number ?? "?"}{issue.name ? " · " + issue.name : ""}</strong><small>{issue.cover_date ?? "Date unknown"}</small><small>ComicVine issue #{issue.id}</small><small className="series-evidence">{candidate.evidence?.map((e: any) => e.explanation).join(" ") || "Compare the cover and publication details."}</small></span>{selected && <CheckCircle2 size={17} className="file-valid" />}</button>; })}
                 </div>
-                {!issueCandidates.length && <p className="muted">{selectedVolume ? (identifyBusy ? "Loading this series' issue list..." : issueSearchNumber.trim() ? "No issue records loaded for this series. Try another issue number." : "No issue records loaded for this series.") : "Select a series above to continue."}</p>}
+                {!issueCandidates.length && <p className="muted">{selectedVolume ? (identifyBusy ? "Checking this series for the requested issue..." : issueSearchNumber.trim() ? "No matching issue number was found in this selected series. Try another issue number or review the selected series." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
               </>}
               {identifyStage === "review" && selectedIssue && selectedVolume && <>
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Review candidate match</h3><span>Compare the local and ComicVine covers before using this match.</span></div></div>
@@ -529,7 +529,7 @@ export default function App() {
               </>}
             </div>
             <footer className="modal-footer identify-footer">
-              <span>{identifyStage === "series" ? seriesCandidates.length + " series candidates" : identifyStage === "issues" ? issueCandidates.length + " verified issues in selected series" : "Ready to propose issue ID " + selectedIssue?.id}</span>
+              <span>{identifyStage === "series" ? seriesCandidates.length + " series candidates" : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : "Ready to propose issue ID " + selectedIssue?.id}</span>
               <button className="secondary-button" onClick={cancelIdentification}>Cancel</button>
               {identifyStage === "issues" && <button className="secondary-button" onClick={() => setIdentifyStage("series")}>Back to series</button>}
               {identifyStage === "review" && <button className="secondary-button" onClick={() => setIdentifyStage("issues")}>Back to issues</button>}
