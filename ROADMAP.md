@@ -432,3 +432,23 @@ ComicSmith recognizes the provenance format written by InkTag and ComicTagger, i
 - [x] Resolve a saved Issue ID independently and retrieve its parent volume where possible.
 - [x] Add regression tests using the user's exact InkTag and ComicTagger Notes examples.
 - [ ] Display existing provider provenance in the metadata review UI without rewriting Notes.
+
+
+### ComicVine Auto Identify workflow (2026-12-21)
+
+**Implementation status:** Initial interactive series-to-issue identification workflow added on `feature-auto-identify-workflow`, pending CI and review.
+
+- [x] Add a mapped-file Auto Identify action beside the selected comic details.
+- [x] Open a modal with the local cover, ComicVine candidate cover, search activity log, and progress indicator.
+- [x] Search and rank series using existing ComicInfo.xml values, filename clues, publisher/year hints, and saved ComicVine Notes identifiers.
+- [x] Allow the user to select a series candidate before retrieving its issue records.
+- [x] Add a cached, bounded ComicVine issue-list lookup scoped to the selected volume.
+- [x] Rank issue candidates using exact issue-number and cover-year evidence, with pagination capped at five pages.
+- [x] Show issue covers, issue numbers, dates, titles, provider IDs, and explainable evidence before selection.
+- [x] Populate a proposed identification result in the workspace without modifying the comic archive.
+- [ ] Add cover-image similarity scoring and confidence calibration. Current candidate points are evidence scores, not probabilities.
+- [ ] Connect the selected match to a full editable ComicInfo review form and explicit save operation.
+- [ ] Verify the ComicVine issue-list filter against live API responses and representative series, including collected editions and variants.
+- [ ] Run backend tests, frontend production build, and Docker validation through CI.
+
+The workflow deliberately separates series selection from issue selection. It does not assume a volume-level match is an issue-level match, and it does not save metadata automatically. Cover comparison is currently visual and manual, not an automated image-similarity score.
