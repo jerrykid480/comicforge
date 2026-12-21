@@ -131,7 +131,7 @@ def _inspection_result(
         "valid": True,
         "entry_count": len(entries),
         "page_count": len(image_names),
-        "cover_entry": _cover_member_name(image_names),
+        "cover_entry": _cover_member_name(image_names, metadata),
         "pages": image_names,
         "metadata": metadata if metadata else None,
         "metadata_source": metadata_source,
@@ -186,30 +186,99 @@ def inspect_cbr(file_obj: BinaryIO, source_name: str = "uploaded.cbr") -> dict[s
         ) from exc
 
 
-def _cover_member_name(names: list[str]) -> str | None:
-    """Prefer conventional cover filenames, otherwise use the first natural page."""
-    if not names:
-        return None
-    for name in names:
+def _cover_member_order(
+    names: list[str], metadata: dict[str, object] | None = None,
+) -> list[str]:
+    """Order pages with ComicInfo FrontCover designation ahead of filename fallback."""
+    natural_names = sorted(names, key=_natural_key)
+    preferred: list[str] = []
+    pages = metadata.get("pages") if isinstance(metadata, dict) else None
+    if isinstance(pages, list):
+        for page in pages:
+            if not isinstance(page, dict) or str(page.get("type") or "").casefold() != "frontcover":
+                continue
+            try:
+                image_index = int(page.get("image"))
+            except (TypeError, ValueError):
+                continue
+            if 0 <= image_index < len(natural_names):
+                preferred.append(natural_names[image_index])
+    for name in natural_names:
         stem = PurePosixPath(name).stem.casefold().replace(" ", "").replace("-", "").replace("_", "")
         if stem in {"cover", "frontcover"}:
-            return name
-    return sorted(names, key=_natural_key)[0]
+            preferred.append(name)
+            break
+    ordered: list[str] = []
+    for name in preferred + natural_names:
+        if name not in ordered:
+            ordered.append(name)
+    return ordered
 
 
-def _make_cover_preview(raw: bytes) -> bytes:
-    """Decode an untrusted archive image and return a bounded JPEG thumbnail."""
+def _cover_member_name(
+    names: list[str], metadata: dict[str, object] | None = None,
+) -> str | None:
+    """Prefer ComicInfo FrontCover, then conventional names, then natural order."""
+    ordered = _cover_member_order(names, metadata)
+    return ordered[0] if ordered else None
+
+
+def _archive_cover_metadata(entries: list[object], read_member: Callable[[object], bytes]) -> dict[str, object] | None:
+    comicinfo = [
+        entry for entry in entries
+        if _is_regular_file(entry)
+        and PurePosixPath(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
+    ]
+    if not comicinfo:
+        return None
+    if len(comicinfo) > 1:
+        raise ArchiveInspectionError("Archive contains multiple ComicInfo.xml files")
+    entry = comicinfo[0]
+    if int(getattr(entry, "file_size", 0)) > MAX_COMICINFO_BYTES or _is_password_protected(entry):
+        return None
+    try:
+        raw = read_member(entry)
+        if len(raw) > MAX_COMICINFO_BYTES:
+            return None
+        return _parse_comicinfo(raw)
+    except (ArchiveInspectionError, OSError, RuntimeError):
+        return None
+
+
+def _validate_cover_source(raw: bytes) -> None:
+    """Validate untrusted archive image bytes before hashing or previewing."""
     if not raw or len(raw) > MAX_COVER_SOURCE_BYTES:
-        raise ArchiveInspectionError("Cover image is empty or exceeds the 32 MiB preview limit")
+        raise ArchiveInspectionError("Cover image is empty or exceeds the 32 MiB source limit")
     try:
         with Image.open(io.BytesIO(raw)) as source:
             if source.width <= 0 or source.height <= 0 or source.width * source.height > MAX_COVER_PIXELS:
                 raise ArchiveInspectionError("Cover image dimensions exceed the preview safety limit")
             source.load()
-            image = ImageOps.exif_transpose(source).convert("RGB")
-            image.thumbnail(COVER_PREVIEW_SIZE, Image.Resampling.LANCZOS)
+    except ArchiveInspectionError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ArchiveInspectionError(f"Unable to decode cover image: {exc}") from exc
+
+
+def _make_cover_preview(raw: bytes) -> bytes:
+    """Decode an archive image and return a bounded JPEG preview for the UI."""
+    _validate_cover_source(raw)
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            image = ImageOps.exif_transpose(source)
+            if image.mode in ("RGBA", "LA") or "transparency" in image.info:
+                rgba = image.convert("RGBA")
+                background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+                background.alpha_composite(rgba)
+                preview_image = background.convert("RGB")
+                rgba.close()
+                background.close()
+            else:
+                preview_image = image.convert("RGB")
+            preview_image.thumbnail(COVER_PREVIEW_SIZE, Image.Resampling.LANCZOS)
             output = io.BytesIO()
-            image.save(output, format="JPEG", quality=82, optimize=True)
+            preview_image.save(output, format="JPEG", quality=82, optimize=True)
+            preview_image.close()
             return output.getvalue()
     except ArchiveInspectionError:
         raise
@@ -217,15 +286,18 @@ def _make_cover_preview(raw: bytes) -> bytes:
         raise ArchiveInspectionError(f"Unable to decode cover image: {exc}") from exc
 
 
-def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int = 0) -> bytes:
-    """Return a bounded JPEG preview for a selected archive page without extracting to disk.
+def extract_cover_image_bytes(
+    file_obj: BinaryIO, source_name: str, page_index: int = 0, *,
+    with_page_index: bool = False,
+) -> bytes | tuple[int, bytes]:
+    """Return validated original image bytes in ComicInfo-aware cover-first order.
 
-    Page zero prefers a conventionally named cover. Later indexes inspect subsequent
-    pages in natural filename order, allowing issue identification to recover when
-    the first image is a back cover, splash page, or otherwise unhelpful.
+    ComicInfo Pages/Image is interpreted against naturally sorted archive image
+    entries. FrontCover wins, then a conventional cover filename, then page order.
+    The first eight pages are available for identification's expanded pass.
     """
-    if page_index < 0 or page_index > 2:
-        raise ArchiveInspectionError("Only the first three archive pages can be previewed for identification")
+    if page_index < 0 or page_index > 7:
+        raise ArchiveInspectionError("Only the first eight archive pages can be previewed for identification")
     suffix = PurePosixPath(source_name).suffix.casefold()
     try:
         file_obj.seek(0)
@@ -236,22 +308,26 @@ def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int 
                     validate_archive_entries(entries)
                 except UnsafeArchiveError as exc:
                     raise ArchiveInspectionError(str(exc)) from exc
-                names = [str(info.filename) for info in entries if not info.is_dir()
+                image_infos = [
+                    info for info in entries if not info.is_dir()
                     and PurePosixPath(info.filename).suffix.casefold() in IMAGE_EXTENSIONS
-                    and not info.filename.startswith("__MACOSX/")]
-                chosen = _cover_member_name(names)
-                if chosen is None:
+                    and not info.filename.startswith("__MACOSX/")
+                ]
+                names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
+                if not names:
                     raise ArchiveInspectionError("Archive does not contain a cover image")
-                ordered_names = [chosen] + [name for name in sorted(names, key=_natural_key) if name != chosen]
+                metadata = _archive_cover_metadata(entries, lambda info: _read_zip_member(archive, info))
+                ordered_names = _cover_member_order(names, metadata)
                 if page_index >= len(ordered_names):
                     raise ArchiveInspectionError("Archive does not contain that many image pages")
                 chosen = ordered_names[page_index]
                 info = archive.getinfo(chosen)
                 if info.file_size > MAX_COVER_SOURCE_BYTES:
-                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
+                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB source limit")
                 with archive.open(info, "r") as member:
                     raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
-                return _make_cover_preview(raw)
+                _validate_cover_source(raw)
+                return (names.index(chosen), raw) if with_page_index else raw
         if suffix == ".cbr":
             with rarfile.RarFile(file_obj, mode="r", errors="strict") as archive:
                 entries = archive.infolist()
@@ -259,24 +335,42 @@ def extract_cover_preview(file_obj: BinaryIO, source_name: str, page_index: int 
                     validate_archive_entries(entries)
                 except UnsafeArchiveError as exc:
                     raise ArchiveInspectionError(str(exc)) from exc
-                names = [str(info.filename) for info in entries if _is_regular_file(info)
+                image_infos = [
+                    info for info in entries if _is_regular_file(info)
                     and PurePosixPath(str(info.filename)).suffix.casefold() in IMAGE_EXTENSIONS
-                    and not str(info.filename).startswith("__MACOSX/")]
-                chosen = _cover_member_name(names)
-                if chosen is None:
+                    and not str(info.filename).startswith("__MACOSX/")
+                ]
+                names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
+                if not names:
                     raise ArchiveInspectionError("Archive does not contain a cover image")
-                ordered_names = [chosen] + [name for name in sorted(names, key=_natural_key) if name != chosen]
+                metadata = _archive_cover_metadata(entries, lambda info: _read_rar_member(archive, info))
+                ordered_names = _cover_member_order(names, metadata)
                 if page_index >= len(ordered_names):
                     raise ArchiveInspectionError("Archive does not contain that many image pages")
                 chosen = ordered_names[page_index]
-                info = next(item for item in entries if str(item.filename) == chosen)
+                info = next(item for item in image_infos if str(item.filename) == chosen)
                 if int(getattr(info, "file_size", 0)) > MAX_COVER_SOURCE_BYTES:
-                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB preview limit")
+                    raise ArchiveInspectionError("Cover image exceeds the 32 MiB source limit")
                 with archive.open(info, mode="r") as member:
                     raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
-                return _make_cover_preview(raw)
+                _validate_cover_source(raw)
+                return (names.index(chosen), raw) if with_page_index else raw
         raise ArchiveInspectionError("Only CBZ and CBR archives are supported")
     except ArchiveInspectionError:
         raise
     except (zipfile.BadZipFile, rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
-        raise ArchiveInspectionError(f"Unable to extract cover preview: {exc}") from exc
+        raise ArchiveInspectionError(f"Unable to extract cover image: {exc}") from exc
+
+
+def extract_cover_preview(
+    file_obj: BinaryIO, source_name: str, page_index: int = 0, *,
+    with_page_index: bool = False,
+) -> bytes | tuple[int, bytes]:
+    """Return a bounded JPEG preview for the UI, preserving optional page index."""
+    result = extract_cover_image_bytes(
+        file_obj, source_name, page_index, with_page_index=with_page_index,
+    )
+    if with_page_index:
+        archive_page_index, raw = result
+        return archive_page_index, _make_cover_preview(raw)
+    return _make_cover_preview(result)

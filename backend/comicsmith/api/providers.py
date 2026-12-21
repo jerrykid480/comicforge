@@ -4,16 +4,15 @@ from __future__ import annotations
 import os
 import re
 from typing import Any
-from urllib.parse import urlparse
-from urllib.request import Request as UrlRequest, urlopen
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from comicsmith.api.cache import cache_store
 from comicsmith.services.candidate_ranking import infer_publication_format, rank_volume_candidates
-from comicsmith.services.archive_inspector import extract_cover_preview
-from comicsmith.services.cover_hash import compute_cover_hashes, compute_cover_hash_variants, hamming_distance
+from comicsmith.services.archive_inspector import extract_cover_image_bytes
+from comicsmith.services.cover_hash import compute_cover_hash_variant_details
+from comicsmith.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
 from comicsmith.api.files import _safe_path
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from comicsmith.services.filename_parser import parse_comic_filename
@@ -187,98 +186,49 @@ def _normalize_issue_number(value: Any) -> str:
     return normalized + suffix
 
 
-_COMICVINE_IMAGE_HOSTS = {"comicvine.gamespot.com", "static.comicvine.com", "comicvine1.cbsistatic.com"}
-
-
 def _issue_cover_image_urls(issue: dict[str, Any]) -> list[str]:
-    """Return trusted primary and associated ComicVine image URLs, without duplicates."""
-    urls: list[str] = []
-    image = issue.get("image")
-    if isinstance(image, dict):
-        for key in ("original_url", "medium_url", "small_url"):
-            value = image.get(key)
-            if isinstance(value, str):
-                urls.append(value)
-    associated = issue.get("associated_images")
-    if isinstance(associated, list):
-        for item in associated:
-            if isinstance(item, dict) and isinstance(item.get("original_url"), str):
-                urls.append(item["original_url"])
-    trusted: list[str] = []
-    for value in urls:
-        parsed = urlparse(value)
-        host = (parsed.hostname or "").casefold()
-        if parsed.scheme == "https" and host in _COMICVINE_IMAGE_HOSTS and value not in trusted:
-            trusted.append(value)
-    return trusted[:12]
+    """Return unique, trusted primary and associated ComicVine image URLs."""
+    return issue_cover_urls(issue)
 
 
-def _compare_issue_cover(local_hashes, issue: dict[str, Any]) -> dict[str, Any]:
-    """Compare local pages against the primary cover and up to eleven associated images."""
-    if not isinstance(local_hashes, (list, tuple)):
-        local_hashes = [local_hashes]
-    local_hashes = [item for item in local_hashes if item is not None]
-    if not local_hashes:
-        return {"status": "unavailable", "reason": "No readable local comic pages were available."}
-    image_urls = _issue_cover_image_urls(issue)
-    if not image_urls:
-        return {"status": "unavailable", "reason": "ComicVine did not provide trusted issue cover images."}
-    comparisons = []
-    failures = 0
-    for image_index, image_url in enumerate(image_urls):
-        try:
-            request = UrlRequest(image_url, headers={"User-Agent": "ComicSmith/1.1", "Accept": "image/*"})
-            with urlopen(request, timeout=12) as response:
-                final_host = (urlparse(response.geturl()).hostname or "").casefold()
-                if final_host not in _COMICVINE_IMAGE_HOSTS:
-                    failures += 1
-                    continue
-                remote_cover = response.read(8 * 1024 * 1024 + 1)
-            if not remote_cover or len(remote_cover) > 8 * 1024 * 1024:
-                failures += 1
-                continue
-            remote_hash = compute_cover_hashes(remote_cover)
-            for page_index, local_hash in enumerate(local_hashes):
-                phash_distance = hamming_distance(local_hash.perceptual_hash, remote_hash.perceptual_hash)
-                dhash_distance = hamming_distance(local_hash.difference_hash, remote_hash.difference_hash)
-                comparisons.append((phash_distance + dhash_distance, image_index, page_index, phash_distance, dhash_distance))
-        except Exception:
-            failures += 1
-    if not comparisons:
-        return {"status": "unavailable", "reason": "ComicVine cover images could not be downloaded or compared."}
-    _, image_index, page_index, phash_distance, dhash_distance = min(comparisons)
-    details = {
-        "perceptual_distance": phash_distance,
-        "difference_distance": dhash_distance,
-        "matched_local_page_index": page_index,
-        "matched_image_index": image_index,
-        "local_pages_compared": len(local_hashes),
-        "provider_images_compared": len(image_urls) - failures,
-    }
-    if any(item[3] <= 12 and item[4] <= 20 for item in comparisons):
-        return {"status": "match", "reason": "A primary or associated ComicVine image matches one of the first three local comic pages.", **details}
-    if failures == 0 and all(item[3] >= 22 and item[4] >= 26 for item in comparisons):
-        return {"status": "mismatch", "reason": "All available ComicVine issue images differ from the first three local comic pages.", **details}
-    return {"status": "inconclusive", "reason": "Cover similarity is inconclusive across the available ComicVine images.", **details}
+def _compare_issue_cover(local_variants, issue: dict[str, Any]) -> dict[str, Any]:
+    """Compare local archive page variants using the shared two-pass matcher."""
+    if not isinstance(local_variants, (list, tuple)):
+        local_variants = [local_variants]
+    variants = [
+        item if isinstance(item, LocalCoverVariant)
+        else LocalCoverVariant(page_index=index, transformation="original", hashes=item)
+        for index, item in enumerate(local_variants)
+        if item is not None
+    ]
+    return compare_cover_variants(variants, issue, cache_store)
 
-def _local_comic_page_hashes(comic_path: str):
-    """Hash the preferred cover and up to two following pages for identification."""
+
+def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
+    """Hash up to eight archive pages, preserving page and transformation evidence."""
     path = _safe_path(comic_path)
-    hashes = []
+    variants: list[LocalCoverVariant] = []
     with path.open("rb") as stream:
-        for page_index in range(3):
+        for page_index in range(8):
             try:
-                preview = extract_cover_preview(stream, path.name, page_index=page_index)
-                hashes.extend(compute_cover_hash_variants(preview))
+                archive_page_index, preview = extract_cover_image_bytes(
+                    stream, path.name, page_index=page_index, with_page_index=True,
+                )
+                for transformation, hashes in compute_cover_hash_variant_details(preview):
+                    variants.append(LocalCoverVariant(
+                        page_index=archive_page_index,
+                        transformation=transformation,
+                        hashes=hashes,
+                    ))
             except Exception:
                 if page_index == 0:
                     raise
                 break
-    return hashes
+    return variants
 
 
 def _verify_saved_issue_cover(comic_path: str, saved_issue: dict[str, Any]) -> dict[str, Any]:
-    """Compare the saved ComicVine cover against multiple local archive pages."""
+    """Compare the saved ComicVine cover against the ComicInfo-selected local cover."""
     try:
         return _compare_issue_cover(_local_comic_page_hashes(comic_path), saved_issue)
     except Exception as exc:

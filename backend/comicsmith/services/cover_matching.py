@@ -1,0 +1,280 @@
+"""Safe, cached, two-pass cover matching for ComicVine issue identification.
+
+OCR is intentionally not part of this module. Cover evidence is visual similarity
+only and never replaces issue-number or volume constraints.
+"""
+from __future__ import annotations
+
+import hashlib
+import io
+from dataclasses import dataclass
+from typing import Any, Iterable
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from PIL import Image, UnidentifiedImageError
+
+from comicsmith.services.cover_hash import CoverHashes, compute_cover_hashes, hamming_distance
+
+COVER_MATCH_ALGORITHM_VERSION = "cover-match-v2"
+MAX_PROVIDER_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_PROVIDER_IMAGE_PIXELS = 50_000_000
+TRUSTED_IMAGE_HOSTS = frozenset({
+    "comicvine.gamespot.com",
+    "static.comicvine.com",
+    "comicvine1.cbsistatic.com",
+})
+
+
+@dataclass(frozen=True)
+class LocalCoverVariant:
+    """A hash variant tied to its real archive page and preprocessing operation."""
+
+    page_index: int
+    transformation: str
+    hashes: CoverHashes
+
+
+def _trusted_url(url: str) -> bool:
+    try:
+        parsed = urlparse(url)
+        return (
+            parsed.scheme == "https"
+            and (parsed.hostname or "").casefold() in TRUSTED_IMAGE_HOSTS
+            and not parsed.username
+            and not parsed.password
+            and parsed.port in (None, 443)
+        )
+    except ValueError:
+        return False
+
+
+class _TrustedRedirectHandler(HTTPRedirectHandler):
+    """Reject redirects to hosts outside ComicVine's image allowlist."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _trusted_url(newurl):
+            raise HTTPError(newurl, code, "Untrusted ComicVine image redirect", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _decode_and_validate_image(raw: bytes) -> None:
+    if not raw or len(raw) > MAX_PROVIDER_IMAGE_BYTES:
+        raise ValueError("Provider image is empty or exceeds the 8 MiB limit")
+    try:
+        with Image.open(io.BytesIO(raw)) as image:
+            if image.width <= 0 or image.height <= 0:
+                raise ValueError("Provider image has invalid dimensions")
+            if image.width * image.height > MAX_PROVIDER_IMAGE_PIXELS:
+                raise ValueError("Provider image exceeds the pixel safety limit")
+            image.verify()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise ValueError("Provider response is not a safe, readable image") from exc
+
+
+def fetch_provider_image(url: str, cache_store) -> bytes:
+    """Fetch a validated ComicVine image, reusing the existing bounded SQLite cache."""
+    if not _trusted_url(url):
+        raise ValueError("Provider image URL is not on the ComicVine allowlist")
+    key = hashlib.sha256(f"{COVER_MATCH_ALGORITHM_VERSION}:{url}".encode("utf-8")).hexdigest()
+    cached = cache_store.get_bytes("cover_thumbnail", key)
+    if cached is not None:
+        try:
+            _decode_and_validate_image(cached)
+            return cached
+        except ValueError:
+            # Ignore a stale or malformed entry without clearing unrelated cache records.
+            cached = None
+
+    opener = build_opener(_TrustedRedirectHandler())
+    request = Request(url, headers={
+        "User-Agent": "ComicSmith/1.1",
+        "Accept": "image/jpeg,image/png,image/webp,image/*;q=0.8",
+    })
+    with opener.open(request, timeout=12) as response:
+        if not _trusted_url(response.geturl()):
+            raise ValueError("Provider redirected to an untrusted image host")
+        content_type = (response.headers.get("Content-Type") or "").split(";", 1)[0].strip().casefold()
+        if content_type and not content_type.startswith("image/"):
+            raise ValueError("Provider response did not have an image content type")
+        declared_length = response.headers.get("Content-Length")
+        if declared_length and int(declared_length) > MAX_PROVIDER_IMAGE_BYTES:
+            raise ValueError("Provider image exceeds the 8 MiB limit")
+        raw = response.read(MAX_PROVIDER_IMAGE_BYTES + 1)
+    _decode_and_validate_image(raw)
+    cache_store.put_bytes("cover_thumbnail", key, raw)
+    return raw
+
+
+def issue_cover_urls(issue: dict[str, Any]) -> list[str]:
+    """Return unique, trusted primary and associated ComicVine image URLs."""
+    urls: list[str] = []
+    image = issue.get("image")
+    if isinstance(image, dict):
+        for key in ("original_url", "medium_url", "small_url"):
+            value = image.get(key)
+            if isinstance(value, str):
+                urls.append(value)
+    associated = issue.get("associated_images")
+    if isinstance(associated, list):
+        for item in associated:
+            if isinstance(item, dict) and isinstance(item.get("original_url"), str):
+                urls.append(item["original_url"])
+    result: list[str] = []
+    for url in urls:
+        if _trusted_url(url) and url not in result:
+            result.append(url)
+    return result[:12]
+
+
+def _distances(local: CoverHashes, remote: CoverHashes) -> tuple[int, int, int]:
+    return (
+        hamming_distance(local.perceptual_hash, remote.perceptual_hash),
+        hamming_distance(local.difference_hash, remote.difference_hash),
+        hamming_distance(local.average_hash, remote.average_hash),
+    )
+
+
+def _cached_provider_hash(url: str, raw: bytes, cache_store) -> CoverHashes:
+    """Cache provider perceptual hashes separately from image bytes."""
+    key = hashlib.sha256(
+        f"{COVER_MATCH_ALGORITHM_VERSION}:hash:{url}".encode("utf-8")
+    ).hexdigest()
+    try:
+        cached = cache_store.get_json("provider_response", key)
+        if isinstance(cached, dict):
+            values = (
+                cached.get("average_hash"),
+                cached.get("difference_hash"),
+                cached.get("perceptual_hash"),
+            )
+            if all(isinstance(value, int) and 0 <= value < 2**64 for value in values):
+                return CoverHashes(
+                    average_hash=values[0],
+                    difference_hash=values[1],
+                    perceptual_hash=values[2],
+                )
+    except (AttributeError, TypeError, ValueError):
+        pass
+
+    hashes = compute_cover_hashes(raw)
+    cache_store.put_json("provider_response", key, {
+        "average_hash": hashes.average_hash,
+        "difference_hash": hashes.difference_hash,
+        "perceptual_hash": hashes.perceptual_hash,
+    })
+    return hashes
+
+
+def compare_cover_variants(
+    local_variants: Iterable[LocalCoverVariant],
+    issue: dict[str, Any],
+    cache_store,
+) -> dict[str, Any]:
+    """Run a primary-cover first pass, expanding only when evidence is weak."""
+    variants = list(local_variants)
+    if not variants:
+        return {"status": "unavailable", "reason": "No readable local comic pages were available."}
+    urls = issue_cover_urls(issue)
+    if not urls:
+        return {"status": "unavailable", "reason": "ComicVine did not provide trusted issue cover images."}
+
+    canonical = next(
+        (item for item in variants if item.page_index == 0 and item.transformation == "original"),
+        variants[0],
+    )
+    downloaded: list[tuple[int, str, CoverHashes]] = []
+    failures = 0
+    primary_url = urls[0]
+    try:
+        primary_raw = fetch_provider_image(primary_url, cache_store)
+        primary_hash = _cached_provider_hash(primary_url, primary_raw, cache_store)
+        downloaded.append((0, primary_url, primary_hash))
+    except (HTTPError, URLError, OSError, ValueError, TimeoutError, TypeError):
+        failures += 1
+        primary_hash = None
+
+    first_pass = _distances(canonical.hashes, primary_hash) if primary_hash is not None else None
+    strong_primary = bool(
+        first_pass is not None
+        and first_pass[0] <= 8
+        and first_pass[1] <= 14
+        and first_pass[2] <= 16
+    )
+    if strong_primary:
+        return {
+            "status": "match",
+            "confidence": "strong",
+            "reason": "The canonical local cover strongly matches ComicVine's primary issue image.",
+            "perceptual_distance": first_pass[0],
+            "difference_distance": first_pass[1],
+            "average_distance": first_pass[2],
+            "matched_local_page_index": canonical.page_index,
+            "matched_image_index": 0,
+            "matched_transformation": canonical.transformation,
+            "matching_pass": "primary",
+            "confidence_margin": None,
+            "local_variants_compared": 1,
+            "provider_images_compared": 1,
+            "provider_images_failed": failures,
+            "algorithm_version": COVER_MATCH_ALGORITHM_VERSION,
+        }
+
+    # Only a weak or unavailable primary image triggers alternate-image downloads.
+    for image_index, url in enumerate(urls[1:], start=1):
+        try:
+            raw = fetch_provider_image(url, cache_store)
+            downloaded.append((image_index, url, _cached_provider_hash(url, raw, cache_store)))
+        except (HTTPError, URLError, OSError, ValueError, TimeoutError, TypeError):
+            failures += 1
+
+    if not downloaded:
+        return {
+            "status": "unavailable",
+            "reason": "ComicVine cover images could not be downloaded or safely decoded.",
+            "provider_images_attempted": len(urls),
+            "provider_images_failed": failures,
+        }
+
+    comparisons: list[tuple[int, int, int, int, int, int, str]] = []
+    for image_index, url, remote_hash in downloaded:
+        for local in variants:
+            distances = _distances(local.hashes, remote_hash)
+            comparisons.append((
+                sum(distances), image_index, local.page_index,
+                distances[0], distances[1], distances[2], local.transformation,
+            ))
+
+    comparisons.sort(key=lambda item: item[0])
+    best = comparisons[0]
+    runner_up = next(
+        (item for item in comparisons[1:]
+         if (item[1], item[2], item[6]) != (best[1], best[2], best[6])),
+        None,
+    )
+    margin = runner_up[0] - best[0] if runner_up else None
+    details = {
+        "perceptual_distance": best[3],
+        "difference_distance": best[4],
+        "average_distance": best[5],
+        "matched_local_page_index": best[2],
+        "matched_image_index": best[1],
+        "matched_transformation": best[6],
+        "matching_pass": "expanded",
+        "confidence_margin": margin,
+        "local_variants_compared": len(variants),
+        "provider_images_compared": len(downloaded),
+        "provider_images_failed": failures,
+        "algorithm_version": COVER_MATCH_ALGORITHM_VERSION,
+    }
+
+    strong = best[3] <= 8 and best[4] <= 14 and best[5] <= 16
+    probable = best[3] <= 12 and best[4] <= 20
+    if strong:
+        return {"status": "match", "confidence": "strong", "reason": "A local cover variant strongly matches a ComicVine issue image.", **details}
+    if probable:
+        return {"status": "match", "confidence": "probable", "reason": "A local page or cover variant matches a ComicVine issue image.", **details}
+    if failures == 0 and all(item[3] >= 22 and item[4] >= 26 for item in comparisons):
+        return {"status": "mismatch", "confidence": "strong_mismatch", "reason": "All available ComicVine issue images differ from the local comic pages.", **details}
+    return {"status": "inconclusive", "confidence": "weak", "reason": "Cover similarity is inconclusive across the available ComicVine images.", **details}

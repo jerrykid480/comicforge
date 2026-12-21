@@ -52,3 +52,21 @@ def test_cover_hash_variants_crop_excessive_black_borders() -> None:
     variants = compute_cover_hash_variants(output.getvalue())
 
     assert len(variants) >= 2
+
+
+
+def test_hashes_match_comictagger_imagehasher_bit_layout() -> None:
+    image = Image.new("RGB", (64, 96))
+    pixels = image.load()
+    for y in range(96):
+        for x in range(64):
+            pixels[x, y] = (x * 3 % 256, y * 2 % 256, (x + y) * 2 % 256)
+    stream = BytesIO()
+    image.save(stream, format="PNG")
+    image.close()
+
+    hashes = compute_cover_hashes(stream.getvalue())
+
+    assert hashes.average_hash == 0x000001071F7FFFFF
+    assert hashes.difference_hash == 0xFFFFFFFFFFFEFCF3
+    assert hashes.perceptual_hash == 0x88234B376B53AD5A

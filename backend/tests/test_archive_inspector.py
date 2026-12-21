@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import pytest
 
 from comicsmith.services import archive_inspector
-from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
+from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_image_bytes, extract_cover_preview, inspect_cbr, inspect_cbz
 
 
 def make_cbz(entries: dict[str, bytes]) -> BytesIO:
@@ -224,8 +224,8 @@ def test_cover_preview_can_inspect_second_and_third_pages() -> None:
 
 
 def test_cover_preview_rejects_page_index_beyond_supported_limit() -> None:
-    with pytest.raises(ArchiveInspectionError, match="first three"):
-        extract_cover_preview(make_cbz({"001.png": make_test_image()}), "sample.cbz", page_index=3)
+    with pytest.raises(ArchiveInspectionError, match="first eight"):
+        extract_cover_preview(make_cbz({"001.png": make_test_image()}), "sample.cbz", page_index=8)
 
 
 def test_cover_preview_rejects_archive_without_images() -> None:
@@ -272,3 +272,59 @@ def test_schema_status_is_unknown_when_comicinfo_is_absent() -> None:
     result = inspect_cbz(make_cbz({"001.jpg": b"page"}))
     assert result["metadata_source"] is None
     assert result["metadata_schema_valid"] is None
+
+
+
+def test_comicinfo_front_cover_designation_overrides_filename_order() -> None:
+    front = make_test_image("blue")
+    back = make_test_image("red")
+    xml = b"""<ComicInfo><Pages>
+      <Page Image="0" Type="BackCover"/>
+      <Page Image="1" Type="FrontCover"/>
+    </Pages></ComicInfo>"""
+    stream = make_cbz({
+        "pages/1.jpg": back,
+        "pages/2.jpg": front,
+        "ComicInfo.xml": xml,
+    })
+
+    result = inspect_cbz(stream, "sample.cbz")
+    preview = extract_cover_preview(stream, "sample.cbz")
+
+    assert result["cover_entry"] == "pages/2.jpg"
+    with Image.open(BytesIO(preview)) as image:
+        red, green, blue = image.getpixel((10, 10))
+        assert blue > red
+
+
+def test_cover_preview_reports_original_archive_page_index() -> None:
+    back = make_test_image("red")
+    front = make_test_image("blue")
+    xml = b"""<ComicInfo><Pages>
+      <Page Image="0" Type="BackCover"/>
+      <Page Image="1" Type="FrontCover"/>
+    </Pages></ComicInfo>"""
+    stream = make_cbz({
+        "pages/1.jpg": back,
+        "pages/2.jpg": front,
+        "ComicInfo.xml": xml,
+    })
+
+    page_index, preview = extract_cover_preview(
+        stream, "sample.cbz", with_page_index=True,
+    )
+
+    assert page_index == 1
+    with Image.open(BytesIO(preview)) as image:
+        red, green, blue = image.getpixel((10, 10))
+        assert blue > red
+
+
+
+def test_cover_hashing_can_read_original_archive_image_bytes() -> None:
+    original = make_test_image("blue")
+    stream = make_cbz({"pages/001.png": original})
+
+    extracted = extract_cover_image_bytes(stream, "sample.cbz")
+
+    assert extracted == original
