@@ -206,6 +206,7 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
         if inspection.get("metadata") is None:
             raise CBZWriteError("Staged CBZ does not contain readable ComicInfo metadata")
 
+        staged_size = staged_path.stat().st_size
         if converting_cbr:
             # Hard-link installation fails rather than overwriting a CBZ created
             # by another process after the earlier collision check.
@@ -216,8 +217,8 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
                     status_code=409,
                     detail="A CBZ with this filename already exists. The original CBR was not changed.",
                 ) from exc
-            staged_path.unlink(missing_ok=True)
             try:
+                staged_path.unlink()
                 comic_path.unlink()
             except OSError:
                 destination_path.unlink(missing_ok=True)
@@ -229,7 +230,7 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
 
         relative_saved_path = saved_path.relative_to(_configured_root()).as_posix()
         inspection["path"] = relative_saved_path
-        inspection["file_size_bytes"] = saved_path.stat().st_size
+        inspection["file_size_bytes"] = staged_size
         return {
             "path": relative_saved_path,
             "converted_from_cbr": converting_cbr,
