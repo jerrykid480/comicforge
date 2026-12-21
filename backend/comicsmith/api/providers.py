@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from comicsmith.api.cache import cache_store
 from comicsmith.services.candidate_ranking import (
-    infer_confirmed_publisher, infer_publication_format, rank_volume_candidates,
+    composite_series_title_match, infer_confirmed_publisher, infer_publication_format, rank_volume_candidates,
 )
 from comicsmith.services.archive_inspector import extract_cover_image_bytes
 from comicsmith.services.cover_hash import compute_cover_hash_variant_details
@@ -36,6 +36,7 @@ class VolumeSearchRequest(BaseModel):
     year: str | None = Field(default=None, max_length=8)
     series_year: str | None = Field(default=None, max_length=8)
     format: str | None = Field(default=None, max_length=40)
+    title: str | None = Field(default=None, max_length=300)
     notes: str | None = Field(default=None, max_length=20_000)
     comic_path: str | None = Field(default=None, max_length=2_000)
     issue_number: str | None = Field(default=None, max_length=32)
@@ -47,6 +48,7 @@ class VolumeSearchRequest(BaseModel):
 
 class IssueMetadataRequest(BaseModel):
     issue_id: int = Field(ge=1, le=2_147_483_647)
+    existing_metadata: dict[str, Any] | None = None
 
 
 _COMICINFO_CREDIT_ROLES = {
@@ -81,14 +83,24 @@ def _credit_name(person: Any) -> str | None:
     return str(name).strip() if name and str(name).strip() else None
 
 
-def _comicvine_issue_to_comicinfo(issue: dict[str, Any]) -> dict[str, str]:
-    """Map ComicVine issue/volume/person-credit data to ComicInfo v2.0 field keys."""
+def _comicvine_issue_to_comicinfo(
+    issue: dict[str, Any], existing_metadata: dict[str, Any] | None = None,
+) -> dict[str, str]:
+    """Map ComicVine data while retaining a supported customized Series name."""
     metadata: dict[str, str] = {}
     volume = issue.get("volume") if isinstance(issue.get("volume"), dict) else {}
     publisher = volume.get("publisher")
     publisher_name = publisher.get("name") if isinstance(publisher, dict) else publisher
+    series_name = volume.get("name")
+    existing = existing_metadata if isinstance(existing_metadata, dict) else {}
+    existing_series = str(existing.get("series") or "").strip()
+    if existing_series and composite_series_title_match(
+        existing_series, str(existing.get("title") or ""), str(existing.get("format") or ""),
+        volume.get("start_year"), str(series_name or ""), volume.get("start_year"),
+    ):
+        series_name = existing_series
     values = {
-        "series": volume.get("name"),
+        "series": series_name,
         "issue_number": issue.get("issue_number"),
         "title": issue.get("name"),
         "publisher": publisher_name,
@@ -269,7 +281,7 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
             "issue_id": request.issue_id,
             "series_year": str(volume.get("start_year") or "") or None,
             "issue_year": cover_date[:4] if len(cover_date) >= 4 and cover_date[:4].isdigit() else None,
-            "metadata": _comicvine_issue_to_comicinfo(issue),
+            "metadata": _comicvine_issue_to_comicinfo(issue, request.existing_metadata),
             "usage": comicvine_usage(),
         }
     except ComicVineError as exc:
@@ -288,7 +300,7 @@ def comicvine_status() -> dict[str, Any]:
     }
 
 
-def _search_relevant_volumes(client, request, previous_volume_id, publication_format=None, series_year=None):
+def _search_relevant_volumes(client, request, previous_volume_id, publication_format=None, series_year=None, title=None):
     """Fetch at most five pages, stopping when a page loses title relevance."""
     candidates = []
     total_results = None
@@ -308,7 +320,7 @@ def _search_relevant_volumes(client, request, previous_volume_id, publication_fo
         page_ranked = rank_volume_candidates(
             page_items, series=request.query, publisher=request.publisher,
             year=series_year or request.series_year, previous_volume_id=previous_volume_id,
-            publication_format=publication_format,
+            publication_format=publication_format, title=title,
         )
         relevant = [
             item for item in page_ranked
@@ -561,6 +573,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         filename_series = str(filename_metadata.get("series") or "").strip()
         filename_issue_number = str(filename_metadata.get("issue_number") or "").strip()
         effective_format = request.format or filename_metadata.get("format")
+        effective_title = request.title or filename_metadata.get("title")
         effective_series_year = request.series_year or filename_metadata.get("series_year")
         effective_issue_year = filename_metadata.get("year") or request.year
 
@@ -569,11 +582,11 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         if saved_volume:
             title_evidence = rank_volume_candidates(
                 [saved_volume], series=request.query, publisher=request.publisher,
-                publication_format=effective_format,
+                publication_format=effective_format, title=effective_title,
             )[0].evidence
             title_match = next((item for item in title_evidence if item.code == "series_title"), None)
             publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
-            if not title_match or title_match.status not in ("exact", "close"):
+            if not title_match or title_match.status not in ("exact", "close", "composite"):
                 verification_reasons.append("Saved volume title does not strongly match the comic's series.")
             if publisher_match and publisher_match.status == "conflict":
                 verification_reasons.append("Saved volume publisher conflicts with the comic's publisher.")
@@ -683,7 +696,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     title_evidence = rank_volume_candidates(
                         [volume], series=request.query, publisher=effective_publisher,
                         year=effective_series_year, publisher_source=effective_publisher_source,
-                        publication_format=effective_format,
+                        publication_format=effective_format, title=effective_title,
                     )[0].evidence
                     title_match = next((item for item in title_evidence if item.code == "series_title"), None)
                     publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
@@ -726,7 +739,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 search_format = effective_format if search_request is request else None
                 searched, info = _search_relevant_volumes(
                     client, search_request, None, publication_format=search_format,
-                    series_year=effective_series_year,
+                    series_year=effective_series_year, title=effective_title,
                 )
                 search_infos.append(info)
                 if cover_failed and filename_series and search_request.query == filename_series:
