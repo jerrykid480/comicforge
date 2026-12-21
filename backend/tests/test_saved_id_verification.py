@@ -37,10 +37,13 @@ def test_verified_saved_id_skips_broad_search(monkeypatch):
     }
     client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
     monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "match", "reason": "Test cover match.",
+    })
 
     result = providers.search_volumes(providers.VolumeSearchRequest(
         query="Batman", publisher="DC Comics", year="2025", issue_number="1",
-        notes=_notes(),
+        notes=_notes(), comic_path="Batman/Batman-001.cbz",
     ))
 
     assert result["saved_id_verification"]["verified"] is True
@@ -116,3 +119,94 @@ def test_saved_issue_number_mismatch_triggers_broad_search(monkeypatch):
         for candidate in result["candidates"]
         for evidence in candidate["evidence"]
     }
+
+
+
+def test_saved_cover_mismatch_blocks_verified_fast_path_and_requires_manual_review(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(
+        saved_volume=saved_volume, saved_issue=saved_issue,
+        search_results=[saved_volume],
+    )
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "mismatch",
+        "reason": "Local cover strongly differs from the saved ComicVine issue cover.",
+        "perceptual_distance": 31,
+        "difference_distance": 39,
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes=_notes(), comic_path="Batman/Batman-001.cbz",
+    ))
+
+    assert result["saved_id_verification"]["verified"] is False
+    assert result["saved_cover_verification"]["status"] == "mismatch"
+    assert result["saved_cover_requires_manual_review"] is True
+    assert result["search_skipped_for_verified_saved_id"] is False
+    assert result["saved_issue_resolution"] is None
+    assert client.search_calls == [("Batman", 100, 0)]
+    assert result["candidates"][0]["volume"]["id"] == 100
+    assert all(
+        evidence["code"] != "previous_volume_id"
+        for candidate in result["candidates"]
+        for evidence in candidate["evidence"]
+    )
+
+
+def test_unavailable_saved_cover_does_not_verify_saved_id(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "unavailable", "reason": "Cover image could not be loaded.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes=_notes(), comic_path="Batman/Batman-001.cbz",
+    ))
+
+    assert result["saved_id_verification"]["verified"] is False
+    assert result["saved_cover_verification"]["status"] == "unavailable"
+    assert result["saved_cover_requires_manual_review"] is True
+    assert result["search_skipped_for_verified_saved_id"] is False
+
+
+
+def test_saved_volume_without_issue_cover_cannot_auto_select(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    client = FakeComicVineClient(
+        saved_volume=saved_volume, saved_issue=None,
+        search_results=[saved_volume],
+    )
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025",
+        notes="Tagged with ComicSmith. [Volume ID 100]",
+        comic_path="Batman/Batman-001.cbz",
+    ))
+
+    assert result["saved_cover_verification"]["status"] == "unavailable"
+    assert result["saved_cover_requires_manual_review"] is True
+    assert result["saved_id_verification"]["verified"] is False
+    assert result["search_skipped_for_verified_saved_id"] is False

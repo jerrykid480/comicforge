@@ -4,12 +4,17 @@ from __future__ import annotations
 import os
 import re
 from typing import Any
+from urllib.parse import urlparse
+from urllib.request import Request as UrlRequest, urlopen
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from comicsmith.api.cache import cache_store
 from comicsmith.services.candidate_ranking import infer_publication_format, rank_volume_candidates
+from comicsmith.services.archive_inspector import extract_cover_preview
+from comicsmith.services.cover_hash import compute_cover_hashes, hamming_distance
+from comicsmith.api.files import _safe_path
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from comicsmith.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
@@ -23,6 +28,7 @@ class VolumeSearchRequest(BaseModel):
     publisher: str | None = Field(default=None, max_length=120)
     year: str | None = Field(default=None, max_length=8)
     notes: str | None = Field(default=None, max_length=20_000)
+    comic_path: str | None = Field(default=None, max_length=2_000)
     issue_number: str | None = Field(default=None, max_length=32)
     limit: int = Field(default=100, ge=1, le=100)
     offset: int = Field(default=0, ge=0, le=400)
@@ -169,6 +175,48 @@ def _normalize_issue_number(value: Any) -> str:
     if fraction is not None:
         normalized += "." + fraction
     return normalized + suffix
+
+
+def _verify_saved_issue_cover(comic_path: str, saved_issue: dict[str, Any]) -> dict[str, Any]:
+    """Compare the local archive cover with the saved ComicVine issue cover."""
+    image = saved_issue.get("image")
+    image_url = None
+    if isinstance(image, dict):
+        image_url = image.get("original_url") or image.get("medium_url") or image.get("small_url")
+    if not isinstance(image_url, str):
+        return {"status": "unavailable", "reason": "ComicVine did not provide a cover image for the saved issue."}
+
+    parsed = urlparse(image_url)
+    host = (parsed.hostname or "").casefold()
+    allowed_hosts = {"comicvine.gamespot.com", "static.comicvine.com", "comicvine1.cbsistatic.com"}
+    if parsed.scheme != "https" or host not in allowed_hosts:
+        return {"status": "unavailable", "reason": "The saved issue cover URL was not a trusted ComicVine image URL."}
+
+    try:
+        path = _safe_path(comic_path)
+        with path.open("rb") as stream:
+            local_preview = extract_cover_preview(stream, path.name)
+        request = UrlRequest(image_url, headers={"User-Agent": "ComicSmith/0.1", "Accept": "image/*"})
+        with urlopen(request, timeout=12) as response:
+            final_host = (urlparse(response.geturl()).hostname or "").casefold()
+            if final_host not in allowed_hosts:
+                return {"status": "unavailable", "reason": "The ComicVine cover redirected to an untrusted host."}
+            remote_cover = response.read(8 * 1024 * 1024 + 1)
+        if not remote_cover or len(remote_cover) > 8 * 1024 * 1024:
+            return {"status": "unavailable", "reason": "The ComicVine cover image was empty or exceeded the size limit."}
+
+        local_hash = compute_cover_hashes(local_preview)
+        remote_hash = compute_cover_hashes(remote_cover)
+        phash_distance = hamming_distance(local_hash.perceptual_hash, remote_hash.perceptual_hash)
+        dhash_distance = hamming_distance(local_hash.difference_hash, remote_hash.difference_hash)
+        details = {"perceptual_distance": phash_distance, "difference_distance": dhash_distance}
+        if phash_distance <= 12 and dhash_distance <= 20:
+            return {"status": "match", "reason": "Local cover is visually consistent with the saved ComicVine issue cover.", **details}
+        if phash_distance >= 22 and dhash_distance >= 26:
+            return {"status": "mismatch", "reason": "Local cover strongly differs from the saved ComicVine issue cover.", **details}
+        return {"status": "inconclusive", "reason": "Cover similarity was not strong enough to verify the saved ComicVine issue ID.", **details}
+    except Exception as exc:
+        return {"status": "unavailable", "reason": f"Cover verification could not be completed: {type(exc).__name__}."}
 
 
 def _comicvine_resource_id(value: Any, resource_prefix: str) -> int | None:
@@ -437,6 +485,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 warnings.append(f"Saved ComicVine volume ID {selected_volume_id} could not be verified: {exc}")
 
         verification_reasons: list[str] = []
+        saved_cover_verification = None
         if saved_volume:
             title_evidence = rank_volume_candidates(
                 [saved_volume], series=request.query, publisher=request.publisher,
@@ -459,6 +508,17 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 saved_issue_year = saved_cover_date[:4] if len(saved_cover_date) >= 4 else ""
                 if saved_issue_year and saved_issue_year != str(request.year).strip():
                     verification_reasons.append("Saved issue cover year conflicts with the comic's year.")
+
+            if request.comic_path:
+                if isinstance(saved_issue, dict):
+                    saved_cover_verification = _verify_saved_issue_cover(request.comic_path, saved_issue)
+                else:
+                    saved_cover_verification = {
+                        "status": "unavailable",
+                        "reason": "A saved issue ID is required to verify the comic cover.",
+                    }
+                if saved_cover_verification["status"] != "match":
+                    verification_reasons.append(saved_cover_verification["reason"])
 
             if not verification_reasons:
                 saved_id_verification = {
@@ -520,6 +580,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 for entry in provenance
             ],
             "saved_issue_resolution": resolved_saved if verified_saved_id else None,
+            "saved_cover_verification": saved_cover_verification if (issue_id or volume_id) else None,
+            "saved_cover_requires_manual_review": bool(request.comic_path and (issue_id or volume_id) and (not saved_cover_verification or saved_cover_verification.get("status") != "match")),
             "warnings": warnings,
             "scores_are_probabilities": False,
             "usage": comicvine_usage(),
