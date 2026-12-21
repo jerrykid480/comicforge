@@ -26,6 +26,12 @@ def test_normalizes_leading_the_and_title_punctuation():
     assert normalize_title("Amazing Spider Man") == "amazing spider man"
     assert normalize_title("The Flash: Rebirth") == "flash rebirth"
 
+def test_tmnt_abbreviation_matches_year_qualified_comicvine_volume_title():
+    from comicsmith.services.candidate_ranking import normalize_title
+
+    assert normalize_title("TMNT") == normalize_title("Teenage Mutant Ninja Turtles (2011)")
+
+
 def test_publisher_aliases_match_common_comicvine_names():
     from comicsmith.services.candidate_ranking import normalize_publisher
 

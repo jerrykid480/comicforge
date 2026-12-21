@@ -58,6 +58,16 @@ def test_extracts_special_format_before_issue_number() -> None:
     }
 
 
+def test_parses_annual_series_year_separately_from_issue_publication_year() -> None:
+    assert parse_comic_filename("Batman 2026 Annual #001 (2027).cbz") == {
+        "series_year": "2026",
+        "format": "Annual",
+        "year": "2027",
+        "issue_number": "001",
+        "series": "Batman",
+    }
+
+
 def test_extracts_annual_format_with_bare_publication_year() -> None:
     assert parse_comic_filename("Batman Annual 2025.cbz") == {
         "format": "Annual",

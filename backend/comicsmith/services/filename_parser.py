@@ -198,6 +198,20 @@ def _extract_inline_count(core: str, inferred: dict[str, str]) -> str:
     return core
 
 
+def _extract_inline_series_year(core: str, inferred: dict[str, str]) -> str:
+    """Extract a bare series-start year immediately before an inline annual/special marker."""
+    series_part, separator, title_part = core.partition(" - ")
+    marker_year = re.search(
+        r"\b((?:19|20)\d{2})\s+(?=(?:annual|one[ -]?shot|special)\b)",
+        series_part,
+        re.IGNORECASE,
+    )
+    if marker_year:
+        inferred.setdefault("series_year", marker_year.group(1))
+        series_part = series_part[:marker_year.start()] + series_part[marker_year.end():]
+    return f"{series_part} - {title_part}" if separator else series_part
+
+
 def _extract_special_format(core: str, inferred: dict[str, str]) -> str:
     # Format labels describe the series/publication, not arbitrary words in
     # an issue title. Restrict extraction to the series side of a spaced dash.
@@ -275,6 +289,7 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
         inferred["year"] = delimited_year
     _, release_groups = _extract_groups(groups, inferred)
     core = _extract_inline_count(core, inferred)
+    core = _extract_inline_series_year(core, inferred)
     core = _extract_special_format(core, inferred)
     core = _extract_publisher_and_volume(core, inferred)
 

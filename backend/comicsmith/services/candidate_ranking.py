@@ -11,6 +11,7 @@ def normalize_title(value: str | None) -> str:
     if not value:
         return ""
     value = value.casefold().replace("&", " and ")
+    value = re.sub(r"\s*\((?:19|20)\d{2}\)\s*", " ", value)
     value = re.sub(r"\b(tmnt)\b", "teenage mutant ninja turtles", value)
     tokens = re.findall(r"[a-z0-9]+", value)
     # Ignore a leading article when matching series titles.
@@ -113,10 +114,15 @@ def rank_volume_candidates(
     year: str | int | None = None,
     previous_volume_id: int | None = None,
     publisher_source: str = "provided",
+    publication_format: str | None = None,
 ) -> list[RankedVolume]:
     """Rank results using independent evidence; scores are not probabilities."""
     ranked: list[RankedVolume] = []
     wanted_title = normalize_title(series)
+    wanted_titles = [wanted_title] if wanted_title else []
+    normalized_format = normalize_title(publication_format)
+    if wanted_title and normalized_format:
+        wanted_titles.append(normalize_title(f"{series} {publication_format}"))
     wanted_publisher = normalize_publisher(publisher)
     wanted_year = str(year).strip() if year is not None else None
 
@@ -129,14 +135,22 @@ def rank_volume_candidates(
             names.extend(line.strip() for line in aliases.splitlines() if line.strip())
         elif isinstance(aliases, list):
             names.extend(str(item) for item in aliases if item)
-        best_name = max(names, key=lambda name: SequenceMatcher(None, wanted_title, normalize_title(name)).ratio(), default="")
-        ratio = SequenceMatcher(None, wanted_title, normalize_title(best_name)).ratio() if wanted_title else 0
+        best_name = max(names, key=lambda name: max((SequenceMatcher(None, wanted, normalize_title(name)).ratio() for wanted in wanted_titles), default=0), default="")
+        ratio = max((SequenceMatcher(None, wanted, normalize_title(best_name)).ratio() for wanted in wanted_titles), default=0)
         if wanted_title:
             points = 50 if ratio == 1 else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else -15
             status = "exact" if ratio == 1 else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
             score += points
             evidence.append(CandidateEvidence("series_title", status, points, series, best_name,
                 "Series title/alias similarity supports this candidate." if points > 0 else "Series title differs substantially."))
+        if normalized_format:
+            format_match = any(re.search(rf"\b{re.escape(normalized_format)}\b", normalize_title(name)) for name in names)
+            format_points = 8 if format_match else 0
+            score += format_points
+            evidence.append(CandidateEvidence("publication_format", "match" if format_match else "unknown", format_points,
+                publication_format, best_name if format_match else None,
+                "Candidate title explicitly includes the filename publication format." if format_match else
+                "Candidate title does not explicitly identify this publication format."))
 
         provider = volume.get("publisher")
         provider_name = provider.get("name") if isinstance(provider, dict) else provider
@@ -188,8 +202,9 @@ def rank_volume_candidates(
                 "This is not the previously saved volume ID; the saved ID remains a separate verification signal."))
 
         fmt, explanation = infer_publication_format(volume)
-        evidence.append(CandidateEvidence("publication_format", "match" if fmt else "unknown",
-            0, None, fmt, explanation))
+        if not normalized_format:
+            evidence.append(CandidateEvidence("publication_format", "match" if fmt else "unknown",
+                0, None, fmt, explanation))
         ranked.append(RankedVolume(volume=volume, score=score, evidence=tuple(evidence)))
 
     return sorted(ranked, key=lambda item: (item.score, int(item.volume.get("id") or 0)), reverse=True)
