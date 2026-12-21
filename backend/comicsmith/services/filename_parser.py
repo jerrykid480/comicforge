@@ -148,8 +148,19 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
     else:
         series_part = core
 
+    # ComicTagger-style filenames often put the issue number before the title,
+    # for example "Batman 001 - The Long Halloween". Check that prefix before
+    # treating it as a series name. The number is unambiguous because it is
+    # separated from the title by the spaced-dash delimiter.
     issue_source = issue_part or series_part
     remaining, issue_number = _extract_issue(issue_source)
+    if issue_part and not issue_number:
+        prefix_series, prefix_issue_number = _extract_issue(series_part)
+        if prefix_issue_number:
+            issue_number = prefix_issue_number
+            remaining = issue_part
+            series_part = prefix_series
+
     if issue_number:
         inferred["issue_number"] = issue_number
         if issue_part:
