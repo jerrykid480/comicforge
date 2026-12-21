@@ -1,0 +1,197 @@
+import { useMemo, useState } from "react";
+import { Check, Save } from "lucide-react";
+
+type ComicPage = {
+  image: number;
+  type?: string;
+  double_page?: boolean;
+  bookmark?: string;
+  key?: string;
+  image_size?: number;
+  image_width?: number;
+  image_height?: number;
+};
+
+type ComicMetadata = Record<string, any> | null;
+type Inspection = {
+  filename: string;
+  archive_type: string;
+  valid: boolean;
+  entry_count: number;
+  page_count: number;
+  cover_entry: string | null;
+  file_size_bytes: number;
+  metadata_source: string | null;
+  metadata: ComicMetadata;
+  pages: string[];
+};
+
+type Props = {
+  path: string;
+  archiveType: string;
+  metadata: ComicMetadata;
+  pageNames: string[];
+  onSaved: (inspection: Inspection) => void;
+};
+
+const tabs = ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"] as const;
+type Tab = typeof tabs[number];
+
+const groups: Record<Exclude<Tab, "Technical & Pages">, { field: string; label: string; multiline?: boolean }[]> = {
+  "Issue": [
+    { field: "series", label: "Series" }, { field: "issue_number", label: "Issue number" },
+    { field: "title", label: "Issue title" }, { field: "volume", label: "Volume" },
+    { field: "count", label: "Series issue count" }, { field: "publisher", label: "Publisher" },
+    { field: "imprint", label: "Imprint" }, { field: "year", label: "Year" },
+    { field: "month", label: "Month" }, { field: "day", label: "Day" },
+    { field: "format", label: "Format" }, { field: "page_count", label: "Page count" },
+    { field: "language", label: "Language (ISO)" }, { field: "age_rating", label: "Age rating" },
+    { field: "alternate_series", label: "Alternate series" }, { field: "alternate_number", label: "Alternate number" },
+    { field: "alternate_count", label: "Alternate count" },
+  ],
+  "Credits": [
+    { field: "writer", label: "Writer" }, { field: "penciller", label: "Penciller" },
+    { field: "inker", label: "Inker" }, { field: "colorist", label: "Colorist" },
+    { field: "letterer", label: "Letterer" }, { field: "cover_artist", label: "Cover artist" },
+    { field: "editor", label: "Editor" },
+  ],
+  "Story & Content": [
+    { field: "summary", label: "Summary", multiline: true }, { field: "genre", label: "Genre" },
+    { field: "characters", label: "Characters" }, { field: "teams", label: "Teams" },
+    { field: "locations", label: "Locations" }, { field: "story_arc", label: "Story arc" },
+    { field: "series_group", label: "Series group" }, { field: "main_character_or_team", label: "Main character or team" },
+    { field: "review", label: "Review", multiline: true },
+  ],
+  "Notes & Sources": [
+    { field: "notes", label: "Notes", multiline: true }, { field: "web", label: "Web URL" },
+    { field: "community_rating", label: "Community rating (0 to 5)" },
+  ],
+};
+
+const pageTypes = ["FrontCover", "InnerCover", "Roundup", "Story", "Advertisement", "Editorial", "Letters", "Preview", "BackCover", "Other", "Deleted"];
+
+function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
+  if (Array.isArray(metadata?.pages)) {
+    return metadata.pages.map((page: any) => ({
+      image: Number(page.image),
+      type: String(page.type ?? "Story"),
+      double_page: Boolean(page.double_page),
+      ...(page.bookmark ? { bookmark: String(page.bookmark) } : {}),
+      ...(page.key ? { key: String(page.key) } : {}),
+      ...(Number.isInteger(page.image_size) ? { image_size: Number(page.image_size) } : {}),
+      ...(Number.isInteger(page.image_width) ? { image_width: Number(page.image_width) } : {}),
+      ...(Number.isInteger(page.image_height) ? { image_height: Number(page.image_height) } : {}),
+    }));
+  }
+  return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
+}
+
+export default function MetadataEditor({ path, archiveType, metadata, pageNames, onSaved }: Props) {
+  const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
+  const [activeTab, setActiveTab] = useState<Tab>("Issue");
+  const [draft, setDraft] = useState<Record<string, string>>(() => {
+    const fields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
+    return Object.fromEntries(fields.map((field) => [field, String(metadata?.[field] ?? "")]));
+  });
+  const [pages, setPages] = useState<ComicPage[]>(initialPages);
+  const [pagesTouched, setPagesTouched] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const changedFields = Object.entries(draft).filter(([field, value]) => value !== String(metadata?.[field] ?? ""));
+  const hasChanges = changedFields.length > 0 || pagesTouched;
+  const updateField = (field: string, value: string) => {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setSaved(false);
+  };
+
+  async function saveMetadata() {
+    if (!hasChanges || saving || archiveType.toLowerCase() !== "cbz") return;
+    setSaving(true);
+    setError(null);
+    setSaved(false);
+    const updates: Record<string, unknown> = Object.fromEntries(changedFields.map(([field, value]) => [field, value]));
+    if (pagesTouched) updates.pages = pages;
+    try {
+      const response = await fetch("/api/comics/save-metadata", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path, updates }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
+      onSaved(payload.inspection as Inspection);
+      setSaved(true);
+      setPagesTouched(false);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function updatePage(index: number, patch: Partial<ComicPage>) {
+    setPages((current) => current.map((page) => page.image === index ? { ...page, ...patch } : page));
+    setPagesTouched(true);
+    setSaved(false);
+  }
+
+  return (
+    <section className="metadata-editor" aria-label="ComicInfo metadata editor">
+      <div className="metadata-editor-toolbar">
+        <div>
+          <h3>Edit ComicInfo.xml</h3>
+          <span>{metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
+        </div>
+        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving || archiveType.toLowerCase() !== "cbz"}>
+          {saving ? "Saving..." : saved ? <><Check size={15} /> Saved</> : <><Save size={15} /> Save metadata</>}
+        </button>
+      </div>
+      {archiveType.toLowerCase() !== "cbz" && <p className="editor-notice">CBR files can be inspected, but metadata writing is currently supported for CBZ files only.</p>}
+      {error && <p className="error-message" role="alert">{error}</p>}
+      {saved && <p className="editor-success" role="status">ComicInfo.xml was validated and saved. The existing archive was overwritten without creating a backup.</p>}
+      <nav className="metadata-editor-tabs" aria-label="Metadata sections">
+        {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}
+      </nav>
+      {activeTab !== "Technical & Pages" ? (
+        <div className="metadata-editor-fields">
+          {groups[activeTab].map(({ field, label, multiline }) => (
+            <label className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
+              <span>{label}</span>
+              {multiline ? <textarea rows={field === "summary" || field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} /> :
+                <input value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
+            </label>
+          ))}
+        </div>
+      ) : (
+        <div className="metadata-technical">
+          <div className="metadata-editor-fields">
+            <label className="metadata-editor-field"><span>Black and white</span><select value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option></select></label>
+            <label className="metadata-editor-field"><span>Manga</span><select value={draft.manga ?? String(metadata?.manga ?? "Unknown")} onChange={(event) => updateField("manga", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option><option>YesAndRightToLeft</option></select></label>
+            <label className="metadata-editor-field wide"><span>Scan information</span><textarea rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
+          </div>
+          <div className="metadata-pages-heading"><div><strong>Page metadata</strong><span>{pageNames.length} archive image(s)</span></div><small>Page types and double-page flags are written into ComicInfo.xml.</small></div>
+          {pages.length ? (
+            <div className="metadata-page-list">
+              {pages.map((page) => (
+                <div className="metadata-page-row" key={page.image}>
+                  <strong>Page {page.image + 1}</strong>
+                  <select value={page.type ?? "Story"} onChange={(event) => updatePage(page.image, { type: event.target.value })}>{pageTypes.map((type) => <option key={type}>{type}</option>)}</select>
+                  <label><input type="checkbox" checked={Boolean(page.double_page)} onChange={(event) => updatePage(page.image, { double_page: event.target.checked })} /> Double page</label>
+                  <input aria-label={"Bookmark for page " + (page.image + 1)} placeholder="Bookmark (optional)" value={page.bookmark ?? ""} onChange={(event) => updatePage(page.image, { bookmark: event.target.value })} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted">Page-level ComicInfo entries are not currently present. Page thumbnails and archive image ordering will be added in a later pass.</p>
+          )}
+        </div>
+      )}
+      <div className="metadata-editor-footer">
+        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : saved ? "All changes saved" : "No unsaved changes"}</span>
+        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving || archiveType.toLowerCase() !== "cbz"}>{saving ? "Saving..." : "Save metadata"}</button>
+      </div>
+    </section>
+  );
+}

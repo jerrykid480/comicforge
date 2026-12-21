@@ -74,3 +74,49 @@ def test_inspect_selected_folder_recursively(tmp_path: Path, monkeypatch) -> Non
     assert payload["truncated"] is False
     assert payload["results"][0]["path"] == "Publisher/Series/Issue 001.cbz"
     assert payload["results"][0]["ok"] is True
+
+
+def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman 001.cbz"
+    make_cbz(source)
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/save-metadata", json={
+        "path": "Batman 001.cbz",
+        "updates": {"series": "Detective Comics", "issue_number": "2", "writer": "Writer Name"},
+    })
+
+    assert response.status_code == 200
+    assert response.json()["inspection"]["metadata"]["series"] == "Detective Comics"
+    assert response.json()["inspection"]["metadata"]["issue_number"] == "2"
+    assert response.json()["inspection"]["metadata"]["writer"] == "Writer Name"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["Batman 001.cbz"]
+    with ZipFile(source, "r") as archive:
+        assert archive.read("001.jpg") == b"page"
+
+
+def test_invalid_metadata_does_not_modify_original_cbz(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman 001.cbz"
+    make_cbz(source)
+    original = source.read_bytes()
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/save-metadata", json={
+        "path": "Batman 001.cbz",
+        "updates": {"month": "13"},
+    })
+
+    assert response.status_code == 422
+    assert source.read_bytes() == original
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["Batman 001.cbz"]
+
+
+def test_save_metadata_rejects_cbr_and_parent_traversal(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / "comic.cbr").write_bytes(b"not a cbz")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    cbr = client.post("/api/comics/save-metadata", json={"path": "comic.cbr", "updates": {"title": "x"}})
+    traversal = client.post("/api/comics/save-metadata", json={"path": "../comic.cbz", "updates": {"title": "x"}})
+
+    assert cbr.status_code == 400
+    assert traversal.status_code == 400

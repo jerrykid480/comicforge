@@ -4,7 +4,7 @@ ComicSmith is an independent, self-hosted comic tagging and library management a
 
 ## Current status
 
-The project is in **Phase 2: Comic archive and metadata foundation**. The current workspace browses a read-only mapped comics folder, lets you inspect a selected folder recursively, or choose individual CBZ/CBR files. Inspection runs directly against the mapped files, with no browser upload. Automatic and scheduled scanning are not included. 7Z, cover rendering, metadata writing, and ComicTagger/comicapi integration are not implemented yet.
+The project is in **Phase 2: Comic archive and metadata foundation**. The workspace browses a mapped comics folder, inspects CBZ/CBR files without browser uploads, identifies issues through ComicVine, and edits ComicInfo v2.0 metadata. CBZ metadata saves validate the updated XML and archive before atomically overwriting the original file. CBR metadata writing is not yet supported. Automatic and scheduled library scanning are not included.
 
 ## Development stack
 
@@ -54,9 +54,9 @@ Configure these repository Actions secrets before the first publish:
 
 ## Browse and inspect mapped comics
 
-ComicSmith reads comic files from the host folder mounted at `/comics`. The mount is read-only. Use the folder browser to open subdirectories and inspect the selected folder recursively, or select individual CBZ/CBR files for inspection. No browser upload is required. The API exposes `GET /api/files?path=.` for browsing, `POST /api/comics/inspect-folder` for recursive folder inspection, and `POST /api/comics/inspect-mapped` for individual files. Paths are confined to the mapped root, and symbolic links are not followed. The optional legacy upload inspection endpoint remains available for development, but it is not the primary workflow.
+ComicSmith reads comic files from the host folder mounted at `/comics`. Use the folder browser to open subdirectories and inspect the selected folder recursively, or select individual CBZ/CBR files for inspection. No browser upload is required. The API exposes `GET /api/files?path=.` for browsing, `POST /api/comics/inspect-folder` for recursive folder inspection, `POST /api/comics/inspect-mapped` for individual files, and `POST /api/comics/save-metadata` for validated CBZ metadata updates. Save operations stage and validate a complete replacement archive in the same directory, then atomically overwrite the original. No backup copy is created. Paths are confined to the mapped root, and symbolic links are not followed. CBR archives remain read-only.
 
-Compose mounts `COMICSMITH_COMICS_PATH` (default `./comics`) at `/comics:ro` and `COMICSMITH_CONFIG_PATH` (default `./config`) at `/config`. For Unraid, map your comics share to container path `/comics` with read-only access and an appdata folder to `/config`.
+Compose mounts `COMICSMITH_COMICS_PATH` (default `./comics`) at `/comics:rw` and `COMICSMITH_CONFIG_PATH` (default `./config`) at `/config`. The comics mount must be read-write to save ComicInfo metadata. For Unraid, map your comics share to container path `/comics` with read/write access and an appdata folder to `/config`. Only CBZ metadata is writable, and saving overwrites the existing CBZ without creating a backup.
 
 ## Run the backend tests
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Search, Sparkles, X } from "lucide-react";
+import MetadataEditor from "./MetadataEditor";
 
 type ApiStatus = { name: string; version: string; phase: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -7,7 +8,7 @@ type BrowseResult = { path: string; parent: string | null; entries: Entry[]; tru
 type Inspection = {
   filename: string; archive_type: string; valid: boolean; entry_count: number;
   page_count: number; cover_entry: string | null; file_size_bytes: number;
-  metadata_source: string | null; metadata: Record<string, string | null> | null;
+  metadata_source: string | null; metadata: Record<string, any> | null; pages: string[];
 };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
@@ -509,9 +510,6 @@ export default function App() {
     }
   }
 
-  const metadata = activeResult?.inspection?.metadata
-    ? Object.entries(activeResult.inspection.metadata).filter(([, value]) => value)
-    : [];
   const proposedMetadata: [string, string][] = identifiedMatch
     ? Object.entries({
         series: identifiedMatch.volume.name,
@@ -599,9 +597,17 @@ export default function App() {
                           <p className="muted">This is a proposed match only. No ComicInfo.xml or archive data has been written.</p>
                         </section>
                       )}
-                      {metadata.length ? (
-                        <dl className="metadata-grid">{metadata.map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, " ")}</dt><dd>{value}</dd></div>)}</dl>
-                      ) : <p className="muted metadata-empty">No supported embedded metadata found.</p>}
+                      <MetadataEditor
+                        key={activeResult.path}
+                        path={activeResult.path}
+                        archiveType={activeResult.inspection.archive_type}
+                        metadata={activeResult.inspection.metadata}
+                        pageNames={activeResult.inspection.pages ?? []}
+                        onSaved={(inspection) => {
+                          setResults((current) => current.map((item) => item.path === activeResult.path ? { ...item, inspection } : item));
+                          setResultNotice("Saved and reloaded ComicInfo.xml for " + activeResult.path.split("/").pop() + ".");
+                        }}
+                      />
                     </div>
                   </div>
                 </>
@@ -680,7 +686,7 @@ export default function App() {
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
             <header className="modal-header">
-              <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="picker-title">{pickerMode === "files" ? "Open files" : "Open directory"}</h2><p className="modal-subtitle">Browsing inside the read-only /comics mount.</p></div>
+              <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="picker-title">{pickerMode === "files" ? "Open files" : "Open directory"}</h2><p className="modal-subtitle">Browsing inside the mapped /comics directory. CBZ metadata saves overwrite in place.</p></div>
               <button className="icon-button" aria-label="Close file picker" onClick={() => setPickerMode(null)}><X size={19} /></button>
             </header>
             <div className="picker-location"><button onClick={() => void browseTo(".")}>Comics root</button><span>/</span><strong>{pickerPath === "." ? " " : pickerPath}</strong></div>
