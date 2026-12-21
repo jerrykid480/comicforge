@@ -40,6 +40,15 @@ def test_parses_issue_count_without_losing_leading_zeroes() -> None:
     }
 
 
+def test_distinguishes_series_start_year_from_issue_publication_year() -> None:
+    assert parse_comic_filename("Nightwing (2024) #145 (2027).cbz") == {
+        "series_year": "2024",
+        "year": "2027",
+        "issue_number": "145",
+        "series": "Nightwing",
+    }
+
+
 def test_does_not_guess_unmarked_issue_or_publisher() -> None:
     assert parse_comic_filename("Absolute Batman - Beyond Ark M.cbz") == {
         "series": "Absolute Batman",
