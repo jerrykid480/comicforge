@@ -21,7 +21,7 @@ def test_inspects_cbz_pages_and_comicinfo() -> None:
     stream = make_cbz({
         "pages/10.jpg": b"page ten",
         "pages/2.jpg": b"page two",
-        "ComicInfo.xml": b"<ComicInfo><Series>Batman</Series><Number>1</Number><Year>2025</Year><Publisher>DC Comics</Publisher></ComicInfo>",
+        "ComicInfo.xml": b"<ComicInfo><Series>Batman</Series><Number>1</Number><Year>2025</Year><Publisher>DC Comics</Publisher><Notes>ComicVine ID: 12345</Notes><ISBN>9780000000000</ISBN></ComicInfo>",
     })
     result = inspect_cbz(stream, "Batman 001.cbz")
     assert result["filename"] == "Batman 001.cbz"
@@ -33,6 +33,8 @@ def test_inspects_cbz_pages_and_comicinfo() -> None:
     assert result["metadata"]["series"] == "Batman"
     assert result["metadata"]["issue_number"] == "1"
     assert result["metadata"]["year"] == "2025"
+    assert result["metadata"]["notes"] == "ComicVine ID: 12345"
+    assert result["metadata"]["isbn"] == "9780000000000"
 
 
 def test_inspects_cbz_without_comicinfo() -> None:
