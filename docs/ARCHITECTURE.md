@@ -43,6 +43,23 @@ This suggests a useful separation for ComicSmith:
 
 Provider search should retrieve candidates. A separate ranking layer should decide which candidates best fit the comic.
 
+### Collected editions use two independent numbering systems
+
+A collected edition can have a ComicInfo `Number` value that describes the original issues contained in the book, while a provider's issue number or volume number describes the collected publication itself. These values must remain separate in parsing, provider normalization, candidate ranking, UI presentation, and metadata writes.
+
+For example, ComicInfo `Number=2-7` can mean that the book collects original issues #2 through #7. A provider may identify the collected publication as volume 2, issue 2. The provider's issue number must not be compared with the start of the local range as if both fields described the same numbering system.
+
+ComicSmith's provider-neutral model should therefore retain:
+- The exact local ComicInfo range string, plus parsed inclusive start/end values.
+- Provider publication issue number.
+- Provider volume number.
+- Explicit contained-issue coverage, when the provider actually supplies it.
+- The source series identity for each coverage range, because collections can include issues from multiple series.
+
+Candidate evidence should compare local contained-issue ranges only with explicit provider contents/coverage. Publication-number hints compare only with provider publication issue numbers, and volume hints compare only with provider volume numbers. Missing provider coverage is unknown, not a match or a conflict. Exact coverage should rank above broader coverage, and contradictory coverage should be a negative signal.
+
+The initial provider-neutral comparison utility is `backend/comicsmith/services/collection_candidate_evidence.py`. It returns explainable evidence items and a provisional aggregate score. Its weights are not calibrated confidence and it is not yet connected to ComicVine retrieval. Provider response normalization, multi-series coverage, and integration with the complete evidence ranker remain implementation work.
+
 ### Series search and issue search remain separate workflows
 
 Series search should rank series-level attributes such as normalized title, aliases, start year, publisher, volume, issue count, and format. It should not assume that the filename alone identifies the series.
