@@ -33,6 +33,7 @@ type Props = {
   metadataSource: string | null;
   pageNames: string[];
   proposedMetadata?: Record<string, string> | null;
+  seriesYear?: string | null;
   onSaved: (inspection: Inspection, savedPath?: string) => void;
 };
 
@@ -131,7 +132,7 @@ function normalizeNotesForChangeDetection(value: unknown): string {
   );
 }
 
-export default function MetadataEditor({ path, archiveType, metadata, metadataSource, pageNames, proposedMetadata, onSaved }: Props) {
+export default function MetadataEditor({ path, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, onSaved }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set());
@@ -206,7 +207,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
       const response = await fetch("/api/comics/save-metadata", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path, updates }),
+        body: JSON.stringify({ path, updates, series_year: seriesYear ?? null }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
