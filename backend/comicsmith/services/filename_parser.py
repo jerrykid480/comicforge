@@ -56,7 +56,7 @@ def _take_trailing_groups(value: str) -> tuple[str, list[tuple[str, str]]]:
 
 
 def _extract_issue(value: str) -> tuple[str, str | None]:
-    explicit = re.search(rf"(?<!\w)#\s*({_ISSUE_TOKEN})(?=$|[\s._-])", value, re.IGNORECASE)
+    explicit = re.search(rf"#\s*({_ISSUE_TOKEN})(?=$|[\s._-])", value, re.IGNORECASE)
     if explicit:
         prefix = (value[:explicit.start()] + " " + value[explicit.end():]).strip()
         return _clean_words(prefix), explicit.group(1)
