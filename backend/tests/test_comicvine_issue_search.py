@@ -425,15 +425,15 @@ def test_issue_cover_image_urls_ignore_untrusted_hosts_and_deduplicate():
         "https://static.comicvine.com/alternate.jpg",
     ]
 
-def test_batch_issue_search_checks_multiple_series_in_one_provider_request(monkeypatch):
+def test_batch_issue_search_checks_multiple_series_with_one_global_query(monkeypatch):
     from comicsmith.api import providers
 
     class Client:
         def __init__(self):
             self.calls = []
 
-        def list_issues_for_volumes(self, volume_ids, *, issue_number, limit, offset):
-            self.calls.append((volume_ids, issue_number, limit, offset))
+        def search_issues_by_number(self, issue_number, *, year, limit, offset):
+            self.calls.append((issue_number, year, limit, offset))
             return {
                 "number_of_total_results": 2,
                 "results": [
@@ -454,7 +454,7 @@ def test_batch_issue_search_checks_multiple_series_in_one_provider_request(monke
         providers.VolumeIssueSearchRequest(volume_ids=[100, 200], issue_number="1")
     )
 
-    assert client.calls == [([100, 200], "1", 100, 0)]
+    assert client.calls == [("1", None, 100, 0)]
     assert {item["issue"]["volume"]["id"] for item in result["candidates"]} == {100, 200}
     assert result["volume_ids"] == [100, 200]
     assert len(result["candidates"]) == 2
