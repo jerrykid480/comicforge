@@ -88,7 +88,8 @@ def test_collection_range_evidence_is_used_for_provider_issue_candidates(monkeyp
     from comicsmith.api import providers
 
     class Client:
-        def list_volume_issues(self, volume_id, *, limit, offset):
+        def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
+            volume_id = volume_ids[0] if isinstance(volume_ids, list) else volume_ids
             return {
                 "number_of_total_results": 1,
                 "results": [{
