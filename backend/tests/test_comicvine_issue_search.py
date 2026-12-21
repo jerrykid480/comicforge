@@ -425,27 +425,21 @@ def test_issue_cover_image_urls_ignore_untrusted_hosts_and_deduplicate():
         "https://static.comicvine.com/alternate.jpg",
     ]
 
-def test_batch_issue_search_checks_multiple_series_with_one_global_query(monkeypatch):
-    from comicsmith.api import providers
-
+def test_batch_issue_search_queries_each_candidate_volume_on_the_provider(monkeypatch):
     class Client:
         def __init__(self):
             self.calls = []
 
-        def search_issues_by_number(self, issue_number, *, year, limit, offset):
-            self.calls.append((issue_number, year, limit, offset))
+        def list_volume_issues(self, volume_id, *, issue_number, year, limit, offset):
+            self.calls.append((volume_id, issue_number, year, limit, offset))
             return {
-                "number_of_total_results": 2,
-                "results": [
-                    {
-                        "id": 801, "issue_number": "1", "cover_date": "2025-01-01",
-                        "volume": {"id": 100, "name": "Nightwing (2025)"},
-                    },
-                    {
-                        "id": 802, "issue_number": "1", "cover_date": "1996-01-01",
-                        "volume": {"id": 200, "name": "Nightwing (1996)"},
-                    },
-                ],
+                "number_of_total_results": 1,
+                "results": [{
+                    "id": {100: 801, 200: 802}[volume_id],
+                    "issue_number": "1",
+                    "cover_date": "2025-01-01" if volume_id == 100 else "1996-01-01",
+                    "volume": {"id": volume_id},
+                }],
             }
 
     client = Client()
@@ -454,7 +448,10 @@ def test_batch_issue_search_checks_multiple_series_with_one_global_query(monkeyp
         providers.VolumeIssueSearchRequest(volume_ids=[100, 200], issue_number="1", year="2025")
     )
 
-    assert client.calls == [("1", "2025", 100, 0)]
+    assert client.calls == [
+        (100, "1", "2025", 100, 0),
+        (200, "1", "2025", 100, 0),
+    ]
     assert {item["issue"]["volume"]["id"] for item in result["candidates"]} == {100, 200}
     assert result["volume_ids"] == [100, 200]
     assert len(result["candidates"]) == 2
