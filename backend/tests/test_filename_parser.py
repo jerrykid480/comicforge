@@ -117,3 +117,50 @@ def test_parses_hash_issue_number_before_dash_separated_issue_title() -> None:
         "title": "The Zoo",
         "series": "Absolute Batman",
     }
+
+
+def test_parses_alternate_issue_number_suffix() -> None:
+    assert parse_comic_filename("Batman #5AU (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "5AU",
+        "series": "Batman",
+    }
+
+
+def test_parses_decimal_issue_number() -> None:
+    assert parse_comic_filename("Batman 12.1 (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "12.1",
+        "series": "Batman",
+    }
+
+
+def test_parses_compound_issue_number() -> None:
+    assert parse_comic_filename("Batman 100-2 (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "100-2",
+        "series": "Batman",
+    }
+
+
+def test_parses_negative_issue_number() -> None:
+    assert parse_comic_filename("Batman #-1 (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "-1",
+        "series": "Batman",
+    }
+
+
+def test_does_not_treat_unmarked_four_digit_year_as_issue_number() -> None:
+    assert parse_comic_filename("Batman 2024.cbz") == {
+        "year": "2024",
+        "series": "Batman",
+    }
+
+
+def test_parses_issue_number_attached_to_series_without_space() -> None:
+    assert parse_comic_filename("Batman#1A (2024).cbz") == {
+        "year": "2024",
+        "issue_number": "1A",
+        "series": "Batman",
+    }
