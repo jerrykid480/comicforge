@@ -45,6 +45,12 @@ function buildComicSmithNotes(existingNotes: string, issueId: number, volumeId: 
   const provenance = "Tagged with ComicSmith " + appVersion + " using info from Comic Vine on " + formatComicVineTimestamp() + ". [Volume ID " + volumeId + "] [Issue ID " + issueId + "] [ComicInfo Schema v" + schemaVersion + "]";
   return [...retainedLines.filter((line) => line.trim()), provenance].join("\n");
 }
+function filenamePublicationYear(path: string | null | undefined): string | null {
+  const filename = String(path ?? "").split(/[\\/]/).pop() ?? "";
+  const matches = Array.from(filename.matchAll(/\b((?:19|20)\d{2})\b/g));
+  return matches.length ? matches[matches.length - 1][1] : null;
+}
+
 function normalizeIssueNumber(value: unknown): string {
   const raw = String(value ?? "").trim().toLocaleLowerCase();
   const match = raw.match(/^0*(\d+)(?:\.(\d+))?([a-z]{0,3})$/i);
@@ -255,8 +261,9 @@ export default function App() {
     // If title/publisher/year evidence cannot distinguish several series runs,
     // use the issue number, publication year, and actual cover to identify the
     // correct run. This is especially important for filename-only comics.
-    const issueYear = activeResult?.inspection?.metadata?.year
-      ?? payload.filename_evidence?.year
+    const issueYear = payload.filename_evidence?.year
+      ?? filenamePublicationYear(activeResult?.path)
+      ?? activeResult?.inspection?.metadata?.year
       ?? null;
     if (!chosen && requestedIssueNumber.trim() && issueYear && controller
         && isCurrentIdentifyRequest(sessionId, controller)) {
@@ -370,7 +377,8 @@ export default function App() {
     const explicitIssueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
     const trailingIssueMatch = filenameCore.match(/(?:^|[\s._-])#?(\d+(?:\.\d+)?)$/);
     const issueMatch = explicitIssueMatch ?? trailingIssueMatch;
-    const yearMatch = baseName.match(/\b((?:19|20)\d{2})\b/);
+    const yearMatches = Array.from(baseName.matchAll(/\b((?:19|20)\d{2})\b/g));
+    const yearMatch = yearMatches.length ? yearMatches[yearMatches.length - 1] : null;
     const filenameSeries = filenameCore.replace(/(?:^|[\s._-])#?\d+(?:\.\d+)?$/, "").replace(/[\s._-]+$/, "").trim();
     const inferredSeries = String(metadata.series ?? "").trim() || filenameSeries || baseName;
     const query = inferredSeries;
@@ -498,7 +506,9 @@ export default function App() {
     preferredSavedIssueId: number | null = savedIssueId,
     sessionId = identifySessionIdRef.current,
     requestController?: AbortController | null,
-    requestedYear = activeResult?.inspection?.metadata?.year ?? null,
+    requestedYear = filenamePublicationYear(activeResult?.path)
+      ?? activeResult?.inspection?.metadata?.year
+      ?? null,
   ) {
     setSelectedVolume(volume);
     setIdentifyStage("issues");

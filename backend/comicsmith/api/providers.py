@@ -288,7 +288,7 @@ def comicvine_status() -> dict[str, Any]:
     }
 
 
-def _search_relevant_volumes(client, request, previous_volume_id, publication_format=None):
+def _search_relevant_volumes(client, request, previous_volume_id, publication_format=None, series_year=None):
     """Fetch at most five pages, stopping when a page loses title relevance."""
     candidates = []
     total_results = None
@@ -307,7 +307,7 @@ def _search_relevant_volumes(client, request, previous_volume_id, publication_fo
         page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
         page_ranked = rank_volume_candidates(
             page_items, series=request.query, publisher=request.publisher,
-            year=request.series_year, previous_volume_id=previous_volume_id,
+            year=series_year or request.series_year, previous_volume_id=previous_volume_id,
             publication_format=publication_format,
         )
         relevant = [
@@ -561,6 +561,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         filename_series = str(filename_metadata.get("series") or "").strip()
         filename_issue_number = str(filename_metadata.get("issue_number") or "").strip()
         effective_format = request.format or filename_metadata.get("format")
+        effective_series_year = request.series_year or filename_metadata.get("series_year")
+        effective_issue_year = filename_metadata.get("year") or request.year
 
         verification_reasons: list[str] = []
         saved_cover_verification = None
@@ -582,10 +584,10 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             if request.issue_number and isinstance(saved_issue, dict):
                 if _normalize_issue_number(saved_issue.get("issue_number")) != _normalize_issue_number(request.issue_number):
                     verification_reasons.append("Saved issue number does not match the comic's issue number.")
-            if request.year and isinstance(saved_issue, dict):
+            if effective_issue_year and isinstance(saved_issue, dict):
                 saved_cover_date = str(saved_issue.get("cover_date") or "")
                 saved_issue_year = saved_cover_date[:4] if len(saved_cover_date) >= 4 else ""
-                if saved_issue_year and saved_issue_year != str(request.year).strip():
+                if saved_issue_year and saved_issue_year != str(effective_issue_year).strip():
                     verification_reasons.append("Saved issue cover year conflicts with the comic's year.")
 
             if request.comic_path:
@@ -643,7 +645,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         if saved_id_was_verified and saved_volume:
             saved_ranked = rank_volume_candidates(
                 [saved_volume], series=request.query, publisher=request.publisher,
-                year=request.series_year, previous_volume_id=int(saved_volume["id"]),
+                year=effective_series_year, previous_volume_id=int(saved_volume["id"]),
+                publication_format=effective_format,
             )[0]
             ranked_search_candidates[int(saved_volume["id"])] = saved_ranked
         # The broad search below must run even when an ID was verified.
@@ -679,7 +682,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         continue
                     title_evidence = rank_volume_candidates(
                         [volume], series=request.query, publisher=effective_publisher,
-                        year=request.series_year, publisher_source=effective_publisher_source,
+                        year=effective_series_year, publisher_source=effective_publisher_source,
                         publication_format=effective_format,
                     )[0].evidence
                     title_match = next((item for item in title_evidence if item.code == "series_title"), None)
@@ -723,6 +726,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 search_format = effective_format if search_request is request else None
                 searched, info = _search_relevant_volumes(
                     client, search_request, None, publication_format=search_format,
+                    series_year=effective_series_year,
                 )
                 search_infos.append(info)
                 if cover_failed and filename_series and search_request.query == filename_series:
@@ -744,7 +748,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 for ranked_item in rank_volume_candidates(
                     searched, series=search_request.query,
                     publisher=search_publisher,
-                    year=search_request.series_year,
+                    year=effective_series_year,
                     publisher_source=search_publisher_source,
                     publication_format=search_format,
                 ):
