@@ -55,3 +55,12 @@ def test_ignores_unknown_parenthetical_groups_unless_release_group_follows_forma
         "series": "Batman",
         "scan_information": "Group Name",
     }
+
+def test_parses_combined_digital_release_group() -> None:
+    assert parse_comic_filename("Batman 001 (2025) (Digital-Empire).cbz") == {
+        "year": "2025",
+        "format": "Digital",
+        "issue_number": "001",
+        "series": "Batman",
+        "scan_information": "Empire",
+    }
