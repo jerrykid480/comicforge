@@ -214,7 +214,11 @@ attributes are discarded as part of the save.
         # An explicit null or whitespace-only string means the user cleared
         # this field. Remove the XML element rather than emitting an empty
         # element (which is invalid for numeric and enumerated fields).
-        if value is None or (isinstance(value, str) and not value.strip()):
+        # None means the caller did not provide this field. An explicit
+        # empty string means the user cleared it and should remove its element.
+        if value is None:
+            continue
+        if isinstance(value, str) and not value.strip():
             if len(matches) > 1:
                 raise ComicInfoXmlError(f"ComicInfo.xml contains duplicate {tag_name} elements")
             for match in matches:
