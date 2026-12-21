@@ -178,9 +178,11 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
     staged_path = Path(temporary_name)
     staged_path.unlink()
     try:
-        original_mode = stat.S_IMODE(comic_path.stat().st_mode)
+        original_stat = comic_path.stat()
         stage_cbz_metadata_update(comic_path, staged_path, request.updates)
-        os.chmod(staged_path, original_mode)
+        os.chmod(staged_path, stat.S_IMODE(original_stat.st_mode))
+        if hasattr(os, "chown") and os.geteuid() == 0:
+            os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
         os.replace(staged_path, comic_path)
         with comic_path.open("rb") as stream:
             inspection = inspect_cbz(stream, comic_path.name)
