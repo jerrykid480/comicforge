@@ -13,8 +13,9 @@ import re
 import threading
 import time
 from typing import Any
+from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 BASE_URL = "https://www.comics.org/api"
@@ -23,6 +24,22 @@ _TIMEOUT = 15.0
 _MIN_REQUEST_INTERVAL = 2.5
 _REQUEST_LOCK = threading.Lock()
 _LAST_REQUEST_AT = 0.0
+
+
+class _GCDIssueLinkParser(HTMLParser):
+    """Collect issue links from GCD Everything search results."""
+    def __init__(self) -> None:
+        super().__init__()
+        self.issue_ids: list[int] = []
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "a":
+            return
+        href = dict(attrs).get("href") or ""
+        match = re.search(r"/issue/(\d+)/", href)
+        if match:
+            issue_id = int(match.group(1))
+            if issue_id not in self.issue_ids:
+                self.issue_ids.append(issue_id)
 
 
 class GCDError(RuntimeError):
@@ -96,6 +113,80 @@ class GCDClient:
         if use_cache and self.cache is not None:
             self.cache.put_json(category, key, payload)
         return payload
+
+    def search_everything(self, *, query: str, series: str = "", title: str = "", number: str = "", year: str = "", publisher: str = "", limit: int = 20) -> list[dict[str, Any]]:
+        """Search GCD Everything, then hydrate issue hits via the JSON API."""
+        query = " ".join(query.split()).strip()
+        if not query:
+            return []
+        if not self.configured:
+            raise GCDError("GCD search requires both GCD_USERNAME and GCD_PASSWORD.")
+        search_url = "https://www.comics.org/searchNew/?" + urlencode({"q": query, "selected_facets": "facet_model_name_exact:issue"})
+        global _LAST_REQUEST_AT
+        with _REQUEST_LOCK:
+            wait = _MIN_REQUEST_INTERVAL - (time.monotonic() - _LAST_REQUEST_AT)
+            if wait > 0:
+                time.sleep(wait)
+            credentials = base64.b64encode(f"{self.username}:{self.password}".encode("utf-8")).decode("ascii")
+            request = Request(search_url, headers={"Accept": "text/html", "User-Agent": USER_AGENT, "Authorization": "Basic " + credentials})
+            try:
+                with self.opener(request, timeout=self.timeout) as response:
+                    raw = response.read(5 * 1024 * 1024 + 1)
+                _LAST_REQUEST_AT = time.monotonic()
+            except HTTPError as exc:
+                if exc.code in (401, 403):
+                    raise GCDError("GCD authentication failed. Check GCD_USERNAME and GCD_PASSWORD.") from exc
+                if exc.code == 429:
+                    raise GCDError(f"GCD rate limit reached. Retry-After: {exc.headers.get('Retry-After', 'unknown')}.") from exc
+                raise GCDError(f"GCD search returned HTTP {exc.code}.") from exc
+            except (URLError, TimeoutError, OSError) as exc:
+                raise GCDError(f"Unable to contact GCD search: {type(exc).__name__}.") from exc
+        if len(raw) > 5 * 1024 * 1024:
+            raise GCDError("GCD search response exceeded the 5 MiB safety limit.")
+        parser = _GCDIssueLinkParser()
+        parser.feed(raw.decode("utf-8", errors="replace"))
+        issue_ids = parser.issue_ids[:min(max(limit * 3, limit), 60)]
+        candidates: list[dict[str, Any]] = []
+        start_number = _range_start(number)
+        for issue_id in issue_ids:
+            issue_payload = self._get(f"issue/{issue_id}", "issue_metadata")
+            issue = issue_payload.get("results", issue_payload) if isinstance(issue_payload, dict) else {}
+            if not isinstance(issue, dict):
+                continue
+            issue_title = str(issue.get("title") or issue.get("variant_name") or "").strip()
+            issue_number = str(issue.get("number") or "").strip()
+            publication = str(issue.get("publication_date") or issue.get("key_date") or "")
+            issue_year = publication[:4] if len(publication) >= 4 else ""
+            publisher_name = str(issue.get("indicia_publisher") or "")
+            series_name = str(issue.get("series_name") or "")
+            if start_number and issue_number and _normalize_number(issue_number) != _normalize_number(start_number):
+                continue
+            if year and year.isdigit() and len(year) == 4 and issue_year and issue_year != year:
+                continue
+            if publisher and publisher.casefold() not in publisher_name.casefold():
+                continue
+            score = 0
+            evidence = []
+            if title and issue_title:
+                exact = _normalize_text(issue_title) == _normalize_text(title)
+                contains = _contains_title(issue_title, title)
+                points = 70 if exact else (45 if contains else 0)
+                score += points
+                evidence.append({"code": "edition_title", "status": "exact" if exact else ("close" if contains else "different"), "score": points, "observed": title, "candidate": issue_title, "explanation": "GCD issue title compared with the requested edition title."})
+            if year and issue_year == year:
+                score += 15
+                evidence.append({"code": "publication_year", "status": "match", "score": 15, "observed": year, "candidate": issue_year, "explanation": "Publication year matches."})
+            if start_number and issue_number:
+                score += 20
+                evidence.append({"code": "issue_number", "status": "match", "score": 20, "observed": start_number, "candidate": issue_number, "explanation": "Publication issue number matches."})
+            if publisher and publisher.casefold() in publisher_name.casefold():
+                score += 10
+                evidence.append({"code": "publisher", "status": "match", "score": 10, "observed": publisher, "candidate": publisher_name, "explanation": "Publisher matches."})
+            candidates.append({"provider": "GCD", "issue_id": issue_id, "series": {"name": series_name or series, "year_began": issue_year, "publisher": publisher_name}, "issue": issue, "score": score, "evidence": evidence, "source_url": f"https://www.comics.org/issue/{issue_id}/", "series_source_url": ""})
+            if len(candidates) >= limit:
+                break
+        candidates.sort(key=lambda item: item["score"], reverse=True)
+        return candidates
 
     def search_collected_editions(
         self, *, series: str, title: str = "", number: str = "", year: str = "",
