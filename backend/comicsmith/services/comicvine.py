@@ -6,6 +6,7 @@ import json
 import os
 import random
 import time
+import threading
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -14,6 +15,9 @@ from urllib.request import Request, urlopen
 BASE_URL = "https://comicvine.gamespot.com/api"
 VOLUME_FIELDS = "id,name,aliases,start_year,publisher,count_of_issues,first_issue,last_issue,deck,description,image,site_detail_url"
 ISSUE_FIELDS = "id,name,issue_number,cover_date,volume,deck,description,image,site_detail_url"
+
+_REQUEST_LOCK = threading.Lock()
+_LAST_REQUEST_AT = 0.0
 
 
 class ComicVineError(RuntimeError):
@@ -30,7 +34,6 @@ class ComicVineClient:
         self.timeout = timeout
         self.min_interval = max(0.0, min_interval)
         self.opener = opener
-        self._last_request = 0.0
 
     @staticmethod
     def _key(value: Any) -> str:
@@ -47,14 +50,15 @@ class ComicVineClient:
         query = dict(params, api_key=self.api_key, format="json")
         url = f"{BASE_URL}/{endpoint.strip('/')}/?{urlencode(query)}"
         for attempt in range(3):
-            wait = self.min_interval - (time.monotonic() - self._last_request)
-            if wait > 0:
-                time.sleep(wait)
-            request = Request(url, headers={"User-Agent": "ComicSmith/0.1 (metadata client)", "Accept": "application/json"})
+            global _LAST_REQUEST_AT
+            with _REQUEST_LOCK:
+                wait = self.min_interval - (time.monotonic() - _LAST_REQUEST_AT)
+                if wait > 0:
+                    time.sleep(wait)
+                _LAST_REQUEST_AT = time.monotonic()
             try:
                 with self.opener(request, timeout=self.timeout) as response:
                     payload = json.loads(response.read(8 * 1024 * 1024 + 1))
-                self._last_request = time.monotonic()
                 if not isinstance(payload, dict) or payload.get("status_code") != 1:
                     code = payload.get("status_code") if isinstance(payload, dict) else None
                     raise ComicVineError(f"ComicVine returned an API error (status {code}).")
@@ -62,7 +66,6 @@ class ComicVineClient:
                     self.cache.put_json(cache_category, cache_key, payload)
                 return payload
             except HTTPError as exc:
-                self._last_request = time.monotonic()
                 if exc.code in (420, 429, 500, 502, 503, 504) and attempt < 2:
                     retry_after = exc.headers.get("Retry-After")
                     try:
