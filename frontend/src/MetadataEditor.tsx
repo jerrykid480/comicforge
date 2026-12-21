@@ -112,6 +112,7 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
+  const convertingCbr = archiveType.toLowerCase() === "cbr";
   const changedFields = Object.entries(draft).filter(([field, value]) => value !== String(metadata?.[field] ?? ""));
   const hasChanges = changedFields.length > 0 || pagesTouched;
   const updateField = (field: string, value: string) => {
@@ -149,7 +150,6 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
 
   async function saveMetadata() {
     if (!hasChanges || saving) return;
-    const convertingCbr = archiveType.toLowerCase() === "cbr";
     setSaving(true);
     setError(null);
     setSaved(false);
