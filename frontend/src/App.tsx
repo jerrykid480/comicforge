@@ -480,6 +480,8 @@ export default function App() {
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? null,
           series_year: metadata.series_year ?? null,
+          title: metadata.title ?? null,
+          format: metadata.format ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
           force_search: true,
