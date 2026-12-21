@@ -1,0 +1,178 @@
+"""Evidence comparison for collected-edition provider candidates.
+
+Contained original issue ranges and the provider's own publication numbering
+are independent dimensions. This module deliberately never compares one to
+the other.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+
+from comicsmith.services.collected_edition_numbering import IssueRange
+
+
+@dataclass(frozen=True, slots=True)
+class CollectionCandidate:
+    """Normalized provider data for one collected-edition candidate."""
+
+    provider_issue_number: str | None = None
+    provider_volume_number: str | None = None
+    contained_issue_range: IssueRange | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CollectionMatchEvidence:
+    """One explainable comparison contributing to candidate ranking."""
+
+    code: str
+    status: str
+    score: int
+    observed: str | None
+    candidate: str | None
+    explanation: str
+
+
+@dataclass(frozen=True, slots=True)
+class CollectionMatchResult:
+    """Evidence and aggregate score for one collected-edition candidate."""
+
+    score: int
+    evidence: tuple[CollectionMatchEvidence, ...]
+
+
+def _same_number(left: str, right: str) -> bool | None:
+    try:
+        return Decimal(left.strip()) == Decimal(right.strip())
+    except (InvalidOperation, AttributeError):
+        return None
+
+
+def _range_contains(outer: IssueRange, inner: IssueRange) -> bool | None:
+    try:
+        return (
+            Decimal(outer.start) <= Decimal(inner.start)
+            and Decimal(outer.end) >= Decimal(inner.end)
+        )
+    except InvalidOperation:
+        return None
+
+
+def compare_collection_candidate(
+    *,
+    collected_issue_range: IssueRange,
+    candidate: CollectionCandidate,
+    publication_number_hint: str | None = None,
+    volume_number_hint: str | None = None,
+) -> CollectionMatchResult:
+    """Compare collection contents and publication numbering independently.
+
+    The ComicInfo Number range is compared only with explicit provider
+    contained-issue coverage. Provider issue/volume numbers are compared only
+    with separate publication/volume hints, never with the range endpoints.
+    """
+    evidence: list[CollectionMatchEvidence] = []
+
+    provider_range = candidate.contained_issue_range
+    if provider_range is None:
+        evidence.append(CollectionMatchEvidence(
+            code="contained_issue_range",
+            status="unknown",
+            score=0,
+            observed=collected_issue_range.raw,
+            candidate=None,
+            explanation="The provider did not supply the original issues contained in this edition.",
+        ))
+    elif (
+        provider_range.start == collected_issue_range.start
+        and provider_range.end == collected_issue_range.end
+    ):
+        evidence.append(CollectionMatchEvidence(
+            code="contained_issue_range",
+            status="exact",
+            score=50,
+            observed=collected_issue_range.raw,
+            candidate=provider_range.raw,
+            explanation="The provider's collected-issue range exactly matches the ComicInfo range.",
+        ))
+    else:
+        contains = _range_contains(provider_range, collected_issue_range)
+        if contains:
+            evidence.append(CollectionMatchEvidence(
+                code="contained_issue_range",
+                status="contained",
+                score=25,
+                observed=collected_issue_range.raw,
+                candidate=provider_range.raw,
+                explanation="The provider's coverage contains the ComicInfo range, but is broader.",
+            ))
+        else:
+            evidence.append(CollectionMatchEvidence(
+                code="contained_issue_range",
+                status="conflict",
+                score=-30,
+                observed=collected_issue_range.raw,
+                candidate=provider_range.raw,
+                explanation="The provider's reported contents do not cover the ComicInfo range.",
+            ))
+
+    if publication_number_hint is not None:
+        if candidate.provider_issue_number is None:
+            evidence.append(CollectionMatchEvidence(
+                code="publication_number",
+                status="unknown",
+                score=0,
+                observed=publication_number_hint,
+                candidate=None,
+                explanation="No provider publication issue number is available to compare.",
+            ))
+        else:
+            same = _same_number(publication_number_hint, candidate.provider_issue_number)
+            score = 15 if same else (-10 if same is False else 0)
+            evidence.append(CollectionMatchEvidence(
+                code="publication_number",
+                status="match" if same else ("conflict" if same is False else "unknown"),
+                score=score,
+                observed=publication_number_hint,
+                candidate=candidate.provider_issue_number,
+                explanation=(
+                    "The provider publication number matches the separate publication-number hint."
+                    if same else
+                    "The provider publication number differs from the separate publication-number hint."
+                    if same is False else
+                    "The publication numbers could not be compared."
+                ),
+            ))
+
+    if volume_number_hint is not None:
+        if candidate.provider_volume_number is None:
+            evidence.append(CollectionMatchEvidence(
+                code="volume_number",
+                status="unknown",
+                score=0,
+                observed=volume_number_hint,
+                candidate=None,
+                explanation="No provider volume number is available to compare.",
+            ))
+        else:
+            same = _same_number(volume_number_hint, candidate.provider_volume_number)
+            score = 15 if same else (-10 if same is False else 0)
+            evidence.append(CollectionMatchEvidence(
+                code="volume_number",
+                status="match" if same else ("conflict" if same is False else "unknown"),
+                score=score,
+                observed=volume_number_hint,
+                candidate=candidate.provider_volume_number,
+                explanation=(
+                    "The provider volume number matches the separate volume-number hint."
+                    if same else
+                    "The provider volume number differs from the separate volume-number hint."
+                    if same is False else
+                    "The volume numbers could not be compared."
+                ),
+            ))
+
+    return CollectionMatchResult(
+        score=sum(item.score for item in evidence),
+        evidence=tuple(evidence),
+    )
