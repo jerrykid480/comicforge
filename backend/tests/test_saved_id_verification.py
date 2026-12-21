@@ -186,3 +186,27 @@ def test_unavailable_saved_cover_does_not_verify_saved_id(monkeypatch):
     assert result["saved_cover_verification"]["status"] == "unavailable"
     assert result["saved_cover_requires_manual_review"] is True
     assert result["search_skipped_for_verified_saved_id"] is False
+
+
+
+def test_saved_volume_without_issue_cover_cannot_auto_select(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    client = FakeComicVineClient(
+        saved_volume=saved_volume, saved_issue=None,
+        search_results=[saved_volume],
+    )
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025",
+        notes="Tagged with ComicSmith. [Volume ID 100]",
+        comic_path="Batman/Batman-001.cbz",
+    ))
+
+    assert result["saved_cover_verification"]["status"] == "unavailable"
+    assert result["saved_cover_requires_manual_review"] is True
+    assert result["saved_id_verification"]["verified"] is False
+    assert result["search_skipped_for_verified_saved_id"] is False
