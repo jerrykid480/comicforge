@@ -454,3 +454,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   0%, 35% { border-color: #43c982; box-shadow: 0 0 0 2px #43c98266, 0 0 28px #43c98244; }
   100% { border-color: #29364d; box-shadow: none; }
 }
+
+/* Keep inspection feedback compact and remove the redundant workspace banner. */
+.workspace-activity { display:flex; align-items:center; gap:7px; margin:0 0 12px; color:#9ba9bd; font-size:11px; }
+.result-notice { margin:8px 0 0; color:#91a0b5; font-size:10px; line-height:1.4; }
