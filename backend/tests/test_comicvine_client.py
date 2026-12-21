@@ -109,3 +109,28 @@ def test_list_volume_issues_uses_bare_numeric_volume_filter_and_issue_cache():
     assert params["offset"] == ["0"]
     assert "associated_images" in params["field_list"][0].split(",")
     assert calls[-1][1] == "issue_metadata"
+
+def test_list_issues_for_volumes_uses_single_multi_volume_filter_request():
+    calls = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, _limit):
+            return b'{"status_code":1,"results":[]}'
+
+    def opener(request, timeout):
+        calls.append(request.full_url)
+        return Response()
+
+    client = ComicVineClient(api_key="test-key", min_interval=0, opener=opener)
+    client.list_issues_for_volumes([456, 123, 456], issue_number="7", limit=100, offset=0)
+
+    params = parse_qs(urlparse(calls[0]).query)
+    assert params["filter"] == ["volume:123|456,issue_number:7"]
+    assert params["limit"] == ["100"]
+    assert params["offset"] == ["0"]
