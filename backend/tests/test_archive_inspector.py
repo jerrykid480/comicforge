@@ -191,3 +191,23 @@ def test_cover_preview_rejects_archive_without_images() -> None:
     stream = make_cbz({"ComicInfo.xml": b"<ComicInfo />"})
     with pytest.raises(ArchiveInspectionError, match="does not contain a cover"):
         extract_cover_preview(stream, "sample.cbz")
+
+
+
+def test_inspector_exposes_structured_comicinfo_pages_and_full_fields() -> None:
+    xml = b"""<ComicInfo>
+      <Title>Batman Collection</Title><AlternateSeries>Batman</AlternateSeries>
+      <AlternateNumber>2-7</AlternateNumber><Imprint>DC Black Label</Imprint>
+      <BlackAndWhite>No</BlackAndWhite><Manga>No</Manga>
+      <ScanInformation>Example scan group</ScanInformation>
+      <Pages><Page Image="0" Type="FrontCover"/><Page Image="1" Type="Story" DoublePage="true"/></Pages>
+    </ComicInfo>"""
+    result = inspect_cbz(make_cbz({"001.jpg": b"page", "ComicInfo.xml": xml}))
+    metadata = result["metadata"]
+    assert metadata["alternate_series"] == "Batman"
+    assert metadata["alternate_number"] == "2-7"
+    assert metadata["imprint"] == "DC Black Label"
+    assert metadata["black_and_white"] == "No"
+    assert metadata["scan_information"] == "Example scan group"
+    assert metadata["pages"][0] == {"image": 0, "type": "FrontCover"}
+    assert metadata["pages"][1]["double_page"] is True

@@ -14,7 +14,7 @@ def make_cbz(path: Path, *, with_metadata: bool = True) -> None:
         if with_metadata:
             archive.writestr(
                 "ComicInfo.xml",
-                b'<ComicInfo custom="keep"><Series>Old Series</Series><Number>1</Number><CustomField>retain</CustomField></ComicInfo>',
+                b'<ComicInfo custom="keep"><Series>Old Series</Series><Number>1</Number><CustomField>retain</CustomField><GTIN>123</GTIN></ComicInfo>',
             )
 
 
@@ -37,10 +37,11 @@ def test_stages_cbz_metadata_update_without_changing_source(tmp_path: Path) -> N
         assert archive.read("001.jpg") == b"page one bytes"
         assert archive.read("002.jpg") == b"page two bytes"
         xml = archive.read("ComicInfo.xml")
-    assert b'custom="keep"' in xml
+    assert b'custom="keep"' not in xml
     assert b"<Series>New Series</Series>" in xml
     assert b"<Number>2</Number>" in xml
-    assert b"<CustomField>retain</CustomField>" in xml
+    assert b"<CustomField>retain</CustomField>" not in xml
+    assert b"<GTIN>123</GTIN>" not in xml
     assert b"<Title>New Title</Title>" in xml
 
 

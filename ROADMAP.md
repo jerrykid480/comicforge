@@ -102,6 +102,14 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - Pull request checks do not publish images.
 - Publishing requires the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` GitHub Actions secrets.
 
+## ComicInfo schema governance
+
+- Production writes use an explicitly approved, repository-pinned XSD. The current target is stable v2.0.
+- Every serialized ComicInfo.xml is validated against that local XSD before it can be staged into an archive. Builds do not download schemas.
+- A weekly GitHub Actions workflow checks the Anansi Project for new stable schema versions and changes to the approved upstream schema.
+- Detected changes produce candidate XSD files, a structural difference report, and a machine-readable field/enum proposal in schema_updates/.
+- Candidate schemas never alter the production write version. Adoption requires reviewed model/serializer changes, regression tests, and an explicit manifest update.
+
 ## Milestones
 
 ### Phase 0: Foundation and technical review
@@ -545,3 +553,25 @@ Scores remain evidence points, not probabilities. Auto-selection is deliberately
 - [x] Abort a previous issue-list request when another series is selected, preventing late results from replacing the newer selection.
 - [x] Keep the persistent SQLite provider cache untouched when resetting temporary UI state.
 - [ ] Verify TypeScript production build and interactive cancellation/switch-comic behavior through CI and Docker.
+
+
+
+### ComicInfo schema alignment foundation (2026-12-21)
+
+**Status:** Implemented on `feature-comicinfo-schema-metadata`, pending automated checks and review.
+
+The metadata parser reads legacy ComicInfo files into the normalized model. On metadata save, the writer targets the stable Anansi Project ComicInfo v2.0 element model and emits only supported v2.0 fields. Unknown elements, root attributes, draft-only extensions, and unsupported page attributes are discarded. This is a schema-alignment foundation, not a claim that every archive is fully XSD-validated yet.
+
+- [x] Expand normalized metadata coverage to the v2.0 fields, including alternate series/number/count, imprint, page count, black-and-white, manga, scan information, age rating, community rating, main character/team, and review.
+- [x] Parse structured Pages entries, including image index, page type, double-page, image size, image dimensions, key, and bookmark.
+- [x] Read recognized legacy/draft extensions for inspection where useful, but discard them when saving v2.0 output.
+- [x] Validate edited numeric fields, enumerations, community ratings, page indexes, page types, and page attributes before serialization.
+- [x] Insert newly created elements in the v2.0 schema sequence and remove unknown existing elements and root attributes on save.
+- [x] Preserve unknown attributes on retained Page elements when editing the page list.
+- [x] Expose the expanded normalized metadata through the existing archive inspection response.
+- [ ] Add schema-fixture coverage against the upstream v1.0 and v2.0 XSDs, including legacy files that should remain readable.
+- [ ] Decide and document explicit v1.0/v2.0 output compatibility behavior for consumers that have not adopted the v2.0 Manga enumeration.
+- [ ] Build the five-tab editor only after the expanded metadata model and save path are verified.
+- [ ] Add archive-derived page dimensions and byte sizes to the page inspection model, without making unnecessary ComicVine requests.
+
+**Compatibility notes:** ComicInfo creator roles remain single XML elements whose multiple names are represented as comma-separated values. The editor may present those values as individual people, but must serialize them according to the format. ComicInfo `Notes`, `Review`, and `Web` remain separate fields. ComicVine provenance must be managed without overwriting unrelated user text. The v2.1 draft is not treated as the stable write target. Unknown and draft-only data is intentionally discarded on save, per product decision. No backups are created. Archive replacement must be atomic and must leave the original archive untouched if validation or writing fails.
