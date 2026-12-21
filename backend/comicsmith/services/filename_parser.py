@@ -77,8 +77,8 @@ def _issue_search_text(value: str) -> str:
     value = re.sub(r"(?i)of\s+\d+", lambda m: " " * len(m.group()), value)
     # Preserve signs and compound issue separators while normalizing ordinary
     # filename punctuation, so "-1" and "100-2" remain single tokens.
-    value = re.sub(r"(?<!#)-(?=\\d)", "§", value)
-    value = re.sub(r"(?<=\\d)-(?=\\d)", "¤", value)
+    value = re.sub(r"(?<!#)-(?=\d)", "§", value)
+    value = re.sub(r"(?<=\d)-(?=\d)", "¤", value)
     value = re.sub(r"[-_]", " ", value)
     return value.replace("§", "-").replace("¤", "-")
 
@@ -109,7 +109,7 @@ def _find_issue_token(value: str) -> tuple[str, int, int] | None:
             return token, word.start(), word.start() + len(match.group())
 
     last = words[-1]
-    bare = re.match(r"-?(?:\d*\.\d+|\d+)\w*", last.group())
+    bare = re.match(r"-?(?:\d*\.\d+|\d+)(?:-\d+)?\w*", last.group())
     if bare:
         token = bare.group()
         if not _BARE_YEAR_RE.fullmatch(token):
