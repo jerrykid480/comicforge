@@ -64,7 +64,9 @@ def _id(value: Any) -> int | None:
 
 
 def normalize_series(value: Any) -> str:
-    tokens = re.sub(r"[^a-z0-9]+", " ", str(value or "").casefold()).split()
+    text = str(value or "").casefold().replace("&", " and ")
+    text = re.sub(r"\b(tmnt)\b", "teenage mutant ninja turtles", text)
+    tokens = re.sub(r"[^a-z0-9]+", " ", text).split()
     if tokens and tokens[0] == "the":
         tokens = tokens[1:]
     return " ".join(tokens)
