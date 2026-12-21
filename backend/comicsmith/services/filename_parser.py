@@ -14,7 +14,6 @@ _GROUP_RE = re.compile(r"\s*([\[(])([^\])]*)([\])])\s*$")
 _YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
 _VOLUME_RE = re.compile(r"^(?:v|vol\.?|volume)\s*(\d+)$(?:)", re.IGNORECASE)
 _COUNT_RE = re.compile(r"^of\s+(\d+)$", re.IGNORECASE)
-_ISSUE_RE = re.compile(r"^#?((?:\d+(?:\.\d+)?[A-Za-z]?|\d+[A-Za-z]{1,3}|[A-Z][A-Za-z-]*))$")
 _FORMATS = {
     "digital": "Digital",
     "tpb": "Trade Paperback",
