@@ -78,10 +78,10 @@ export default function App() {
     if (!inspection || !activeResult?.ok) return;
     const metadata = inspection.metadata ?? {};
     const filename = activeResult.path.split("/").pop() ?? "";
-    const baseName = filename.replace(/\\.(cbz|cbr)$/i, "");
-    const issueMatch = baseName.match(/#\\s*(\\d+(?:\\.\\d+)?)/i);
-    const yearMatch = baseName.match(/\\b((?:19|20)\\d{2})\\b/);
-    const inferredSeries = String(metadata.series ?? baseName.replace(/\\s*#?\\s*\\d+(?:\\.\\d+)?(?:[- ].*)?$/, "").trim());
+    const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
+    const issueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
+    const yearMatch = baseName.match(/\b((?:19|20)\d{2})\b/);
+    const inferredSeries = String(metadata.series ?? baseName.replace(/\s*#?\s*\d+(?:\.\d+)?(?:[- ].*)?$/, "").trim());
     const query = inferredSeries || baseName;
     setSeriesSearchQuery(query);
     const issueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
