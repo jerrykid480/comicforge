@@ -118,7 +118,8 @@ def rank_volume_candidates(
 
         if previous_volume_id is not None:
             same = volume.get("id") == previous_volume_id
-            points = 100 if same else 0
+            # History is a tie-breaker, never stronger than current metadata evidence.
+            points = 10 if same else 0
             score += points
             evidence.append(CandidateEvidence("previous_volume_id", "match" if same else "not_match", points,
                 str(previous_volume_id), str(volume.get("id")) if volume.get("id") is not None else None,
