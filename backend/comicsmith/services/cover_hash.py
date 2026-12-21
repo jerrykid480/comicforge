@@ -11,7 +11,7 @@ from io import BytesIO
 from statistics import median
 from typing import BinaryIO
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageOps
 
 
 @dataclass(frozen=True)
@@ -91,6 +91,62 @@ def compute_cover_hashes(source: Image.Image | bytes | BinaryIO) -> CoverHashes:
         )
     finally:
         image.close()
+
+
+
+def compute_cover_hash_variants(source: Image.Image | bytes | BinaryIO) -> list[CoverHashes]:
+    """Hash the original cover plus safe border-cropped and spread-cropped variants.
+
+    Comic scans often include black borders or a two-page spread. Comparing these
+    normalized views reduces false mismatches without changing the archive.
+    """
+    if isinstance(source, Image.Image):
+        image = source.copy()
+    elif isinstance(source, bytes):
+        image = Image.open(BytesIO(source))
+    else:
+        image = Image.open(source)
+
+    variants: list[Image.Image] = []
+    try:
+        image.load()
+        normalized = ImageOps.exif_transpose(image).convert("RGB")
+        variants.append(normalized.copy())
+
+        background = Image.new("RGB", normalized.size, "black")
+        difference = ImageChops.difference(normalized, background)
+        difference = ImageChops.add(difference, difference, 2.0, -100)
+        bounds = difference.getbbox()
+        if bounds:
+            width = bounds[2] - bounds[0]
+            height = bounds[3] - bounds[1]
+            width_removed = 100 - int(width / normalized.width * 100)
+            height_removed = 100 - int(height / normalized.height * 100)
+            if width_removed > 4 or height_removed > 4:
+                cropped = normalized.crop(bounds)
+                if cropped.size != normalized.size:
+                    variants.append(cropped)
+
+        if normalized.width > normalized.height:
+            # ComicTagger treats a landscape first page as a likely two-page
+            # spread and compares the right-hand page independently.
+            half = normalized.crop((normalized.width // 2, 0, normalized.width, normalized.height))
+            if half.size != normalized.size:
+                variants.append(half)
+
+        hashes: list[CoverHashes] = []
+        seen: set[tuple[int, int, int]] = set()
+        for variant in variants:
+            result = compute_cover_hashes(variant)
+            key = (result.average_hash, result.difference_hash, result.perceptual_hash)
+            if key not in seen:
+                seen.add(key)
+                hashes.append(result)
+        return hashes
+    finally:
+        image.close()
+        for variant in variants:
+            variant.close()
 
 
 def hamming_distance(left: int, right: int) -> int:
