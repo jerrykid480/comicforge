@@ -306,6 +306,7 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
                 issue_id=saved_issue_ids[-1],
                 series_name=saved_metadata.get("series"),
                 publisher=saved_metadata.get("publisher"),
+                series_start_year=saved_metadata.get("series_year"),
                 issue_number=saved_metadata.get("issue_number") or saved_metadata.get("number"),
                 issue_year=saved_metadata.get("year"),
                 file_path=relative_saved_path,
