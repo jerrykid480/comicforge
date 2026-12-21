@@ -733,13 +733,17 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         "issue_number": filename_issue_number or request.issue_number,
                         "year": filename_metadata.get("year"),
                         "series_year": filename_metadata.get("series_year"),
+                        "title": filename_metadata.get("title"),
+                        "format": filename_metadata.get("format"),
                     }))
             search_infos = []
             for search_request in search_requests:
-                search_format = effective_format if search_request is request else None
+                search_format = effective_format if search_request is request else filename_metadata.get("format")
+                search_title = effective_title if search_request is request else filename_metadata.get("title")
+                search_series_year = effective_series_year if search_request is request else filename_metadata.get("series_year")
                 searched, info = _search_relevant_volumes(
                     client, search_request, None, publication_format=search_format,
-                    series_year=effective_series_year, title=effective_title,
+                    series_year=search_series_year, title=search_title,
                 )
                 search_infos.append(info)
                 if cover_failed and filename_series and search_request.query == filename_series:
@@ -761,9 +765,9 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 for ranked_item in rank_volume_candidates(
                     searched, series=search_request.query,
                     publisher=search_publisher,
-                    year=effective_series_year,
+                    year=search_series_year,
                     publisher_source=search_publisher_source,
-                    publication_format=search_format, title=effective_title,
+                    publication_format=search_format, title=search_title,
                 ):
                     volume_key = int(ranked_item.volume["id"])
                     current = ranked_search_candidates.get(volume_key)
