@@ -76,6 +76,11 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     issue_volume_id = int(issue_volume["id"])
                     if previous_volume_id is None:
                         previous_volume_id = issue_volume_id
+                    elif previous_volume_id != issue_volume_id:
+                        warnings.append(
+                            f"Saved Volume ID {previous_volume_id} differs from the parent volume "
+                            f"{issue_volume_id} returned by saved Issue ID {issue_id}."
+                        )
                     if not any(item.get("id") == issue_volume_id for item in candidates):
                         candidates.append(issue_volume)
             except ComicVineError as exc:
