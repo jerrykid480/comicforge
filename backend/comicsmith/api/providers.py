@@ -275,6 +275,8 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         excluded_wrong_volume = 0
         excluded_missing_volume = 0
         target = _normalize_issue_number(request.issue_number) if request.issue_number else ""
+        wanted_year = (request.year or "").strip()
+        pagination_stopped_for_unique_match = False
         for page in range(request.max_pages):
             offset = page * request.limit
             payload = client.list_volume_issues(
@@ -299,16 +301,29 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     continue
                 page_matches.append(issue)
             matches.extend(page_matches)
-            # Load the selected volume's issue list, not just the first matching
-            # issue. The request cache stores each page so subsequent number/year
-            # searches reuse the same records without additional provider calls.
+
+            # A requested issue number needs only enough pages to establish one
+            # unambiguous exact candidate. If multiple exact candidates exist,
+            # keep paging so year evidence can distinguish them or the user can
+            # choose manually. With no requested number, fetch the full list for
+            # collected-edition and publication browsing.
+            if target:
+                exact_so_far = [
+                    item for item in matches
+                    if _normalize_issue_number(item.get("issue_number")) == target
+                ]
+                if len(exact_so_far) == 1:
+                    candidate_year = str(exact_so_far[0].get("cover_date") or "")[:4]
+                    if not wanted_year or candidate_year == wanted_year:
+                        pagination_stopped_for_unique_match = True
+                        break
+
             if len(page_items) < request.limit:
                 break
             if isinstance(total_results, int) and offset + len(page_items) >= total_results:
                 break
 
         ranked = []
-        wanted_year = (request.year or "").strip()
         for issue in matches:
             number = str(issue.get("issue_number") or "").strip()
             cover_date = str(issue.get("cover_date") or "")
