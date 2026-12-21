@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
 from comicsmith.api.cache import cache_store
 from comicsmith.services.series_grouping import group_inspected_comics
-from comicsmith.services.comicvine_notes import extract_comicvine_issue_ids, extract_comicvine_volume_ids
+from comicsmith.services.comicvine_notes import extract_comicvine_volume_ids
 from comicsmith.services.identification_history import record_confirmation
 from comicsmith.services.cbz_writer import (
     CBZWriteError,
@@ -299,18 +299,13 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
         inspection["file_size_bytes"] = staged_size
         saved_metadata = inspection.get("metadata") or {}
         saved_notes = str(saved_metadata.get("notes") or "")
-        saved_issue_ids = extract_comicvine_issue_ids(saved_notes)
         saved_volume_ids = extract_comicvine_volume_ids(saved_notes)
-        if saved_issue_ids and saved_volume_ids:
+        if saved_volume_ids:
             record_confirmation(
                 volume_id=saved_volume_ids[-1],
-                issue_id=saved_issue_ids[-1],
                 series_name=saved_metadata.get("series"),
                 publisher=saved_metadata.get("publisher"),
                 series_start_year=request.series_year or saved_metadata.get("series_year"),
-                issue_number=saved_metadata.get("issue_number") or saved_metadata.get("number"),
-                issue_year=saved_metadata.get("year"),
-                file_path=relative_saved_path,
             )
         return {
             "path": relative_saved_path,
