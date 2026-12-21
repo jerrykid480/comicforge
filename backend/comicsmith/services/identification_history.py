@@ -103,8 +103,7 @@ def record_confirmation(
 
 def find_series(series_name: str, publisher: str | None = None) -> list[dict[str, Any]]:
     """Return persistent volume associations matching normalized series and publisher."""
-    normalized = normalize_series(series_name)
-    if not normalized:
+    if not normalize_series(series_name):
         return []
     with _LOCK, _connect() as connection:
         rows = connection.execute("""
@@ -142,7 +141,7 @@ def update_series_start_year(volume_id: Any, series_start_year: Any) -> None:
     """Enrich a confirmed volume association with ComicVine's canonical start year."""
     volume = _id(volume_id)
     year = str(series_start_year or "").strip()
-    if not volume or not re.fullmatch(r"(?:19|20)\\d{2}", year):
+    if not volume or not re.fullmatch(r"(?:19|20)\d{2}", year):
         return
     with _LOCK, _connect() as connection:
         connection.execute(
