@@ -77,6 +77,45 @@ export default function App() {
     setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
   }
 
+  function tryAutoSelectSeries(candidates: any[], payload: any) {
+    if (!candidates.length) return false;
+    const warnings: string[] = Array.isArray(payload.warnings) ? payload.warnings : [];
+    const savedIssue = payload.saved_issue_resolution?.issue;
+    const savedIssueVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
+    const savedVolumeConflict = warnings.some((warning) => /saved volume id .* differs from the parent volume/i.test(warning));
+    const savedCandidate = !savedVolumeConflict && candidates.find((candidate) =>
+      candidate.evidence?.some((item: any) => item.code === "previous_volume_id" && item.status === "match")
+      && (!savedIssue || !savedIssueVolumeId || Number(candidate.volume.id) === savedIssueVolumeId)
+    );
+    let chosen = savedCandidate;
+    let reason = "verified saved ComicVine Volume ID";
+    if (!chosen) {
+      const eligible = candidates.filter((candidate) => {
+        const evidence = candidate.evidence ?? [];
+        const title = evidence.find((item: any) => item.code === "series_title");
+        const hasTitleSupport = title && ["exact", "close"].includes(title.status);
+        const hasConflict = evidence.some((item: any) =>
+          (item.code === "publisher" && item.status === "conflict")
+          || (item.code === "start_year" && item.status === "conflict")
+        );
+        return hasTitleSupport && !hasConflict && Number(candidate.score) >= 50;
+      });
+      const first = eligible[0];
+      const second = eligible[1];
+      if (first && (!second || Number(first.score) - Number(second.score) >= 15)) {
+        chosen = first;
+        reason = "clear title, publisher, and year evidence";
+      }
+    }
+    if (!chosen) {
+      addIdentifyLog("Series candidates need manual selection because the best match is ambiguous or lacks enough evidence.");
+      return false;
+    }
+    addIdentifyLog("Auto-selected series " + chosen.volume.name + " using " + reason + ".");
+    void loadIssuesForVolume(chosen.volume);
+    return true;
+  }
+
   async function startAutoIdentify() {
     const inspection = activeResult?.inspection;
     if (!inspection || !activeResult?.ok) return;
@@ -135,7 +174,7 @@ export default function App() {
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else addIdentifyLog("Select the correct series to search its issue records.");
+      else if (!tryAutoSelectSeries(candidates, payload)) addIdentifyLog("Select the correct series to search its issue records.");
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === "AbortError") {
         addIdentifyLog("Identification cancelled.");
@@ -184,6 +223,7 @@ export default function App() {
       setSeriesCandidates(candidates);
       addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
+      if (candidates.length) tryAutoSelectSeries(candidates, payload);
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to search this series.";
@@ -230,7 +270,28 @@ export default function App() {
       if (payload.excluded_wrong_volume) addIdentifyLog("Excluded " + payload.excluded_wrong_volume + " issue record(s) belonging to a different ComicVine volume.");
       if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
       if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
-      else addIdentifyLog("Compare the issue number, date, title, and cover before choosing a match.");
+      else if (requestedNumber.trim()) {
+        const wantedYear = String(activeResult?.inspection?.metadata?.year ?? "").trim();
+        const exactSavedIssueId = Number(activeResult?.inspection?.metadata?.notes ? "" : 0);
+        const exactCandidates = candidates.filter((candidate: any) =>
+          String(candidate.issue?.issue_number ?? "").trim().toLocaleLowerCase() === requestedNumber.trim().toLocaleLowerCase()
+        );
+        const yearMatches = wantedYear ? exactCandidates.filter((candidate: any) =>
+          String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
+        ) : [];
+        const autoCandidate = yearMatches.length === 1
+          ? yearMatches[0]
+          : !wantedYear && exactCandidates.length === 1
+            ? exactCandidates[0]
+            : null;
+        if (autoCandidate) {
+          setSelectedIssue(autoCandidate.issue);
+          setIdentifyStage("review");
+          addIdentifyLog("Auto-selected the unique exact issue-number match" + (wantedYear ? " for cover year " + wantedYear : "") + ". Review the covers before accepting it.");
+        } else {
+          addIdentifyLog("Issue candidates need manual selection because there is no unique exact match supported by the available year information.");
+        }
+      } else addIdentifyLog("No issue number was supplied. Choose a publication manually, especially for collected editions.");
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to load issue records.";
