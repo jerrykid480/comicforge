@@ -184,10 +184,11 @@ The InkTag review covered its Docker wrapper and upstream application, including
 - [ ] Implement issue-level search as its own workflow.
 - [ ] Implement series-level search as its own workflow.
 - [ ] Reuse and adapt proven ComicTagger matching logic where licensing permits.
-- [ ] Use filename and parent-directory context, existing metadata, issue number/range, year, publisher/imprint, volume, ISBN/GTIN, format, and title variants as evidence.
-- [ ] Parse previous ComicVine IDs from ComicInfo Notes and verify them against the current comic before accepting.
-- [ ] Preserve and parse collected issue ranges such as 2-7, without treating them as a single issue number.
-- [ ] Classify collected editions separately from single issues, including TPB, compendium, omnibus, hardcover, deluxe, absolute, complete collection, graphic novel, manga omnibus, box set, and annual collection.
+- [x] Expose filename, parent-directory context, and existing ComicInfo fields as structured identification evidence.
+- [x] Read and extract explicitly labelled previous ComicVine IDs from ComicInfo Notes as unverified evidence.
+- [x] Preserve and parse collected issue ranges such as 2-7, without treating them as a single issue number.
+- [x] Classify collected editions separately from single issues, including TPB, compendium, omnibus, hardcover, deluxe, absolute, complete collection, graphic novel, manga omnibus, box set, and annual collection.
+- [ ] Verify previous ComicVine IDs against the current comic before accepting.
 - [ ] Support collected editions containing issues from multiple source series.
 - [ ] Add result ranking and explainable match evidence.
 - [ ] Handle annuals, one-shots, variants, reprints, collected editions, and ambiguous volumes.
