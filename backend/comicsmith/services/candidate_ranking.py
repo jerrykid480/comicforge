@@ -209,7 +209,7 @@ def rank_volume_candidates(
                 status = "conflict"
             else:
                 points = 50 if ratio == 1 else 45 if composite_match else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else -15
-                status = "exact" if ratio == 1 else "composite" if composite_match else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
+                status = "composite" if composite_match and normalize_title(best_name) != wanted_title else "exact" if ratio == 1 else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
             score += points
             evidence.append(CandidateEvidence("series_title", status, points, series, best_name,
                 "Series title/alias similarity supports this candidate." if points > 0 else "Series title differs substantially."))
