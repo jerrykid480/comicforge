@@ -7,11 +7,13 @@ class FakeComicVineClient:
         self.saved_issue = saved_issue
         self.search_results = search_results
         self.search_calls = []
+        self.volume_calls = []
 
     def resolve_saved_issue(self, issue_id, *, include_volume_details=False):
-        return {"issue": self.saved_issue, "volume": {"id": self.saved_volume["id"]}}
+        return {"issue": self.saved_issue, "volume": self.saved_volume}
 
     def get_volume(self, volume_id):
+        self.volume_calls.append(volume_id)
         assert volume_id == self.saved_volume["id"]
         return {"results": self.saved_volume}
 
@@ -45,6 +47,7 @@ def test_verified_saved_id_skips_broad_search(monkeypatch):
     assert result["search_skipped_for_verified_saved_id"] is True
     assert result["saved_issue_resolution"]["issue"]["id"] == 9001
     assert client.search_calls == []
+    assert client.volume_calls == []
     assert result["candidates"][0]["volume"]["id"] == 100
 
 
@@ -74,6 +77,7 @@ def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
     assert result["saved_issue_resolution"] is None
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
     assert client.search_calls == [("Iron Man", 100, 0)]
+    assert client.volume_calls == []
     assert all(
         evidence["code"] != "previous_volume_id"
         for candidate in result["candidates"]
@@ -106,6 +110,7 @@ def test_saved_issue_number_mismatch_triggers_broad_search(monkeypatch):
     assert "issue number" in result["saved_id_verification"]["reason"].lower()
     assert result["search_skipped_for_verified_saved_id"] is False
     assert client.search_calls == [("Batman", 100, 0)]
+    assert client.volume_calls == []
     assert "previous_volume_id" not in {
         evidence["code"]
         for candidate in result["candidates"]
