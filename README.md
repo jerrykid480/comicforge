@@ -23,7 +23,6 @@ ComicSmith is actively developed. The current workflow is user-directed: you cho
 - **CBR**: inspection and cover preview. Saving metadata creates a validated CBZ and then removes the original CBR. A same-name CBZ prevents conversion.
 - **CB7 and other archive formats are not currently supported**.
 - ComicVine identification is a guided, manual-review workflow. Candidate preselection and cover comparison assist the decision, but ComicSmith does not automatically tag and save an entire library.
-- Folder inspection is started by the user. There is no automatic or scheduled library scan.
 - ComicSmith edits embedded ComicInfo metadata. It is not a comic reader or library server replacement.
 
 ## Quick start with Docker Compose
