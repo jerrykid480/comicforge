@@ -464,3 +464,19 @@ The provider-side `filter=volume:4050-<id>` remains in place. Parent-volume vali
 - [ ] Run backend tests, frontend production build, and Docker validation through CI.
 
 The workflow deliberately separates series selection from issue selection. It does not assume a volume-level match is an issue-level match, and it does not save metadata automatically. Cover comparison is currently visual and manual, not an automated image-similarity score.
+
+
+### ComicTagger-style selected-series issue-list workflow (2026-12-21)
+
+**Status:** Implemented on `fix-comicvine-issue-volume-filter`, pending CI and review.
+
+- [x] Selecting a ComicVine series loads its issue-list pages using that exact Volume ID.
+- [x] Verify each issue's parent Volume ID before it can enter the selected series list.
+- [x] Load subsequent pages even when the requested issue number appears on an earlier page, so the result is a reusable series issue list rather than a premature single-number lookup.
+- [x] Cache each provider page through the existing persistent issue-metadata cache; repeated searches for another issue number or year reuse cached pages.
+- [x] Match the local/provider issue number only within the verified selected-series list and report the exact-match count separately.
+- [x] If the requested number is absent, report no exact match and retain only records from the selected series. Never substitute an issue from another volume.
+- [ ] Live-test the ComicVine issue endpoint and page behavior with a configured API key, including volumes with more than 500 issues.
+- [ ] Run backend tests, frontend production build, and Docker validation through CI.
+
+The issue-list retrieval remains bounded to five pages of up to 100 records each per selection. A volume larger than 500 issues may require a future explicit pagination control. ComicVine responses are cached page-by-page, so subsequent lookups reuse already fetched pages.
