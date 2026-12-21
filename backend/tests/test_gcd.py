@@ -226,7 +226,7 @@ def test_gcd_startup_authentication_logs_success(monkeypatch, caplog):
     monkeypatch.setenv("GCD_USERNAME", "reader")
     monkeypatch.setenv("GCD_PASSWORD", "secret")
     monkeypatch.setattr(GCDClient, "check_auth", lambda self: True)
-    with caplog.at_level(logging.INFO, logger="comicsmith.services.gcd"):
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
         status = gcd.refresh_gcd_auth_status()
     assert status["enabled"] is True
     assert "GCD startup verification: authentication successful. GCD search enabled." in caplog.text
@@ -237,7 +237,7 @@ def test_gcd_startup_authentication_logs_missing_credentials(monkeypatch, caplog
     import logging
     monkeypatch.delenv("GCD_USERNAME", raising=False)
     monkeypatch.delenv("GCD_PASSWORD", raising=False)
-    with caplog.at_level(logging.WARNING, logger="comicsmith.services.gcd"):
+    with caplog.at_level(logging.WARNING, logger="uvicorn.error"):
         status = gcd.refresh_gcd_auth_status()
     assert status["enabled"] is False
     assert "credentials are not configured" in caplog.text
@@ -251,7 +251,7 @@ def test_gcd_startup_authentication_logs_failure(monkeypatch, caplog):
     def fail_auth(self):
         raise gcd.GCDError("GCD authentication failed.")
     monkeypatch.setattr(GCDClient, "check_auth", fail_auth)
-    with caplog.at_level(logging.ERROR, logger="comicsmith.services.gcd"):
+    with caplog.at_level(logging.ERROR, logger="uvicorn.error"):
         status = gcd.refresh_gcd_auth_status()
     assert status["enabled"] is False
     assert "authentication failed" in caplog.text
