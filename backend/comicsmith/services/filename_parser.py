@@ -207,7 +207,7 @@ def _extract_special_format(core: str, inferred: dict[str, str]) -> str:
         # issue token or publication year. This avoids stripping "Special"
         # from "Batman - The Special #1" or "Batman Special Edition #1".
         marker = re.search(
-            rf"(?<![A-Za-z])(?:{pattern})(?![A-Za-z])"
+            rf"(?<![A-Za-z#])(?:{pattern})(?![A-Za-z])"
             rf"(?=\s*(?:#?-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{{0,3}}|(?:19|20)\d{{2}})?\s*$)",
             series_part,
             re.IGNORECASE,
