@@ -448,3 +448,9 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .metadata-page-row { grid-template-columns: 1fr 1fr; }
   .metadata-page-row > strong { grid-column: 1 / -1; }
 }
+
+.metadata-panel.save-flash { animation: comic-save-flash 1s ease-out; }
+@keyframes comic-save-flash {
+  0%, 35% { border-color: #43c982; box-shadow: 0 0 0 2px #43c98266, 0 0 28px #43c98244; }
+  100% { border-color: #29364d; box-shadow: none; }
+}
