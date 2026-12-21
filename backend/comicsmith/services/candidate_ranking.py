@@ -20,6 +20,52 @@ def normalize_title(value: str | None) -> str:
     return " ".join(tokens)
 
 
+def composite_series_title_match(
+    series: str | None,
+    title: str | None,
+    publication_format: str | None,
+    series_year: str | int | None,
+    candidate_title: str | None,
+    candidate_start_year: str | int | None = None,
+) -> bool:
+    """Match a ComicVine volume against the combined ComicInfo identity fields.
+
+    A candidate may contain descriptive words distributed across ComicInfo
+    Series, Title, Format, and the separately tracked series start year.
+    This is deliberately conservative: the candidate must begin with the
+    complete normalized Series value, and every remaining candidate token
+    must be explained by the other metadata fields.
+    """
+    base = normalize_title(series)
+    candidate = normalize_title(candidate_title)
+    if not base or not candidate:
+        return False
+    base_tokens = base.split()
+    candidate_tokens = candidate.split()
+    if len(candidate_tokens) <= len(base_tokens):
+        return False
+    if candidate_tokens[:len(base_tokens)] != base_tokens:
+        return False
+
+    suffix = candidate_tokens[len(base_tokens):]
+    support = set(normalize_title(title).split())
+    normalized_format = normalize_title(publication_format)
+    format_tokens = normalized_format.split() if normalized_format else []
+    support.update(format_tokens)
+    year = str(series_year).strip() if series_year is not None else ""
+    if year.isdigit():
+        support.add(year)
+    if not set(suffix).issubset(support):
+        return False
+    if format_tokens and not set(format_tokens).issubset(suffix):
+        return False
+    if year and year not in suffix:
+        provider_year = str(candidate_start_year or "").strip()
+        if provider_year != year:
+            return False
+    return True
+
+
 _PUBLISHER_ALIASES = {
     "dc": "dc", "dc comics": "dc", "dc entertainment": "dc",
     "marvel": "marvel", "marvel comics": "marvel", "marvel entertainment": "marvel",
@@ -115,6 +161,7 @@ def rank_volume_candidates(
     previous_volume_id: int | None = None,
     publisher_source: str = "provided",
     publication_format: str | None = None,
+    title: str | None = None,
 ) -> list[RankedVolume]:
     """Rank results using independent evidence; scores are not probabilities."""
     ranked: list[RankedVolume] = []
@@ -137,9 +184,12 @@ def rank_volume_candidates(
             names.extend(str(item) for item in aliases if item)
         best_name = max(names, key=lambda name: max((SequenceMatcher(None, wanted, normalize_title(name)).ratio() for wanted in wanted_titles), default=0), default="")
         ratio = max((SequenceMatcher(None, wanted, normalize_title(best_name)).ratio() for wanted in wanted_titles), default=0)
+        composite_match = composite_series_title_match(
+            series, title, publication_format, year, best_name, volume.get("start_year"),
+        )
         if wanted_title:
-            points = 50 if ratio == 1 else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else -15
-            status = "exact" if ratio == 1 else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
+            points = 50 if ratio == 1 or composite_match else 35 if ratio >= 0.88 else 18 if ratio >= 0.72 else -15
+            status = "exact" if ratio == 1 else "composite" if composite_match else "close" if ratio >= 0.88 else "partial" if ratio >= 0.72 else "conflict"
             score += points
             evidence.append(CandidateEvidence("series_title", status, points, series, best_name,
                 "Series title/alias similarity supports this candidate." if points > 0 else "Series title differs substantially."))
