@@ -39,8 +39,9 @@ def test_issue_search_ranks_exact_number_and_year(monkeypatch):
         providers.VolumeIssueSearchRequest(volume_id=456, issue_number="23", year="2026")
     )
 
-    assert [item["issue"]["id"] for item in result["candidates"]] == [11, 12, 10]
+    assert [item["issue"]["id"] for item in result["candidates"]] == [11, 12]
     assert result["candidates"][0]["score"] == 80
+    assert result["exact_match_count"] == 2
     assert client.offsets == [0]
     assert client.volume_ids == [456]
     assert result["excluded_wrong_volume"] == 0
@@ -167,5 +168,22 @@ def test_issue_search_does_not_treat_absent_number_as_another_series_match(monke
     )
 
     assert result["exact_match_count"] == 0
-    assert [item["issue"]["id"] for item in result["candidates"]] == [10, 11]
+    assert result["candidates"] == []
     assert client.volume_ids == [456]
+
+
+def test_issue_search_without_requested_number_keeps_selected_series_list(monkeypatch):
+    client = FakeClient({
+        0: {
+            "number_of_total_results": 2,
+            "results": [issue(10, "1"), issue(11, "2")],
+        }
+    })
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(volume_id=456, issue_number=None)
+    )
+
+    assert [item["issue"]["id"] for item in result["candidates"]] == [11, 10]
+    assert result["exact_match_count"] == 0

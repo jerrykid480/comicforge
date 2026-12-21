@@ -182,16 +182,21 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     evidence.append({"code":"cover_year","status":"unknown","score":0,"observed":wanted_year,"candidate":None,"explanation":"Provider did not supply a cover date."})
             ranked.append({"issue": issue, "score": score, "evidence": evidence})
         ranked.sort(key=lambda item: (item["score"], str(item["issue"].get("issue_number") or "")), reverse=True)
+        exact_matches = [
+            item for item in ranked
+            if target and str(item["issue"].get("issue_number") or "").strip().casefold() == target
+        ]
+        # When an issue number is supplied, do not pad the result with other
+        # issues from the selected volume. Without a number, keep the full list
+        # available for collected-edition browsing.
+        candidates = exact_matches if target else ranked
         return {
             "provider": "ComicVine", "volume_id": request.volume_id,
             "total_results": total_results, "pages_fetched": pages_fetched,
             "excluded_wrong_volume": excluded_wrong_volume,
             "excluded_missing_volume": excluded_missing_volume,
-            "exact_match_count": sum(
-                1 for item in matches
-                if target and str(item.get("issue_number") or "").strip().casefold() == target
-            ),
-            "candidates": ranked, "usage": comicvine_usage(),
+            "exact_match_count": len(exact_matches),
+            "candidates": candidates, "usage": comicvine_usage(),
             "scores_are_probabilities": False,
         }
     except ComicVineError as exc:

@@ -436,7 +436,7 @@ ComicSmith recognizes the provenance format written by InkTag and ComicTagger, i
 
 ### ComicVine issue parent-volume validation (2026-12-21)
 
-**Status:** Implemented on `fix-comicvine-issue-volume-filter`, pending CI and review.
+**Status:** Initial parent-volume validation merged into `main` through PR #14. Exact issue-number filtering is corrected in the follow-up work described below.
 
 - [x] Independently verify each returned issue's parent Volume ID against the selected series before ranking or displaying it.
 - [x] Exclude issue records with missing or mismatched parent-volume IDs.
@@ -474,9 +474,41 @@ The workflow deliberately separates series selection from issue selection. It do
 - [x] Verify each issue's parent Volume ID before it can enter the selected series list.
 - [x] Load subsequent pages even when the requested issue number appears on an earlier page, so the result is a reusable series issue list rather than a premature single-number lookup.
 - [x] Cache each provider page through the existing persistent issue-metadata cache; repeated searches for another issue number or year reuse cached pages.
-- [x] Match the local/provider issue number only within the verified selected-series list and report the exact-match count separately.
-- [x] If the requested number is absent, report no exact match and retain only records from the selected series. Never substitute an issue from another volume.
+- [x] When an issue number is supplied, return only exact issue-number matches from the verified selected series.
+- [x] If the requested number is absent, return an empty candidate list and an explicit no-match result. Never pad results with other issues from the same or another volume.
+- [x] When no issue number is supplied, retain the selected-volume issue list for collected-edition browsing.
 - [ ] Live-test the ComicVine issue endpoint and page behavior with a configured API key, including volumes with more than 500 issues.
 - [ ] Run backend tests, frontend production build, and Docker validation through CI.
 
 The issue-list retrieval remains bounded to five pages of up to 100 records each per selection. A volume larger than 500 issues may require a future explicit pagination control. ComicVine responses are cached page-by-page, so subsequent lookups reuse already fetched pages.
+
+
+### ComicVine exact issue candidate filtering correction (2026-12-21)
+
+**Status:** Implemented on the identification viewer branch, pending CI and live ComicVine verification.
+
+- [x] Continue retrieving the selected volume's bounded, cached issue pages.
+- [x] Validate every issue's parent Volume ID before considering it.
+- [x] If an issue number is requested, return only exact issue-number matches from that selected volume.
+- [x] If no exact match exists, return zero candidates instead of showing unrelated issues from the selected volume.
+- [x] Preserve full selected-volume issue browsing when no issue number is supplied, including collected-edition workflows.
+- [x] Update the identification UI empty state so a missing issue is clearly distinguished from a loading state.
+- [x] Add regression tests for exact-match-only results, missing requested issues, and no-number series browsing.
+
+The earlier implementation filtered out cross-volume records but still returned every issue from the selected volume when an issue number was requested. That was not the intended Auto Identify behavior. This correction makes the issue candidate list specific to the requested issue while retaining the separate no-number browsing mode.
+
+### ComicVine identification viewer redesign (2026-12-21)
+
+**Status:** Implemented on feature branch, pending automated checks and review.
+
+- [x] Split identification into Series, Issues, and Review stages.
+- [x] Keep the local comic cover and filename visible in a compact context strip.
+- [x] Add cover-first series and issue galleries with a list-view toggle.
+- [x] Show publisher, year, issue count, provider IDs, and candidate evidence.
+- [x] Keep issue candidates scoped to the verified selected ComicVine volume.
+- [x] Add a dedicated side-by-side cover review before accepting a candidate.
+- [x] Make search activity collapsible while retaining progress and errors.
+- [x] Preserve read-only behavior: accepting a candidate only creates a workspace proposal.
+- [ ] Verify responsive behavior and live cover rendering in the Docker image.
+
+The redesign changes identification viewer presentation and navigation only. It does not change provider search, candidate ranking, volume validation, caching, or archive write behavior.

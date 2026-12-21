@@ -40,6 +40,9 @@ export default function App() {
   const [identifyBusy, setIdentifyBusy] = useState(false);
   const [identifyError, setIdentifyError] = useState<string | null>(null);
   const [identifyLog, setIdentifyLog] = useState<string[]>([]);
+  const [identifyStage, setIdentifyStage] = useState<"series" | "issues" | "review">("series");
+  const [resultLayout, setResultLayout] = useState<"grid" | "list">("grid");
+  const [activityOpen, setActivityOpen] = useState(false);
   const [seriesSearchQuery, setSeriesSearchQuery] = useState("");
   const [seriesCandidates, setSeriesCandidates] = useState<any[]>([]);
   const [issueCandidates, setIssueCandidates] = useState<any[]>([]);
@@ -94,6 +97,9 @@ export default function App() {
     setIdentifyBusy(true);
     setIdentifyError(null);
     setIdentifyLog([]);
+    setIdentifyStage("series");
+    setResultLayout("grid");
+    setActivityOpen(false);
     setSeriesCandidates([]);
     setIssueCandidates([]);
     setSelectedVolume(null);
@@ -150,6 +156,7 @@ export default function App() {
     setIdentifyBusy(true);
     setIdentifyError(null);
     setSeriesCandidates([]);
+    setIdentifyStage("series");
     setSelectedVolume(null);
     setIssueCandidates([]);
     setSelectedIssue(null);
@@ -187,6 +194,7 @@ export default function App() {
 
   async function loadIssuesForVolume(volume: any, requestedNumber = issueSearchNumber) {
     setSelectedVolume(volume);
+    setIdentifyStage("issues");
     setSelectedIssue(null);
     setIssueCandidates([]);
     setIdentifyError(null);
@@ -239,7 +247,7 @@ export default function App() {
 
   function applyIdentifiedMatch() {
     if (!selectedVolume || !selectedIssue) return;
-    setIdentifiedMatch({ volume: selectedVolume, issue: selectedIssue.issue });
+    setIdentifiedMatch({ volume: selectedVolume, issue: selectedIssue });
     addIdentifyLog("Match added to the metadata review panel. The comic archive has not been changed.");
     setIdentifyOpen(false);
   }
@@ -478,68 +486,55 @@ export default function App() {
               <div><p className="eyebrow">COMICVINE AUTO IDENTIFY</p><h2 id="identify-title">Identify comic</h2><p className="modal-subtitle">{activeResult?.path}</p></div>
               <button className="icon-button" aria-label="Close identification" onClick={cancelIdentification}><X size={19} /></button>
             </header>
-            <div className="identify-status">
-              <div className="identify-status-title"><span className={identifyBusy ? "working-pulse" : "status-dot online"} />{identifyBusy ? "Searching ComicVine..." : identifyError ? "Identification needs attention" : "Search activity"}</div>
+
+            <div className="identify-workflow-steps" aria-label="Identification steps">
+              <button className={identifyStage === "series" ? "active" : selectedVolume ? "complete" : ""} onClick={() => setIdentifyStage("series")}>1 <span>Series</span></button>
+              <button className={identifyStage === "issues" ? "active" : selectedIssue ? "complete" : ""} disabled={!selectedVolume} onClick={() => setIdentifyStage("issues")}>2 <span>Issues</span></button>
+              <button className={identifyStage === "review" ? "active" : ""} disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>3 <span>Review</span></button>
+            </div>
+            <div className="identify-context-strip">
+              <img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) : ""} alt="Local comic cover" />
+              <div><span>IDENTIFYING LOCAL COMIC</span><strong>{activeResult?.path.split("/").pop()}</strong><small>{String(activeResult?.inspection?.metadata?.series ?? "Series not tagged")} · #{String(activeResult?.inspection?.metadata?.issue_number ?? issueSearchNumber ?? "?")}</small></div>
+              <button className="activity-toggle" onClick={() => setActivityOpen((open) => !open)} aria-expanded={activityOpen}><span className={identifyBusy ? "working-pulse" : "status-dot online"} />{identifyBusy ? "Working" : "Activity"} <small>{identifyLog.length}</small></button>
+            </div>
+            {activityOpen && <div className="identify-status compact-activity">
+              <div className="identify-status-title">{identifyBusy ? "Searching ComicVine..." : identifyError ? "Identification needs attention" : "Search activity"}</div>
               <div className="identify-progress"><span className={identifyBusy ? "progress-indeterminate" : ""} /></div>
-              <div className="identify-log" role="log" aria-live="polite">
-                {identifyLog.map((line, index) => <p key={index}>{line}</p>)}
-              </div>
-            </div>
-            <div className="identify-cover-comparison">
-              <div><span>Local comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) : ""} alt="Local comic cover" /></div>
-              <div><span>{selectedIssue ? "Selected issue cover" : selectedVolume ? "Selected series cover" : "ComicVine candidate cover"}</span>
-                {(() => {
-                  const image = selectedIssue?.image ?? selectedVolume?.image;
-                  const src = image?.original_url ?? image?.medium_url ?? image?.small_url ?? "";
-                  return src ? <img src={src} alt="ComicVine candidate cover" /> : <div className="cover-placeholder">Select a candidate to preview its cover</div>;
-                })()}
-              </div>
-            </div>
+              <div className="identify-log" role="log" aria-live="polite">{identifyLog.map((line, index) => <p key={index}>{line}</p>)}</div>
+            </div>}
             {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
-            <div className="identify-results">
-              <section className="identify-candidate-section">
-                <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}>
-                  <label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" />
-                  <button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button>
-                </form>
-                <div className="identify-section-heading"><div><h3>Series candidates</h3><span>{seriesCandidates.length} result(s), ranked by title, publisher, year, and saved IDs</span></div></div>
-                {seriesCandidates.length ? <div className="identify-candidate-list">
-                  {seriesCandidates.map((candidate) => {
-                    const volume = candidate.volume;
-                    const selected = selectedVolume?.id === volume.id;
-                    const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown";
-                    return <button key={volume.id} className={"identify-candidate" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}>
-                      <img src={volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" />
-                      <span className="identify-candidate-main"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher} · {volume.count_of_issues ?? "?"} issues</small><small>{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span>
-                      <span className="candidate-score">{candidate.score} pts</span>
-                    </button>;
-                  })}
-                </div> : <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
-              </section>
-              <section className="identify-candidate-section issue-section">
-                <div className="identify-section-heading"><div><h3>Issue candidates</h3><span>{selectedVolume ? "Issues in " + selectedVolume.name : "Choose a series to load its issues"}</span></div></div>
-                {selectedVolume && <form className="issue-search-form" onSubmit={(event) => { event.preventDefault(); void loadIssuesForVolume(selectedVolume, issueSearchNumber); }}>
-                  <label htmlFor="issue-number-search">Provider issue number</label><input id="issue-number-search" value={issueSearchNumber} onChange={(event) => setIssueSearchNumber(event.target.value)} placeholder="e.g. 23" />
-                  <button className="secondary-button" type="submit" disabled={identifyBusy}>Search issues</button>
-                </form>}
-                {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range. It is kept separate from the provider publication issue number.</p>}
-                {issueCandidates.length ? <div className="identify-issue-list">
-                  {issueCandidates.map((candidate) => {
-                    const issue = candidate.issue;
-                    const selected = selectedIssue?.id === issue.id;
-                    return <button key={issue.id} className={"identify-issue" + (selected ? " selected" : "")} onClick={() => setSelectedIssue(issue)}>
-                      <img src={issue.image?.small_url ?? issue.image?.thumb_url ?? ""} alt="" />
-                      <span><strong>#{issue.issue_number ?? "?"}{issue.name ? " · " + issue.name : ""}</strong><small>{issue.cover_date ?? "Date unknown"} · ID {issue.id}</small><small>{candidate.evidence?.map((e: any) => e.explanation).join(" ") || "Compare this record against the local comic."}</small></span>
-                      {selected && <CheckCircle2 size={17} className="file-valid" />}
-                    </button>;
-                  })}
-                </div> : <p className="muted">{selectedVolume ? (identifyBusy ? "Loading this series' issue list..." : issueSearchNumber.trim() ? "No issue records loaded for this series. Try another issue number." : "No issue records loaded for this series.") : "Select a series above to continue."}</p>}
-              </section>
+            <div className="identify-stage-content">
+              {identifyStage === "series" && <>
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
+                <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
+                <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
+                  {seriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
+                </div>
+                {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
+              </>}
+              {identifyStage === "issues" && <>
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 2</p><h3>{selectedVolume?.name ?? "Select a series"}</h3><span>{selectedVolume ? "Verified issue records from this selected series only." : "Choose a series to continue."}</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
+                {selectedVolume && <form className="issue-search-form" onSubmit={(event) => { event.preventDefault(); void loadIssuesForVolume(selectedVolume, issueSearchNumber); }}><label htmlFor="issue-number-search">Provider issue number</label><input id="issue-number-search" value={issueSearchNumber} onChange={(event) => setIssueSearchNumber(event.target.value)} placeholder="e.g. 23" /><button className="secondary-button" type="submit" disabled={identifyBusy}>Find issue</button></form>}
+                {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
+                <div className={resultLayout === "grid" ? "issue-result-grid" : "issue-result-list"}>
+                  {issueCandidates.map((candidate) => { const issue = candidate.issue; const selected = selectedIssue?.id === issue.id; return <button key={issue.id} className={"issue-result-card" + (selected ? " selected" : "")} onClick={() => setSelectedIssue(issue)}><img src={issue.image?.medium_url ?? issue.image?.small_url ?? issue.image?.thumb_url ?? ""} alt="" /><span><strong>#{issue.issue_number ?? "?"}{issue.name ? " · " + issue.name : ""}</strong><small>{issue.cover_date ?? "Date unknown"}</small><small>ComicVine issue #{issue.id}</small><small className="series-evidence">{candidate.evidence?.map((e: any) => e.explanation).join(" ") || "Compare the cover and publication details."}</small></span>{selected && <CheckCircle2 size={17} className="file-valid" />}</button>; })}
+                </div>
+                {!issueCandidates.length && <p className="muted">{selectedVolume ? (identifyBusy ? "Checking this series for the requested issue..." : issueSearchNumber.trim() ? "No matching issue number was found in this selected series. Try another issue number or review the selected series." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
+              </>}
+              {identifyStage === "review" && selectedIssue && selectedVolume && <>
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Review candidate match</h3><span>Compare the local and ComicVine covers before using this match.</span></div></div>
+                <div className="review-cover-pair"><div><span>Your comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) : ""} alt="Local comic cover" /></div><div><span>ComicVine candidate</span><img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt="Selected ComicVine issue cover" /></div></div>
+                <div className="review-match-facts"><strong>{selectedVolume.name} #{selectedIssue.issue_number ?? "?"}</strong><span>{selectedVolume.publisher?.name ?? selectedVolume.publisher ?? "Publisher unknown"} · {selectedIssue.cover_date ?? "Date unknown"}</span><span>Volume ID {selectedVolume.id} · Issue ID {selectedIssue.id}</span></div>
+                <p className="review-safety-note">This adds a proposal to the workspace only. The comic archive is not modified.</p>
+              </>}
             </div>
             <footer className="modal-footer identify-footer">
-              <span>{selectedIssue ? "Selected issue ID " + selectedIssue.id : "Select a series, then choose the matching issue."}</span>
+              <span>{identifyStage === "series" ? seriesCandidates.length + " series candidates" : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : "Ready to propose issue ID " + selectedIssue?.id}</span>
               <button className="secondary-button" onClick={cancelIdentification}>Cancel</button>
-              <button className="primary-button" disabled={!selectedVolume || !selectedIssue || identifyBusy} onClick={applyIdentifiedMatch}>Use this match</button>
+              {identifyStage === "issues" && <button className="secondary-button" onClick={() => setIdentifyStage("series")}>Back to series</button>}
+              {identifyStage === "review" && <button className="secondary-button" onClick={() => setIdentifyStage("issues")}>Back to issues</button>}
+              {identifyStage === "issues" && <button className="primary-button" disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>Review match</button>}
+              {identifyStage === "review" && <button className="primary-button" disabled={!selectedVolume || !selectedIssue || identifyBusy} onClick={applyIdentifiedMatch}>Use this match</button>}
             </footer>
           </section>
         </div>
