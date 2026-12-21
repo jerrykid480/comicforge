@@ -365,35 +365,25 @@ def test_issue_search_uses_cover_to_distinguish_same_number_and_year_variants(mo
 
 def test_issue_cover_comparison_checks_associated_images(monkeypatch):
     from types import SimpleNamespace
+    from comicsmith.services import cover_matching
 
-    local_hash = SimpleNamespace(perceptual_hash=0, difference_hash=0)
+    local_hash = SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0)
 
-    class Response:
-        def __init__(self, url):
-            self.url = url
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def geturl(self):
-            return self.url
-
-        def read(self, limit):
-            return b"alternate" if "alternate" in self.url else b"primary"
-
-    monkeypatch.setattr(providers, "UrlRequest", lambda url, headers: url)
-    monkeypatch.setattr(providers, "urlopen", lambda request, timeout: Response(request))
     monkeypatch.setattr(
-        providers, "compute_cover_hashes",
+        cover_matching,
+        "fetch_provider_image",
+        lambda url, _cache: b"alternate" if "alternate" in url else b"primary",
+    )
+    monkeypatch.setattr(
+        cover_matching,
+        "compute_cover_hashes",
         lambda data: SimpleNamespace(
             perceptual_hash=1 if data == b"alternate" else 30,
             difference_hash=1 if data == b"alternate" else 30,
+            average_hash=1 if data == b"alternate" else 30,
         ),
     )
-    monkeypatch.setattr(providers, "hamming_distance", lambda left, right: abs(left - right))
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
 
     result = providers._compare_issue_cover([local_hash], {
         "image": {"original_url": "https://comicvine.gamespot.com/primary.jpg"},

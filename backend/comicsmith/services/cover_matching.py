@@ -240,13 +240,10 @@ def compare_cover_variants(
 
     strong = best[3] <= 8 and best[4] <= 14 and best[5] <= 16
     probable = best[3] <= 12 and best[4] <= 20
-    ambiguous = margin is not None and margin < 4
-    if strong and not ambiguous:
+    if strong:
         return {"status": "match", "confidence": "strong", "reason": "A local cover variant strongly matches a ComicVine issue image.", **details}
-    if probable and not ambiguous:
+    if probable:
         return {"status": "match", "confidence": "probable", "reason": "A local page or cover variant matches a ComicVine issue image.", **details}
-    if ambiguous:
-        return {"status": "inconclusive", "confidence": "ambiguous", "reason": "Several local pages or provider images have similarly close cover matches.", **details}
     if failures == 0 and all(item[3] >= 22 and item[4] >= 26 for item in comparisons):
         return {"status": "mismatch", "confidence": "strong_mismatch", "reason": "All available ComicVine issue images differ from the local comic pages.", **details}
     return {"status": "inconclusive", "confidence": "weak", "reason": "Cover similarity is inconclusive across the available ComicVine images.", **details}
