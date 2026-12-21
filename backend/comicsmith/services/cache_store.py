@@ -66,6 +66,8 @@ class CacheStore:
             con.execute("CREATE INDEX IF NOT EXISTS idx_cache_lru ON cache_entries(accessed_at)")
             con.execute("INSERT OR REPLACE INTO cache_meta(key,value) VALUES('schema_version',?)",
                         (str(CACHE_SCHEMA_VERSION),))
+            con.execute("INSERT OR IGNORE INTO cache_meta(key,value) VALUES('last_cleanup_at',?)",
+                        (_utc_now().isoformat(),))
 
     def _validate_category(self, category: str, ttl_days: int | None = None) -> int:
         if category not in DEFAULT_TTLS_DAYS:
@@ -146,8 +148,10 @@ class CacheStore:
                                 (row["category"], row["cache_key"]))
                     total -= row["size"]
                     evicted += 1
+            con.execute("INSERT OR REPLACE INTO cache_meta(key,value) VALUES('last_cleanup_at',?)",
+                        (_utc_now().isoformat(),))
+            con.commit()
             if expired or evicted:
-                con.commit()
                 con.execute("PRAGMA incremental_vacuum(200)")
                 con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         return {"expired_removed": expired, "size_evicted": evicted}
@@ -168,8 +172,10 @@ class CacheStore:
                 categories[row["category"]].update({
                     "entries": row["entries"], "bytes": row["bytes"], "next_expiry": row["next_expiry"]
                 })
+            last_cleanup = con.execute("SELECT value FROM cache_meta WHERE key='last_cleanup_at'").fetchone()
             return {
                 "database": str(self.db_path),
+                "last_cleanup_at": last_cleanup["value"] if last_cleanup else None,
                 "total_entries": sum(item["entries"] for item in categories.values()),
                 "total_bytes": sum(item["bytes"] for item in categories.values()),
                 "max_bytes": self.max_bytes,
@@ -181,6 +187,11 @@ class CacheStore:
             if category is None:
                 count = con.execute("SELECT COUNT(*) FROM cache_entries").fetchone()[0]
                 con.execute("DELETE FROM cache_entries")
-                return count
-            self._validate_category(category)
-            return con.execute("DELETE FROM cache_entries WHERE category=?", (category,)).rowcount
+            else:
+                self._validate_category(category)
+                count = con.execute("DELETE FROM cache_entries WHERE category=?", (category,)).rowcount
+            if count:
+                con.commit()
+                con.execute("PRAGMA incremental_vacuum(200)")
+                con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            return count

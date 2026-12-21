@@ -10,7 +10,7 @@ type Inspection = {
   metadata_source: string | null; metadata: Record<string, string | null> | null;
 };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
-type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
+type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 
 function formatSize(bytes = 0) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KiB";
@@ -319,7 +319,7 @@ export default function App() {
                       <div><span>Entries</span><strong>{cacheStats.total_entries}</strong></div>
                       <div><span>Maximum size</span><strong>{formatSize(cacheStats.max_bytes)}</strong></div>
                     </div>
-                    <p className="cache-location">SQLite database: {cacheStats.database}</p>
+                    <p className="cache-location">SQLite database: {cacheStats.database}<br />Last cleanup: {cacheStats.last_cleanup_at ? new Date(cacheStats.last_cleanup_at).toLocaleString() : "Not yet run"}</p>
                     <div className="cache-category-list">
                       {Object.entries(cacheStats.categories).map(([category, info]) => (
                         <div className="cache-category" key={category}>
