@@ -184,8 +184,13 @@ def _normalize_issue_number(value: Any) -> str:
 _COMICVINE_IMAGE_HOSTS = {"comicvine.gamespot.com", "static.comicvine.com", "comicvine1.cbsistatic.com"}
 
 
-def _compare_issue_cover(local_hash, issue: dict[str, Any]) -> dict[str, Any]:
-    """Compare a precomputed local cover hash with one ComicVine issue cover."""
+def _compare_issue_cover(local_hashes, issue: dict[str, Any]) -> dict[str, Any]:
+    """Compare up to three local archive pages with one ComicVine issue cover."""
+    if not isinstance(local_hashes, (list, tuple)):
+        local_hashes = [local_hashes]
+    local_hashes = [item for item in local_hashes if item is not None]
+    if not local_hashes:
+        return {"status": "unavailable", "reason": "No readable local comic pages were available."}
     image = issue.get("image")
     image_url = None
     if isinstance(image, dict):
@@ -196,7 +201,7 @@ def _compare_issue_cover(local_hash, issue: dict[str, Any]) -> dict[str, Any]:
     if parsed.scheme != "https" or (parsed.hostname or "").casefold() not in _COMICVINE_IMAGE_HOSTS:
         return {"status": "unavailable", "reason": "The issue cover URL was not a trusted ComicVine image URL."}
     try:
-        request = UrlRequest(image_url, headers={"User-Agent": "ComicSmith/0.1", "Accept": "image/*"})
+        request = UrlRequest(image_url, headers={"User-Agent": "ComicSmith/1.1", "Accept": "image/*"})
         with urlopen(request, timeout=12) as response:
             final_host = (urlparse(response.geturl()).hostname or "").casefold()
             if final_host not in _COMICVINE_IMAGE_HOSTS:
@@ -205,25 +210,47 @@ def _compare_issue_cover(local_hash, issue: dict[str, Any]) -> dict[str, Any]:
         if not remote_cover or len(remote_cover) > 8 * 1024 * 1024:
             return {"status": "unavailable", "reason": "The ComicVine cover image was empty or exceeded the size limit."}
         remote_hash = compute_cover_hashes(remote_cover)
-        phash_distance = hamming_distance(local_hash.perceptual_hash, remote_hash.perceptual_hash)
-        dhash_distance = hamming_distance(local_hash.difference_hash, remote_hash.difference_hash)
-        details = {"perceptual_distance": phash_distance, "difference_distance": dhash_distance}
+        comparisons = []
+        for page_index, local_hash in enumerate(local_hashes):
+            phash_distance = hamming_distance(local_hash.perceptual_hash, remote_hash.perceptual_hash)
+            dhash_distance = hamming_distance(local_hash.difference_hash, remote_hash.difference_hash)
+            comparisons.append((phash_distance + dhash_distance, page_index, phash_distance, dhash_distance))
+        _, page_index, phash_distance, dhash_distance = min(comparisons)
+        details = {
+            "perceptual_distance": phash_distance,
+            "difference_distance": dhash_distance,
+            "matched_local_page_index": page_index,
+            "local_pages_compared": len(local_hashes),
+        }
         if phash_distance <= 12 and dhash_distance <= 20:
-            return {"status": "match", "reason": "Local cover visually matches this ComicVine issue cover.", **details}
+            return {"status": "match", "reason": "ComicVine cover matches one of the first three local comic pages.", **details}
         if phash_distance >= 22 and dhash_distance >= 26:
-            return {"status": "mismatch", "reason": "Local cover differs from this ComicVine issue cover.", **details}
+            return {"status": "mismatch", "reason": "ComicVine cover differs from the first three local comic pages.", **details}
         return {"status": "inconclusive", "reason": "Cover similarity is inconclusive.", **details}
     except Exception as exc:
         return {"status": "unavailable", "reason": f"Cover comparison could not be completed: {type(exc).__name__}."}
 
 
+def _local_comic_page_hashes(comic_path: str):
+    """Hash the preferred cover and up to two following pages for identification."""
+    path = _safe_path(comic_path)
+    hashes = []
+    with path.open("rb") as stream:
+        for page_index in range(3):
+            try:
+                preview = extract_cover_preview(stream, path.name, page_index=page_index)
+                hashes.append(compute_cover_hashes(preview))
+            except Exception:
+                if page_index == 0:
+                    raise
+                break
+    return hashes
+
+
 def _verify_saved_issue_cover(comic_path: str, saved_issue: dict[str, Any]) -> dict[str, Any]:
-    """Compare the local archive cover with the saved ComicVine issue cover."""
+    """Compare the saved ComicVine cover against multiple local archive pages."""
     try:
-        path = _safe_path(comic_path)
-        with path.open("rb") as stream:
-            local_preview = extract_cover_preview(stream, path.name)
-        return _compare_issue_cover(compute_cover_hashes(local_preview), saved_issue)
+        return _compare_issue_cover(_local_comic_page_hashes(comic_path), saved_issue)
     except Exception as exc:
         return {"status": "unavailable", "reason": f"Cover verification could not be completed: {type(exc).__name__}."}
 
@@ -387,14 +414,12 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             if isinstance(total_results, int) and offset + len(page_items) >= total_results:
                 break
 
-        local_cover_hash = None
+        local_cover_hashes = None
         if request.comic_path:
             try:
-                local_path = _safe_path(request.comic_path)
-                with local_path.open("rb") as stream:
-                    local_cover_hash = compute_cover_hashes(extract_cover_preview(stream, local_path.name))
+                local_cover_hashes = _local_comic_page_hashes(request.comic_path)
             except Exception:
-                local_cover_hash = None
+                local_cover_hashes = None
 
         ranked = []
         for issue in matches:
@@ -421,7 +446,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                 else:
                     evidence.append({"code":"cover_year","status":"unknown","score":0,"observed":wanted_year,"candidate":None,"explanation":"Provider did not supply a cover date."})
             is_exact_target = bool(target) and _normalize_issue_number(number) == target
-            cover_check = _compare_issue_cover(local_cover_hash, issue) if local_cover_hash and is_exact_target else {
+            cover_check = _compare_issue_cover(local_cover_hashes, issue) if local_cover_hashes and is_exact_target else {
                 "status": "unavailable", "reason": "Cover comparison is only run for exact issue-number candidates.",
             }
             if cover_check["status"] == "match":
