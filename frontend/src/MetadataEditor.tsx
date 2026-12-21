@@ -199,7 +199,8 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
-      setSaved(true);
+      setSaved(false);
+      setActiveTab("Issue");
       setPagesTouched(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.");
@@ -222,11 +223,10 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
           <span>{metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
         <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
-          {saving ? "Saving..." : saved ? <><Check size={15} /> Saved</> : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
+          {saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
         </button>
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}
-      {saved && <p className="editor-success" role="status">ComicInfo.xml was validated and saved. The existing archive was overwritten without creating a backup.</p>}
       {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing data</span><span><i className="metadata-source-new" /> New value</span><span><i className="metadata-source-replaced" /> Replacing existing value</span><small>Uncheck “Use match” beside any suggestion you want to keep out of the save.</small></div>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
         {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}
