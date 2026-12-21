@@ -899,7 +899,6 @@ export default function App() {
           </section>
         </section>
 
-        <p className="footer-note">Automatic candidate preselection with manual review. ComicSmith does not automatically or periodically scan your folders.</p>
       </section>
 
       {identifyOpen && (
