@@ -11,6 +11,8 @@ from comicsmith.api.comics import router as upload_router
 from comicsmith.api.files import router as files_router
 from comicsmith.api.cache import router as cache_router, cache_store
 from comicsmith.api.providers import router as providers_router
+from comicsmith import __version__
+from comicsmith.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
 
 
 async def _cache_maintenance() -> None:
@@ -36,7 +38,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="ComicSmith API",
     description="Mapped-folder comic metadata inspection and identification.",
-    version="0.1.0",
+    version=__version__,
     lifespan=lifespan,
 )
 
@@ -61,7 +63,7 @@ def health() -> dict[str, str]:
 
 @app.get("/api/status", tags=["system"])
 def status() -> dict[str, str]:
-    return {"name": "ComicSmith", "version": "0.1.0", "phase": "mapped-folder-selection"}
+    return {"name": "ComicSmith", "version": __version__, "phase": "mapped-folder-selection", "comicinfo_schema_version": COMICINFO_SCHEMA_VERSION}
 
 
 frontend_dist = Path(__file__).resolve().parents[1] / "frontend-dist"
