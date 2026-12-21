@@ -17,3 +17,24 @@ def test_ranks_title_publisher_year_and_previous_id():
 def test_format_inference_uses_text_and_missing_is_unknown():
     assert infer_publication_format({"name": "Batman: The Court of Owls Omnibus"})[0] == "omnibus"
     assert infer_publication_format({"name": "Batman Vol. 2"})[0] is None
+
+
+def test_collected_edition_title_ranks_above_parent_series_for_combined_query():
+    candidates = [
+        {"id": 10, "name": "Batman", "publisher": {"name": "DC Comics"}, "start_year": "2016"},
+        {"id": 11, "name": "Batman: Daylight", "publisher": {"name": "DC Comics"}, "start_year": "2025"},
+    ]
+    ranked = rank_volume_candidates(candidates, series="Batman Daylight", publisher="DC Comics")
+    assert ranked[0].volume["id"] == 11
+    parent = next(item for item in ranked if item.volume["id"] == 10)
+    assert any(item.code == "series_title" and item.status == "partial" for item in parent.evidence)
+
+
+def test_combined_query_keeps_parent_series_as_lower_ranked_candidate():
+    candidates = [
+        {"id": 10, "name": "Batman", "publisher": {"name": "DC Comics"}},
+        {"id": 11, "name": "Superman", "publisher": {"name": "DC Comics"}},
+    ]
+    ranked = rank_volume_candidates(candidates, series="Batman Daylight")
+    assert [item.volume["id"] for item in ranked] == [10, 11]
+    assert ranked[0].evidence[0].status == "partial"
