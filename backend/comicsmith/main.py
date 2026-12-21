@@ -12,6 +12,7 @@ from comicsmith.api.files import router as files_router
 from comicsmith.api.cache import router as cache_router, cache_store
 from comicsmith.api.providers import router as providers_router
 from comicsmith.api.gcd import router as gcd_router
+from comicsmith.services.gcd import refresh_gcd_auth_status
 from comicsmith import __version__
 from comicsmith.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
 
@@ -25,6 +26,8 @@ async def _cache_maintenance() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     cache_store.cleanup()
+    # Verify GCD credentials once per container process, not on each UI visit or search.
+    await asyncio.to_thread(refresh_gcd_auth_status)
     task = asyncio.create_task(_cache_maintenance())
     try:
         yield
