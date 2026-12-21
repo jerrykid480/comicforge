@@ -13,6 +13,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from comicsmith import __version__
+
 BASE_URL = "https://comicvine.gamespot.com/api"
 VOLUME_FIELDS = "id,name,aliases,start_year,publisher,count_of_issues,first_issue,last_issue,deck,description,image,site_detail_url"
 ISSUE_FIELDS = "id,name,issue_number,cover_date,volume,deck,description,image,site_detail_url,person_credits,character_credits,team_credits,location_credits,story_arc,story_arc_credits"
@@ -119,7 +121,7 @@ class ComicVineClient:
                         time.sleep(wait)
                     _LAST_REQUEST_AT = time.monotonic()
                 request = Request(url, headers={
-                    "User-Agent": "ComicSmith/0.1 (metadata client)",
+                    "User-Agent": f"ComicSmith/{__version__} (metadata client)",
                     "Accept": "application/json",
                 })
                 try:
