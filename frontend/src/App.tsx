@@ -20,7 +20,7 @@ type IdentifySessionState = {
   resultLayout: "grid" | "list"; activityOpen: boolean; seriesSearchQuery: string;
   seriesCandidates: any[]; issueCandidates: any[]; selectedVolume: any | null;
   selectedIssue: any | null; savedIssueId: number | null; issueSearchNumber: string;
-  collectedRangeHint: boolean;
+  collectedRangeHint: boolean; searchProvider: "ComicVine" | "GCD"; gcdSearchQuery: string;
 };
 
 function createIdentifySession(sessionId = 0, comicPath: string | null = null): IdentifySessionState {
@@ -29,6 +29,7 @@ function createIdentifySession(sessionId = 0, comicPath: string | null = null): 
     stage: "series", resultLayout: "grid", activityOpen: false, seriesSearchQuery: "",
     seriesCandidates: [], issueCandidates: [], selectedVolume: null, selectedIssue: null,
     savedIssueId: null, issueSearchNumber: "", collectedRangeHint: false,
+    searchProvider: "ComicVine", gcdSearchQuery: "",
   };
 }
 
@@ -90,6 +91,8 @@ export default function App() {
   const savedIssueId = identifySession.savedIssueId;
   const issueSearchNumber = identifySession.issueSearchNumber;
   const collectedRangeHint = identifySession.collectedRangeHint;
+  const searchProvider = identifySession.searchProvider;
+  const gcdSearchQuery = identifySession.gcdSearchQuery;
   function setIdentifyField<K extends keyof IdentifySessionState>(
     key: K, value: IdentifySessionState[K] | ((current: IdentifySessionState[K]) => IdentifySessionState[K]),
   ) {
@@ -235,15 +238,49 @@ export default function App() {
         score: candidate.score,
         evidence: candidate.evidence ?? [],
       }));
-      setIdentifyField("seriesCandidates", (current) => [
-        ...current.filter((item: any) => item.provider !== "GCD"),
-        ...candidates,
-      ]);
+      setIdentifyField("seriesCandidates", candidates);
       addIdentifyLog("GCD returned " + candidates.length + " candidate(s).");
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       addIdentifyLog("GCD search unavailable: " + (reason instanceof Error ? reason.message : "Unknown provider error"));
+    }
+  }
+
+  function enterGcdSearch() {
+    const metadata = activeResult?.inspection?.metadata ?? {};
+    const query = [String(metadata.series ?? "").trim(), String(metadata.title ?? "").trim()].filter(Boolean).join(" ") || seriesSearchQuery;
+    identifyAbortRef.current?.abort();
+    setIdentifyField("searchProvider", "GCD");
+    setIdentifyField("gcdSearchQuery", query);
+    setSeriesCandidates([]);
+    setIdentifyError(null);
+    setIdentifyStage("series");
+    setSelectedVolume(null);
+    setSelectedIssue(null);
+    setIssueCandidates([]);
+    addIdentifyLog("Switched to GCD search. Enter a phrase and search GCD independently.");
+  }
+
+  async function submitGcdSearch() {
+    const query = gcdSearchQuery.trim();
+    if (!query || !activeResult?.inspection) return;
+    identifyAbortRef.current?.abort();
+    const sessionId = identifySessionIdRef.current;
+    const controller = new AbortController();
+    identifyAbortRef.current = controller;
+    setIdentifyBusy(true);
+    setIdentifyError(null);
+    setSeriesCandidates([]);
+    setSelectedVolume(null);
+    setSelectedIssue(null);
+    setIssueCandidates([]);
+    addIdentifyLog("Searching GCD Everything for: " + query);
+    try {
+      const metadata = activeResult.inspection.metadata ?? {};
+      await searchGcdCandidates(query, metadata, String(metadata.issue_number ?? issueSearchNumber), String(metadata.year ?? ""), sessionId, controller);
+    } finally {
+      if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
     }
   }
 
@@ -282,13 +319,13 @@ export default function App() {
     identifyAbortRef.current = controller;
     setIdentifySession({
       ...createIdentifySession(sessionId, activeResult.path), open: true, busy: true,
-      seriesSearchQuery: query, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
+      seriesSearchQuery: query, gcdSearchQuery: query, searchProvider: "ComicVine",
+      issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
     });
     addIdentifyLog("Reading embedded ComicInfo.xml and filename clues.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
     addIdentifyLog("Checking saved ComicVine IDs before searching ComicVine volumes: " + query);
-    void searchGcdCandidates(query, metadata, rawIssueNumber, String(metadata.year ?? yearMatch?.[1] ?? ""), sessionId, controller);
     try {
       const response = await fetch("/api/providers/comicvine/search", {
         method: "POST",
@@ -308,10 +345,7 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSavedIssueId(payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
-      setIdentifyField("seriesCandidates", (current) => [
-        ...current.filter((item: any) => item.provider === "GCD"),
-        ...candidates.map((item: any) => ({ ...item, provider: "ComicVine" })),
-      ]);
+      setIdentifyField("seriesCandidates", candidates.map((item: any) => ({ ...item, provider: "ComicVine" })));
       addIdentifyLog(payload.search_skipped_for_verified_saved_id
         ? "Verified saved ComicVine Volume ID, skipped broad series search."
         : "ComicVine returned " + candidates.length + " ranked series candidate(s).");
@@ -324,7 +358,7 @@ export default function App() {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       else {
         const message = reason instanceof Error ? reason.message : "Unable to identify this comic.";
-        setIdentifyError("ComicVine search failed. GCD was searched independently: " + message);
+        setIdentifyError("ComicVine search failed: " + message);
         addIdentifyLog("ComicVine search failed: " + message);
       }
     } finally {
@@ -346,8 +380,8 @@ export default function App() {
     setSelectedVolume(null);
     setIssueCandidates([]);
     setSelectedIssue(null);
-    addIdentifyLog("Searching ComicVine and GCD again using: " + query);
-    void searchGcdCandidates(query, activeResult.inspection.metadata ?? {}, issueSearchNumber, String(activeResult.inspection.metadata?.year ?? ""), sessionId, controller);
+    setIdentifyField("searchProvider", "ComicVine");
+    addIdentifyLog("Searching ComicVine again using: " + query);
     try {
       const metadata = activeResult.inspection.metadata ?? {};
       const response = await fetch("/api/providers/comicvine/search", {
@@ -379,7 +413,7 @@ export default function App() {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to search this series.";
-      setIdentifyError("ComicVine re-search failed. GCD was searched independently: " + message);
+      setIdentifyError("ComicVine re-search failed: " + message);
       addIdentifyLog("Re-search failed: " + message);
     } finally {
       if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
@@ -804,7 +838,7 @@ export default function App() {
               <button className="activity-toggle" onClick={() => setActivityOpen((open) => !open)} aria-expanded={activityOpen}><span className={identifyBusy ? "working-pulse" : "status-dot online"} />{identifyBusy ? "Working" : "Activity"} <small>{identifyLog.length}</small></button>
             </div>
             {activityOpen && <div className="identify-status compact-activity">
-              <div className="identify-status-title">{identifyBusy ? "Searching ComicVine and GCD..." : identifyError ? "Identification needs attention" : "Search activity"}</div>
+              <div className="identify-status-title">{identifyBusy ? (searchProvider === "GCD" ? "Searching GCD..." : "Searching ComicVine...") : identifyError ? "Identification needs attention" : "Search activity"}</div>
               <div className="identify-progress"><span className={identifyBusy ? "progress-indeterminate" : ""} /></div>
               <div className="identify-log" role="log" aria-live="polite">{identifyLog.map((line, index) => <p key={index}>{line}</p>)}</div>
             </div>}
@@ -812,11 +846,11 @@ export default function App() {
             <div className="identify-stage-content">
               {identifyStage === "series" && <>
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
-                <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
+                {searchProvider === "ComicVine" ? (<div className="series-search-actions"><form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">ComicVine search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form><button className="secondary-button gcd-search-switch" type="button" onClick={enterGcdSearch} disabled={identifyBusy}><Database size={14} /> Search GCD</button></div>) : (<form className="series-search-form gcd-search-form" onSubmit={(event) => { event.preventDefault(); void submitGcdSearch(); }}><label htmlFor="gcd-search-query">GCD search</label><input id="gcd-search-query" value={gcdSearchQuery} onChange={(event) => setIdentifyField("gcdSearchQuery", event.target.value)} placeholder="Search GCD, e.g. Batman Daylight" /><button className="secondary-button" type="submit" disabled={identifyBusy || !gcdSearchQuery.trim()}><Search size={14} /> Search GCD</button><button className="text-button" type="button" onClick={() => { setIdentifyField("searchProvider", "ComicVine"); setSeriesCandidates([]); }}>Back to ComicVine</button></form>)}
                 <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
                   {seriesCandidates.map((candidate) => { const volume = candidate.volume; const isGcd = candidate.provider === "GCD"; const gcdIssue = volume.gcdCandidate?.issue; const selected = selectedVolume?.id === volume.id; const publisher = isGcd ? (volume.publisher || "Publisher unknown") : (volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"); return <button key={String(volume.id)} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => isGcd ? selectGcdCandidate(candidate) : void loadIssuesForVolume(volume)}><img src={gcdIssue?.cover ?? volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}{isGcd && gcdIssue?.title ? " · " + gcdIssue.title : ""}</strong><small>{volume.start_year || (gcdIssue?.publication_date ?? "").slice(0, 4) || "Year unknown"} · {publisher}</small><small>{isGcd ? "GCD catalog record" : (volume.count_of_issues ?? "?") + " issues · ComicVine #" + volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{isGcd ? "GCD" : candidate.score + " pts"}</span></button>; })}
                 </div>
-                {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
+                {!seriesCandidates.length && <p className="muted">{identifyBusy ? (searchProvider === "GCD" ? "Searching GCD..." : "Waiting for ComicVine results...") : searchProvider === "GCD" ? "No GCD results yet. Enter a search phrase above." : "No ComicVine results yet."}</p>}
               </>}
               {identifyStage === "issues" && <>
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 2</p><h3>{selectedVolume?.name ?? "Select a series"}</h3><span>{selectedVolume ? "Verified issue records from this selected series only." : "Choose a series to continue."}</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
@@ -835,7 +869,7 @@ export default function App() {
               </>}
             </div>
             <footer className="modal-footer identify-footer">
-              <span>{identifyStage === "series" ? seriesCandidates.length + " provider candidates" : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : selectedVolume?.provider === "GCD" ? "Ready to propose GCD record" : "Ready to propose issue ID " + selectedIssue?.id}</span>
+              <span>{identifyStage === "series" ? seriesCandidates.length + (searchProvider === "GCD" ? " GCD candidates" : " ComicVine candidates") : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : selectedVolume?.provider === "GCD" ? "Ready to propose GCD record" : "Ready to propose issue ID " + selectedIssue?.id}</span>
               <button className="secondary-button" onClick={cancelIdentification}>Cancel</button>
               {identifyStage === "issues" && <button className="secondary-button" onClick={() => setIdentifyStage("series")}>Back to series</button>}
               {identifyStage === "review" && <button className="secondary-button" onClick={() => setIdentifyStage("issues")}>Back to issues</button>}
