@@ -108,7 +108,7 @@ export default function App() {
   const setSavedIssueId = (value: number | null) => setIdentifyField("savedIssueId", value);
   const setIssueSearchNumber = (value: string) => setIdentifyField("issueSearchNumber", value);
   const setCollectedRangeHint = (value: boolean) => setIdentifyField("collectedRangeHint", value);
-  const [identifiedMatch, setIdentifiedMatch] = useState<{ volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string } | null>(null);
+  const [identifiedMatch, setIdentifiedMatch] = useState<{ comicPath: string; volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string } | null>(null);
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
@@ -399,6 +399,9 @@ export default function App() {
 
   async function applyIdentifiedMatch() {
     if (!selectedVolume || !selectedIssue) return;
+    const targetComicPath = activeResult?.path;
+    if (!targetComicPath) return;
+    const originalNotes = originalNotes;
     const fallback: Record<string, string> = {};
     const volume = selectedVolume;
     const issue = selectedIssue;
@@ -427,23 +430,23 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
       const metadata = { ...fallback, ...(payload.metadata ?? {}) };
       metadata.notes = buildComicSmithNotes(
-        String(activeResult?.inspection?.metadata?.notes ?? ""),
+        originalNotes,
         Number(issue.id),
         Number(volume.id),
         apiStatus?.version ?? "0.1.0",
         apiStatus?.comicinfo_schema_version ?? "2.0",
       );
-      setIdentifiedMatch({ volume, issue, metadata });
+      setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata });
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Creator credits could not be retrieved.";
       fallback.notes = buildComicSmithNotes(
-        String(activeResult?.inspection?.metadata?.notes ?? ""),
+        originalNotes,
         Number(issue.id),
         Number(volume.id),
         apiStatus?.version ?? "0.1.0",
         apiStatus?.comicinfo_schema_version ?? "2.0",
       );
-      setIdentifiedMatch({ volume, issue, metadata: fallback, enrichmentError: message });
+      setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: fallback, enrichmentError: message });
     } finally {
       resetIdentifySession();
     }
@@ -596,7 +599,13 @@ export default function App() {
             {results.length ? (
               <div className="selected-file-list">
                 {results.map((item) => (
-                  <button className={"selected-file" + (activeResult?.path === item.path ? " active" : "")} key={item.path} onClick={() => setActiveResultPath(item.path)}>
+                  <button className={"selected-file" + (activeResult?.path === item.path ? " active" : "")} key={item.path} onClick={() => {
+                    if (activeResult?.path !== item.path) {
+                      setIdentifiedMatch(null);
+                      resetIdentifySession();
+                    }
+                    setActiveResultPath(item.path);
+                  }}>
                     <FileArchive size={18} />
                     <span><strong>{item.path.split("/").pop()}</strong><small>{item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
                     {item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
@@ -641,7 +650,7 @@ export default function App() {
                         archiveType={activeResult.inspection.archive_type}
                         metadata={activeResult.inspection.metadata}
                         pageNames={activeResult.inspection.pages ?? []}
-                        proposedMetadata={identifiedMatch?.metadata ?? null}
+                        proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         onSaved={(inspection, savedPath) => {
                           const nextPath = savedPath ?? activeResult.path;
                           setResults((current) => current.map((item) => item.path === activeResult.path
