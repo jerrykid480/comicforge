@@ -37,14 +37,17 @@ class LocalCoverVariant:
 
 
 def _trusted_url(url: str) -> bool:
-    parsed = urlparse(url)
-    return (
-        parsed.scheme == "https"
-        and (parsed.hostname or "").casefold() in TRUSTED_IMAGE_HOSTS
-        and not parsed.username
-        and not parsed.password
-        and parsed.port in (None, 443)
-    )
+    try:
+        parsed = urlparse(url)
+        return (
+            parsed.scheme == "https"
+            and (parsed.hostname or "").casefold() in TRUSTED_IMAGE_HOSTS
+            and not parsed.username
+            and not parsed.password
+            and parsed.port in (None, 443)
+        )
+    except ValueError:
+        return False
 
 
 class _TrustedRedirectHandler(HTTPRedirectHandler):
@@ -138,7 +141,7 @@ def compare_cover_variants(
     issue: dict[str, Any],
     cache_store,
 ) -> dict[str, Any]:
-    """Run a canonical first pass, then expand to page/variant/alternate-cover evidence."""
+    """Run a primary-cover first pass, expanding only when evidence is weak."""
     variants = list(local_variants)
     if not variants:
         return {"status": "unavailable", "reason": "No readable local comic pages were available."}
@@ -146,9 +149,49 @@ def compare_cover_variants(
     if not urls:
         return {"status": "unavailable", "reason": "ComicVine did not provide trusted issue cover images."}
 
+    canonical = next(
+        (item for item in variants if item.page_index == 0 and item.transformation == "original"),
+        variants[0],
+    )
     downloaded: list[tuple[int, str, CoverHashes]] = []
     failures = 0
-    for image_index, url in enumerate(urls):
+    primary_url = urls[0]
+    try:
+        primary_raw = fetch_provider_image(primary_url, cache_store)
+        primary_hash = compute_cover_hashes(primary_raw)
+        downloaded.append((0, primary_url, primary_hash))
+    except (HTTPError, URLError, OSError, ValueError, TimeoutError, TypeError):
+        failures += 1
+        primary_hash = None
+
+    first_pass = _distances(canonical.hashes, primary_hash) if primary_hash is not None else None
+    strong_primary = bool(
+        first_pass is not None
+        and first_pass[0] <= 8
+        and first_pass[1] <= 14
+        and first_pass[2] <= 16
+    )
+    if strong_primary:
+        return {
+            "status": "match",
+            "confidence": "strong",
+            "reason": "The canonical local cover strongly matches ComicVine's primary issue image.",
+            "perceptual_distance": first_pass[0],
+            "difference_distance": first_pass[1],
+            "average_distance": first_pass[2],
+            "matched_local_page_index": canonical.page_index,
+            "matched_image_index": 0,
+            "matched_transformation": canonical.transformation,
+            "matching_pass": "primary",
+            "confidence_margin": None,
+            "local_variants_compared": 1,
+            "provider_images_compared": 1,
+            "provider_images_failed": failures,
+            "algorithm_version": COVER_MATCH_ALGORITHM_VERSION,
+        }
+
+    # Only a weak or unavailable primary image triggers alternate-image downloads.
+    for image_index, url in enumerate(urls[1:], start=1):
         try:
             raw = fetch_provider_image(url, cache_store)
             downloaded.append((image_index, url, compute_cover_hashes(raw)))
@@ -160,32 +203,25 @@ def compare_cover_variants(
             "status": "unavailable",
             "reason": "ComicVine cover images could not be downloaded or safely decoded.",
             "provider_images_attempted": len(urls),
+            "provider_images_failed": failures,
         }
 
-    # Pass one compares the canonical local page against the primary provider image.
-    canonical = next((item for item in variants if item.page_index == 0 and item.transformation == "original"), variants[0])
-    primary = next((item for item in downloaded if item[0] == 0), downloaded[0])
-    first_pass = _distances(canonical.hashes, primary[2])
-    pass_name = "primary"
-    comparisons: list[tuple[int, int, int, int, int, int, str]] = [
-        (sum(first_pass), primary[0], canonical.page_index, first_pass[0], first_pass[1], first_pass[2], canonical.transformation)
-    ]
-
-    # A weak primary result triggers the broader ComicTagger-style second pass.
-    if first_pass[0] > 8 or first_pass[1] > 14:
-        pass_name = "expanded"
-        comparisons = []
-        for image_index, url, remote_hash in downloaded:
-            for local in variants:
-                distances = _distances(local.hashes, remote_hash)
-                comparisons.append((
-                    sum(distances), image_index, local.page_index,
-                    distances[0], distances[1], distances[2], local.transformation,
-                ))
+    comparisons: list[tuple[int, int, int, int, int, int, str]] = []
+    for image_index, url, remote_hash in downloaded:
+        for local in variants:
+            distances = _distances(local.hashes, remote_hash)
+            comparisons.append((
+                sum(distances), image_index, local.page_index,
+                distances[0], distances[1], distances[2], local.transformation,
+            ))
 
     comparisons.sort(key=lambda item: item[0])
     best = comparisons[0]
-    runner_up = next((item for item in comparisons[1:] if (item[1], item[2], item[6]) != (best[1], best[2], best[6])), None)
+    runner_up = next(
+        (item for item in comparisons[1:]
+         if (item[1], item[2], item[6]) != (best[1], best[2], best[6])),
+        None,
+    )
     margin = runner_up[0] - best[0] if runner_up else None
     details = {
         "perceptual_distance": best[3],
@@ -194,9 +230,9 @@ def compare_cover_variants(
         "matched_local_page_index": best[2],
         "matched_image_index": best[1],
         "matched_transformation": best[6],
-        "matching_pass": pass_name,
+        "matching_pass": "expanded",
         "confidence_margin": margin,
-        "local_variants_compared": len(variants) if pass_name == "expanded" else 1,
+        "local_variants_compared": len(variants),
         "provider_images_compared": len(downloaded),
         "provider_images_failed": failures,
         "algorithm_version": COVER_MATCH_ALGORITHM_VERSION,
@@ -206,7 +242,7 @@ def compare_cover_variants(
     probable = best[3] <= 12 and best[4] <= 20
     ambiguous = margin is not None and margin < 4
     if strong and not ambiguous:
-        return {"status": "match", "confidence": "strong", "reason": "The local cover strongly matches a ComicVine issue image.", **details}
+        return {"status": "match", "confidence": "strong", "reason": "A local cover variant strongly matches a ComicVine issue image.", **details}
     if probable and not ambiguous:
         return {"status": "match", "confidence": "probable", "reason": "A local page or cover variant matches a ComicVine issue image.", **details}
     if ambiguous:

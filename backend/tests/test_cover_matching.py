@@ -8,7 +8,15 @@ from comicsmith.services.cover_matching import LocalCoverVariant, compare_cover_
 
 
 def _image_bytes(color: str) -> bytes:
-    image = Image.new("RGB", (80, 120), color)
+    image = Image.new("RGB", (80, 120))
+    pixels = image.load()
+    invert = color == "red"
+    for y in range(120):
+        for x in range(80):
+            value = (x * 3 + y * 2) % 256
+            if invert:
+                value = 255 - value
+            pixels[x, y] = (value, value, value)
     output = BytesIO()
     image.save(output, format="PNG")
     image.close()
