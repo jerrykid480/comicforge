@@ -61,10 +61,12 @@ def test_does_not_follow_symlink_directories(tmp_path: Path, monkeypatch) -> Non
     assert response.json()["entries"] == []
 
 
-def test_inspect_selected_folder_recursively(tmp_path: Path, monkeypatch) -> None:
-    nested = tmp_path / "Publisher" / "Series"
+def test_inspect_selected_folder_is_non_recursive_by_default(tmp_path: Path, monkeypatch) -> None:
+    folder = tmp_path / "Publisher"
+    nested = folder / "Series"
     nested.mkdir(parents=True)
-    make_cbz(nested / "Issue 001.cbz")
+    make_cbz(folder / "Direct Issue.cbz")
+    make_cbz(nested / "Nested Issue.cbz")
     monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/inspect-folder", json={"path": "Publisher"})
@@ -72,8 +74,28 @@ def test_inspect_selected_folder_recursively(tmp_path: Path, monkeypatch) -> Non
     payload = response.json()
     assert payload["total_found"] == 1
     assert payload["truncated"] is False
-    assert payload["results"][0]["path"] == "Publisher/Series/Issue 001.cbz"
+    assert [item["path"] for item in payload["results"]] == ["Publisher/Direct Issue.cbz"]
     assert payload["results"][0]["ok"] is True
+
+
+def test_inspect_selected_folder_recursively_when_requested(tmp_path: Path, monkeypatch) -> None:
+    folder = tmp_path / "Publisher"
+    nested = folder / "Series"
+    nested.mkdir(parents=True)
+    make_cbz(folder / "Direct Issue.cbz")
+    make_cbz(nested / "Nested Issue.cbz")
+    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/inspect-folder", json={"path": "Publisher", "recursive": True})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total_found"] == 2
+    assert payload["truncated"] is False
+    assert {item["path"] for item in payload["results"]} == {
+        "Publisher/Direct Issue.cbz",
+        "Publisher/Series/Nested Issue.cbz",
+    }
+    assert all(item["ok"] for item in payload["results"])
 
 
 def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) -> None:
