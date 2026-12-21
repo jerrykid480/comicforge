@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import re
-from urllib.parse import urlparse
 
 # Supports ComicTagger/Mylar CVDB and Issue ID stamps, Comicbox URNs,
 # and explicit ComicVine issue URLs. Only issue identifiers are returned.
