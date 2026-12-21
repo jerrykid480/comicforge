@@ -69,9 +69,11 @@ def test_gcd_search_matches_collected_edition_title_and_range(monkeypatch):
         from urllib.parse import urlparse
         path = urlparse(request.full_url).path
         assert request.get_header("User-agent") == gcd.USER_AGENT
+        import base64
+        assert request.get_header("Authorization") == "Basic " + base64.b64encode(b"test-user:test-password").decode("ascii")
         return FakeResponse(payloads[path])
 
-    candidates = GCDClient(opener=fake_opener).search_collected_editions(
+    candidates = GCDClient(opener=fake_opener, username="test-user", password="test-password").search_collected_editions(
         series="Batman", title="Daylight", number="001-6",
         year="2026", publisher="DC Comics",
     )
@@ -90,3 +92,37 @@ def test_manual_search_phrase_overrides_embedded_metadata():
     assert _split_query("Batman Daylight", "Batman", "Daylight") == ("Batman", "Daylight")
     assert _split_query("Batman", "Batman", "Daylight") == ("Batman", "")
     assert _split_query("Superman", "Batman", "Daylight") == ("Superman", "")
+
+
+
+def test_gcd_requires_credentials(monkeypatch):
+    monkeypatch.delenv("GCD_USERNAME", raising=False)
+    monkeypatch.delenv("GCD_PASSWORD", raising=False)
+    client = GCDClient()
+    assert not client.configured
+    import pytest
+    with pytest.raises(gcd.GCDError, match="requires both"):
+        client.search_collected_editions(series="Batman")
+
+
+def test_gcd_authentication_check_uses_basic_auth(monkeypatch):
+    import base64
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+        def __exit__(self, *_args):
+            return False
+        def read(self, _limit):
+            return json.dumps({"results": []}).encode("utf-8")
+
+    seen = {}
+    def fake_opener(request, timeout):
+        seen["authorization"] = request.get_header("Authorization")
+        return FakeResponse()
+
+    monkeypatch.setattr(gcd, "_MIN_REQUEST_INTERVAL", 0)
+    monkeypatch.setattr(gcd, "_LAST_REQUEST_AT", 0)
+    client = GCDClient(opener=fake_opener, username="reader", password="secret")
+    assert client.check_auth()
+    assert seen["authorization"] == "Basic " + base64.b64encode(b"reader:secret").decode("ascii")
