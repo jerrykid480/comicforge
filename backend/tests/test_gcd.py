@@ -129,14 +129,32 @@ def test_gcd_authentication_check_uses_basic_auth(monkeypatch):
 
 
 
-def test_gcd_api_status_is_disabled_without_credentials(monkeypatch):
+def test_gcd_api_status_returns_startup_cached_state(monkeypatch):
     from comicsmith.api.gcd import gcd_status
-    monkeypatch.delenv("GCD_USERNAME", raising=False)
-    monkeypatch.delenv("GCD_PASSWORD", raising=False)
+    monkeypatch.setattr(gcd, "_AUTH_STATUS", {
+        "provider": "GCD", "configured": False, "authenticated": False,
+        "enabled": False, "message": "GCD credentials are not configured.",
+    })
+    monkeypatch.setattr(GCDClient, "check_auth", lambda self: (_ for _ in ()).throw(AssertionError("status endpoint must not contact GCD")))
     status = gcd_status()
     assert status["configured"] is False
     assert status["authenticated"] is False
     assert status["enabled"] is False
+    assert status["message"] == "GCD credentials are not configured."
+
+
+def test_gcd_startup_authentication_is_cached(monkeypatch):
+    monkeypatch.setenv("GCD_USERNAME", "reader")
+    monkeypatch.setenv("GCD_PASSWORD", "secret")
+    calls = []
+    monkeypatch.setattr(GCDClient, "check_auth", lambda self: calls.append(True) or True)
+    status = gcd.refresh_gcd_auth_status()
+    assert status["enabled"] is True
+    assert status["authenticated"] is True
+    assert len(calls) == 1
+    from comicsmith.api.gcd import gcd_status
+    assert gcd_status()["enabled"] is True
+    assert len(calls) == 1
 
 
 def test_gcd_search_api_rejects_missing_credentials(monkeypatch):
@@ -148,3 +166,55 @@ def test_gcd_search_api_rejects_missing_credentials(monkeypatch):
     with pytest.raises(HTTPException) as error:
         search_gcd(GCDSearchRequest(query="Batman"))
     assert error.value.status_code == 503
+
+
+def test_gcd_everything_search_finds_issue_links_and_hydrates_records(monkeypatch):
+    from urllib.parse import parse_qs, urlparse
+
+    monkeypatch.setattr(gcd, "_MIN_REQUEST_INTERVAL", 0)
+    monkeypatch.setattr(gcd, "_LAST_REQUEST_AT", 0)
+    seen = []
+
+    class FakeResponse:
+        def __init__(self, payload, is_json=False):
+            self.raw = json.dumps(payload).encode() if is_json else payload.encode()
+        def __enter__(self):
+            return self
+        def __exit__(self, *_args):
+            return False
+        def read(self, _limit):
+            return self.raw
+
+    def fake_opener(request, timeout):
+        parsed = urlparse(request.full_url)
+        seen.append(request.full_url)
+        assert request.get_header("Authorization").startswith("Basic ")
+        if parsed.path == "/searchNew/":
+            params = parse_qs(parsed.query)
+            assert params["q"] == ["Batman Daylight"]
+            assert params["selected_facets"] == ["facet_model_name_exact:issue"]
+            return FakeResponse('<a href="/issue/999/">Batman: Daylight</a><a href="/series/123/">Batman</a>')
+        assert parsed.path == "/api/issue/999/"
+        return FakeResponse({"results": {
+            "number": "1", "title": "Daylight", "series_name": "Batman",
+            "publication_date": "2026-06-02", "indicia_publisher": "DC Comics",
+            "story_set": [], "cover": "https://www.comics.org/cover/999/",
+        }}, is_json=True)
+
+    client = GCDClient(opener=fake_opener, username="test-user", password="test-password")
+    candidates = client.search_everything(
+        query="Batman Daylight", series="Batman", title="Daylight",
+        number="001-6", year="2026", publisher="DC Comics",
+    )
+    assert len(candidates) == 1
+    assert candidates[0]["issue_id"] == 999
+    assert candidates[0]["issue"]["title"] == "Daylight"
+    assert candidates[0]["source_url"] == "https://www.comics.org/issue/999/"
+    assert len(seen) == 2
+
+
+def test_gcd_everything_parser_deduplicates_issue_links():
+    from comicsmith.services.gcd import _GCDIssueLinkParser
+    parser = _GCDIssueLinkParser()
+    parser.feed('<a href="/issue/12/">Issue</a><a href="/issue/12/">Duplicate</a><a href="/series/8/">Series</a>')
+    assert parser.issue_ids == [12]

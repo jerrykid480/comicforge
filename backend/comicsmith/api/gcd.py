@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from comicsmith.api.cache import cache_store
-from comicsmith.services.gcd import GCDClient, GCDError
+from comicsmith.services.gcd import GCDClient, GCDError, get_gcd_auth_status, set_gcd_auth_status
 
 router = APIRouter(prefix="/api/providers/gcd", tags=["metadata providers"])
 
@@ -40,31 +40,22 @@ def _split_query(query: str, series: str, title: str) -> tuple[str, str]:
 
 @router.get("/status")
 def gcd_status() -> dict[str, Any]:
-    """Expose GCD search only after configured credentials are verified."""
-    client = GCDClient(cache=cache_store)
-    if not client.configured:
-        return {"provider": "GCD", "configured": False, "authenticated": False, "enabled": False,
-                "message": "Set GCD_USERNAME and GCD_PASSWORD in the container environment to enable GCD."}
-    try:
-        if not client.check_auth():
-            return {"provider": "GCD", "configured": True, "authenticated": False, "enabled": False,
-                    "message": "GCD credentials could not be verified by the API."}
-        return {"provider": "GCD", "configured": True, "authenticated": True, "enabled": True}
-    except GCDError as exc:
-        return {"provider": "GCD", "configured": True, "authenticated": False, "enabled": False,
-                "message": str(exc)}
+    """Return the authentication result cached during container startup."""
+    return get_gcd_auth_status()
 
 
 @router.post("/search")
 def search_gcd(request: GCDSearchRequest) -> dict[str, Any]:
     client = GCDClient(cache=cache_store)
-    if not client.configured:
-        raise HTTPException(status_code=503, detail="GCD search is disabled. Set GCD_USERNAME and GCD_PASSWORD in the container environment.")
+    auth_status = get_gcd_auth_status()
+    if not client.configured or not auth_status.get("enabled"):
+        raise HTTPException(status_code=503, detail=auth_status.get("message", "GCD search is disabled until credentials are verified at container startup."))
     series, title = _split_query(request.query, request.series, request.title)
     if not series:
         raise HTTPException(status_code=422, detail="Enter a series name to search GCD.")
     try:
-        candidates = client.search_collected_editions(
+        candidates = client.search_everything(
+            query=request.query or " ".join(part for part in (series, title) if part),
             series=series, title=title, number=request.number, year=request.year,
             publisher=request.publisher, limit=request.limit,
         )
@@ -80,4 +71,6 @@ def search_gcd(request: GCDSearchRequest) -> dict[str, Any]:
     except GCDError as exc:
         message = str(exc).casefold()
         status = 429 if "rate limit" in message else (503 if "authentication" in message else 502)
+        if status == 503:
+            set_gcd_auth_status({"provider": "GCD", "configured": True, "authenticated": False, "enabled": False, "message": str(exc)})
         raise HTTPException(status_code=status, detail=str(exc)) from exc
