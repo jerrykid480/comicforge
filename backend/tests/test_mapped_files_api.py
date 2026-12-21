@@ -111,14 +111,14 @@ def test_invalid_metadata_does_not_modify_original_cbz(tmp_path: Path, monkeypat
     assert sorted(path.name for path in tmp_path.iterdir()) == ["Batman 001.cbz"]
 
 
-def test_save_metadata_rejects_cbr_and_parent_traversal(tmp_path: Path, monkeypatch) -> None:
+def test_save_metadata_rejects_invalid_cbr_and_parent_traversal(tmp_path: Path, monkeypatch) -> None:
     (tmp_path / "comic.cbr").write_bytes(b"not a cbz")
     monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
 
     cbr = client.post("/api/comics/save-metadata", json={"path": "comic.cbr", "updates": {"title": "x"}})
     traversal = client.post("/api/comics/save-metadata", json={"path": "../comic.cbz", "updates": {"title": "x"}})
 
-    assert cbr.status_code == 400
+    assert cbr.status_code == 422
     assert traversal.status_code == 400
 
 
