@@ -18,6 +18,10 @@ from comicsmith.api.files import _safe_path
 from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from comicsmith.services.filename_parser import parse_comic_filename
 from comicsmith.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
+from comicsmith.services.collected_edition_numbering import parse_collected_issue_range
+from comicsmith.services.collection_candidate_evidence import (
+    CollectionCandidate, compare_collection_candidate, extract_contained_issue_range,
+)
 from comicsmith.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
 )
@@ -159,6 +163,7 @@ class VolumeIssueSearchRequest(BaseModel):
     volume_id: int = Field(ge=1, le=2_147_483_647)
     issue_number: str | None = Field(default=None, max_length=32)
     year: str | None = Field(default=None, max_length=8)
+    collected_issue_range: str | None = Field(default=None, max_length=32)
     limit: int = Field(default=100, ge=1, le=100)
     max_pages: int = Field(default=5, ge=1, le=5)
     comic_path: str | None = Field(default=None, max_length=2_000)
@@ -445,6 +450,28 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     evidence.append({"code":"cover_year","status":"conflict","score":-5,"observed":wanted_year,"candidate":issue_year,"explanation":"Issue cover year differs."})
                 else:
                     evidence.append({"code":"cover_year","status":"unknown","score":0,"observed":wanted_year,"candidate":None,"explanation":"Provider did not supply a cover date."})
+            requested_collection_range = parse_collected_issue_range(request.collected_issue_range)
+            if requested_collection_range:
+                provider_description = " ".join(
+                    str(issue.get(key) or "") for key in ("name", "deck", "description")
+                )
+                provider_collection_range = extract_contained_issue_range(provider_description)
+                collection_result = compare_collection_candidate(
+                    collected_issue_range=requested_collection_range,
+                    candidate=CollectionCandidate(
+                        provider_issue_number=number or None,
+                        contained_issue_range=provider_collection_range,
+                    ),
+                )
+                score += collection_result.score
+                evidence.extend({
+                    "code": item.code,
+                    "status": item.status,
+                    "score": item.score,
+                    "observed": item.observed,
+                    "candidate": item.candidate,
+                    "explanation": item.explanation,
+                } for item in collection_result.evidence)
             is_exact_target = bool(target) and _normalize_issue_number(number) == target
             cover_check = _compare_issue_cover(local_cover_hashes, issue) if local_cover_hashes and is_exact_target else {
                 "status": "unavailable", "reason": "Cover comparison is only run for exact issue-number candidates.",
