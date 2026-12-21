@@ -130,6 +130,17 @@ export default function App() {
   }, [activeResultPath, identifySession.open, identifySession.comicPath]);
 
   useEffect(() => {
+    fetch("/api/providers/gcd/status").then(async (response) => {
+      const status = await response.json();
+      setGcdAvailable(Boolean(response.ok && status.enabled));
+      setGcdStatusMessage(status.enabled ? "GCD credentials verified. GCD search is available." : (status.message ?? "GCD is unavailable."));
+    }).catch((reason: Error) => {
+      setGcdAvailable(false);
+      setGcdStatusMessage("Unable to read GCD startup status: " + reason.message);
+    });
+  }, []);
+
+  useEffect(() => {
     fetch("/api/status").then((response) => {
       if (!response.ok) throw new Error("API returned " + response.status);
       return response.json() as Promise<ApiStatus>;
@@ -208,20 +219,12 @@ export default function App() {
 
   async function searchGcdCandidates(query: string, metadata: Record<string, any>, number: string, year: string, sessionId: number, controller: AbortController) {
     try {
-      const statusResponse = await fetch("/api/providers/gcd/status", { signal: controller.signal });
-      const status = await statusResponse.json();
-      if (!isCurrentIdentifyRequest(sessionId, controller)) return;
-      if (!statusResponse.ok || !status.enabled) {
-        const message = status.message ?? "GCD credentials are missing or could not be authenticated.";
-        setGcdAvailable(false);
-        setGcdStatusMessage(message);
-        setIdentifyError(message);
-        addIdentifyLog("GCD search skipped: " + message);
+      if (!gcdAvailable) {
+        setIdentifyError(gcdStatusMessage);
+        addIdentifyLog("GCD search skipped: " + gcdStatusMessage);
         return;
       }
-      setGcdAvailable(true);
-      setGcdStatusMessage("GCD credentials verified. GCD search is available.");
-      addIdentifyLog("GCD credentials verified. Searching GCD.");
+      addIdentifyLog("Using GCD credentials verified at container startup.");
       const response = await fetch("/api/providers/gcd/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -259,31 +262,6 @@ export default function App() {
       }
       setIdentifyError("GCD search failed: " + message);
       addIdentifyLog("GCD search unavailable: " + message);
-    }
-  }
-
-  async function checkGcdAvailability() {
-    if (gcdStatusLoading) return;
-    setGcdStatusLoading(true);
-    setGcdAvailable(false);
-    setGcdStatusMessage("Checking GCD credentials...");
-    try {
-      const response = await fetch("/api/providers/gcd/status");
-      const status = await response.json();
-      if (!response.ok || !status.enabled) {
-        const message = status.message ?? "GCD credentials are missing or could not be authenticated.";
-        setGcdAvailable(false);
-        setGcdStatusMessage(message);
-        return;
-      }
-      setGcdAvailable(true);
-      setGcdStatusMessage("GCD credentials verified. Search GCD is available.");
-    } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "Unknown connection error";
-      setGcdAvailable(false);
-      setGcdStatusMessage("Unable to verify GCD credentials: " + message);
-    } finally {
-      setGcdStatusLoading(false);
     }
   }
 
@@ -886,7 +864,7 @@ export default function App() {
             <div className="identify-stage-content">
               {identifyStage === "series" && <>
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>{searchProvider === "GCD" ? "Search GCD catalog" : "Choose the correct series"}</h3><span>{searchProvider === "GCD" ? "Full-text issue matches from the Grand Comics Database." : "Compare cover art, publisher, year, issue count, and match evidence."}</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
-                {searchProvider === "ComicVine" ? (<div className="series-search-actions"><form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">ComicVine search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form><div className="gcd-search-controls"><button className="text-button" type="button" onClick={checkGcdAvailability} disabled={gcdStatusLoading}>{gcdStatusLoading ? "Checking GCD..." : "Check GCD access"}</button><button className="secondary-button gcd-search-switch" type="button" onClick={enterGcdSearch} disabled={identifyBusy || !gcdAvailable} title={gcdStatusMessage}><Database size={14} /> Search GCD</button></div></div><p className={gcdAvailable ? "gcd-status available" : "gcd-status unavailable"} role="status">{gcdStatusMessage}</p>) : (<form className="series-search-form gcd-search-form" onSubmit={(event) => { event.preventDefault(); void submitGcdSearch(); }}><label htmlFor="gcd-search-query">GCD search</label><input id="gcd-search-query" value={gcdSearchQuery} onChange={(event) => setIdentifyField("gcdSearchQuery", event.target.value)} placeholder="Search GCD, e.g. Batman Daylight" /><button className="secondary-button" type="submit" disabled={identifyBusy || !gcdSearchQuery.trim()}><Search size={14} /> Search GCD</button><button className="text-button" type="button" onClick={() => { setIdentifyField("searchProvider", "ComicVine"); setSeriesCandidates([]); }}>Back to ComicVine</button></form>)}
+                {searchProvider === "ComicVine" ? (<div className="series-search-actions"><form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">ComicVine search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form><button className="secondary-button gcd-search-switch" type="button" onClick={enterGcdSearch} disabled={identifyBusy || !gcdAvailable} title={gcdStatusMessage}><Database size={14} /> Search GCD</button></div><p className={gcdAvailable ? "gcd-status available" : "gcd-status unavailable"} role="status">{gcdStatusMessage}</p>) : (<form className="series-search-form gcd-search-form" onSubmit={(event) => { event.preventDefault(); void submitGcdSearch(); }}><label htmlFor="gcd-search-query">GCD search</label><input id="gcd-search-query" value={gcdSearchQuery} onChange={(event) => setIdentifyField("gcdSearchQuery", event.target.value)} placeholder="Search GCD, e.g. Batman Daylight" /><button className="secondary-button" type="submit" disabled={identifyBusy || !gcdSearchQuery.trim()}><Search size={14} /> Search GCD</button><button className="text-button" type="button" onClick={() => { setIdentifyField("searchProvider", "ComicVine"); setSeriesCandidates([]); }}>Back to ComicVine</button></form>)}
                 <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
                   {seriesCandidates.map((candidate) => { const volume = candidate.volume; const isGcd = candidate.provider === "GCD"; const gcdIssue = volume.gcdCandidate?.issue; const selected = selectedVolume?.id === volume.id; const publisher = isGcd ? (volume.publisher || "Publisher unknown") : (volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"); return <button key={String(volume.id)} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => isGcd ? selectGcdCandidate(candidate) : void loadIssuesForVolume(volume)}><img src={gcdIssue?.cover ?? volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}{isGcd && gcdIssue?.title ? " · " + gcdIssue.title : ""}</strong><small>{volume.start_year || (gcdIssue?.publication_date ?? "").slice(0, 4) || "Year unknown"} · {publisher}</small><small>{isGcd ? "GCD catalog record" : (volume.count_of_issues ?? "?") + " issues · ComicVine #" + volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{isGcd ? "GCD" : candidate.score + " pts"}</span></button>; })}
                 </div>
