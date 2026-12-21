@@ -28,3 +28,7 @@ Notable user-visible changes merged into the default branch. This is a concise r
 - **PR #1:** Add mapped folder/file selection and initial safe archive services.
 
 For exact implementation scope, test evidence, and discussion, use the linked pull requests in ROADMAP.md.
+
+
+## Unreleased
+- Add a confirmed **Clear all tags** action to the metadata editor. It clears editable ComicInfo fields and page-level tags in the current draft without touching comic images, and changes are written only when the user saves.

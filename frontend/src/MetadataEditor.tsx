@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Save } from "lucide-react";
+import { Check, Save, Trash2 } from "lucide-react";
 
 type ComicPage = {
   image: number;
@@ -204,6 +204,19 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
     }
   }
 
+  function clearAllTags() {
+    if (saving) return;
+    const confirmed = window.confirm(
+      "Clear all ComicInfo tags for this comic? This clears every editable metadata field and page-level tag in the editor. The archive comic images are not affected. Nothing is written until you click Save metadata."
+    );
+    if (!confirmed) return;
+    setDraft((current) => Object.fromEntries(Object.keys(current).map((field) => [field, ""])));
+    setSelectedProposalFields(new Set());
+    setPages((current) => current.map((page) => ({ image: page.image })));
+    setPagesTouched(true);
+    setError(null);
+  }
+
   function updatePage(index: number, patch: Partial<ComicPage>) {
     setPages((current) => current.map((page) => page.image === index ? { ...page, ...patch } : page));
     setPagesTouched(true);
@@ -216,9 +229,14 @@ export default function MetadataEditor({ path, archiveType, metadata, pageNames,
           <h3>Edit ComicInfo.xml</h3>
           <span>{metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
-        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
-          {saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
-        </button>
+        <div className="metadata-editor-actions">
+          <button className="secondary-button metadata-clear-button" onClick={clearAllTags} disabled={saving || (!Object.values(draft).some((value) => value.trim()) && !pages.some((page) => Object.keys(page).some((key) => key !== "image")) && !metadata?.gtin && !metadata?.story_arc_number)}>
+            <Trash2 size={14} /> Clear all tags
+          </button>
+          <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
+            {saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
+          </button>
+        </div>
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}
       {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing data</span><span><i className="metadata-source-new" /> New value</span><span><i className="metadata-source-replaced" /> Replacing existing value</span><small>Uncheck “Use match” beside any suggestion you want to keep out of the save.</small></div>}
