@@ -7,18 +7,30 @@ from comicsmith.services.comicinfo_xml import (
 )
 
 
-def test_updates_known_fields_and_preserves_unknown_fields() -> None:
+def test_updates_known_fields_and_discards_unknown_fields() -> None:
     original = b"""<ComicInfo custom="keep"><Series>Old Series</Series><Number>4</Number><CustomField>preserve me</CustomField><StoryArc>Old Arc</StoryArc></ComicInfo>"""
     updated = update_comicinfo_xml(
         original,
         {"series": "New Series", "issue_number": "5", "story_arc": None, "title": "New Title"},
     )
-    assert b'custom="keep"' in updated
+    assert b'custom="keep"' not in updated
     assert b"<Series>New Series</Series>" in updated
     assert b"<Number>5</Number>" in updated
-    assert b"<CustomField>preserve me</CustomField>" in updated
+    assert b"<CustomField>preserve me</CustomField>" not in updated
     assert b"<StoryArc>Old Arc</StoryArc>" in updated
     assert b"<Title>New Title</Title>" in updated
+
+
+def test_discards_unknown_elements_and_draft_extensions_without_field_updates() -> None:
+    original = b'<ComicInfo Vendor="legacy"><Series>Batman</Series><GTIN>123</GTIN><Custom><Nested>data</Nested></Custom><StoryArcNumber>3</StoryArcNumber></ComicInfo>'
+    updated = update_comicinfo_xml(original, {"title": "Issue"})
+    assert b"<Series>Batman</Series>" in updated
+    assert b"<Title>Issue</Title>" in updated
+    assert b"Vendor=" not in updated
+    assert b"<GTIN>" not in updated
+    assert b"<Custom>" not in updated
+    assert b"<Nested>" not in updated
+    assert b"<StoryArcNumber>" not in updated
 
 
 def test_empty_string_clears_existing_value() -> None:
@@ -132,16 +144,16 @@ def test_rejects_duplicate_page_image_indexes() -> None:
         )
 
 
-def test_preserves_draft_only_gtin_when_updating_v20_fields() -> None:
+def test_discards_draft_only_gtin_when_saving_v20_fields() -> None:
     original = b"<ComicInfo><GTIN>1234567890123</GTIN><Series>Old</Series></ComicInfo>"
     updated = update_comicinfo_xml(original, {"series": "New"})
-    assert b"<GTIN>1234567890123</GTIN>" in updated
+    assert b"<GTIN>1234567890123</GTIN>" not in updated
 
 
 
-def test_page_update_preserves_unknown_attributes_on_retained_pages() -> None:
+def test_page_update_discards_unknown_attributes_on_retained_pages() -> None:
     original = b'<ComicInfo><Pages><Page Image="0" Type="FrontCover" VendorAttr="keep"/></Pages></ComicInfo>'
     updated = update_comicinfo_xml(
         original, {"pages": [{"image": 0, "type": "FrontCover"}]}
     )
-    assert b'VendorAttr="keep"' in updated
+    assert b'VendorAttr="keep"' not in updated
