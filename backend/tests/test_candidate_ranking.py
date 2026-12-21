@@ -103,3 +103,48 @@ def test_history_publisher_does_not_penalize_candidates_without_publisher():
     unknown = next(item for item in ranked[1].evidence if item.code == "publisher")
     assert unknown.status == "unknown"
     assert unknown.score == 0
+
+
+
+def test_composite_comicinfo_fields_match_annual_volume_title():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert composite_series_title_match(
+        "Batman", "2026 Annual", "Annual", "2026", "Batman 2026 Annual", "2026",
+    )
+    assert composite_series_title_match(
+        "Batman", "", "Annual", "2026", "Batman 2026 Annual", "2026",
+    )
+
+
+def test_composite_comicinfo_fields_match_subtitle_volume_title():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert composite_series_title_match(
+        "Batman", "One Bad Day", "", None, "Batman: One Bad Day",
+    )
+
+
+def test_composite_identity_requires_candidate_suffix_to_be_explained():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Batman", "2026 Annual", "Annual", "2026", "Batman: Detective Comics", "2026",
+    )
+
+
+def test_composite_identity_improves_candidate_ranking():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 30, "name": "Batman 2026 Annual", "publisher": {"name": "DC Comics"}, "start_year": "2026"},
+            {"id": 31, "name": "Batman: Detective Comics", "publisher": {"name": "DC Comics"}, "start_year": "2026"},
+        ],
+        series="Batman",
+        publisher="DC Comics",
+        year="2026",
+        publication_format="Annual",
+        title="2026 Annual",
+    )
+    assert ranked[0].volume["id"] == 30
+    evidence = next(item for item in ranked[0].evidence if item.code == "series_title")
+    assert evidence.status == "composite"
