@@ -200,10 +200,14 @@ export default function App() {
     const metadata = inspection.metadata ?? {};
     const filename = activeResult.path.split("/").pop() ?? "";
     const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
-    const issueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
+    const filenameCore = baseName.replace(/(?:\s*[\[(][^)\]]*[)\]])+\s*$/, "").trim();
+    const explicitIssueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
+    const trailingIssueMatch = filenameCore.match(/(?:^|[\s._-])#?(\d+(?:\.\d+)?)$/);
+    const issueMatch = explicitIssueMatch ?? trailingIssueMatch;
     const yearMatch = baseName.match(/\b((?:19|20)\d{2})\b/);
-    const inferredSeries = String(metadata.series ?? baseName.replace(/\s*#?\s*\d+(?:\.\d+)?(?:[- ].*)?$/, "").trim());
-    const query = inferredSeries || baseName;
+    const filenameSeries = filenameCore.replace(/(?:^|[\s._-])#?\d+(?:\.\d+)?$/, "").replace(/[\s._-]+$/, "").trim();
+    const inferredSeries = String(metadata.series ?? "").trim() || filenameSeries || baseName;
+    const query = inferredSeries;
     identifyAbortRef.current?.abort();
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
@@ -713,7 +717,7 @@ export default function App() {
                 {selectedVolume && <form className="issue-search-form" onSubmit={(event) => { event.preventDefault(); void loadIssuesForVolume(selectedVolume, issueSearchNumber); }}><label htmlFor="issue-number-search">Provider issue number</label><input id="issue-number-search" value={issueSearchNumber} onChange={(event) => setIssueSearchNumber(event.target.value)} placeholder="e.g. 23" /><button className="secondary-button" type="submit" disabled={identifyBusy}>Find issue</button></form>}
                 {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
                 <div className={resultLayout === "grid" ? "issue-result-grid" : "issue-result-list"}>
-                  {issueCandidates.map((candidate) => { const issue = candidate.issue; const selected = selectedIssue?.id === issue.id; return <button key={issue.id} className={"issue-result-card" + (selected ? " selected" : "")} onClick={() => setSelectedIssue(issue)}><img src={issue.image?.medium_url ?? issue.image?.small_url ?? issue.image?.thumb_url ?? ""} alt="" /><span><strong>#{issue.issue_number ?? "?"}{issue.name ? " · " + issue.name : ""}</strong><small>{issue.cover_date ?? "Date unknown"}</small><small>ComicVine issue #{issue.id}</small><small className="series-evidence">{candidate.evidence?.map((e: any) => e.explanation).join(" ") || "Compare the cover and publication details."}</small></span>{selected && <CheckCircle2 size={17} className="file-valid" />}</button>; })}
+                  {issueCandidates.map((candidate) => { const issue = candidate.issue; const selected = selectedIssue?.id === issue.id; return <button key={issue.id} className={"issue-result-card" + (selected ? " selected" : "")} onClick={() => { setSelectedIssue(issue); setIdentifyStage("review"); }}><img src={issue.image?.medium_url ?? issue.image?.small_url ?? issue.image?.thumb_url ?? ""} alt="" /><span><strong>#{issue.issue_number ?? "?"}{issue.name ? " · " + issue.name : ""}</strong><small>{issue.cover_date ?? "Date unknown"}</small><small>ComicVine issue #{issue.id}</small><small className="series-evidence">{candidate.evidence?.map((e: any) => e.explanation).join(" ") || "Compare the cover and publication details."}</small></span>{selected && <CheckCircle2 size={17} className="file-valid" />}</button>; })}
                 </div>
                 {!issueCandidates.length && <p className="muted">{selectedVolume ? (identifyBusy ? "Checking this series for the requested issue..." : issueSearchNumber.trim() ? "No matching issue number was found in this selected series. Try another issue number or review the selected series." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
               </>}
