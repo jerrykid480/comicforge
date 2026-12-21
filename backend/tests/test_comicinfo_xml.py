@@ -134,6 +134,13 @@ def test_rejects_invalid_comicinfo_values(field: str, value: object) -> None:
         update_comicinfo_xml(b"<ComicInfo />", {field: value})
 
 
+def test_page_type_and_double_page_can_be_cleared() -> None:
+    original = b'<ComicInfo><Pages><Page Image="0" Type="Story" DoublePage="true"/></Pages></ComicInfo>'
+    updated = update_comicinfo_xml(original, {"pages": [{"image": 0}]})
+    assert b'Type="Story"' not in updated
+    assert b'DoublePage="true"' not in updated
+
+
 def test_rejects_duplicate_pages_elements() -> None:
     xml = b"<ComicInfo><Pages/><Pages/></ComicInfo>"
     with pytest.raises(ComicInfoXmlError, match="duplicate Pages"):
