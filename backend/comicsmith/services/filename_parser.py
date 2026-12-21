@@ -141,6 +141,13 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
         if normalized in _RELEASE_MARKERS or format_seen or release_groups:
             release_groups.append(group)
 
+    # ComicTagger accepts an inline "of N" issue-count suffix as well
+    # as the parenthesized form handled by trailing-group parsing.
+    inline_count = re.search(r"(?:^|\\s)of\\s+(\\d+)\\s*$", core, re.IGNORECASE)
+    if inline_count and "count" not in inferred:
+        inferred["count"] = inline_count.group(1)
+        core = core[:inline_count.start()].rstrip()
+
     # Recognize special issue labels embedded in common filename stems.
     # These labels describe the publication, not part of the series title.
     for marker, label in ((r"one[ -]?shot", "One-Shot"), (r"annual", "Annual"), (r"special", "Special"), (r"ogn", "Graphic Novel"), (r"gn", "Graphic Novel"), (r"os", "One-Shot")):
