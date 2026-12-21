@@ -19,6 +19,7 @@ ISSUE_FIELDS = "id,name,issue_number,cover_date,volume,deck,description,image,si
 
 _REQUEST_LOCK = threading.Lock()
 _LAST_REQUEST_AT = 0.0
+_BACKOFF_UNTIL = 0.0
 _INFLIGHT_LOCK = threading.Lock()
 _INFLIGHT: dict[str, dict[str, Any]] = {}
 _METRICS_LOCK = threading.Lock()
@@ -108,9 +109,10 @@ class ComicVineClient:
             query = dict(params, api_key=self.api_key, format="json")
             url = f"{BASE_URL}/{endpoint.strip('/')}/?{urlencode(query)}"
             for attempt in range(3):
-                global _LAST_REQUEST_AT
+                global _LAST_REQUEST_AT, _BACKOFF_UNTIL
                 with _REQUEST_LOCK:
-                    wait = self.min_interval - (time.monotonic() - _LAST_REQUEST_AT)
+                    now = time.monotonic()
+                    wait = max(self.min_interval - (now - _LAST_REQUEST_AT), _BACKOFF_UNTIL - now, 0.0)
                     if wait > 0:
                         time.sleep(wait)
                     _LAST_REQUEST_AT = time.monotonic()
@@ -127,6 +129,16 @@ class ComicVineClient:
                     payload = json.loads(raw)
                     if not isinstance(payload, dict) or payload.get("status_code") != 1:
                         code = payload.get("status_code") if isinstance(payload, dict) else None
+                        message = str(payload.get("error", "")) if isinstance(payload, dict) else ""
+                        rate_limited = "rate limit" in message.casefold() or "too many requests" in message.casefold()
+                        if rate_limited:
+                            _metric("rate_limit_responses")
+                            if attempt < 2:
+                                _metric("retries")
+                                delay = min(60.0, 2 ** (attempt + 1) + random.random())
+                                with _REQUEST_LOCK:
+                                    _BACKOFF_UNTIL = max(_BACKOFF_UNTIL, time.monotonic() + delay)
+                                continue
                         raise ComicVineError(f"ComicVine returned an API error (status {code}).")
                     if cache_category and self.cache:
                         self.cache.put_json(cache_category, cache_key, payload)
@@ -142,7 +154,8 @@ class ComicVineClient:
                             delay = min(60.0, max(1.0, float(retry_after))) if retry_after else (2 ** attempt) + random.random()
                         except (TypeError, ValueError):
                             delay = (2 ** attempt) + random.random()
-                        time.sleep(delay)
+                        with _REQUEST_LOCK:
+                            _BACKOFF_UNTIL = max(_BACKOFF_UNTIL, time.monotonic() + delay)
                         continue
                     if exc.code in (401, 403):
                         raise ComicVineError("ComicVine rejected the API key or access.") from exc
