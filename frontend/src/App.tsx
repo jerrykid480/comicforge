@@ -623,8 +623,6 @@ export default function App() {
                     <div className="cover-column">
                       <img className="cover-preview large-cover" src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)} alt={"Cover preview for " + activeResult.path.split("/").pop()} />
                       <span>Embedded cover</span>
-                    </div>
-                    <div className="comic-metadata">
                       <div className="cover-inspection-details" aria-label="Archive details">
                         <div><span>Format</span><strong>{activeResult.inspection.archive_type.toUpperCase()}</strong></div>
                         <div><span>Pages</span><strong>{activeResult.inspection.page_count}</strong></div>
@@ -639,6 +637,8 @@ export default function App() {
                         >{activeResult.inspection.metadata_source ?? "No ComicInfo.xml found"}</strong></div>
                         <div className="cover-entry-fact"><span>Cover entry</span><strong>{activeResult.inspection.cover_entry ?? "Not identified"}</strong></div>
                       </div>
+                    </div>
+                    <div className="comic-metadata">
                       <div className="metadata-heading"><h3>Embedded ComicInfo.xml</h3><span>{activeResult.inspection.metadata_source ?? "Not present"}</span></div>
                       <MetadataEditor
                         key={activeResult.path}
