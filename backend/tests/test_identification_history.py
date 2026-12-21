@@ -3,7 +3,7 @@ import sqlite3
 
 from comicsmith.services.cache_store import CacheStore
 from comicsmith.services.identification_history import (
-    find_series, record_confirmation, update_series_start_year,
+    find_series, mark_series_used, record_confirmation, update_series_start_year,
 )
 
 
@@ -58,3 +58,40 @@ def test_series_start_year_can_be_refreshed(tmp_path, monkeypatch):
     record_confirmation(volume_id=100, series_name="Batman")
     update_series_start_year(100, "2025")
     assert find_series("Batman")[0]["series_start_year"] == "2025"
+
+
+
+def test_series_history_expires_after_one_year_of_inactivity(tmp_path, monkeypatch):
+    monkeypatch.setenv("COMICSMITH_CONFIG_DIR", str(tmp_path))
+    record_confirmation(volume_id=300, series_name="Old Series")
+    database_path = tmp_path / "cache" / "comicsmith_cache.sqlite3"
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "UPDATE comicvine_series SET last_used_at=datetime('now', '-366 days') WHERE volume_id=300"
+        )
+
+    assert find_series("Old Series") == []
+    with sqlite3.connect(database_path) as connection:
+        assert connection.execute(
+            "SELECT COUNT(*) FROM comicvine_series WHERE volume_id=300"
+        ).fetchone()[0] == 0
+
+
+def test_verified_use_refreshes_series_history_inactivity_timestamp(tmp_path, monkeypatch):
+    monkeypatch.setenv("COMICSMITH_CONFIG_DIR", str(tmp_path))
+    record_confirmation(volume_id=301, series_name="Active Series")
+    database_path = tmp_path / "cache" / "comicsmith_cache.sqlite3"
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "UPDATE comicvine_series SET last_used_at=datetime('now', '-300 days') WHERE volume_id=301"
+        )
+
+    mark_series_used(301)
+    matches = find_series("Active Series")
+    assert len(matches) == 1
+    assert matches[0]["volume_id"] == 301
+    with sqlite3.connect(database_path) as connection:
+        last_used = connection.execute(
+            "SELECT last_used_at FROM comicvine_series WHERE volume_id=301"
+        ).fetchone()[0]
+    assert last_used >= "2000-01-01"
