@@ -73,22 +73,26 @@ def test_rejects_provider_api_error():
         client.search_volumes("Batman")
 
 
-def test_list_volume_issues_uses_volume_filter_and_issue_cache():
-    from comicsmith.services.comicvine import ComicVineClient
-
+def test_list_volume_issues_uses_bare_numeric_volume_filter_and_issue_cache():
     calls = []
+
     class Cache:
         def get_json(self, category, key):
             return None
+
         def put_json(self, category, key, value):
             calls.append(("cache", category, value))
+
     class Response:
         def __enter__(self):
             return self
+
         def __exit__(self, *args):
             return None
+
         def read(self, _limit):
             return b'{"status_code":1,"results":[{"id":123,"issue_number":"1"}]}'
+
     def opener(request, timeout):
         calls.append(("request", request.full_url))
         return Response()
@@ -97,5 +101,8 @@ def test_list_volume_issues_uses_volume_filter_and_issue_cache():
     payload = client.list_volume_issues(456, limit=25, offset=0)
 
     assert payload["results"][0]["id"] == 123
-    assert "filter=volume%3A4050-456" in calls[0][1]
+    params = parse_qs(urlparse(calls[0][1]).query)
+    assert params["filter"] == ["volume:456"]
+    assert params["limit"] == ["25"]
+    assert params["offset"] == ["0"]
     assert calls[-1][1] == "issue_metadata"
