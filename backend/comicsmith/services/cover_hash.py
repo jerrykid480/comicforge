@@ -111,7 +111,7 @@ def compute_cover_hash_variants(source: Image.Image | bytes | BinaryIO) -> list[
     try:
         image.load()
         normalized = ImageOps.exif_transpose(image).convert("RGB")
-        variants.append(normalized.copy())
+        variants.append(normalized)
 
         background = Image.new("RGB", normalized.size, "black")
         difference = ImageChops.difference(normalized, background)
