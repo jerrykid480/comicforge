@@ -38,15 +38,18 @@ class ComicVineNoteEntry:
     volume_id: int | None
 
 
-_APPLICATION_NAMES = ("InkTag", "ComicTagger", "ComicSmith", PRODUCT_NAME)
-_APPLICATION_PATTERN = "|".join(
-    re.escape(name) for name in sorted(set(_APPLICATION_NAMES), key=len, reverse=True)
-)
+# Recognize provenance by its wording, not by a maintained list of application
+# names. Third-party tools can use this format without requiring code changes.
 _PROVENANCE = re.compile(
-    rf"Tagged\s+with\s+(?P<app>{_APPLICATION_PATTERN})\s+"
-    r"(?:(?P<version>[^\s]+)\s+)?"
-    r"using\s+info\s+from\s+Comic\s+Vine"
-    r"(?:\s+on\s+(?P<date>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}))?",
+    r"Tagged\\s+with\\s+(?P<app>.+?)"
+    r"(?:\\s+(?P<version>\\d[^\\s]*))?\\s+"
+    r"using\\s+info\\s+from\\s+Comic\\s*Vine"
+    r"(?:\\s+on\\s+(?P<date>\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}))?"
+    r"|Scraped\\s+metadata\\s+from\\s+Comic\\s*Vine",
+    re.I,
+)
+_PROVENANCE_START = re.compile(
+    r"Tagged\\s+with\\s+|Scraped\\s+metadata\\s+from\\s+Comic\\s*Vine",
     re.I,
 )
 
@@ -89,7 +92,7 @@ def parse_comicvine_note_entries(notes: str | None) -> tuple[ComicVineNoteEntry,
     entries: list[ComicVineNoteEntry] = []
     for match in _PROVENANCE.finditer(notes):
         # Limit identifiers to the current provenance record, not later history.
-        next_match = _PROVENANCE.search(notes, match.end())
+        next_match = _PROVENANCE_START.search(notes, match.end())
         end = next_match.start() if next_match else len(notes)
         segment = notes[match.start():end]
         issue_match = _ISSUE_PATTERNS[0].search(segment)
@@ -97,9 +100,9 @@ def parse_comicvine_note_entries(notes: str | None) -> tuple[ComicVineNoteEntry,
             issue_match = re.search(r"\[\s*Issue\s+ID\s+(\d+)\s*\]", segment, re.I)
         volume_match = _VOLUME_PATTERNS[0].search(segment)
         entries.append(ComicVineNoteEntry(
-            application=match.group("app"),
-            version=match.group("version"),
-            tagged_at=match.group("date"),
+            application=match.groupdict().get("app"),
+            version=match.groupdict().get("version"),
+            tagged_at=match.groupdict().get("date"),
             issue_id=_valid_id(issue_match.group(1)) if issue_match else None,
             volume_id=_valid_id(volume_match.group(1)) if volume_match else None,
         ))
