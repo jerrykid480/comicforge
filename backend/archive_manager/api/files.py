@@ -194,8 +194,10 @@ def delete_comic_tags(request: DeleteTagsRequest) -> dict[str, Any]:
 
 
 @router.post("/comics/save-metadata")
-def save_mapped_comic_metadata(request: SaveMetadataRequest) -> StreamingResponse:
-    """Stream archive-copy progress while saving metadata transactionally."""
+def save_mapped_comic_metadata(request: SaveMetadataRequest, progress: bool = False) -> dict[str, Any] | StreamingResponse:
+    """Save metadata, optionally streaming archive-copy progress events."""
+    if not progress:
+        return save_comic_metadata(request.path, request.updates, request.series_year)
     events: queue.Queue[dict[str, Any] | None] = queue.Queue()
 
     def report_progress(completed: int, total: int) -> None:
