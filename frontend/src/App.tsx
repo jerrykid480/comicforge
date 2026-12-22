@@ -1100,7 +1100,7 @@ export default function App() {
               ) : (
                 <>
                   <div className="column-heading detail-heading">
-                    <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split(/[\\/]/).pop()}</h2><p className="modal-subtitle">{activeResult.path.replace(/[\\/][^\\/]*$/, "")}</p></div>
+                    <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split(/[\\/]/).pop()}</h2></div>
                     <div className="detail-actions"><button type="button" className="secondary-button mobile-files-toggle" onClick={() => setMobileFilesOpen(true)}><FolderOpen size={15} /> Files ({results.length})</button><button className="primary-button" onClick={() => void startAutoIdentify()}><Sparkles size={15} /> Auto Identify</button><div id="metadata-editor-actions" className="metadata-top-actions" /></div>
                   </div>
                   <div className="comic-detail-layout">
@@ -1147,7 +1147,7 @@ export default function App() {
                               ? "Red: ComicInfo.xml does not validate against Comicsmith's current ComicInfo v2.0 schema."
                               : "No ComicInfo.xml is available to validate."}
                         >{activeResult.inspection.metadata_source ?? "No ComicInfo.xml found"}</strong></div>
-                        <div className="cover-entry-fact"><span>Cover entry</span><strong>{activeResult.inspection.cover_entry ?? "Not identified"}</strong></div>
+                        <div className="cover-entry-fact"><span>Path</span><strong>{activeResult.path}</strong></div>
                       </div>
                     </div>
                     <div className="comic-metadata">
