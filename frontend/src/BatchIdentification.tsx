@@ -64,7 +64,7 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
   const [finished, setFinished] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const cancelRequestedRef = useRef(false);
-  const [requireReview, setRequireReview] = useState(false);
+  const [autoSaveMatches, setAutoSaveMatches] = useState(false);
   const [progress, setProgress] = useState(0);
   const [current, setCurrent] = useState<{ path: string; stage: string } | null>(null);
   const [outcomes, setOutcomes] = useState<BatchOutcome<BatchFile, BatchItemResult>[]>([]);
@@ -154,8 +154,8 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
       return { status: "review", detail: "Series " + volume.name + " was identified, but no single issue has sufficiently strong evidence." };
     }
     const issue = issueSelection.issue;
-    if (requireReview) {
-      return { status: "review", detail: "Strong match found: " + volume.name + " #" + String(issue.issue_number ?? "?") + ". Automatic saving is disabled by the review-all setting." };
+    if (!autoSaveMatches) {
+      return { status: "review", detail: "Strong match found: " + volume.name + " #" + String(issue.issue_number ?? "?") + ". Automatic saving is disabled. Review the match before saving." };
     }
 
     setCurrent({ path: file.path, stage: "Retrieving full issue metadata and creator credits." });
@@ -220,7 +220,7 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
           <div>
             <p className="eyebrow">COMICVINE BATCH IDENTIFICATION</p>
             <h2 id="batch-identification-title">Auto identify and save</h2>
-            <p className="modal-subtitle">Search {files.length} comics independently. Only unambiguous matches are saved automatically.</p>
+            <p className="modal-subtitle">Search {files.length} comics independently. Matches are reviewed before saving unless automatic saving is enabled.</p>
           </div>
           <button className="icon-button" aria-label="Close batch identification" onClick={onClose} disabled={running}><X size={19} /></button>
         </header>
@@ -229,8 +229,8 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
           <p>Each comic is checked independently. Saved ComicVine IDs are verified first, and only a single well-supported series and issue match is saved. Anything uncertain is left untouched for review.</p>
         </div>
         <label className="batch-review-option">
-          <input type="checkbox" checked={requireReview} onChange={(event) => setRequireReview(event.target.checked)} disabled={running || finished} />
-          <span><strong>Review every match before saving</strong><small>Disable automatic saves and send all matches to the review queue.</small></span>
+          <input type="checkbox" checked={autoSaveMatches} onChange={(event) => setAutoSaveMatches(event.target.checked)} disabled={running || finished} />
+          <span><strong>Automatically save strong matches</strong><small>When enabled, save well-supported matches without opening each one for review. Uncertain matches still require review.</small></span>
         </label>
         {(running || finished) && (
           <section className="batch-progress-panel" role="status" aria-live="polite">
