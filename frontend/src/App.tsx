@@ -155,6 +155,14 @@ export default function App() {
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
+  function getIdentifyMetadata(result = activeResult) {
+    const metadata = result?.inspection?.metadata ?? {};
+    const draft = result?.path ? pendingMetadataChanges[result.path]?.draft : null;
+    return { ...metadata, ...(draft ?? {}) };
+  }
+  function getIdentifySeriesYear(result = activeResult) {
+    return result?.path ? pendingMetadataChanges[result.path]?.seriesYear ?? result?.inspection?.metadata?.series_year ?? null : null;
+  }
   const selectedFileListRef = useRef<HTMLDivElement | null>(null);
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
@@ -317,7 +325,8 @@ export default function App() {
     // If title/publisher/year evidence cannot distinguish several series runs,
     // use the issue number, publication year, and actual cover to identify the
     // correct run. This is especially important for filename-only comics.
-    const issueYear = activeResult?.inspection?.metadata?.year ?? null;
+    const identifyMetadata = getIdentifyMetadata();
+    const issueYear = identifyMetadata.year ?? null;
     if (!chosen && requestedIssueNumber.trim() && issueYear && controller
         && isCurrentIdentifyRequest(sessionId, controller)) {
       const possibleVolumes = candidates.filter((candidate) => {
@@ -342,7 +351,7 @@ export default function App() {
               volume_ids: possibleVolumes.map((candidate) => Number(candidate.volume.id)),
               issue_number: requestedIssueNumber.trim(),
               year: issueYear,
-              collected_issue_range: collectedRangeHint ? activeResult?.inspection?.metadata?.issue_number ?? null : null,
+              collected_issue_range: collectedRangeHint ? identifyMetadata.issue_number ?? null : null,
               comic_path: activeResult?.path ?? null,
               limit: 100,
               max_pages: 5,
@@ -394,7 +403,7 @@ export default function App() {
     setIdentifiedMatch(null);
     const inspection = activeResult?.inspection;
     if (!inspection || !activeResult?.ok) return;
-    const metadata = inspection.metadata ?? {};
+    const metadata = getIdentifyMetadata(activeResult);
     const filename = activeResult.path.split("/").pop() ?? "";
     const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
     const inferredSeries = String(metadata.series ?? "").trim() || baseName;
@@ -423,7 +432,7 @@ export default function App() {
           query,
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? null,
-          series_year: metadata.series_year ?? null,
+          series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
           title: metadata.title ?? null,
           writer: metadata.writer ?? null,
           format: metadata.format ?? null,
@@ -486,7 +495,7 @@ export default function App() {
     setSelectedIssue(null);
     addIdentifyLog("Searching ComicVine series again using: " + query);
     try {
-      const metadata = activeResult.inspection.metadata ?? {};
+      const metadata = getIdentifyMetadata(activeResult);
       const response = await fetch("/api/providers/comicvine/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -495,12 +504,13 @@ export default function App() {
           query,
           publisher: metadata.publisher ?? null,
           year: metadata.year ?? null,
-          series_year: metadata.series_year ?? null,
+          series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
           title: metadata.title ?? null,
           writer: metadata.writer ?? null,
           format: metadata.format ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
+          issue_number: issueSearchNumber.trim() || null,
           force_search: true,
           max_pages: 5,
         }),
@@ -552,7 +562,7 @@ export default function App() {
         body: JSON.stringify({
           volume_id: Number(volume.id),
           issue_number: requestedNumber.trim() || null,
-          collected_issue_range: collectedRangeHint ? activeResult?.inspection?.metadata?.issue_number ?? null : null,
+          collected_issue_range: collectedRangeHint ? getIdentifyMetadata().issue_number ?? null : null,
           comic_path: activeResult?.path ?? null,
           limit: 100,
           max_pages: 100,
