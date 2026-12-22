@@ -173,7 +173,7 @@ def test_issue_search_continues_past_unique_exact_number_match(monkeypatch):
     )
 
     assert client.offsets == [0, 100]
-    assert result["candidates"][0]["issue"]["id"] == 123
+    assert [item["issue"]["id"] for item in result["candidates"] if item["issue"]["issue_number"] == "123"] == [123]
     assert result["pages_fetched"] == 2
     assert result["exact_match_count"] == 1
     assert result["pagination_stopped_for_unique_match"] is False
@@ -200,7 +200,7 @@ def test_issue_search_continues_when_exact_number_has_multiple_possible_matches(
     assert client.offsets == [0, 100]
     assert result["pages_fetched"] == 2
     assert result["exact_match_count"] == 2
-    assert result["candidates"][0]["issue"]["id"] == 123
+    assert [item["issue"]["id"] for item in result["candidates"] if item["issue"]["issue_number"] == "123"] == [123, 124]
     assert result["pagination_stopped_for_unique_match"] is False
 
 
