@@ -156,6 +156,58 @@ jobs:
             APP_BUILD_VERSION=${{ steps.version.outputs.value }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          load: ${{ github.event_name == 'pull_request' }}
+
+      - name: Smoke-test Docker image
+        if: github.event_name == 'pull_request'
+        env:
+          IMAGE: ${{ steps.tag.outputs.tags }}
+        run: |
+          set -Eeuo pipefail
+
+          mkdir -p "$RUNNER_TEMP/comicforge-smoke/comics" "$RUNNER_TEMP/comicforge-smoke/config"
+          docker run --detach --name comicforge-smoke \
+            --publish 127.0.0.1::8000 \
+            --volume "$RUNNER_TEMP/comicforge-smoke/comics:/comics" \
+            --volume "$RUNNER_TEMP/comicforge-smoke/config:/config" \
+            "$IMAGE"
+
+          cleanup() {
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              docker logs comicforge-smoke || true
+            fi
+            docker rm --force comicforge-smoke >/dev/null 2>&1 || true
+            exit "$status"
+          }
+          trap cleanup EXIT
+
+          port="$(docker port comicforge-smoke 8000/tcp | awk -F: 'END { print $NF }')"
+          test -n "$port"
+          base_url="http://127.0.0.1:$port"
+
+          health_response=""
+          for attempt in $(seq 1 30); do
+            if health_response="$(curl --fail --silent --show-error "$base_url/api/health" 2>/dev/null)"; then
+              break
+            fi
+            sleep 2
+          done
+          test -n "$health_response"
+          printf '%s' "$health_response" | python -c '
+          import json
+          import sys
+
+          health = json.load(sys.stdin)
+          assert health.get("status") == "ok", health
+          assert health.get("application") == "archive-manager", health
+          '
+
+          curl --fail --silent --show-error "$base_url/" --output "$RUNNER_TEMP/comicforge-index.html"
+          asset_path="$(grep -oE 'src="[^"]+\.js"' "$RUNNER_TEMP/comicforge-index.html" | head -n 1 | cut -d '"' -f 2)"
+          test -n "$asset_path"
+          curl --fail --silent --show-error "$base_url$asset_path" --output /dev/null
+          echo "Docker runtime smoke test passed: health API and frontend assets are served."
 
 
   unraid-template:
