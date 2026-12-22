@@ -106,7 +106,7 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
             result["path"] = relative_path
             result["file_size_bytes"] = comic_path.stat().st_size
             results.append({"path": relative_path, "ok": True, "inspection": result})
-        except (HTTPException, ArchiveInspectionError, OSError) as exc:
+        except (HTTPException, ArchiveInspectionError, CBZWriteError, OSError) as exc:
             detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
             results.append({"path": relative_path, "ok": False, "error": detail})
     return {"results": results}
