@@ -19,12 +19,16 @@ ARG APP_BUILD_VERSION=1.1.0-dev
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     ARCHIVE_MANAGER_DATA_DIR=/config/archive-manager \
-    APP_BUILD_VERSION=${APP_BUILD_VERSION}
+    APP_BUILD_VERSION=${APP_BUILD_VERSION} \
+    PUID=99 \
+    PGID=100 \
+    UMASK=002
 
 WORKDIR /app
 
 # rarfile uses 7-Zip for compressed RAR members. Debian packages the RAR
 # support plugin separately in the non-free repository component.
+# gosu drops privileges to the configured runtime UID and GID.
 RUN set -eux; \
     if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
         sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources; \
@@ -32,7 +36,7 @@ RUN set -eux; \
         sed -i 's/ main$/ main contrib non-free non-free-firmware/' /etc/apt/sources.list; \
     fi; \
     apt-get update; \
-    apt-get install -y --no-install-recommends 7zip 7zip-rar; \
+    apt-get install -y --no-install-recommends 7zip 7zip-rar gosu; \
     7z i | grep -q 'Rar'; \
     rm -rf /var/lib/apt/lists/*
 
@@ -43,7 +47,11 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
 
 COPY backend/archive_manager ./archive_manager
 COPY branding.json /branding.json
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 COPY --from=frontend-build /frontend/dist ./frontend-dist
 
+RUN chmod 755 /usr/local/bin/docker-entrypoint.sh
+
 EXPOSE 8000
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["uvicorn", "archive_manager.main:app", "--host", "0.0.0.0", "--port", "8000"]
