@@ -1147,7 +1147,6 @@ export default function App() {
                               ? "Red: ComicInfo.xml does not validate against Comicsmith's current ComicInfo v2.0 schema."
                               : "No ComicInfo.xml is available to validate."}
                         >{activeResult.inspection.metadata_source ?? "No ComicInfo.xml found"}</strong></div>
-                        <div className="cover-entry-fact"><span>Path</span><strong>{activeResult.path}</strong></div>
                       </div>
                     </div>
                     <div className="comic-metadata">
