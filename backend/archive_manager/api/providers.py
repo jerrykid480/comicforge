@@ -44,6 +44,7 @@ class VolumeSearchRequest(BaseModel):
     limit: int = Field(default=100, ge=1, le=100)
     offset: int = Field(default=0, ge=0, le=400)
     force_search: bool = False
+    defer_on_inconclusive_cover: bool = False
     use_filename_parser: bool = False
     max_pages: int = Field(default=5, ge=1, le=5)
 
@@ -664,6 +665,36 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "status": "unverified",
                 "verified": False,
                 "reason": "The saved ComicVine identifier could not be resolved to a verifiable volume.",
+            }
+
+        # An inconclusive saved issue cover can be reviewed by a person before
+        # spending calls on a broad search. Only an actual saved Issue ID can
+        # enter this path; a Volume ID alone has no issue cover to compare.
+        if (
+            request.defer_on_inconclusive_cover
+            and issue_id
+            and isinstance(saved_cover_verification, dict)
+            and saved_cover_verification.get("status") == "inconclusive"
+            and isinstance(saved_cover_verification.get("review_candidates"), list)
+            and saved_cover_verification["review_candidates"]
+            and isinstance(saved_volume, dict)
+        ):
+            return {
+                "provider": "ComicVine",
+                "query": effective_series,
+                "requires_saved_cover_review": True,
+                "saved_id_verification": saved_id_verification,
+                "saved_issue_ids": list(saved_ids),
+                "saved_volume_ids": list(saved_volume_ids),
+                "saved_issue_resolution": resolved_saved,
+                "saved_cover_verification": saved_cover_verification,
+                "saved_cover_review": {
+                    "volume": saved_volume,
+                    "issue": resolved_saved.get("issue") if isinstance(resolved_saved, dict) else None,
+                    "candidates": saved_cover_verification["review_candidates"],
+                },
+                "warnings": warnings,
+                "usage": comicvine_usage(),
             }
 
         # A verified saved identity is authoritative unless the user explicitly
