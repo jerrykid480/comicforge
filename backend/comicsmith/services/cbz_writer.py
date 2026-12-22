@@ -351,7 +351,7 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
             metadata = [
                 (index, info) for index, info in enumerate(entries)
                 if not info.is_dir()
-                and PurePosixPath(info.filename.replace("\\\\", "/")).name.casefold() == "comicinfo.xml"
+                and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
             ]
             if len(metadata) < 2:
                 raise CBZWriteError("Archive does not contain multiple ComicInfo.xml files")
@@ -393,7 +393,7 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
             normalized_entries = [
                 info.filename for info in validation.infolist()
                 if not info.is_dir()
-                and PurePosixPath(info.filename.replace("\\\\", "/")).name.casefold() == "comicinfo.xml"
+                and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
             ]
             if normalized_entries != ["ComicInfo.xml"]:
                 raise CBZWriteError("Repaired archive does not contain exactly one root-level ComicInfo.xml")
