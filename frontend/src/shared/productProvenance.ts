@@ -23,7 +23,7 @@ export function replaceGeneratedProductNotes(notes: string, productName: string,
     "i",
   );
   if (generated.test(notes)) return notes.replace(generated, provenance).trim();
-  return [notes.trim(), provenance].filter(Boolean).join("\\n");
+  return [notes.trim(), provenance].filter(Boolean).join("\n");
 }
 
 export function buildProductNotes(productName: string, issueId: number, volumeId: number, appVersion: string, schemaVersion: string) {
