@@ -47,12 +47,12 @@ You can choose a different host port if port 8000 is already in use. Keep the co
 
 ### Path mappings
 
-Add these two **Path** mappings. Replace the example host paths with the locations used on your Unraid server.
+Add these two **Path** mappings. Replace the example host paths with the locations used on your Unraid server. The generated Unraid template derives the appdata folder from the GitHub repository name, so this path currently uses `comicforge`.
 
 | Container Path | Example Host Path | Access |
 |---|---|---|
 | `/comics` | `/mnt/user/Comics` | Read/write |
-| `/config` | `/mnt/user/appdata/archive-manager` | Read/write |
+| `/config` | `/mnt/user/appdata/comicforge` | Read/write |
 
 - **Comics**: Map the folder containing your comic library. Read/write access is required because ComicForge saves metadata and converts CBR files to CBZ.
 - **Config**: Stores ComicForge's persistent application data and cache. Keep this mapping so that data survives container updates and recreations.
@@ -67,7 +67,7 @@ Add this variable if you want to use ComicVine search and identification:
 
 The API key is optional for browsing and editing existing metadata. ComicVine features require a valid key.
 
-### Finish installation
+The generated Unraid template is available as the `unraid-template` artifact in each successful **Application CI** workflow run. Download and use its `my-template.xml` file to get the repository-specific defaults. See [Unraid template generation](unraid/README.md) for details.\n\n### Finish installation
 
 1. Click **Apply** in Unraid to create and start the container.
 2. Open `http://UNRAID-IP:8000` in a browser, replacing `UNRAID-IP` with your server's IP address.
