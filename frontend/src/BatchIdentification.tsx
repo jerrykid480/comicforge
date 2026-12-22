@@ -287,9 +287,6 @@ export default function BatchIdentification({ files, productName, appVersion, sc
                     : state === "active" ? <><LoaderCircle size={13} /> Working</>
                     : <><Clock3 size={13} /> Waiting</>}
                 </span>
-                {outcome && (!outcome.ok || outcome.value.status === "review") && (
-                  <button className="secondary-button batch-row-review" onClick={() => onOpenReview(file.path, outcome?.ok ? outcome.value.proposal : undefined)} disabled={running}>Review</button>
-                )}
               </div>
             );
           })}
@@ -297,7 +294,20 @@ export default function BatchIdentification({ files, productName, appVersion, sc
         <footer className="modal-footer">
           <span>{files.length} comic(s) selected</span>
           {finished ? (
-            <button className="primary-button" onClick={onClose}>Done</button>
+            reviewCount > 0 ? (
+              <button
+                className="primary-button"
+                onClick={() => {
+                  const nextReview = outcomes.find((outcome) => outcome.ok && outcome.value.status === "review");
+                  if (nextReview) onOpenReview(nextReview.item.path, nextReview.value.proposal);
+                  else onClose();
+                }}
+              >
+                Review
+              </button>
+            ) : (
+              <button className="primary-button" onClick={onClose}>Done</button>
+            )
           ) : (
             <>
               <button className="secondary-button" onClick={running ? stopAfterCurrentComic : onClose}>{running ? "Stop after current comic" : "Cancel"}</button>
