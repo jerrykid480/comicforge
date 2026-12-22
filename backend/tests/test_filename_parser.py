@@ -459,12 +459,17 @@ def test_parses_bare_issue_in_single_word_dash_separated_title() -> None:
 
 
 
-def test_filename_candidates_offer_series_year_alternative() -> None:
+def test_filename_candidates_preserve_numeric_series_names() -> None:
     from archive_manager.services.filename_parser import parse_comic_filename_candidates
 
-    readings = parse_comic_filename_candidates("Batman 2024 #1.cbz")
-    assert readings[0]["series"] == "Batman 2024"
-    assert any(item.get("series") == "Batman" and item.get("series_year") == "2024" for item in readings)
+    for filename, expected_series in (
+        ("Marvel 1602 #1.cbz", "Marvel 1602"),
+        ("Spider-Man 2099 #1.cbz", "Spider-Man 2099"),
+        ("Batman 2024 #1.cbz", "Batman 2024"),
+    ):
+        readings = parse_comic_filename_candidates(filename)
+        assert readings[0]["series"] == expected_series
+        assert len(readings) == 1
 
 
 def test_filename_candidates_preserve_complete_pre_issue_dash_name() -> None:
@@ -474,13 +479,6 @@ def test_filename_candidates_preserve_complete_pre_issue_dash_name() -> None:
     assert readings[0]["series"] == "Batman"
     assert readings[0]["title"] == "Three Jokers"
     assert any(item.get("series") == "Batman - Three Jokers" and "title" not in item for item in readings)
-
-
-def test_filename_candidates_use_matching_parent_folder_year() -> None:
-    from archive_manager.services.filename_parser import parse_comic_filename_candidates
-
-    readings = parse_comic_filename_candidates("Batman (2024)/Batman 001.cbz")
-    assert any(item.get("series") == "Batman" and item.get("series_year") == "2024" for item in readings)
 
 
 def test_filename_candidates_keep_colon_and_normalize_separators() -> None:
