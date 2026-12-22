@@ -96,7 +96,7 @@ function normalizeNotesForChangeDetection(value: unknown, productName: string): 
   const escapedName = productName.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
   // Only our own generated provenance is version/timestamp-insensitive.
   const ownRecord = new RegExp(
-    \`(\\b(?:Tagged\\s+(?:with|by|metadata)|Scraped\\s+(?:with|by|metadata))\\s+(?:with\\s+|by\\s+)?\${escapedName})(?:\\s+\\S+)?(\\s+using\\s+info\\s+from\\s+Comic\\s*Vine\\s+on\\s+)\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}\`,
+    `(\\b(?:Tagged\\s+(?:with|by|metadata)|Scraped\\s+(?:with|by|metadata))\\s+(?:with\\s+|by\\s+)?${escapedName})(?:\\s+\\S+)?(\\s+using\\s+info\\s+from\\s+Comic\\s*Vine\\s+on\\s+)\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}`,
     "gi",
   );
   return String(value ?? "").replace(ownRecord, "$1<version>$2<timestamp>");
