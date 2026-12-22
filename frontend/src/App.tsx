@@ -907,7 +907,7 @@ export default function App() {
             <div className="column-heading"><div><p className="eyebrow">SELECTION</p><h2>Selected files</h2></div><span className="count-pill">{results.length}</span></div>
             {results.length > 0 && (
               <div className="bulk-selection-toolbar">
-                {pendingMetadataCount >= 2 && <button className="primary-button pending-save-all-button" onClick={() => void saveAllPendingMetadata()} disabled={savingAllPending}>
+                {pendingMetadataCount >= 2 && <button className="secondary-button pending-save-all-button" onClick={() => void saveAllPendingMetadata()} disabled={savingAllPending}>
                   <Save size={14} /> {savingAllPending ? "Saving pending..." : "Save All (" + pendingMetadataCount + ")"}
                 </button>}
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
