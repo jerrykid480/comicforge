@@ -1,13 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 144" role="img" aria-labelledby="title">
-  <title id="title">ComicForge anvil and flame</title>
-  <g fill="#e83226">
-    <path d="M67 5C48 17 42 34 47 51c3 10 1 18-7 24-1-13-7-20-15-24 2 13-3 21-12 28C4 88 5 102 15 110l17-5c-5-7-4-15 2-21 1 13 9 21 21 23l11-9c-8-8-10-17-6-27 5 7 12 11 22 11 16 0 25-12 25-29-7 9-14 12-20 10 9-13 8-28 1-41-1 13-7 21-15 26 3-17-2-31-6-43Z"/>
-    <path d="M105 67c-2 13-9 22-20 29 9 1 16-1 23-6 1 11-3 20-12 27l15 2c10-16 7-36-6-52Z"/>
-    <path d="M25 67c-7 3-12 8-15 15 8-4 14-5 21-4-3-4-5-7-6-11Z"/>
-    <path d="M57 20c-5 14-4 25 3 34 5 7 6 14 1 21-7-5-10-13-9-22-5-11-3-23 5-33Z" fill="#fff"/>
-    <path d="M82 29c-1 12-5 20-12 25 2-9 1-16-3-23 6 2 11 1 15-2Z" fill="#fff"/>
-  </g>
-  <path fill="#111315" d="M12 111h104c-1 8-6 13-16 15l-20 4-8 8H54l-7-8-20-3c-8-2-13-7-15-16Z"/>
-  <path fill="#111315" d="M47 122c11 0 18 5 19 13l-4 7H38l-4-7c2-8 6-13 13-13Z"/>
-  <path fill="#111315" d="M82 122c8 0 13 4 15 12l-5 8H73l-3-7c1-8 5-13 12-13Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">ComicForge</title>
+  <defs>
+    <linearGradient id="fire" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a24"/>
+      <stop offset=".55" stop-color="#f04424"/>
+      <stop offset="1" stop-color="#b91f24"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#343a40"/>
+      <stop offset="1" stop-color="#101316"/>
+    </linearGradient>
+  </defs>
+
+  <!-- A compact, rising forge flame -->
+  <path fill="url(#fire)" d="M66 7C61 22 43 31 43 49c0 7 3 12 7 16-15-3-22-14-19-29C17 50 19 68 31 78h67c13-15 12-34-2-49 1 14-5 22-13 26C87 34 77 18 66 7Z"/>
+  <path fill="#ffb13b" d="M64 31c-2 12-13 19-13 31 0 8 5 14 13 18 10-8 15-16 12-26-2-8-8-15-12-23Z"/>
+  <path fill="#fff0d5" d="M65 54c-1 8-8 13-8 20 0 4 2 7 7 10 6-5 9-10 8-16-1-5-4-10-7-14Z"/>
+
+  <!-- Anvil silhouette -->
+  <path fill="url(#steel)" stroke="#080a0c" stroke-width="2.5" stroke-linejoin="round" d="M12 72h104l-7 13c-3 6-9 10-18 13l-15 5-7 13H45l-7-13-17-6C12 93 7 88 5 82l7-10Z"/>
+  <path fill="#69727a" d="M15 76h94l-4 7H11l4-7Z"/>
+  <path fill="#080a0c" d="M45 103h29l-5 10H49l-4-10Z"/>
+
+  <!-- Bold F mark, kept simple for small favicon sizes -->
+  <path fill="#fff" d="M48 82h34l-5 7H58v6h18l-5 7H58v8H48V82Z"/>
 </svg>
