@@ -170,9 +170,10 @@ export default function App() {
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
   const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || pendingMetadataCount > 0;
+  const autoRunDisabled = selectedBulkCount === 0;
   function startSelectedBulkAction() {
-    if (bulkActionsDisabled) return;
     if (selectedBulkAction === "auto-run") {
+      if (autoRunDisabled) return;
       setAutoRunStatuses({});
       setAutoRunOpen(true);
     } else if (selectedBulkAction === "bulk-edit") {
@@ -1002,7 +1003,7 @@ export default function App() {
                     <option value="rename">Rename selected</option>
                     <option value="auto-run">Auto Run</option>
                   </select>
-                  <button className="primary-button" onClick={startSelectedBulkAction} disabled={bulkActionsDisabled}>Start</button>
+                  <button className="primary-button" onClick={startSelectedBulkAction} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : bulkActionsDisabled}>Start</button>
                 </div>
               </div>
             )}
@@ -1253,7 +1254,16 @@ export default function App() {
 
       {autoRunOpen && (
         <AutoRunModal
-          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({ path: item.path, inspection: item.inspection! }))}
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
+            const metadata = item.inspection!.metadata ?? {};
+            const pending = pendingMetadataChanges[item.path];
+            return {
+              path: item.path,
+              inspection: item.inspection!,
+              startingMetadata: { ...metadata, ...(pending?.draft ?? {}) },
+              startingSeriesYear: pending?.seriesYear ?? metadata.series_year ?? null,
+            };
+          })}
           productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
@@ -1263,6 +1273,13 @@ export default function App() {
             setResults((current) => current.map((item) => item.path === originalPath
               ? { ...item, path: savedPath, inspection }
               : item));
+            setPendingMetadataChanges((current) => {
+              if (!(originalPath in current) && !(savedPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[savedPath];
+              return next;
+            });
             setBulkSelection((current) => {
               if (!current.has(originalPath)) return current;
               const next = new Set(current);

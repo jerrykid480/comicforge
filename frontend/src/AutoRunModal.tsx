@@ -12,7 +12,12 @@ type RunMode = "normal" | "dry-run";
 type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Needs Review" | "Failed";
 type RunStage = "series" | "issues" | "metadata";
 
-type AutoRunFile = { path: string; inspection: any };
+type AutoRunFile = {
+  path: string;
+  inspection: any;
+  startingMetadata?: Record<string, any>;
+  startingSeriesYear?: string | null;
+};
 
 function StatusIcon({ status }: { status: RunStatus }) {
   if (status === "Saved") return <CheckCircle2 size={15} className="auto-run-status-icon saved" aria-label="Saved" />;
@@ -146,14 +151,15 @@ export default function AutoRunModal({
   }
 
   async function identifyFile(file: AutoRunFile): Promise<RunStatus> {
-    const existing = file.inspection.metadata ?? {};
+    const baselineMetadata = file.inspection.metadata ?? {};
+    const existing = file.startingMetadata ?? baselineMetadata;
     const baseName = filename(file.path).replace(/\.(cbz|cbr)$/i, "");
     const query = String(existing.series ?? "").trim() || baseName;
     const rawIssueNumber = String(existing.issue_number ?? "").trim();
     const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
     const issueNumber = collectedRange ? "" : rawIssueNumber;
     const issueYear = String(existing.year ?? "").trim();
-    const seriesYear = existing.series_year ?? null;
+    const seriesYear = file.startingSeriesYear ?? existing.series_year ?? null;
 
     setStage("series");
     log("Searching ComicVine for series: " + query);
@@ -263,7 +269,11 @@ export default function AutoRunModal({
       existing, volume, issue, enriched, productName, appVersion, schemaVersion,
     );
     const comparison = compareMetadata(
-      existing, proposed, productName, seriesYear, volume.start_year ?? seriesYear,
+      baselineMetadata,
+      proposed,
+      productName,
+      baselineMetadata.series_year ?? null,
+      seriesYear ?? volume.start_year ?? baselineMetadata.series_year ?? null,
     );
     const hasChanges = Object.keys(comparison.updates).length > 0;
     if (!hasChanges) {
