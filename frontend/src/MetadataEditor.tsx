@@ -235,7 +235,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   function clearAllTags() {
     if (saving) return;
     const confirmed = window.confirm(
-      "Clear all ComicInfo tags for this comic? This clears every editable metadata field and page-level tag in the editor. The archive comic images are not affected. Nothing is written until you click Save metadata."
+      "Delete all ComicInfo tags for this comic? This clears every editable metadata field and page-level tag. The archive images are not affected. The deletion is written when you click Save metadata."
     );
     if (!confirmed) return;
     setFilenameSuggestionsDismissed(false);
@@ -260,9 +260,9 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
           <span>{metadataSource === "Filename" ? "Filename-derived suggestions, review before saving" : metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
         <div className="metadata-editor-actions">
-          {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Discard edits</button>}
+          {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
           <button className="secondary-button metadata-clear-button" onClick={clearAllTags} disabled={saving || (!Object.values(draft).some((value) => value.trim()) && !pages.some((page) => Object.keys(page).some((key) => key !== "image")) && !metadata?.gtin && !metadata?.story_arc_number)}>
-            <Trash2 size={14} /> Clear all tags
+            <Trash2 size={14} /> Delete tags
           </button>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
             {saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
