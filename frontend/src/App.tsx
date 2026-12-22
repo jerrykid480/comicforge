@@ -1254,12 +1254,16 @@ export default function App() {
 
       {autoRunOpen && (
         <AutoRunModal
-          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
-            path: item.path,
-            inspection: item.inspection!,
-            startingMetadata: { ...item.inspection!.metadata, ...(pendingMetadataChanges[item.path]?.draft ?? {}) },
-            startingSeriesYear: pendingMetadataChanges[item.path]?.seriesYear ?? item.inspection!.metadata.series_year ?? null,
-          }))}
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
+            const metadata = item.inspection!.metadata ?? {};
+            const pending = pendingMetadataChanges[item.path];
+            return {
+              path: item.path,
+              inspection: item.inspection!,
+              startingMetadata: { ...metadata, ...(pending?.draft ?? {}) },
+              startingSeriesYear: pending?.seriesYear ?? metadata.series_year ?? null,
+            };
+          })}
           productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
