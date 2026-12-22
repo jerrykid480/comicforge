@@ -134,3 +134,7 @@ def test_cleared_pending_ids_require_fresh_search():
 def test_no_pending_draft_preserves_saved_id_fast_path():
     saved = "Tagged with ComicForge [Issue ID 42] [Volume ID 24]"
     assert _pending_metadata_requires_fresh_search("ComicInfo.xml", saved, None) is False
+
+
+def test_pending_draft_without_saved_ids_requires_fresh_search():
+    assert _pending_metadata_requires_fresh_search("ComicInfo.xml", "Existing notes", "Edited notes") is True
