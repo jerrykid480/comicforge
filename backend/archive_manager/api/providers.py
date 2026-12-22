@@ -517,7 +517,10 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         if single_volume:
             # Keep the complete manual list in natural issue-number order. The
             # automatic matcher evaluates number, saved ID, and cover evidence separately.
-            ranked.sort(key=lambda item: _issue_number_sort_key(item["issue"].get("issue_number")))
+            ranked.sort(key=lambda item: (
+                _issue_number_sort_key(item["issue"].get("issue_number")),
+                -item["score"],
+            ))
         else:
             ranked.sort(key=lambda item: (item["score"], str(item["issue"].get("issue_number") or "")), reverse=True)
         exact_matches = [
