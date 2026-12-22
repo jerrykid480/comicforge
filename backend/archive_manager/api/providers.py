@@ -550,6 +550,9 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
 def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
     try:
         client = ComicVineClient(cache=cache_store)
+        saved_ids = extract_comicvine_issue_ids(request.notes)
+        saved_volume_ids = extract_comicvine_volume_ids(request.notes)
+        provenance = parse_comicvine_note_entries(request.notes)
         volume_id, issue_id = _comicvine_identity_from_notes(request.notes)
         pending_identity_changed = _pending_metadata_requires_fresh_search(
             request.metadata_source, request.notes, request.pending_notes,
