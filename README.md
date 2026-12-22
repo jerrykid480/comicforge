@@ -67,9 +67,9 @@ ComicForge runs as a non-root process. The default environment variables are:
 | `PGID` | `100` | Process group ID, Unraid's `users` |
 | `UMASK` | `002` | New files and directories are group-writable |
 
-These defaults are intended for typical Unraid shares. The host folders mapped to `/comics` and `/config` must be writable by the configured user and group. If your folders use different ownership, change PUID and PGID to match. You can also change UMASK if you need different permissions for newly created files.
+These defaults are intended for typical Unraid shares. The host folder mapped to `/comics` must be writable by the configured user and group. If your comic share uses different ownership, change PUID and PGID to match. You can also change UMASK if you need different permissions for newly created files.
 
-ComicForge does not recursively change ownership of either mapped folder. Existing files keep their current ownership and permissions.
+The `/config` mapping must be read/write. At startup, the container prepares `/config/archive-manager` and assigns that application-data directory to the configured user and group. This also makes existing application data from older root-running containers writable. ComicForge does not change ownership of the `/comics` library.
 
 ### Environment variable
 
@@ -129,11 +129,11 @@ ComicForge caches provider responses to reduce repeat requests and handle provid
 
 - Confirm the host path exists in Unraid.
 - Confirm the path is mapped to the container path `/comics`.
-- Confirm the mapping has read/write access for the configured PUID and PGID.
+- Confirm the comics directory is writable by the configured PUID and PGID.
 
 **Metadata saves fail**
 
-- Confirm the `/comics` mapping is read/write for the configured PUID and PGID.
+- Confirm the `/comics` mapping is read/write for the configured PUID and PGID, and the `/config` mapping is read/write.
 - Check the container logs for archive validation errors.
 - Keep a separate backup before making bulk changes.
 
