@@ -27,7 +27,7 @@ export function selectSeriesCandidate(candidates: Candidate[], payload: any, all
 }
 
 export function selectIssueCandidate(
-  candidates: Candidate[], requestedNumber: string, wantedYear: string,
+  candidates: Candidate[], requestedNumber: string,
   preferredSavedIssueId: number | null, collectedRangeHint: boolean,
 ): Candidate | null {
   const savedMatches = preferredSavedIssueId
@@ -39,9 +39,6 @@ export function selectIssueCandidate(
     normalizeIssueNumber(candidate.issue?.issue_number) === normalizeIssueNumber(requestedNumber)
   ) : [];
   const covers = exact.filter((candidate) => candidate.cover_verification?.status === "match");
-  const years = wantedYear ? exact.filter((candidate) =>
-    String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
-  ) : [];
   const rangeMatches = collectedRangeHint ? candidates.filter((candidate) =>
     (candidate.evidence ?? []).some((item: any) => item.code === "contained_issue_range" && item.status === "exact")
   ) : [];
@@ -50,19 +47,14 @@ export function selectIssueCandidate(
   ) : [];
   const rangeCovers = rangeMatches.filter((candidate) => candidate.cover_verification?.status === "match");
   const countCovers = countMatches.filter((candidate) => candidate.cover_verification?.status === "match");
-  const countYears = wantedYear ? countMatches.filter((candidate) =>
-    String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
-  ) : [];
   if (rangeCovers.length === 1) return rangeCovers[0];
   if (rangeCovers.length > 1) return null;
   if (rangeMatches.length === 1 && rangeMatches[0].cover_verification?.status !== "mismatch") return rangeMatches[0];
   if (rangeMatches.length > 1) return null;
   if (countCovers.length === 1) return countCovers[0];
-  if (countYears.length === 1) return countYears[0];
   if (covers.length === 1) return covers[0];
   if (covers.length > 1) return null;
-  if (requestedNumber.trim() && years.length === 1) return years[0];
-  if (requestedNumber.trim() && !wantedYear && exact.length === 1) return exact[0];
+  if (requestedNumber.trim() && exact.length === 1) return exact[0];
   return null;
 }
 
