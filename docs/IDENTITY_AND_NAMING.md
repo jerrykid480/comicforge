@@ -14,7 +14,8 @@ This document is the source of truth for naming boundaries. Read it before addin
 ## Changeable product identity
 
 - Initial product display name: `ComicForge`.
-- Backend product branding is defined only in `backend/archive_manager/product_identity.py`.
+- Product display names are configured only in the root-level `branding.json` file.
+- The backend loads and validates that file through `backend/archive_manager/product_identity.py`.
 - Frontend branding must come from `/api/status`, not from duplicated product-name literals.
 - New ComicInfo provenance uses the current product display name.
 - Historical provenance records remain readable. In particular, ComicSmith, InkTag, and ComicTagger records must continue to be recognized. Never rewrite historical Notes merely because the product name changes.
