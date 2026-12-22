@@ -14,6 +14,56 @@ permissions:
   contents: read
 
 jobs:
+  branding-validation:
+    name: Validate branding configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate branding.json
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("branding.json")
+
+          def reject_duplicate_keys(pairs):
+              result = {}
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError(f"Duplicate JSON key: {key}")
+                  result[key] = value
+              return result
+
+          try:
+              branding = json.loads(
+                  path.read_text(encoding="utf-8"),
+                  object_pairs_hook=reject_duplicate_keys,
+              )
+          except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+              raise SystemExit(f"Invalid branding.json: {exc}") from exc
+
+          required_keys = {"product_name", "product_short_name"}
+          if not isinstance(branding, dict):
+              raise SystemExit("branding.json must contain a JSON object.")
+          if set(branding) != required_keys:
+              raise SystemExit(
+                  "branding.json must contain exactly these keys: "
+                  "product_name and product_short_name."
+              )
+          for key in sorted(required_keys):
+              value = branding[key]
+              if not isinstance(value, str) or not value.strip():
+                  raise SystemExit(f"branding.json field {key!r} must be a non-empty string.")
+              if value != value.strip():
+                  raise SystemExit(f"branding.json field {key!r} must not have surrounding whitespace.")
+
+          print("branding.json is valid and has the required format.")
+          PY
+
   backend:
     name: Backend tests
     runs-on: ubuntu-latest
@@ -64,7 +114,7 @@ jobs:
     name: Build and publish Docker image
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request'
-    needs: [backend, frontend, compose-validation]
+    needs: [branding-validation, backend, frontend, compose-validation]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,7 +130,7 @@ jobs:
           if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             tag="$(git describe --tags --abbrev=0)"
             version="${tag#v}"
-            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            if [[ ! "$version" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
               echo "Latest Git tag is not a valid application version: $tag" >&2
               exit 1
             fi
