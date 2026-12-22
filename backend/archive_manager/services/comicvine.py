@@ -221,7 +221,9 @@ class ComicVineClient:
             year_value = int(year_text)
             filters.append(f"cover_date:{year_value}-1-1|{year_value + 1}-12-31")
         limit = max(1, min(int(limit), 100))
-        offset = max(0, min(int(offset), 400))
+        # ComicVine pages are 100 records at most. Permit the full 10,000-record
+        # API window so a selected volume can be loaded across all result pages.
+        offset = max(0, min(int(offset), 9_900))
         return self._request("issues/", {
             "filter": ",".join(filters),
             "limit": limit,
