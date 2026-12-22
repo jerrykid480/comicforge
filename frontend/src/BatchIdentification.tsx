@@ -298,12 +298,10 @@ export default function BatchIdentification({ files, productName, appVersion, sc
               <button
                 className="primary-button"
                 onClick={() => {
-                  const reviewItems = outcomes
-                    .filter((outcome) => outcome.ok && outcome.value.status === "review")
-                    .map((outcome) => ({
-                      path: outcome.item.path,
-                      proposal: outcome.value.proposal,
-                    }));
+                  const reviewItems = outcomes.flatMap((outcome) => {
+                    if (!outcome.ok || outcome.value.status !== "review") return [];
+                    return [{ path: outcome.item.path, proposal: outcome.value.proposal }];
+                  });
                   onReviewReady(reviewItems);
                 }}
               >
