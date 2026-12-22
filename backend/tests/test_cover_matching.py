@@ -136,3 +136,31 @@ def test_provider_hashes_are_reused_from_the_existing_cache(monkeypatch):
     assert first["status"] == second["status"] == "match"
     assert len(calls) == 1
     assert len(cached) == 1
+
+
+
+def test_inconclusive_cover_returns_one_ranked_candidate_per_provider_image(monkeypatch):
+    raw = _image_bytes("blue")
+    variants = [
+        LocalCoverVariant(2, "original", compute_cover_hashes(raw)),
+        LocalCoverVariant(5, "black_border_crop", compute_cover_hashes(raw)),
+    ]
+    issue = {
+        "image": {"original_url": "https://comicvine.gamespot.com/primary.png"},
+        "associated_images": [
+            {"original_url": "https://static.comicvine.com/alternate.png"},
+        ],
+    }
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: raw)
+    distances = iter([
+        (16, 23, 18), (15, 22, 17),
+        (14, 21, 19), (13, 20, 18),
+    ])
+    monkeypatch.setattr(cover_matching, "_distances", lambda *_args: next(distances))
+
+    result = compare_cover_variants(variants, issue, DummyCache())
+
+    assert result["status"] == "inconclusive"
+    assert [item["image_index"] for item in result["review_candidates"]] == [1, 0]
+    assert len({item["image_url"] for item in result["review_candidates"]}) == 2
+    assert result["review_candidates"][0]["matched_local_page_index"] == 5
