@@ -7,7 +7,8 @@ import type { ComicInspection } from "./shared/comicTypes";
 
 type Inspection = Pick<ComicInspection, "archive_type" | "metadata">;
 type BatchFile = { path: string; inspection: Inspection };
-type BatchItemResult = { status: "saved" | "review"; detail: string };
+type BatchReviewProposal = { volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string };
+type BatchItemResult = { status: "saved" | "review"; detail: string; proposal?: BatchReviewProposal };
 type Props = {
   files: BatchFile[];
   productName: string;
@@ -15,7 +16,7 @@ type Props = {
   schemaVersion: string;
   onClose: () => void;
   onSaved: (originalPath: string, inspection: any, savedPath?: string) => void;
-  onOpenReview: (path: string) => void;
+  onOpenReview: (path: string, proposal?: BatchReviewProposal) => void;
 };
 
 async function postJson(url: string, body: unknown): Promise<any> {
@@ -155,27 +156,34 @@ export default function BatchIdentification({ files, productName, appVersion, sc
       return { status: "review", detail: "Series " + volume.name + " was identified, but no single issue has sufficiently strong evidence." };
     }
     const issue = issueSelection.issue;
-    if (!autoSaveMatches) {
-      return { status: "review", detail: "Strong match found: " + volume.name + " #" + String(issue.issue_number ?? "?") + ". Automatic saving is disabled. Review the match before saving." };
-    }
-
     setCurrent({ path: file.path, stage: "Retrieving full issue metadata and creator credits." });
-    let enriched: any;
+    const updates: Record<string, string> = provenanceFallback(volume, issue, metadata);
+    let enrichmentError: string | undefined;
     try {
-      enriched = await postJson("/api/providers/comicvine/issue-metadata", {
+      const enriched = await postJson("/api/providers/comicvine/issue-metadata", {
         issue_id: Number(issue.id),
         existing_metadata: metadata,
       });
+      Object.assign(updates, enriched.metadata ?? {});
     } catch (reason) {
-      return { status: "review", detail: "Strong match found, but full metadata retrieval failed: " + (reason instanceof Error ? reason.message : "Unknown error.") };
+      enrichmentError = reason instanceof Error ? reason.message : "Unknown error.";
     }
-    const updates: Record<string, string> = {
-      ...provenanceFallback(volume, issue, metadata),
-      ...(enriched.metadata ?? {}),
-    };
     updates.notes = buildProductNotes(
       productName, Number(issue.id), Number(volume.id), appVersion, schemaVersion,
     );
+
+    const proposal: BatchReviewProposal = {
+      volume,
+      issue,
+      metadata: updates,
+      ...(enrichmentError ? { enrichmentError } : {}),
+    };
+    if (!autoSaveMatches || enrichmentError) {
+      const detail = enrichmentError
+        ? "Strong match found: " + volume.name + " #" + String(issue.issue_number ?? "?") + ". Full metadata retrieval failed, but available fields are ready for review: " + enrichmentError
+        : "Strong match found: " + volume.name + " #" + String(issue.issue_number ?? "?") + ". Full metadata is ready for review. Nothing has been saved.";
+      return { status: "review", detail, proposal };
+    }
 
     setCurrent({ path: file.path, stage: "Saving validated ComicInfo metadata." });
     const saved = await postJson("/api/comics/save-metadata", {
@@ -231,7 +239,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
         </div>
         <label className="batch-review-option">
           <input type="checkbox" checked={autoSaveMatches} onChange={(event) => setAutoSaveMatches(event.target.checked)} disabled={running || finished} />
-          <span><strong>Automatically save strong matches</strong><small>When enabled, save well-supported matches without opening each one for review. Uncertain matches still require review.</small></span>
+          <span><strong>Automatically save strong matches</strong><small>When enabled, save well-supported matches without opening each one for review. When disabled, retrieve the full metadata and prepare it for review without saving. Uncertain matches always require review.</small></span>
         </label>
         {(running || finished) && (
           <section className="batch-progress-panel" role="status" aria-live="polite">
@@ -280,7 +288,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
                     : <><Clock3 size={13} /> Waiting</>}
                 </span>
                 {outcome && (!outcome.ok || outcome.value.status === "review") && (
-                  <button className="secondary-button batch-row-review" onClick={() => onOpenReview(file.path)} disabled={running}>Review</button>
+                  <button className="secondary-button batch-row-review" onClick={() => onOpenReview(file.path, outcome?.ok ? outcome.value.proposal : undefined)} disabled={running}>Review</button>
                 )}
               </div>
             );
