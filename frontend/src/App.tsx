@@ -95,6 +95,7 @@ export default function App() {
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
   const [pendingOpenRequest, setPendingOpenRequest] = useState<PendingOpenRequest | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<"clear-cache" | "rename" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
@@ -981,6 +982,30 @@ export default function App() {
           onClose={() => { if (!savingAllPending) setPendingOpenRequest(null); }}
         />
       )}
+      {confirmDialog === "clear-cache" && (
+        <ConfirmDialog
+          title="Clear all application cache?"
+          description="This removes all application cache entries. Comic files, settings, and backups will not be affected."
+          role="alertdialog"
+          actions={[
+            { label: "Cancel", variant: "secondary", onClick: () => setConfirmDialog(null) },
+            { label: "Clear All Cache", variant: "danger", onClick: async () => { setConfirmDialog(null); await runCacheAction("/api/cache", "DELETE"); } },
+          ]}
+          onClose={() => setConfirmDialog(null)}
+        />
+      )}
+      {confirmDialog === "rename" && (
+        <ConfirmDialog
+          title="Rename selected comic files?"
+          description="Rename the selected comic files using the previewed format? Existing files will never be overwritten."
+          role="alertdialog"
+          actions={[
+            { label: "Cancel", variant: "secondary", onClick: () => setConfirmDialog(null) },
+            { label: "Rename Files", variant: "danger", onClick: () => { setConfirmDialog(null); void applyRenames(); } },
+          ]}
+          onClose={() => setConfirmDialog(null)}
+        />
+      )}
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
           <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
@@ -1393,7 +1418,7 @@ export default function App() {
                   <div className="cache-category-list">{Object.entries(cacheStats.categories).map(([category, info]) => <div className="cache-category" key={category}><div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div><button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button></div>)}</div>
                 </> : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}
               </div>
-              <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => { if (window.confirm("Clear all application cache entries? Comic files, settings, and backups will not be affected.")) void runCacheAction("/api/cache", "DELETE"); }}>Clear all cache</button></footer>
+              <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => setConfirmDialog("clear-cache")}>Clear all cache</button></footer>
             </> : <div className="modal-content settings-section">
               <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
               <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
@@ -1439,7 +1464,7 @@ export default function App() {
               {renameError && <p className="error-message" role="alert">{renameError}</p>}
               {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
             </div>
-            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => { if (window.confirm("Rename the selected comic files using the previewed format?")) void applyRenames(); }}>Apply rename</button></footer>
+            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
           </section>
         </div>
       )}
