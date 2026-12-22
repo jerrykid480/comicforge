@@ -104,7 +104,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
       : issueClue;
     const effectiveIssueYear = search.fresh_search_required
       ? search.effective_issue_year ?? null
-      : effectiveIssueYear;
+      : issueYear;
     const seriesCandidates: any[] = Array.isArray(search.candidates) ? search.candidates : [];
     const seriesSelection = selectSeriesCandidate(seriesCandidates, search, true);
     let volume = seriesSelection.candidate?.volume ?? null;
