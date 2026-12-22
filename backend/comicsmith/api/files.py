@@ -18,6 +18,7 @@ from comicsmith.api.cache import cache_store
 from comicsmith.services.series_grouping import group_inspected_comics
 from comicsmith.services.mapped_paths import configured_root, safe_mapped_path
 from comicsmith.services.metadata_save import delete_comicinfo, save_comic_metadata
+from comicsmith.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -95,8 +96,13 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
             if not stat.S_ISREG(comic_path.stat().st_mode):
                 raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
             inspector = inspect_cbz if comic_path.suffix.casefold() == ".cbz" else inspect_cbr
-            with comic_path.open("rb") as stream:
-                result = inspector(stream, comic_path.name)
+            try:
+                with comic_path.open("rb") as stream:
+                    result = inspector(stream, comic_path.name)
+            except ArchiveInspectionError as exc:
+                if comic_path.suffix.casefold() != ".cbz" or str(exc) != "Archive contains multiple ComicInfo.xml files":
+                    raise
+                result = repair_cbz_multiple_comicinfo(comic_path)
             result["path"] = relative_path
             result["file_size_bytes"] = comic_path.stat().st_size
             results.append({"path": relative_path, "ok": True, "inspection": result})
