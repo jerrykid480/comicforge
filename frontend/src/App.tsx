@@ -990,7 +990,7 @@ export default function App() {
             description={`Candidate ${savedCoverReviewIndex + 1} of ${savedCoverReview.candidates.length}. Does the ComicVine cover on the right match this comic?`}
             actions={[
               { label: "Yes, this is the same comic", variant: "primary", onClick: () => void acceptSavedCoverMatch() },
-              { label: "No, show next cover", variant: "secondary", onClick: rejectSavedCoverCandidate },
+              { label: savedCoverReviewIndex + 1 < savedCoverReview.candidates.length ? "No, show next cover" : "No, run full search", variant: "secondary", onClick: rejectSavedCoverCandidate },
             ]}
             onClose={cancelIdentification}
           >
