@@ -1020,7 +1020,7 @@ export default function App() {
                 <>
                   <div className="column-heading detail-heading">
                     <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split("/").pop()}</h2><p className="modal-subtitle">{activeResult.path}</p></div>
-                    <div className="detail-actions"><button type="button" className="secondary-button mobile-files-toggle" onClick={() => setMobileFilesOpen(true)}><FolderOpen size={15} /> Files ({results.length})</button><button className="primary-button" onClick={() => void startAutoIdentify()}><Sparkles size={15} /> Auto Identify</button><span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span></div>
+                    <div className="detail-actions"><button type="button" className="secondary-button mobile-files-toggle" onClick={() => setMobileFilesOpen(true)}><FolderOpen size={15} /> Files ({results.length})</button><button className="primary-button" onClick={() => void startAutoIdentify()}><Sparkles size={15} /> Auto Identify</button><div id="metadata-editor-actions" className="metadata-top-actions" /><span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span></div>
                   </div>
                   <div className="comic-detail-layout">
                     <div className="cover-column">
