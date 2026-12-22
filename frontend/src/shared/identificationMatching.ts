@@ -54,7 +54,7 @@ export function selectIssueCandidate(
   if (countCovers.length === 1) return countCovers[0];
   if (covers.length === 1) return covers[0];
   if (covers.length > 1) return null;
-  if (requestedNumber.trim() && exact.length === 1) return exact[0];
+  if (requestedNumber.trim() && exact.length === 1 && exact[0].cover_verification?.status !== "mismatch") return exact[0];
   return null;
 }
 
