@@ -303,7 +303,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
           <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>{deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}</button>
-          <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}</button>
+          <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving && !deletingTags ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}</button>
         </div>, actionsTarget)}
       </div>
       {deletingTags && <p className="metadata-operation-progress" role="status"><LoaderCircle size={16} className="metadata-operation-spinner" /> Deleting ComicInfo.xml from the archive. Large archives may take a little while.</p>}
