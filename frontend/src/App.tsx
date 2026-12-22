@@ -387,7 +387,7 @@ export default function App() {
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
     if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
-    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller, issueYear);
+    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller);
     return isCurrentIdentifyRequest(sessionId, controller);
   }
 
@@ -532,7 +532,6 @@ export default function App() {
     preferredSavedIssueId: number | null = savedIssueId,
     sessionId = identifySessionIdRef.current,
     requestController?: AbortController | null,
-    _requestedYear: string | null = null,
   ) {
     setSelectedVolume(volume);
     setIdentifyStage("issues");
@@ -565,7 +564,8 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine issue lookup failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setIssueCandidates(candidates);
-      addIdentifyLog("Loaded " + candidates.length + " verified issue(s) from the selected series across " + payload.pages_fetched + " page(s).");
+      addIdentifyLog("Loaded " + candidates.length + " verified issue(s) from the selected series across " + payload.pages_fetched + " page(s)" + (payload.total_results != null ? " (" + payload.total_results + " reported by ComicVine)" : "") + ".");
+      if (payload.pagination_complete === false) addIdentifyLog("The provider result limit was reached before the full series list was retrieved. The displayed list may be incomplete.");
       addIdentifyLog(payload.exact_match_count
         ? "Found " + payload.exact_match_count + " exact issue-number match(es) within this series."
         : requestedNumber.trim()
@@ -575,7 +575,6 @@ export default function App() {
       if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
       if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
       else {
-        const wantedYear = "";
         const savedIdMatches = preferredSavedIssueId
           ? candidates.filter((candidate: any) => Number(candidate.issue?.id) === Number(preferredSavedIssueId))
           : [];
