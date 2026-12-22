@@ -166,6 +166,7 @@ jobs:
           set -Eeuo pipefail
 
           mkdir -p "$RUNNER_TEMP/comicforge-smoke/comics" "$RUNNER_TEMP/comicforge-smoke/config"
+          sudo chown -R 99:100 "$RUNNER_TEMP/comicforge-smoke"
           docker run --detach --name comicforge-smoke \
             --publish 127.0.0.1::8000 \
             --volume "$RUNNER_TEMP/comicforge-smoke/comics:/comics" \
