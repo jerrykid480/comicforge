@@ -109,7 +109,7 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
             {
                 **config,
                 "Display": "always",
-                "Required": "true" if config["Name"] not in {"ComicVine API key"} else "false",
+                "Required": "true" if config["Name"] != "ComicVine API key" else "false",
             },
         )
     return container
