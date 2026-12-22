@@ -25,13 +25,13 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
     fields = {
         "Name": name,
         "Repository": f"{dockerhub_username}/{name}:latest",
-        "Registry": "https://hub.docker.com/r/" + dockerhub_username + "/" + name,
+        "Registry": f"https://hub.docker.com/r/{dockerhub_username}/{name}",
         "Network": "bridge",
         "WebUI": "http://[IP]:[PORT:8000]",
         "Shell": "",
         "Privileged": "false",
-        "Support": "https://github.com/" + repository,
-        "Project": "https://github.com/" + repository,
+        "Support": f"https://github.com/{repository}",
+        "Project": f"https://github.com/{repository}",
         "Overview": "Comic archive inspection, identification, and metadata editing.",
         "Category": "MediaApp:Books",
         "ExtraParams": "",
@@ -44,9 +44,7 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
     for tag, value in fields.items():
         ET.SubElement(container, tag).text = value
 
-    ET.SubElement(
-        container,
-        "Config",
+    configs = (
         {
             "Name": "Web interface",
             "Target": "8000",
@@ -54,14 +52,7 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
             "Mode": "tcp",
             "Description": "ComicForge web interface",
             "Type": "Port",
-            "Display": "always",
-            "Required": "true",
-            " Mask": "",
         },
-    )
-    ET.SubElement(
-        container,
-        "Config",
         {
             "Name": "Comics library",
             "Target": "/comics",
@@ -69,13 +60,7 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
             "Mode": "rw",
             "Description": "Folder containing your comic archives",
             "Type": "Path",
-            "Display": "always",
-            "Required": "true",
         },
-    )
-    ET.SubElement(
-        container,
-        "Config",
         {
             "Name": "Application data",
             "Target": "/config",
@@ -83,13 +68,7 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
             "Mode": "rw",
             "Description": "Persistent ComicForge application data",
             "Type": "Path",
-            "Display": "always",
-            "Required": "true",
         },
-    )
-    ET.SubElement(
-        container,
-        "Config",
         {
             "Name": "ComicVine API key",
             "Target": "COMIC_VINE_API_KEY",
@@ -97,10 +76,18 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
             "Mode": "",
             "Description": "Optional API key for ComicVine search and identification",
             "Type": "Variable",
-            "Display": "always",
-            "Required": "false",
         },
     )
+    for config in configs:
+        ET.SubElement(
+            container,
+            "Config",
+            {
+                **config,
+                "Display": "always",
+                "Required": "true" if config["Name"] != "ComicVine API key" else "false",
+            },
+        )
     return container
 
 
