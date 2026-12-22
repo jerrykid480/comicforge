@@ -77,6 +77,30 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
             "Description": "Optional API key for ComicVine search and identification",
             "Type": "Variable",
         },
+        {
+            "Name": "Process user ID",
+            "Target": "PUID",
+            "Default": "99",
+            "Mode": "",
+            "Description": "User ID used by ComicForge (Unraid default: nobody, 99)",
+            "Type": "Variable",
+        },
+        {
+            "Name": "Process group ID",
+            "Target": "PGID",
+            "Default": "100",
+            "Mode": "",
+            "Description": "Group ID used by ComicForge (Unraid default: users, 100)",
+            "Type": "Variable",
+        },
+        {
+            "Name": "File creation mask",
+            "Target": "UMASK",
+            "Default": "002",
+            "Mode": "",
+            "Description": "Default permissions for files and directories created by ComicForge",
+            "Type": "Variable",
+        },
     )
     for config in configs:
         ET.SubElement(
@@ -85,7 +109,7 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
             {
                 **config,
                 "Display": "always",
-                "Required": "true" if config["Name"] != "ComicVine API key" else "false",
+                "Required": "true" if config["Name"] not in {"ComicVine API key"} else "false",
             },
         )
     return container
