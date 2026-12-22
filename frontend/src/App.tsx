@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
+import AutoRunModal from "./AutoRunModal";
 import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
@@ -88,8 +89,10 @@ export default function App() {
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
-  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "rename">("bulk-edit");
+  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "rename" | "auto-run">("bulk-edit");
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [autoRunOpen, setAutoRunOpen] = useState(false);
+  const [autoRunStatuses, setAutoRunStatuses] = useState<Record<string, string>>({});
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
   const [pendingOpenRequest, setPendingOpenRequest] = useState<PendingOpenRequest | null>(null);
@@ -168,7 +171,10 @@ export default function App() {
   const bulkActionsDisabled = selectedBulkCount === 0 || pendingMetadataCount > 0;
   function startSelectedBulkAction() {
     if (bulkActionsDisabled) return;
-    if (selectedBulkAction === "bulk-edit") {
+    if (selectedBulkAction === "auto-run") {
+      setAutoRunStatuses({});
+      setAutoRunOpen(true);
+    } else if (selectedBulkAction === "bulk-edit") {
       setBulkEditOpen(true);
     } else {
       setRenameOpen(true);
@@ -1025,6 +1031,7 @@ export default function App() {
                   <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
                     <option value="bulk-edit">Bulk edit</option>
                     <option value="rename">Rename selected</option>
+                    <option value="auto-run">Auto Run</option>
                   </select>
                   <button className="primary-button" onClick={startSelectedBulkAction} disabled={bulkActionsDisabled}>Start</button>
                 </div>
@@ -1077,6 +1084,7 @@ export default function App() {
                     }}>
                       <FileArchive size={18} />
                       <span><strong>{item.path.split("/").pop()}</strong><small>{pendingMetadataChanges[item.path] ? "Unsaved metadata changes" : item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
+                      {autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
                       {pendingMetadataChanges[item.path] ? <span className="pending-save-dot" title="Unsaved metadata changes" aria-label="Unsaved metadata changes" /> : item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
                     </button>
                   </div>
@@ -1274,6 +1282,29 @@ export default function App() {
         </div>
       )}
 
+      {autoRunOpen && (
+        <AutoRunModal
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({ path: item.path, inspection: item.inspection! }))}
+          productName={apiStatus?.product_name ?? "Application"}
+          appVersion={apiStatus?.version ?? "0.1.0"}
+          schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
+          onClose={() => setAutoRunOpen(false)}
+          onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
+          onSaved={(originalPath, inspection, savedPath) => {
+            setResults((current) => current.map((item) => item.path === originalPath
+              ? { ...item, path: savedPath, inspection }
+              : item));
+            setBulkSelection((current) => {
+              if (!current.has(originalPath)) return current;
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(savedPath);
+              return next;
+            });
+            if (activeResultPath === originalPath) setActiveResultPath(savedPath);
+          }}
+        />
+      )}
       {pickerMode && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
