@@ -5,7 +5,7 @@ import {
   selectSeriesCandidate,
   selectSeriesFromCrossVolumeIssues,
 } from "./shared/identificationMatching";
-import { buildProductNotes } from "./shared/productProvenance";
+import { buildProductNotes, normalizeProductNotes, replaceGeneratedProductNotes } from "./shared/productProvenance";
 import { fetchComicVineIssueMetadata, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
 
 type RunMode = "normal" | "dry-run";
@@ -39,27 +39,6 @@ function filename(path: string) {
   return path.split(/[\\/]/).pop() ?? path;
 }
 
-
-function updateGeneratedProvenance(notes: string, productName: string, provenance: string) {
-  const escapedName = productName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-  const generated = new RegExp(
-    "Tagged with " + escapedName + " [^\\\\n]*? using info from Comic Vine on \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\\\. \\[Volume ID \\d+\\] \\[Issue ID \\d+\\] \\[ComicInfo Schema v[^\\\\]]+\\]",
-  );
-  if (generated.test(notes)) return notes.replace(generated, provenance).trim();
-  return [notes.trim(), provenance].filter(Boolean).join("\\n");
-}
-
-function comparableNotes(notes: unknown, productName: string) {
-  const escapedName = productName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-  const generated = new RegExp(
-    "(Tagged with " + escapedName + ")\\\\s+[^\\\\s]+\\\\s+using info from Comic Vine on \\\\d{4}-\\\\d{2}-\\\\d{2} \\\\d{2}:\\\\d{2}:\\\\d{2}",
-    "g",
-  );
-  return String(notes ?? "").trim().replace(
-    generated,
-    "$1 <version> using info from Comic Vine on <timestamp>",
-  );
-}
 
 function comparableValue(value: unknown) {
   return String(value ?? "").trim();
@@ -95,7 +74,7 @@ function buildProposedMetadata(
   }
 
   const provenance = buildProductNotes(productName, Number(issue.id), Number(volume.id), appVersion, schemaVersion);
-  metadata.notes = updateGeneratedProvenance(String(existing.notes ?? ""), productName, provenance);
+  metadata.notes = replaceGeneratedProductNotes(String(existing.notes ?? ""), productName, provenance);
   return metadata;
 }
 
@@ -108,8 +87,8 @@ function compareMetadata(
 ) {
   const updates: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(proposed)) {
-    const before = field === "notes" ? comparableNotes(existing[field], productName) : comparableValue(existing[field]);
-    const after = field === "notes" ? comparableNotes(value, productName) : comparableValue(value);
+    const before = field === "notes" ? normalizeProductNotes(existing[field], productName) : comparableValue(existing[field]);
+    const after = field === "notes" ? normalizeProductNotes(value, productName) : comparableValue(value);
     if (before !== after) updates[field] = value;
   }
   const beforeYear = comparableValue(currentSeriesYear);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, LoaderCircle, Save, Trash2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
+import { normalizeProductNotes } from "./shared/productProvenance";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 import ConfirmDialog from "./ConfirmDialog";
 
@@ -93,16 +94,6 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-function normalizeNotesForChangeDetection(value: unknown, productName: string): string {
-  const escapedName = productName.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&");
-  // Only our own generated provenance is version/timestamp-insensitive.
-  const ownRecord = new RegExp(
-    `(\\b(?:Tagged\\s+(?:with|by|metadata)|Scraped\\s+(?:with|by|metadata))\\s+(?:with\\s+|by\\s+)?${escapedName})(?:\\s+\\S+)?(\\s+using\\s+info\\s+from\\s+Comic\\s*Vine\\s+on\\s+)\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}`,
-    "gi",
-  );
-  return String(value ?? "").replace(ownRecord, "$1<version>$2<timestamp>");
-}
-
 export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const editableFields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
@@ -142,7 +133,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
   const changedFields = Object.entries(draft).filter(([field, value]) => field === "notes"
-    ? normalizeNotesForChangeDetection(value, productName) !== normalizeNotesForChangeDetection(metadata?.[field], productName)
+    ? normalizeProductNotes(value, productName) !== normalizeProductNotes(metadata?.[field], productName)
     : value !== String(metadata?.[field] ?? ""));
   // Filename-derived suggestions are valid metadata candidates and can be saved
   // immediately, while remaining visually marked as new until written.
