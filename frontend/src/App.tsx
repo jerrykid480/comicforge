@@ -1216,12 +1216,41 @@ export default function App() {
                 {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
               </>}
               {identifyStage === "issues" && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 2</p><h3>{selectedVolume?.name ?? "Select a series"}</h3><span>{selectedVolume ? "All issues from this selected series. The extracted issue number and cover guide automatic selection." : "Choose a series to continue."}</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 2</p><h3>{selectedVolume?.name ?? "Select a series"}</h3><span>{selectedVolume ? "All issues from this selected series. Select an issue to view its cover." : "Choose a series to continue."}</span></div></div>
                 {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
-                <div className={resultLayout === "grid" ? "issue-result-grid" : "issue-result-list"}>
-                  {issueCandidates.map((candidate) => { const issue = candidate.issue; const selected = selectedIssue?.id === issue.id; return <button key={issue.id} className={"issue-result-card" + (selected ? " selected" : "")} onClick={() => { setSelectedIssue(issue); setIdentifyStage("review"); }}><img src={issue.image?.medium_url ?? issue.image?.small_url ?? issue.image?.thumb_url ?? ""} alt="" /><span><strong>#{issue.issue_number ?? "?"}{issue.name ? " · " + issue.name : ""}</strong><small>{issue.cover_date ?? "Date unknown"}</small><small>ComicVine issue #{issue.id}</small><small className="series-evidence">{candidate.evidence?.map((e: any) => e.explanation).join(" ") || "Compare the cover and publication details."}</small></span>{selected && <CheckCircle2 size={17} className="file-valid" />}</button>; })}
-                </div>
-                {!issueCandidates.length && <p className="muted">{selectedVolume ? (identifyBusy ? "Loading all issues from this series..." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
+                {issueCandidates.length > 0 ? <div className="issue-browser">
+                  <div className="issue-browser-list" role="listbox" aria-label="Issues in selected series">
+                    {issueCandidates.map((candidate) => {
+                      const issue = candidate.issue;
+                      const selected = selectedIssue?.id === issue.id;
+                      return <button
+                        key={issue.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={"issue-browser-item" + (selected ? " selected" : "")}
+                        onClick={() => setSelectedIssue(issue)}
+                      >
+                        <strong>#{issue.issue_number ?? "?"}</strong>
+                        <span>{issue.name || "Untitled issue"}</span>
+                        <small>{issue.cover_date ?? "Date unknown"}</small>
+                        {selected && <CheckCircle2 size={16} className="file-valid" />}
+                      </button>;
+                    })}
+                  </div>
+                  <aside className="issue-cover-preview" aria-live="polite">
+                    {selectedIssue ? <>
+                      <div className="issue-cover-preview-image">
+                        <img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt={"Cover for issue " + (selectedIssue.issue_number ?? "")} />
+                      </div>
+                      <div className="issue-cover-preview-details">
+                        <strong>#{selectedIssue.issue_number ?? "?"}{selectedIssue.name ? " · " + selectedIssue.name : ""}</strong>
+                        <span>{selectedIssue.cover_date ?? "Date unknown"}</span>
+                        <small>ComicVine issue #{selectedIssue.id}</small>
+                      </div>
+                    </> : <p className="muted">Select an issue to view its cover.</p>}
+                  </aside>
+                </div> : <p className="muted">{selectedVolume ? (identifyBusy ? "Loading all issues from this series..." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
               </>}
               {identifyStage === "review" && selectedIssue && selectedVolume && <>
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Review candidate match</h3><span>Compare the local and ComicVine covers before using this match.</span></div></div>
