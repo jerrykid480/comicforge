@@ -3,6 +3,7 @@ import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, 
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import AutoRunModal from "./AutoRunModal";
+import { fetchComicVineIssueMetadata, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
 import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
@@ -345,20 +346,17 @@ export default function App() {
       let identified: ReturnType<typeof selectSeriesFromCrossVolumeIssues> = null;
       if (possibleVolumes.length) {
         try {
-          const response = await fetch("/api/providers/comicvine/issues", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: controller.signal,
-            body: JSON.stringify({
-              volume_ids: possibleVolumes.map((candidate) => Number(candidate.volume.id)),
-              issue_number: requestedIssueNumber.trim(),
-              year: issueYear,
-              collected_issue_range: collectedRangeHint ? identifyMetadata.issue_number ?? null : null,
-              comic_path: activeResult?.path ?? null,
-              limit: 100,
-              max_pages: 5,
-            }),
-          });
+          const issuePayload = await loadComicVineIssues({
+            volume_ids: possibleVolumes.map((candidate) => Number(candidate.volume.id)),
+            issue_number: requestedIssueNumber.trim(),
+            year: issueYear,
+            collected_issue_range: collectedRangeHint ? identifyMetadata.issue_number ?? null : null,
+            comic_path: activeResult?.path ?? null,
+            limit: 100,
+            max_pages: 5,
+          }, controller.signal);
+          const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
+          identified = selectSeriesFromCrossVolumeIssues(possibleVolumes, allCandidates, requestedIssueNumber, String(issueYear));
           const issuePayload = await response.json();
           if (response.ok) {
             const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
@@ -426,29 +424,22 @@ export default function App() {
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
     addIdentifyLog("Checking saved ComicVine IDs before searching by series: " + query);
     try {
-      const response = await fetch("/api/providers/comicvine/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          query,
-          publisher: metadata.publisher ?? null,
-          year: metadata.year ?? null,
-          series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
-          title: metadata.title ?? null,
-          writer: metadata.writer ?? null,
-          format: metadata.format ?? null,
-          notes: metadata.notes ?? null,
-          comic_path: activeResult.path,
-          issue_number: issueNumber || null,
-          force_search: false,
-          use_filename_parser: false,
-          max_pages: 5,
-        }),
-      });
-      const payload = await response.json();
+      const payload = await searchComicVineSeries({
+        query,
+        publisher: metadata.publisher ?? null,
+        year: metadata.year ?? null,
+        series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
+        title: metadata.title ?? null,
+        writer: metadata.writer ?? null,
+        format: metadata.format ?? null,
+        notes: metadata.notes ?? null,
+        comic_path: activeResult.path,
+        issue_number: issueNumber || null,
+        force_search: false,
+        use_filename_parser: false,
+        max_pages: 5,
+      }, controller.signal);
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
-      if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSeriesSearchQuery(payload.query ?? query);
       if (payload.publisher_context?.source === "confirmed_history" && payload.publisher_context.publisher) {
@@ -498,28 +489,21 @@ export default function App() {
     addIdentifyLog("Searching ComicVine series again using: " + query);
     try {
       const metadata = getIdentifyMetadata(activeResult);
-      const response = await fetch("/api/providers/comicvine/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          query,
-          publisher: metadata.publisher ?? null,
-          year: metadata.year ?? null,
-          series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
-          title: metadata.title ?? null,
-          writer: metadata.writer ?? null,
-          format: metadata.format ?? null,
-          notes: metadata.notes ?? null,
-          comic_path: activeResult.path,
-          issue_number: issueSearchNumber.trim() || null,
-          force_search: true,
-          max_pages: 5,
-        }),
-      });
-      const payload = await response.json();
+      const payload = await searchComicVineSeries({
+        query,
+        publisher: metadata.publisher ?? null,
+        year: metadata.year ?? null,
+        series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
+        title: metadata.title ?? null,
+        writer: metadata.writer ?? null,
+        format: metadata.format ?? null,
+        notes: metadata.notes ?? null,
+        comic_path: activeResult.path,
+        issue_number: issueSearchNumber.trim() || null,
+        force_search: true,
+        max_pages: 5,
+      }, controller.signal);
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
-      if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSavedIssueId(payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
@@ -557,22 +541,16 @@ export default function App() {
     }
     addIdentifyLog("Loading issue records for " + (volume.name ?? "selected series") + ".");
     try {
-      const response = await fetch("/api/providers/comicvine/issues", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          volume_id: Number(volume.id),
-          issue_number: requestedNumber.trim() || null,
-          collected_issue_range: collectedRangeHint ? getIdentifyMetadata().issue_number ?? null : null,
-          comic_path: activeResult?.path ?? null,
-          limit: 100,
-          max_pages: 100,
-        }),
-      });
+      const payload = await loadComicVineIssues({
+        volume_id: Number(volume.id),
+        issue_number: requestedNumber.trim() || null,
+        collected_issue_range: collectedRangeHint ? getIdentifyMetadata().issue_number ?? null : null,
+        comic_path: activeResult?.path ?? null,
+        limit: 100,
+        max_pages: 100,
+      }, controller.signal);
       const payload = await response.json();
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
-      if (!response.ok) throw new Error(payload.detail ?? "ComicVine issue lookup failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setIssueCandidates(candidates);
       addIdentifyLog("Loaded " + candidates.length + " verified issue(s) from the selected series across " + payload.pages_fetched + " page(s)" + (payload.total_results != null ? " (" + payload.total_results + " reported by ComicVine)" : "") + ".");
@@ -671,16 +649,11 @@ export default function App() {
     setIdentifyBusy(true);
     addIdentifyLog("Fetching the selected ComicVine issue's full metadata and creator credits.");
     try {
-      const response = await fetch("/api/providers/comicvine/issue-metadata", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          issue_id: Number(issue.id),
-          existing_metadata: activeResult?.inspection?.metadata ?? {},
-        }),
+      const payload = await fetchComicVineIssueMetadata({
+        issue_id: Number(issue.id),
+        existing_metadata: activeResult?.inspection?.metadata ?? {},
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
       const metadata = { ...fallback, ...(payload.metadata ?? {}) };
       metadata.notes = buildProductNotes(
         apiStatus?.product_name ?? "Application",
