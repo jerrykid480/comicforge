@@ -1285,12 +1285,23 @@ export default function App() {
               const metadata = result.inspection.metadata ?? {};
               const existingPending = pendingMetadataChanges[item.path];
               const proposed = item.proposal.metadata;
+              const comicVineFields = new Set([
+                "series", "issue_number", "title", "publisher", "count", "year", "month", "day",
+                "summary", "web", "writer", "penciller", "inker", "colorist", "letterer",
+                "editor", "cover_artist", "characters", "teams", "locations", "story_arc",
+              ]);
+              const existingDraft = item.proposal.freshSearch
+                ? Object.fromEntries(Object.entries(existingPending?.draft ?? {}).filter(([field]) => !comicVineFields.has(field)))
+                : existingPending?.draft ?? {};
               const draft = {
                 ...Object.fromEntries(Object.entries(metadata).map(([field, value]) => [field, String(value ?? "")])),
-                ...(existingPending?.draft ?? {}),
+                ...existingDraft,
                 ...proposed,
               };
-              const updates: Record<string, unknown> = { ...(existingPending?.updates ?? {}) };
+              const existingUpdates = item.proposal.freshSearch
+                ? Object.fromEntries(Object.entries(existingPending?.updates ?? {}).filter(([field]) => !comicVineFields.has(field)))
+                : existingPending?.updates ?? {};
+              const updates: Record<string, unknown> = { ...existingUpdates };
               for (const [field, value] of Object.entries(proposed)) {
                 if (String(value ?? "") === String(metadata[field] ?? "")) delete updates[field];
                 else updates[field] = value;
