@@ -105,7 +105,7 @@ def test_list_volume_issues_uses_bare_numeric_volume_filter_and_issue_cache():
 
     assert payload["results"][0]["id"] == 123
     params = parse_qs(urlparse(calls[0][1]).query)
-    assert params["filter"] == ["volume:456,issue_number:7,cover_date:2025-1-1|2026-1-1"]
+    assert params["filter"] == ["volume:456,issue_number:7,cover_date:2025-1-1|2026-12-31"]
     assert params["limit"] == ["25"]
     assert params["offset"] == ["0"]
     assert "associated_images" in params["field_list"][0].split(",")
@@ -132,7 +132,7 @@ def test_list_volume_issues_builds_volume_number_and_year_filter():
     client.list_volume_issues(456, issue_number="007", year="2025", limit=100, offset=0)
 
     params = parse_qs(urlparse(calls[0]).query)
-    assert params["filter"] == ["volume:456,issue_number:7,cover_date:2025-1-1|2026-1-1"]
+    assert params["filter"] == ["volume:456,issue_number:7,cover_date:2025-1-1|2026-12-31"]
     assert params["limit"] == ["100"]
     assert params["offset"] == ["0"]
 
@@ -164,4 +164,4 @@ def test_list_volume_issues_uses_comictagger_multi_volume_filter():
     client.list_volume_issues([456, 789, 123], issue_number="007", year="2025", limit=100, offset=0)
 
     params = parse_qs(urlparse(calls[0]).query)
-    assert params["filter"] == ["volume:123|456|789,issue_number:7,cover_date:2025-1-1|2026-1-1"]
+    assert params["filter"] == ["volume:123|456|789,issue_number:7,cover_date:2025-1-1|2026-12-31"]
