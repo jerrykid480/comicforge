@@ -274,7 +274,11 @@ def _pending_metadata_requires_fresh_search(
         return True
     if pending_notes is None:
         return False
-    return _comicvine_identity_from_notes(saved_notes) != _comicvine_identity_from_notes(pending_notes)
+    saved_identity = _comicvine_identity_from_notes(saved_notes)
+    pending_identity = _comicvine_identity_from_notes(pending_notes)
+    if not any(saved_identity):
+        return True
+    return saved_identity != pending_identity
 
 
 def _comicvine_resource_id(value: Any, resource_prefix: str) -> int | None:
