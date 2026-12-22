@@ -389,7 +389,7 @@ def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
     # A year immediately before the issue can be part of the series name
     # or identify the series volume.
     series = str(primary.get("series") or "").strip()
-    year_suffix = re.fullmatch(r"(.+?)\\s+((?:19|20)\\d{2})", series)
+    year_suffix = re.fullmatch(r"(.+?)\s+((?:19|20)\d{2})", series)
     if primary.get("issue_number") and year_suffix and not primary.get("series_year"):
         alternate = dict(primary)
         alternate["series"] = year_suffix.group(1).strip()
@@ -407,8 +407,8 @@ def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
         add(alternate)
 
     # The immediate parent folder can provide series-year evidence.
-    path = PurePosixPath(filename.replace("\\\\", "/"))
-    folder = re.fullmatch(r"(.+?)\\s*[([]((?:19|20)\\d{2})[)]]", path.parent.name)
+    path = PurePosixPath(filename.replace("\\", "/"))
+    folder = re.fullmatch(r"(.+?)\s*(?:\(|\[)((?:19|20)\d{2})(?:\)|\])", path.parent.name)
     if folder:
         folder_series = _clean_words(folder.group(1)).casefold()
         for reading in list(readings):
