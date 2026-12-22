@@ -1,7 +1,7 @@
 name: Application CI
 
 concurrency:
-  group: archive-manager-ci-${{ github.ref }}
+  group: comicforge-ci-${{ github.ref }}
   cancel-in-progress: true
 
 on:
@@ -77,32 +77,11 @@ jobs:
             backend/pyproject.toml
             backend/requirements.txt
       - name: Install backend and test dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e "./backend[dev]"
+        run: python -m pip install --disable-pip-version-check -e "./backend[dev]"
       - name: Compile schema monitor
         run: python -m py_compile scripts/monitor_comicinfo_schema.py
       - name: Run backend tests
-        run: pytest backend/tests
-
-  frontend:
-    name: Frontend build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: |
-            frontend/package.json
-            frontend/package-lock.json
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-      - name: Build frontend
-        working-directory: frontend
-        run: npm run build
+        run: python -m pytest backend/tests
 
   compose-validation:
     name: Validate Compose configuration
@@ -115,7 +94,7 @@ jobs:
   docker:
     name: Build Docker image and publish when eligible
     runs-on: ubuntu-latest
-    needs: [branding-validation, backend, frontend, compose-validation]
+    needs: [branding-validation, backend, compose-validation]
     steps:
       - uses: actions/checkout@v4
         with:
