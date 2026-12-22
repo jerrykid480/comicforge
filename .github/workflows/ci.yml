@@ -189,9 +189,9 @@ jobs:
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME || github.repository_owner }}
         run: |
-          python scripts/generate_unraid_template.py \\
-            --repository "$GITHUB_REPOSITORY" \\
-            --dockerhub-username "$DOCKERHUB_USERNAME" \\
+          python scripts/generate_unraid_template.py \
+            --repository "$GITHUB_REPOSITORY" \
+            --dockerhub-username "$DOCKERHUB_USERNAME" \
             --output dist/my-template.xml
       - name: Upload Unraid template
         uses: actions/upload-artifact@v4
