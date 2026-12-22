@@ -8,7 +8,7 @@ import type { PendingMetadataDraft } from "./MetadataEditor";
 
 type Inspection = Pick<ComicInspection, "archive_type" | "metadata" | "metadata_source">;
 type BatchFile = { path: string; inspection: Inspection; metadataSource: string | null; pendingDraft?: PendingMetadataDraft };
-type BatchReviewProposal = { volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string };
+type BatchReviewProposal = { volume: any; issue: any; metadata: Record<string, string>; freshSearch?: boolean; enrichmentError?: string };
 type BatchItemResult = { status: "saved" | "review"; detail: string; proposal?: BatchReviewProposal };
 type Props = {
   files: BatchFile[];
@@ -43,6 +43,16 @@ function filenameIssueNumber(path: string, metadata: Record<string, any>, prefer
     return { number: filenameNumber, collectedRange: filenameNumber ? null : embedded };
   }
   return { number: preferFilename ? filenameNumber || embedded : embedded || filenameNumber, collectedRange: null };
+}
+
+const comicVineMetadataFields = new Set([
+  "series", "issue_number", "title", "publisher", "count", "year", "month", "day",
+  "summary", "web", "writer", "penciller", "inker", "colorist", "letterer",
+  "editor", "cover_artist", "characters", "teams", "locations", "story_arc",
+]);
+
+function pendingUpdatesForFreshSearch(pending: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(pending).filter(([field]) => !comicVineMetadataFields.has(field)));
 }
 
 function provenanceFallback(volume: any, issue: any, metadata: Record<string, any>): Record<string, string> {
@@ -188,6 +198,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
       volume,
       issue,
       metadata: updates,
+      freshSearch: Boolean(search.fresh_search_required),
       ...(enrichmentError ? { enrichmentError } : {}),
     };
     if (!autoSaveMatches || enrichmentError) {
@@ -198,7 +209,9 @@ export default function BatchIdentification({ files, productName, appVersion, sc
     }
 
     setCurrent({ path: file.path, stage: "Saving validated ComicInfo metadata." });
-    const combinedUpdates: Record<string, unknown> = { ...(file.pendingDraft?.updates ?? {}) };
+    const combinedUpdates: Record<string, unknown> = search.fresh_search_required
+      ? pendingUpdatesForFreshSearch(file.pendingDraft?.updates ?? {})
+      : { ...(file.pendingDraft?.updates ?? {}) };
     for (const [field, value] of Object.entries(updates)) {
       if (String(value ?? "") === String(savedMetadata[field] ?? "")) delete combinedUpdates[field];
       else combinedUpdates[field] = value;
