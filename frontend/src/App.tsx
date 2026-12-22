@@ -456,7 +456,7 @@ export default function App() {
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else if (!(await tryAutoSelectSeries(candidates, payload, payload.deep_search_triggered ? (issueMatch?.[1] ?? issueNumber) : issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
+      else if (!(await tryAutoSelectSeries(candidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
