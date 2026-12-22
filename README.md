@@ -11,7 +11,7 @@ ComicForge is a self-hosted comic archive inspection, identification, and metada
 - Read saved ComicVine identifiers from ComicInfo notes and verify them against provider information.
 - Edit ComicInfo metadata for individual comics or in bulk.
 - Save updated CBZ files with archive validation.
-- Convert a CBR to CBZ when saving metadata. The source CBR is removed only after the converted CBZ has been written and validated.
+- Convert a CBR to CBZ when saving metadata. The source CBR is removed only after the converted archive has been written and validated.
 - Cache provider responses and cover previews in persistent application storage.
 
 ## Current scope and limitations
@@ -57,6 +57,20 @@ Add these two **Path** mappings. Replace the example host paths with the locatio
 - **Comics**: Map the folder containing your comic library. Read/write access is required because ComicForge saves metadata and converts CBR files to CBZ.
 - **Config**: Stores ComicForge's persistent application data and cache. Keep this mapping so that data survives container updates and recreations.
 
+### User and file permissions
+
+ComicForge runs as a non-root process. The default environment variables are:
+
+| Variable | Default | Purpose |
+|---|---:|---|
+| `PUID` | `99` | Process user ID, Unraid's `nobody` |
+| `PGID` | `100` | Process group ID, Unraid's `users` |
+| `UMASK` | `002` | New files and directories are group-writable |
+
+These defaults are intended for typical Unraid shares. The host folder mapped to `/comics` must be writable by the configured user and group. If your comic share uses different ownership, change PUID and PGID to match. You can also change UMASK if you need different permissions for newly created files.
+
+The `/config` mapping must be read/write. At startup, the container prepares `/config/archive-manager` and assigns that application-data directory to the configured user and group. This also makes existing application data from older root-running containers writable. ComicForge does not change ownership of the `/comics` library.
+
 ### Environment variable
 
 Add this variable if you want to use ComicVine search and identification:
@@ -67,7 +81,9 @@ Add this variable if you want to use ComicVine search and identification:
 
 The API key is optional for browsing and editing existing metadata. ComicVine features require a valid key.
 
-The generated Unraid template is available as the `unraid-template` artifact in each successful **Application CI** workflow run. Download and use its `my-template.xml` file to get the repository-specific defaults. See [Unraid template generation](unraid/README.md) for details.\n\n### Finish installation
+The generated Unraid template is available as the `unraid-template` artifact in each successful **Application CI** workflow run. Download and use its `my-template.xml` file to get the repository-specific defaults. See [Unraid template generation](unraid/README.md) for details.
+
+### Finish installation
 
 1. Click **Apply** in Unraid to create and start the container.
 2. Open `http://UNRAID-IP:8000` in a browser, replacing `UNRAID-IP` with your server's IP address.
@@ -113,11 +129,11 @@ ComicForge caches provider responses to reduce repeat requests and handle provid
 
 - Confirm the host path exists in Unraid.
 - Confirm the path is mapped to the container path `/comics`.
-- Confirm the mapping has read/write access.
+- Confirm the comics directory is writable by the configured PUID and PGID.
 
 **Metadata saves fail**
 
-- Confirm the `/comics` mapping is read/write.
+- Confirm the `/comics` mapping is read/write for the configured PUID and PGID, and the `/config` mapping is read/write.
 - Check the container logs for archive validation errors.
 - Keep a separate backup before making bulk changes.
 

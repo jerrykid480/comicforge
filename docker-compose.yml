@@ -11,6 +11,9 @@ services:
       ARCHIVE_MANAGER_COMICS_DIR: /comics
       ARCHIVE_MANAGER_DATA_DIR: /config/archive-manager
       COMIC_VINE_API_KEY: ${COMIC_VINE_API_KEY:-}
+      PUID: ${PUID:-99}
+      PGID: ${PGID:-100}
+      UMASK: "${UMASK:-002}"
     volumes:
       # Point this host path at the folder containing your comics. CBR saves convert to CBZ and remove the CBR after validation.
       - ${ARCHIVE_MANAGER_COMICS_PATH:-./comics}:/comics:rw

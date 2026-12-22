@@ -165,7 +165,15 @@ jobs:
         run: |
           set -Eeuo pipefail
 
+          docker run --rm --entrypoint /usr/local/bin/docker-entrypoint.sh "$IMAGE" sh -c '
+            test "$(id -u)" = "99"
+            test "$(id -g)" = "100"
+            test "$(umask)" = "0002"
+            test "$(stat -c "%u:%g" /config/archive-manager)" = "99:100"
+          '
+
           mkdir -p "$RUNNER_TEMP/comicforge-smoke/comics" "$RUNNER_TEMP/comicforge-smoke/config"
+          sudo chown -R 99:100 "$RUNNER_TEMP/comicforge-smoke"
           docker run --detach --name comicforge-smoke \
             --publish 127.0.0.1::8000 \
             --volume "$RUNNER_TEMP/comicforge-smoke/comics:/comics" \
@@ -207,7 +215,7 @@ jobs:
           asset_path="$(grep -oE 'src="[^"]+\.js"' "$RUNNER_TEMP/comicforge-index.html" | head -n 1 | cut -d '"' -f 2)"
           test -n "$asset_path"
           curl --fail --silent --show-error "$base_url$asset_path" --output /dev/null
-          echo "Docker runtime smoke test passed: health API and frontend assets are served."
+          echo "Docker runtime smoke test passed: default UID/GID/umask, health API, and frontend assets."
 
 
   unraid-template:
