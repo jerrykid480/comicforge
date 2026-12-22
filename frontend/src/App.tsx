@@ -1274,10 +1274,16 @@ export default function App() {
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
           onClose={() => setBatchIdentifyOpen(false)}
-          onOpenReview={(path) => {
+          onOpenReview={(path, proposal) => {
             setBatchIdentifyOpen(false);
             setActiveResultPath(path);
-            setIdentifiedMatch(null);
+            setIdentifiedMatch(proposal ? {
+              comicPath: path,
+              volume: proposal.volume,
+              issue: proposal.issue,
+              metadata: proposal.metadata,
+              ...(proposal.enrichmentError ? { enrichmentError: proposal.enrichmentError } : {}),
+            } : null);
             resetIdentifySession();
           }}
           onSaved={(originalPath, inspection, savedPath) => {
