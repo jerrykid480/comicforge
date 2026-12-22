@@ -1154,7 +1154,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .metadata-panel {
     padding-bottom: 92px;
   }
-  .mobile-files-footer {
+  .app-shell.mobile-details-open .mobile-files-footer {
     position: fixed;
     z-index: 12;
     right: 12px;
