@@ -4,8 +4,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
-from comicsmith.services import archive_inspector
-from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_image_bytes, extract_cover_preview, inspect_cbr, inspect_cbz
+from archive_manager.services import archive_inspector
+from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_image_bytes, extract_cover_preview, inspect_cbr, inspect_cbz
 
 
 def make_cbz(entries: dict[str, bytes]) -> BytesIO:

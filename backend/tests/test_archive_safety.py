@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from comicsmith.services.archive_safety import (
+from archive_manager.services.archive_safety import (
     ArchiveLimits,
     UnsafeArchiveError,
     validate_archive_entries,

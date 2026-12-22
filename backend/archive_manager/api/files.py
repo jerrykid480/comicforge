@@ -13,13 +13,13 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from comicsmith.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
-from comicsmith.api.cache import cache_store
-from comicsmith.services.series_grouping import group_inspected_comics
-from comicsmith.services.mapped_paths import configured_root, safe_mapped_path
-from comicsmith.services.metadata_save import delete_comicinfo, save_comic_metadata
-from comicsmith.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
-from comicsmith.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
+from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
+from archive_manager.api.cache import cache_store
+from archive_manager.services.series_grouping import group_inspected_comics
+from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
+from archive_manager.services.metadata_save import delete_comicinfo, save_comic_metadata
+from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
+from archive_manager.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}

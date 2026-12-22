@@ -2,7 +2,7 @@
 
 The extraction order follows ComicTagger's filename parser: normalize the
 archive name, locate the issue token, then derive series, volume, year, count,
-and release metadata from the remaining filename. ComicSmith-specific
+and release metadata from the remaining filename. application-specific
 publisher, format, title, and series-year clues are layered on top.
 """
 from __future__ import annotations
@@ -98,7 +98,7 @@ def _find_issue_token(value: str, *, include_first_word: bool = False) -> tuple[
     cleaned = _issue_search_text(value)
     words = list(re.finditer(r"\S+", cleaned))
     if len(words) <= 1:
-        # ComicSmith additionally supports an attached marker such as
+        # The application additionally supports an attached marker such as
         # "Batman#1A", which ComicTagger's first-word exclusion misses.
         attached = re.search(r"#-?(?:\d*\.\d+|\d+)\w*|#\S+", value, re.IGNORECASE)
         if attached:
@@ -340,7 +340,7 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
         inferred["issue_number"] = issue_number
 
     # ComicTagger treats the last parenthetical year before the issue as the
-    # volume clue. ComicSmith exposes it separately as series_year.
+    # volume clue. The application exposes it separately as series_year.
     if year_groups and "series_year" not in inferred:
         inferred["series_year"] = year_groups[-1].group(1)
 

@@ -12,7 +12,7 @@ from lxml import etree
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST_PATH = ROOT / "backend/comicsmith/schemas/comicinfo/manifest.json"
+MANIFEST_PATH = ROOT / "backend/archive_manager/schemas/comicinfo/manifest.json"
 CANDIDATE_ROOT = ROOT / "schema_updates/candidates"
 REPORT_PATH = ROOT / "schema_updates/REPORT.md"
 PROPOSAL_PATH = ROOT / "schema_updates/proposal.json"
@@ -24,7 +24,7 @@ RAW_ROOT = f"https://raw.githubusercontent.com/{REPOSITORY}/main/"
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(
         url,
-        headers={"Accept": "application/vnd.github+json", "User-Agent": "ComicSmith-schema-monitor"},
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "archive-manager-schema-monitor"},
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()

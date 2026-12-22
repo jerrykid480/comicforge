@@ -11,8 +11,8 @@ from pathlib import PurePosixPath
 import re
 from typing import Any
 
-from comicsmith.services.candidate_ranking import normalize_title
-from comicsmith.services.filename_parser import parse_comic_filename
+from archive_manager.services.candidate_ranking import normalize_title
+from archive_manager.services.filename_parser import parse_comic_filename
 
 _GENERIC_SERIES_RE = re.compile(r"^(?:scan|scanned|image|img|page|comic|untitled)(?:\s*[_-]?\s*[a-z0-9]+)?$", re.IGNORECASE)
 

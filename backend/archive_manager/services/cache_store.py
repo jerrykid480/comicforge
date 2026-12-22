@@ -9,6 +9,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from .storage_paths import StoragePaths
+
 CACHE_SCHEMA_VERSION = 1
 DEFAULT_TTLS_DAYS = {
     "series_search": 7,
@@ -28,13 +30,10 @@ class CacheStore:
     """Thread-safe cache store. Each operation owns its SQLite connection."""
 
     def __init__(self, config_dir: Path | str | None = None, max_bytes: int = MAX_CACHE_BYTES):
-        configured = config_dir or os.environ.get("COMICSMITH_CONFIG_DIR")
-        if configured is None:
-            default_root = Path("/config")
-            configured = default_root if default_root.exists() and os.access(default_root, os.W_OK) else Path.home() / ".local/share/comicsmith"
-        self.cache_dir = Path(configured) / "cache"
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
-        self.db_path = self.cache_dir / "comicsmith_cache.sqlite3"
+        self.storage = StoragePaths(config_dir)
+        self.storage.ensure_directories()
+        self.cache_dir = self.storage.cache_directory
+        self.db_path = self.storage.cache_database
         self.max_bytes = max_bytes
         self._lock = threading.RLock()
         self._initialize()

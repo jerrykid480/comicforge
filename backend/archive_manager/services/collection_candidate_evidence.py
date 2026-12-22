@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 
 import re
 
-from comicsmith.services.collected_edition_numbering import IssueRange, parse_collected_issue_range
+from archive_manager.services.collected_edition_numbering import IssueRange, parse_collected_issue_range
 
 
 _COLLECTION_RANGE_RE = re.compile(

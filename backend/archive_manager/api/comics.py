@@ -4,7 +4,7 @@ from tempfile import SpooledTemporaryFile
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from comicsmith.services.archive_inspector import (
+from archive_manager.services.archive_inspector import (
     ArchiveInspectionError,
     inspect_cbr,
     inspect_cbz,

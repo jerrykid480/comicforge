@@ -277,9 +277,9 @@ def rank_volume_candidates(
                 points = (24 if match else -8) if from_history else (40 if match else -25)
                 status = "match" if match else "different" if from_history else "conflict"
                 explanation = (
-                    "Publisher matches the preference learned from confirmed ComicSmith series history."
+                    "Publisher matches the preference learned from confirmed application series history."
                     if match and from_history else
-                    "Publisher differs from the preference learned from confirmed ComicSmith series history; alternate publishers remain eligible."
+                    "Publisher differs from the preference learned from confirmed application series history; alternate publishers remain eligible."
                     if from_history else
                     "Publisher matches the comic's supplied publisher metadata."
                     if match else

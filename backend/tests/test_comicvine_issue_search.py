@@ -1,4 +1,4 @@
-from comicsmith.api import providers
+from archive_manager.api import providers
 
 
 class FakeClient:
@@ -365,7 +365,7 @@ def test_issue_search_uses_cover_to_distinguish_same_number_and_year_variants(mo
 
 def test_issue_cover_comparison_checks_associated_images(monkeypatch):
     from types import SimpleNamespace
-    from comicsmith.services import cover_matching
+    from archive_manager.services import cover_matching
 
     local_hash = SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0)
 

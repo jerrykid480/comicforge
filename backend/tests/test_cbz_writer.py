@@ -4,7 +4,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 import pytest
 
-from comicsmith.services.cbz_writer import (
+from archive_manager.services.cbz_writer import (
     CBZWriteError,
     stage_cbz_metadata_update,
     stage_cbr_as_cbz_metadata_update,
@@ -193,7 +193,7 @@ def test_validate_cbz_integrity_rejects_corrupted_archive(tmp_path: Path) -> Non
 def test_repairs_duplicate_comicinfo_by_retaining_newest_entry(tmp_path: Path) -> None:
     from datetime import datetime
     from zipfile import ZipInfo
-    from comicsmith.services.cbz_writer import repair_cbz_multiple_comicinfo
+    from archive_manager.services.cbz_writer import repair_cbz_multiple_comicinfo
 
     source = tmp_path / "duplicates.cbz"
     with ZipFile(source, "w", ZIP_DEFLATED) as archive:
@@ -219,7 +219,7 @@ def test_repairs_duplicate_comicinfo_by_retaining_newest_entry(tmp_path: Path) -
 
 def test_duplicate_comicinfo_repair_does_not_replace_archive_if_newest_xml_is_invalid(tmp_path: Path) -> None:
     from zipfile import ZipInfo
-    from comicsmith.services.cbz_writer import repair_cbz_multiple_comicinfo
+    from archive_manager.services.cbz_writer import repair_cbz_multiple_comicinfo
 
     source = tmp_path / "invalid-newest.cbz"
     with ZipFile(source, "w", ZIP_DEFLATED) as archive:

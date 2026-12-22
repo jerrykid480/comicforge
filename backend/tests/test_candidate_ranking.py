@@ -1,4 +1,4 @@
-from comicsmith.services.candidate_ranking import infer_publication_format, rank_volume_candidates
+from archive_manager.services.candidate_ranking import infer_publication_format, rank_volume_candidates
 
 
 def test_ranks_title_publisher_year_and_previous_id():
@@ -20,7 +20,7 @@ def test_format_inference_uses_text_and_missing_is_unknown():
 
 
 def test_normalizes_leading_the_and_title_punctuation():
-    from comicsmith.services.candidate_ranking import normalize_title
+    from archive_manager.services.candidate_ranking import normalize_title
 
     assert normalize_title("The Amazing Spider-Man!") == "amazing spider man"
     assert normalize_title("Amazing Spider Man") == "amazing spider man"
@@ -29,7 +29,7 @@ def test_normalizes_leading_the_and_title_punctuation():
 
 
 def test_publisher_aliases_match_common_comicvine_names():
-    from comicsmith.services.candidate_ranking import normalize_publisher
+    from archive_manager.services.candidate_ranking import normalize_publisher
 
     assert normalize_publisher("DC Comics") == normalize_publisher("DC Entertainment")
     assert normalize_publisher("Marvel Comics") == normalize_publisher("Marvel")
@@ -55,7 +55,7 @@ def test_supplied_publisher_is_a_strong_ranking_signal():
 
 
 def test_confirmed_history_publisher_is_a_soft_preference_not_a_filter():
-    from comicsmith.services.candidate_ranking import infer_confirmed_publisher
+    from archive_manager.services.candidate_ranking import infer_confirmed_publisher
 
     history = [
         {"volume_id": 100, "publisher": "DC Comics"},
@@ -82,7 +82,7 @@ def test_confirmed_history_publisher_is_a_soft_preference_not_a_filter():
 
 
 def test_conflicting_confirmed_publishers_do_not_create_a_preference():
-    from comicsmith.services.candidate_ranking import infer_confirmed_publisher
+    from archive_manager.services.candidate_ranking import infer_confirmed_publisher
 
     assert infer_confirmed_publisher([
         {"volume_id": 100, "publisher": "DC Comics"},
@@ -107,7 +107,7 @@ def test_history_publisher_does_not_penalize_candidates_without_publisher():
 
 
 def test_composite_comicinfo_fields_match_annual_volume_title():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert composite_series_title_match(
         "Batman", "2026 Annual", "Annual", "2026", "Batman 2026 Annual", "2026",
@@ -118,7 +118,7 @@ def test_composite_comicinfo_fields_match_annual_volume_title():
 
 
 def test_composite_comicinfo_fields_match_subtitle_volume_title():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert composite_series_title_match(
         "Batman", "One Bad Day", "", None, "Batman: One Bad Day",
@@ -126,7 +126,7 @@ def test_composite_comicinfo_fields_match_subtitle_volume_title():
 
 
 def test_composite_identity_preserves_leading_article_in_title_suffix():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert composite_series_title_match(
         "BRZRKR", "The Bleeding Tide", "", "2025",
@@ -152,7 +152,7 @@ def test_composite_identity_ranks_brzrkr_subtitle_candidate_as_composite():
 
 
 def test_composite_identity_requires_candidate_suffix_to_be_explained():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert not composite_series_title_match(
         "Batman", "2026 Annual", "Annual", "2026", "Batman: Detective Comics", "2026",
@@ -177,7 +177,7 @@ def test_composite_identity_improves_candidate_ranking():
 
 
 def test_composite_identity_accepts_year_qualified_same_series_title():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert composite_series_title_match(
         "Amazing Spider-Man", "", "", "2022", "Amazing Spider-Man (2022)", "2022",
@@ -186,7 +186,7 @@ def test_composite_identity_accepts_year_qualified_same_series_title():
 
 
 def test_missing_format_can_be_explained_by_title_and_missing_year():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert composite_series_title_match(
         "Batman", "2026 Annual", "", None, "Batman 2026 Annual",
@@ -194,7 +194,7 @@ def test_missing_format_can_be_explained_by_title_and_missing_year():
 
 
 def test_missing_format_and_title_do_not_infer_annual_from_series_name():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert not composite_series_title_match(
         "Batman", "", "", None, "Batman 2026 Annual", "2026",
@@ -202,7 +202,7 @@ def test_missing_format_and_title_do_not_infer_annual_from_series_name():
 
 
 def test_missing_format_and_year_can_still_use_explicit_title():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert composite_series_title_match(
         "Batman", "One Bad Day", "", None, "Batman: One Bad Day",
@@ -247,7 +247,7 @@ def test_supported_annual_can_still_beat_regular_series_when_metadata_says_annua
     ).status == "composite"
 
 def test_composite_identity_allows_connectors_before_creator_and_edition_descriptors():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     # The same reusable rule applies across publishers and series, not only
     # the Daredevil example that exposed the gap.
@@ -266,7 +266,7 @@ def test_composite_identity_allows_connectors_before_creator_and_edition_descrip
 
 
 def test_composite_identity_still_rejects_unexplained_substantive_suffix():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert not composite_series_title_match(
         "Daredevil", "Chip Zdarsky Omnibus v01", "", "2024",
@@ -275,7 +275,7 @@ def test_composite_identity_still_rejects_unexplained_substantive_suffix():
 
 
 def test_connector_words_alone_do_not_create_composite_match():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert not composite_series_title_match(
         "Batman", "", "", "2024", "Batman: The", "2024",
@@ -302,7 +302,7 @@ def test_creator_omnibus_candidate_is_ranked_as_composite():
     ).status == "composite"
 
 def test_composite_identity_can_use_writer_when_title_is_empty():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert composite_series_title_match(
         "Daredevil", "", "Omnibus", "2024",
@@ -312,7 +312,7 @@ def test_composite_identity_can_use_writer_when_title_is_empty():
 
 
 def test_writer_evidence_does_not_allow_unrelated_creator_or_edition_words():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert not composite_series_title_match(
         "Daredevil", "", "Omnibus", "2024",
@@ -343,7 +343,7 @@ def test_writer_evidence_is_used_in_volume_candidate_ranking():
 
 
 def test_creator_led_omnibus_matches_with_blank_title_and_format():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert composite_series_title_match(
         "Daredevil", "", "", "2024",
@@ -373,7 +373,7 @@ def test_creator_led_omnibus_ranks_with_blank_title_and_format():
 
 
 def test_writer_name_only_counts_immediately_after_by():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert not composite_series_title_match(
         "Daredevil", "", "", "2024",
@@ -383,7 +383,7 @@ def test_writer_name_only_counts_immediately_after_by():
 
 
 def test_omnibus_descriptor_alone_does_not_create_composite_match():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert not composite_series_title_match(
         "Daredevil", "", "", "2024",
@@ -393,7 +393,7 @@ def test_omnibus_descriptor_alone_does_not_create_composite_match():
 
 
 def test_annual_still_requires_independent_title_or_format_evidence():
-    from comicsmith.services.candidate_ranking import composite_series_title_match
+    from archive_manager.services.candidate_ranking import composite_series_title_match
 
     assert not composite_series_title_match(
         "Batman", "", "", "2026", "Batman 2026 Annual", "2026",

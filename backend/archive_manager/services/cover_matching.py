@@ -15,7 +15,9 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from PIL import Image, UnidentifiedImageError
 
-from comicsmith.services.cover_hash import CoverHashes, compute_cover_hashes, hamming_distance
+from archive_manager import __version__
+from archive_manager.product_identity import PRODUCT_NAME
+from archive_manager.services.cover_hash import CoverHashes, compute_cover_hashes, hamming_distance
 
 COVER_MATCH_ALGORITHM_VERSION = "cover-match-v2"
 MAX_PROVIDER_IMAGE_BYTES = 8 * 1024 * 1024
@@ -89,7 +91,7 @@ def fetch_provider_image(url: str, cache_store) -> bytes:
 
     opener = build_opener(_TrustedRedirectHandler())
     request = Request(url, headers={
-        "User-Agent": "ComicSmith/1.1",
+        "User-Agent": f"{PRODUCT_NAME}/{__version__}",
         "Accept": "image/jpeg,image/png,image/webp,image/*;q=0.8",
     })
     with opener.open(request, timeout=12) as response:

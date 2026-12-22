@@ -11,9 +11,9 @@ from pathlib import Path, PurePosixPath
 
 import rarfile
 
-from comicsmith.services.archive_safety import UnsafeArchiveError, validate_archive_entries
-from comicsmith.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
-from comicsmith.services.comicinfo_xml import (
+from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
+from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
+from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
     MAX_COMICINFO_BYTES,
     update_comicinfo_xml,
@@ -47,7 +47,7 @@ def stage_cbr_as_cbz_metadata_update(
         raise CBZWriteError("At least one metadata field must be supplied")
 
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=".comicsmith-cbr-convert-", suffix=".cbz", dir=staged.parent,
+        prefix=".archive-manager-cbr-convert-", suffix=".cbz", dir=staged.parent,
     )
     os.close(descriptor)
     temporary = Path(temporary_name)
@@ -152,7 +152,7 @@ def stage_cbz_metadata_update(
         raise CBZWriteError("At least one metadata field must be supplied")
 
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=".comicsmith-stage-",
+        prefix=".archive-manager-stage-",
         suffix=".cbz",
         dir=staged.parent,
     )
@@ -242,7 +242,7 @@ def stage_cbz_without_comicinfo(source_path: str | Path, staged_path: str | Path
     source, staged = Path(source_path).resolve(strict=True), Path(staged_path).resolve()
     if source.suffix.casefold() != ".cbz" or not source.is_file() or source == staged or staged.exists():
         raise CBZWriteError("Source or staged CBZ path is invalid")
-    descriptor, temporary_name = tempfile.mkstemp(prefix=".comicsmith-delete-tags-", suffix=".cbz", dir=staged.parent)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=".archive-manager-delete-tags-", suffix=".cbz", dir=staged.parent)
     os.close(descriptor)
     temporary = Path(temporary_name)
     try:
@@ -284,7 +284,7 @@ def stage_cbr_without_comicinfo(source_path: str | Path, staged_path: str | Path
     source, staged = Path(source_path).resolve(strict=True), Path(staged_path).resolve()
     if source.suffix.casefold() != ".cbr" or not source.is_file() or source == staged or staged.exists():
         raise CBZWriteError("Source or staged CBR path is invalid")
-    descriptor, temporary_name = tempfile.mkstemp(prefix=".comicsmith-delete-tags-", suffix=".cbz", dir=staged.parent)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=".archive-manager-delete-tags-", suffix=".cbz", dir=staged.parent)
     os.close(descriptor)
     temporary = Path(temporary_name)
     try:
@@ -340,7 +340,7 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
         raise CBZWriteError("Duplicate ComicInfo repair is supported for CBZ files only")
 
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=".comicsmith-repair-comicinfo-", suffix=".cbz", dir=source.parent,
+        prefix=".archive-manager-repair-comicinfo-", suffix=".cbz", dir=source.parent,
     )
     os.close(descriptor)
     temporary = Path(temporary_name)

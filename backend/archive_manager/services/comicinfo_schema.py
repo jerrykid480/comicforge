@@ -18,7 +18,7 @@ class SchemaValidationError(ValueError):
 def _compiled_schema(version: str) -> etree.XMLSchema:
     if not version.replace(".", "").isdigit():
         raise SchemaValidationError(f"Unsupported ComicInfo schema version: {version}")
-    resource = files("comicsmith").joinpath("schemas", "comicinfo", f"v{version}", "ComicInfo.xsd")
+    resource = files("archive_manager").joinpath("schemas", "comicinfo", f"v{version}", "ComicInfo.xsd")
     try:
         parser = etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)
         return etree.XMLSchema(etree.parse(str(resource), parser))

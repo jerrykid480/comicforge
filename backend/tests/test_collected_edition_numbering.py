@@ -1,4 +1,4 @@
-from comicsmith.services.collected_edition_numbering import (
+from archive_manager.services.collected_edition_numbering import (
     IssueRange,
     parse_collected_issue_range,
 )

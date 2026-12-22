@@ -51,7 +51,7 @@ jobs:
           body: |
             Automated weekly check of the upstream Anansi Project ComicInfo schemas.
 
-            This PR contains candidate XSD files and a structural change report. It does not change ComicSmith's approved production write version or the schema used for normal writes.
+            This PR contains candidate XSD files and a structural change report. It does not change the application's approved production write version or the schema used for normal writes.
 
             Review the candidate schema, field catalog, enum changes, compatibility implications, and required model/serializer/test updates before changing the approved schema.
           add-paths: |

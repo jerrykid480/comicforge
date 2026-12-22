@@ -1,7 +1,7 @@
 from datetime import timedelta
 from pathlib import Path
 
-from comicsmith.services.cache_store import CacheStore, DEFAULT_TTLS_DAYS, _utc_now
+from archive_manager.services.cache_store import CacheStore, DEFAULT_TTLS_DAYS, _utc_now
 
 
 def test_json_cache_round_trip_and_complete_record_protection(tmp_path: Path):

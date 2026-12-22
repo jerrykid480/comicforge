@@ -2,9 +2,9 @@ from io import BytesIO
 
 from PIL import Image
 
-from comicsmith.services import cover_matching
-from comicsmith.services.cover_hash import compute_cover_hashes
-from comicsmith.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
+from archive_manager.services import cover_matching
+from archive_manager.services.cover_hash import compute_cover_hashes
+from archive_manager.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
 
 
 def _image_bytes(color: str) -> bytes:

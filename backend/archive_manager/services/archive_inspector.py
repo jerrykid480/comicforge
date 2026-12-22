@@ -16,10 +16,10 @@ from typing import BinaryIO, Callable
 import rarfile
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from comicsmith.services.archive_safety import UnsafeArchiveError, validate_archive_entries
-from comicsmith.services.comicinfo_xml import read_comicinfo_xml, ComicInfoXmlError
-from comicsmith.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
-from comicsmith.services.filename_parser import parse_comic_filename
+from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
+from archive_manager.services.comicinfo_xml import read_comicinfo_xml, ComicInfoXmlError
+from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+from archive_manager.services.filename_parser import parse_comic_filename
 
 IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 MAX_ARCHIVE_ENTRIES = 10_000

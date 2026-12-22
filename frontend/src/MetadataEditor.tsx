@@ -25,6 +25,7 @@ export type PendingMetadataDraft = {
 
 type Props = {
   path: string;
+  productName: string;
   archiveType: string;
   metadata: ComicMetadata;
   metadataSource: string | null;
@@ -91,14 +92,17 @@ function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-function normalizeNotesForChangeDetection(value: unknown): string {
-  return String(value ?? "").replace(
-    /(Tagged\s+with\s+ComicSmith\s+)\S+(\s+using info from Comic Vine on\s+)\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}/gi,
-    "$1<version>$2<timestamp>"
+function normalizeNotesForChangeDetection(value: unknown, productName: string): string {
+  const escapedProductName = productName.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+  const applicationNames = "(?:" + escapedProductName + "|ComicSmith)";
+  const pattern = new RegExp(
+    "(Tagged\\s+with\\s+" + applicationNames + "\\s+)\\S+(\\s+using info from Comic Vine on\\s+)\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}",
+    "gi",
   );
+  return String(value ?? "").replace(pattern, "$1<version>$2<timestamp>");
 }
 
-export default function MetadataEditor({ path, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const editableFields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
@@ -134,7 +138,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
   const changedFields = Object.entries(draft).filter(([field, value]) => field === "notes"
-    ? normalizeNotesForChangeDetection(value) !== normalizeNotesForChangeDetection(metadata?.[field])
+    ? normalizeNotesForChangeDetection(value, productName) !== normalizeNotesForChangeDetection(metadata?.[field], productName)
     : value !== String(metadata?.[field] ?? ""));
   // Filename-derived suggestions are valid metadata candidates and can be saved
   // immediately, while remaining visually marked as new until written.

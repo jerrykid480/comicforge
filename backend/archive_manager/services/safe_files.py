@@ -78,7 +78,7 @@ def replace_file_atomically(
 
     replacement_temp: Path | None = None
     try:
-        replacement_temp = _copy_to_temp(staged, destination.parent, ".comicsmith-")
+        replacement_temp = _copy_to_temp(staged, destination.parent, ".archive-manager-")
         if validator is not None:
             validator(replacement_temp)
 

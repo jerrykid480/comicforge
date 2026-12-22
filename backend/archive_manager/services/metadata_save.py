@@ -11,7 +11,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from comicsmith.services.cbz_writer import (
+from archive_manager.services.cbz_writer import (
     CBZWriteError,
     stage_cbz_metadata_update,
     stage_cbr_as_cbz_metadata_update,
@@ -19,9 +19,9 @@ from comicsmith.services.cbz_writer import (
     stage_cbz_without_comicinfo,
     stage_cbr_without_comicinfo,
 )
-from comicsmith.services.comicvine_notes import extract_comicvine_volume_ids
-from comicsmith.services.identification_history import record_confirmation
-from comicsmith.services.mapped_paths import configured_root, safe_mapped_path
+from archive_manager.services.comicvine_notes import extract_comicvine_volume_ids
+from archive_manager.services.identification_history import record_confirmation
+from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
 def save_comic_metadata(relative_path: str, updates: dict[str, object | None], series_year: str | None = None) -> dict[str, Any]:
     """Safely stage, validate, and install metadata for one mapped comic."""
@@ -40,7 +40,7 @@ def save_comic_metadata(relative_path: str, updates: dict[str, object | None], s
         )
 
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=".comicsmith-update-", suffix=".cbz", dir=comic_path.parent,
+        prefix=".archive-manager-update-", suffix=".cbz", dir=comic_path.parent,
     )
     os.close(descriptor)
     staged_path = Path(temporary_name)
@@ -51,7 +51,7 @@ def save_comic_metadata(relative_path: str, updates: dict[str, object | None], s
         original_stat = comic_path.stat()
         if not converting_cbr:
             backup_descriptor, backup_name = tempfile.mkstemp(
-                prefix=".comicsmith-rollback-", suffix=".cbz", dir=comic_path.parent,
+                prefix=".archive-manager-rollback-", suffix=".cbz", dir=comic_path.parent,
             )
             os.close(backup_descriptor)
             backup_path = Path(backup_name)
@@ -173,7 +173,7 @@ def delete_comicinfo(relative_path: str) -> dict[str, Any]:
     destination = comic_path.with_suffix(".cbz") if converting_cbr else comic_path
     if converting_cbr and destination.exists():
         raise HTTPException(status_code=409, detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.")
-    descriptor, temp_name = tempfile.mkstemp(prefix=".comicsmith-delete-tags-", suffix=".cbz", dir=comic_path.parent)
+    descriptor, temp_name = tempfile.mkstemp(prefix=".archive-manager-delete-tags-", suffix=".cbz", dir=comic_path.parent)
     os.close(descriptor)
     staged = Path(temp_name)
     staged.unlink()
@@ -182,7 +182,7 @@ def delete_comicinfo(relative_path: str) -> dict[str, Any]:
     try:
         original_stat = comic_path.stat()
         if not converting_cbr:
-            backup_descriptor, backup_name = tempfile.mkstemp(prefix=".comicsmith-rollback-", suffix=".cbz", dir=comic_path.parent)
+            backup_descriptor, backup_name = tempfile.mkstemp(prefix=".archive-manager-rollback-", suffix=".cbz", dir=comic_path.parent)
             os.close(backup_descriptor)
             backup = Path(backup_name)
             shutil.copy2(comic_path, backup)

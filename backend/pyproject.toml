@@ -1,5 +1,5 @@
 [project]
-name = "comicsmith"
+name = "archive-manager-backend"
 version = "1.1.0.dev0"
 description = "A modern, self-hosted comic tagging and library application"
 requires-python = ">=3.11"
@@ -24,4 +24,4 @@ pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.setuptools.package-data]
-comicsmith = ["schemas/comicinfo/**/*.xsd"]
+archive_manager = ["schemas/comicinfo/**/*.xsd"]

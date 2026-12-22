@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from archive_manager.product_identity import PRODUCT_NAME
+
 
 _ID_MAX = 2_147_483_647
 _ISSUE_PATTERNS = (
@@ -36,8 +38,12 @@ class ComicVineNoteEntry:
     volume_id: int | None
 
 
+_APPLICATION_NAMES = ("InkTag", "ComicTagger", "ComicSmith", PRODUCT_NAME)
+_APPLICATION_PATTERN = "|".join(
+    re.escape(name) for name in sorted(set(_APPLICATION_NAMES), key=len, reverse=True)
+)
 _PROVENANCE = re.compile(
-    r"Tagged\s+with\s+(?P<app>InkTag|ComicTagger|ComicSmith)\s+"
+    rf"Tagged\s+with\s+(?P<app>{_APPLICATION_PATTERN})\s+"
     r"(?:(?P<version>[^\s]+)\s+)?"
     r"using\s+info\s+from\s+Comic\s+Vine"
     r"(?:\s+on\s+(?P<date>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}))?",

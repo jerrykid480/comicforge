@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from fastapi import HTTPException
 
 def configured_root() -> Path:
-    raw_root = os.environ.get("COMICSMITH_COMICS_DIR", "/comics")
+    raw_root = os.environ.get("ARCHIVE_MANAGER_COMICS_DIR", "/comics")
     root = Path(raw_root)
     try:
         if root.is_symlink() or not root.exists() or not root.is_dir():

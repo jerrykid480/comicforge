@@ -2,7 +2,7 @@ from io import BytesIO
 
 from PIL import Image
 
-from comicsmith.services.cover_hash import compute_cover_hashes, compute_cover_hash_variants, hamming_distance
+from archive_manager.services.cover_hash import compute_cover_hashes, compute_cover_hash_variants, hamming_distance
 
 
 def make_image(color: tuple[int, int, int]) -> bytes:

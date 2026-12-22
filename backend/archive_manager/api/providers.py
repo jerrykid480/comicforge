@@ -8,22 +8,22 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from comicsmith.api.cache import cache_store
-from comicsmith.services.candidate_ranking import (
+from archive_manager.api.cache import cache_store
+from archive_manager.services.candidate_ranking import (
     composite_series_title_match, infer_confirmed_publisher, infer_publication_format, rank_volume_candidates,
 )
-from comicsmith.services.archive_inspector import extract_cover_image_bytes
-from comicsmith.services.cover_hash import compute_cover_hash_variant_details
-from comicsmith.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
-from comicsmith.services.mapped_paths import safe_mapped_path
-from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
-from comicsmith.services.filename_parser import parse_comic_filename
-from comicsmith.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
-from comicsmith.services.collected_edition_numbering import parse_collected_issue_range
-from comicsmith.services.collection_candidate_evidence import (
+from archive_manager.services.archive_inspector import extract_cover_image_bytes
+from archive_manager.services.cover_hash import compute_cover_hash_variant_details
+from archive_manager.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
+from archive_manager.services.mapped_paths import safe_mapped_path
+from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
+from archive_manager.services.filename_parser import parse_comic_filename
+from archive_manager.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
+from archive_manager.services.collected_edition_numbering import parse_collected_issue_range
+from archive_manager.services.collection_candidate_evidence import (
     CollectionCandidate, compare_collection_candidate, extract_collection_issue_count, extract_contained_issue_range,
 )
-from comicsmith.services.comicvine_notes import (
+from archive_manager.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
 )
 

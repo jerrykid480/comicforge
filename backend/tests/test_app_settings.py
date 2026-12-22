@@ -2,9 +2,9 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from comicsmith.api.settings import settings_store
-from comicsmith.main import app
-from comicsmith.services.app_settings import AppSettingsStore, DEFAULT_SETTINGS
+from archive_manager.api.settings import settings_store
+from archive_manager.main import app
+from archive_manager.services.app_settings import AppSettingsStore, DEFAULT_SETTINGS
 
 client = TestClient(app)
 

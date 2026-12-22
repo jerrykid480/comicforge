@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 from xml.etree import ElementTree as StdElementTree
 from defusedxml import ElementTree
 
-from comicsmith.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
 
 MAX_COMICINFO_BYTES = 2 * 1024 * 1024
 FIELD_TAGS = {

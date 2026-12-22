@@ -1,5 +1,5 @@
-from comicsmith.services.collected_edition_numbering import parse_collected_issue_range
-from comicsmith.services.collection_candidate_evidence import (
+from archive_manager.services.collected_edition_numbering import parse_collected_issue_range
+from archive_manager.services.collection_candidate_evidence import (
     CollectionCandidate,
     compare_collection_candidate,
 )
@@ -76,7 +76,7 @@ def test_volume_and_publication_number_hints_are_independent() -> None:
 
 
 def test_extracts_collection_range_only_from_explicit_contents_language() -> None:
-    from comicsmith.services.collection_candidate_evidence import extract_contained_issue_range
+    from archive_manager.services.collection_candidate_evidence import extract_contained_issue_range
 
     result = extract_contained_issue_range("Collects Batman #404 through #407.")
     assert result is not None
@@ -85,7 +85,7 @@ def test_extracts_collection_range_only_from_explicit_contents_language() -> Non
 
 
 def test_collection_range_evidence_is_used_for_provider_issue_candidates(monkeypatch) -> None:
-    from comicsmith.api import providers
+    from archive_manager.api import providers
 
     class Client:
         def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
@@ -117,7 +117,7 @@ def test_collection_range_evidence_is_used_for_provider_issue_candidates(monkeyp
 
  
 def test_extracts_issue_count_only_from_explicit_collection_language() -> None:
-    from comicsmith.services.collection_candidate_evidence import extract_collection_issue_count
+    from archive_manager.services.collection_candidate_evidence import extract_collection_issue_count
 
     assert extract_collection_issue_count("Collects 4 issues of Batman.") == 4
     assert extract_collection_issue_count("Contains 12 issues.") == 12
@@ -125,7 +125,7 @@ def test_extracts_issue_count_only_from_explicit_collection_language() -> None:
 
 
 def test_issue_count_supports_collected_edition_when_range_is_not_listed() -> None:
-    from comicsmith.services.collection_candidate_evidence import extract_collection_issue_count
+    from archive_manager.services.collection_candidate_evidence import extract_collection_issue_count
 
     collected_range = _range("404-407")
     provider_count = extract_collection_issue_count("Collects 4 issues of Batman.")
@@ -142,7 +142,7 @@ def test_issue_count_supports_collected_edition_when_range_is_not_listed() -> No
 
 
 def test_provider_issue_search_uses_explicit_collected_issue_count(monkeypatch) -> None:
-    from comicsmith.api import providers
+    from archive_manager.api import providers
 
     class Client:
         def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
@@ -170,7 +170,7 @@ def test_provider_issue_search_uses_explicit_collected_issue_count(monkeypatch) 
     assert candidate["score"] == 15
 
 def test_extracts_collection_range_from_summary_wording() -> None:
-    from comicsmith.services.collection_candidate_evidence import extract_contained_issue_range
+    from archive_manager.services.collection_candidate_evidence import extract_contained_issue_range
 
     for summary in (
         "Collects issues #1-4.",
@@ -183,7 +183,7 @@ def test_extracts_collection_range_from_summary_wording() -> None:
 
 
 def test_provider_issue_search_reads_collection_summary_and_does_not_year_filter(monkeypatch) -> None:
-    from comicsmith.api import providers
+    from archive_manager.api import providers
 
     observed = {}
 

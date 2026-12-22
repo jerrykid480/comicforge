@@ -1,4 +1,4 @@
-"""ComicSmith FastAPI application entry point."""
+"""FastAPI application entry point."""
 import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -7,13 +7,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from comicsmith.api.comics import router as upload_router
-from comicsmith.api.files import router as files_router
-from comicsmith.api.cache import router as cache_router, cache_store
-from comicsmith.api.providers import router as providers_router
-from comicsmith.api.settings import router as settings_router
-from comicsmith import __version__
-from comicsmith.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
+from archive_manager import __version__
+from archive_manager.api.comics import router as upload_router
+from archive_manager.api.files import router as files_router
+from archive_manager.api.cache import router as cache_router, cache_store
+from archive_manager.api.providers import router as providers_router
+from archive_manager.api.settings import router as settings_router
+from archive_manager.product_identity import PRODUCT_NAME
+from archive_manager.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
+from archive_manager.services.storage_paths import APPLICATION_ID
 
 
 async def _cache_maintenance() -> None:
@@ -37,7 +39,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="ComicSmith API",
+    title=f"{PRODUCT_NAME} API",
     description="Mapped-folder comic metadata inspection and identification.",
     version=__version__,
     lifespan=lifespan,
@@ -60,12 +62,19 @@ app.include_router(settings_router)
 
 @app.get("/api/health", tags=["system"])
 def health() -> dict[str, str]:
-    return {"status": "ok", "application": "comicsmith"}
+    return {"status": "ok", "application": APPLICATION_ID}
 
 
 @app.get("/api/status", tags=["system"])
 def status() -> dict[str, str]:
-    return {"name": "ComicSmith", "version": __version__, "phase": "mapped-folder-selection", "comicinfo_schema_version": COMICINFO_SCHEMA_VERSION}
+    return {
+        "name": PRODUCT_NAME,
+        "product_name": PRODUCT_NAME,
+        "application_id": APPLICATION_ID,
+        "version": __version__,
+        "phase": "mapped-folder-selection",
+        "comicinfo_schema_version": COMICINFO_SCHEMA_VERSION,
+    }
 
 
 frontend_dist = Path(__file__).resolve().parents[1] / "frontend-dist"

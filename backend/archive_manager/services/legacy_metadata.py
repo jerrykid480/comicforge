@@ -13,13 +13,13 @@ from xml.etree import ElementTree as ET
 
 from defusedxml import ElementTree as SafeET
 
-from comicsmith.services.archive_safety import validate_archive_entries
-from comicsmith.services.comicinfo_xml import (
+from archive_manager.services.archive_safety import validate_archive_entries
+from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
     read_comicinfo_xml,
     update_comicinfo_xml,
 )
-from comicsmith.services.archive_inspector import inspect_cbz
+from archive_manager.services.archive_inspector import inspect_cbz
 
 
 MAX_LEGACY_METADATA_BYTES = 2 * 1024 * 1024
@@ -303,7 +303,7 @@ def parse_acbf(raw: bytes) -> dict[str, Any]:
 
 
 def parse_metroninfo(raw: bytes) -> dict[str, Any]:
-    """Map supported MetronInfo v1.x fields into ComicSmith metadata."""
+    """Map supported MetronInfo v1.x fields into application metadata."""
     root = _parse_xml(raw)
     if root is None or _local(root.tag) != "metroninfo":
         return {}
@@ -456,7 +456,7 @@ def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
     if source.suffix.casefold() != ".cbz" or not source.is_file():
         return {"migrated": False, "reason": "unsupported_archive"}
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=".comicsmith-legacy-migration-", suffix=".cbz", dir=source.parent,
+        prefix=".archive-manager-legacy-migration-", suffix=".cbz", dir=source.parent,
     )
     os.close(descriptor)
     temporary = Path(temporary_name)

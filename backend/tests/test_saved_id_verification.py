@@ -1,4 +1,4 @@
-from comicsmith.api import providers
+from archive_manager.api import providers
 
 
 class FakeComicVineClient:

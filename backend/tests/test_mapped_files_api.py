@@ -4,7 +4,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from fastapi.testclient import TestClient
 
-from comicsmith.main import app
+from archive_manager.main import app
 
 client = TestClient(app)
 
@@ -19,7 +19,7 @@ def test_browse_mapped_root_and_subdirectory(tmp_path: Path, monkeypatch) -> Non
     (tmp_path / "Batman").mkdir()
     make_cbz(tmp_path / "Batman" / "Batman 001.cbz")
     (tmp_path / "ignore.txt").write_text("not a comic")
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     root = client.get("/api/files")
     assert root.status_code == 200
@@ -33,7 +33,7 @@ def test_browse_mapped_root_and_subdirectory(tmp_path: Path, monkeypatch) -> Non
 def test_inspect_selected_mapped_file_without_upload(tmp_path: Path, monkeypatch) -> None:
     make_cbz(tmp_path / "Batman 001.cbz")
     original = (tmp_path / "Batman 001.cbz").read_bytes()
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/inspect-mapped", json={"paths": ["Batman 001.cbz"]})
     assert response.status_code == 200
@@ -44,7 +44,7 @@ def test_inspect_selected_mapped_file_without_upload(tmp_path: Path, monkeypatch
 
 
 def test_rejects_parent_traversal(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
     response = client.get("/api/files", params={"path": "../"})
     assert response.status_code == 400
 
@@ -54,7 +54,7 @@ def test_does_not_follow_symlink_directories(tmp_path: Path, monkeypatch) -> Non
     outside.mkdir()
     (outside / "secret.cbz").write_bytes(b"not a real archive")
     (tmp_path / "escape").symlink_to(outside, target_is_directory=True)
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.get("/api/files")
     assert response.status_code == 200
@@ -67,7 +67,7 @@ def test_inspect_selected_folder_is_non_recursive_by_default(tmp_path: Path, mon
     nested.mkdir(parents=True)
     make_cbz(folder / "Direct Issue.cbz")
     make_cbz(nested / "Nested Issue.cbz")
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/inspect-folder", json={"path": "Publisher"})
     assert response.status_code == 200
@@ -84,7 +84,7 @@ def test_inspect_selected_folder_recursively_when_requested(tmp_path: Path, monk
     nested.mkdir(parents=True)
     make_cbz(folder / "Direct Issue.cbz")
     make_cbz(nested / "Nested Issue.cbz")
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/inspect-folder", json={"path": "Publisher", "recursive": True})
     assert response.status_code == 200
@@ -101,7 +101,7 @@ def test_inspect_selected_folder_recursively_when_requested(tmp_path: Path, monk
 def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "Batman 001.cbz"
     make_cbz(source)
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/save-metadata", json={
         "path": "Batman 001.cbz",
@@ -121,7 +121,7 @@ def test_invalid_metadata_does_not_modify_original_cbz(tmp_path: Path, monkeypat
     source = tmp_path / "Batman 001.cbz"
     make_cbz(source)
     original = source.read_bytes()
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/save-metadata", json={
         "path": "Batman 001.cbz",
@@ -135,7 +135,7 @@ def test_invalid_metadata_does_not_modify_original_cbz(tmp_path: Path, monkeypat
 
 def test_save_metadata_rejects_invalid_cbr_and_parent_traversal(tmp_path: Path, monkeypatch) -> None:
     (tmp_path / "comic.cbr").write_bytes(b"not a cbz")
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     cbr = client.post("/api/comics/save-metadata", json={"path": "comic.cbr", "updates": {"title": "x"}})
     traversal = client.post("/api/comics/save-metadata", json={"path": "../comic.cbz", "updates": {"title": "x"}})
@@ -147,7 +147,7 @@ def test_save_metadata_rejects_invalid_cbr_and_parent_traversal(tmp_path: Path, 
 def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "Batman 001.cbr"
     source.write_bytes(b"original CBR bytes")
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     def stage_conversion(_source: Path, staged: Path, _updates: dict) -> Path:
         with ZipFile(staged, "w", ZIP_DEFLATED) as archive:
@@ -159,7 +159,7 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
         return staged
 
     monkeypatch.setattr(
-        "comicsmith.services.metadata_save.stage_cbr_as_cbz_metadata_update",
+        "archive_manager.services.metadata_save.stage_cbr_as_cbz_metadata_update",
         stage_conversion,
     )
     response = client.post("/api/comics/save-metadata", json={
@@ -184,7 +184,7 @@ def test_cbr_conversion_does_not_overwrite_existing_cbz(tmp_path: Path, monkeypa
     source.write_bytes(b"original CBR bytes")
     destination = tmp_path / "Batman 001.cbz"
     destination.write_bytes(b"existing CBZ bytes")
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/save-metadata", json={
         "path": "Batman 001.cbr",
@@ -200,7 +200,7 @@ def test_rename_preview_uses_comic_metadata_without_modifying_files(tmp_path: Pa
     source = tmp_path / "old-name.cbz"
     make_cbz(source)
     original = source.read_bytes()
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/rename-preview", json={
         "paths": ["old-name.cbz"],
@@ -219,7 +219,7 @@ def test_rename_preview_marks_identical_filename_as_unchanged(tmp_path: Path, mo
     source = tmp_path / "Batman #001.cbz"
     make_cbz(source)
     original = source.read_bytes()
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/rename-preview", json={
         "paths": ["Batman #001.cbz"],
@@ -237,7 +237,7 @@ def test_rename_preview_marks_identical_filename_as_unchanged(tmp_path: Path, mo
 def test_rename_applies_after_preview_and_preserves_archive_contents(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "old-name.cbz"
     make_cbz(source)
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/rename", json={
         "paths": ["old-name.cbz"],
@@ -257,7 +257,7 @@ def test_rename_preview_blocks_existing_destination_and_unknown_fields(tmp_path:
     source = tmp_path / "old-name.cbz"
     make_cbz(source)
     (tmp_path / "Batman #001.cbz").write_bytes(b"do not overwrite")
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     collision = client.post("/api/comics/rename-preview", json={
         "paths": ["old-name.cbz"], "format": "{series} #{issue}",
@@ -276,7 +276,7 @@ def test_rename_preview_blocks_existing_destination_and_unknown_fields(tmp_path:
 
 def test_issue_and_volume_padding_are_independent(tmp_path: Path, monkeypatch) -> None:
     make_cbz(tmp_path / "old-name.cbz")
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/rename-preview", json={
         "paths": ["old-name.cbz"],
@@ -291,7 +291,7 @@ def test_issue_and_volume_padding_are_independent(tmp_path: Path, monkeypatch) -
 
 def test_number_padding_can_be_disabled_independently(tmp_path: Path, monkeypatch) -> None:
     make_cbz(tmp_path / "old-name.cbz")
-    monkeypatch.setenv("COMICSMITH_COMICS_DIR", str(tmp_path))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     response = client.post("/api/comics/rename-preview", json={
         "paths": ["old-name.cbz"],

@@ -5,11 +5,12 @@ comic's ComicInfo.xml and are intentionally not duplicated here.
 """
 from __future__ import annotations
 
-import os
 import re
 import sqlite3
 import threading
 from pathlib import Path
+
+from .storage_paths import StoragePaths
 from typing import Any
 
 _LOCK = threading.RLock()
@@ -17,12 +18,9 @@ SERIES_HISTORY_TTL_DAYS = 365
 
 
 def _database_path() -> Path:
-    configured = os.environ.get("COMICSMITH_CONFIG_DIR")
-    if configured is None:
-        default_root = Path("/config")
-        configured = default_root if default_root.exists() and os.access(default_root, os.W_OK) else Path.home() / ".local/share/comicsmith"
-    return Path(configured) / "cache" / "comicsmith_cache.sqlite3"
-
+    paths = StoragePaths()
+    paths.ensure_directories()
+    return paths.cache_database
 
 def _connect() -> sqlite3.Connection:
     database_path = _database_path()

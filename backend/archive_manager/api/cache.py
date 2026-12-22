@@ -1,7 +1,7 @@
 """Cache management endpoints for the settings workspace."""
 from fastapi import APIRouter, HTTPException
 
-from comicsmith.services.cache_store import CacheStore, DEFAULT_TTLS_DAYS
+from archive_manager.services.cache_store import CacheStore, DEFAULT_TTLS_DAYS
 
 router = APIRouter(prefix="/api/cache", tags=["cache"])
 cache_store = CacheStore()

@@ -1,18 +1,18 @@
 services:
-  comicsmith:
+  archive-manager:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ${COMICSMITH_IMAGE:-comicsmith:develop}
-    container_name: comicsmith
+    image: ${ARCHIVE_MANAGER_IMAGE:-archive-manager:develop}
+    container_name: archive-manager
     ports:
-      - "${COMICSMITH_PORT:-8000}:8000"
+      - "${ARCHIVE_MANAGER_PORT:-8000}:8000"
     environment:
-      COMICSMITH_COMICS_DIR: /comics
-      COMICSMITH_CONFIG_DIR: /config
+      ARCHIVE_MANAGER_COMICS_DIR: /comics
+      ARCHIVE_MANAGER_DATA_DIR: /config/archive-manager
       COMIC_VINE_API_KEY: ${COMIC_VINE_API_KEY:-}
     volumes:
       # Point this host path at the folder containing your comics. CBR saves convert to CBZ and remove the CBR after validation.
-      - ${COMICSMITH_COMICS_PATH:-./comics}:/comics:rw
-      - ${COMICSMITH_CONFIG_PATH:-./config}:/config
+      - ${ARCHIVE_MANAGER_COMICS_PATH:-./comics}:/comics:rw
+      - ${ARCHIVE_MANAGER_CONFIG_PATH:-./config}:/config
     restart: unless-stopped

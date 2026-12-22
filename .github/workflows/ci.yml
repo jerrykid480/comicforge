@@ -1,7 +1,7 @@
-name: ComicSmith CI
+name: Application CI
 
 concurrency:
-  group: comicsmith-ci-${{ github.ref }}
+  group: archive-manager-ci-${{ github.ref }}
   cancel-in-progress: true
 
 on:
@@ -91,7 +91,7 @@ jobs:
               version="${version}-dev"
             fi
           fi
-          echo "Using ComicSmith version: $version"
+          echo "Using application version: $version"
           echo "value=$version" >> "$GITHUB_OUTPUT"
 
       - name: Set image tags
@@ -122,6 +122,6 @@ jobs:
           push: true
           tags: ${{ steps.tag.outputs.tags }}
           build-args: |
-            COMICSMITH_VERSION=${{ steps.version.outputs.value }}
+            APP_BUILD_VERSION=${{ steps.version.outputs.value }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

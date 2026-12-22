@@ -1,6 +1,6 @@
 import pytest
 
-from comicsmith.services.comicinfo_xml import (
+from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
     read_comicinfo_xml,
     update_comicinfo_xml,
@@ -171,7 +171,7 @@ def test_page_update_discards_unknown_attributes_on_retained_pages() -> None:
 
 
 def test_pinned_xsd_rejects_invalid_age_rating() -> None:
-    from comicsmith.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+    from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
 
     with pytest.raises(SchemaValidationError):
         validate_comicinfo_xml(b"<ComicInfo><AgeRating>12+</AgeRating></ComicInfo>")

@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from comicsmith.services.app_settings import AppSettingsStore
+from archive_manager.services.app_settings import AppSettingsStore
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 settings_store = AppSettingsStore()
@@ -35,7 +35,7 @@ def update_settings(request: AppSettingsRequest):
     try:
         settings = settings_store.write(request.model_dump())
     except OSError as exc:
-        raise HTTPException(status_code=500, detail="Unable to save ComicSmith settings.") from exc
+        raise HTTPException(status_code=500, detail="Unable to save application settings.") from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return {"settings": settings, "configured": True}
