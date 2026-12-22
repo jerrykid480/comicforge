@@ -124,7 +124,7 @@ def _inspection_result(
         )
         if metadata and metadata.get("issue_number"):
             issue_number = str(metadata["issue_number"])
-            numeric_issue = re.match(r"^(-?)0*(\\d+)(.*)$", issue_number)
+            numeric_issue = re.match(r"^(-?)0*(\d+)(.*)$", issue_number)
             if numeric_issue:
                 sign, digits, suffix = numeric_issue.groups()
                 metadata["issue_number"] = f"{sign}{int(digits)}{suffix}"
