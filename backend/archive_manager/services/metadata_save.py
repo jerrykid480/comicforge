@@ -62,9 +62,15 @@ def save_comic_metadata(relative_path: str, updates: dict[str, object | None], s
                 backup_path.unlink(missing_ok=True)
                 raise
         if converting_cbr:
-            stage_cbr_as_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
+            if progress_callback:
+                stage_cbr_as_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
+            else:
+                stage_cbr_as_cbz_metadata_update(comic_path, staged_path, updates)
         else:
-            stage_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
+            if progress_callback:
+                stage_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
+            else:
+                stage_cbz_metadata_update(comic_path, staged_path, updates)
         os.chmod(staged_path, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
