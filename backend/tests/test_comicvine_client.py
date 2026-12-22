@@ -137,6 +137,30 @@ def test_list_volume_issues_builds_volume_number_and_year_filter():
     assert params["offset"] == ["0"]
 
 
+def test_list_volume_issues_allows_deep_volume_pagination():
+    calls = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self, _limit):
+            return b'{"status_code":1,"results":[]}'
+
+    def opener(request, timeout):
+        calls.append(request.full_url)
+        return Response()
+
+    client = ComicVineClient(api_key="test-key", min_interval=0, opener=opener)
+    client.list_volume_issues(456, limit=100, offset=9900)
+    params = parse_qs(urlparse(calls[0]).query)
+    assert params["filter"] == ["volume:456"]
+    assert params["offset"] == ["9900"]
+
+
 def test_list_volume_issues_rejects_filter_delimiters_in_issue_number():
     client = ComicVineClient(api_key="test-key", min_interval=0, opener=lambda request, timeout: None)
     with pytest.raises(ValueError, match="Invalid ComicVine issue number filter"):
