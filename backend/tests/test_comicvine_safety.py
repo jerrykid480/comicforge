@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from comicsmith.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
+from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 
 
 class Response:

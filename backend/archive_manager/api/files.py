@@ -1,0 +1,340 @@
+"""Mapped-folder browsing, inspection, and safe metadata updates."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import stat
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
+from pydantic import BaseModel, Field
+
+from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
+from archive_manager.api.cache import cache_store
+from archive_manager.services.series_grouping import group_inspected_comics
+from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
+from archive_manager.services.metadata_save import delete_comicinfo, save_comic_metadata
+from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
+from archive_manager.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
+
+router = APIRouter(prefix="/api", tags=["comics"])
+COMIC_EXTENSIONS = {".cbz", ".cbr"}
+MAX_DIRECTORY_ITEMS = 1000
+
+
+class InspectMappedRequest(BaseModel):
+    paths: list[str] = Field(min_length=1, max_length=100)
+
+
+class InspectFolderRequest(BaseModel):
+    path: str = "."
+    recursive: bool = False
+
+
+class DeleteTagsRequest(BaseModel):
+    path: str = Field(min_length=1)
+
+
+class SaveMetadataRequest(BaseModel):
+    path: str = Field(min_length=1)
+    updates: dict[str, object | None] = Field(min_length=1)
+    series_year: str | None = Field(default=None, max_length=8)
+
+
+class RenameFilesRequest(BaseModel):
+    paths: list[str] = Field(min_length=1, max_length=100)
+    format: str = Field(min_length=1, max_length=240)
+    issue_padding: int = Field(default=3, ge=0, le=5)
+    volume_padding: int = Field(default=2, ge=0, le=5)
+
+
+RENAME_FIELDS = {"series", "year", "volume", "issue", "title", "publisher"}
+_INVALID_FILENAME_CHARS = re.compile(r'[<>:"/|?*]')
+
+
+@router.get("/files")
+def browse_mapped_files(path: str = Query(default=".")) -> dict[str, Any]:
+    """List folders and CBZ/CBR files beneath the configured comics mount."""
+    directory = safe_mapped_path(path)
+    if not directory.is_dir():
+        raise HTTPException(status_code=400, detail="Selected path is not a directory")
+
+    entries: list[dict[str, Any]] = []
+    try:
+        with os.scandir(directory) as iterator:
+            for entry in iterator:
+                if entry.name.startswith(".") or entry.is_symlink():
+                    continue
+                try:
+                    if entry.is_dir(follow_symlinks=False):
+                        entries.append({"name": entry.name, "path": str((Path(path) / entry.name).as_posix()), "kind": "directory"})
+                    elif entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS:
+                        info = entry.stat(follow_symlinks=False)
+                        entries.append({"name": entry.name, "path": str((Path(path) / entry.name).as_posix()), "kind": "file", "size_bytes": info.st_size})
+                except OSError:
+                    continue
+    except OSError as exc:
+        raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
+
+    entries.sort(key=lambda item: (item["kind"] != "directory", item["name"].casefold()))
+    truncated = len(entries) > MAX_DIRECTORY_ITEMS
+    return {"path": "." if path in {"", "."} else path, "parent": str(PurePosixPath(path).parent) if path not in {"", "."} else None, "entries": entries[:MAX_DIRECTORY_ITEMS], "truncated": truncated}
+
+
+@router.post("/comics/inspect-mapped")
+def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
+    """Inspect selected files directly from the mapped folder without uploading them."""
+    results = []
+    for relative_path in request.paths:
+        try:
+            comic_path = safe_mapped_path(relative_path)
+            if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
+                raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
+            if not stat.S_ISREG(comic_path.stat().st_mode):
+                raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
+            migration = None
+            if comic_path.suffix.casefold() == ".cbz":
+                try:
+                    migration = migrate_cbz_legacy_metadata(comic_path)
+                except LegacyMetadataError as migration_error:
+                    migration = {"migrated": False, "error": str(migration_error)}
+            inspector = inspect_cbz if comic_path.suffix.casefold() == ".cbz" else inspect_cbr
+            try:
+                with comic_path.open("rb") as stream:
+                    result = inspector(stream, comic_path.name)
+            except ArchiveInspectionError as exc:
+                if comic_path.suffix.casefold() != ".cbz" or str(exc) != "Archive contains multiple ComicInfo.xml files":
+                    raise
+                result = repair_cbz_multiple_comicinfo(comic_path)
+            if migration is not None and (migration.get("migrated") or migration.get("error")):
+                result["legacy_metadata_migration"] = migration
+            result["path"] = relative_path
+            result["file_size_bytes"] = comic_path.stat().st_size
+            results.append({"path": relative_path, "ok": True, "inspection": result})
+        except (HTTPException, ArchiveInspectionError, CBZWriteError, OSError) as exc:
+            detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
+            results.append({"path": relative_path, "ok": False, "error": detail})
+    return {"results": results}
+
+@router.post("/comics/inspect-folder")
+def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
+    """Inspect comics in a selected folder, optionally including its subfolders."""
+    directory = safe_mapped_path(request.path)
+    if not directory.is_dir():
+        raise HTTPException(status_code=400, detail="Selected path is not a directory")
+
+    root = configured_root()
+    selected_paths: list[str] = []
+    if request.recursive:
+        candidates = []
+        for current, directories, filenames in os.walk(directory, topdown=True, followlinks=False):
+            current_path = Path(current)
+            directories[:] = sorted(
+                [name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()],
+                key=str.casefold,
+            )
+            candidates.extend(
+                current_path / filename
+                for filename in sorted(filenames, key=str.casefold)
+                if not filename.startswith(".")
+                and not (current_path / filename).is_symlink()
+                and (current_path / filename).suffix.casefold() in COMIC_EXTENSIONS
+            )
+            if len(candidates) > 100:
+                break
+    else:
+        try:
+            with os.scandir(directory) as entries:
+                candidates = sorted(
+                    (
+                        Path(entry.path)
+                        for entry in entries
+                        if not entry.name.startswith(".")
+                        and not entry.is_symlink()
+                        and entry.is_file(follow_symlinks=False)
+                        and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS
+                    ),
+                    key=lambda candidate: candidate.name.casefold(),
+                )
+        except OSError as exc:
+            raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
+
+    for candidate in candidates:
+        try:
+            relative = candidate.resolve(strict=True).relative_to(root).as_posix()
+        except (OSError, ValueError):
+            continue
+        selected_paths.append(relative)
+        if len(selected_paths) > 100:
+            break
+
+    if not selected_paths:
+        return {"results": [], "total_found": 0, "truncated": False, "series_grouping": group_inspected_comics([])}
+
+    limited_paths = sorted(selected_paths[:100], key=str.casefold)
+    result = inspect_mapped_comics(InspectMappedRequest(paths=limited_paths))
+    result["total_found"] = len(selected_paths)
+    result["truncated"] = len(selected_paths) > 100
+    result["series_grouping"] = group_inspected_comics(result["results"])
+    return result
+
+
+@router.post("/comics/delete-tags")
+def delete_comic_tags(request: DeleteTagsRequest) -> dict[str, Any]:
+    """Delete the embedded ComicInfo.xml from a mapped comic archive."""
+    return delete_comicinfo(request.path)
+
+
+@router.post("/comics/save-metadata")
+def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
+    """Save metadata using the shared transactional archive writer."""
+    return save_comic_metadata(request.path, request.updates, request.series_year)
+
+
+def _pad_number(value: object, padding: int) -> str:
+    if padding not in {0, 2, 3, 4, 5}:
+        raise HTTPException(status_code=400, detail="Number padding must be None or between 2 and 5 digits.")
+    text_value = str(value or "").strip()
+    return text_value if padding == 0 else text_value.zfill(padding)
+
+
+def _rename_target(
+    source: Path,
+    template: str,
+    metadata: dict[str, Any] | None,
+    issue_padding: int = 3,
+    volume_padding: int = 2,
+) -> str:
+    values = {
+        "series": str((metadata or {}).get("series") or ""),
+        "year": str((metadata or {}).get("year") or ""),
+        "volume": _pad_number((metadata or {}).get("volume"), volume_padding),
+        "issue": _pad_number((metadata or {}).get("issue_number") or (metadata or {}).get("number"), issue_padding),
+        "title": str((metadata or {}).get("title") or ""),
+        "publisher": str((metadata or {}).get("publisher") or ""),
+    }
+    fields = re.findall(r"\{([^{}]+)\}", template)
+    if not fields or any(field not in RENAME_FIELDS for field in fields):
+        raise HTTPException(status_code=400, detail="Use supported filename fields: {series}, {year}, {volume}, {issue}, {title}, {publisher}.")
+    if re.search(r"\{[^{}]*\}", re.sub(r"\{(?:series|year|volume|issue|title|publisher)\}", "", template)):
+        raise HTTPException(status_code=400, detail="The filename format contains an unsupported field.")
+    rendered = template
+    for field, value in values.items():
+        rendered = rendered.replace("{" + field + "}", value)
+    rendered = re.sub(r"\s+", " ", rendered).strip(" .")
+    rendered = _INVALID_FILENAME_CHARS.sub("", rendered).replace("\\", "")
+    rendered = re.sub(r"[\x00-\x1f]", "", rendered).strip(" .")
+    rendered = re.sub(r"[. ]+$", "", rendered)
+    if not rendered:
+        raise HTTPException(status_code=422, detail="The filename format produced an empty name. Check the comic metadata.")
+    if rendered in {".", ".."} or len(rendered) > 220:
+        raise HTTPException(status_code=422, detail="The generated filename is invalid or too long.")
+    return rendered + source.suffix.lower()
+
+
+def _build_rename_preview(
+    paths: list[str],
+    template: str,
+    issue_padding: int = 3,
+    volume_padding: int = 2,
+) -> list[dict[str, Any]]:
+    preview: list[dict[str, Any]] = []
+    destinations: set[str] = set()
+    for relative in paths:
+        source = safe_mapped_path(relative)
+        if not source.is_file() or source.suffix.casefold() not in COMIC_EXTENSIONS:
+            raise HTTPException(status_code=400, detail=f"{relative} is not a supported comic archive.")
+        inspector = inspect_cbz if source.suffix.casefold() == ".cbz" else inspect_cbr
+        try:
+            with source.open("rb") as stream:
+                inspection = inspector(stream, source.name)
+        except (ArchiveInspectionError, OSError) as exc:
+            preview.append({"path": relative, "ok": False, "error": str(exc)})
+            continue
+        new_name = _rename_target(source, template, inspection.get("metadata"), issue_padding, volume_padding)
+        destination = source.with_name(new_name)
+        target_relative = destination.relative_to(configured_root()).as_posix()
+        collision = destination.exists() and destination != source
+        duplicate = str(destination).casefold() in destinations
+        destinations.add(str(destination).casefold())
+        unchanged = destination == source
+        preview.append({
+            "path": relative,
+            "new_path": target_relative,
+            "old_name": source.name,
+            "new_name": new_name,
+            "ok": not collision and not duplicate,
+            "unchanged": unchanged,
+            "error": "A file with this name already exists." if collision else "Multiple selected files would receive this name." if duplicate else None,
+        })
+    return preview
+
+
+@router.post("/comics/rename-preview")
+def preview_comic_renames(request: RenameFilesRequest) -> dict[str, Any]:
+    """Build a metadata-based rename preview without changing any files."""
+    return {"results": _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding)}
+
+
+@router.post("/comics/rename")
+def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
+    """Rename selected archives after rechecking all destinations for conflicts."""
+    preview = _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding)
+    failures = [item for item in preview if not item["ok"]]
+    if failures:
+        return {"renamed": [], "results": preview, "ok": False}
+    operations: list[tuple[Path, Path]] = []
+    for item in preview:
+        source = safe_mapped_path(item["path"])
+        destination = safe_mapped_path(item["new_path"], must_exist=False)
+        if source == destination:
+            continue
+        if destination.exists():
+            raise HTTPException(status_code=409, detail=f"Destination already exists: {item['new_name']}")
+        operations.append((source, destination))
+    completed: list[tuple[Path, Path]] = []
+    try:
+        for source, destination in operations:
+            if source == destination:
+                completed.append((source, destination))
+                continue
+            os.rename(source, destination)
+            completed.append((source, destination))
+    except OSError as exc:
+        for source, destination in reversed(completed):
+            if source != destination and destination.exists() and not source.exists():
+                os.rename(destination, source)
+        raise HTTPException(status_code=500, detail="Rename failed. Completed changes were rolled back where possible.") from exc
+    renamed = [
+        {"old_path": old.relative_to(configured_root()).as_posix(),
+         "path": new.relative_to(configured_root()).as_posix()}
+        for old, new in completed
+    ]
+    return {"renamed": renamed, "results": preview, "ok": True}
+
+
+@router.get("/comics/cover-preview")
+def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
+    """Serve a bounded JPEG thumbnail from a comic archive without writing to disk."""
+    comic_path = safe_mapped_path(path)
+    if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
+    try:
+        file_info = comic_path.stat()
+        fingerprint = f"{comic_path}:{file_info.st_size}:{file_info.st_mtime_ns}"
+        cache_key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
+        preview = cache_store.get_bytes("cover_thumbnail", cache_key)
+        if preview is None:
+            with comic_path.open("rb") as stream:
+                preview = extract_cover_preview(stream, comic_path.name)
+            cache_store.put_bytes("cover_thumbnail", cache_key, preview)
+    except (ArchiveInspectionError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return Response(content=preview, media_type="image/jpeg", headers={
+        "Cache-Control": "private, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+    })

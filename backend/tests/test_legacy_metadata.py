@@ -4,7 +4,7 @@ import json
 import zipfile
 from pathlib import Path
 
-from comicsmith.services.legacy_metadata import (
+from archive_manager.services.legacy_metadata import (
     migrate_cbz_legacy_metadata,
     parse_acbf,
     parse_comet,

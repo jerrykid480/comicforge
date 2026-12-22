@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from fastapi.testclient import TestClient
 
-from comicsmith.main import app
+from archive_manager.main import app
 
 client = TestClient(app)
 

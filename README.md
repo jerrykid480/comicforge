@@ -1,6 +1,6 @@
-# ComicSmith
+# ComicForge
 
-ComicSmith is a self-hosted comic archive inspection, identification, and metadata editing application. It provides a web workspace for browsing comics stored on your server, reviewing ComicVine matches, and updating embedded ComicInfo metadata.
+ComicForge is a self-hosted comic archive inspection, identification, and metadata editing application. It provides a web workspace for browsing comics stored on your server, reviewing ComicVine matches, and updating embedded ComicInfo metadata.
 
 ## Features
 
@@ -16,24 +16,24 @@ ComicSmith is a self-hosted comic archive inspection, identification, and metada
 
 ## Current scope and limitations
 
-ComicSmith is actively developed. The current workflow is user-directed: you choose files or a folder, inspect them, search and review identification candidates, and approve metadata changes.
+ComicForge is actively developed. The current workflow is user-directed: you choose files or a folder, inspect them, search and review identification candidates, and approve metadata changes.
 
 - Supported input formats: **CBZ and CBR**.
 - **CBZ**: inspection, metadata editing, and validated in-place saving.
 - **CBR**: inspection and cover preview. Saving metadata creates a validated CBZ and then removes the original CBR. A same-name CBZ prevents conversion.
 - **CB7 and other archive formats are not currently supported**.
-- ComicVine identification is a guided, manual-review workflow. Candidate preselection and cover comparison assist the decision, but ComicSmith does not automatically tag and save an entire library.
-- ComicSmith edits embedded ComicInfo metadata. It is not a comic reader or library server replacement.
+- ComicVine identification is a guided, manual-review workflow. Candidate preselection and cover comparison assist the decision, but ComicForge does not automatically tag and save an entire library.
+- ComicForge edits embedded ComicInfo metadata. It is not a comic reader or library server replacement.
 
 ## Install on Unraid
 
-ComicSmith runs in a single Docker container. In Unraid, open the **Docker** tab, choose **Add Container**, and configure the following settings.
+ComicForge runs in a single Docker container. In Unraid, open the **Docker** tab, choose **Add Container**, and configure the following settings.
 
 ### Basic settings
 
 | Setting | Value |
 |---|---|
-| Name | `comicsmith` |
+| Name | `archive-manager` |
 | Repository | `jerrykid480/comicsmith:latest` |
 | Network Type | `Bridge` |
 
@@ -41,7 +41,7 @@ ComicSmith runs in a single Docker container. In Unraid, open the **Docker** tab
 
 | Container Port | Host Port | Purpose |
 |---|---:|---|
-| `8000` | `8000` | ComicSmith web interface |
+| `8000` | `8000` | ComicForge web interface |
 
 You can choose a different host port if port 8000 is already in use. Keep the container port set to `8000`.
 
@@ -52,10 +52,10 @@ Add these two **Path** mappings. Replace the example host paths with the locatio
 | Container Path | Example Host Path | Access |
 |---|---|---|
 | `/comics` | `/mnt/user/Comics` | Read/write |
-| `/config` | `/mnt/user/appdata/comicsmith` | Read/write |
+| `/config` | `/mnt/user/appdata/archive-manager` | Read/write |
 
-- **Comics**: Map the folder containing your comic library. Read/write access is required because ComicSmith saves metadata and converts CBR files to CBZ.
-- **Config**: Stores ComicSmith's persistent application data and cache. Keep this mapping so that data survives container updates and recreations.
+- **Comics**: Map the folder containing your comic library. Read/write access is required because ComicForge saves metadata and converts CBR files to CBZ.
+- **Config**: Stores ComicForge's persistent application data and cache. Keep this mapping so that data survives container updates and recreations.
 
 ### Environment variable
 
@@ -73,11 +73,11 @@ The API key is optional for browsing and editing existing metadata. ComicVine fe
 2. Open `http://UNRAID-IP:8000` in a browser, replacing `UNRAID-IP` with your server's IP address.
 3. Open the comics browser and confirm that your mapped library is visible.
 
-When updating ComicSmith, use **Check for Updates** on the Unraid Docker tab and then update the container. Your comics and application data remain in their mapped host directories.
+When updating ComicForge, use **Check for Updates** on the Unraid Docker tab and then update the container. Your comics and application data remain in their mapped host directories.
 
-**Important:** ComicSmith modifies comic archives when you save metadata. CBR saves create a CBZ and remove the original CBR after the new archive has been validated. Keep a separate backup of your comic library.
+**Important:** ComicForge modifies comic archives when you save metadata. CBR saves create a CBZ and remove the original CBR after the new archive has been validated. Keep a separate backup of your comic library.
 
-## Using ComicSmith
+## Using ComicForge
 
 1. Open the mapped comics browser.
 2. Select one or more CBZ or CBR files, or choose a folder to inspect recursively.
@@ -92,20 +92,20 @@ Series grouping is an organizational aid for folder inspection. It does not itse
 
 ## Metadata and archive safety
 
-ComicSmith reads and writes ComicInfo XML inside comic archives. Metadata changes are staged and the resulting CBZ is checked for archive integrity and readable ComicInfo metadata before the operation is considered successful.
+ComicForge reads and writes ComicInfo XML inside comic archives. Metadata changes are staged and the resulting CBZ is checked for archive integrity and readable ComicInfo metadata before the operation is considered successful.
 
 - CBZ updates replace the existing archive only after a staged update has passed validation. A temporary rollback copy is used during the operation and removed after success.
 - CBR metadata saves create a new CBZ beside the source. The source CBR is deleted only after the new CBZ has passed validation.
 - If a CBZ with the destination name already exists, CBR conversion is stopped and the source is left untouched.
 - Archive paths are constrained to the mapped comics directory. Symbolic links are not followed during browsing and inspection.
 
-**Keep a separate backup of your comic library.** ComicSmith's temporary rollback handling is not a substitute for a library backup, and successful CBR conversion intentionally replaces the CBR with a CBZ.
+**Keep a separate backup of your comic library.** ComicForge's temporary rollback handling is not a substitute for a library backup, and successful CBR conversion intentionally replaces the CBR with a CBZ.
 
 ## ComicVine
 
 ComicVine is used for series search, issue search, issue details, and metadata retrieval. The API key is read server-side from `COMIC_VINE_API_KEY` and is not sent to the browser. Cover comparison uses ComicInfo cover-page information and perceptual image matching against ComicVine artwork, with versioned image and hash caching, using the original archive image bytes rather than a recompressed preview, while UI previews remain size-bounded. It does not currently read printed text from comic covers; OCR is a separate future feature.
 
-ComicSmith caches provider responses to reduce repeat requests and handle provider rate limits more gracefully. ComicVine access is subject to the provider's availability, API limits, and terms.
+ComicForge caches provider responses to reduce repeat requests and handle provider rate limits more gracefully. ComicVine access is subject to the provider's availability, API limits, and terms.
 
 ## Troubleshooting
 
@@ -133,4 +133,4 @@ ComicSmith caches provider responses to reduce repeat requests and handle provid
 - Confirm there is not already a CBZ with the same base filename in that directory.
 - Ensure the comics mapping is writable and enough disk space is available for a temporary converted archive.
 
-ComicSmith's goal is to provide careful, reviewable comic identification and metadata management while keeping the comic archive files under the owner's control.
+ComicForge's goal is to provide careful, reviewable comic identification and metadata management while keeping the comic archive files under the owner's control.

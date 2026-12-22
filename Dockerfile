@@ -14,11 +14,11 @@ RUN npm run build
 
 # Run the API and serve the compiled frontend from one container.
 FROM python:3.12-slim-trixie AS runtime
-ARG COMICSMITH_VERSION=1.1.0-dev
+ARG APP_BUILD_VERSION=1.1.0-dev
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    COMICSMITH_CONFIG_DIR=/config \
-    COMICSMITH_VERSION=${COMICSMITH_VERSION}
+    ARCHIVE_MANAGER_DATA_DIR=/config/archive-manager \
+    APP_BUILD_VERSION=${APP_BUILD_VERSION}
 
 WORKDIR /app
 
@@ -40,8 +40,9 @@ COPY backend/requirements.txt ./
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     pip install --no-warn-script-location -r requirements.txt
 
-COPY backend/comicsmith ./comicsmith
+COPY backend/archive_manager ./archive_manager
+COPY branding.json ./branding.json
 COPY --from=frontend-build /frontend/dist ./frontend-dist
 
 EXPOSE 8000
-CMD ["uvicorn", "comicsmith.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "archive_manager.main:app", "--host", "0.0.0.0", "--port", "8000"]

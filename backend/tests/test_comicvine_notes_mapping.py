@@ -1,4 +1,4 @@
-from comicsmith.api import providers
+from archive_manager.api import providers
 
 
 def test_comicvine_issue_notes_are_not_mapped_to_comicinfo():

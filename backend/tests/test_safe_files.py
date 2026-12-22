@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from comicsmith.services.safe_files import (
+from archive_manager.services.safe_files import (
     SafeReplacementError,
     replace_file_atomically,
     sha256_file,

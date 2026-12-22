@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Clock3, LoaderCircle, Sparkles, X } from "lucide-react";
 import { runBatch, type BatchOutcome } from "./shared/batchProcessing";
 import { filenamePublicationYear, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
-import { buildComicSmithNotes } from "./shared/comicSmithProvenance";
+import { buildProductNotes } from "./shared/productProvenance";
 import type { ComicInspection } from "./shared/comicTypes";
 
 type Inspection = Pick<ComicInspection, "archive_type" | "metadata">;
@@ -10,6 +10,7 @@ type BatchFile = { path: string; inspection: Inspection };
 type BatchItemResult = { status: "saved" | "review"; detail: string };
 type Props = {
   files: BatchFile[];
+  productName: string;
   appVersion: string;
   schemaVersion: string;
   onClose: () => void;
@@ -59,7 +60,7 @@ function provenanceFallback(volume: any, issue: any, metadata: Record<string, an
     .map(([key, value]) => [key, String(value).trim()]));
 }
 
-export default function BatchIdentification({ files, appVersion, schemaVersion, onClose, onSaved, onOpenReview }: Props) {
+export default function BatchIdentification({ files, productName, appVersion, schemaVersion, onClose, onSaved, onOpenReview }: Props) {
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const [cancelled, setCancelled] = useState(false);
@@ -172,8 +173,8 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
       ...provenanceFallback(volume, issue, metadata),
       ...(enriched.metadata ?? {}),
     };
-    updates.notes = buildComicSmithNotes(
-      Number(issue.id), Number(volume.id), appVersion, schemaVersion,
+    updates.notes = buildProductNotes(
+      productName, Number(issue.id), Number(volume.id), appVersion, schemaVersion,
     );
 
     setCurrent({ path: file.path, stage: "Saving validated ComicInfo metadata." });

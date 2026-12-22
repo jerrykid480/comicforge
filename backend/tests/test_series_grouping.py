@@ -1,4 +1,4 @@
-from comicsmith.services.series_grouping import group_inspected_comics
+from archive_manager.services.series_grouping import group_inspected_comics
 
 
 def item(path, *, filename_metadata=None, comicinfo=None):

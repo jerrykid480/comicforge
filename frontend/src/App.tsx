@@ -5,9 +5,9 @@ import BulkMetadataEditor from "./BulkMetadataEditor";
 import BatchIdentification from "./BatchIdentification";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { filenamePublicationYear, normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
-import { buildComicSmithNotes } from "./shared/comicSmithProvenance";
+import { buildProductNotes } from "./shared/productProvenance";
 
-type ApiStatus = { name: string; version: string; phase: string; comicinfo_schema_version: string };
+type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
 type BrowseResult = { path: string; parent: string | null; entries: Entry[]; truncated: boolean };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
@@ -247,18 +247,22 @@ export default function App() {
     }).then(setApiStatus).catch((reason: Error) => setApiError(reason.message));
   }, []);
 
+  useEffect(() => {
+    if (apiStatus?.product_name) document.title = apiStatus.product_name;
+  }, [apiStatus?.product_name]);
+
   const closeSettings = useCallback(() => {
     setSettingsOpen(false);
-    if (window.history.state?.comicSmithSettings) {
+    if (window.history.state?.applicationSettings) {
       const nextState = { ...window.history.state };
-      delete nextState.comicSmithSettings;
+      delete nextState.applicationSettings;
       window.history.replaceState(nextState, "", window.location.href);
     }
   }, []);
 
   useEffect(() => {
     if (!settingsOpen) return;
-    window.history.pushState({ ...(window.history.state ?? {}), comicSmithSettings: true }, "", window.location.href);
+    window.history.pushState({ ...(window.history.state ?? {}), applicationSettings: true }, "", window.location.href);
     const handleBack = () => setSettingsOpen(false);
     window.addEventListener("popstate", handleBack);
     return () => window.removeEventListener("popstate", handleBack);
@@ -683,7 +687,8 @@ export default function App() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
       const metadata = { ...fallback, ...(payload.metadata ?? {}) };
-      metadata.notes = buildComicSmithNotes(
+      metadata.notes = buildProductNotes(
+        apiStatus?.product_name ?? "Application",
         Number(issue.id),
         Number(volume.id),
         apiStatus?.version ?? "0.1.0",
@@ -692,7 +697,8 @@ export default function App() {
       setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata });
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Creator credits could not be retrieved.";
-      fallback.notes = buildComicSmithNotes(
+      fallback.notes = buildProductNotes(
+        apiStatus?.product_name ?? "Application",
         Number(issue.id),
         Number(volume.id),
         apiStatus?.version ?? "0.1.0",
@@ -933,7 +939,7 @@ export default function App() {
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open")}>
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
-          <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>ComicSmith</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
+          <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
           <nav className="menu-actions" aria-label="Main menu">
             <button className="secondary-button" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={15} /> Settings</button>
             <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
@@ -1048,7 +1054,7 @@ export default function App() {
                             <svg viewBox="0 0 220 300" aria-hidden="true">
                               <rect className="placeholder-page" x="1" y="1" width="218" height="298" rx="8" />
                               <path className="placeholder-top" d="M1 9 Q1 1 9 1 H211 Q219 1 219 9 V54 H1Z" />
-                              <text className="placeholder-brand" x="110" y="35" textAnchor="middle">COMICSMITH</text>
+                              <text className="placeholder-brand" x="110" y="35" textAnchor="middle">COMICFORGE</text>
                               <path className="placeholder-panel" d="M24 76 L196 76 L184 224 L36 224Z" />
                               <path className="placeholder-book" d="M78 120 Q110 99 142 120 V185 Q110 164 78 185Z" />
                               <path className="placeholder-book-line" d="M110 119 V179" />
@@ -1092,6 +1098,7 @@ export default function App() {
                       <MetadataEditor
                         key={activeResult.path}
                         path={activeResult.path}
+                        productName={apiStatus?.product_name ?? "Application"}
                         archiveType={activeResult.inspection.archive_type}
                         metadata={activeResult.inspection.metadata}
                         metadataSource={activeResult.inspection.metadata_source}
@@ -1263,6 +1270,7 @@ export default function App() {
             path: item.path,
             inspection: item.inspection!,
           }))}
+          productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
           onClose={() => setBatchIdentifyOpen(false)}
@@ -1306,7 +1314,7 @@ export default function App() {
                   <div className="cache-category-list">{Object.entries(cacheStats.categories).map(([category, info]) => <div className="cache-category" key={category}><div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div><button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button></div>)}</div>
                 </> : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}
               </div>
-              <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => { if (window.confirm("Clear all ComicSmith cache entries? Comic files, settings, and backups will not be affected.")) void runCacheAction("/api/cache", "DELETE"); }}>Clear all cache</button></footer>
+              <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => { if (window.confirm("Clear all application cache entries? Comic files, settings, and backups will not be affected.")) void runCacheAction("/api/cache", "DELETE"); }}>Clear all cache</button></footer>
             </> : <div className="modal-content settings-section">
               <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
               <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>

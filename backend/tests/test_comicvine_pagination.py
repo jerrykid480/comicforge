@@ -1,4 +1,4 @@
-from comicsmith.api.providers import VolumeSearchRequest, _search_relevant_volumes
+from archive_manager.api.providers import VolumeSearchRequest, _search_relevant_volumes
 
 
 class PagedClient:

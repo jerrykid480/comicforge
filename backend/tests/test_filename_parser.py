@@ -1,4 +1,4 @@
-from comicsmith.services.filename_parser import parse_comic_filename
+from archive_manager.services.filename_parser import parse_comic_filename
 
 
 def test_parses_series_title_issue_year_format_and_scan_group() -> None:

@@ -4,8 +4,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
-from comicsmith.services import cbz_writer, metadata_save
-from comicsmith.services.cbz_writer import CBZWriteError, stage_cbz_without_comicinfo, stage_cbr_without_comicinfo
+from archive_manager.services import cbz_writer, metadata_save
+from archive_manager.services.cbz_writer import CBZWriteError, stage_cbz_without_comicinfo, stage_cbr_without_comicinfo
 
 
 def make_cbz(path: Path) -> None:
