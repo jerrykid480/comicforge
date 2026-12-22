@@ -1269,6 +1269,8 @@ export default function App() {
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
             path: item.path,
             inspection: item.inspection!,
+            metadataSource: item.inspection!.metadata_source,
+            pendingDraft: pendingMetadataChanges[item.path],
           }))}
           productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}
@@ -1281,24 +1283,26 @@ export default function App() {
               const result = results.find((entry) => entry.path === item.path);
               if (!result?.ok || !result.inspection) continue;
               const metadata = result.inspection.metadata ?? {};
+              const existingPending = pendingMetadataChanges[item.path];
               const proposed = item.proposal.metadata;
               const draft = {
                 ...Object.fromEntries(Object.entries(metadata).map(([field, value]) => [field, String(value ?? "")])),
+                ...(existingPending?.draft ?? {}),
                 ...proposed,
               };
-              const updates = Object.fromEntries(
-                Object.entries(proposed).filter(([field, value]) =>
-                  String(value ?? "") !== String(metadata[field] ?? "")
-                ),
-              );
+              const updates: Record<string, unknown> = { ...(existingPending?.updates ?? {}) };
+              for (const [field, value] of Object.entries(proposed)) {
+                if (String(value ?? "") === String(metadata[field] ?? "")) delete updates[field];
+                else updates[field] = value;
+              }
               if (!Object.keys(updates).length) continue;
               stagedDrafts[item.path] = {
                 draft,
-                pages: normalizePages(metadata, result.inspection.pages ?? []),
-                pagesTouched: false,
+                pages: existingPending?.pages ?? normalizePages(metadata, result.inspection.pages ?? []),
+                pagesTouched: existingPending?.pagesTouched ?? false,
                 updates,
                 seriesYear: item.proposal.volume?.start_year == null
-                  ? null
+                  ? existingPending?.seriesYear ?? null
                   : String(item.proposal.volume.start_year),
               };
             }
