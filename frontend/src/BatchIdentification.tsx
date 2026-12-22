@@ -85,8 +85,14 @@ export default function BatchIdentification({ files, productName, appVersion, sc
     const inferredSeries = String(metadata.series ?? "").trim() || baseName;
     const issueClue = filenameIssueNumber(file.path, metadata);
     const issueYear = filenamePublicationYear(file.path) ?? (String(metadata.year ?? "").trim() || null);
+    const hasEmbeddedComicInfo = file.inspection.metadata_source === "ComicInfo.xml";
 
-    setCurrent({ path: file.path, stage: "Checking saved IDs and searching ComicVine series." });
+    setCurrent({
+      path: file.path,
+      stage: hasEmbeddedComicInfo
+        ? "Checking saved IDs and searching ComicVine series."
+        : "No ComicInfo.xml found. Running a full ComicVine search.",
+    });
     const search = await postJson("/api/providers/comicvine/search", {
       query: inferredSeries,
       publisher: metadata.publisher ?? null,
@@ -97,7 +103,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
       notes: metadata.notes ?? null,
       comic_path: file.path,
       issue_number: issueClue.number || null,
-      force_search: false,
+      force_search: !hasEmbeddedComicInfo,
       use_filename_parser: !String(metadata.series ?? "").trim(),
       max_pages: 5,
     });
@@ -269,7 +275,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
         </header>
         <div className="batch-intro">
           <div className="batch-intro-icon"><Sparkles size={17} /></div>
-          <p>Each comic is checked independently. Saved ComicVine IDs are verified first. Automatic saving only rewrites archives when a confident match adds or changes metadata. Uncertain or unchanged comics are left untouched.</p>
+          <p>Each comic is checked independently. Comics with embedded ComicInfo.xml can use verified saved ComicVine IDs. Comics without it always receive a full ComicVine search. Automatic saving only rewrites archives when a confident match adds or changes metadata. Uncertain or unchanged comics are left untouched.</p>
         </div>
         <label className="batch-review-option">
           <input type="checkbox" checked={autoSaveMatches} onChange={(event) => setAutoSaveMatches(event.target.checked)} disabled={running || finished} />
