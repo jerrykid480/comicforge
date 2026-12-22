@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Save, Trash2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
@@ -107,6 +107,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
   const [pagesTouched, setPagesTouched] = useState(() => pendingDraft?.pagesTouched ?? false);
   const [filenameSuggestionsDismissed, setFilenameSuggestionsDismissed] = useState(false);
+  const suppressDraftSyncRef = useRef(false);
   useEffect(() => {
     if (pendingDraft) return;
     setDraft(createInitialDraft());
@@ -140,6 +141,11 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
     : changedFields.length > 0 || pagesTouched;
   useEffect(() => {
     if (!onDraftChange) return;
+    if (suppressDraftSyncRef.current) {
+      suppressDraftSyncRef.current = false;
+      onDraftChange(null);
+      return;
+    }
     if (!hasChanges) {
       onDraftChange(null);
       return;
@@ -221,6 +227,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
 
   function discardChanges() {
     if (saving) return;
+    suppressDraftSyncRef.current = true;
     setDraft(metadataSource === "Filename"
       ? Object.fromEntries(editableFields.map((field) => [field, ""]))
       : createInitialDraft());
@@ -284,7 +291,6 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
         </div>
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}
-      {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing data</span><span><i className="metadata-source-new" /> New value</span><span><i className="metadata-source-replaced" /> Replacing existing value</span><small>Uncheck “Use match” beside any suggestion you want to keep out of the save.</small></div>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
         {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>
           {tab}{tabHasChanges(tab) && <span className="metadata-tab-change-dot" aria-label="Contains unsaved changes" title="Contains unsaved changes" />}
