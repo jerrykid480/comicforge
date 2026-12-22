@@ -8,7 +8,7 @@ import type { ComicInspection } from "./shared/comicTypes";
 type Inspection = Pick<ComicInspection, "archive_type" | "metadata">;
 type BatchFile = { path: string; inspection: Inspection };
 type BatchReviewProposal = { volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string };
-type BatchItemResult = { status: "saved" | "review"; detail: string; proposal?: BatchReviewProposal };
+type BatchItemResult = { status: "saved" | "review" | "skipped"; detail: string; proposal?: BatchReviewProposal };
 type Props = {
   files: BatchFile[];
   productName: string;
@@ -59,6 +59,13 @@ function provenanceFallback(volume: any, issue: any, metadata: Record<string, an
   return Object.fromEntries(Object.entries(values)
     .filter(([, value]) => value !== null && value !== undefined && String(value).trim())
     .map(([key, value]) => [key, String(value).trim()]));
+}
+
+function hasMetadataChanges(updates: Record<string, string>, existing: Record<string, any>): boolean {
+  return Object.entries(updates).some(([field, value]) => {
+    if (field === "notes" || !String(value ?? "").trim()) return false;
+    return String(existing[field] ?? "").trim() !== String(value).trim();
+  });
 }
 
 export default function BatchIdentification({ files, productName, appVersion, schemaVersion, onClose, onSaved, onReviewReady }: Props) {
@@ -128,7 +135,12 @@ export default function BatchIdentification({ files, productName, appVersion, sc
       }
     }
     if (!volume) {
-      return { status: "review", detail: "Series match is ambiguous or lacks sufficient evidence. " + seriesCandidates.length + " candidate(s) found." };
+      return {
+        status: autoSaveMatches ? "skipped" : "review",
+        detail: autoSaveMatches
+          ? "No sufficiently confident series match. Left unchanged."
+          : "Series match is ambiguous or lacks sufficient evidence. " + seriesCandidates.length + " candidate(s) found.",
+      };
     }
 
     if (!issueSelection) {
@@ -153,7 +165,12 @@ export default function BatchIdentification({ files, productName, appVersion, sc
       );
     }
     if (!issueSelection) {
-      return { status: "review", detail: "Series " + volume.name + " was identified, but no single issue has sufficiently strong evidence." };
+      return {
+        status: autoSaveMatches ? "skipped" : "review",
+        detail: autoSaveMatches
+          ? "No sufficiently confident issue match for " + volume.name + ". Left unchanged."
+          : "Series " + volume.name + " was identified, but no single issue has sufficiently strong evidence.",
+      };
     }
     const issue = issueSelection.issue;
     setCurrent({ path: file.path, stage: "Retrieving full issue metadata and creator credits." });
@@ -168,24 +185,40 @@ export default function BatchIdentification({ files, productName, appVersion, sc
     } catch (reason) {
       enrichmentError = reason instanceof Error ? reason.message : "Unknown error.";
     }
-    updates.notes = buildProductNotes(
-      productName, Number(issue.id), Number(volume.id), appVersion, schemaVersion,
-    );
-
-    const proposal: BatchReviewProposal = {
-      volume,
-      issue,
-      metadata: updates,
-      ...(enrichmentError ? { enrichmentError } : {}),
-    };
-    if (!autoSaveMatches || enrichmentError) {
+    if (!autoSaveMatches) {
+      updates.notes = buildProductNotes(
+        productName, Number(issue.id), Number(volume.id), appVersion, schemaVersion,
+      );
+      const proposal: BatchReviewProposal = {
+        volume,
+        issue,
+        metadata: updates,
+        ...(enrichmentError ? { enrichmentError } : {}),
+      };
       const detail = enrichmentError
         ? "Strong match found: " + volume.name + " #" + String(issue.issue_number ?? "?") + ". Full metadata retrieval failed, but available fields are ready for review: " + enrichmentError
         : "Strong match found: " + volume.name + " #" + String(issue.issue_number ?? "?") + ". Full metadata is ready for review. Nothing has been saved.";
       return { status: "review", detail, proposal };
     }
 
-    setCurrent({ path: file.path, stage: "Saving validated ComicInfo metadata." });
+    if (enrichmentError) {
+      return {
+        status: "skipped",
+        detail: "Full metadata retrieval failed. Left unchanged instead of saving an incomplete result.",
+      };
+    }
+
+    if (!hasMetadataChanges(updates, metadata)) {
+      return {
+        status: "skipped",
+        detail: "ComicVine metadata already matches the embedded metadata. No changes saved.",
+      };
+    }
+
+    updates.notes = buildProductNotes(
+      productName, Number(issue.id), Number(volume.id), appVersion, schemaVersion,
+    );
+    setCurrent({ path: file.path, stage: "Saving changed ComicInfo metadata." });
     const saved = await postJson("/api/comics/save-metadata", {
       path: file.path,
       updates,
@@ -220,6 +253,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
 
   const savedCount = outcomes.filter((outcome) => outcome.ok && outcome.value.status === "saved").length;
   const reviewCount = outcomes.filter((outcome) => outcome.ok && outcome.value.status === "review").length;
+  const skippedCount = outcomes.filter((outcome) => outcome.ok && outcome.value.status === "skipped").length;
   const failureCount = outcomes.filter((outcome) => !outcome.ok).length;
 
   return (
@@ -235,11 +269,11 @@ export default function BatchIdentification({ files, productName, appVersion, sc
         </header>
         <div className="batch-intro">
           <div className="batch-intro-icon"><Sparkles size={17} /></div>
-          <p>Each comic is checked independently. Saved ComicVine IDs are verified first, and only a single well-supported series and issue match is saved. Anything uncertain is left untouched for review.</p>
+          <p>Each comic is checked independently. Saved ComicVine IDs are verified first. Automatic saving only rewrites archives when a confident match adds or changes metadata. Uncertain or unchanged comics are left untouched.</p>
         </div>
         <label className="batch-review-option">
           <input type="checkbox" checked={autoSaveMatches} onChange={(event) => setAutoSaveMatches(event.target.checked)} disabled={running || finished} />
-          <span><strong>Automatically save strong matches</strong><small>When enabled, save well-supported matches without opening each one for review. When disabled, retrieve the full metadata and prepare it for review without saving. Uncertain matches always require review.</small></span>
+          <span><strong>Automatically save strong matches</strong><small>When enabled, save only confident matches that add or change metadata. Comics with no changes, uncertain matches, or incomplete metadata are left untouched. When disabled, prepare identified matches for manual review without saving.</small></span>
         </label>
         {(running || finished) && (
           <section className="batch-progress-panel" role="status" aria-live="polite">
@@ -254,6 +288,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
             <div className="batch-result-summary">
               <div><strong className="batch-count-saved">{savedCount}</strong><span>Saved</span></div>
               <div><strong className="batch-count-review">{reviewCount}</strong><span>Needs review</span></div>
+              <div><strong className="batch-count-skipped">{skippedCount}</strong><span>Skipped</span></div>
               <div><strong className="batch-count-failed">{failureCount}</strong><span>Failed</span></div>
             </div>
             {current && (
@@ -272,7 +307,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
             const active = current?.path === file.path;
             const filename = file.path.split(/[\\/]/).pop() ?? file.path;
             const state = outcome?.ok
-              ? outcome.value.status === "saved" ? "saved" : "review"
+              ? outcome.value.status
               : outcome ? "failed" : active ? "active" : "waiting";
             return (
               <div className={"batch-identification-row batch-row-" + state} key={file.path}>
@@ -283,6 +318,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
                 <span className={"batch-state-pill batch-state-" + state}>
                   {state === "saved" ? <><CheckCircle2 size={13} /> Saved</>
                     : state === "review" ? <><AlertCircle size={13} /> Review</>
+                    : state === "skipped" ? <><Clock3 size={13} /> Skipped</>
                     : state === "failed" ? <><AlertCircle size={13} /> Failed</>
                     : state === "active" ? <><LoaderCircle size={13} /> Working</>
                     : <><Clock3 size={13} /> Waiting</>}
