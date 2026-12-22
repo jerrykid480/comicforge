@@ -25,20 +25,16 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
 
-      - name: Install backend and test dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e "./backend[dev]"
-
-      - name: Compile schema monitor
-        run: python -m py_compile scripts/monitor_comicinfo_schema.py
+      # The monitor only needs lxml for secure XSD parsing. The application
+      # test dependencies and full test suite already run in Application CI.
+      - name: Install schema validation dependency
+        run: python -m pip install --disable-pip-version-check "lxml>=5.3,<7.0"
 
       - name: Detect schema changes and prepare proposal
         run: python scripts/monitor_comicinfo_schema.py
-
-      - name: Run backend tests
-        run: pytest backend/tests
 
       - name: Open or update schema review pull request
         uses: peter-evans/create-pull-request@v7
