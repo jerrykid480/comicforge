@@ -572,7 +572,7 @@ export default function App() {
           : "Showing the selected series' issue list.");
       if (payload.excluded_wrong_volume) addIdentifyLog("Excluded " + payload.excluded_wrong_volume + " issue record(s) belonging to a different ComicVine volume.");
       if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
-      if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
+      if (!candidates.length) addIdentifyLog("No verified issue records were returned for this selected series.");
       else {
         const savedIdMatches = preferredSavedIssueId
           ? candidates.filter((candidate: any) => Number(candidate.issue?.id) === Number(preferredSavedIssueId))
