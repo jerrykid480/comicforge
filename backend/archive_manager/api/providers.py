@@ -338,7 +338,7 @@ def _search_relevant_volumes(client, request, previous_volume_id, publication_fo
         offset = request.offset + page * page_size
         if offset > 400:
             break
-        payload = client.search_volumes(_build_volume_search_query(request.query, request.title, request.year), limit=page_size, offset=offset)
+        payload = client.search_volumes(_build_volume_search_query(request.query, request.title, request.year if request.title else None), limit=page_size, offset=offset)
         pages_fetched += 1
         if total_results is None:
             total_results = payload.get("number_of_total_results")
@@ -873,7 +873,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "offset": request.offset,
                 "pages_fetched": sum(info.get("pages_fetched", 0) for info in search_infos),
                 "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
-                "search_queries": [_build_volume_search_query(item[0].query, item[0].title, item[0].year) for item in unique_specs],
+                "search_queries": [_build_volume_search_query(item[0].query, item[0].title, item[0].year if item[0].title else None) for item in unique_specs],
             }
         known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
         candidates.extend(item for item in history_matches if int(item["id"]) not in known_ids)
