@@ -41,6 +41,7 @@ RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
     pip install --no-warn-script-location -r requirements.txt
 
 COPY backend/archive_manager ./archive_manager
+COPY branding.json ./branding.json
 COPY --from=frontend-build /frontend/dist ./frontend-dist
 
 EXPOSE 8000
