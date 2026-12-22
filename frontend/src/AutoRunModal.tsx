@@ -331,7 +331,6 @@ export default function AutoRunModal({
     }
   }
 
-  const currentIndex = files.findIndex((file) => file.path === activePath);
   const progress = files.length ? Math.round((completed / files.length) * 100) : 0;
 
   return (
@@ -387,8 +386,8 @@ export default function AutoRunModal({
           <section className="auto-run-activity-column" aria-label="Current comic activity">
             <div className="auto-run-section-heading"><strong>{activePath ? filename(activePath) : started ? "Activity" : "Identification activity"}</strong><span>{running ? "Working" : started ? "Complete" : "Ready"}</span></div>
             <div className="auto-run-stage-list">
-              <div className={stage === "series" && running ? "active" : completed > currentIndex ? "complete" : ""}><span>1</span><strong>Series</strong></div>
-              <div className={stage === "issues" && running ? "active" : ""}><span>2</span><strong>Issues</strong></div>
+              <div className={stage === "series" ? (running ? "active" : "") : "complete"}><span>1</span><strong>Series</strong></div>
+              <div className={stage === "issues" ? (running ? "active" : "") : stage === "metadata" ? "complete" : ""}><span>2</span><strong>Issues</strong></div>
               <div className={stage === "metadata" && running ? "active" : ""}><span>3</span><strong>Compare and save</strong></div>
             </div>
             <div className="auto-run-log" role="log" aria-live="polite">
