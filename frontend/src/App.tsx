@@ -519,7 +519,9 @@ export default function App() {
           format: metadata.format ?? null,
           notes: metadata.notes ?? null,
           comic_path: activeResult.path,
+          issue_number: issueSearchNumber || null,
           force_search: true,
+          use_filename_parser: !String(metadata.series ?? "").trim(),
           max_pages: 5,
         }),
       });
@@ -996,12 +998,12 @@ export default function App() {
               <div className="saved-cover-review-image">
                 <strong>Local comic</strong>
                 <img src={localPreview} alt="Selected page from the local comic archive" />
-                <span>Archive page ${Number(candidate.matched_local_page_index ?? 0) + 1}</span>
+                <span>Archive page {Number(candidate.matched_local_page_index ?? 0) + 1}</span>
               </div>
               <div className="saved-cover-review-image">
                 <strong>ComicVine candidate</strong>
                 <img src={candidate.image_url} alt="ComicVine issue cover candidate" />
-                <span>Image ${Number(candidate.image_index ?? 0) + 1}</span>
+                <span>Image {Number(candidate.image_index ?? 0) + 1}</span>
               </div>
             </div>
           </ConfirmDialog>
