@@ -1,9 +1,4 @@
-"""Parse ComicVine provenance and identifiers from ComicInfo Notes.
-
-ComicInfo Notes can contain provenance in several human-readable forms,
-including generic "Tagged with ..." records and "Scraped metadata from
-ComicVine" records. Keep these records intact; this module only reads them.
-"""
+"""Parse ComicVine identifiers and generic tagging/scraping provenance from Notes."""
 from __future__ import annotations
 
 import re
@@ -28,7 +23,7 @@ _VOLUME_PATTERNS = (
 
 @dataclass(frozen=True, slots=True)
 class ComicVineNoteEntry:
-    """One ComicVine provenance entry, retaining its source order."""
+    """One recognized provenance record, retaining its source order."""
 
     application: str | None
     version: str | None
@@ -37,20 +32,14 @@ class ComicVineNoteEntry:
     volume_id: int | None
 
 
-# Recognize provenance by its wording, not by a maintained list of application
-# names. Third-party tools can use this format without requiring code changes.
-_PROVENANCE = re.compile(
-    r"Tagged\s+with\s+(?P<app>.+?)"
-    r"(?:\s+(?P<version>\d[^\s]*))?\s+"
-    r"using\s+info\s+from\s+Comic\s*Vine"
-    r"(?:\s+on\s+(?P<date>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}))?"
-    r"|Scraped\s+metadata\s+from\s+Comic\s*Vine",
-    re.I,
-)
+# These phrases are deliberately generic. Do not maintain an application allowlist.
 _PROVENANCE_START = re.compile(
-    r"Tagged\s+with\s+|Scraped\s+metadata\s+from\s+Comic\s*Vine",
+    r"\b(?:Tagged\s+(?:with|by|metadata)|Scraped\s+(?:with|by|metadata))\b",
     re.I,
 )
+_COMICVINE_SOURCE = re.compile(r"\s+using\s+info\s+from\s+Comic\s*Vine\b", re.I)
+_TIMESTAMP = re.compile(r"\s+on\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})", re.I)
+_VERSION = re.compile(r"\s+(\d+(?:[A-Za-z0-9._+-]*))(?=\s|$)")
 
 
 def _valid_id(value: str) -> int | None:
@@ -84,24 +73,57 @@ def extract_comicvine_volume_ids(notes: str | None) -> tuple[int, ...]:
     return _extract(_VOLUME_PATTERNS, notes)
 
 
+def _application_from_record(prefix: str, body: str) -> tuple[str | None, str | None, str | None]:
+    """Extract an optional app, version, and timestamp from a provenance record."""
+    normalized = body.strip()
+    source = _COMICVINE_SOURCE.search(normalized)
+    if source:
+        normalized = normalized[:source.start()].strip()
+    timestamp_match = _TIMESTAMP.search(normalized)
+    tagged_at = timestamp_match.group(1) if timestamp_match else None
+    if timestamp_match:
+        normalized = normalized[:timestamp_match.start()].strip()
+
+    # "Scraped metadata from ComicVine" identifies the source, not an app.
+    if prefix.casefold() == "scraped metadata" and normalized.casefold().startswith("from comicvine"):
+        return None, None, tagged_at
+
+    normalized = re.sub(r"^(?:with|by)\s+", "", normalized, flags=re.I).strip()
+    normalized = re.sub(r"^from\s+Comic\s*Vine\b", "", normalized, flags=re.I).strip()
+    normalized = re.sub(r"\s*\[[^\]]+\]\s*$", "", normalized).strip()
+    if not normalized:
+        return None, None, tagged_at
+
+    version_match = _VERSION.search(normalized)
+    version = version_match.group(1) if version_match else None
+    application = normalized[:version_match.start()].strip() if version_match else normalized
+    return application or None, version, tagged_at
+
+
 def parse_comicvine_note_entries(notes: str | None) -> tuple[ComicVineNoteEntry, ...]:
-    """Parse InkTag/ComicTagger provenance lines without modifying Notes."""
+    """Parse recognized tagging/scraping provenance without changing Notes."""
     if not notes:
         return ()
+    matches = list(_PROVENANCE_START.finditer(notes))
     entries: list[ComicVineNoteEntry] = []
-    for match in _PROVENANCE.finditer(notes):
-        # Limit identifiers to the current provenance record, not later history.
-        next_match = _PROVENANCE_START.search(notes, match.end())
-        end = next_match.start() if next_match else len(notes)
-        segment = notes[match.start():end]
-        issue_match = _ISSUE_PATTERNS[0].search(segment)
-        if issue_match is None:
-            issue_match = re.search(r"\[\s*Issue\s+ID\s+(\d+)\s*\]", segment, re.I)
-        volume_match = _VOLUME_PATTERNS[0].search(segment)
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(notes)
+        segment = notes[match.start():end].strip()
+        prefix_match = re.match(
+            r"(Tagged\s+(?:with|by|metadata)|Scraped\s+(?:with|by|metadata))",
+            segment, re.I,
+        )
+        if prefix_match is None:
+            continue
+        prefix = " ".join(prefix_match.group(1).casefold().split())
+        body = segment[prefix_match.end():]
+        application, version, tagged_at = _application_from_record(prefix, body)
+        issue_match = next((pattern.search(segment) for pattern in _ISSUE_PATTERNS if pattern.search(segment)), None)
+        volume_match = next((pattern.search(segment) for pattern in _VOLUME_PATTERNS if pattern.search(segment)), None)
         entries.append(ComicVineNoteEntry(
-            application=match.groupdict().get("app"),
-            version=match.groupdict().get("version"),
-            tagged_at=match.groupdict().get("date"),
+            application=application,
+            version=version,
+            tagged_at=tagged_at,
             issue_id=_valid_id(issue_match.group(1)) if issue_match else None,
             volume_id=_valid_id(volume_match.group(1)) if volume_match else None,
         ))
