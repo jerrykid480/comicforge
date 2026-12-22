@@ -17,7 +17,7 @@ from archive_manager.services.cover_hash import compute_cover_hash_variant_detai
 from archive_manager.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
-from archive_manager.services.filename_parser import parse_comic_filename
+from archive_manager.services.filename_parser import parse_comic_filename, parse_comic_filename_candidates
 from archive_manager.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
 from archive_manager.services.collected_edition_numbering import parse_collected_issue_range
 from archive_manager.services.collection_candidate_evidence import (
@@ -586,6 +586,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 warnings.append(f"Saved ComicVine volume ID {selected_volume_id} could not be verified: {exc}")
 
         filename_metadata = parse_comic_filename(request.comic_path or "")
+        filename_readings = parse_comic_filename_candidates(request.comic_path or "")
         filename_series = str(filename_metadata.get("series") or "").strip()
         filename_issue_number = str(filename_metadata.get("issue_number") or "").strip()
         effective_series = filename_series if request.use_filename_parser and filename_series else request.query
@@ -738,22 +739,38 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         if search_required:
             candidates = []
             primary_search_request = request.model_copy(update={"query": effective_series})
-            search_requests = [primary_search_request]
-            # Annual/special publications may be separate ComicVine volumes.
-            # Search the format-qualified title as well as the base series.
+            search_specs = [(primary_search_request, effective_format, effective_title, effective_series_year)]
             normalized_query = " ".join(effective_series.casefold().split())
             normalized_format = " ".join(str(effective_format or "").casefold().split())
             if normalized_format in {"annual", "one-shot", "special"} and normalized_format not in normalized_query:
-                search_requests.append(request.model_copy(update={
+                special_request = request.model_copy(update={
                     "query": f"{effective_series} {effective_format}", "format": None,
-                }))
-            # When saved identity is disproven by the cover, do not let the
-            # potentially corrupt ComicInfo series name be the only search.
+                })
+                search_specs.append((special_request, None, effective_title, effective_series_year))
+
+            # Search each additional filename interpretation independently.
+            if request.use_filename_parser:
+                for reading in filename_readings[1:]:
+                    reading_series = str(reading.get("series") or "").strip()
+                    if not reading_series:
+                        continue
+                    reading_request = request.model_copy(update={
+                        "query": reading_series,
+                        "publisher": reading.get("publisher") or request.publisher,
+                        "issue_number": reading.get("issue_number") or filename_issue_number or request.issue_number,
+                        "year": reading.get("year") or filename_metadata.get("year") or request.year,
+                        "series_year": reading.get("series_year"),
+                        "title": reading.get("title"),
+                        "format": reading.get("format"),
+                    })
+                    search_specs.append((reading_request, reading.get("format"), reading.get("title"), reading.get("series_year")))
+
+            # When saved identity is disproven by the cover, retain the primary
+            # filename reading as an independent search clue.
             if cover_failed and filename_series:
-                normalized_primary = " ".join(effective_series.casefold().split())
                 normalized_filename = " ".join(filename_series.casefold().split())
-                if normalized_filename and normalized_filename != normalized_primary:
-                    search_requests.append(request.model_copy(update={
+                if normalized_filename and normalized_filename != normalized_query:
+                    filename_request = request.model_copy(update={
                         "query": filename_series,
                         "publisher": filename_metadata.get("publisher"),
                         "issue_number": filename_issue_number or request.issue_number,
@@ -761,12 +778,25 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         "series_year": filename_metadata.get("series_year"),
                         "title": filename_metadata.get("title"),
                         "format": filename_metadata.get("format"),
-                    }))
+                    })
+                    search_specs.append((filename_request, filename_metadata.get("format"), filename_metadata.get("title"), filename_metadata.get("series_year")))
+
+            # Avoid duplicate API calls for equivalent interpretations.
+            unique_specs = []
+            seen_specs = set()
+            for search_request, search_format, search_title, search_series_year in search_specs:
+                key = (
+                    search_request.query.casefold().strip(),
+                    str(search_format or "").casefold().strip(),
+                    str(search_title or "").casefold().strip(),
+                    str(search_series_year or "").strip(),
+                )
+                if key not in seen_specs:
+                    seen_specs.add(key)
+                    unique_specs.append((search_request, search_format, search_title, search_series_year))
+
             search_infos = []
-            for search_request in search_requests:
-                search_format = effective_format if search_request.query == effective_series else filename_metadata.get("format")
-                search_title = effective_title if search_request is request else filename_metadata.get("title")
-                search_series_year = effective_series_year if search_request is request else filename_metadata.get("series_year")
+            for search_request, search_format, search_title, search_series_year in unique_specs:
                 searched, info = _search_relevant_volumes(
                     client, search_request, None, publication_format=search_format,
                     series_year=search_series_year, title=search_title, writer=effective_writer,
@@ -774,9 +804,6 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 search_infos.append(info)
                 if cover_failed and filename_series and search_request.query == filename_series:
                     filename_candidate_ids.update(int(item["id"]) for item in searched if item.get("id") is not None)
-                # Keep each clue's publisher preference tied to that clue's
-                # own series. Do not carry Batman's learned DC preference onto
-                # a different filename-derived series query.
                 search_publisher = search_request.publisher
                 search_publisher_source = "provided" if search_publisher else "none"
                 if not search_publisher and search_request.query == effective_series:
@@ -789,10 +816,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         search_publisher = alternate_publisher["publisher"]
                         search_publisher_source = "confirmed_history"
                 for ranked_item in rank_volume_candidates(
-                    searched, series=search_request.query,
-                    publisher=search_publisher,
-                    year=search_series_year,
-                    publisher_source=search_publisher_source,
+                    searched, series=search_request.query, publisher=search_publisher,
+                    year=search_series_year, publisher_source=search_publisher_source,
                     publication_format=search_format, title=search_title, writer=effective_writer,
                 ):
                     volume_key = int(ranked_item.volume["id"])
@@ -806,7 +831,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "offset": request.offset,
                 "pages_fetched": sum(info.get("pages_fetched", 0) for info in search_infos),
                 "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
-                "search_queries": [item.query for item in search_requests],
+                "search_queries": [item[0].query for item in unique_specs],
             }
         known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
         candidates.extend(item for item in history_matches if int(item["id"]) not in known_ids)
