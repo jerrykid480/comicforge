@@ -269,7 +269,7 @@ export default function AutoRunModal({
     const comparison = compareMetadata(
       existing, proposed, seriesYear, volume.start_year ?? seriesYear,
     );
-    const hasChanges = Object.keys(comparison.updates).length > 0 || comparison.seriesYearChanged;
+    const hasChanges = Object.keys(comparison.updates).length > 0;
     if (!hasChanges) {
       log("No meaningful metadata differences were found. The archive was left untouched.");
       return "Unchanged";
@@ -290,6 +290,7 @@ export default function AutoRunModal({
     if (!savePayload.inspection) throw new Error("Save completed without returning the updated inspection.");
     const savedPath = String(savePayload.path ?? file.path);
     onSaved(file.path, savePayload.inspection, savedPath);
+    if (savedPath !== file.path) onStatusChange(savedPath, "Saved");
     log("Metadata saved and archive verification completed.");
     return "Saved";
   }
