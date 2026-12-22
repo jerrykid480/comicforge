@@ -74,3 +74,36 @@ def test_parses_historical_comicsmith_provenance():
     assert entries[0].application == "ComicSmith"
     assert entries[0].issue_id == 42
     assert entries[0].volume_id == 24
+
+
+
+def test_parses_unknown_application_without_an_allowlist():
+    notes = "Tagged with FutureComicTool 3.4.1 using info from Comic Vine on 2026-12-20 21:15:30. [CVDB597560]"
+    entries = parse_comicvine_note_entries(notes)
+    assert len(entries) == 1
+    assert entries[0].application == "FutureComicTool"
+    assert entries[0].version == "3.4.1"
+    assert entries[0].tagged_at == "2026-12-20 21:15:30"
+    assert entries[0].issue_id == 597560
+
+
+def test_parses_scraped_comicvine_provenance_without_assuming_an_app():
+    notes = "Scraped metadata from ComicVine [CVDB597560]"
+    entries = parse_comicvine_note_entries(notes)
+    assert len(entries) == 1
+    assert entries[0].application is None
+    assert entries[0].version is None
+    assert entries[0].tagged_at is None
+    assert entries[0].issue_id == 597560
+
+
+def test_scopes_scraped_provenance_ids_before_following_tag_record():
+    notes = (
+        "Scraped metadata from ComicVine [CVDB597560]\\n"
+        "Tagged with FutureComicTool 3.4.1 using info from Comic Vine [CVDB42]"
+    )
+    entries = parse_comicvine_note_entries(notes)
+    assert [(entry.application, entry.issue_id) for entry in entries] == [
+        (None, 597560),
+        ("FutureComicTool", 42),
+    ]
