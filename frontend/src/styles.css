@@ -1125,3 +1125,60 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .bulk-action-control select { flex:1 1 100%; max-width:none; }
   .metadata-editor-actions button { flex-basis:100%; }
 }
+
+
+/* Mobile settings dialog: stay clear of browser chrome and use the dynamic viewport. */
+@media (max-width: 680px) {
+  .settings-backdrop {
+    align-items: start;
+    overflow-y: auto;
+    padding: max(72px, calc(env(safe-area-inset-top) + 56px)) 10px max(16px, env(safe-area-inset-bottom));
+  }
+  .settings-modal {
+    width: 100%;
+    max-height: calc(100dvh - max(72px, calc(env(safe-area-inset-top) + 56px)) - max(16px, env(safe-area-inset-bottom)));
+    border-radius: 13px;
+  }
+  .settings-modal .modal-header {
+    padding-top: 16px;
+  }
+  .settings-modal .icon-button {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+  }
+  .settings-modal .modal-content {
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  .metadata-panel {
+    padding-bottom: 92px;
+  }
+  .app-shell.mobile-details-open .mobile-files-footer {
+    position: fixed;
+    z-index: 12;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    display: block;
+  }
+  .mobile-files-footer button {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 1px solid #52627a;
+    border-radius: 10px;
+    background: #202e45;
+    box-shadow: 0 5px 22px #0009;
+    font-size: 13px;
+  }
+}
+.mobile-files-footer { display: none; }
+
+
+@media (max-width: 680px) {
+  .metadata-top-save-button { display: none; }
+}
