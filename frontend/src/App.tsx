@@ -247,14 +247,14 @@ export default function App() {
     }).then(setApiStatus).catch((reason: Error) => setApiError(reason.message));
   }, []);
 
-  function closeSettings() {
+  const closeSettings = useCallback(() => {
     setSettingsOpen(false);
     if (window.history.state?.comicSmithSettings) {
       const nextState = { ...window.history.state };
       delete nextState.comicSmithSettings;
       window.history.replaceState(nextState, "", window.location.href);
     }
-  }
+  }, []);
 
   useEffect(() => {
     if (!settingsOpen) return;
