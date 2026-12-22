@@ -357,13 +357,6 @@ export default function App() {
           }, controller.signal);
           const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
           identified = selectSeriesFromCrossVolumeIssues(possibleVolumes, allCandidates, requestedIssueNumber, String(issueYear));
-          const issuePayload = await response.json();
-          if (response.ok) {
-            const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
-            identified = selectSeriesFromCrossVolumeIssues(possibleVolumes, allCandidates, requestedIssueNumber, String(issueYear));
-          } else {
-            addIdentifyLog("Cross-series issue search failed: " + String(issuePayload.detail ?? response.status));
-          }
         } catch (reason) {
           if (reason instanceof DOMException && reason.name === "AbortError") return false;
           addIdentifyLog("Cross-series issue search failed: " + (reason instanceof Error ? reason.message : "Unknown error."));
@@ -549,7 +542,6 @@ export default function App() {
         limit: 100,
         max_pages: 100,
       }, controller.signal);
-      const payload = await response.json();
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setIssueCandidates(candidates);
@@ -653,7 +645,6 @@ export default function App() {
         issue_id: Number(issue.id),
         existing_metadata: activeResult?.inspection?.metadata ?? {},
       });
-      const payload = await response.json();
       const metadata = { ...fallback, ...(payload.metadata ?? {}) };
       metadata.notes = buildProductNotes(
         apiStatus?.product_name ?? "Application",
@@ -1059,7 +1050,7 @@ export default function App() {
                     }}>
                       <FileArchive size={18} />
                       <span><strong>{item.path.split("/").pop()}</strong><small>{pendingMetadataChanges[item.path] ? "Unsaved metadata changes" : item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
-                      {autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
+                      {autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
                       {pendingMetadataChanges[item.path] ? <span className="pending-save-dot" title="Unsaved metadata changes" aria-label="Unsaved metadata changes" /> : item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
                     </button>
                   </div>
