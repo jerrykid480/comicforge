@@ -322,7 +322,7 @@ def _build_volume_search_query(series: str, title: str | None = None, year: str 
     if normalized_title and normalized_title.casefold() not in normalized_series:
         parts.append(normalized_title)
     normalized_year = str(year or "").strip()
-    if re.fullmatch(r"(?:19|20)\\d{2}", normalized_year) and normalized_year not in parts[0]:
+    if re.fullmatch(r"(?:19|20)\d{2}", normalized_year) and normalized_year not in parts[0]:
         parts.append(normalized_year)
     return " ".join(part for part in parts if part)
 
