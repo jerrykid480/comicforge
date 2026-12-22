@@ -19,6 +19,7 @@ from comicsmith.services.series_grouping import group_inspected_comics
 from comicsmith.services.mapped_paths import configured_root, safe_mapped_path
 from comicsmith.services.metadata_save import delete_comicinfo, save_comic_metadata
 from comicsmith.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
+from comicsmith.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -95,6 +96,12 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
                 raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
             if not stat.S_ISREG(comic_path.stat().st_mode):
                 raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
+            migration = None
+            if comic_path.suffix.casefold() == ".cbz":
+                try:
+                    migration = migrate_cbz_legacy_metadata(comic_path)
+                except LegacyMetadataError as migration_error:
+                    migration = {"migrated": False, "error": str(migration_error)}
             inspector = inspect_cbz if comic_path.suffix.casefold() == ".cbz" else inspect_cbr
             try:
                 with comic_path.open("rb") as stream:
@@ -103,6 +110,8 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
                 if comic_path.suffix.casefold() != ".cbz" or str(exc) != "Archive contains multiple ComicInfo.xml files":
                     raise
                 result = repair_cbz_multiple_comicinfo(comic_path)
+            if migration is not None and (migration.get("migrated") or migration.get("error")):
+                result["legacy_metadata_migration"] = migration
             result["path"] = relative_path
             result["file_size_bytes"] = comic_path.stat().st_size
             results.append({"path": relative_path, "ok": True, "inspection": result})
@@ -110,7 +119,6 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
             detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
             results.append({"path": relative_path, "ok": False, "error": detail})
     return {"results": results}
-
 
 @router.post("/comics/inspect-folder")
 def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
