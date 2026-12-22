@@ -8,6 +8,7 @@ import shutil
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
+from collections.abc import Callable
 
 import rarfile
 
@@ -28,6 +29,7 @@ def stage_cbr_as_cbz_metadata_update(
     source_path: str | Path,
     staged_path: str | Path,
     updates: dict[str, object | None],
+    progress_callback: Callable[[int, int], None] | None = None,
 ) -> Path:
     """Convert a CBR to a staged CBZ, update ComicInfo, and leave the CBR untouched.
 
@@ -74,6 +76,8 @@ def stage_cbr_as_cbz_metadata_update(
                 existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
             updated_xml = update_comicinfo_xml(existing_xml, updates)
             replaced = False
+            progress_total = len(entries) + (0 if metadata_entries else 1)
+            progress_completed = 0
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 for info in entries:
                     name = str(info.filename).replace("\\", "/")
@@ -96,10 +100,16 @@ def stage_cbr_as_cbz_metadata_update(
                         with original.open(info, mode="r") as source_member:
                             with output.open(zip_info, "w") as target_member:
                                 shutil.copyfileobj(source_member, target_member, length=1024 * 1024)
+                    progress_completed += 1
+                    if progress_callback:
+                        progress_callback(progress_completed, progress_total)
                 if not replaced:
                     metadata_info = zipfile.ZipInfo("ComicInfo.xml")
                     metadata_info.compress_type = zipfile.ZIP_STORED
                     output.writestr(metadata_info, updated_xml)
+                    progress_completed += 1
+                    if progress_callback:
+                        progress_callback(progress_completed, progress_total)
 
         with zipfile.ZipFile(temporary, "r") as validation:
             bad_member = validation.testzip()
@@ -134,6 +144,7 @@ def stage_cbz_metadata_update(
     source_path: str | Path,
     staged_path: str | Path,
     updates: dict[str, object | None],
+    progress_callback: Callable[[int, int], None] | None = None,
 ) -> Path:
     """Create a fully validated staged CBZ, leaving source_path untouched."""
     source = Path(source_path).resolve(strict=True)
@@ -184,6 +195,8 @@ def stage_cbz_metadata_update(
 
             updated_xml = update_comicinfo_xml(existing_xml, updates)
             replaced = False
+            progress_total = len(entries) + (0 if metadata_entries else 1)
+            progress_completed = 0
 
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 output.comment = original.comment
@@ -197,11 +210,17 @@ def stage_cbz_metadata_update(
                         with original.open(info, "r") as source_member:
                             with output.open(copy.copy(info), "w") as target_member:
                                 shutil.copyfileobj(source_member, target_member, length=1024 * 1024)
+                    progress_completed += 1
+                    if progress_callback:
+                        progress_callback(progress_completed, progress_total)
 
                 if not replaced:
                     new_info = zipfile.ZipInfo("ComicInfo.xml")
                     new_info.compress_type = zipfile.ZIP_DEFLATED
                     output.writestr(new_info, updated_xml)
+                    progress_completed += 1
+                    if progress_callback:
+                        progress_callback(progress_completed, progress_total)
 
         # Validate the complete staged archive, including every member CRC.
         with zipfile.ZipFile(temporary, "r") as validation:
