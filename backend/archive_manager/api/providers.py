@@ -45,6 +45,8 @@ class VolumeSearchRequest(BaseModel):
     offset: int = Field(default=0, ge=0, le=400)
     force_search: bool = False
     use_filename_parser: bool = False
+    metadata_source: str | None = Field(default=None, max_length=40)
+    pending_notes: str | None = Field(default=None, max_length=20_000)
     max_pages: int = Field(default=5, ge=1, le=5)
 
 
@@ -250,6 +252,28 @@ def _verify_saved_issue_cover(comic_path: str, saved_issue: dict[str, Any]) -> d
         return _compare_issue_cover(_local_comic_page_hashes(comic_path), saved_issue)
     except Exception as exc:
         return {"status": "unavailable", "reason": f"Cover verification could not be completed: {type(exc).__name__}."}
+
+
+def _comicvine_identity_from_notes(notes: str | None) -> tuple[int | None, int | None]:
+    """Return the latest saved ComicVine volume and issue IDs from provenance notes."""
+    saved_ids = extract_comicvine_issue_ids(notes)
+    saved_volume_ids = extract_comicvine_volume_ids(notes)
+    provenance = parse_comicvine_note_entries(notes)
+    latest_entry = provenance[-1] if provenance else None
+    issue_id = latest_entry.issue_id if latest_entry and latest_entry.issue_id else (saved_ids[-1] if saved_ids else None)
+    volume_id = latest_entry.volume_id if latest_entry and latest_entry.volume_id else (saved_volume_ids[-1] if saved_volume_ids else None)
+    return volume_id, issue_id
+
+
+def _pending_metadata_requires_fresh_search(
+    metadata_source: str | None, saved_notes: str | None, pending_notes: str | None,
+) -> bool:
+    """Reject uncommitted or changed ComicVine identity as a saved-ID fast-path source."""
+    if metadata_source is not None and metadata_source.casefold() != "comicinfo.xml":
+        return True
+    if pending_notes is None:
+        return False
+    return _comicvine_identity_from_notes(saved_notes) != _comicvine_identity_from_notes(pending_notes)
 
 
 def _comicvine_resource_id(value: Any, resource_prefix: str) -> int | None:
@@ -526,13 +550,15 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
 def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
     try:
         client = ComicVineClient(cache=cache_store)
-        saved_ids = extract_comicvine_issue_ids(request.notes)
-        saved_volume_ids = extract_comicvine_volume_ids(request.notes)
-        provenance = parse_comicvine_note_entries(request.notes)
-
-        latest_entry = provenance[-1] if provenance else None
-        issue_id = latest_entry.issue_id if latest_entry and latest_entry.issue_id else (saved_ids[-1] if saved_ids else None)
-        volume_id = latest_entry.volume_id if latest_entry and latest_entry.volume_id else (saved_volume_ids[-1] if saved_volume_ids else None)
+        volume_id, issue_id = _comicvine_identity_from_notes(request.notes)
+        pending_identity_changed = _pending_metadata_requires_fresh_search(
+            request.metadata_source, request.notes, request.pending_notes,
+        )
+        if pending_identity_changed:
+            # Pending proposals are not an authoritative source for saved IDs.
+            # Search from filename evidence and current metadata instead.
+            issue_id = None
+            volume_id = None
 
         warnings: list[str] = []
         candidates: list[dict[str, Any]] = []
@@ -588,7 +614,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         filename_metadata = parse_comic_filename(request.comic_path or "")
         filename_series = str(filename_metadata.get("series") or "").strip()
         filename_issue_number = str(filename_metadata.get("issue_number") or "").strip()
-        effective_series = filename_series if request.use_filename_parser and filename_series else request.query
+        effective_series = filename_series if (request.use_filename_parser or pending_identity_changed) and filename_series else request.query
         effective_format = request.format or filename_metadata.get("format")
         effective_title = request.title or filename_metadata.get("title")
         effective_writer = request.writer
@@ -661,7 +687,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # A verified saved identity is authoritative unless the user explicitly
         # forces a re-search. Do not spend API calls evaluating competing runs.
         saved_id_was_verified = bool(saved_id_verification["verified"])
-        search_required = bool(request.force_search or not saved_id_was_verified)
+        search_required = bool(request.force_search or pending_identity_changed or not saved_id_was_verified)
         search_info = None
         cover_failed = bool(
             request.comic_path
@@ -833,6 +859,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "search_skipped_for_verified_saved_id": bool(saved_id_was_verified and not request.force_search),
             "search_skipped_for_persistent_history": False,
             "saved_id_verification": saved_id_verification,
+            "fresh_search_required": pending_identity_changed,
             "saved_issue_ids": list(saved_ids),
             "saved_volume_ids": list(saved_volume_ids),
             "saved_provenance": [
