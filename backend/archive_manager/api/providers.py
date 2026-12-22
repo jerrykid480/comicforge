@@ -395,7 +395,8 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                 reported_total = payload.get("number_of_total_results")
                 total_results = reported_total if isinstance(reported_total, int) else None
             raw = payload.get("results")
-            provider_results_fetched += len(raw) if isinstance(raw, list) else 0
+            raw_count = len(raw) if isinstance(raw, list) else 0
+            provider_results_fetched += raw_count
             page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
             for issue in page_items:
                 parent = issue.get("volume")
@@ -409,9 +410,9 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     excluded_wrong_volume += 1
                     continue
                 matches.append(issue)
-            if len(page_items) < request.limit:
+            if raw_count < request.limit:
                 break
-            if isinstance(total_results, int) and offset + len(page_items) >= total_results:
+            if isinstance(total_results, int) and offset + raw_count >= total_results:
                 break
         local_cover_hashes = None
         if request.comic_path:
