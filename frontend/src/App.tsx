@@ -928,9 +928,15 @@ export default function App() {
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className="workspace-columns">
           <aside className="selected-files-panel">
-            <div className="column-heading">
-              <div><p className="eyebrow">SELECTION</p><h2>Select files</h2></div>
-              <span className="count-pill">{results.length}</span>
+            <div className="column-heading selected-files-heading">
+              <div className="selected-files-heading-top">
+                <div><p className="eyebrow">SELECTION</p><h2>Select files</h2></div>
+                <span className="count-pill">{results.length}</span>
+              </div>
+              <div className="select-files-actions" aria-label="Choose comics">
+                <button type="button" className="primary-button" onClick={() => openPicker("files")}><FilePlus2 size={15} /> Open files</button>
+                <button type="button" className="secondary-button" onClick={() => openPicker("directory")}><FolderOpen size={15} /> Open dir</button>
+              </div>
             </div>
             {results.length > 0 && (
               <div className="bulk-selection-toolbar">
