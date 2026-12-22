@@ -135,6 +135,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     });
   }, [proposedMetadata]);
   const [saving, setSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState<number | null>(null);
   const [deletingTags, setDeletingTags] = useState(false);
   const [deleteTagsConfirmationOpen, setDeleteTagsConfirmationOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -218,13 +219,36 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       : Object.fromEntries(changedFields.map(([field, value]) => [field, value]));
     if (pagesTouched) updates.pages = pages;
     try {
-      const response = await fetch("/api/comics/save-metadata", {
+      setSaveProgress(0);
+      const response = await fetch("/api/comics/save-metadata?progress=true", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ path, updates, series_year: seriesYear ?? null }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
+      if (!response.ok) {
+        const payload = await response.json();
+        throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
+      }
+      if (!response.body) throw new Error("The save response did not include progress data.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffered = "";
+      let payload: any = null;
+      while (true) {
+        const { value, done } = await reader.read();
+        buffered += decoder.decode(value ?? new Uint8Array(), { stream: !done });
+        const lines = buffered.split("\n");
+        buffered = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line);
+          if (event.type === "progress") setSaveProgress(Number(event.percent));
+          else if (event.type === "error") throw new Error(event.detail ?? "Unable to save ComicInfo metadata.");
+          else if (event.type === "complete") payload = event.data;
+        }
+        if (done) break;
+      }
+      if (!payload) throw new Error("The save ended without a completion result.");
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setActiveTab("Issue");
@@ -233,6 +257,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       setError(reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.");
     } finally {
       setSaving(false);
+      setSaveProgress(null);
     }
   }
 
@@ -297,11 +322,13 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
             {saving && !deletingTags ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</> }
           </button>
+          {saveProgress !== null && <div className="metadata-save-progress" role="status" aria-label={`Saving: ${saveProgress}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress}><span style={{ width: `${saveProgress}%` }} /></div><span>{saveProgress}%</span></div>}
         </div>
         {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
           <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => setDeleteTagsConfirmationOpen(true)} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>{deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}</button>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving && !deletingTags ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}</button>
+          {saveProgress !== null && <div className="metadata-save-progress" role="status" aria-label={`Saving: ${saveProgress}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress}><span style={{ width: `${saveProgress}%` }} /></div><span>{saveProgress}%</span></div>}
         </div>, actionsTarget)}
       </div>
       {deletingTags && <p className="metadata-operation-progress" role="status"><LoaderCircle size={16} className="metadata-operation-spinner" /> Deleting ComicInfo.xml from the archive. Large archives may take a little while.</p>}

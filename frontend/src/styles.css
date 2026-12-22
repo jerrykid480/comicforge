@@ -1373,3 +1373,10 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     max-height: 260px;
   }
 }
+
+
+/* Determinate archive-save progress, shown directly beneath the Save action. */
+.metadata-editor-toolbar .metadata-editor-actions:has(.metadata-save-progress) { flex-wrap:wrap; }
+.metadata-save-progress { flex: 0 0 100%; width:100%; display:flex; align-items:center; gap:8px; min-width:110px; margin-top:2px; color:#cbd5e1; font-size:10px; font-variant-numeric:tabular-nums; }
+.metadata-save-progress-track { min-width:0; flex:1; height:3px; overflow:hidden; border-radius:4px; background:#29364d; }
+.metadata-save-progress-track span { display:block; height:100%; border-radius:4px; background:#d97735; transition:width .12s linear; }

@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import json
 import os
+import queue
 import re
 import stat
+import threading
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
@@ -189,10 +193,41 @@ def delete_comic_tags(request: DeleteTagsRequest) -> dict[str, Any]:
     return delete_comicinfo(request.path)
 
 
-@router.post("/comics/save-metadata")
-def save_mapped_comic_metadata(request: SaveMetadataRequest) -> dict[str, Any]:
-    """Save metadata using the shared transactional archive writer."""
-    return save_comic_metadata(request.path, request.updates, request.series_year)
+@router.post("/comics/save-metadata", response_model=None)
+def save_mapped_comic_metadata(request: SaveMetadataRequest, progress: bool = False) -> dict[str, Any] | StreamingResponse:
+    """Save metadata, optionally streaming archive-copy progress events."""
+    if not progress:
+        return save_comic_metadata(request.path, request.updates, request.series_year)
+    events: queue.Queue[dict[str, Any] | None] = queue.Queue()
+
+    def report_progress(completed: int, total: int) -> None:
+        percent = min(99, round(completed / total * 90)) if total else 90
+        events.put({"type": "progress", "percent": percent})
+
+    def run_save() -> None:
+        try:
+            result = save_comic_metadata(
+                request.path, request.updates, request.series_year,
+                progress_callback=report_progress,
+            )
+            events.put({"type": "complete", "data": result})
+        except HTTPException as exc:
+            events.put({"type": "error", "detail": exc.detail})
+        except Exception:
+            events.put({"type": "error", "detail": "Unable to safely save the comic archive."})
+        finally:
+            events.put(None)
+
+    threading.Thread(target=run_save, daemon=True).start()
+
+    async def stream_events():
+        while True:
+            event = await asyncio.to_thread(events.get)
+            if event is None:
+                break
+            yield json.dumps(event, separators=(",", ":")) + "\n"
+
+    return StreamingResponse(stream_events(), media_type="application/x-ndjson")
 
 
 def _pad_number(value: object, padding: int) -> str:

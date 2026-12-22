@@ -7,7 +7,7 @@ import shutil
 import stat
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from fastapi import HTTPException
 
@@ -23,7 +23,7 @@ from archive_manager.services.comicvine_notes import extract_comicvine_volume_id
 from archive_manager.services.identification_history import record_confirmation
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
-def save_comic_metadata(relative_path: str, updates: dict[str, object | None], series_year: str | None = None) -> dict[str, Any]:
+def save_comic_metadata(relative_path: str, updates: dict[str, object | None], series_year: str | None = None, progress_callback: Callable[[int, int], None] | None = None) -> dict[str, Any]:
     """Safely stage, validate, and install metadata for one mapped comic."""
     comic_path = safe_mapped_path(relative_path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
@@ -62,9 +62,15 @@ def save_comic_metadata(relative_path: str, updates: dict[str, object | None], s
                 backup_path.unlink(missing_ok=True)
                 raise
         if converting_cbr:
-            stage_cbr_as_cbz_metadata_update(comic_path, staged_path, updates)
+            if progress_callback:
+                stage_cbr_as_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
+            else:
+                stage_cbr_as_cbz_metadata_update(comic_path, staged_path, updates)
         else:
-            stage_cbz_metadata_update(comic_path, staged_path, updates)
+            if progress_callback:
+                stage_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
+            else:
+                stage_cbz_metadata_update(comic_path, staged_path, updates)
         os.chmod(staged_path, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
