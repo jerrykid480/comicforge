@@ -1177,3 +1177,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   }
 }
 .mobile-files-footer { display: none; }
+
+
+@media (max-width: 680px) {
+  .metadata-top-save-button { display: none; }
+}
