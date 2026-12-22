@@ -1,17 +1,15 @@
 # Changing the App Name
 
-Want to give the app a different name? You only need to change one file.
+Want to give the app a different name? Edit one file.
 
-## The one file to edit
+## The file to edit
 
-Open:
+Open the root-level `branding.json` file and change:
 
-`backend/archive_manager/product_identity.py`
+- `product_name`: the full name shown in the app and written into new ComicInfo metadata.
+- `product_short_name`: the shorter product name.
 
-Change:
-
-- `PRODUCT_NAME`: the full name shown in the app and written into new ComicInfo metadata.
-- `PRODUCT_SHORT_NAME`: the shorter name, if one is defined and you want it changed too.
+Keep both values as non-empty JSON strings. The automated backend test checks that the file is valid JSON, has exactly these two keys, and contains non-empty string values.
 
 Save the file and rebuild/restart the app. The frontend gets its displayed name from the backend automatically.
 
