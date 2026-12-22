@@ -720,7 +720,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
 
         # Persistent confirmations survive cache expiry and can recover a previously
         # selected series volume even when this archive has no ComicInfo IDs yet.
-        history_records = find_identified_series(effective_series, request.publisher)
+        history_records = find_identified_series(effective_series, effective_publisher_hint)
         effective_publisher = effective_publisher_hint
         effective_publisher_source = "comic_metadata" if effective_publisher_hint else "none"
         inferred_publisher = None
@@ -766,7 +766,16 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
 
         if search_required:
             candidates = []
-            primary_search_request = request.model_copy(update={"query": effective_series})
+            primary_search_request = request.model_copy(update={
+                "query": effective_series,
+                "publisher": effective_publisher_hint,
+                "year": effective_issue_year,
+                "series_year": effective_series_year,
+                "title": effective_title,
+                "format": effective_format,
+                "writer": effective_writer,
+                "issue_number": effective_issue_number,
+            })
             search_requests = [primary_search_request]
             # Annual/special publications may be separate ComicVine volumes.
             # Search the format-qualified title as well as the base series.
@@ -785,7 +794,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     search_requests.append(request.model_copy(update={
                         "query": filename_series,
                         "publisher": filename_metadata.get("publisher"),
-                        "issue_number": filename_issue_number or request.issue_number,
+                        "issue_number": filename_issue_number or effective_issue_number,
                         "year": filename_metadata.get("year"),
                         "series_year": filename_metadata.get("series_year"),
                         "title": filename_metadata.get("title"),
