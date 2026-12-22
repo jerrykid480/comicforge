@@ -398,3 +398,68 @@ def test_annual_still_requires_independent_title_or_format_evidence():
     assert not composite_series_title_match(
         "Batman", "", "", "2026", "Batman 2026 Annual", "2026",
     )
+
+
+def test_supplied_publisher_match_is_respected_for_any_publisher():
+    candidates = [
+        {"id": 30, "name": "Absolute Batman", "publisher": {"name": "DC Comics"}},
+        {"id": 31, "name": "Absolute Batman", "publisher": {"name": "Crew"}},
+        {"id": 32, "name": "Absolute Batman", "publisher": {"name": "Urban Comics"}},
+    ]
+
+    for supplied, expected_id in (("DC Comics", 30), ("Crew", 31), ("Urban Comics", 32)):
+        ranked = rank_volume_candidates(candidates, series="Absolute Batman", publisher=supplied)
+        assert ranked[0].volume["id"] == expected_id
+        match = next(item for item in ranked[0].evidence if item.code == "publisher")
+        assert match.score == 40
+        assert match.status == "match"
+        for candidate in ranked[1:]:
+            mismatch = next(item for item in candidate.evidence if item.code == "publisher")
+            assert mismatch.score == -25
+            assert mismatch.status == "conflict"
+
+
+def test_missing_publisher_applies_modest_established_publisher_preference():
+    candidates = [
+        {"id": 40, "name": "Absolute Batman", "publisher": {"name": "Crew"}},
+        {"id": 41, "name": "Absolute Batman", "publisher": {"name": "DC Comics"}},
+        {"id": 42, "name": "Absolute Batman", "publisher": {"name": "Marvel Comics"}},
+        {"id": 43, "name": "Absolute Batman", "publisher": {"name": "Image Comics"}},
+        {"id": 44, "name": "Absolute Batman", "publisher": {"name": "IDW Publishing"}},
+        {"id": 45, "name": "Absolute Batman", "publisher": {"name": "Dark Horse Comics"}},
+        {"id": 46, "name": "Absolute Batman", "publisher": {"name": "Valiant"}},
+        {"id": 47, "name": "Absolute Batman", "publisher": {"name": "Urban Comics"}},
+    ]
+
+    ranked = rank_volume_candidates(candidates, series="Absolute Batman")
+    scores = {item.volume["id"]: item.score for item in ranked}
+    assert scores == {41: 62, 42: 62, 43: 60, 44: 58, 45: 58, 46: 56, 40: 50, 47: 50}
+
+
+def test_exact_title_match_outweighs_established_publisher_preference():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 50, "name": "Batman", "publisher": {"name": "DC Comics"}},
+            {"id": 51, "name": "The Batman Adventures", "publisher": {"name": "Crew"}},
+        ],
+        series="The Batman Adventures",
+    )
+
+    assert ranked[0].volume["id"] == 51
+    assert ranked[0].score == 50
+
+
+def test_confirmed_history_preference_suppresses_global_publisher_popularity():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 60, "name": "Batman", "publisher": {"name": "Crew"}},
+            {"id": 61, "name": "Batman", "publisher": {"name": "DC Comics"}},
+        ],
+        series="Batman",
+        publisher="Crew",
+        publisher_source="confirmed_history",
+    )
+
+    assert ranked[0].volume["id"] == 60
+    assert next(item for item in ranked[0].evidence if item.code == "publisher").score == 24
+    assert all(item.code != "publisher_priority" for item in ranked[0].evidence)
