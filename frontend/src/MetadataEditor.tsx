@@ -93,23 +93,13 @@ function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage
 }
 
 function normalizeNotesForChangeDetection(value: unknown, productName: string): string {
-  const notes = String(value ?? "");
-  const escapedName = productName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\function normalizeNotesForChangeDetection(value: unknown): string {
-  // Ignore generated version/timestamp differences for any application using
-  // the conventional ComicVine provenance wording.
-  const pattern = /(Tagged\\s+with\\s+.+?\\s+)(?:\\S+\\s+)?(using\\s+info\\s+from\\s+Comic\\s+Vine\\s+on\\s+)\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}/gi;
-  return String(value ?? "").replace(pattern, "$1<version>$2<timestamp>");
-}");
-  // Only our own generated provenance gets version/timestamp-insensitive
-  // comparison. Third-party records remain meaningful Notes changes.
-  const pattern = new RegExp(
-    `(\\\\b(?:Tagged\\\\s+(?:with|by|metadata)|Scraped\\\\s+(?:with|by|metadata))\\\\s+(?:with\\\\s+|by\\\\s+)?${escapedName})(\\\\s+)\\\\S+(?=\\\\s+using\\\\s+info\\\\s+from\\\\s+Comic\\\\s*Vine)` +
-    `|(${escapedName})(\\\\s+using\\\\s+info\\\\s+from\\\\s+Comic\\\\s*Vine\\\\s+on\\\\s+)\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\s+\\\\d{2}:\\\\d{2}:\\\\d{2}`,
+  const escapedName = productName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&");
+  // Only our own generated provenance is version/timestamp-insensitive.
+  const ownRecord = new RegExp(
+    `(\\\\b(?:Tagged\\\\s+(?:with|by|metadata)|Scraped\\\\s+(?:with|by|metadata))\\\\s+(?:with\\\\s+|by\\\\s+)?${escapedName})(?:\\\\s+\\\\S+)?(\\\\s+using\\\\s+info\\\\s+from\\\\s+Comic\\\\s*Vine\\\\s+on\\\\s+)\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\s+\\\\d{2}:\\\\d{2}:\\\\d{2}`,
     "gi",
   );
-  return notes.replace(pattern, (match, appPrefix, versionSpace, appName, timestampPrefix) =>
-    appPrefix ? appPrefix + " <version>" : appName + timestampPrefix + "<timestamp>"
-  );
+  return String(value ?? "").replace(ownRecord, "$1<version>$2<timestamp>");
 }
 
 export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved }: Props) {
