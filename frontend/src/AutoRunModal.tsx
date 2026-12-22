@@ -38,9 +38,14 @@ function removeGeneratedProvenance(notes: string, productName: string) {
   return notes.replace(generated, "").replace(/[ \t]+\n/g, "\n").trim();
 }
 
-function comparableNotes(notes: unknown) {
+function comparableNotes(notes: unknown, productName: string) {
+  const escapedName = productName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+  const generated = new RegExp(
+    "(Tagged with " + escapedName + ")\\\\s+[^\\\\s]+\\\\s+using info from Comic Vine on \\\\d{4}-\\\\d{2}-\\\\d{2} \\\\d{2}:\\\\d{2}:\\\\d{2}",
+    "g",
+  );
   return String(notes ?? "").trim().replace(
-    /(Tagged with .+?)\s+[^\s]+\s+using info from Comic Vine on \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/g,
+    generated,
     "$1 <version> using info from Comic Vine on <timestamp>",
   );
 }
@@ -87,13 +92,14 @@ function buildProposedMetadata(
 function compareMetadata(
   existing: Record<string, any>,
   proposed: Record<string, string>,
+  productName: string,
   currentSeriesYear: unknown,
   proposedSeriesYear: unknown,
 ) {
   const updates: Record<string, unknown> = {};
   for (const [field, value] of Object.entries(proposed)) {
-    const before = field === "notes" ? comparableNotes(existing[field]) : comparableValue(existing[field]);
-    const after = field === "notes" ? comparableNotes(value) : comparableValue(value);
+    const before = field === "notes" ? comparableNotes(existing[field], productName) : comparableValue(existing[field]);
+    const after = field === "notes" ? comparableNotes(value, productName) : comparableValue(value);
     if (before !== after) updates[field] = value;
   }
   const beforeYear = comparableValue(currentSeriesYear);
@@ -258,7 +264,7 @@ export default function AutoRunModal({
       existing, volume, issue, enriched, productName, appVersion, schemaVersion,
     );
     const comparison = compareMetadata(
-      existing, proposed, seriesYear, volume.start_year ?? seriesYear,
+      existing, proposed, productName, seriesYear, volume.start_year ?? seriesYear,
     );
     const hasChanges = Object.keys(comparison.updates).length > 0;
     if (!hasChanges) {
