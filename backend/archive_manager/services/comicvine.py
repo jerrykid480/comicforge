@@ -219,7 +219,7 @@ class ComicVineClient:
             if not re.fullmatch(r"(?:19|20)\d{2}", year_text):
                 raise ValueError("Invalid ComicVine issue year filter")
             year_value = int(year_text)
-            filters.append(f"cover_date:{year_value}-1-1|{year_value + 1}-1-1")
+            filters.append(f"cover_date:{year_value}-1-1|{year_value + 1}-12-31")
         limit = max(1, min(int(limit), 100))
         offset = max(0, min(int(offset), 400))
         return self._request("issues/", {
