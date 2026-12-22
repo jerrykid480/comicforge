@@ -29,13 +29,13 @@ function filename(path: string) {
 }
 
 
-function removeGeneratedProvenance(notes: string, productName: string) {
-  const escapedName = productName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function updateGeneratedProvenance(notes: string, productName: string, provenance: string) {
+  const escapedName = productName.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
   const generated = new RegExp(
-    "Tagged with " + escapedName + " [^\\n]*? using info from Comic Vine on \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\. \\[Volume ID \\d+\\] \\[Issue ID \\d+\\] \\[ComicInfo Schema v[^\\]]+\\]",
-    "g",
+    "Tagged with " + escapedName + " [^\\\\n]*? using info from Comic Vine on \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\\\. \\[Volume ID \\d+\\] \\[Issue ID \\d+\\] \\[ComicInfo Schema v[^\\\\]]+\\]",
   );
-  return notes.replace(generated, "").replace(/[ \t]+\n/g, "\n").trim();
+  if (generated.test(notes)) return notes.replace(generated, provenance).trim();
+  return [notes.trim(), provenance].filter(Boolean).join("\\n");
 }
 
 function comparableNotes(notes: unknown, productName: string) {
@@ -83,9 +83,8 @@ function buildProposedMetadata(
     if (value !== null && value !== undefined && String(value).trim()) metadata[key] = String(value).trim();
   }
 
-  const preservedNotes = removeGeneratedProvenance(String(existing.notes ?? ""), productName);
   const provenance = buildProductNotes(productName, Number(issue.id), Number(volume.id), appVersion, schemaVersion);
-  metadata.notes = [preservedNotes, provenance].filter(Boolean).join("\n");
+  metadata.notes = updateGeneratedProvenance(String(existing.notes ?? ""), productName, provenance);
   return metadata;
 }
 
