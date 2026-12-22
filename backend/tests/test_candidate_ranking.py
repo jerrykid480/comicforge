@@ -401,14 +401,30 @@ def test_annual_still_requires_independent_title_or_format_evidence():
 
 
 def test_supplied_publisher_match_is_respected_for_any_publisher():
+    publisher_names = (
+        "DC Comics",
+        "Crew",
+        "Urban Comics",
+        "BOOM! Studios",
+        "Fantagraphics",
+        "Abril",
+        "Dark Horse Comics",
+    )
     candidates = [
-        {"id": 30, "name": "Absolute Batman", "publisher": {"name": "DC Comics"}},
-        {"id": 31, "name": "Absolute Batman", "publisher": {"name": "Crew"}},
-        {"id": 32, "name": "Absolute Batman", "publisher": {"name": "Urban Comics"}},
+        {
+            "id": index,
+            "name": "Absolute Batman",
+            "publisher": {"name": publisher},
+        }
+        for index, publisher in enumerate(publisher_names, start=30)
     ]
 
-    for supplied, expected_id in (("DC Comics", 30), ("Crew", 31), ("Urban Comics", 32)):
-        ranked = rank_volume_candidates(candidates, series="Absolute Batman", publisher=supplied)
+    for expected_id, supplied in enumerate(publisher_names, start=30):
+        ranked = rank_volume_candidates(
+            candidates,
+            series="Absolute Batman",
+            publisher=supplied,
+        )
         assert ranked[0].volume["id"] == expected_id
         match = next(item for item in ranked[0].evidence if item.code == "publisher")
         assert match.score == 40
