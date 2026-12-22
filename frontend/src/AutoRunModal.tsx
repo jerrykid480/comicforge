@@ -24,6 +24,17 @@ type Props = {
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
 };
 
+async function postJson<T = any>(endpoint: string, body: Record<string, unknown>): Promise<T> {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.detail ?? "Request failed.");
+  return payload as T;
+}
+
 function filename(path: string) {
   return path.split(/[\\/]/).pop() ?? path;
 }
@@ -224,7 +235,7 @@ export default function AutoRunModal({
       && Number(searchPayload.saved_issue_resolution?.volume?.id ?? searchPayload.saved_issue_resolution?.issue?.volume?.id) === Number(volume.id)
       ? Number(searchPayload.saved_issue_resolution.issue.id)
       : null;
-    const issuePayload = await postJson("/api/providers/comicvine/issues", {
+    const issuePayload = await loadComicVineIssues({
       volume_id: Number(volume.id),
       issue_number: issueNumber || null,
       collected_issue_range: collectedRange ? existing.issue_number ?? null : null,
