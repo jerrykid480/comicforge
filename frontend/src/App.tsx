@@ -1190,7 +1190,7 @@ export default function App() {
         <div className="modal-backdrop identify-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelIdentification(); }}>
           <section className="detail-modal identify-modal" role="dialog" aria-modal="true" aria-labelledby="identify-title">
             <header className="modal-header">
-              <div><p className="eyebrow">COMICVINE AUTO IDENTIFY</p><h2 id="identify-title">Identify comic</h2><p className="modal-subtitle">{activeResult?.path}</p></div>
+              <div><p className="eyebrow">COMICVINE IDENTIFICATION</p><h2 id="identify-title">Identify comic</h2><p className="modal-subtitle">{activeResult?.path}</p></div>
               <button className="icon-button" aria-label="Close identification" onClick={cancelIdentification}><X size={19} /></button>
             </header>
 
