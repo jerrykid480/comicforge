@@ -245,3 +245,156 @@ def test_supported_annual_can_still_beat_regular_series_when_metadata_says_annua
     assert next(
         item for item in ranked[0].evidence if item.code == "series_title"
     ).status == "composite"
+
+def test_composite_identity_allows_connectors_before_creator_and_edition_descriptors():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    # The same reusable rule applies across publishers and series, not only
+    # the Daredevil example that exposed the gap.
+    assert composite_series_title_match(
+        "Daredevil", "Chip Zdarsky Omnibus v01", "", "2024",
+        "Daredevil by Chip Zdarsky Omnibus", "2024",
+    )
+    assert composite_series_title_match(
+        "Batman", "Scott Snyder Omnibus Vol 1", "", "2023",
+        "Batman by Scott Snyder Omnibus", "2023",
+    )
+    assert composite_series_title_match(
+        "Amazing Spider-Man", "Nick Spencer Omnibus", "", "2022",
+        "Amazing Spider-Man by Nick Spencer Omnibus", "2022",
+    )
+
+
+def test_composite_identity_still_rejects_unexplained_substantive_suffix():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Daredevil", "Chip Zdarsky Omnibus v01", "", "2024",
+        "Daredevil: The Devil's Reign Omnibus", "2024",
+    )
+
+
+def test_connector_words_alone_do_not_create_composite_match():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Batman", "", "", "2024", "Batman: The", "2024",
+    )
+
+
+def test_creator_omnibus_candidate_is_ranked_as_composite():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 70, "name": "Daredevil by Chip Zdarsky Omnibus",
+             "publisher": {"name": "Marvel"}, "start_year": "2024"},
+            {"id": 71, "name": "Daredevil: The Devil's Reign Omnibus",
+             "publisher": {"name": "Marvel"}, "start_year": "2024"},
+        ],
+        series="Daredevil",
+        publisher="Marvel",
+        year="2024",
+        title="Chip Zdarsky Omnibus v01",
+    )
+
+    assert ranked[0].volume["id"] == 70
+    assert next(
+        item for item in ranked[0].evidence if item.code == "series_title"
+    ).status == "composite"
+
+def test_composite_identity_can_use_writer_when_title_is_empty():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert composite_series_title_match(
+        "Daredevil", "", "Omnibus", "2024",
+        "Daredevil by Chip Zdarsky Omnibus", "2024",
+        writer="Chip Zdarsky",
+    )
+
+
+def test_writer_evidence_does_not_allow_unrelated_creator_or_edition_words():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Daredevil", "", "Omnibus", "2024",
+        "Daredevil by Frank Miller Omnibus", "2024",
+        writer="Chip Zdarsky",
+    )
+
+
+def test_writer_evidence_is_used_in_volume_candidate_ranking():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 72, "name": "Daredevil by Chip Zdarsky Omnibus",
+             "publisher": {"name": "Marvel"}, "start_year": "2024"},
+            {"id": 73, "name": "Daredevil by Frank Miller Omnibus",
+             "publisher": {"name": "Marvel"}, "start_year": "2024"},
+        ],
+        series="Daredevil",
+        publisher="Marvel",
+        year="2024",
+        publication_format="Omnibus",
+        writer="Chip Zdarsky",
+    )
+
+    assert ranked[0].volume["id"] == 72
+    assert next(
+        item for item in ranked[0].evidence if item.code == "series_title"
+    ).status == "composite"
+
+
+def test_creator_led_omnibus_matches_with_blank_title_and_format():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert composite_series_title_match(
+        "Daredevil", "", "", "2024",
+        "Daredevil by Chip Zdarsky Omnibus", "2024",
+        writer="Chip Zdarsky",
+    )
+
+
+def test_creator_led_omnibus_ranks_with_blank_title_and_format():
+    ranked = rank_volume_candidates(
+        [
+            {"id": 74, "name": "Daredevil by Chip Zdarsky Omnibus",
+             "publisher": {"name": "Marvel"}, "start_year": "2024"},
+            {"id": 75, "name": "Daredevil by Frank Miller Omnibus",
+             "publisher": {"name": "Marvel"}, "start_year": "2024"},
+        ],
+        series="Daredevil",
+        publisher="Marvel",
+        year="2024",
+        writer="Chip Zdarsky",
+    )
+
+    assert ranked[0].volume["id"] == 74
+    assert next(
+        item for item in ranked[0].evidence if item.code == "series_title"
+    ).status == "composite"
+
+
+def test_writer_name_only_counts_immediately_after_by():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Daredevil", "", "", "2024",
+        "Daredevil: Chip Zdarsky Omnibus", "2024",
+        writer="Chip Zdarsky",
+    )
+
+
+def test_omnibus_descriptor_alone_does_not_create_composite_match():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Daredevil", "", "", "2024",
+        "Daredevil Omnibus", "2024",
+        writer="Chip Zdarsky",
+    )
+
+
+def test_annual_still_requires_independent_title_or_format_evidence():
+    from comicsmith.services.candidate_ranking import composite_series_title_match
+
+    assert not composite_series_title_match(
+        "Batman", "", "", "2026", "Batman 2026 Annual", "2026",
+    )

@@ -37,6 +37,7 @@ class VolumeSearchRequest(BaseModel):
     series_year: str | None = Field(default=None, max_length=8)
     format: str | None = Field(default=None, max_length=40)
     title: str | None = Field(default=None, max_length=300)
+    writer: str | None = Field(default=None, max_length=1000)
     notes: str | None = Field(default=None, max_length=20_000)
     comic_path: str | None = Field(default=None, max_length=2_000)
     issue_number: str | None = Field(default=None, max_length=32)
@@ -301,7 +302,7 @@ def comicvine_status() -> dict[str, Any]:
     }
 
 
-def _search_relevant_volumes(client, request, previous_volume_id, publication_format=None, series_year=None, title=None):
+def _search_relevant_volumes(client, request, previous_volume_id, publication_format=None, series_year=None, title=None, writer=None):
     """Fetch at most five pages, stopping when a page loses title relevance."""
     candidates = []
     total_results = None
@@ -321,7 +322,7 @@ def _search_relevant_volumes(client, request, previous_volume_id, publication_fo
         page_ranked = rank_volume_candidates(
             page_items, series=request.query, publisher=request.publisher,
             year=series_year or request.series_year, previous_volume_id=previous_volume_id,
-            publication_format=publication_format, title=title,
+            publication_format=publication_format, title=title, writer=writer,
         )
         relevant = [
             item for item in page_ranked
@@ -590,6 +591,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         effective_series = filename_series if request.use_filename_parser and filename_series else request.query
         effective_format = request.format or filename_metadata.get("format")
         effective_title = request.title or filename_metadata.get("title")
+        effective_writer = request.writer
         effective_series_year = request.series_year or filename_metadata.get("series_year")
         effective_issue_year = filename_metadata.get("year") or request.year
 
@@ -598,7 +600,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         if saved_volume:
             title_evidence = rank_volume_candidates(
                 [saved_volume], series=effective_series, publisher=request.publisher,
-                year=effective_series_year, publication_format=effective_format, title=effective_title,
+                year=effective_series_year, publication_format=effective_format, title=effective_title, writer=effective_writer,
             )[0].evidence
             title_match = next((item for item in title_evidence if item.code == "series_title"), None)
             publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
@@ -675,7 +677,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             saved_ranked = rank_volume_candidates(
                 [saved_volume], series=effective_series, publisher=request.publisher,
                 year=effective_series_year, previous_volume_id=int(saved_volume["id"]),
-                publication_format=effective_format, title=effective_title,
+                publication_format=effective_format, title=effective_title, writer=effective_writer,
             )[0]
             ranked_search_candidates[int(saved_volume["id"])] = saved_ranked
         # The broad search below must run even when an ID was verified.
@@ -712,7 +714,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     title_evidence = rank_volume_candidates(
                         [volume], series=effective_series, publisher=effective_publisher,
                         year=effective_series_year, publisher_source=effective_publisher_source,
-                        publication_format=effective_format, title=effective_title,
+                        publication_format=effective_format, title=effective_title, writer=effective_writer,
                     )[0].evidence
                     title_match = next((item for item in title_evidence if item.code == "series_title"), None)
                     publisher_match = next((item for item in title_evidence if item.code == "publisher"), None)
@@ -760,7 +762,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 search_series_year = effective_series_year if search_request is request else filename_metadata.get("series_year")
                 searched, info = _search_relevant_volumes(
                     client, search_request, None, publication_format=search_format,
-                    series_year=search_series_year, title=search_title,
+                    series_year=search_series_year, title=search_title, writer=effective_writer,
                 )
                 search_infos.append(info)
                 if cover_failed and filename_series and search_request.query == filename_series:
@@ -784,7 +786,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     publisher=search_publisher,
                     year=search_series_year,
                     publisher_source=search_publisher_source,
-                    publication_format=search_format, title=search_title,
+                    publication_format=search_format, title=search_title, writer=effective_writer,
                 ):
                     volume_key = int(ranked_item.volume["id"])
                     current = ranked_search_candidates.get(volume_key)
@@ -808,7 +810,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     ranked_search_candidates[volume_key] = rank_volume_candidates(
                         [item], series=effective_series, publisher=effective_publisher,
                         year=effective_series_year, publisher_source=effective_publisher_source,
-                        publication_format=effective_format, title=effective_title,
+                        publication_format=effective_format, title=effective_title, writer=effective_writer,
                     )[0]
 
         ranked = list(ranked_search_candidates.values())

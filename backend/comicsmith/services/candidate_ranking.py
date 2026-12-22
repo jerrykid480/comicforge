@@ -27,6 +27,7 @@ def composite_series_title_match(
     series_year: str | int | None,
     candidate_title: str | None,
     candidate_start_year: str | int | None = None,
+    writer: str | None = None,
 ) -> bool:
     """Match a ComicVine volume against the combined ComicInfo identity fields.
 
@@ -52,8 +53,43 @@ def composite_series_title_match(
         return False
 
     suffix = candidate_tokens[len(base_tokens):]
+    # ComicVine volume names often insert grammatical connectors between the
+    # base series and a creator/edition descriptor (for example, "by" in
+    # "Daredevil by Chip Zdarsky Omnibus"). These words are structural, not
+    # identity evidence, so require the meaningful suffix tokens to be
+    # explained by the ComicInfo fields while allowing a small connector set.
+    connector_tokens = {"a", "an", "and", "by", "of", "the"}
+    meaningful_suffix = [token for token in suffix if token not in connector_tokens]
+    if not meaningful_suffix:
+        return False
     raw_title = str(title or "").strip()
     support = set(normalize_title(raw_title).split())
+    # A creator-led volume explicitly uses "by [creator]". Treat the
+    # following contiguous name as Writer evidence, rather than allowing
+    # writer tokens to explain arbitrary words elsewhere in the volume name.
+    writer_tokens = normalize_title(writer).split()
+    creator_suffix_tokens: list[str] = []
+    if "by" in suffix and writer_tokens:
+        by_index = suffix.index("by")
+        after_by = suffix[by_index + 1:]
+        if after_by[:len(writer_tokens)] == writer_tokens:
+            creator_suffix_tokens = writer_tokens
+    support.update(creator_suffix_tokens)
+
+    # Recognized collected-edition labels may follow a verified creator name
+    # without requiring ComicInfo Format to be populated. They are not
+    # sufficient on their own to turn a plain series into a composite match.
+    edition_descriptor_tokens = {
+        "omnibus", "compendium", "deluxe", "absolute", "edition",
+        "hardcover", "paperback", "trade", "collection",
+    }
+    if creator_suffix_tokens:
+        creator_end = suffix.index("by") + 1 + len(creator_suffix_tokens)
+        trailing_tokens = suffix[creator_end:]
+        support.update(
+            token for token in trailing_tokens
+            if token in edition_descriptor_tokens
+        )
     # normalize_title intentionally ignores a leading article when comparing
     # standalone titles. In a composite volume name, that same article may
     # occur after the base series (for example, "BRZRKR: The Bleeding Tide").
@@ -67,7 +103,7 @@ def composite_series_title_match(
     year = str(series_year).strip() if series_year is not None else ""
     if year.isdigit():
         support.add(year)
-    if not set(suffix).issubset(support):
+    if not set(meaningful_suffix).issubset(support):
         return False
     if format_tokens and not set(format_tokens).issubset(suffix):
         return False
@@ -175,6 +211,7 @@ def rank_volume_candidates(
     publisher_source: str = "provided",
     publication_format: str | None = None,
     title: str | None = None,
+    writer: str | None = None,
 ) -> list[RankedVolume]:
     """Rank results using independent evidence; scores are not probabilities."""
     ranked: list[RankedVolume] = []
@@ -198,7 +235,7 @@ def rank_volume_candidates(
         best_name = max(names, key=lambda name: max((SequenceMatcher(None, wanted, normalize_title(name)).ratio() for wanted in wanted_titles), default=0), default="")
         ratio = max((SequenceMatcher(None, wanted, normalize_title(best_name)).ratio() for wanted in wanted_titles), default=0)
         composite_match = composite_series_title_match(
-            series, title, publication_format, year, best_name, volume.get("start_year"),
+            series, title, publication_format, year, best_name, volume.get("start_year"), writer,
         )
         if wanted_title:
             best_tokens = normalize_title(best_name).split()
