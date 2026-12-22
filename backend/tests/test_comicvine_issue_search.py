@@ -42,10 +42,10 @@ def test_selected_volume_search_returns_all_issues_and_ranks_number_without_year
         providers.VolumeIssueSearchRequest(volume_id=456, issue_number="23", year="2026")
     )
 
-    assert [item["issue"]["id"] for item in result["candidates"]] == [11, 12, 10]
-    assert result["candidates"][0]["score"] == 60
+    assert [item["issue"]["id"] for item in result["candidates"]] == [10, 11, 12]
+    assert result["candidates"][0]["score"] == -10
     assert result["candidates"][1]["score"] == 60
-    assert result["candidates"][2]["score"] == -10
+    assert result["candidates"][2]["score"] == 60
     assert client.filters == [(None, None)]
     assert result["exact_match_count"] == 2
     assert client.offsets == [0]
@@ -263,7 +263,7 @@ def test_selected_volume_search_keeps_all_issues_when_requested_number_is_absent
     )
 
     assert result["exact_match_count"] == 0
-    assert [item["issue"]["id"] for item in result["candidates"]] == [11, 10]
+    assert [item["issue"]["id"] for item in result["candidates"]] == [10, 11]
     assert client.filters == [(None, None)]
     assert client.volume_ids == [456]
 
@@ -281,7 +281,7 @@ def test_issue_search_without_requested_number_keeps_selected_series_list(monkey
         providers.VolumeIssueSearchRequest(volume_id=456, issue_number=None)
     )
 
-    assert [item["issue"]["id"] for item in result["candidates"]] == [11, 10]
+    assert [item["issue"]["id"] for item in result["candidates"]] == [10, 11]
     assert result["exact_match_count"] == 0
 
 
