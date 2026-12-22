@@ -150,7 +150,6 @@ export default function App() {
   const setSelectedVolume = (value: any | null) => setIdentifyField("selectedVolume", value);
   const setSelectedIssue = (value: any | null) => setIdentifyField("selectedIssue", value);
   const setSavedIssueId = (value: number | null) => setIdentifyField("savedIssueId", value);
-  const setIssueSearchNumber = (value: string) => setIdentifyField("issueSearchNumber", value);
   const setCollectedRangeHint = (value: boolean) => setIdentifyField("collectedRangeHint", value);
   const [identifiedMatch, setIdentifiedMatch] = useState<{ comicPath: string; volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string } | null>(null);
   const identifyAbortRef = useRef<AbortController | null>(null);
