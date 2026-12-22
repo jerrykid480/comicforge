@@ -156,7 +156,7 @@ export default function App() {
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
   const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
-  const bulkActionsDisabled = pendingMetadataCount > 0 || selectedBulkCount === 0;
+  const bulkActionsDisabled = selectedBulkCount === 0 || (pendingMetadataCount > 0 && selectedBulkAction !== "batch-identify");
   function startSelectedBulkAction() {
     if (bulkActionsDisabled) return;
     if (selectedBulkAction === "bulk-edit") {
@@ -1248,6 +1248,13 @@ export default function App() {
           onClose={() => setBulkEditOpen(false)}
           onSaved={(originalPath, inspection, savedPath) => {
             const nextPath = savedPath ?? originalPath;
+            setPendingMetadataChanges((current) => {
+              if (!(originalPath in current) && !(nextPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[nextPath];
+              return next;
+            });
             setResults((current) => current.map((item) => item.path === originalPath
               ? { ...item, path: nextPath, inspection }
               : item));
