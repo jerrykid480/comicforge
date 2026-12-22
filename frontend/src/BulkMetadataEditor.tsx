@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ConfirmDialog from "./ConfirmDialog";
 import { CheckCircle2, X } from "lucide-react";
 import { bulkMetadataFieldGroups as fieldGroups, formatOptions } from "./shared/metadataFields";
 import { runBatch } from "./shared/batchProcessing";
@@ -20,6 +21,7 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
   const [progress, setProgress] = useState(0);
   const [results, setResults] = useState<{ path: string; ok: boolean; error?: string; warning?: string }[]>([]);
   const [finished, setFinished] = useState(false);
+  const [fieldsToClearConfirmation, setFieldsToClearConfirmation] = useState<string[] | null>(null);
 
   function toggleField(field: string, checked: boolean) {
     setSelectedFields((current) => {
@@ -33,9 +35,15 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
   async function applyChanges() {
     if (!selectedFields.size || saving) return;
     const fieldsBeingCleared = [...selectedFields].filter((field) => !(values[field] ?? "").trim());
-    if (fieldsBeingCleared.length && !window.confirm(
-      "This will clear " + fieldsBeingCleared.join(", ") + " on " + files.length + " selected comics. Continue?"
-    )) return;
+    if (fieldsBeingCleared.length) {
+      setFieldsToClearConfirmation(fieldsBeingCleared);
+      return;
+    }
+    await executeChanges();
+  }
+
+  async function executeChanges() {
+    if (!selectedFields.size || saving) return;
     setSaving(true);
     setProgress(0);
     setResults([]);
@@ -146,6 +154,18 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
           )}
         </footer>
       </section>
+      {fieldsToClearConfirmation && (
+        <ConfirmDialog
+          title="Clear metadata fields?"
+          description={`This will clear ${fieldsToClearConfirmation.join(", ")} on ${files.length} selected comics. Continue?`}
+          role="alertdialog"
+          actions={[
+            { label: "Cancel", variant: "secondary", onClick: () => setFieldsToClearConfirmation(null) },
+            { label: "Clear Fields & Continue", variant: "danger", onClick: async () => { setFieldsToClearConfirmation(null); await executeChanges(); } },
+          ]}
+          onClose={() => setFieldsToClearConfirmation(null)}
+        />
+      )}
     </div>
   );
 }
