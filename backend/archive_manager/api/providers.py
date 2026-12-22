@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -188,6 +189,17 @@ class VolumeIssueSearchRequest(BaseModel):
 
 def _candidate(item: Any) -> bool:
     return isinstance(item, dict) and item.get("id") is not None
+
+
+def _issue_number_sort_key(value: Any) -> tuple[int, Decimal, str]:
+    """Sort numeric issue numbers naturally, followed by nonnumeric labels."""
+    raw = str(value or "").strip().casefold()
+    match = re.fullmatch(r"(\d+)(?:\.(\d+))?([a-z]{0,3})", raw)
+    if not match:
+        return (1, Decimal(0), raw)
+    whole, fraction, suffix = match.groups()
+    number = Decimal(whole + ("." + fraction if fraction else ""))
+    return (0, number, suffix)
 
 
 def _normalize_issue_number(value: Any) -> str:
@@ -502,7 +514,12 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             })
             ranked.append({"issue": issue, "score": score, "evidence": evidence,
                            "cover_verification": cover_check})
-        ranked.sort(key=lambda item: (item["score"], str(item["issue"].get("issue_number") or "")), reverse=True)
+        if single_volume:
+            # Keep the complete manual list in natural issue-number order. The
+            # automatic matcher evaluates number, saved ID, and cover evidence separately.
+            ranked.sort(key=lambda item: _issue_number_sort_key(item["issue"].get("issue_number")))
+        else:
+            ranked.sort(key=lambda item: (item["score"], str(item["issue"].get("issue_number") or "")), reverse=True)
         exact_matches = [
             item for item in ranked
             if target and _normalize_issue_number(item["issue"].get("issue_number")) == target
