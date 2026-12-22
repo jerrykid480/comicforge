@@ -320,14 +320,14 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
             {deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}
           </button>
           <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
-            {saving && !deletingTags ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</> }
+            <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>
           </button>
           {saveProgress !== null && <div className="metadata-save-progress" role="status" aria-label={`Saving: ${saveProgress}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress}><span className="metadata-save-progress-fill" style={{ width: `${saveProgress}%` }} /></div><span className="metadata-save-progress-label" aria-hidden="true">{saveProgress}%</span></div>}
         </div>
         {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
           <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => setDeleteTagsConfirmationOpen(true)} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>{deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}</button>
-          <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving && !deletingTags ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}</button>
+          <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}><><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</></button>
           {saveProgress !== null && <div className="metadata-save-progress" role="status" aria-label={`Saving: ${saveProgress}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress}><span className="metadata-save-progress-fill" style={{ width: `${saveProgress}%` }} /></div><span className="metadata-save-progress-label" aria-hidden="true">{saveProgress}%</span></div>}
         </div>, actionsTarget)}
       </div>
@@ -396,7 +396,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       )}
       <div className="metadata-editor-footer">
         <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
-        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving && !deletingTags ? "Saving..." : archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
+        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
       </div>
       {deleteTagsConfirmationOpen && (
         <ConfirmDialog
