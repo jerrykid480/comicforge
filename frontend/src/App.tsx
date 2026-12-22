@@ -27,10 +27,15 @@ type IdentifySessionState = {
   collectedRangeHint: boolean;
 };
 
+function getSavedIdentifyResultLayout(): "grid" | "list" {
+  try { return localStorage.getItem("comicforge.identify.resultLayout") === "list" ? "list" : "grid"; }
+  catch { return "grid"; }
+}
+
 function createIdentifySession(sessionId = 0, comicPath: string | null = null): IdentifySessionState {
   return {
     sessionId, comicPath, open: false, busy: false, error: null, log: [],
-    stage: "series", resultLayout: "grid", activityOpen: false, seriesSearchQuery: "",
+    stage: "series", resultLayout: getSavedIdentifyResultLayout(), activityOpen: false, seriesSearchQuery: "",
     seriesCandidates: [], issueCandidates: [], selectedVolume: null, selectedIssue: null,
     savedIssueId: null, issueSearchNumber: "", collectedRangeHint: false,
   };
@@ -161,6 +166,10 @@ export default function App() {
   const setIdentifyLog = (value: string[] | ((current: string[]) => string[])) => setIdentifyField("log", value);
   const setIdentifyStage = (value: IdentifySessionState["stage"]) => setIdentifyField("stage", value);
   const setResultLayout = (value: IdentifySessionState["resultLayout"]) => setIdentifyField("resultLayout", value);
+  const persistResultLayout = (value: IdentifySessionState["resultLayout"]) => {
+    setResultLayout(value);
+    try { localStorage.setItem("comicforge.identify.resultLayout", value); } catch { /* Keep the current session usable without storage. */ }
+  };
   const setActivityOpen = (value: boolean | ((current: boolean) => boolean)) => setIdentifyField("activityOpen", value);
   const setSeriesSearchQuery = (value: string) => setIdentifyField("seriesSearchQuery", value);
   const setSeriesCandidates = (value: any[]) => setIdentifyField("seriesCandidates", value);
@@ -1206,7 +1215,7 @@ export default function App() {
             {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
             <div className="identify-stage-content">
               {identifyStage === "series" && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="identify-stage-tools"><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div><button type="button" className={"identify-filter-button" + (majorPublisherFilterEnabled ? " active" : "")} aria-label="Series result filters" aria-expanded={identifyFiltersOpen} onClick={() => setIdentifyFiltersOpen((open) => !open)}><SlidersHorizontal size={15} /> Filters{majorPublisherFilterEnabled ? <span className="filter-active-dot" /> : null}</button></div></div>
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="identify-stage-tools"><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => persistResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => persistResultLayout("list")}>List</button></div><button type="button" className={"identify-filter-button" + (majorPublisherFilterEnabled ? " active" : "")} aria-label="Series result filters" aria-expanded={identifyFiltersOpen} onClick={() => setIdentifyFiltersOpen((open) => !open)}><SlidersHorizontal size={15} /> Filters{majorPublisherFilterEnabled ? <span className="filter-active-dot" /> : null}</button></div></div>
                 {identifyFiltersOpen && <section className="identify-filter-panel" aria-label="Series result filters"><div className="identify-filter-option"><div><strong>Major publishers only</strong><small>Show recognized mainstream, independent, and international publishers.</small></div><label className="identify-filter-switch"><input type="checkbox" checked={majorPublisherFilterEnabled} onChange={(event) => setMajorPublisherFilterEnabled(event.target.checked)} /><span /></label></div><p>Filters only the visible list. All search candidates remain available to automatic selection.</p></section>}
                 <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
                 <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
