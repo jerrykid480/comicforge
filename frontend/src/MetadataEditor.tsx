@@ -76,7 +76,7 @@ function sanitizeSummaryHtml(html: string): string {
 }
 
 const pageTypes = ["FrontCover", "InnerCover", "Roundup", "Story", "Advertisement", "Editorial", "Letters", "Preview", "BackCover", "Other", "Deleted"];
-function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
+export function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
   if (Array.isArray(metadata?.pages)) {
     return metadata.pages.map((page: any) => ({
       image: Number(page.image),
