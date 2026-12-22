@@ -220,7 +220,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (pagesTouched) updates.pages = pages;
     try {
       setSaveProgress(0);
-      const response = await fetch("/api/comics/save-metadata", {
+      const response = await fetch("/api/comics/save-metadata?progress=true", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ path, updates, series_year: seriesYear ?? null }),
