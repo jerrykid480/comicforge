@@ -1226,7 +1226,6 @@ export default function App() {
                 {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
               </>}
               {identifyStage === "issues" && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 2</p><h3>{selectedVolume?.name ?? "Select a series"}</h3><span>{selectedVolume ? "All issues from this selected series. Select an issue to view its cover." : "Choose a series to continue."}</span></div></div>
                 {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
                 {issueCandidates.length > 0 ? <div className="issue-browser">
                   <div className="issue-browser-list" role="listbox" aria-label="Issues in selected series">
