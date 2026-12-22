@@ -118,6 +118,13 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   // immediately, while remaining visually marked as new until written.
   const filenameHasValues = metadataSource === "Filename" && Object.values(draft).some((value) => value.trim());
   const hasChanges = changedFields.length > 0 || pagesTouched || filenameHasValues;
+  const tabHasChanges = (tab: Tab) => {
+    if (tab === "Technical & Pages" && pagesTouched) return true;
+    const fields = tab === "Technical & Pages"
+      ? ["black_and_white", "manga", "scan_information"]
+      : groups[tab].map(({ field }) => field);
+    return changedFields.some(([field]) => fields.includes(field));
+  };
   const updateField = (field: string, value: string) => {
     setDraft((current) => ({ ...current, [field]: value }));
   };
@@ -213,7 +220,9 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
       {error && <p className="error-message" role="alert">{error}</p>}
       {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing data</span><span><i className="metadata-source-new" /> New value</span><span><i className="metadata-source-replaced" /> Replacing existing value</span><small>Uncheck “Use match” beside any suggestion you want to keep out of the save.</small></div>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
-        {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}
+        {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>
+          {tab}{tabHasChanges(tab) && <span className="metadata-tab-change-dot" aria-label="Contains unsaved changes" title="Contains unsaved changes" />}
+        </button>)}
       </nav>
       {activeTab !== "Technical & Pages" ? (
         <div className="metadata-editor-fields">
