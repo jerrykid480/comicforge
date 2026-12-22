@@ -83,6 +83,7 @@ export default function App() {
   const [loadedCoverPath, setLoadedCoverPath] = useState<string | null>(null);
   const [failedCoverPath, setFailedCoverPath] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
+  const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
@@ -912,7 +913,7 @@ export default function App() {
   }
 
   return (
-    <main className="app-shell">
+    <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open")}>
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
           <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>ComicSmith</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
@@ -997,6 +998,7 @@ export default function App() {
                         resetIdentifySession();
                       }
                       setActiveResultPath(item.path);
+                      setMobileFilesOpen(false);
                     }}>
                       <FileArchive size={18} />
                       <span><strong>{item.path.split("/").pop()}</strong><small>{pendingMetadataChanges[item.path] ? "Unsaved metadata changes" : item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
@@ -1018,7 +1020,7 @@ export default function App() {
                 <>
                   <div className="column-heading detail-heading">
                     <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split("/").pop()}</h2><p className="modal-subtitle">{activeResult.path}</p></div>
-                    <div className="detail-actions"><button className="primary-button" onClick={() => void startAutoIdentify()}><Sparkles size={15} /> Auto Identify</button><span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span></div>
+                    <div className="detail-actions"><button type="button" className="secondary-button mobile-files-toggle" onClick={() => setMobileFilesOpen(true)}><FolderOpen size={15} /> Files ({results.length})</button><button className="primary-button" onClick={() => void startAutoIdentify()}><Sparkles size={15} /> Auto Identify</button><span className="valid-pill"><CheckCircle2 size={15} /> Read-only</span></div>
                   </div>
                   <div className="comic-detail-layout">
                     <div className="cover-column">
