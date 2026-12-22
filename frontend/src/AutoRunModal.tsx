@@ -44,12 +44,12 @@ function removeGeneratedProvenance(notes: string, productName: string) {
     "Tagged with " + escapedName + " [^\\n]*? using info from Comic Vine on \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\. \\[Volume ID \\d+\\] \\[Issue ID \\d+\\] \\[ComicInfo Schema v[^\\]]+\\]",
     "g",
   );
-  return notes.replace(generated, "").replace(/[ \\t]+\\n/g, "\\n").trim();
+  return notes.replace(generated, "").replace(/[ \t]+\n/g, "\n").trim();
 }
 
 function comparableNotes(notes: unknown) {
   return String(notes ?? "").trim().replace(
-    /(Tagged with .+?)\\s+[^\\s]+\\s+using info from Comic Vine on \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}/g,
+    /(Tagged with .+?)\s+[^\s]+\s+using info from Comic Vine on \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/g,
     "$1 <version> using info from Comic Vine on <timestamp>",
   );
 }
@@ -89,7 +89,7 @@ function buildProposedMetadata(
 
   const preservedNotes = removeGeneratedProvenance(String(existing.notes ?? ""), productName);
   const provenance = buildProductNotes(productName, Number(issue.id), Number(volume.id), appVersion, schemaVersion);
-  metadata.notes = [preservedNotes, provenance].filter(Boolean).join("\\n");
+  metadata.notes = [preservedNotes, provenance].filter(Boolean).join("\n");
   return metadata;
 }
 
@@ -151,10 +151,10 @@ export default function AutoRunModal({
 
   async function identifyFile(file: AutoRunFile): Promise<RunStatus> {
     const existing = file.inspection.metadata ?? {};
-    const baseName = filename(file.path).replace(/\\.(cbz|cbr)$/i, "");
+    const baseName = filename(file.path).replace(/\.(cbz|cbr)$/i, "");
     const query = String(existing.series ?? "").trim() || baseName;
     const rawIssueNumber = String(existing.issue_number ?? "").trim();
-    const collectedRange = /^\\d+(?:\\.\\d+)?\\s*-\\s*\\d+(?:\\.\\d+)?$/.test(rawIssueNumber);
+    const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
     const issueNumber = collectedRange ? "" : rawIssueNumber;
     const issueYear = String(existing.year ?? "").trim();
     const seriesYear = existing.series_year ?? null;
