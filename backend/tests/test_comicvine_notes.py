@@ -42,7 +42,7 @@ def test_parses_comictagger_provenance():
 
 
 def test_all_six_generic_provenance_prefixes_are_recognized():
-    notes = "\\n".join([
+    notes = "\n".join([
         "Tagged with FutureTagger [CVDB11]",
         "Tagged by AnotherTool [CVDB12]",
         "Tagged metadata with MetadataTool [CVDB13]",
@@ -77,7 +77,7 @@ def test_scraped_metadata_does_not_assume_an_application():
 
 def test_scopes_ids_to_each_provenance_record():
     notes = (
-        "Scraped metadata from ComicVine [CVDB597560]\\n"
+        "Scraped metadata from ComicVine [CVDB597560]\n"
         "Tagged with FutureComicTool 3.4.1 using info from Comic Vine [CVDB42]"
     )
     entries = parse_comicvine_note_entries(notes)
