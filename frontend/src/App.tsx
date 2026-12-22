@@ -3,6 +3,7 @@ import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, 
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import BatchIdentification from "./BatchIdentification";
+import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { filenamePublicationYear, normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
 import { buildProductNotes } from "./shared/productProvenance";
@@ -13,6 +14,7 @@ type BrowseResult = { path: string; parent: string | null; entries: Entry[]; tru
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
+type PendingOpenRequest = { kind: "files"; paths: string[] } | { kind: "directory" };
 
 type IdentifySessionState = {
   sessionId: number; comicPath: string | null; open: boolean; busy: boolean;
@@ -92,6 +94,7 @@ export default function App() {
   const [batchIdentifyOpen, setBatchIdentifyOpen] = useState(false);
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
+  const [pendingOpenRequest, setPendingOpenRequest] = useState<PendingOpenRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
@@ -186,7 +189,7 @@ export default function App() {
   }, [activeResult?.path, handleMetadataDraftChange]);
 
   async function saveAllPendingMetadata() {
-    if (savingAllPending || pendingMetadataCount < 2) return;
+    if (savingAllPending || pendingMetadataCount < 1) return false;
     setSavingAllPending(true);
     const entries = Object.entries(pendingMetadataChanges);
     let savedCount = 0;
@@ -234,6 +237,7 @@ export default function App() {
     setError(failures.length
       ? "Saved " + savedCount + " of " + entries.length + " pending comics. " + failures.join(" ")
       : null);
+    return failures.length === 0;
   }
 
   useEffect(() => {
@@ -746,14 +750,11 @@ export default function App() {
     });
   }
 
-  async function inspectPaths(paths: string[]) {
+  async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
-    if (pendingMetadataCount) {
-      const confirmed = window.confirm(
-        "You have " + pendingMetadataCount + " comic(s) with unsaved metadata changes. Discard those changes and open the selected files?"
-      );
-      if (!confirmed) return;
-      setPendingMetadataChanges({});
+    if (pendingMetadataCount && !confirmed) {
+      setPendingOpenRequest({ kind: "files", paths });
+      return;
     }
     setInspecting(true);
     setError(null);
@@ -780,13 +781,10 @@ export default function App() {
     }
   }
 
-  async function inspectDirectory() {
-    if (pendingMetadataCount) {
-      const confirmed = window.confirm(
-        "You have " + pendingMetadataCount + " comic(s) with unsaved metadata changes. Discard those changes and open this folder?"
-      );
-      if (!confirmed) return;
-      setPendingMetadataChanges({});
+  async function inspectDirectory(confirmed = false) {
+    if (pendingMetadataCount && !confirmed) {
+      setPendingOpenRequest({ kind: "directory" });
+      return;
     }
     setInspecting(true);
     setError(null);
@@ -943,6 +941,46 @@ export default function App() {
 
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open")}>
+      {pendingOpenRequest && (
+        <ConfirmDialog
+          title="Unsaved metadata changes"
+          description={`You have ${pendingMetadataCount} comic(s) with unsaved changes. Choose how to handle them before opening the new selection.`}
+          actions={[
+            {
+              label: "Save Changes & Continue",
+              variant: "primary",
+              disabled: savingAllPending || pendingMetadataCount === 0,
+              onClick: async () => {
+                const request = pendingOpenRequest;
+                const saved = await saveAllPendingMetadata();
+                if (!saved || !request) return;
+                setPendingOpenRequest(null);
+                if (request.kind === "files") void inspectPaths(request.paths, true);
+                else void inspectDirectory(true);
+              },
+            },
+            {
+              label: "Discard Changes & Continue",
+              variant: "danger",
+              disabled: savingAllPending,
+              onClick: () => {
+                const request = pendingOpenRequest;
+                setPendingMetadataChanges({});
+                setPendingOpenRequest(null);
+                if (request.kind === "files") void inspectPaths(request.paths, true);
+                else void inspectDirectory(true);
+              },
+            },
+            {
+              label: "Cancel",
+              variant: "secondary",
+              disabled: savingAllPending,
+              onClick: () => setPendingOpenRequest(null),
+            },
+          ]}
+          onClose={() => { if (!savingAllPending) setPendingOpenRequest(null); }}
+        />
+      )}
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
           <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
