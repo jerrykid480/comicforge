@@ -247,12 +247,29 @@ export default function App() {
     }).then(setApiStatus).catch((reason: Error) => setApiError(reason.message));
   }, []);
 
+  function closeSettings() {
+    setSettingsOpen(false);
+    if (window.history.state?.comicSmithSettings) {
+      const nextState = { ...window.history.state };
+      delete nextState.comicSmithSettings;
+      window.history.replaceState(nextState, "", window.location.href);
+    }
+  }
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    window.history.pushState({ ...(window.history.state ?? {}), comicSmithSettings: true }, "", window.location.href);
+    const handleBack = () => setSettingsOpen(false);
+    window.addEventListener("popstate", handleBack);
+    return () => window.removeEventListener("popstate", handleBack);
+  }, [settingsOpen]);
+
   useEffect(() => {
     if (!pickerMode && !settingsOpen && !renameOpen) return;
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setPickerMode(null);
-        setSettingsOpen(false);
+        closeSettings();
         setRenameOpen(false);
         setRenameFormatEditorOpen(false);
       }
@@ -1013,6 +1030,7 @@ export default function App() {
           </aside>
 
           <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")}>
+            {activeResult && <div className="mobile-files-footer"><button type="button" className="secondary-button" onClick={() => setMobileFilesOpen(true)}><FolderOpen size={17} /> Back to file selection ({results.length})</button></div>}
             {activeResult ? (
               !activeResult.ok || !activeResult.inspection ? (
                 <div className="metadata-empty-state"><p className="error-message">{activeResult.error ?? "Inspection failed."}</p></div>
@@ -1273,9 +1291,9 @@ export default function App() {
       )}
 
       {settingsOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
-          <section className="detail-modal cache-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-            <header className="modal-header"><div><p className="eyebrow">APPLICATION PREFERENCES</p><h2 id="settings-title">Settings</h2><p className="modal-subtitle">Manage cache and file naming preferences.</p></div><button className="icon-button" aria-label="Close settings" onClick={() => setSettingsOpen(false)}><X size={19} /></button></header>
+        <div className="modal-backdrop settings-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeSettings(); }}>
+          <section className="detail-modal cache-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+            <header className="modal-header"><div><p className="eyebrow">APPLICATION PREFERENCES</p><h2 id="settings-title">Settings</h2><p className="modal-subtitle">Manage cache and file naming preferences.</p></div><button className="icon-button" aria-label="Close settings" onClick={closeSettings}><X size={19} /></button></header>
             <nav className="modal-tabs" aria-label="Settings sections">
               <button className={settingsTab === "cache" ? "active" : ""} onClick={() => { setSettingsTab("cache"); void loadCacheStats(); }}><Database size={14} /> Cache</button>
               <button className={settingsTab === "renaming" ? "active" : ""} onClick={() => setSettingsTab("renaming")}>File renaming</button>
@@ -1317,7 +1335,7 @@ export default function App() {
               <p className="cache-location">Live example (sample metadata): <strong>{buildRenameExample(renameFormat, issuePadding, volumePadding)}</strong></p>
               <p className="muted">The example updates as you change the format or padding. Missing metadata fields are left blank, and invalid filename characters are removed.</p>
             </div>}
-            <footer className="modal-footer"><span>Renaming always shows a preview before files are changed.</span><button className="secondary-button" onClick={() => setSettingsOpen(false)}>Close</button></footer>
+            <footer className="modal-footer"><span>Renaming always shows a preview before files are changed.</span><button className="secondary-button" onClick={closeSettings}>Close</button></footer>
           </section>
         </div>
       )}
