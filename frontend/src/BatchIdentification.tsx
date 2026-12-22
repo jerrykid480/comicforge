@@ -16,7 +16,7 @@ type Props = {
   schemaVersion: string;
   onClose: () => void;
   onSaved: (originalPath: string, inspection: any, savedPath?: string) => void;
-  onOpenReview: (path: string, proposal?: BatchReviewProposal) => void;
+  onReviewReady: (items: Array<{ path: string; proposal?: BatchReviewProposal }>) => void;
 };
 
 async function postJson(url: string, body: unknown): Promise<any> {
@@ -61,7 +61,7 @@ function provenanceFallback(volume: any, issue: any, metadata: Record<string, an
     .map(([key, value]) => [key, String(value).trim()]));
 }
 
-export default function BatchIdentification({ files, productName, appVersion, schemaVersion, onClose, onSaved, onOpenReview }: Props) {
+export default function BatchIdentification({ files, productName, appVersion, schemaVersion, onClose, onSaved, onReviewReady }: Props) {
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const [cancelled, setCancelled] = useState(false);
@@ -298,9 +298,13 @@ export default function BatchIdentification({ files, productName, appVersion, sc
               <button
                 className="primary-button"
                 onClick={() => {
-                  const nextReview = outcomes.find((outcome) => outcome.ok && outcome.value.status === "review");
-                  if (nextReview) onOpenReview(nextReview.item.path, nextReview.value.proposal);
-                  else onClose();
+                  const reviewItems = outcomes
+                    .filter((outcome) => outcome.ok && outcome.value.status === "review")
+                    .map((outcome) => ({
+                      path: outcome.item.path,
+                      proposal: outcome.value.proposal,
+                    }));
+                  onReviewReady(reviewItems);
                 }}
               >
                 Review
