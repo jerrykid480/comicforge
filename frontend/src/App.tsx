@@ -86,6 +86,7 @@ export default function App() {
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
+  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "batch-identify" | "rename">("bulk-edit");
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [batchIdentifyOpen, setBatchIdentifyOpen] = useState(false);
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
@@ -153,6 +154,21 @@ export default function App() {
   const selectedFileListRef = useRef<HTMLDivElement | null>(null);
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
+  const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
+  const bulkActionsDisabled = pendingMetadataCount > 0 || selectedBulkCount === 0;
+  function startSelectedBulkAction() {
+    if (bulkActionsDisabled) return;
+    if (selectedBulkAction === "bulk-edit") {
+      setBulkEditOpen(true);
+    } else if (selectedBulkAction === "batch-identify") {
+      setBatchIdentifyOpen(true);
+    } else {
+      setRenameOpen(true);
+      setRenamePreview([]);
+      setRenameError(null);
+      void previewRenames();
+    }
+  }
   const handleMetadataDraftChange = useCallback((path: string, draft: PendingMetadataDraft | null) => {
     setPendingMetadataChanges((current) => {
       if (!draft) {
@@ -920,9 +936,15 @@ export default function App() {
                 </button>}
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
-                <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={pendingMetadataCount > 0 || !results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>
-                <button className="secondary-button" onClick={() => setBatchIdentifyOpen(true)} disabled={pendingMetadataCount > 0 || !results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}><Sparkles size={14} /> Batch identify &amp; save</button>
-                <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); void previewRenames(); }} disabled={pendingMetadataCount > 0 || !results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
+                <div className="bulk-action-control">
+                  <label htmlFor="selected-bulk-action">Actions</label>
+                  <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
+                    <option value="bulk-edit">Bulk edit</option>
+                    <option value="rename">Rename selected</option>
+                    <option value="batch-identify">Batch identify &amp; save</option>
+                  </select>
+                  <button className="primary-button" onClick={startSelectedBulkAction} disabled={bulkActionsDisabled}>Start</button>
+                </div>
               </div>
             )}
             {results.length ? (
