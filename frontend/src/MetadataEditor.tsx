@@ -92,13 +92,10 @@ function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-function normalizeNotesForChangeDetection(value: unknown, productName: string): string {
-  const escapedProductName = productName.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
-  const applicationNames = "(?:" + escapedProductName + "|ComicSmith)";
-  const pattern = new RegExp(
-    "(Tagged\\s+with\\s+" + applicationNames + "\\s+)\\S+(\\s+using info from Comic Vine on\\s+)\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}",
-    "gi",
-  );
+function normalizeNotesForChangeDetection(value: unknown): string {
+  // Ignore generated version/timestamp differences for any application using
+  // the conventional ComicVine provenance wording.
+  const pattern = /(Tagged\\s+with\\s+.+?\\s+)(?:\\S+\\s+)?(using\\s+info\\s+from\\s+Comic\\s+Vine\\s+on\\s+)\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}/gi;
   return String(value ?? "").replace(pattern, "$1<version>$2<timestamp>");
 }
 
@@ -138,7 +135,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
   const changedFields = Object.entries(draft).filter(([field, value]) => field === "notes"
-    ? normalizeNotesForChangeDetection(value, productName) !== normalizeNotesForChangeDetection(metadata?.[field], productName)
+    ? normalizeNotesForChangeDetection(value) !== normalizeNotesForChangeDetection(metadata?.[field])
     : value !== String(metadata?.[field] ?? ""));
   // Filename-derived suggestions are valid metadata candidates and can be saved
   // immediately, while remaining visually marked as new until written.
