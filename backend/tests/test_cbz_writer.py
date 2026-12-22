@@ -188,3 +188,43 @@ def test_validate_cbz_integrity_rejects_corrupted_archive(tmp_path: Path) -> Non
 
     with pytest.raises(CBZWriteError, match="integrity validation failed|CRC validation"):
         validate_cbz_integrity(archive_path)
+
+
+def test_repairs_duplicate_comicinfo_by_retaining_newest_entry(tmp_path: Path) -> None:
+    from datetime import datetime
+    from zipfile import ZipInfo
+    from comicsmith.services.cbz_writer import repair_cbz_multiple_comicinfo
+
+    source = tmp_path / "duplicates.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page bytes")
+        older = ZipInfo("ComicInfo.xml", date_time=(2020, 1, 1, 0, 0, 0))
+        newer = ZipInfo("nested/ComicInfo.xml", date_time=(2024, 5, 6, 7, 8, 10))
+        archive.writestr(older, b"<ComicInfo><Series>Old Series</Series></ComicInfo>")
+        archive.writestr(newer, b"<ComicInfo><Series>Newest Series</Series></ComicInfo>")
+
+    result = repair_cbz_multiple_comicinfo(source)
+
+    assert result["metadata"]["series"] == "Newest Series"
+    assert result["comicinfo_repair"]["removed"] == ["ComicInfo.xml"]
+    assert result["comicinfo_repair"]["kept"] == "nested/ComicInfo.xml"
+    with ZipFile(source, "r") as archive:
+        assert [name for name in archive.namelist() if name.casefold().endswith("comicinfo.xml")] == ["nested/ComicInfo.xml"]
+        assert archive.read("001.jpg") == b"page bytes"
+
+
+def test_duplicate_comicinfo_repair_does_not_replace_archive_if_newest_xml_is_invalid(tmp_path: Path) -> None:
+    from zipfile import ZipInfo
+    from comicsmith.services.cbz_writer import repair_cbz_multiple_comicinfo
+
+    source = tmp_path / "invalid-newest.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page bytes")
+        archive.writestr(ZipInfo("ComicInfo.xml", date_time=(2020, 1, 1, 0, 0, 0)), b"<ComicInfo><Series>Older</Series></ComicInfo>")
+        archive.writestr(ZipInfo("nested/ComicInfo.xml", date_time=(2024, 1, 1, 0, 0, 0)), b"<not-comicinfo />")
+    original = source.read_bytes()
+
+    with pytest.raises(CBZWriteError, match="safely"):
+        repair_cbz_multiple_comicinfo(source)
+
+    assert source.read_bytes() == original
