@@ -879,6 +879,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "saved_cover_verification": saved_cover_verification if (issue_id or volume_id) else None,
             "saved_cover_requires_manual_review": bool(request.comic_path and (issue_id or volume_id) and (not saved_cover_verification or saved_cover_verification.get("status") != "match")),
             "filename_evidence": filename_metadata,
+            "filename_readings": filename_readings if request.use_filename_parser else [],
             "deep_search_triggered": cover_failed,
             "deep_search_queries": search_info.get("search_queries", []) if search_info else [],
             "filename_candidate_ids": sorted(filename_candidate_ids) if cover_failed and filename_series else [],
