@@ -8,8 +8,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from archive_manager.product_identity import PRODUCT_NAME
-
 
 _ID_MAX = 2_147_483_647
 _ISSUE_PATTERNS = (
