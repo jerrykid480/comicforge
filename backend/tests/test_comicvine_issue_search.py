@@ -469,3 +469,16 @@ def test_batch_issue_search_uses_one_provider_query_for_all_candidate_volumes(mo
     assert {item["issue"]["volume"]["id"] for item in result["candidates"]} == {100, 200}
     assert result["volume_ids"] == [100, 200]
     assert len(result["candidates"]) == 2
+
+
+
+def test_volume_search_query_includes_title_and_year():
+    assert providers._build_volume_search_query("Batman", "The Dark Knight Returns", "1986") == (
+        "Batman The Dark Knight Returns 1986"
+    )
+
+
+def test_volume_search_query_omits_title_already_in_series_and_invalid_year():
+    assert providers._build_volume_search_query("Batman The Dark Knight", "The Dark Knight", "Spring 1986") == (
+        "Batman The Dark Knight"
+    )
