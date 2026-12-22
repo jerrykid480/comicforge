@@ -151,6 +151,8 @@ export default function App() {
   const setSavedIssueId = (value: number | null) => setIdentifyField("savedIssueId", value);
   const setIssueSearchNumber = (value: string) => setIdentifyField("issueSearchNumber", value);
   const setCollectedRangeHint = (value: boolean) => setIdentifyField("collectedRangeHint", value);
+  const [savedCoverReview, setSavedCoverReview] = useState<any | null>(null);
+  const [savedCoverReviewIndex, setSavedCoverReviewIndex] = useState(0);
   const [identifiedMatch, setIdentifiedMatch] = useState<{ comicPath: string; volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string } | null>(null);
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
@@ -440,6 +442,7 @@ export default function App() {
           comic_path: activeResult.path,
           issue_number: issueNumber || null,
           force_search: false,
+          defer_on_inconclusive_cover: true,
           use_filename_parser: !String(metadata.series ?? "").trim(),
           max_pages: 5,
         }),
@@ -447,6 +450,12 @@ export default function App() {
       const payload = await response.json();
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
+      if (payload.requires_saved_cover_review && payload.saved_cover_review?.candidates?.length) {
+        setSavedCoverReview(payload.saved_cover_review);
+        setSavedCoverReviewIndex(0);
+        addIdentifyLog("Saved issue cover similarity is inconclusive. Compare the ranked ComicVine covers before running a broad search.");
+        return;
+      }
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSeriesSearchQuery(payload.query ?? query);
       if (payload.publisher_context?.source === "confirmed_history" && payload.publisher_context.publisher) {
@@ -652,7 +661,34 @@ export default function App() {
     }
   }
 
+  async function acceptSavedCoverMatch() {
+    const review = savedCoverReview;
+    const volume = review?.volume;
+    const issue = review?.issue;
+    if (!volume || !issue?.id) return;
+    setSavedCoverReview(null);
+    setSavedIssueId(Number(issue.id));
+    addIdentifyLog("You confirmed the saved ComicVine issue cover. Keeping the saved issue and volume IDs, and skipping broad series search.");
+    const controller = identifyAbortRef.current;
+    await loadIssuesForVolume(
+      volume, issueSearchNumber || String(issue.issue_number ?? ""),
+      Number(issue.id), identifySessionIdRef.current, controller,
+    );
+  }
+
+  function rejectSavedCoverCandidate() {
+    const candidates = savedCoverReview?.candidates ?? [];
+    if (savedCoverReviewIndex + 1 < candidates.length) {
+      setSavedCoverReviewIndex((index) => index + 1);
+      return;
+    }
+    setSavedCoverReview(null);
+    addIdentifyLog("All saved-ID cover candidates were rejected. Running a fresh broad ComicVine search.");
+    void rerunSeriesSearch();
+  }
+
   function cancelIdentification() {
+    setSavedCoverReview(null);
     setIdentifiedMatch(null);
     resetIdentifySession();
   }
@@ -941,6 +977,36 @@ export default function App() {
 
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open")}>
+      {savedCoverReview && (() => {
+        const candidate = savedCoverReview.candidates?.[savedCoverReviewIndex];
+        if (!candidate) return null;
+        const localPreview = "/api/comics/cover-preview?path=" + encodeURIComponent(identifySession.comicPath ?? "")
+          + "&page_index=" + encodeURIComponent(String(candidate.matched_local_page_index ?? 0));
+        return (
+          <ConfirmDialog
+            title="Verify saved ComicVine cover"
+            description={`Candidate ${savedCoverReviewIndex + 1} of ${savedCoverReview.candidates.length}. Does the ComicVine cover on the right match this comic?`}
+            actions={[
+              { label: "Yes, this is the same comic", variant: "primary", onClick: () => void acceptSavedCoverMatch() },
+              { label: "No, show next cover", variant: "secondary", onClick: rejectSavedCoverCandidate },
+            ]}
+            onClose={cancelIdentification}
+          >
+            <div className="saved-cover-review">
+              <div className="saved-cover-review-image">
+                <strong>Local comic</strong>
+                <img src={localPreview} alt="Selected page from the local comic archive" />
+                <span>Archive page ${Number(candidate.matched_local_page_index ?? 0) + 1}</span>
+              </div>
+              <div className="saved-cover-review-image">
+                <strong>ComicVine candidate</strong>
+                <img src={candidate.image_url} alt="ComicVine issue cover candidate" />
+                <span>Image ${Number(candidate.image_index ?? 0) + 1}</span>
+              </div>
+            </div>
+          </ConfirmDialog>
+        );
+      })()}
       {pendingOpenRequest && (
         <ConfirmDialog
           title="Unsaved metadata changes"
