@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, Circle, LoaderCircle, X } from "lucide-react";
 import {
-  normalizeIssueNumber,
   selectIssueCandidate,
   selectSeriesCandidate,
   selectSeriesFromCrossVolumeIssues,
