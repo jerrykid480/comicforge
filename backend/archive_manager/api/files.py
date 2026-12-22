@@ -5,11 +5,11 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import queue
-import threading
 import os
+import queue
 import re
 import stat
+import threading
 from pathlib import Path, PurePosixPath
 from typing import Any
 
