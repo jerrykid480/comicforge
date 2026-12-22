@@ -377,6 +377,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         target = _normalize_issue_number(request.issue_number) if request.issue_number else ""
         wanted_year = "" if single_volume else (request.year or "").strip()
         pagination_stopped_for_unique_match = False
+        pagination_complete = False
         total_results = None
         for page in range(request.max_pages):
             offset = page * request.limit
@@ -411,8 +412,10 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     continue
                 matches.append(issue)
             if raw_count < request.limit:
+                pagination_complete = True
                 break
             if isinstance(total_results, int) and offset + raw_count >= total_results:
+                pagination_complete = True
                 break
         local_cover_hashes = None
         if request.comic_path:
@@ -514,10 +517,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             "volume_ids": requested_volume_ids,
             "total_results": total_results, "provider_results_fetched": provider_results_fetched,
             "pages_fetched": pages_fetched,
-            "pagination_complete": (
-                provider_results_fetched >= total_results if isinstance(total_results, int)
-                else pages_fetched < request.max_pages
-            ),
+            "pagination_complete": pagination_complete,
             "excluded_wrong_volume": excluded_wrong_volume,
             "excluded_missing_volume": excluded_missing_volume,
             "exact_match_count": len(exact_matches),
