@@ -81,7 +81,7 @@ jobs:
       - name: Compile schema monitor
         run: python -m py_compile scripts/monitor_comicinfo_schema.py
       - name: Run backend tests
-        run: python -m pytest backend/tests
+        run: python -m pytest backend/tests --durations=10
 
   compose-validation:
     name: Validate Compose configuration

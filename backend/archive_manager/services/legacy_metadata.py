@@ -405,12 +405,13 @@ def parse_metroninfo(raw: bytes) -> dict[str, Any]:
                 if not name:
                     continue
                 roles = next((part for part in credit if _local(part.tag) == "roles"), None)
-                for role in roles or ():
-                    if _local(role.tag) != "role":
-                        continue
-                    field = role_fields.get((_text(role) or "").casefold())
-                    if field:
-                        credits.setdefault(field, []).append(name)
+                if roles is not None:
+                    for role in roles:
+                        if _local(role.tag) != "role":
+                            continue
+                        field = role_fields.get((_text(role) or "").casefold())
+                        if field:
+                            credits.setdefault(field, []).append(name)
             for field, names in credits.items():
                 _set(result, field, _join(names))
 
