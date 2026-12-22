@@ -39,15 +39,15 @@ class ComicVineNoteEntry:
 # Recognize provenance by its wording, not by a maintained list of application
 # names. Third-party tools can use this format without requiring code changes.
 _PROVENANCE = re.compile(
-    r"Tagged\\s+with\\s+(?P<app>.+?)"
-    r"(?:\\s+(?P<version>\\d[^\\s]*))?\\s+"
-    r"using\\s+info\\s+from\\s+Comic\\s*Vine"
-    r"(?:\\s+on\\s+(?P<date>\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}))?"
-    r"|Scraped\\s+metadata\\s+from\\s+Comic\\s*Vine",
+    r"Tagged\s+with\s+(?P<app>.+?)"
+    r"(?:\s+(?P<version>\d[^\s]*))?\s+"
+    r"using\s+info\s+from\s+Comic\s*Vine"
+    r"(?:\s+on\s+(?P<date>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}))?"
+    r"|Scraped\s+metadata\s+from\s+Comic\s*Vine",
     re.I,
 )
 _PROVENANCE_START = re.compile(
-    r"Tagged\\s+with\\s+|Scraped\\s+metadata\\s+from\\s+Comic\\s*Vine",
+    r"Tagged\s+with\s+|Scraped\s+metadata\s+from\s+Comic\s*Vine",
     re.I,
 )
 
