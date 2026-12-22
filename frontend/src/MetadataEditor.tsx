@@ -3,7 +3,7 @@ import { Check, Save, Trash2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 
-type ComicPage = {
+export type ComicPage = {
   image: number;
   type?: string;
   double_page?: boolean | null;
@@ -14,6 +14,14 @@ type ComicPage = {
   image_height?: number;
 };
 
+export type PendingMetadataDraft = {
+  draft: Record<string, string>;
+  pages: ComicPage[];
+  pagesTouched: boolean;
+  updates: Record<string, unknown>;
+  seriesYear: string | null;
+};
+
 type Props = {
   path: string;
   archiveType: string;
@@ -22,6 +30,8 @@ type Props = {
   pageNames: string[];
   proposedMetadata?: Record<string, string> | null;
   seriesYear?: string | null;
+  pendingDraft?: PendingMetadataDraft | null;
+  onDraftChange?: (draft: PendingMetadataDraft | null) => void;
   onSaved: (inspection: Inspection, savedPath?: string) => void;
 };
 
@@ -87,16 +97,26 @@ function normalizeNotesForChangeDetection(value: unknown): string {
   );
 }
 
-export default function MetadataEditor({ path, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, onSaved }: Props) {
+export default function MetadataEditor({ path, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
+  const editableFields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
+  const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set());
-  const [draft, setDraft] = useState<Record<string, string>>(() => {
-    const fields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
-    return Object.fromEntries(fields.map((field) => [field, String(metadata?.[field] ?? "")]));
-  });
+  const [draft, setDraft] = useState<Record<string, string>>(() => pendingDraft?.draft ?? createInitialDraft());
+  const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
+  const [pagesTouched, setPagesTouched] = useState(() => pendingDraft?.pagesTouched ?? false);
+  const [filenameSuggestionsDismissed, setFilenameSuggestionsDismissed] = useState(false);
   useEffect(() => {
-    if (!proposedMetadata) return;
+    if (pendingDraft) return;
+    setDraft(createInitialDraft());
+    setPages(initialPages);
+    setPagesTouched(false);
+    setFilenameSuggestionsDismissed(false);
+    setSelectedProposalFields(new Set());
+  }, [path, metadata, initialPages]);
+  useEffect(() => {
+    if (!proposedMetadata || pendingDraft) return;
     const proposedEntries = Object.entries(proposedMetadata).filter(([, value]) => value.trim());
     setSelectedProposalFields(new Set(proposedEntries.map(([field]) => field)));
     setDraft((current) => {
@@ -105,8 +125,6 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
       return next;
     });
   }, [proposedMetadata]);
-  const [pages, setPages] = useState<ComicPage[]>(initialPages);
-  const [pagesTouched, setPagesTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,9 +134,24 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
     : value !== String(metadata?.[field] ?? ""));
   // Filename-derived suggestions are valid metadata candidates and can be saved
   // immediately, while remaining visually marked as new until written.
-  const filenameHasValues = metadataSource === "Filename" && Object.values(draft).some((value) => value.trim());
-  const hasChanges = changedFields.length > 0 || pagesTouched || filenameHasValues;
+  const filenameHasValues = metadataSource === "Filename" && !filenameSuggestionsDismissed && Object.values(draft).some((value) => value.trim());
+  const hasChanges = metadataSource === "Filename"
+    ? filenameHasValues || pagesTouched
+    : changedFields.length > 0 || pagesTouched;
+  useEffect(() => {
+    if (!onDraftChange) return;
+    if (!hasChanges) {
+      onDraftChange(null);
+      return;
+    }
+    const updates: Record<string, unknown> = metadataSource === "Filename"
+      ? Object.fromEntries(Object.entries(draft).filter(([, value]) => value.trim()))
+      : Object.fromEntries(changedFields.map(([field, value]) => [field, value]));
+    if (pagesTouched) updates.pages = pages;
+    onDraftChange({ draft, pages, pagesTouched, updates, seriesYear: seriesYear ?? null });
+  }, [draft, pages, pagesTouched, metadata, metadataSource, seriesYear, onDraftChange, filenameSuggestionsDismissed]);
   const tabHasChanges = (tab: Tab) => {
+    if (metadataSource === "Filename" && filenameSuggestionsDismissed) return false;
     if (tab === "Technical & Pages" && pagesTouched) return true;
     const fields = tab === "Technical & Pages"
       ? ["black_and_white", "manga", "scan_information"]
@@ -126,6 +159,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
     return changedFields.some(([field]) => fields.includes(field));
   };
   const updateField = (field: string, value: string) => {
+    setFilenameSuggestionsDismissed(false);
     setDraft((current) => ({ ...current, [field]: value }));
   };
 
@@ -149,6 +183,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
       else next.delete(field);
       return next;
     });
+    setFilenameSuggestionsDismissed(false);
     setDraft((current) => ({
       ...current,
       [field]: checked
@@ -173,8 +208,9 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
+      onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
-        setActiveTab("Issue");
+      setActiveTab("Issue");
       setPagesTouched(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.");
@@ -183,12 +219,26 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
     }
   }
 
+  function discardChanges() {
+    if (saving) return;
+    setDraft(metadataSource === "Filename"
+      ? Object.fromEntries(editableFields.map((field) => [field, ""]))
+      : createInitialDraft());
+    setFilenameSuggestionsDismissed(metadataSource === "Filename");
+    setSelectedProposalFields(new Set());
+    setPages(initialPages);
+    setPagesTouched(false);
+    setError(null);
+    onDraftChange?.(null);
+  }
+
   function clearAllTags() {
     if (saving) return;
     const confirmed = window.confirm(
-      "Clear all ComicInfo tags for this comic? This clears every editable metadata field and page-level tag in the editor. The archive comic images are not affected. Nothing is written until you click Save metadata."
+      "Delete all ComicInfo tags for this comic? This clears every editable metadata field and page-level tag. The archive images are not affected. The deletion is written when you click Save metadata."
     );
     if (!confirmed) return;
+    setFilenameSuggestionsDismissed(false);
     setDraft((current) => Object.fromEntries(Object.keys(current).map((field) => [field, ""])));
     setSelectedProposalFields(new Set());
     setPages((current) => current.map((page) => ({ image: page.image })));
@@ -197,6 +247,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   }
 
   function updatePage(index: number, patch: Partial<ComicPage>) {
+    setFilenameSuggestionsDismissed(false);
     setPages((current) => current.map((page) => page.image === index ? { ...page, ...patch } : page));
     setPagesTouched(true);
   }
@@ -209,8 +260,9 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
           <span>{metadataSource === "Filename" ? "Filename-derived suggestions, review before saving" : metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
         <div className="metadata-editor-actions">
+          {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
           <button className="secondary-button metadata-clear-button" onClick={clearAllTags} disabled={saving || (!Object.values(draft).some((value) => value.trim()) && !pages.some((page) => Object.keys(page).some((key) => key !== "image")) && !metadata?.gtin && !metadata?.story_arc_number)}>
-            <Trash2 size={14} /> Clear all tags
+            <Trash2 size={14} /> Delete tags
           </button>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
             {saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}

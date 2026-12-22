@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { CheckCircle2, Sparkles, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock3, LoaderCircle, Sparkles, X } from "lucide-react";
 import { runBatch, type BatchOutcome } from "./shared/batchProcessing";
 import { filenamePublicationYear, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
 import { buildComicSmithNotes } from "./shared/comicSmithProvenance";
@@ -224,39 +224,62 @@ export default function BatchIdentification({ files, appVersion, schemaVersion, 
           </div>
           <button className="icon-button" aria-label="Close batch identification" onClick={onClose} disabled={running}><X size={19} /></button>
         </header>
-        <div className="bulk-edit-guidance">
-          Saved ComicVine IDs are verified first. Series, issue number, publication year, and cover evidence must support one clear match. Ambiguous items are left unchanged for individual review.
+        <div className="batch-intro">
+          <div className="batch-intro-icon"><Sparkles size={17} /></div>
+          <p>Each comic is checked independently. Saved ComicVine IDs are verified first, and only a single well-supported series and issue match is saved. Anything uncertain is left untouched for review.</p>
         </div>
         <label className="batch-review-option">
           <input type="checkbox" checked={requireReview} onChange={(event) => setRequireReview(event.target.checked)} disabled={running || finished} />
-          Require individual review for every match, do not save automatically
+          <span><strong>Review every match before saving</strong><small>Disable automatic saves and send all matches to the review queue.</small></span>
         </label>
         {(running || finished) && (
-          <div className="bulk-edit-progress" role="status">
-            <div className="bulk-edit-progress-heading">
-              <strong>{running ? "Processing comics..." : cancelled ? "Batch stopped" : "Batch identification complete"}</strong>
-              <span>{progress} / {files.length}</span>
+          <section className="batch-progress-panel" role="status" aria-live="polite">
+            <div className="batch-progress-topline">
+              <div>
+                <strong>{running ? "Identifying comics" : cancelled ? "Batch stopped" : "Identification complete"}</strong>
+                <small>{running ? "Working through the selected files" : "Here is the result for this batch"}</small>
+              </div>
+              <span className="batch-progress-count">{progress} <i>/</i> {files.length}</span>
             </div>
-            <div className="bulk-edit-progress-track"><span style={{ width: (progress / files.length * 100) + "%" }} /></div>
-            {current && <p className="muted">{current.path}: {current.stage}</p>}
-            {finished && <p><CheckCircle2 size={15} /> {savedCount} saved, {reviewCount} need review, {failureCount} failed.</p>}
-          </div>
+            <div className="batch-progress-track"><span style={{ width: (progress / files.length * 100) + "%" }} /></div>
+            <div className="batch-result-summary">
+              <div><strong className="batch-count-saved">{savedCount}</strong><span>Saved</span></div>
+              <div><strong className="batch-count-review">{reviewCount}</strong><span>Needs review</span></div>
+              <div><strong className="batch-count-failed">{failureCount}</strong><span>Failed</span></div>
+            </div>
+            {current && (
+              <div className="batch-current-task">
+                <LoaderCircle size={15} className="batch-current-spinner" />
+                <div><strong>{current.path.split(/[\\/]/).pop()}</strong><span>{current.stage}</span></div>
+              </div>
+            )}
+            {finished && <p className="batch-finished-note"><CheckCircle2 size={15} /> {cancelled ? "The batch was stopped safely after the current comic." : "All selected comics have been processed."}</p>}
+          </section>
         )}
+        <div className="batch-list-heading"><strong>Selected comics</strong><span>{files.length} total</span></div>
         <div className="batch-identification-list">
           {files.map((file) => {
             const outcome = outcomes.find((item) => item.item.path === file.path);
             const active = current?.path === file.path;
+            const filename = file.path.split(/[\\/]/).pop() ?? file.path;
+            const state = outcome?.ok
+              ? outcome.value.status === "saved" ? "saved" : "review"
+              : outcome ? "failed" : active ? "active" : "waiting";
             return (
-              <div className="batch-identification-row" key={file.path}>
-                <div>
-                  <strong>{file.path.split("/").pop()}</strong>
-                  <small>{!outcome ? active ? current?.stage : "Waiting" : !outcome.ok ? outcome.error : outcome.value.detail}</small>
+              <div className={"batch-identification-row batch-row-" + state} key={file.path}>
+                <div className="batch-file-copy">
+                  <strong title={filename}>{filename}</strong>
+                  <small>{!outcome ? active ? current?.stage : "Ready to process" : !outcome.ok ? outcome.error : outcome.value.detail}</small>
                 </div>
-                <span className={outcome?.ok ? outcome.value.status === "saved" ? "file-valid" : "batch-review-status" : outcome ? "file-invalid" : active ? "working-pulse" : "muted"}>
-                  {outcome?.ok ? outcome.value.status === "saved" ? "Saved" : "Review" : outcome ? "Failed" : active ? "Working" : "Waiting"}
+                <span className={"batch-state-pill batch-state-" + state}>
+                  {state === "saved" ? <><CheckCircle2 size={13} /> Saved</>
+                    : state === "review" ? <><AlertCircle size={13} /> Review</>
+                    : state === "failed" ? <><AlertCircle size={13} /> Failed</>
+                    : state === "active" ? <><LoaderCircle size={13} /> Working</>
+                    : <><Clock3 size={13} /> Waiting</>}
                 </span>
                 {outcome && (!outcome.ok || outcome.value.status === "review") && (
-                  <button className="secondary-button" onClick={() => onOpenReview(file.path)} disabled={running}>Review</button>
+                  <button className="secondary-button batch-row-review" onClick={() => onOpenReview(file.path)} disabled={running}>Review</button>
                 )}
               </div>
             );

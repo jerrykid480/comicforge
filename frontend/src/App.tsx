@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
-import MetadataEditor from "./MetadataEditor";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
+import MetadataEditor, { type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import BatchIdentification from "./BatchIdentification";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
@@ -86,8 +86,11 @@ export default function App() {
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
+  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "batch-identify" | "rename">("bulk-edit");
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [batchIdentifyOpen, setBatchIdentifyOpen] = useState(false);
+  const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
+  const [savingAllPending, setSavingAllPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
@@ -150,6 +153,87 @@ export default function App() {
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
   const selectedFileListRef = useRef<HTMLDivElement | null>(null);
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
+  const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
+  const bulkActionsDisabled = pendingMetadataCount > 0 || selectedBulkCount === 0;
+  function startSelectedBulkAction() {
+    if (bulkActionsDisabled) return;
+    if (selectedBulkAction === "bulk-edit") {
+      setBulkEditOpen(true);
+    } else if (selectedBulkAction === "batch-identify") {
+      setBatchIdentifyOpen(true);
+    } else {
+      setRenameOpen(true);
+      setRenamePreview([]);
+      setRenameError(null);
+      void previewRenames();
+    }
+  }
+  const handleMetadataDraftChange = useCallback((path: string, draft: PendingMetadataDraft | null) => {
+    setPendingMetadataChanges((current) => {
+      if (!draft) {
+        if (!(path in current)) return current;
+        const next = { ...current };
+        delete next[path];
+        return next;
+      }
+      return { ...current, [path]: draft };
+    });
+  }, []);
+  const handleActiveMetadataDraftChange = useCallback((draft: PendingMetadataDraft | null) => {
+    if (activeResult?.path) handleMetadataDraftChange(activeResult.path, draft);
+  }, [activeResult?.path, handleMetadataDraftChange]);
+
+  async function saveAllPendingMetadata() {
+    if (savingAllPending || pendingMetadataCount < 2) return;
+    setSavingAllPending(true);
+    const entries = Object.entries(pendingMetadataChanges);
+    let savedCount = 0;
+    const failures: string[] = [];
+    for (const [path, pending] of entries) {
+      try {
+        const response = await fetch("/api/comics/save-metadata", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path, updates: pending.updates, series_year: pending.seriesYear }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
+        if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
+        const nextPath = String(payload.path ?? path);
+        setResults((current) => current.map((item) => item.path === path
+          ? { ...item, path: nextPath, inspection: payload.inspection }
+          : item));
+        if (nextPath !== path) {
+          setBulkSelection((current) => {
+            const next = new Set(current);
+            if (next.delete(path)) next.add(nextPath);
+            return next;
+          });
+          if (activeResultPath === path) setActiveResultPath(nextPath);
+        }
+        setPendingMetadataChanges((current) => {
+          const latestDraft = current[path];
+          if (!latestDraft) return current;
+          const next = { ...current };
+          delete next[path];
+          if (latestDraft !== pending) next[nextPath] = latestDraft;
+          return next;
+        });
+        savedCount += 1;
+      } catch (reason) {
+        failures.push((path.split(/[\\/]/).pop() ?? path) + ": " + (reason instanceof Error ? reason.message : "Save failed."));
+      }
+    }
+    setSavingAllPending(false);
+    if (savedCount) {
+      setSaveFlash(true);
+      window.setTimeout(() => setSaveFlash(false), 1100);
+    }
+    setError(failures.length
+      ? "Saved " + savedCount + " of " + entries.length + " pending comics. " + failures.join(" ")
+      : null);
+  }
 
   useEffect(() => {
     if (identifySession.open && identifySession.comicPath && activeResultPath !== identifySession.comicPath) resetIdentifySession();
@@ -640,6 +724,10 @@ export default function App() {
 
   async function inspectPaths(paths: string[]) {
     if (!paths.length) return;
+    if (pendingMetadataCount) {
+      setError("Save or discard pending metadata edits before opening a different file selection.");
+      return;
+    }
     setInspecting(true);
     setError(null);
     setResults([]);
@@ -666,6 +754,10 @@ export default function App() {
   }
 
   async function inspectDirectory() {
+    if (pendingMetadataCount) {
+      setError("Save or discard pending metadata edits before opening a different folder.");
+      return;
+    }
     setInspecting(true);
     setError(null);
     setResults([]);
@@ -825,8 +917,6 @@ export default function App() {
         <header className="topbar workspace-topbar">
           <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>ComicSmith</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
           <nav className="menu-actions" aria-label="Main menu">
-            <button className="primary-button" onClick={() => openPicker("files")}><FilePlus2 size={16} /> Open files</button>
-            <button className="secondary-button" onClick={() => openPicker("directory")}><FolderOpen size={16} /> Open dir</button>
             <button className="secondary-button" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={15} /> Settings</button>
             <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
           </nav>
@@ -836,14 +926,30 @@ export default function App() {
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className="workspace-columns">
           <aside className="selected-files-panel">
-            <div className="column-heading"><div><p className="eyebrow">SELECTION</p><h2>Selected files</h2></div><span className="count-pill">{results.length}</span></div>
+            <div className="column-heading selected-files-heading">
+              <div><p className="eyebrow">SELECTION</p><h2>Select files</h2></div>
+              <div className="select-files-actions">
+                <span className="count-pill">{results.length}</span>
+                <button className="primary-button" onClick={() => openPicker("files")}><FilePlus2 size={15} /> Open files</button>
+                <button className="secondary-button" onClick={() => openPicker("directory")}><FolderOpen size={15} /> Open dir</button>
+              </div>
+            </div>
             {results.length > 0 && (
               <div className="bulk-selection-toolbar">
+                {pendingMetadataCount >= 2 && <button className="secondary-button pending-save-all-button" onClick={() => void saveAllPendingMetadata()} disabled={savingAllPending}>
+                  <Save size={14} /> {savingAllPending ? "Saving pending..." : "Save All (" + pendingMetadataCount + ")"}
+                </button>}
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
-                <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>
-                <button className="secondary-button" onClick={() => setBatchIdentifyOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}><Sparkles size={14} /> Batch identify &amp; save</button>
-                <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); void previewRenames(); }} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
+                <div className="bulk-action-control">
+                  <label htmlFor="selected-bulk-action">Actions</label>
+                  <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
+                    <option value="bulk-edit">Bulk edit</option>
+                    <option value="rename">Rename selected</option>
+                    <option value="batch-identify">Batch identify &amp; save</option>
+                  </select>
+                  <button className="primary-button" onClick={startSelectedBulkAction} disabled={bulkActionsDisabled}>Start</button>
+                </div>
               </div>
             )}
             {results.length ? (
@@ -870,7 +976,7 @@ export default function App() {
                 aria-label="Selected comics. Use the up and down arrow keys to navigate files."
               >
                 {results.map((item) => (
-                  <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "")} key={item.path}>
+                  <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (pendingMetadataChanges[item.path] ? " pending-save" : "")} key={item.path}>
                     <input
                       type="checkbox"
                       aria-label={"Include " + item.path.split("/").pop() + " in bulk edit"}
@@ -891,8 +997,8 @@ export default function App() {
                       setActiveResultPath(item.path);
                     }}>
                       <FileArchive size={18} />
-                      <span><strong>{item.path.split("/").pop()}</strong><small>{item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
-                      {item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
+                      <span><strong>{item.path.split("/").pop()}</strong><small>{pendingMetadataChanges[item.path] ? "Unsaved metadata changes" : item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
+                      {pendingMetadataChanges[item.path] ? <span className="pending-save-dot" title="Unsaved metadata changes" aria-label="Unsaved metadata changes" /> : item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
                     </button>
                   </div>
                 ))}
@@ -970,7 +1076,10 @@ export default function App() {
                         pageNames={activeResult.inspection.pages ?? []}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
+                        pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
+                        onDraftChange={handleActiveMetadataDraftChange}
                         onSaved={(inspection, savedPath) => {
+                          handleMetadataDraftChange(activeResult.path, null);
                           const nextPath = savedPath ?? activeResult.path;
                           setResults((current) => current.map((item) => item.path === activeResult.path
                             ? { ...item, path: nextPath, inspection }
