@@ -124,7 +124,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setSelectedProposalFields(new Set());
   }, [path, metadata, initialPages]);
   useEffect(() => {
-    if (!proposedMetadata || pendingDraft) return;
+    if (!proposedMetadata) return;
     const proposedEntries = Object.entries(proposedMetadata).filter(([, value]) => value.trim());
     setSelectedProposalFields(new Set(proposedEntries.map(([field]) => field)));
     setDraft((current) => {
