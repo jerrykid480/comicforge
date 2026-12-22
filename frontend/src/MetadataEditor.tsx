@@ -288,7 +288,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
           <button className="secondary-button metadata-clear-button" onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"}>
             <Trash2 size={14} /> Delete tags
           </button>
-          <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
+          <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
             {saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
           </button>
         </div>
