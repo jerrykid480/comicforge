@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
+import AutoRunModal from "./AutoRunModal";
+import { fetchComicVineIssueMetadata, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
 import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
@@ -88,8 +90,10 @@ export default function App() {
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
-  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "rename">("bulk-edit");
+  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "rename" | "auto-run">("bulk-edit");
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [autoRunOpen, setAutoRunOpen] = useState(false);
+  const [autoRunStatuses, setAutoRunStatuses] = useState<Record<string, string>>({});
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
   const [pendingOpenRequest, setPendingOpenRequest] = useState<PendingOpenRequest | null>(null);
@@ -168,7 +172,10 @@ export default function App() {
   const bulkActionsDisabled = selectedBulkCount === 0 || pendingMetadataCount > 0;
   function startSelectedBulkAction() {
     if (bulkActionsDisabled) return;
-    if (selectedBulkAction === "bulk-edit") {
+    if (selectedBulkAction === "auto-run") {
+      setAutoRunStatuses({});
+      setAutoRunOpen(true);
+    } else if (selectedBulkAction === "bulk-edit") {
       setBulkEditOpen(true);
     } else {
       setRenameOpen(true);
@@ -339,27 +346,17 @@ export default function App() {
       let identified: ReturnType<typeof selectSeriesFromCrossVolumeIssues> = null;
       if (possibleVolumes.length) {
         try {
-          const response = await fetch("/api/providers/comicvine/issues", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: controller.signal,
-            body: JSON.stringify({
-              volume_ids: possibleVolumes.map((candidate) => Number(candidate.volume.id)),
-              issue_number: requestedIssueNumber.trim(),
-              year: issueYear,
-              collected_issue_range: collectedRangeHint ? identifyMetadata.issue_number ?? null : null,
-              comic_path: activeResult?.path ?? null,
-              limit: 100,
-              max_pages: 5,
-            }),
-          });
-          const issuePayload = await response.json();
-          if (response.ok) {
-            const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
-            identified = selectSeriesFromCrossVolumeIssues(possibleVolumes, allCandidates, requestedIssueNumber, String(issueYear));
-          } else {
-            addIdentifyLog("Cross-series issue search failed: " + String(issuePayload.detail ?? response.status));
-          }
+          const issuePayload = await loadComicVineIssues({
+            volume_ids: possibleVolumes.map((candidate) => Number(candidate.volume.id)),
+            issue_number: requestedIssueNumber.trim(),
+            year: issueYear,
+            collected_issue_range: collectedRangeHint ? identifyMetadata.issue_number ?? null : null,
+            comic_path: activeResult?.path ?? null,
+            limit: 100,
+            max_pages: 5,
+          }, controller.signal);
+          const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
+          identified = selectSeriesFromCrossVolumeIssues(possibleVolumes, allCandidates, requestedIssueNumber, String(issueYear));
         } catch (reason) {
           if (reason instanceof DOMException && reason.name === "AbortError") return false;
           addIdentifyLog("Cross-series issue search failed: " + (reason instanceof Error ? reason.message : "Unknown error."));
@@ -420,29 +417,22 @@ export default function App() {
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
     addIdentifyLog("Checking saved ComicVine IDs before searching by series: " + query);
     try {
-      const response = await fetch("/api/providers/comicvine/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          query,
-          publisher: metadata.publisher ?? null,
-          year: metadata.year ?? null,
-          series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
-          title: metadata.title ?? null,
-          writer: metadata.writer ?? null,
-          format: metadata.format ?? null,
-          notes: metadata.notes ?? null,
-          comic_path: activeResult.path,
-          issue_number: issueNumber || null,
-          force_search: false,
-          use_filename_parser: false,
-          max_pages: 5,
-        }),
-      });
-      const payload = await response.json();
+      const payload = await searchComicVineSeries({
+        query,
+        publisher: metadata.publisher ?? null,
+        year: metadata.year ?? null,
+        series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
+        title: metadata.title ?? null,
+        writer: metadata.writer ?? null,
+        format: metadata.format ?? null,
+        notes: metadata.notes ?? null,
+        comic_path: activeResult.path,
+        issue_number: issueNumber || null,
+        force_search: false,
+        use_filename_parser: false,
+        max_pages: 5,
+      }, controller.signal);
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
-      if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSeriesSearchQuery(payload.query ?? query);
       if (payload.publisher_context?.source === "confirmed_history" && payload.publisher_context.publisher) {
@@ -492,28 +482,21 @@ export default function App() {
     addIdentifyLog("Searching ComicVine series again using: " + query);
     try {
       const metadata = getIdentifyMetadata(activeResult);
-      const response = await fetch("/api/providers/comicvine/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          query,
-          publisher: metadata.publisher ?? null,
-          year: metadata.year ?? null,
-          series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
-          title: metadata.title ?? null,
-          writer: metadata.writer ?? null,
-          format: metadata.format ?? null,
-          notes: metadata.notes ?? null,
-          comic_path: activeResult.path,
-          issue_number: issueSearchNumber.trim() || null,
-          force_search: true,
-          max_pages: 5,
-        }),
-      });
-      const payload = await response.json();
+      const payload = await searchComicVineSeries({
+        query,
+        publisher: metadata.publisher ?? null,
+        year: metadata.year ?? null,
+        series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
+        title: metadata.title ?? null,
+        writer: metadata.writer ?? null,
+        format: metadata.format ?? null,
+        notes: metadata.notes ?? null,
+        comic_path: activeResult.path,
+        issue_number: issueSearchNumber.trim() || null,
+        force_search: true,
+        max_pages: 5,
+      }, controller.signal);
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
-      if (!response.ok) throw new Error(payload.detail ?? "ComicVine series search failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setSavedIssueId(payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
       setSeriesCandidates(candidates);
@@ -551,22 +534,15 @@ export default function App() {
     }
     addIdentifyLog("Loading issue records for " + (volume.name ?? "selected series") + ".");
     try {
-      const response = await fetch("/api/providers/comicvine/issues", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          volume_id: Number(volume.id),
-          issue_number: requestedNumber.trim() || null,
-          collected_issue_range: collectedRangeHint ? getIdentifyMetadata().issue_number ?? null : null,
-          comic_path: activeResult?.path ?? null,
-          limit: 100,
-          max_pages: 100,
-        }),
-      });
-      const payload = await response.json();
+      const payload = await loadComicVineIssues({
+        volume_id: Number(volume.id),
+        issue_number: requestedNumber.trim() || null,
+        collected_issue_range: collectedRangeHint ? getIdentifyMetadata().issue_number ?? null : null,
+        comic_path: activeResult?.path ?? null,
+        limit: 100,
+        max_pages: 100,
+      }, controller.signal);
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
-      if (!response.ok) throw new Error(payload.detail ?? "ComicVine issue lookup failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setIssueCandidates(candidates);
       addIdentifyLog("Loaded " + candidates.length + " verified issue(s) from the selected series across " + payload.pages_fetched + " page(s)" + (payload.total_results != null ? " (" + payload.total_results + " reported by ComicVine)" : "") + ".");
@@ -665,16 +641,10 @@ export default function App() {
     setIdentifyBusy(true);
     addIdentifyLog("Fetching the selected ComicVine issue's full metadata and creator credits.");
     try {
-      const response = await fetch("/api/providers/comicvine/issue-metadata", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          issue_id: Number(issue.id),
-          existing_metadata: activeResult?.inspection?.metadata ?? {},
-        }),
+      const payload = await fetchComicVineIssueMetadata({
+        issue_id: Number(issue.id),
+        existing_metadata: activeResult?.inspection?.metadata ?? {},
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? "Unable to retrieve issue credits.");
       const metadata = { ...fallback, ...(payload.metadata ?? {}) };
       metadata.notes = buildProductNotes(
         apiStatus?.product_name ?? "Application",
@@ -744,6 +714,7 @@ export default function App() {
     setInspecting(true);
     setError(null);
     setResults([]);
+    setAutoRunStatuses({});
     setActiveResultPath(null);
     setIdentifiedMatch(null);
     resetIdentifySession();
@@ -774,6 +745,7 @@ export default function App() {
     setInspecting(true);
     setError(null);
     setResults([]);
+    setAutoRunStatuses({});
     setActiveResultPath(null);
     setIdentifiedMatch(null);
     resetIdentifySession();
@@ -1025,6 +997,7 @@ export default function App() {
                   <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
                     <option value="bulk-edit">Bulk edit</option>
                     <option value="rename">Rename selected</option>
+                    <option value="auto-run">Auto Run</option>
                   </select>
                   <button className="primary-button" onClick={startSelectedBulkAction} disabled={bulkActionsDisabled}>Start</button>
                 </div>
@@ -1077,6 +1050,7 @@ export default function App() {
                     }}>
                       <FileArchive size={18} />
                       <span><strong>{item.path.split("/").pop()}</strong><small>{pendingMetadataChanges[item.path] ? "Unsaved metadata changes" : item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
+                      {autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
                       {pendingMetadataChanges[item.path] ? <span className="pending-save-dot" title="Unsaved metadata changes" aria-label="Unsaved metadata changes" /> : item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
                     </button>
                   </div>
@@ -1274,6 +1248,30 @@ export default function App() {
         </div>
       )}
 
+      {autoRunOpen && (
+        <AutoRunModal
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({ path: item.path, inspection: item.inspection! }))}
+          productName={apiStatus?.product_name ?? "Application"}
+          appVersion={apiStatus?.version ?? "0.1.0"}
+          schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
+          onClose={() => setAutoRunOpen(false)}
+          onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
+          onSaved={(originalPath, inspection, savedPath) => {
+            setResults((current) => current.map((item) => item.path === originalPath
+              ? { ...item, path: savedPath, inspection }
+              : item));
+            setBulkSelection((current) => {
+              if (!current.has(originalPath)) return current;
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(savedPath);
+              return next;
+            });
+            setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
+            if (activeResultPath === originalPath) setActiveResultPath(savedPath);
+          }}
+        />
+      )}
       {pickerMode && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
