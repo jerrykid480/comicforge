@@ -1338,3 +1338,38 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
  .issue-browser-item { grid-template-columns:48px minmax(0,1fr) auto 16px; gap:7px; padding:8px; }
  .issue-browser-item small { font-size:9px; }
 }
+
+
+/* Keep the Stage Two cover preview stationary while the issue list scrolls. */
+@media (min-width:721px) {
+  .identify-stage-content:has(.issue-browser) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .issue-browser {
+    flex: 1;
+    height: 100%;
+    min-height: 0;
+  }
+  .issue-browser-list {
+    max-height: none;
+    min-height: 0;
+  }
+  .issue-cover-preview {
+    align-self: stretch;
+  }
+}
+@media (max-width:720px) {
+  .identify-stage-content:has(.issue-browser) {
+    display: block;
+    overflow-y: auto;
+  }
+  .issue-browser {
+    height: auto;
+    flex: none;
+  }
+  .issue-browser-list {
+    max-height: 260px;
+  }
+}
