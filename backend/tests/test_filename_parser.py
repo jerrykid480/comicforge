@@ -489,3 +489,13 @@ def test_filename_candidates_keep_colon_and_normalize_separators() -> None:
     assert parse_comic_filename_candidates("Batman: Three Jokers 002.cbz")[0]["series"] == "Batman: Three Jokers"
     assert parse_comic_filename_candidates("Batman_Three_Jokers_002.cbz")[0]["series"] == "Batman Three Jokers"
     assert parse_comic_filename_candidates("Batman.Three.Jokers.002.cbz")[0]["series"] == "Batman Three Jokers"
+
+
+
+def test_filename_candidates_do_not_treat_post_issue_dash_as_series_name() -> None:
+    from archive_manager.services.filename_parser import parse_comic_filename_candidates
+
+    readings = parse_comic_filename_candidates("Batman 001 - The Long Halloween.cbz")
+    assert readings[0]["series"] == "Batman"
+    assert readings[0]["title"] == "The Long Halloween"
+    assert all(item.get("series") != "Batman - The Long Halloween" for item in readings)
