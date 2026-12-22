@@ -1284,3 +1284,11 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     display: none;
   }
 }
+
+
+/* Clear, persistent feedback for archive operations that can take time. */
+.metadata-operation-progress { display:flex; align-items:center; gap:9px; margin:10px 0; padding:10px 12px; border:1px solid #765238; border-radius:8px; color:#f0c29f; background:#35271f; font-size:12px; line-height:1.45; }
+.metadata-operation-spinner { flex:0 0 auto; animation:metadata-operation-spin 1s linear infinite; }
+.metadata-clear-button.is-busy { color:#f0c29f; border-color:#765238; background:#35271f; opacity:1; }
+@keyframes metadata-operation-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .metadata-operation-spinner { animation:none; } }

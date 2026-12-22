@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Save, Trash2 } from "lucide-react";
+import { Check, LoaderCircle, Save, Trash2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 
@@ -134,6 +134,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     });
   }, [proposedMetadata]);
   const [saving, setSaving] = useState(false);
+  const [deletingTags, setDeletingTags] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
@@ -169,7 +170,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     const fields = tab === "Technical & Pages"
       ? ["black_and_white", "manga", "scan_information"]
       : groups[tab].map(({ field }) => field);
-    return changedFields.some(([field]) => fields.includes(field));
+    return fields.some((field) => changedFields.some(([changedField]) => changedField === field)
+      || (selectedProposalFields.has(field) && hasProposal(field)));
   };
   const updateField = (field: string, value: string) => {
     setFilenameSuggestionsDismissed(false);
@@ -253,6 +255,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     );
     if (!confirmed) return;
     setSaving(true);
+    setDeletingTags(true);
     setError(null);
     try {
       const response = await fetch("/api/comics/delete-tags", {
@@ -270,6 +273,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete ComicInfo.xml.");
     } finally {
+      setDeletingTags(false);
       setSaving(false);
     }
   }
@@ -289,19 +293,20 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
         <div className="metadata-editor-actions">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className="secondary-button metadata-clear-button" onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"}>
-            <Trash2 size={14} /> Delete tags
+          <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>
+            {deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}
           </button>
           <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
-            {saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
+            {saving && !deletingTags ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</> }
           </button>
         </div>
         {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className="secondary-button metadata-clear-button" onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} /> Delete tags</button>
-          <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}</button>
+          <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>{deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}</button>
+          <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving && !deletingTags ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}</button>
         </div>, actionsTarget)}
       </div>
+      {deletingTags && <p className="metadata-operation-progress" role="status"><LoaderCircle size={16} className="metadata-operation-spinner" /> Deleting ComicInfo.xml from the archive. Large archives may take a little while.</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
         {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>
@@ -366,7 +371,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       )}
       <div className="metadata-editor-footer">
         <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
-        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving ? "Saving..." : archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
+        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving && !deletingTags ? "Saving..." : archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
       </div>
     </section>
   );
