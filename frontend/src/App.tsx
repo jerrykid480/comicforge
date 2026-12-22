@@ -512,7 +512,7 @@ export default function App() {
         body: JSON.stringify({
           query,
           publisher: metadata.publisher ?? null,
-          year: metadata.year ?? null,
+          year: filenamePublicationYear(activeResult.path) ?? metadata.year ?? null,
           series_year: metadata.series_year ?? null,
           title: metadata.title ?? null,
           writer: metadata.writer ?? null,
