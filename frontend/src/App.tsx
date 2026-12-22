@@ -917,8 +917,6 @@ export default function App() {
         <header className="topbar workspace-topbar">
           <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>ComicSmith</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
           <nav className="menu-actions" aria-label="Main menu">
-            <button className="primary-button" onClick={() => openPicker("files")}><FilePlus2 size={16} /> Open files</button>
-            <button className="secondary-button" onClick={() => openPicker("directory")}><FolderOpen size={16} /> Open dir</button>
             <button className="secondary-button" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={15} /> Settings</button>
             <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
           </nav>
@@ -928,7 +926,14 @@ export default function App() {
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className="workspace-columns">
           <aside className="selected-files-panel">
-            <div className="column-heading"><div><p className="eyebrow">SELECTION</p><h2>Selected files</h2></div><span className="count-pill">{results.length}</span></div>
+            <div className="column-heading selected-files-heading">
+              <div><p className="eyebrow">SELECTION</p><h2>Select files</h2></div>
+              <div className="select-files-actions">
+                <span className="count-pill">{results.length}</span>
+                <button className="primary-button" onClick={() => openPicker("files")}><FilePlus2 size={15} /> Open files</button>
+                <button className="secondary-button" onClick={() => openPicker("directory")}><FolderOpen size={15} /> Open dir</button>
+              </div>
+            </div>
             {results.length > 0 && (
               <div className="bulk-selection-toolbar">
                 {pendingMetadataCount >= 2 && <button className="secondary-button pending-save-all-button" onClick={() => void saveAllPendingMetadata()} disabled={savingAllPending}>
