@@ -708,6 +708,10 @@ export default function App() {
 
   async function inspectPaths(paths: string[]) {
     if (!paths.length) return;
+    if (pendingMetadataCount) {
+      setError("Save or discard pending metadata edits before opening a different file selection.");
+      return;
+    }
     setInspecting(true);
     setError(null);
     setResults([]);
@@ -734,6 +738,10 @@ export default function App() {
   }
 
   async function inspectDirectory() {
+    if (pendingMetadataCount) {
+      setError("Save or discard pending metadata edits before opening a different folder.");
+      return;
+    }
     setInspecting(true);
     setError(null);
     setResults([]);
@@ -912,9 +920,9 @@ export default function App() {
                 </button>}
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
-                <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>
-                <button className="secondary-button" onClick={() => setBatchIdentifyOpen(true)} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}><Sparkles size={14} /> Batch identify &amp; save</button>
-                <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); void previewRenames(); }} disabled={!results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
+                <button className="primary-button" onClick={() => setBulkEditOpen(true)} disabled={pendingMetadataCount > 0 || !results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Bulk edit ({results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length})</button>
+                <button className="secondary-button" onClick={() => setBatchIdentifyOpen(true)} disabled={pendingMetadataCount > 0 || !results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}><Sparkles size={14} /> Batch identify &amp; save</button>
+                <button className="secondary-button" onClick={() => { setRenameOpen(true); setRenamePreview([]); setRenameError(null); void previewRenames(); }} disabled={pendingMetadataCount > 0 || !results.some((item) => item.ok && item.inspection && bulkSelection.has(item.path))}>Rename selected</button>
               </div>
             )}
             {results.length ? (
