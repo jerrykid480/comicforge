@@ -78,12 +78,13 @@ export default function BatchIdentification({ files, productName, appVersion, sc
     const filename = file.path.split(/[\\/]/).pop() ?? file.path;
     const baseName = filename.replace(/\.(?:cbz|cbr)$/i, "");
     const inferredSeries = String(metadata.series ?? "").trim() || baseName;
-    const issueClue = filenameIssueNumber(file.path, metadata, Boolean(file.pendingDraft) || file.metadataSource !== "ComicInfo.xml");
-    const issueYear = filenamePublicationYear(file.path) ?? (String(metadata.year ?? "").trim() || null);
+    const issueClue = filenameIssueNumber(file.path, metadata);
+    const issueYear = filenamePublicationYear(file.path) ?? (file.pendingDraft || file.metadataSource !== "ComicInfo.xml" ? null : String(metadata.year ?? "").trim() || null);
 
     setCurrent({ path: file.path, stage: "Checking saved IDs and searching ComicVine series." });
     const search = await postJson("/api/providers/comicvine/search", {
       query: inferredSeries,
+      filename_query: baseName,
       publisher: metadata.publisher ?? null,
       year: issueYear,
       series_year: metadata.series_year ?? null,
@@ -98,13 +99,19 @@ export default function BatchIdentification({ files, productName, appVersion, sc
       use_filename_parser: !String(metadata.series ?? "").trim(),
       max_pages: 5,
     });
+    const effectiveIssueClue = search.fresh_search_required
+      ? { number: String(search.effective_issue_number ?? ""), collectedRange: null }
+      : issueClue;
+    const effectiveIssueYear = search.fresh_search_required
+      ? search.effective_issue_year ?? null
+      : effectiveIssueYear;
     const seriesCandidates: any[] = Array.isArray(search.candidates) ? search.candidates : [];
     const seriesSelection = selectSeriesCandidate(seriesCandidates, search, true);
     let volume = seriesSelection.candidate?.volume ?? null;
     let issueSelection: any = null;
     let selectionReason = seriesSelection.reason;
 
-    if (!volume && issueClue.number && issueYear) {
+    if (!volume && effectiveIssueClue.number && effectiveIssueYear) {
       const possibleVolumes = seriesCandidates.filter((candidate: any) => {
         const title = candidate.evidence?.find((item: any) => item.code === "series_title");
         const publisherConflict = candidate.evidence?.some((item: any) =>
@@ -116,14 +123,14 @@ export default function BatchIdentification({ files, productName, appVersion, sc
         setCurrent({ path: file.path, stage: "Resolving ambiguous series using issue number, year, and cover evidence." });
         const crossSearch = await postJson("/api/providers/comicvine/issues", {
           volume_ids: possibleVolumes.map((candidate: any) => Number(candidate.volume.id)),
-          issue_number: issueClue.number,
-          year: issueYear,
+          issue_number: effectiveIssueClue.number,
+          year: effectiveIssueYear,
           comic_path: file.path,
           limit: 100,
           max_pages: 5,
         });
             const crossCandidates = Array.isArray(crossSearch.candidates) ? crossSearch.candidates : [];
-        const crossMatch = selectSeriesFromCrossVolumeIssues(possibleVolumes, crossCandidates, issueClue.number, issueYear);
+        const crossMatch = selectSeriesFromCrossVolumeIssues(possibleVolumes, crossCandidates, effectiveIssueClue.number, effectiveIssueYear);
         if (crossMatch) {
           volume = crossMatch.volume;
           issueSelection = { issue: crossMatch.issue };
@@ -139,9 +146,9 @@ export default function BatchIdentification({ files, productName, appVersion, sc
       setCurrent({ path: file.path, stage: "Checking issue number, year, and cover against " + volume.name + "." });
       const issueSearch = await postJson("/api/providers/comicvine/issues", {
         volume_id: Number(volume.id),
-        issue_number: issueClue.number || null,
-        year: issueYear,
-        collected_issue_range: issueClue.collectedRange,
+        issue_number: effectiveIssueClue.number || null,
+        year: effectiveIssueYear,
+        collected_issue_range: effectiveIssueClue.collectedRange,
         comic_path: file.path,
         limit: 100,
         max_pages: 5,
@@ -153,7 +160,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
         : null;
       const issueCandidates = Array.isArray(issueSearch.candidates) ? issueSearch.candidates : [];
       issueSelection = selectIssueCandidate(
-        issueCandidates, issueClue.number, String(issueYear ?? ""), preferredSavedIssueId, Boolean(issueClue.collectedRange),
+        issueCandidates, effectiveIssueClue.number, String(effectiveIssueYear ?? ""), preferredSavedIssueId, Boolean(effectiveIssueClue.collectedRange),
       );
     }
     if (!issueSelection) {
