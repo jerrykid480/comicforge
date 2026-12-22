@@ -451,6 +451,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-editor-tabs { display: flex; gap: 5px; margin: 18px 0; padding-bottom: 8px; border-bottom: 1px solid #29364d; overflow-x: auto; }
 .metadata-editor-tabs button { flex: 0 0 auto; padding: 9px 11px; border: 1px solid transparent; border-radius: 7px; color: #9ba9bd; background: transparent; font: 600 11px "DM Sans",sans-serif; cursor: pointer; }
 .metadata-editor-tabs button.active { border-color: #8b603d; color: #ffd0a9; background: #d9773518; }
+.metadata-editor-tabs button { display: inline-flex; align-items: center; gap: 7px; }
+.metadata-tab-change-dot { display: inline-block; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #299d62; }
 .metadata-editor-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
 .metadata-editor-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; color: #aab7ca; font-size: 11px; }
 .metadata-editor-field.wide { grid-column: 1 / -1; }
