@@ -204,6 +204,28 @@ def test_issue_search_continues_when_exact_number_has_multiple_possible_matches(
     assert result["pagination_stopped_for_unique_match"] is False
 
 
+
+def test_selected_volume_search_fetches_beyond_five_pages_by_default(monkeypatch):
+    pages = {
+        offset: {
+            "number_of_total_results": 6,
+            "results": [issue(100 + offset, str(offset + 1))],
+        }
+        for offset in range(6)
+    }
+    client = FakeClient(pages)
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(volume_id=456, limit=1)
+    )
+
+    assert client.offsets == [0, 1, 2, 3, 4, 5]
+    assert len(result["candidates"]) == 6
+    assert result["pagination_complete"] is True
+    assert result["provider_results_fetched"] == 6
+
+
 def test_issue_search_without_number_fetches_full_browsing_list(monkeypatch):
     client = FakeClient({
         0: {
