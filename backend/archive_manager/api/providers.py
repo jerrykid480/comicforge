@@ -618,8 +618,15 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             if effective_issue_year and isinstance(saved_issue, dict):
                 saved_cover_date = str(saved_issue.get("cover_date") or "")
                 saved_issue_year = saved_cover_date[:4] if len(saved_cover_date) >= 4 else ""
-                if saved_issue_year and saved_issue_year != str(effective_issue_year).strip():
-                    verification_reasons.append("Saved issue cover year conflicts with the comic's year.")
+                wanted_issue_year = str(effective_issue_year).strip()
+                if saved_issue_year and saved_issue_year != wanted_issue_year:
+                    adjacent_year_match = (
+                        re.fullmatch(r"(?:19|20)\\d{2}", saved_issue_year) is not None
+                        and re.fullmatch(r"(?:19|20)\\d{2}", wanted_issue_year) is not None
+                        and abs(int(saved_issue_year) - int(wanted_issue_year)) == 1
+                    )
+                    if not adjacent_year_match:
+                        verification_reasons.append("Saved issue cover year conflicts with the comic's year.")
 
             if request.comic_path:
                 if isinstance(saved_issue, dict):
