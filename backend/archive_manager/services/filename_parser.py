@@ -357,3 +357,67 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
     if release_groups:
         inferred["scan_information"] = ", ".join(release_groups)
     return inferred
+
+
+def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
+    """Return a short list of plausible filename readings for provider matching."""
+    primary = parse_comic_filename(filename)
+    if not primary:
+        return []
+
+    readings: list[dict[str, str]] = []
+
+    def add(reading: dict[str, str]) -> None:
+        if not reading.get("series"):
+            return
+        key = (
+            reading.get("series", "").casefold(),
+            reading.get("series_year", ""),
+            reading.get("title", "").casefold(),
+            reading.get("issue_number", ""),
+        )
+        if not any((
+            item.get("series", "").casefold(),
+            item.get("series_year", ""),
+            item.get("title", "").casefold(),
+            item.get("issue_number", ""),
+        ) == key for item in readings):
+            readings.append(reading)
+
+    add(dict(primary))
+
+    # A year immediately before the issue can be part of the series name
+    # or identify the series volume.
+    series = str(primary.get("series") or "").strip()
+    year_suffix = re.fullmatch(r"(.+?)\\s+((?:19|20)\\d{2})", series)
+    if primary.get("issue_number") and year_suffix and not primary.get("series_year"):
+        alternate = dict(primary)
+        alternate["series"] = year_suffix.group(1).strip()
+        alternate["series_year"] = year_suffix.group(2)
+        add(alternate)
+
+    # A pre-issue dash can separate series and title, or belong to the
+    # complete series name. Preserve both readings for ComicVine.
+    if primary.get("issue_number") and primary.get("title"):
+        alternate = dict(primary)
+        alternate["series"] = _clean_words(
+            f"{primary.get('series', '')} - {primary.get('title', '')}"
+        )
+        alternate.pop("title", None)
+        add(alternate)
+
+    # The immediate parent folder can provide series-year evidence.
+    path = PurePosixPath(filename.replace("\\\\", "/"))
+    folder = re.fullmatch(r"(.+?)\\s*[([]((?:19|20)\\d{2})[)]]", path.parent.name)
+    if folder:
+        folder_series = _clean_words(folder.group(1)).casefold()
+        for reading in list(readings):
+            if (
+                folder_series == str(reading.get("series") or "").casefold()
+                and not reading.get("series_year")
+            ):
+                alternate = dict(reading)
+                alternate["series_year"] = folder.group(2)
+                add(alternate)
+
+    return readings
