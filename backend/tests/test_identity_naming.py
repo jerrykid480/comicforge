@@ -35,4 +35,4 @@ def test_docker_entrypoint_uses_the_canonical_package_namespace_and_branding() -
     dockerfile = (ROOT.parent / "Dockerfile").read_text(encoding="utf-8")
     assert "archive_manager.main:app" in dockerfile
     assert "comicsmith" + ".main:app" not in dockerfile
-    assert "COPY branding.json ./branding.json" in dockerfile
+    assert "COPY branding.json /branding.json" in dockerfile
