@@ -1,8 +1,12 @@
-# Git and CI metadata
+# Git, CI metadata, and repository-only configuration
 .git
 .github
+.gitignore
+.dockerignore
 
 # Documentation and development-only assets are not used by the image
+README.md
+docker-compose.yml
 docs
 test-data
 schema_updates
@@ -19,6 +23,9 @@ backend/tests
 .pytest_cache
 .mypy_cache
 .ruff_cache
+.coverage
+htmlcov
+*.egg-info
 
 # Local environment and editor files
 .env
