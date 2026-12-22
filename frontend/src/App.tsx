@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
-import BatchIdentification from "./BatchIdentification";
 import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
@@ -89,9 +88,8 @@ export default function App() {
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
-  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "batch-identify" | "rename">("bulk-edit");
+  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "rename">("bulk-edit");
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
-  const [batchIdentifyOpen, setBatchIdentifyOpen] = useState(false);
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
   const [pendingOpenRequest, setPendingOpenRequest] = useState<PendingOpenRequest | null>(null);
@@ -167,13 +165,11 @@ export default function App() {
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
   const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
-  const bulkActionsDisabled = selectedBulkCount === 0 || (pendingMetadataCount > 0 && selectedBulkAction !== "batch-identify");
+  const bulkActionsDisabled = selectedBulkCount === 0 || pendingMetadataCount > 0;
   function startSelectedBulkAction() {
     if (bulkActionsDisabled) return;
     if (selectedBulkAction === "bulk-edit") {
       setBulkEditOpen(true);
-    } else if (selectedBulkAction === "batch-identify") {
-      setBatchIdentifyOpen(true);
     } else {
       setRenameOpen(true);
       setRenamePreview([]);
@@ -1029,7 +1025,6 @@ export default function App() {
                   <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
                     <option value="bulk-edit">Bulk edit</option>
                     <option value="rename">Rename selected</option>
-                    <option value="batch-identify">Batch identify &amp; save</option>
                   </select>
                   <button className="primary-button" onClick={startSelectedBulkAction} disabled={bulkActionsDisabled}>Start</button>
                 </div>
@@ -1338,68 +1333,6 @@ export default function App() {
               delete next[nextPath];
               return next;
             });
-            setResults((current) => current.map((item) => item.path === originalPath
-              ? { ...item, path: nextPath, inspection }
-              : item));
-            setBulkSelection((current) => {
-              const next = new Set(current);
-              next.delete(originalPath);
-              next.add(nextPath);
-              return next;
-            });
-            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
-            setSaveFlash(true);
-            window.setTimeout(() => setSaveFlash(false), 1100);
-          }}
-        />
-      )}
-
-      {batchIdentifyOpen && (
-        <BatchIdentification
-          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
-            path: item.path,
-            inspection: item.inspection!,
-          }))}
-          productName={apiStatus?.product_name ?? "Application"}
-          appVersion={apiStatus?.version ?? "0.1.0"}
-          schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
-          onClose={() => setBatchIdentifyOpen(false)}
-          onReviewReady={(reviewItems) => {
-            const stagedDrafts: Record<string, PendingMetadataDraft> = {};
-            for (const item of reviewItems) {
-              if (!item.proposal) continue;
-              const result = results.find((entry) => entry.path === item.path);
-              if (!result?.ok || !result.inspection) continue;
-              const metadata = result.inspection.metadata ?? {};
-              const proposed = item.proposal.metadata;
-              const draft = {
-                ...Object.fromEntries(Object.entries(metadata).map(([field, value]) => [field, String(value ?? "")])),
-                ...proposed,
-              };
-              const updates = Object.fromEntries(
-                Object.entries(proposed).filter(([field, value]) =>
-                  String(value ?? "") !== String(metadata[field] ?? "")
-                ),
-              );
-              if (!Object.keys(updates).length) continue;
-              stagedDrafts[item.path] = {
-                draft,
-                pages: normalizePages(metadata, result.inspection.pages ?? []),
-                pagesTouched: false,
-                updates,
-                seriesYear: item.proposal.volume?.start_year == null
-                  ? null
-                  : String(item.proposal.volume.start_year),
-              };
-            }
-            setPendingMetadataChanges((current) => ({ ...current, ...stagedDrafts }));
-            setBatchIdentifyOpen(false);
-            if (reviewItems[0]) setActiveResultPath(reviewItems[0].path);
-            setIdentifiedMatch(null);
-            resetIdentifySession();
-          }}
-          onSaved={(originalPath, inspection, savedPath) => {
-            const nextPath = savedPath ?? originalPath;
             setResults((current) => current.map((item) => item.path === originalPath
               ? { ...item, path: nextPath, inspection }
               : item));
