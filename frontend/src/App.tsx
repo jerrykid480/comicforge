@@ -84,6 +84,7 @@ export default function App() {
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [loadedCoverPath, setLoadedCoverPath] = useState<string | null>(null);
   const [failedCoverPath, setFailedCoverPath] = useState<string | null>(null);
+  const [coverLightbox, setCoverLightbox] = useState<{ src: string; alt: string } | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
@@ -262,6 +263,20 @@ export default function App() {
   useEffect(() => {
     if (apiStatus?.product_name) document.title = apiStatus.product_name;
   }, [apiStatus?.product_name]);
+
+  useEffect(() => {
+    if (!coverLightbox) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setCoverLightbox(null);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [coverLightbox]);
 
   const closeSettings = useCallback(() => {
     setSettingsOpen(false);
@@ -1126,13 +1141,23 @@ export default function App() {
                             </svg>
                           </div>
                         )}
-                        <img
-                          className="cover-preview large-cover"
-                          src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)}
-                          alt={"Cover preview for " + activeResult.path.split("/").pop()}
-                          onLoad={() => setLoadedCoverPath(activeResult.path)}
-                          onError={() => setFailedCoverPath(activeResult.path)}
-                        />
+                        <button
+                          type="button"
+                          className="cover-lightbox-trigger"
+                          aria-label="Enlarge comic cover"
+                          onClick={() => setCoverLightbox({
+                            src: "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path),
+                            alt: "Cover preview for " + activeResult.path.split("/").pop(),
+                          })}
+                        >
+                          <img
+                            className="cover-preview large-cover"
+                            src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)}
+                            alt={"Cover preview for " + activeResult.path.split("/").pop()}
+                            onLoad={() => setLoadedCoverPath(activeResult.path)}
+                            onError={() => setFailedCoverPath(activeResult.path)}
+                          />
+                        </button>
                       </div>
                       <span>Embedded cover</span>
                       <div className="cover-inspection-details" aria-label="Archive details">
@@ -1250,7 +1275,18 @@ export default function App() {
                   <aside className="issue-cover-preview" aria-live="polite">
                     {selectedIssue ? <>
                       <div className="issue-cover-preview-image">
-                        <img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt={"Cover for issue " + (selectedIssue.issue_number ?? "")} />
+                        <button
+                          type="button"
+                          className="cover-lightbox-trigger issue-cover-lightbox-trigger"
+                          aria-label="Enlarge selected issue cover"
+                          onClick={() => {
+                            const src = selectedIssue.image?.original_url ?? selectedIssue.image?.super_url ?? selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? "";
+                            if (src) setCoverLightbox({ src, alt: "Cover for issue " + (selectedIssue.issue_number ?? "") });
+                          }}
+                          disabled={!selectedIssue.image?.original_url && !selectedIssue.image?.super_url && !selectedIssue.image?.medium_url && !selectedIssue.image?.small_url && !selectedIssue.image?.thumb_url}
+                        >
+                          <img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt={"Cover for issue " + (selectedIssue.issue_number ?? "")} />
+                        </button>
                       </div>
                       <div className="issue-cover-preview-details">
                         <strong>#{selectedIssue.issue_number ?? "?"}{selectedIssue.name ? " · " + selectedIssue.name : ""}</strong>
@@ -1520,6 +1556,22 @@ export default function App() {
               <p className="muted">Missing metadata fields are left blank. Invalid filename characters are removed.</p>
             </div>
             <footer className="modal-footer"><span>Preview will need refreshing after changes.</span><button className="primary-button" onClick={() => setRenameFormatEditorOpen(false)}>Done</button></footer>
+          </section>
+        </div>
+      )}
+      {coverLightbox && (
+        <div
+          className="cover-lightbox-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setCoverLightbox(null);
+          }}
+        >
+          <section className="cover-lightbox-dialog" role="dialog" aria-modal="true" aria-label="Comic cover preview">
+            <button type="button" className="cover-lightbox-close" aria-label="Close enlarged cover" onClick={() => setCoverLightbox(null)}>
+              <X size={22} />
+            </button>
+            <img className="cover-lightbox-image" src={coverLightbox.src} alt={coverLightbox.alt} />
           </section>
         </div>
       )}
