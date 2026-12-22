@@ -400,9 +400,9 @@ def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
     # complete series name. Preserve both readings for ComicVine.
     if primary.get("issue_number") and primary.get("title"):
         stem = _normalize_filename(filename)
-        issue_match = _find_issue_token(stem)
+        issue_position = stem.rfind(str(primary["issue_number"]))
         dash_position = stem.find(" - ")
-        if issue_match and 0 <= dash_position < issue_match[1]:
+        if issue_position >= 0 and 0 <= dash_position < issue_position:
             alternate = dict(primary)
             alternate["series"] = _clean_words(
                 f"{primary.get('series', '')} - {primary.get('title', '')}"
