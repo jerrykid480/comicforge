@@ -675,6 +675,10 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             and issue_id
             and isinstance(saved_cover_verification, dict)
             and saved_cover_verification.get("status") == "inconclusive"
+            and all(
+                reason == saved_cover_verification.get("reason")
+                for reason in verification_reasons
+            )
             and isinstance(saved_cover_verification.get("review_candidates"), list)
             and saved_cover_verification["review_candidates"]
             and isinstance(saved_volume, dict)
