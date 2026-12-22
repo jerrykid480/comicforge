@@ -101,9 +101,9 @@ jobs:
           {
             echo "tags<<EOF"
             if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-              echo "${{ secrets.DOCKERHUB_USERNAME || 'local' }}/comicsmith:latest"
+              echo "${{ secrets.DOCKERHUB_USERNAME || 'local' }}/${{ github.event.repository.name }}:latest"
             else
-              echo "${{ secrets.DOCKERHUB_USERNAME || 'local' }}/comicsmith:develop"
+              echo "${{ secrets.DOCKERHUB_USERNAME || 'local' }}/${{ github.event.repository.name }}:develop"
             fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
