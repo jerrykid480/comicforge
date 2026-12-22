@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, Circle, LoaderCircle, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, X, XCircle } from "lucide-react";
 import {
   selectIssueCandidate,
   selectSeriesCandidate,
@@ -13,6 +13,16 @@ type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | 
 type RunStage = "series" | "issues" | "metadata";
 
 type AutoRunFile = { path: string; inspection: any };
+
+function StatusIcon({ status }: { status: RunStatus }) {
+  if (status === "Saved") return <CheckCircle2 size={15} className="auto-run-status-icon saved" aria-label="Saved" />;
+  if (status === "Changes") return <AlertCircle size={15} className="auto-run-status-icon changes" aria-label="Changes" />;
+  if (status === "Unchanged") return <MinusCircle size={15} className="auto-run-status-icon unchanged" aria-label="Unchanged" />;
+  if (status === "Needs Review") return <AlertTriangle size={15} className="auto-run-status-icon needs-review" aria-label="Needs Review" />;
+  if (status === "Failed") return <XCircle size={15} className="auto-run-status-icon failed" aria-label="Failed" />;
+  if (status === "Identifying") return <LoaderCircle size={15} className="auto-run-spinner" aria-label="Identifying" />;
+  return <Circle size={15} className="auto-run-status-icon queued" aria-label="Queued" />;
+}
 
 type Props = {
   files: AutoRunFile[];
@@ -353,20 +363,19 @@ export default function AutoRunModal({
               {files.map((file, index) => {
                 const status = statuses[file.path] ?? "Queued";
                 const active = activePath === file.path;
-                const done = ["Saved", "Changes", "Unchanged", "Needs Review", "Failed"].includes(status);
                 return <div className={"auto-run-file-row" + (active ? " active" : "")} key={file.path}>
-                  {done ? <CheckCircle2 size={15} /> : active ? <LoaderCircle size={15} className="auto-run-spinner" /> : <Circle size={15} />}
-                  <div><strong title={filename(file.path)}>{filename(file.path)}</strong><span>{status}</span></div>
+                  <StatusIcon status={status} />
+                  <div><strong title={filename(file.path)}>{filename(file.path)}</strong><span className={"auto-run-file-status " + status.toLowerCase().replace(/\s+/g, "-")}>{status}</span></div>
                   {active && <small>{index + 1}/{files.length}</small>}
                 </div>;
               })}
             </div>
             {started && !running && <div className="auto-run-summary">
-              {mode === "normal" && <span><strong>{counts.saved}</strong> Saved</span>}
-              {mode === "dry-run" && <span><strong>{counts.changes}</strong> Changes</span>}
-              <span><strong>{counts.unchanged}</strong> Unchanged</span>
-              <span><strong>{counts.review}</strong> Needs Review</span>
-              <span><strong>{counts.failed}</strong> Failed</span>
+              {mode === "normal" && <span><StatusIcon status="Saved" /><strong>{counts.saved}</strong> Saved</span>}
+              {mode === "dry-run" && <span><StatusIcon status="Changes" /><strong>{counts.changes}</strong> Changes</span>}
+              <span><StatusIcon status="Unchanged" /><strong>{counts.unchanged}</strong> Unchanged</span>
+              <span><StatusIcon status="Needs Review" /><strong>{counts.review}</strong> Needs Review</span>
+              <span><StatusIcon status="Failed" /><strong>{counts.failed}</strong> Failed</span>
             </div>}
           </section>
 
