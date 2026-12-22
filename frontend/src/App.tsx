@@ -750,6 +750,7 @@ export default function App() {
     setInspecting(true);
     setError(null);
     setResults([]);
+    setAutoRunStatuses({});
     setActiveResultPath(null);
     setIdentifiedMatch(null);
     resetIdentifySession();
@@ -780,6 +781,7 @@ export default function App() {
     setInspecting(true);
     setError(null);
     setResults([]);
+    setAutoRunStatuses({});
     setActiveResultPath(null);
     setIdentifiedMatch(null);
     resetIdentifySession();
@@ -1301,6 +1303,7 @@ export default function App() {
               next.add(savedPath);
               return next;
             });
+            setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
         />
