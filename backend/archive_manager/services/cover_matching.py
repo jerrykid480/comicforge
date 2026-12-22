@@ -250,6 +250,25 @@ def compare_cover_variants(
 
     comparisons.sort(key=lambda item: item[0])
     best = comparisons[0]
+    # Keep one best local-page comparison per distinct ComicVine image. The
+    # manual review UI advances through this ranked list without repeating
+    # alternate crops or transformations of the same provider image.
+    ranked_images: list[dict[str, Any]] = []
+    seen_image_indexes: set[int] = set()
+    for item in comparisons:
+        if item[1] in seen_image_indexes:
+            continue
+        seen_image_indexes.add(item[1])
+        image_url = next((url for index, url, _hashes in downloaded if index == item[1]), None)
+        if image_url:
+            ranked_images.append({
+                "image_index": item[1], "image_url": image_url,
+                "matched_local_page_index": item[2],
+                "matched_transformation": item[6],
+                "perceptual_distance": item[3],
+                "difference_distance": item[4],
+                "average_distance": item[5],
+            })
     runner_up = next(
         (item for item in comparisons[1:]
          if (item[1], item[2], item[6]) != (best[1], best[2], best[6])),
@@ -279,4 +298,9 @@ def compare_cover_variants(
         return {"status": "match", "confidence": "probable", "reason": "A local page or cover variant matches a ComicVine issue image.", **details}
     if failures == 0 and all(item[3] >= 22 and item[4] >= 26 for item in comparisons):
         return {"status": "mismatch", "confidence": "strong_mismatch", "reason": "All available ComicVine issue images differ from the local comic pages.", **details}
-    return {"status": "inconclusive", "confidence": "weak", "reason": "Cover similarity is inconclusive across the available ComicVine images.", **details}
+    return {
+        "status": "inconclusive", "confidence": "weak",
+        "reason": "Cover similarity is inconclusive across the available ComicVine images.",
+        "review_candidates": ranked_images,
+        **details,
+    }
