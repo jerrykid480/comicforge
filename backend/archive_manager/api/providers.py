@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -182,12 +183,23 @@ class VolumeIssueSearchRequest(BaseModel):
     year: str | None = Field(default=None, max_length=8)
     collected_issue_range: str | None = Field(default=None, max_length=32)
     limit: int = Field(default=100, ge=1, le=100)
-    max_pages: int = Field(default=5, ge=1, le=5)
+    max_pages: int = Field(default=100, ge=1, le=100)
     comic_path: str | None = Field(default=None, max_length=2_000)
 
 
 def _candidate(item: Any) -> bool:
     return isinstance(item, dict) and item.get("id") is not None
+
+
+def _issue_number_sort_key(value: Any) -> tuple[int, Decimal, str]:
+    """Sort numeric issue numbers naturally, followed by nonnumeric labels."""
+    raw = str(value or "").strip().casefold()
+    match = re.fullmatch(r"(\d+)(?:\.(\d+))?([a-z]{0,3})", raw)
+    if not match:
+        return (1, Decimal(0), raw)
+    whole, fraction, suffix = match.groups()
+    number = Decimal(whole + ("." + fraction if fraction else ""))
+    return (0, number, suffix)
 
 
 def _normalize_issue_number(value: Any) -> str:
@@ -368,23 +380,26 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             raise HTTPException(status_code=422, detail="An issue number and publication year are required for a cross-series batch search.")
         if any(value <= 0 or value > 2_147_483_647 for value in requested_volume_ids):
             raise HTTPException(status_code=422, detail="ComicVine volume IDs must be positive numeric IDs.")
+        single_volume = len(requested_volume_ids) == 1
         matches: list[dict[str, Any]] = []
+        provider_results_fetched = 0
         pages_fetched = 0
         excluded_wrong_volume = 0
         excluded_missing_volume = 0
         target = _normalize_issue_number(request.issue_number) if request.issue_number else ""
-        wanted_year = (request.year or "").strip()
+        wanted_year = "" if single_volume else (request.year or "").strip()
         pagination_stopped_for_unique_match = False
+        pagination_complete = False
         total_results = None
         for page in range(request.max_pages):
             offset = page * request.limit
-            # A collected edition's publication date can differ from the
-            # original issues it contains. Do not let a year filter hide the
-            # saved collection record or a candidate whose contents match.
+            # Stage Two retrieves the complete selected volume. Issue number,
+            # year, filename, and cover are identification evidence, not API
+            # filters. Cross-volume batch identification retains its narrow query.
             payload = client.list_volume_issues(
                 requested_volume_ids,
-                issue_number=request.issue_number,
-                year=None if request.collected_issue_range else request.year,
+                issue_number=None if single_volume else request.issue_number,
+                year=None if single_volume or request.collected_issue_range else request.year,
                 limit=request.limit,
                 offset=offset,
             )
@@ -393,6 +408,8 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                 reported_total = payload.get("number_of_total_results")
                 total_results = reported_total if isinstance(reported_total, int) else None
             raw = payload.get("results")
+            raw_count = len(raw) if isinstance(raw, list) else 0
+            provider_results_fetched += raw_count
             page_items = [item for item in raw if _candidate(item)] if isinstance(raw, list) else []
             for issue in page_items:
                 parent = issue.get("volume")
@@ -406,9 +423,11 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
                     excluded_wrong_volume += 1
                     continue
                 matches.append(issue)
-            if len(page_items) < request.limit:
+            if raw_count < request.limit:
+                pagination_complete = True
                 break
-            if isinstance(total_results, int) and offset + len(page_items) >= total_results:
+            if isinstance(total_results, int) and offset + raw_count >= total_results:
+                pagination_complete = True
                 break
         local_cover_hashes = None
         if request.comic_path:
@@ -495,20 +514,30 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             })
             ranked.append({"issue": issue, "score": score, "evidence": evidence,
                            "cover_verification": cover_check})
-        ranked.sort(key=lambda item: (item["score"], str(item["issue"].get("issue_number") or "")), reverse=True)
+        if single_volume:
+            # Keep the complete manual list in natural issue-number order. The
+            # automatic matcher evaluates number, saved ID, and cover evidence separately.
+            ranked.sort(key=lambda item: (
+                _issue_number_sort_key(item["issue"].get("issue_number")),
+                -item["score"],
+            ))
+        else:
+            ranked.sort(key=lambda item: (item["score"], str(item["issue"].get("issue_number") or "")), reverse=True)
         exact_matches = [
             item for item in ranked
             if target and _normalize_issue_number(item["issue"].get("issue_number")) == target
         ]
-        # When an issue number is supplied, do not pad the result with other
-        # issues from the selected volume. Without a number, keep the full list
-        # available for collected-edition browsing.
-        candidates = exact_matches if target else ranked
+        # A selected volume always returns its complete issue list. For batch
+        # identification across several possible volumes, retain exact-number
+        # filtering so unrelated publications do not overwhelm the comparison.
+        candidates = ranked if single_volume or not target else exact_matches
         return {
             "provider": "ComicVine",
             "volume_id": requested_volume_ids[0] if len(requested_volume_ids) == 1 else None,
             "volume_ids": requested_volume_ids,
-            "total_results": total_results, "pages_fetched": pages_fetched,
+            "total_results": total_results, "provider_results_fetched": provider_results_fetched,
+            "pages_fetched": pages_fetched,
+            "pagination_complete": pagination_complete,
             "excluded_wrong_volume": excluded_wrong_volume,
             "excluded_missing_volume": excluded_missing_volume,
             "exact_match_count": len(exact_matches),

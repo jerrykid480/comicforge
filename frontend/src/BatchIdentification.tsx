@@ -149,7 +149,7 @@ export default function BatchIdentification({ files, productName, appVersion, sc
         : null;
       const issueCandidates = Array.isArray(issueSearch.candidates) ? issueSearch.candidates : [];
       issueSelection = selectIssueCandidate(
-        issueCandidates, issueClue.number, String(issueYear ?? ""), preferredSavedIssueId, Boolean(issueClue.collectedRange),
+        issueCandidates, issueClue.number, preferredSavedIssueId, Boolean(issueClue.collectedRange),
       );
     }
     if (!issueSelection) {

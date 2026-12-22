@@ -5,7 +5,7 @@ import BulkMetadataEditor from "./BulkMetadataEditor";
 import BatchIdentification from "./BatchIdentification";
 import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
-import { filenamePublicationYear, normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
+import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
 import { buildProductNotes } from "./shared/productProvenance";
 
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
@@ -150,7 +150,6 @@ export default function App() {
   const setSelectedVolume = (value: any | null) => setIdentifyField("selectedVolume", value);
   const setSelectedIssue = (value: any | null) => setIdentifyField("selectedIssue", value);
   const setSavedIssueId = (value: number | null) => setIdentifyField("savedIssueId", value);
-  const setIssueSearchNumber = (value: string) => setIdentifyField("issueSearchNumber", value);
   const setCollectedRangeHint = (value: boolean) => setIdentifyField("collectedRangeHint", value);
   const [identifiedMatch, setIdentifiedMatch] = useState<{ comicPath: string; volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string } | null>(null);
   const identifyAbortRef = useRef<AbortController | null>(null);
@@ -318,10 +317,7 @@ export default function App() {
     // If title/publisher/year evidence cannot distinguish several series runs,
     // use the issue number, publication year, and actual cover to identify the
     // correct run. This is especially important for filename-only comics.
-    const issueYear = payload.filename_evidence?.year
-      ?? filenamePublicationYear(activeResult?.path)
-      ?? activeResult?.inspection?.metadata?.year
-      ?? null;
+    const issueYear = activeResult?.inspection?.metadata?.year ?? null;
     if (!chosen && requestedIssueNumber.trim() && issueYear && controller
         && isCurrentIdentifyRequest(sessionId, controller)) {
       const possibleVolumes = candidates.filter((candidate) => {
@@ -390,7 +386,7 @@ export default function App() {
       ? Number(payload.saved_issue_resolution.issue.id)
       : null;
     if (!controller || !isCurrentIdentifyRequest(sessionId, controller)) return false;
-    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller, issueYear);
+    await loadIssuesForVolume(chosen.volume, requestedIssueNumber, preferredSavedIssueId, sessionId, controller);
     return isCurrentIdentifyRequest(sessionId, controller);
   }
 
@@ -401,26 +397,20 @@ export default function App() {
     const metadata = inspection.metadata ?? {};
     const filename = activeResult.path.split("/").pop() ?? "";
     const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
-    const filenameCore = baseName.replace(/(?:\s*[\[(][^)\]]*[)\]])+\s*$/, "").trim();
-    const explicitIssueMatch = baseName.match(/#\s*(\d+(?:\.\d+)?)/i);
-    const trailingIssueMatch = filenameCore.match(/(?:^|[\s._-])#?(\d+(?:\.\d+)?)$/);
-    const issueMatch = explicitIssueMatch ?? trailingIssueMatch;
-    const filenameYear = filenamePublicationYear(activeResult.path);
-    const filenameSeries = filenameCore.replace(/(?:^|[\s._-])#?\d+(?:\.\d+)?$/, "").replace(/[\s._-]+$/, "").trim();
-    const inferredSeries = String(metadata.series ?? "").trim() || filenameSeries || baseName;
+    const inferredSeries = String(metadata.series ?? "").trim() || baseName;
     const query = inferredSeries;
     identifyAbortRef.current?.abort();
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
     identifyAbortRef.current = controller;
-    const rawIssueNumber = String(metadata.issue_number ?? issueMatch?.[1] ?? "");
+    const rawIssueNumber = String(metadata.issue_number ?? "").trim();
     const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
     const issueNumber = collectedRange ? "" : rawIssueNumber;
     setIdentifySession({
       ...createIdentifySession(sessionId, activeResult.path), open: true, busy: true,
       seriesSearchQuery: query, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
     });
-    addIdentifyLog("Reading embedded ComicInfo.xml and filename clues.");
+    addIdentifyLog("Using metadata extracted when the file was opened.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
     addIdentifyLog("Checking saved ComicVine IDs before searching by series: " + query);
@@ -432,7 +422,7 @@ export default function App() {
         body: JSON.stringify({
           query,
           publisher: metadata.publisher ?? null,
-          year: filenameYear ?? metadata.year ?? null,
+          year: metadata.year ?? null,
           series_year: metadata.series_year ?? null,
           title: metadata.title ?? null,
           writer: metadata.writer ?? null,
@@ -441,7 +431,7 @@ export default function App() {
           comic_path: activeResult.path,
           issue_number: issueNumber || null,
           force_search: false,
-          use_filename_parser: !String(metadata.series ?? "").trim(),
+          use_filename_parser: false,
           max_pages: 5,
         }),
       });
@@ -466,7 +456,7 @@ export default function App() {
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else if (!(await tryAutoSelectSeries(candidates, payload, payload.deep_search_triggered ? (issueMatch?.[1] ?? issueNumber) : issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
+      else if (!(await tryAutoSelectSeries(candidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -541,9 +531,6 @@ export default function App() {
     preferredSavedIssueId: number | null = savedIssueId,
     sessionId = identifySessionIdRef.current,
     requestController?: AbortController | null,
-    requestedYear = filenamePublicationYear(activeResult?.path)
-      ?? activeResult?.inspection?.metadata?.year
-      ?? null,
   ) {
     setSelectedVolume(volume);
     setIdentifyStage("issues");
@@ -565,11 +552,10 @@ export default function App() {
         body: JSON.stringify({
           volume_id: Number(volume.id),
           issue_number: requestedNumber.trim() || null,
-          year: requestedYear,
           collected_issue_range: collectedRangeHint ? activeResult?.inspection?.metadata?.issue_number ?? null : null,
           comic_path: activeResult?.path ?? null,
           limit: 100,
-          max_pages: 5,
+          max_pages: 100,
         }),
       });
       const payload = await response.json();
@@ -577,7 +563,8 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "ComicVine issue lookup failed.");
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
       setIssueCandidates(candidates);
-      addIdentifyLog("Loaded " + candidates.length + " verified issue(s) from the selected series across " + payload.pages_fetched + " page(s).");
+      addIdentifyLog("Loaded " + candidates.length + " verified issue(s) from the selected series across " + payload.pages_fetched + " page(s)" + (payload.total_results != null ? " (" + payload.total_results + " reported by ComicVine)" : "") + ".");
+      if (payload.pagination_complete === false) addIdentifyLog("The provider result limit was reached before the full series list was retrieved. The displayed list may be incomplete.");
       addIdentifyLog(payload.exact_match_count
         ? "Found " + payload.exact_match_count + " exact issue-number match(es) within this series."
         : requestedNumber.trim()
@@ -585,9 +572,8 @@ export default function App() {
           : "Showing the selected series' issue list.");
       if (payload.excluded_wrong_volume) addIdentifyLog("Excluded " + payload.excluded_wrong_volume + " issue record(s) belonging to a different ComicVine volume.");
       if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
-      if (!candidates.length) addIdentifyLog("No verified issue records were returned for this series and issue number.");
+      if (!candidates.length) addIdentifyLog("No verified issue records were returned for this selected series.");
       else {
-        const wantedYear = String(requestedYear ?? "").trim();
         const savedIdMatches = preferredSavedIssueId
           ? candidates.filter((candidate: any) => Number(candidate.issue?.id) === Number(preferredSavedIssueId))
           : [];
@@ -597,9 +583,6 @@ export default function App() {
         const coverMatches = exactCandidates.filter((candidate: any) =>
           candidate.cover_verification?.status === "match"
         );
-        const yearMatches = wantedYear ? exactCandidates.filter((candidate: any) =>
-          String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
-        ) : [];
         const collectionRangeMatches = collectedRangeHint ? candidates.filter((candidate: any) =>
           (candidate.evidence ?? []).some((item: any) =>
             item.code === "contained_issue_range" && item.status === "exact"
@@ -616,11 +599,8 @@ export default function App() {
         const collectionCountCoverMatches = collectionCountMatches.filter((candidate: any) =>
           candidate.cover_verification?.status === "match"
         );
-        const collectionCountYearMatches = wantedYear ? collectionCountMatches.filter((candidate: any) =>
-          String(candidate.issue?.cover_date ?? "").slice(0, 4) === wantedYear
-        ) : [];
         const autoCandidate = selectIssueCandidate(
-          candidates, requestedNumber, wantedYear, preferredSavedIssueId, collectedRangeHint,
+          candidates, requestedNumber, preferredSavedIssueId, collectedRangeHint,
         )
         if (autoCandidate) {
           setSelectedIssue(autoCandidate.issue);
@@ -631,10 +611,8 @@ export default function App() {
             addIdentifyLog("Auto-selected the collected edition whose contents and cover match the local archive.");
           } else if (collectionRangeMatches.includes(autoCandidate)) {
             addIdentifyLog("Auto-selected the unique ComicVine issue whose collected-issue range exactly matches ComicInfo.");
-          } else if (collectionCountYearMatches.includes(autoCandidate)) {
-            addIdentifyLog("Auto-selected the unique collected edition whose stated issue count and publication year match.");
           } else {
-            addIdentifyLog(coverMatches.length === 1 ? "Auto-selected the unique exact issue-number candidate whose cover matches the local archive." : "Auto-selected the unique exact issue-number match" + (wantedYear ? " for cover year " + wantedYear : "") + ". Review the covers before accepting it.");
+            addIdentifyLog(coverMatches.length === 1 ? "Auto-selected the unique exact issue-number candidate whose cover matches the local archive." : "Auto-selected the unique exact issue-number match. Review the covers before accepting it.");
           }
         } else if (requestedNumber.trim() || preferredSavedIssueId || collectedRangeHint) {
           addIdentifyLog("Issue candidates need manual selection because no single candidate has sufficiently strong saved-ID, collection-content, cover, or publication-number evidence.");
@@ -1238,13 +1216,41 @@ export default function App() {
                 {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
               </>}
               {identifyStage === "issues" && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 2</p><h3>{selectedVolume?.name ?? "Select a series"}</h3><span>{selectedVolume ? "Verified issue records from this selected series only." : "Choose a series to continue."}</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
-                {selectedVolume && <form className="issue-search-form" onSubmit={(event) => { event.preventDefault(); void loadIssuesForVolume(selectedVolume, issueSearchNumber); }}><label htmlFor="issue-number-search">Provider issue number</label><input id="issue-number-search" value={issueSearchNumber} onChange={(event) => setIssueSearchNumber(event.target.value)} placeholder="e.g. 23" /><button className="secondary-button" type="submit" disabled={identifyBusy}>Find issue</button></form>}
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 2</p><h3>{selectedVolume?.name ?? "Select a series"}</h3><span>{selectedVolume ? "All issues from this selected series. Select an issue to view its cover." : "Choose a series to continue."}</span></div></div>
                 {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
-                <div className={resultLayout === "grid" ? "issue-result-grid" : "issue-result-list"}>
-                  {issueCandidates.map((candidate) => { const issue = candidate.issue; const selected = selectedIssue?.id === issue.id; return <button key={issue.id} className={"issue-result-card" + (selected ? " selected" : "")} onClick={() => { setSelectedIssue(issue); setIdentifyStage("review"); }}><img src={issue.image?.medium_url ?? issue.image?.small_url ?? issue.image?.thumb_url ?? ""} alt="" /><span><strong>#{issue.issue_number ?? "?"}{issue.name ? " · " + issue.name : ""}</strong><small>{issue.cover_date ?? "Date unknown"}</small><small>ComicVine issue #{issue.id}</small><small className="series-evidence">{candidate.evidence?.map((e: any) => e.explanation).join(" ") || "Compare the cover and publication details."}</small></span>{selected && <CheckCircle2 size={17} className="file-valid" />}</button>; })}
-                </div>
-                {!issueCandidates.length && <p className="muted">{selectedVolume ? (identifyBusy ? "Checking this series for the requested issue..." : issueSearchNumber.trim() ? "No matching issue number was found in this selected series. Try another issue number or review the selected series." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
+                {issueCandidates.length > 0 ? <div className="issue-browser">
+                  <div className="issue-browser-list" role="listbox" aria-label="Issues in selected series">
+                    {issueCandidates.map((candidate) => {
+                      const issue = candidate.issue;
+                      const selected = selectedIssue?.id === issue.id;
+                      return <button
+                        key={issue.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={"issue-browser-item" + (selected ? " selected" : "")}
+                        onClick={() => setSelectedIssue(issue)}
+                      >
+                        <strong>#{issue.issue_number ?? "?"}</strong>
+                        <span>{issue.name || "Untitled issue"}</span>
+                        <small>{issue.cover_date ?? "Date unknown"}</small>
+                        {selected && <CheckCircle2 size={16} className="file-valid" />}
+                      </button>;
+                    })}
+                  </div>
+                  <aside className="issue-cover-preview" aria-live="polite">
+                    {selectedIssue ? <>
+                      <div className="issue-cover-preview-image">
+                        <img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt={"Cover for issue " + (selectedIssue.issue_number ?? "")} />
+                      </div>
+                      <div className="issue-cover-preview-details">
+                        <strong>#{selectedIssue.issue_number ?? "?"}{selectedIssue.name ? " · " + selectedIssue.name : ""}</strong>
+                        <span>{selectedIssue.cover_date ?? "Date unknown"}</span>
+                        <small>ComicVine issue #{selectedIssue.id}</small>
+                      </div>
+                    </> : <p className="muted">Select an issue to view its cover.</p>}
+                  </aside>
+                </div> : <p className="muted">{selectedVolume ? (identifyBusy ? "Loading all issues from this series..." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
               </>}
               {identifyStage === "review" && selectedIssue && selectedVolume && <>
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Review candidate match</h3><span>Compare the local and ComicVine covers before using this match.</span></div></div>

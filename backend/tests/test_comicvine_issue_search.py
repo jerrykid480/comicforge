@@ -6,11 +6,13 @@ class FakeClient:
         self.pages = pages
         self.offsets = []
         self.volume_ids = []
+        self.filters = []
 
     def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
         ids = [volume_ids] if isinstance(volume_ids, int) else list(volume_ids)
         self.volume_ids.append(ids[0] if len(ids) == 1 else ids)
         self.offsets.append(offset)
+        self.filters.append((issue_number, year))
         return self.pages[offset]
 
 
@@ -23,7 +25,7 @@ def issue(issue_id, number, volume_id=456, cover_date="2025-01-01"):
     }
 
 
-def test_issue_search_ranks_exact_number_and_year(monkeypatch):
+def test_selected_volume_search_returns_all_issues_and_ranks_number_without_year(monkeypatch):
     client = FakeClient({
         0: {
             "number_of_total_results": 3,
@@ -40,8 +42,11 @@ def test_issue_search_ranks_exact_number_and_year(monkeypatch):
         providers.VolumeIssueSearchRequest(volume_id=456, issue_number="23", year="2026")
     )
 
-    assert [item["issue"]["id"] for item in result["candidates"]] == [11, 12]
-    assert result["candidates"][0]["score"] == 80
+    assert [item["issue"]["id"] for item in result["candidates"]] == [10, 11, 12]
+    assert result["candidates"][0]["score"] == -10
+    assert result["candidates"][1]["score"] == 60
+    assert result["candidates"][2]["score"] == 60
+    assert client.filters == [(None, None)]
     assert result["exact_match_count"] == 2
     assert client.offsets == [0]
     assert client.volume_ids == [456]
@@ -168,7 +173,7 @@ def test_issue_search_continues_past_unique_exact_number_match(monkeypatch):
     )
 
     assert client.offsets == [0, 100]
-    assert result["candidates"][0]["issue"]["id"] == 123
+    assert [item["issue"]["id"] for item in result["candidates"] if item["issue"]["issue_number"] == "123"] == [123]
     assert result["pages_fetched"] == 2
     assert result["exact_match_count"] == 1
     assert result["pagination_stopped_for_unique_match"] is False
@@ -195,8 +200,30 @@ def test_issue_search_continues_when_exact_number_has_multiple_possible_matches(
     assert client.offsets == [0, 100]
     assert result["pages_fetched"] == 2
     assert result["exact_match_count"] == 2
-    assert result["candidates"][0]["issue"]["id"] == 124
+    assert [item["issue"]["id"] for item in result["candidates"] if item["issue"]["issue_number"] == "123"] == [123, 124]
     assert result["pagination_stopped_for_unique_match"] is False
+
+
+
+def test_selected_volume_search_fetches_beyond_five_pages_by_default(monkeypatch):
+    pages = {
+        offset: {
+            "number_of_total_results": 6,
+            "results": [issue(100 + offset, str(offset + 1))],
+        }
+        for offset in range(6)
+    }
+    client = FakeClient(pages)
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(volume_id=456, limit=1)
+    )
+
+    assert client.offsets == [0, 1, 2, 3, 4, 5]
+    assert len(result["candidates"]) == 6
+    assert result["pagination_complete"] is True
+    assert result["provider_results_fetched"] == 6
 
 
 def test_issue_search_without_number_fetches_full_browsing_list(monkeypatch):
@@ -222,7 +249,7 @@ def test_issue_search_without_number_fetches_full_browsing_list(monkeypatch):
 
 
 
-def test_issue_search_does_not_treat_absent_number_as_another_series_match(monkeypatch):
+def test_selected_volume_search_keeps_all_issues_when_requested_number_is_absent(monkeypatch):
     client = FakeClient({
         0: {
             "number_of_total_results": 2,
@@ -236,7 +263,8 @@ def test_issue_search_does_not_treat_absent_number_as_another_series_match(monke
     )
 
     assert result["exact_match_count"] == 0
-    assert result["candidates"] == []
+    assert [item["issue"]["id"] for item in result["candidates"]] == [10, 11]
+    assert client.filters == [(None, None)]
     assert client.volume_ids == [456]
 
 
@@ -253,7 +281,7 @@ def test_issue_search_without_requested_number_keeps_selected_series_list(monkey
         providers.VolumeIssueSearchRequest(volume_id=456, issue_number=None)
     )
 
-    assert [item["issue"]["id"] for item in result["candidates"]] == [11, 10]
+    assert [item["issue"]["id"] for item in result["candidates"]] == [10, 11]
     assert result["exact_match_count"] == 0
 
 
