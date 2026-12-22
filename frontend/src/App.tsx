@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { isMajorComicPublisher } from "./shared/publisherFilters";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import AutoRunModal from "./AutoRunModal";
@@ -115,6 +116,16 @@ export default function App() {
   const [cacheBusy, setCacheBusy] = useState(false);
   const [cacheError, setCacheError] = useState<string | null>(null);
   const [identifySession, setIdentifySession] = useState<IdentifySessionState>(() => createIdentifySession());
+  // Isolated Stage One display preference. It never changes candidate ranking or auto-selection.
+  const [majorPublisherFilterEnabled, setMajorPublisherFilterEnabled] = useState(() => {
+    try { return localStorage.getItem("comicforge.identify.majorPublisherFilter") === "true"; }
+    catch { return false; }
+  });
+  const [identifyFiltersOpen, setIdentifyFiltersOpen] = useState(false);
+  useEffect(() => {
+    try { localStorage.setItem("comicforge.identify.majorPublisherFilter", String(majorPublisherFilterEnabled)); }
+    catch { /* Keep the in-session filter usable when browser storage is unavailable. */ }
+  }, [majorPublisherFilterEnabled]);
   const identifyOpen = identifySession.open;
   const identifyBusy = identifySession.busy;
   const identifyError = identifySession.error;
@@ -130,6 +141,11 @@ export default function App() {
   const savedIssueId = identifySession.savedIssueId;
   const issueSearchNumber = identifySession.issueSearchNumber;
   const collectedRangeHint = identifySession.collectedRangeHint;
+  // This derived list is used only by the Stage One renderer. Search and auto-selection
+  // continue to receive the complete identifySession.seriesCandidates array.
+  const visibleSeriesCandidates = majorPublisherFilterEnabled
+    ? seriesCandidates.filter((candidate) => isMajorComicPublisher(candidate.volume?.publisher?.name ?? candidate.volume?.publisher))
+    : seriesCandidates;
   function setIdentifyField<K extends keyof IdentifySessionState>(
     key: K, value: IdentifySessionState[K] | ((current: IdentifySessionState[K]) => IdentifySessionState[K]),
   ) {
@@ -1190,12 +1206,14 @@ export default function App() {
             {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
             <div className="identify-stage-content">
               {identifyStage === "series" && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="identify-stage-tools"><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div><button type="button" className={"identify-filter-button" + (majorPublisherFilterEnabled ? " active" : "")} aria-label="Series result filters" aria-expanded={identifyFiltersOpen} onClick={() => setIdentifyFiltersOpen((open) => !open)}><SlidersHorizontal size={15} /> Filters{majorPublisherFilterEnabled ? <span className="filter-active-dot" /> : null}</button></div></div>
+                {identifyFiltersOpen && <section className="identify-filter-panel" aria-label="Series result filters"><div className="identify-filter-option"><div><strong>Major publishers only</strong><small>Show recognized mainstream, independent, and international publishers.</small></div><label className="identify-filter-switch"><input type="checkbox" checked={majorPublisherFilterEnabled} onChange={(event) => setMajorPublisherFilterEnabled(event.target.checked)} /><span /></label></div><p>Filters only the visible list. All search candidates remain available to automatic selection.</p></section>}
                 <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
                 <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
-                  {seriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
+                  {visibleSeriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
                 </div>
-                {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
+                {!visibleSeriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : seriesCandidates.length && majorPublisherFilterEnabled ? "No results match the major-publisher filter. Turn it off to see all publishers." : "No series results yet."}</p>}
+                {majorPublisherFilterEnabled && seriesCandidates.length > 0 && <p className="identify-filter-count">Showing {visibleSeriesCandidates.length} of {seriesCandidates.length} results</p>}
               </>}
               {identifyStage === "issues" && <>
                 {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
