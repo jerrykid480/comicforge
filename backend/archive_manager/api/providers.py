@@ -314,6 +314,19 @@ def comicvine_status() -> dict[str, Any]:
     }
 
 
+def _build_volume_search_query(series: str, title: str | None = None, year: str | int | None = None) -> str:
+    """Build a focused ComicVine query from the series plus available title/year."""
+    parts = [" ".join(str(series or "").split())]
+    normalized_series = " ".join(parts[0].casefold().split())
+    normalized_title = " ".join(str(title or "").split())
+    if normalized_title and normalized_title.casefold() not in normalized_series:
+        parts.append(normalized_title)
+    normalized_year = str(year or "").strip()
+    if re.fullmatch(r"(?:19|20)\\d{2}", normalized_year) and normalized_year not in parts[0]:
+        parts.append(normalized_year)
+    return " ".join(part for part in parts if part)
+
+
 def _search_relevant_volumes(client, request, previous_volume_id, publication_format=None, series_year=None, title=None, writer=None):
     """Fetch at most five pages, stopping when a page loses title relevance."""
     candidates = []
@@ -325,7 +338,7 @@ def _search_relevant_volumes(client, request, previous_volume_id, publication_fo
         offset = request.offset + page * page_size
         if offset > 400:
             break
-        payload = client.search_volumes(request.query, limit=page_size, offset=offset)
+        payload = client.search_volumes(_build_volume_search_query(request.query, request.title, request.year), limit=page_size, offset=offset)
         pages_fetched += 1
         if total_results is None:
             total_results = payload.get("number_of_total_results")
@@ -860,7 +873,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "offset": request.offset,
                 "pages_fetched": sum(info.get("pages_fetched", 0) for info in search_infos),
                 "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
-                "search_queries": [item[0].query for item in unique_specs],
+                "search_queries": [_build_volume_search_query(item[0].query, item[0].title, item[0].year) for item in unique_specs],
             }
         known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
         candidates.extend(item for item in history_matches if int(item["id"]) not in known_ids)
