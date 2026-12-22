@@ -749,8 +749,11 @@ export default function App() {
   async function inspectPaths(paths: string[]) {
     if (!paths.length) return;
     if (pendingMetadataCount) {
-      setError("Save or discard pending metadata edits before opening a different file selection.");
-      return;
+      const confirmed = window.confirm(
+        "You have " + pendingMetadataCount + " comic(s) with unsaved metadata changes. Discard those changes and open the selected files?"
+      );
+      if (!confirmed) return;
+      setPendingMetadataChanges({});
     }
     setInspecting(true);
     setError(null);
@@ -779,8 +782,11 @@ export default function App() {
 
   async function inspectDirectory() {
     if (pendingMetadataCount) {
-      setError("Save or discard pending metadata edits before opening a different folder.");
-      return;
+      const confirmed = window.confirm(
+        "You have " + pendingMetadataCount + " comic(s) with unsaved metadata changes. Discard those changes and open this folder?"
+      );
+      if (!confirmed) return;
+      setPendingMetadataChanges({});
     }
     setInspecting(true);
     setError(null);
