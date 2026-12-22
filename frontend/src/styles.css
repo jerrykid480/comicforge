@@ -845,7 +845,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 .batch-result-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 9px;
 }
 .batch-result-summary > div {
@@ -866,6 +866,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .batch-count-saved { color: #78d7a6; }
 .batch-count-review { color: #e4b66c; }
 .batch-count-failed { color: #f08e8e; }
+.batch-count-skipped { color: #aab7ca; }
 .batch-current-task {
   display: flex;
   align-items: flex-start;
@@ -978,6 +979,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .batch-state-failed { border-color: #704047; color: #f0a0a0; background: #351f29; }
 .batch-state-active { border-color: #765238; color: #f0b183; background: #35271f; }
 .batch-state-waiting { border-color: #34445b; color: #9ba9bd; background: #202d40; }
+.batch-state-skipped { border-color: #34445b; color: #aab7bd; background: #202d40; }
 .batch-row-review {
   min-height: 28px;
   padding: 5px 9px;
