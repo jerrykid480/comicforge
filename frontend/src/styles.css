@@ -1056,3 +1056,14 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .pending-save-dot { flex: 0 0 8px; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: #43bd85; box-shadow: 0 0 8px #43bd8555; }
 .pending-save-all-button { background: #236b4a; }
 .pending-save-all-button:hover:not(:disabled) { background: #2b8059; }
+
+
+.bulk-action-control { display:flex; align-items:center; gap:7px; margin-left:auto; min-width:0; }
+.bulk-action-control label { color:#9eacc0; font-size:10px; font-weight:700; letter-spacing:.04em; }
+.bulk-action-control select { min-width:145px; max-width:190px; min-height:30px; padding:5px 26px 5px 9px; border:1px solid #394961; border-radius:6px; background:#172338; color:#e6edf7; font:600 10px Manrope,sans-serif; }
+.bulk-action-control select:focus-visible { outline:2px solid #d97735; outline-offset:2px; }
+.bulk-action-control button { min-width:58px; margin-left:0 !important; }
+@media (max-width:560px) {
+  .bulk-action-control { width:100%; margin-left:0; }
+  .bulk-action-control select { flex:1; max-width:none; }
+}
