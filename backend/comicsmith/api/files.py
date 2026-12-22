@@ -17,7 +17,7 @@ from comicsmith.services.archive_inspector import ArchiveInspectionError, extrac
 from comicsmith.api.cache import cache_store
 from comicsmith.services.series_grouping import group_inspected_comics
 from comicsmith.services.mapped_paths import configured_root, safe_mapped_path
-from comicsmith.services.metadata_save import save_comic_metadata
+from comicsmith.services.metadata_save import delete_comicinfo, save_comic_metadata
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -31,6 +31,10 @@ class InspectMappedRequest(BaseModel):
 class InspectFolderRequest(BaseModel):
     path: str = "."
     recursive: bool = False
+
+
+class DeleteTagsRequest(BaseModel):
+    path: str = Field(min_length=1)
 
 
 class SaveMetadataRequest(BaseModel):
@@ -163,6 +167,12 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
     result["truncated"] = len(selected_paths) > 100
     result["series_grouping"] = group_inspected_comics(result["results"])
     return result
+
+
+@router.post("/comics/delete-tags")
+def delete_comic_tags(request: DeleteTagsRequest) -> dict[str, Any]:
+    """Delete the embedded ComicInfo.xml from a mapped comic archive."""
+    return delete_comicinfo(request.path)
 
 
 @router.post("/comics/save-metadata")

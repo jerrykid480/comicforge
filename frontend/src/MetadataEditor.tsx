@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Save, Trash2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
@@ -107,6 +107,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
   const [pagesTouched, setPagesTouched] = useState(() => pendingDraft?.pagesTouched ?? false);
   const [filenameSuggestionsDismissed, setFilenameSuggestionsDismissed] = useState(false);
+  const suppressDraftSyncRef = useRef(false);
   useEffect(() => {
     if (pendingDraft) return;
     setDraft(createInitialDraft());
@@ -140,6 +141,11 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
     : changedFields.length > 0 || pagesTouched;
   useEffect(() => {
     if (!onDraftChange) return;
+    if (suppressDraftSyncRef.current) {
+      suppressDraftSyncRef.current = false;
+      onDraftChange(null);
+      return;
+    }
     if (!hasChanges) {
       onDraftChange(null);
       return;
@@ -221,6 +227,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
 
   function discardChanges() {
     if (saving) return;
+    suppressDraftSyncRef.current = true;
     setDraft(metadataSource === "Filename"
       ? Object.fromEntries(editableFields.map((field) => [field, ""]))
       : createInitialDraft());
@@ -232,18 +239,32 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
     onDraftChange?.(null);
   }
 
-  function clearAllTags() {
-    if (saving) return;
+  async function deleteAllTags() {
+    if (saving || metadataSource !== "ComicInfo.xml") return;
     const confirmed = window.confirm(
-      "Delete all ComicInfo tags for this comic? This clears every editable metadata field and page-level tag. The archive images are not affected. The deletion is written when you click Save metadata."
+      "Permanently delete ComicInfo.xml from this comic archive now? This immediately removes all embedded metadata and page tags, and discards any unsaved editor changes. Comic images and other archive files are preserved. This cannot be undone."
     );
     if (!confirmed) return;
-    setFilenameSuggestionsDismissed(false);
-    setDraft((current) => Object.fromEntries(Object.keys(current).map((field) => [field, ""])));
-    setSelectedProposalFields(new Set());
-    setPages((current) => current.map((page) => ({ image: page.image })));
-    setPagesTouched(true);
+    setSaving(true);
     setError(null);
+    try {
+      const response = await fetch("/api/comics/delete-tags", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to delete ComicInfo.xml.");
+      onDraftChange?.(null);
+      onSaved(payload.inspection as Inspection, payload.path as string | undefined);
+      setSelectedProposalFields(new Set());
+      setPagesTouched(false);
+      setActiveTab("Issue");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete ComicInfo.xml.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function updatePage(index: number, patch: Partial<ComicPage>) {
@@ -261,7 +282,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
         </div>
         <div className="metadata-editor-actions">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className="secondary-button metadata-clear-button" onClick={clearAllTags} disabled={saving || (!Object.values(draft).some((value) => value.trim()) && !pages.some((page) => Object.keys(page).some((key) => key !== "image")) && !metadata?.gtin && !metadata?.story_arc_number)}>
+          <button className="secondary-button metadata-clear-button" onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"}>
             <Trash2 size={14} /> Delete tags
           </button>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
@@ -270,7 +291,6 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
         </div>
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}
-      {proposedMetadata && <div className="metadata-source-legend" role="status"><span><i className="metadata-source-existing" /> Existing data</span><span><i className="metadata-source-new" /> New value</span><span><i className="metadata-source-replaced" /> Replacing existing value</span><small>Uncheck “Use match” beside any suggestion you want to keep out of the save.</small></div>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
         {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>
           {tab}{tabHasChanges(tab) && <span className="metadata-tab-change-dot" aria-label="Contains unsaved changes" title="Contains unsaved changes" />}
