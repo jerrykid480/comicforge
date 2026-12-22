@@ -5,9 +5,10 @@
 FROM node:22-alpine AS frontend-build
 WORKDIR /frontend
 
-COPY frontend/package.json ./
+# Use the same committed dependency graph and install strategy as CI.
+COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm,sharing=locked \
-    npm install --no-audit --no-fund
+    npm ci --no-audit --no-fund
 
 COPY frontend/ ./
 RUN npm run build
@@ -38,7 +39,7 @@ RUN set -eux; \
 # Install Python dependencies before copying frequently changing app code.
 COPY backend/requirements.txt ./
 RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
-    pip install --no-warn-script-location -r requirements.txt
+    pip install --no-warn-script-location --disable-pip-version-check -r requirements.txt
 
 COPY backend/archive_manager ./archive_manager
 COPY branding.json /branding.json
