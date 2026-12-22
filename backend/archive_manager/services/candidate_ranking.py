@@ -125,6 +125,19 @@ _PUBLISHER_ALIASES = {
 }
 
 
+# A small baseline preference for established publishers. This is used only
+# when neither ComicInfo metadata nor confirmed series history identifies a
+# publisher, and is deliberately weaker than title/year/issue evidence.
+_PUBLISHER_PRIORITY = {
+    "dc": 12,
+    "marvel": 12,
+    "image": 10,
+    "idw": 8,
+    "dark horse": 8,
+    "valiant": 6,
+}
+
+
 def normalize_publisher(value: str | None) -> str:
     """Normalize common publisher naming variants without conflating imprints."""
     normalized = normalize_title(value)
@@ -291,6 +304,20 @@ def rank_volume_candidates(
             else:
                 evidence.append(CandidateEvidence("publisher", "unknown", 0, publisher, None,
                     "No publisher value was supplied by the provider."))
+        else:
+            actual = normalize_publisher(str(provider_name or ""))
+            points = _PUBLISHER_PRIORITY.get(actual, 0)
+            score += points
+            evidence.append(CandidateEvidence(
+                "publisher_priority",
+                "preferred" if points else "neutral",
+                points,
+                None,
+                str(provider_name) if provider_name else None,
+                "Established-publisher preference applies because no publisher was supplied or learned."
+                if points else
+                "No established-publisher preference applies; this publisher remains fully eligible.",
+            ))
 
         start_year = str(volume.get("start_year") or "").strip()
         if wanted_year:
