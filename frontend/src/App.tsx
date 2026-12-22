@@ -674,7 +674,7 @@ export default function App() {
     const controller = identifyAbortRef.current;
     await loadIssuesForVolume(
       volume, issueSearchNumber || String(issue.issue_number ?? ""),
-      Number(issue.id), identifySessionIdRef.current, controller,
+      Number(issue.id), identifySessionIdRef.current, controller, null,
     );
   }
 
