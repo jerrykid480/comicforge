@@ -1070,3 +1070,14 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 
 
+
+
+/* Keep picker controls in a dedicated row inside the Select files panel. */
+.selected-files-heading { display:flex; flex-direction:column; align-items:stretch; gap:12px; }
+.selected-files-heading-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.select-files-actions { position:relative; z-index:1; display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:8px; width:100%; }
+.select-files-actions button { position:relative; z-index:1; min-height:32px; padding:7px 10px; font-size:11px; white-space:nowrap; pointer-events:auto; cursor:pointer; }
+@media (max-width:560px) {
+  .selected-files-heading { align-items:stretch; }
+  .select-files-actions { width:100%; justify-content:flex-start; }
+}
