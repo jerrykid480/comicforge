@@ -199,14 +199,16 @@ def test_repairs_duplicate_comicinfo_by_retaining_newest_entry(tmp_path: Path) -
     with ZipFile(source, "w", ZIP_DEFLATED) as archive:
         archive.writestr("001.jpg", b"page bytes")
         older = ZipInfo("ComicInfo.xml", date_time=(2020, 1, 1, 0, 0, 0))
+        middle = ZipInfo("legacy/ComicInfo.xml", date_time=(2021, 3, 4, 5, 6, 8))
         newer = ZipInfo("nested/ComicInfo.xml", date_time=(2024, 5, 6, 7, 8, 10))
         archive.writestr(older, b"<ComicInfo><Series>Old Series</Series></ComicInfo>")
+        archive.writestr(middle, b"<ComicInfo><Series>Middle Series</Series></ComicInfo>")
         archive.writestr(newer, b"<ComicInfo><Series>Newest Series</Series></ComicInfo>")
 
     result = repair_cbz_multiple_comicinfo(source)
 
     assert result["metadata"]["series"] == "Newest Series"
-    assert result["comicinfo_repair"]["removed"] == ["ComicInfo.xml"]
+    assert result["comicinfo_repair"]["removed"] == ["ComicInfo.xml", "legacy/ComicInfo.xml"]
     assert result["comicinfo_repair"]["kept"] == "nested/ComicInfo.xml"
     assert result["comicinfo_repair"]["normalized_path"] == "ComicInfo.xml"
     with ZipFile(source, "r") as archive:
