@@ -399,12 +399,16 @@ def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
     # A pre-issue dash can separate series and title, or belong to the
     # complete series name. Preserve both readings for ComicVine.
     if primary.get("issue_number") and primary.get("title"):
-        alternate = dict(primary)
-        alternate["series"] = _clean_words(
-            f"{primary.get('series', '')} - {primary.get('title', '')}"
-        )
-        alternate.pop("title", None)
-        add(alternate)
+        stem = _normalize_filename(filename)
+        issue_match = _find_issue_token(stem)
+        dash_position = stem.find(" - ")
+        if issue_match and 0 <= dash_position < issue_match[1]:
+            alternate = dict(primary)
+            alternate["series"] = _clean_words(
+                f"{primary.get('series', '')} - {primary.get('title', '')}"
+            )
+            alternate.pop("title", None)
+            add(alternate)
 
     # The immediate parent folder can provide series-year evidence.
     path = PurePosixPath(filename.replace("\\", "/"))
