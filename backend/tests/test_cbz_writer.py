@@ -208,8 +208,10 @@ def test_repairs_duplicate_comicinfo_by_retaining_newest_entry(tmp_path: Path) -
     assert result["metadata"]["series"] == "Newest Series"
     assert result["comicinfo_repair"]["removed"] == ["ComicInfo.xml"]
     assert result["comicinfo_repair"]["kept"] == "nested/ComicInfo.xml"
+    assert result["comicinfo_repair"]["normalized_path"] == "ComicInfo.xml"
     with ZipFile(source, "r") as archive:
-        assert [name for name in archive.namelist() if name.casefold().endswith("comicinfo.xml")] == ["nested/ComicInfo.xml"]
+        assert [name for name in archive.namelist() if name.casefold().endswith("comicinfo.xml")] == ["ComicInfo.xml"]
+        assert archive.read("ComicInfo.xml") == b"<ComicInfo><Series>Newest Series</Series></ComicInfo>"
         assert archive.read("001.jpg") == b"page bytes"
 
 
