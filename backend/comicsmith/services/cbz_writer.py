@@ -326,6 +326,76 @@ def stage_cbr_without_comicinfo(source_path: str | Path, staged_path: str | Path
             raise
         raise CBZWriteError(f"Unable to convert CBR and remove ComicInfo.xml safely: {exc}") from exc
 
+
+def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]:
+    """Keep the newest ComicInfo.xml in a CBZ, validate it, then replace atomically.
+
+    Archive timestamps determine age. If timestamps tie, the later archive
+    entry wins. The original archive remains untouched unless the rebuilt
+    archive passes CRC validation and the retained XML can be parsed.
+    """
+    source = Path(archive_path).resolve(strict=True)
+    if source.suffix.casefold() != ".cbz" or not source.is_file():
+        raise CBZWriteError("Duplicate ComicInfo repair is supported for CBZ files only")
+
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".comicsmith-repair-comicinfo-", suffix=".cbz", dir=source.parent,
+    )
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        with zipfile.ZipFile(source, "r") as original:
+            entries = original.infolist()
+            validate_archive_entries(entries)
+            metadata = [
+                (index, info) for index, info in enumerate(entries)
+                if not info.is_dir()
+                and PurePosixPath(info.filename.replace("\\\\", "/")).name.casefold() == "comicinfo.xml"
+            ]
+            if len(metadata) < 2:
+                raise CBZWriteError("Archive does not contain multiple ComicInfo.xml files")
+
+            newest_index, newest_info = max(
+                metadata, key=lambda item: (tuple(item[1].date_time), item[0]),
+            )
+            removed_names = [
+                info.filename for index, info in metadata if index != newest_index
+            ]
+            with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
+                output.comment = original.comment
+                for index, info in enumerate(entries):
+                    if any(index == metadata_index for metadata_index, _ in metadata) and index != newest_index:
+                        continue
+                    if info.is_dir():
+                        output.writestr(copy.copy(info), b"")
+                    else:
+                        with original.open(info, "r") as source_member:
+                            with output.open(copy.copy(info), "w") as target_member:
+                                shutil.copyfileobj(source_member, target_member, length=1024 * 1024)
+
+        with zipfile.ZipFile(temporary, "r") as validation:
+            bad_member = validation.testzip()
+            if bad_member is not None:
+                raise CBZWriteError(f"Repaired archive failed CRC validation: {bad_member}")
+
+        with temporary.open("rb") as stream:
+            inspection = inspect_cbz(stream, source.name)
+        if inspection.get("metadata_source") != "ComicInfo.xml" or not inspection.get("metadata"):
+            raise CBZWriteError("Newest ComicInfo.xml could not be read after duplicate removal")
+
+        os.replace(temporary, source)
+        inspection["comicinfo_repair"] = {
+            "removed": removed_names,
+            "kept": newest_info.filename,
+        }
+        return inspection
+    except Exception as exc:
+        temporary.unlink(missing_ok=True)
+        if isinstance(exc, CBZWriteError):
+            raise
+        raise CBZWriteError(f"Unable to repair duplicate ComicInfo.xml entries safely: {exc}") from exc
+
+
 def validate_cbz_integrity(
     archive_path: str | Path,
     *,
