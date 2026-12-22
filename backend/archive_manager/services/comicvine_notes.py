@@ -1,7 +1,8 @@
 """Parse ComicVine provenance and identifiers from ComicInfo Notes.
 
-InkTag and ComicTagger append human-readable provenance lines. Keep these
-records intact in ComicInfo; this module only reads and normalizes them.
+ComicInfo Notes can contain provenance in several human-readable forms,
+including generic "Tagged with ..." records and "Scraped metadata from
+ComicVine" records. Keep these records intact; this module only reads them.
 """
 from __future__ import annotations
 
@@ -27,7 +28,7 @@ _VOLUME_PATTERNS = (
 
 @dataclass(frozen=True, slots=True)
 class ComicVineNoteEntry:
-    """One tagged provenance entry, retaining its source order."""
+    """One ComicVine provenance entry, retaining its source order."""
 
     application: str | None
     version: str | None
