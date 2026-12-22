@@ -154,7 +154,7 @@ def test_inconclusive_cover_returns_one_ranked_candidate_per_provider_image(monk
     monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: raw)
     distances = iter([
         (16, 23, 18), (15, 22, 17),
-        (14, 21, 19), (13, 20, 18),
+        (14, 21, 19), (13, 20, 18), (13, 19, 17),
     ])
     monkeypatch.setattr(cover_matching, "_distances", lambda *_args: next(distances))
 
