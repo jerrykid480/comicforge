@@ -1377,6 +1377,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* Determinate archive-save progress, shown directly beneath the Save action. */
 .metadata-editor-actions:has(.metadata-save-progress) { flex-wrap:wrap; }
-.metadata-save-progress { flex: 0 0 100%; width:100%; display:flex; align-items:center; gap:8px; min-width:110px; margin-top:2px; color:#cbd5e1; font-size:10px; font-variant-numeric:tabular-nums; }
-.metadata-save-progress-track { min-width:0; flex:1; height:3px; overflow:hidden; border-radius:4px; background:#29364d; }
-.metadata-save-progress-track span { display:block; height:100%; border-radius:4px; background:#d97735; transition:width .12s linear; }
+.metadata-save-progress { flex:0 0 100%; width:100%; min-width:110px; margin-top:5px; }
+.metadata-save-progress-track { position:relative; min-width:0; width:100%; height:24px; overflow:hidden; border:1px solid #52647e; border-radius:6px; background:#18263b; box-shadow:inset 0 1px 3px #0008; }
+.metadata-save-progress-fill { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#c45d24,#f08a3c); transition:width .18s ease-out; }
+.metadata-save-progress-label { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.2px; text-shadow:0 1px 3px #000,0 0 4px #000; pointer-events:none; }
