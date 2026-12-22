@@ -34,12 +34,12 @@ async function postJson(url: string, body: unknown): Promise<any> {
 function filenameIssueNumber(path: string, metadata: Record<string, any>, preferFilename = false): { number: string; collectedRange: string | null } {
   const embedded = String(metadata.issue_number ?? "").trim();
   const filename = path.split(/[\\/]/).pop() ?? "";
-  const withoutExtension = filename.replace(/\\.(?:cbz|cbr)$/i, "");
-  const filenameCore = withoutExtension.replace(/(?:\\s*[\\[(][^)\\]]*[)])+\\s*$/, "").trim();
-  const explicit = withoutExtension.match(/#\\s*(\\d+(?:\\.\\d+)?)/i);
-  const trailing = filenameCore.match(/(?:^|[\\s._-])#?(\\d+(?:\\.\\d+)?)$/);
+  const withoutExtension = filename.replace(/\.(?:cbz|cbr)$/i, "");
+  const filenameCore = withoutExtension.replace(/(?:\s*[\[(][^)\]]*[)\]])+\s*$/, "").trim();
+  const explicit = withoutExtension.match(/#\s*(\d+(?:\.\d+)?)/i);
+  const trailing = filenameCore.match(/(?:^|[\s._-])#?(\d+(?:\.\d+)?)$/);
   const filenameNumber = explicit?.[1] ?? trailing?.[1] ?? "";
-  if (/^\\d+(?:\\.\\d+)?\\s*-\\s*\\d+(?:\\.\\d+)?$/.test(embedded)) {
+  if (/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(embedded)) {
     return { number: filenameNumber, collectedRange: filenameNumber ? null : embedded };
   }
   return { number: preferFilename ? filenameNumber || embedded : embedded || filenameNumber, collectedRange: null };
@@ -73,11 +73,12 @@ export default function BatchIdentification({ files, productName, appVersion, sc
   const [outcomes, setOutcomes] = useState<BatchOutcome<BatchFile, BatchItemResult>[]>([]);
 
   async function processFile(file: BatchFile): Promise<BatchItemResult> {
-    const metadata = file.inspection.metadata ?? {};
+    const savedMetadata = file.inspection.metadata ?? {};
+    const metadata = file.pendingDraft?.draft ?? savedMetadata;
     const filename = file.path.split(/[\\/]/).pop() ?? file.path;
     const baseName = filename.replace(/\.(?:cbz|cbr)$/i, "");
     const inferredSeries = String(metadata.series ?? "").trim() || baseName;
-    const issueClue = filenameIssueNumber(file.path, metadata);
+    const issueClue = filenameIssueNumber(file.path, metadata, Boolean(file.pendingDraft) || file.metadataSource !== "ComicInfo.xml");
     const issueYear = filenamePublicationYear(file.path) ?? (String(metadata.year ?? "").trim() || null);
 
     setCurrent({ path: file.path, stage: "Checking saved IDs and searching ComicVine series." });
