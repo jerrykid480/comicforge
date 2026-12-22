@@ -318,7 +318,10 @@ def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
 
 
 @router.get("/comics/cover-preview")
-def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
+def get_cover_preview(
+    path: str = Query(..., min_length=1),
+    page_index: int = Query(default=0, ge=0, le=7),
+) -> Response:
     """Serve a bounded JPEG thumbnail from a comic archive without writing to disk."""
     comic_path = safe_mapped_path(path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
@@ -326,11 +329,11 @@ def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
     try:
         file_info = comic_path.stat()
         fingerprint = f"{comic_path}:{file_info.st_size}:{file_info.st_mtime_ns}"
-        cache_key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
+        cache_key = hashlib.sha256(f"{fingerprint}:{page_index}".encode("utf-8")).hexdigest()
         preview = cache_store.get_bytes("cover_thumbnail", cache_key)
         if preview is None:
             with comic_path.open("rb") as stream:
-                preview = extract_cover_preview(stream, comic_path.name)
+                preview = extract_cover_preview(stream, comic_path.name, page_index=page_index)
             cache_store.put_bytes("cover_thumbnail", cache_key, preview)
     except (ArchiveInspectionError, OSError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
