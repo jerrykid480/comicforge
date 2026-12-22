@@ -1182,3 +1182,101 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 @media (max-width: 680px) {
   .metadata-top-save-button { display: none; }
 }
+
+/* Desktop workspace: keep both columns within the viewport and scroll independently. */
+@media (min-width: 681px) {
+  .app-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace-content {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .workspace-topbar {
+    flex: 0 0 auto;
+  }
+
+  .workspace-columns {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .selected-files-panel,
+  .metadata-panel {
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+
+  .selected-file-list {
+    flex: 1 1 auto;
+  }
+
+  .metadata-panel {
+    overflow-y: auto;
+  }
+}
+
+
+/* Desktop metadata controls stay in the detail header; the editor is its own scroll area. */
+@media (min-width: 681px) {
+  .metadata-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .comic-detail-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .comic-detail-layout > .cover-column {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .comic-detail-layout > .comic-metadata {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .comic-metadata > .metadata-editor {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .metadata-editor-toolbar .metadata-editor-actions {
+    display: none;
+  }
+
+  .metadata-top-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .detail-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 680px) {
+  .metadata-top-actions {
+    display: none;
+  }
+}

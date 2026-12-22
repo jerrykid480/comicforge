@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Save, Trash2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
@@ -102,6 +103,8 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
   const editableFields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
+  const [actionsTarget, setActionsTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => { setActionsTarget(document.getElementById("metadata-editor-actions")); }, []);
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set());
   const [draft, setDraft] = useState<Record<string, string>>(() => pendingDraft?.draft ?? createInitialDraft());
   const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
@@ -289,6 +292,11 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
             {saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}
           </button>
         </div>
+        {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
+          {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
+          <button className="secondary-button metadata-clear-button" onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} /> Delete tags</button>
+          <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}</button>
+        </div>, actionsTarget)}
       </div>
       {error && <p className="error-message" role="alert">{error}</p>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
