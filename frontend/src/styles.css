@@ -1262,6 +1262,10 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     display: none;
   }
 
+  .metadata-editor-footer > .primary-button {
+    display: none;
+  }
+
   .metadata-top-actions {
     display: flex;
     align-items: center;
