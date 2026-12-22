@@ -165,8 +165,8 @@ export default function App() {
     });
   }, []);
   const handleActiveMetadataDraftChange = useCallback((draft: PendingMetadataDraft | null) => {
-    if (activeResultPath) handleMetadataDraftChange(activeResultPath, draft);
-  }, [activeResultPath, handleMetadataDraftChange]);
+    if (activeResult?.path) handleMetadataDraftChange(activeResult.path, draft);
+  }, [activeResult?.path, handleMetadataDraftChange]);
 
   async function saveAllPendingMetadata() {
     if (savingAllPending || pendingMetadataCount < 2) return;
@@ -197,9 +197,11 @@ export default function App() {
           if (activeResultPath === path) setActiveResultPath(nextPath);
         }
         setPendingMetadataChanges((current) => {
-          if (current[path] !== pending) return current;
+          const latestDraft = current[path];
+          if (!latestDraft) return current;
           const next = { ...current };
           delete next[path];
+          if (latestDraft !== pending) next[nextPath] = latestDraft;
           return next;
         });
         savedCount += 1;
