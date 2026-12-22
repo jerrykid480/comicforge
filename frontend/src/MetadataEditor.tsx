@@ -3,7 +3,7 @@ import { Check, Save, Trash2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 
-type ComicPage = {
+export type ComicPage = {
   image: number;
   type?: string;
   double_page?: boolean | null;
