@@ -52,11 +52,26 @@ def test_infers_metadata_from_filename_when_comicinfo_is_absent() -> None:
     assert result["metadata"] == {
         "year": "2027",
         "format": "Digital",
-        "issue_number": "001",
+        "issue_number": "1",
         "title": "Beyond Ark M",
         "series": "Absolute Batman",
         "scan_information": "Shan-Empire",
     }
+
+
+@pytest.mark.parametrize(
+    ("filename", "expected_issue"),
+    [
+        ("Batman 001.cbz", "1"),
+        ("Batman #0007 (2025).cbz", "7"),
+        ("Batman 000A.cbz", "0A"),
+        ("Batman 000.1.cbz", "0.1"),
+        ("Batman #-001.cbz", "-1"),
+    ],
+)
+def test_strips_leading_zeroes_from_filename_issue_defaults(filename: str, expected_issue: str) -> None:
+    result = inspect_cbz(make_cbz({"001.png": b"page"}), filename)
+    assert result["metadata"]["issue_number"] == expected_issue
 
 
 def test_rejects_invalid_zip() -> None:
