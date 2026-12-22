@@ -1306,3 +1306,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .confirm-dialog-actions { flex-direction: column-reverse; }
   .confirm-dialog-actions button { width: 100%; }
 }
+
+.confirm-dialog-content { margin: 12px 0 22px; color: #aab6c8; font-size: 13px; line-height: 1.6; }
+.confirm-dialog-content > :first-child { margin-top: 0; }
+.confirm-dialog-content > :last-child { margin-bottom: 0; }
