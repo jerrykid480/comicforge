@@ -1100,7 +1100,7 @@ export default function App() {
               ) : (
                 <>
                   <div className="column-heading detail-heading">
-                    <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split("/").pop()}</h2><p className="modal-subtitle">{activeResult.path}</p></div>
+                    <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split(/[\\/]/).pop()}</h2><p className="modal-subtitle">{activeResult.path.replace(/[\\/][^\\/]*$/, "")}</p></div>
                     <div className="detail-actions"><button type="button" className="secondary-button mobile-files-toggle" onClick={() => setMobileFilesOpen(true)}><FolderOpen size={15} /> Files ({results.length})</button><button className="primary-button" onClick={() => void startAutoIdentify()}><Sparkles size={15} /> Auto Identify</button><div id="metadata-editor-actions" className="metadata-top-actions" /></div>
                   </div>
                   <div className="comic-detail-layout">
