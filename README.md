@@ -34,7 +34,7 @@ ComicForge runs in a single Docker container. In Unraid, open the **Docker** tab
 | Setting | Value |
 |---|---|
 | Name | `archive-manager` |
-| Repository | `jerrykid480/comicsmith:latest` |
+| Repository | `jerrykid480/comicforge:latest` |
 | Network Type | `Bridge` |
 
 ### Port mapping
