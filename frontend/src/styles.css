@@ -1005,7 +1005,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* Auto Run: sequential identification, file status, and activity modal. */
 .auto-run-backdrop { z-index: 45; }
-.auto-run-modal { width:min(1120px,100%); max-height:min(92dvh,900px); }
+.auto-run-modal { width:min(1120px,100%); max-height:min(92dvh,900px); overflow-y:auto; }
 .auto-run-mode-row { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:13px 22px; border-bottom:1px solid #2b3950; }
 .auto-run-mode-row > span { color:#aab7ca; font-size:11px; font-weight:700; }
 .auto-run-mode-row > p { margin:0 0 0 auto; color:#91a0b5; font-size:11px; }
@@ -1055,9 +1055,9 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .auto-run-file-status.identifying { border-color:#936137; color:#f0b183; }
 @media (max-width:760px) {
   .auto-run-modal { max-height:calc(100dvh - 24px); }
-  .auto-run-columns { grid-template-columns:minmax(0,1fr); gap:10px; padding:12px; }
+  .auto-run-columns { grid-template-columns:minmax(0,1fr); min-height:0; gap:10px; padding:12px; }
   .auto-run-file-list { max-height:190px; }
-  .auto-run-activity-column { min-height:300px; }
+  .auto-run-activity-column { min-height:250px; }
   .auto-run-log { max-height:260px; }
   .auto-run-mode-row { align-items:flex-start; flex-direction:column; }
   .auto-run-mode-row > p { margin:0; }
