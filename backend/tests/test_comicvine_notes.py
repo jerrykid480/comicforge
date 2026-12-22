@@ -1,3 +1,4 @@
+from archive_manager.api.providers import _pending_metadata_requires_fresh_search
 from archive_manager.product_identity import PRODUCT_NAME
 from archive_manager.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
@@ -101,3 +102,35 @@ def test_historical_provenance_remains_parseable():
         "Tagged with ComicSmith 1.0 using info from Comic Vine [Issue ID 42] [Volume ID 24]"
     )
     assert (entry.application, entry.issue_id, entry.volume_id) == ("ComicSmith", 42, 24)
+
+
+def test_pending_filename_metadata_requires_fresh_search():
+    assert _pending_metadata_requires_fresh_search("Filename", None, None) is True
+
+
+def test_unchanged_pending_comicvine_ids_allow_saved_id_fast_path():
+    saved = "Tagged with ComicForge using info from Comic Vine on 2026-12-20 10:00:00. [Issue ID 42] [Volume ID 24]"
+    pending = "Tagged with ComicForge using info from Comic Vine on 2026-12-21 11:00:00. [Issue ID 42] [Volume ID 24]"
+    assert _pending_metadata_requires_fresh_search("ComicInfo.xml", saved, pending) is False
+
+
+def test_changed_pending_issue_id_requires_fresh_search():
+    saved = "Tagged with ComicForge [Issue ID 42] [Volume ID 24]"
+    pending = "Tagged with ComicForge [Issue ID 43] [Volume ID 24]"
+    assert _pending_metadata_requires_fresh_search("ComicInfo.xml", saved, pending) is True
+
+
+def test_changed_pending_volume_id_requires_fresh_search():
+    saved = "Tagged with ComicForge [Issue ID 42] [Volume ID 24]"
+    pending = "Tagged with ComicForge [Issue ID 42] [Volume ID 25]"
+    assert _pending_metadata_requires_fresh_search("ComicInfo.xml", saved, pending) is True
+
+
+def test_cleared_pending_ids_require_fresh_search():
+    saved = "Tagged with ComicForge [Issue ID 42] [Volume ID 24]"
+    assert _pending_metadata_requires_fresh_search("ComicInfo.xml", saved, "") is True
+
+
+def test_no_pending_draft_preserves_saved_id_fast_path():
+    saved = "Tagged with ComicForge [Issue ID 42] [Volume ID 24]"
+    assert _pending_metadata_requires_fresh_search("ComicInfo.xml", saved, None) is False
