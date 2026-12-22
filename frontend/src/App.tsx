@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
-import MetadataEditor, { type PendingMetadataDraft } from "./MetadataEditor";
+import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import BatchIdentification from "./BatchIdentification";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
@@ -1274,16 +1274,38 @@ export default function App() {
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
           onClose={() => setBatchIdentifyOpen(false)}
-          onOpenReview={(path, proposal) => {
+          onReviewReady={(reviewItems) => {
+            const stagedDrafts: Record<string, PendingMetadataDraft> = {};
+            for (const item of reviewItems) {
+              if (!item.proposal) continue;
+              const result = results.find((entry) => entry.path === item.path);
+              if (!result?.ok || !result.inspection) continue;
+              const metadata = result.inspection.metadata ?? {};
+              const proposed = item.proposal.metadata;
+              const draft = {
+                ...Object.fromEntries(Object.entries(metadata).map(([field, value]) => [field, String(value ?? "")])),
+                ...proposed,
+              };
+              const updates = Object.fromEntries(
+                Object.entries(proposed).filter(([field, value]) =>
+                  String(value ?? "") !== String(metadata[field] ?? "")
+                ),
+              );
+              if (!Object.keys(updates).length) continue;
+              stagedDrafts[item.path] = {
+                draft,
+                pages: normalizePages(metadata, result.inspection.pages ?? []),
+                pagesTouched: false,
+                updates,
+                seriesYear: item.proposal.volume?.start_year == null
+                  ? null
+                  : String(item.proposal.volume.start_year),
+              };
+            }
+            setPendingMetadataChanges((current) => ({ ...current, ...stagedDrafts }));
             setBatchIdentifyOpen(false);
-            setActiveResultPath(path);
-            setIdentifiedMatch(proposal ? {
-              comicPath: path,
-              volume: proposal.volume,
-              issue: proposal.issue,
-              metadata: proposal.metadata,
-              ...(proposal.enrichmentError ? { enrichmentError: proposal.enrichmentError } : {}),
-            } : null);
+            if (reviewItems[0]) setActiveResultPath(reviewItems[0].path);
+            setIdentifiedMatch(null);
             resetIdentifySession();
           }}
           onSaved={(originalPath, inspection, savedPath) => {
