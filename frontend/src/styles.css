@@ -1307,6 +1307,14 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .confirm-dialog-actions button { width: 100%; }
 }
 
+.saved-cover-review { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0 4px; }
+.saved-cover-review-image { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: #cbd5e1; font-size: 13px; }
+.saved-cover-review-image img { display: block; width: 100%; height: 310px; object-fit: contain; border: 1px solid #35445d; border-radius: 8px; background: #080f1d; }
+.saved-cover-review-image span { color: #93a4bd; font-size: 12px; }
+@media (max-width: 560px) {
+  .saved-cover-review { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .saved-cover-review-image img { height: 220px; }
+}
 .confirm-dialog-content { margin: 12px 0 22px; color: #aab6c8; font-size: 13px; line-height: 1.6; }
 .confirm-dialog-content > :first-child { margin-top: 0; }
 .confirm-dialog-content > :last-child { margin-bottom: 0; }
