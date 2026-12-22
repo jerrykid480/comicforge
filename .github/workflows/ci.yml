@@ -169,6 +169,7 @@ jobs:
             test "$(id -u)" = "99"
             test "$(id -g)" = "100"
             test "$(umask)" = "0002"
+            test "$(stat -c "%u:%g" /config/archive-manager)" = "99:100"
           '
 
           mkdir -p "$RUNNER_TEMP/comicforge-smoke/comics" "$RUNNER_TEMP/comicforge-smoke/config"
