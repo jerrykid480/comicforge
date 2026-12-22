@@ -400,7 +400,10 @@ export default function App() {
     const filename = activeResult.path.split("/").pop() ?? "";
     const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
     const inferredSeries = String(metadata.series ?? "").trim() || baseName;
-    const query = inferredSeries;
+    const title = String(metadata.title ?? "").trim();
+    const query = title && !inferredSeries.toLowerCase().includes(title.toLowerCase())
+      ? inferredSeries + " " + title
+      : inferredSeries;
     identifyAbortRef.current?.abort();
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
@@ -415,7 +418,7 @@ export default function App() {
     addIdentifyLog("Using metadata extracted when the file was opened.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
-    addIdentifyLog("Checking saved ComicVine IDs before searching by series: " + query);
+    addIdentifyLog("Checking saved ComicVine IDs before searching by series/title: " + query);
     try {
       const payload = await searchComicVineSeries({
         query,
