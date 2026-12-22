@@ -386,15 +386,9 @@ def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
 
     add(dict(primary))
 
-    # A year immediately before the issue can be part of the series name
-    # or identify the series volume.
-    series = str(primary.get("series") or "").strip()
-    year_suffix = re.fullmatch(r"(.+?)\s+((?:19|20)\d{2})", series)
-    if primary.get("issue_number") and year_suffix and not primary.get("series_year"):
-        alternate = dict(primary)
-        alternate["series"] = year_suffix.group(1).strip()
-        alternate["series_year"] = year_suffix.group(2)
-        add(alternate)
+    # Keep numeric suffixes as part of the series name. A trailing number
+    # such as 1602, 2019, 2024, or 2099 is not enough evidence to infer a
+    # series-start year. Explicit parenthetical years are parsed separately.
 
     # A pre-issue dash can separate series and title, or belong to the
     # complete series name. Preserve both readings for ComicVine.
@@ -410,13 +404,5 @@ def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
             alternate.pop("title", None)
             add(alternate)
 
-    # The immediate parent folder can provide series-year evidence.
-    path = PurePosixPath(filename.replace("\\", "/"))
-    folder = re.fullmatch(r"(.+?)\s*(?:\(|\[)((?:19|20)\d{2})(?:\)|\])", path.parent.name)
-    if folder:
-        folder_series = _clean_words(folder.group(1)).casefold()
-        for reading in readings:
-            if folder_series == str(reading.get("series") or "").casefold() and not reading.get("series_year"):
-                reading["series_year"] = folder.group(2)
 
     return readings
