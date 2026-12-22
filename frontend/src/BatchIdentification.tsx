@@ -4,9 +4,10 @@ import { runBatch, type BatchOutcome } from "./shared/batchProcessing";
 import { filenamePublicationYear, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
 import { buildProductNotes } from "./shared/productProvenance";
 import type { ComicInspection } from "./shared/comicTypes";
+import type { PendingMetadataDraft } from "./MetadataEditor";
 
-type Inspection = Pick<ComicInspection, "archive_type" | "metadata">;
-type BatchFile = { path: string; inspection: Inspection };
+type Inspection = Pick<ComicInspection, "archive_type" | "metadata" | "metadata_source">;
+type BatchFile = { path: string; inspection: Inspection; metadataSource: string | null; pendingDraft?: PendingMetadataDraft };
 type BatchReviewProposal = { volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string };
 type BatchItemResult = { status: "saved" | "review"; detail: string; proposal?: BatchReviewProposal };
 type Props = {
@@ -30,18 +31,18 @@ async function postJson(url: string, body: unknown): Promise<any> {
   return payload;
 }
 
-function filenameIssueNumber(path: string, metadata: Record<string, any>): { number: string; collectedRange: string | null } {
+function filenameIssueNumber(path: string, metadata: Record<string, any>, preferFilename = false): { number: string; collectedRange: string | null } {
   const embedded = String(metadata.issue_number ?? "").trim();
-  if (/^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(embedded)) {
-    return { number: "", collectedRange: embedded };
-  }
-  if (embedded) return { number: embedded, collectedRange: null };
   const filename = path.split(/[\\/]/).pop() ?? "";
-  const withoutExtension = filename.replace(/\.(?:cbz|cbr)$/i, "");
-  const filenameCore = withoutExtension.replace(/(?:\s*[\[(][^)\]]*[)\]])+\s*$/, "").trim();
-  const explicit = withoutExtension.match(/#\s*(\d+(?:\.\d+)?)/i);
-  const trailing = filenameCore.match(/(?:^|[\s._-])#?(\d+(?:\.\d+)?)$/);
-  return { number: explicit?.[1] ?? trailing?.[1] ?? "", collectedRange: null };
+  const withoutExtension = filename.replace(/\\.(?:cbz|cbr)$/i, "");
+  const filenameCore = withoutExtension.replace(/(?:\\s*[\\[(][^)\\]]*[)])+\\s*$/, "").trim();
+  const explicit = withoutExtension.match(/#\\s*(\\d+(?:\\.\\d+)?)/i);
+  const trailing = filenameCore.match(/(?:^|[\\s._-])#?(\\d+(?:\\.\\d+)?)$/);
+  const filenameNumber = explicit?.[1] ?? trailing?.[1] ?? "";
+  if (/^\\d+(?:\\.\\d+)?\\s*-\\s*\\d+(?:\\.\\d+)?$/.test(embedded)) {
+    return { number: filenameNumber, collectedRange: filenameNumber ? null : embedded };
+  }
+  return { number: preferFilename ? filenameNumber || embedded : embedded || filenameNumber, collectedRange: null };
 }
 
 function provenanceFallback(volume: any, issue: any, metadata: Record<string, any>): Record<string, string> {
@@ -87,7 +88,9 @@ export default function BatchIdentification({ files, productName, appVersion, sc
       series_year: metadata.series_year ?? null,
       title: metadata.title ?? null,
       format: metadata.format ?? null,
-      notes: metadata.notes ?? null,
+      notes: savedMetadata.notes ?? null,
+      pending_notes: file.pendingDraft ? metadata.notes ?? "" : null,
+      metadata_source: file.metadataSource,
       comic_path: file.path,
       issue_number: issueClue.number || null,
       force_search: false,
@@ -157,12 +160,13 @@ export default function BatchIdentification({ files, productName, appVersion, sc
     }
     const issue = issueSelection.issue;
     setCurrent({ path: file.path, stage: "Retrieving full issue metadata and creator credits." });
-    const updates: Record<string, string> = provenanceFallback(volume, issue, metadata);
+    const sourceMetadata = search.fresh_search_required ? {} : metadata;
+    const updates: Record<string, string> = provenanceFallback(volume, issue, sourceMetadata);
     let enrichmentError: string | undefined;
     try {
       const enriched = await postJson("/api/providers/comicvine/issue-metadata", {
         issue_id: Number(issue.id),
-        existing_metadata: metadata,
+        existing_metadata: sourceMetadata,
       });
       Object.assign(updates, enriched.metadata ?? {});
     } catch (reason) {
@@ -186,10 +190,15 @@ export default function BatchIdentification({ files, productName, appVersion, sc
     }
 
     setCurrent({ path: file.path, stage: "Saving validated ComicInfo metadata." });
+    const combinedUpdates: Record<string, unknown> = { ...(file.pendingDraft?.updates ?? {}) };
+    for (const [field, value] of Object.entries(updates)) {
+      if (String(value ?? "") === String(savedMetadata[field] ?? "")) delete combinedUpdates[field];
+      else combinedUpdates[field] = value;
+    }
     const saved = await postJson("/api/comics/save-metadata", {
       path: file.path,
-      updates,
-      series_year: volume.start_year == null ? null : String(volume.start_year),
+      updates: combinedUpdates,
+      series_year: volume.start_year == null ? file.pendingDraft?.seriesYear ?? null : String(volume.start_year),
     });
     if (!saved.inspection) throw new Error("Save completed without returning the updated inspection.");
     onSaved(file.path, saved.inspection, saved.path);
