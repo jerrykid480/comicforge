@@ -47,6 +47,7 @@ class VolumeSearchRequest(BaseModel):
     use_filename_parser: bool = False
     metadata_source: str | None = Field(default=None, max_length=40)
     pending_notes: str | None = Field(default=None, max_length=20_000)
+    filename_query: str | None = Field(default=None, max_length=200)
     max_pages: int = Field(default=5, ge=1, le=5)
 
 
@@ -617,18 +618,24 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         filename_metadata = parse_comic_filename(request.comic_path or "")
         filename_series = str(filename_metadata.get("series") or "").strip()
         filename_issue_number = str(filename_metadata.get("issue_number") or "").strip()
-        effective_series = filename_series if (request.use_filename_parser or pending_identity_changed) and filename_series else request.query
-        effective_format = request.format or filename_metadata.get("format")
-        effective_title = request.title or filename_metadata.get("title")
-        effective_writer = request.writer
-        effective_series_year = request.series_year or filename_metadata.get("series_year")
-        effective_issue_year = filename_metadata.get("year") or request.year
+        effective_series = (
+            filename_series or request.filename_query or request.query
+            if pending_identity_changed
+            else filename_series if request.use_filename_parser and filename_series else request.query
+        )
+        effective_format = filename_metadata.get("format") if pending_identity_changed else request.format or filename_metadata.get("format")
+        effective_title = filename_metadata.get("title") if pending_identity_changed else request.title or filename_metadata.get("title")
+        effective_writer = None if pending_identity_changed else request.writer
+        effective_series_year = filename_metadata.get("series_year") if pending_identity_changed else request.series_year or filename_metadata.get("series_year")
+        effective_issue_year = filename_metadata.get("year") if pending_identity_changed else filename_metadata.get("year") or request.year
+        effective_issue_number = filename_issue_number if pending_identity_changed else request.issue_number
+        effective_publisher_hint = filename_metadata.get("publisher") if pending_identity_changed else request.publisher
 
         verification_reasons: list[str] = []
         saved_cover_verification = None
         if saved_volume:
             title_evidence = rank_volume_candidates(
-                [saved_volume], series=effective_series, publisher=request.publisher,
+                [saved_volume], series=effective_series, publisher=effective_publisher_hint,
                 year=effective_series_year, publication_format=effective_format, title=effective_title, writer=effective_writer,
             )[0].evidence
             title_match = next((item for item in title_evidence if item.code == "series_title"), None)
@@ -641,8 +648,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             saved_issue = resolved_saved.get("issue") if isinstance(resolved_saved, dict) else None
             if volume_id and saved_issue_volume_id and volume_id != saved_issue_volume_id:
                 verification_reasons.append("Saved Volume ID conflicts with the parent volume of the saved Issue ID.")
-            if request.issue_number and isinstance(saved_issue, dict):
-                if _normalize_issue_number(saved_issue.get("issue_number")) != _normalize_issue_number(request.issue_number):
+            if effective_issue_number and isinstance(saved_issue, dict):
+                if _normalize_issue_number(saved_issue.get("issue_number")) != _normalize_issue_number(effective_issue_number):
                     verification_reasons.append("Saved issue number does not match the comic's issue number.")
             if effective_issue_year and isinstance(saved_issue, dict):
                 saved_cover_date = str(saved_issue.get("cover_date") or "")
@@ -704,7 +711,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # Without force_search, this is the sole candidate and no discovery runs.
         if saved_id_was_verified and saved_volume:
             saved_ranked = rank_volume_candidates(
-                [saved_volume], series=effective_series, publisher=request.publisher,
+                [saved_volume], series=effective_series, publisher=effective_publisher_hint,
                 year=effective_series_year, previous_volume_id=int(saved_volume["id"]),
                 publication_format=effective_format, title=effective_title, writer=effective_writer,
             )[0]
@@ -714,8 +721,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # Persistent confirmations survive cache expiry and can recover a previously
         # selected series volume even when this archive has no ComicInfo IDs yet.
         history_records = find_identified_series(effective_series, request.publisher)
-        effective_publisher = request.publisher
-        effective_publisher_source = "comic_metadata" if request.publisher else "none"
+        effective_publisher = effective_publisher_hint
+        effective_publisher_source = "comic_metadata" if effective_publisher_hint else "none"
         inferred_publisher = None
         if not effective_publisher:
             inferred_publisher = infer_confirmed_publisher(history_records)
@@ -863,6 +870,8 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "search_skipped_for_persistent_history": False,
             "saved_id_verification": saved_id_verification,
             "fresh_search_required": pending_identity_changed,
+            "effective_issue_number": effective_issue_number,
+            "effective_issue_year": effective_issue_year,
             "saved_issue_ids": list(saved_ids),
             "saved_volume_ids": list(saved_volume_ids),
             "saved_provenance": [
