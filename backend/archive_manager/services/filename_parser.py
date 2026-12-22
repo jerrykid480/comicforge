@@ -411,13 +411,8 @@ def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
     folder = re.fullmatch(r"(.+?)\s*(?:\(|\[)((?:19|20)\d{2})(?:\)|\])", path.parent.name)
     if folder:
         folder_series = _clean_words(folder.group(1)).casefold()
-        for reading in list(readings):
-            if (
-                folder_series == str(reading.get("series") or "").casefold()
-                and not reading.get("series_year")
-            ):
-                alternate = dict(reading)
-                alternate["series_year"] = folder.group(2)
-                add(alternate)
+        for reading in readings:
+            if folder_series == str(reading.get("series") or "").casefold() and not reading.get("series_year"):
+                reading["series_year"] = folder.group(2)
 
     return readings
