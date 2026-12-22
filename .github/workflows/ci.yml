@@ -175,3 +175,28 @@ jobs:
             APP_BUILD_VERSION=${{ steps.version.outputs.value }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+
+  unraid-template:
+    name: Generate Unraid template
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate repository-specific template
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME || github.repository_owner }}
+        run: |
+          python scripts/generate_unraid_template.py \\
+            --repository "$GITHUB_REPOSITORY" \\
+            --dockerhub-username "$DOCKERHUB_USERNAME" \\
+            --output dist/my-template.xml
+      - name: Upload Unraid template
+        uses: actions/upload-artifact@v4
+        with:
+          name: unraid-template
+          path: dist/my-template.xml
+          if-no-files-found: error
+          retention-days: 30
