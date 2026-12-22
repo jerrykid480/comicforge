@@ -84,6 +84,56 @@ def test_annual_saved_volume_is_verified_using_filename_format_and_two_years(mon
     assert client.search_calls == []
 
 
+
+def test_saved_issue_adjacent_cover_year_keeps_verified_fast_path(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "match", "reason": "Test cover match.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2024", issue_number="1",
+        notes=_notes(), comic_path="Batman/Batman-001 (2024).cbz",
+    ))
+
+    assert result["saved_id_verification"]["verified"] is True
+    assert result["search_skipped_for_verified_saved_id"] is True
+    assert client.search_calls == []
+
+
+def test_saved_issue_cover_year_more_than_one_year_away_fails_verification(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2026-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "match", "reason": "Test cover match.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2024", issue_number="1",
+        notes=_notes(), comic_path="Batman/Batman-001 (2024).cbz",
+    ))
+
+    assert result["saved_id_verification"]["verified"] is False
+    assert "cover year conflicts" in result["saved_id_verification"]["reason"]
+    assert result["search_skipped_for_verified_saved_id"] is False
+
 def test_annual_research_adds_format_qualified_series_query(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
