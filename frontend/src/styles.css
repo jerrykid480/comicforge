@@ -258,6 +258,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .large-cover { width: 100%; max-width: 220px; height: auto; max-height: 330px; min-height: 210px; object-fit: contain; border: 1px solid #29364d; border-radius: 8px; background: #0b1020; }
 .cover-column > span { color: #8998ad; font-size: 11px; }
 .comic-metadata { min-width: 0; }
+.comic-metadata > .metadata-editor { margin-top: 0; }
 .comic-metadata .inspection-stats { margin: 0 0 16px; }
 .comic-metadata .inspection-stats div { padding: 12px; }
 .comic-metadata .inspection-stats strong { font-size: 16px; }
