@@ -232,18 +232,32 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
     onDraftChange?.(null);
   }
 
-  function clearAllTags() {
-    if (saving) return;
+  async function deleteAllTags() {
+    if (saving || metadataSource !== "ComicInfo.xml") return;
     const confirmed = window.confirm(
-      "Delete all ComicInfo tags for this comic? This clears every editable metadata field and page-level tag. The archive images are not affected. The deletion is written when you click Save metadata."
+      "Permanently delete ComicInfo.xml from this comic archive now? This immediately removes all embedded metadata and page tags, and discards any unsaved editor changes. Comic images and other archive files are preserved. This cannot be undone."
     );
     if (!confirmed) return;
-    setFilenameSuggestionsDismissed(false);
-    setDraft((current) => Object.fromEntries(Object.keys(current).map((field) => [field, ""])));
-    setSelectedProposalFields(new Set());
-    setPages((current) => current.map((page) => ({ image: page.image })));
-    setPagesTouched(true);
+    setSaving(true);
     setError(null);
+    try {
+      const response = await fetch("/api/comics/delete-tags", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to delete ComicInfo.xml.");
+      onDraftChange?.(null);
+      onSaved(payload.inspection as Inspection, payload.path as string | undefined);
+      setSelectedProposalFields(new Set());
+      setPagesTouched(false);
+      setActiveTab("Issue");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to delete ComicInfo.xml.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function updatePage(index: number, patch: Partial<ComicPage>) {
@@ -261,7 +275,7 @@ export default function MetadataEditor({ path, archiveType, metadata, metadataSo
         </div>
         <div className="metadata-editor-actions">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className="secondary-button metadata-clear-button" onClick={clearAllTags} disabled={saving || (!Object.values(draft).some((value) => value.trim()) && !pages.some((page) => Object.keys(page).some((key) => key !== "image")) && !metadata?.gtin && !metadata?.story_arc_number)}>
+          <button className="secondary-button metadata-clear-button" onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"}>
             <Trash2 size={14} /> Delete tags
           </button>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>

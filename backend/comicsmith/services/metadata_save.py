@@ -16,6 +16,8 @@ from comicsmith.services.cbz_writer import (
     stage_cbz_metadata_update,
     stage_cbr_as_cbz_metadata_update,
     validate_cbz_integrity,
+    stage_cbz_without_comicinfo,
+    stage_cbr_without_comicinfo,
 )
 from comicsmith.services.comicvine_notes import extract_comicvine_volume_ids
 from comicsmith.services.identification_history import record_confirmation
@@ -158,3 +160,87 @@ def save_comic_metadata(relative_path: str, updates: dict[str, object | None], s
             os.replace(rollback_path, comic_path)
             rollback_path = None
         raise
+
+
+def delete_comicinfo(relative_path: str) -> dict[str, Any]:
+    """Remove ComicInfo.xml transactionally, converting CBR archives to CBZ."""
+    comic_path = safe_mapped_path(relative_path)
+    if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
+        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
+    if not stat.S_ISREG(comic_path.stat().st_mode):
+        raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
+    converting_cbr = comic_path.suffix.casefold() == ".cbr"
+    destination = comic_path.with_suffix(".cbz") if converting_cbr else comic_path
+    if converting_cbr and destination.exists():
+        raise HTTPException(status_code=409, detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.")
+    descriptor, temp_name = tempfile.mkstemp(prefix=".comicsmith-delete-tags-", suffix=".cbz", dir=comic_path.parent)
+    os.close(descriptor)
+    staged = Path(temp_name)
+    staged.unlink()
+    backup: Path | None = None
+    installed = False
+    try:
+        original_stat = comic_path.stat()
+        if not converting_cbr:
+            backup_descriptor, backup_name = tempfile.mkstemp(prefix=".comicsmith-rollback-", suffix=".cbz", dir=comic_path.parent)
+            os.close(backup_descriptor)
+            backup = Path(backup_name)
+            shutil.copy2(comic_path, backup)
+        if converting_cbr:
+            stage_cbr_without_comicinfo(comic_path, staged)
+        else:
+            stage_cbz_without_comicinfo(comic_path, staged)
+        os.chmod(staged, stat.S_IMODE(original_stat.st_mode))
+        if hasattr(os, "chown") and os.geteuid() == 0:
+            os.chown(staged, original_stat.st_uid, original_stat.st_gid)
+        inspection = validate_cbz_integrity(staged)
+        if inspection.get("metadata_source") == "ComicInfo.xml":
+            raise CBZWriteError("ComicInfo.xml remains in the staged archive")
+        if converting_cbr:
+            os.link(staged, destination)
+            installed = True
+            staged.unlink()
+            inspection = validate_cbz_integrity(destination)
+            if inspection.get("metadata_source") == "ComicInfo.xml":
+                raise CBZWriteError("ComicInfo.xml remains in the converted archive")
+            comic_path.unlink()
+            installed = False
+            saved_path = destination
+        else:
+            os.replace(staged, comic_path)
+            saved_path = comic_path
+            try:
+                inspection = validate_cbz_integrity(saved_path)
+                if inspection.get("metadata_source") == "ComicInfo.xml":
+                    raise CBZWriteError("ComicInfo.xml remains in the updated archive")
+            except Exception:
+                if backup and backup.exists():
+                    os.replace(backup, comic_path)
+                    backup = None
+                raise
+        if backup:
+            backup.unlink(missing_ok=True)
+            backup = None
+        saved_relative = saved_path.relative_to(configured_root()).as_posix()
+        inspection["path"] = saved_relative
+        return {"path": saved_relative, "converted_from_cbr": converting_cbr, "original_cbr_deleted": converting_cbr, "ok": True, "inspection": inspection}
+    except HTTPException:
+        staged.unlink(missing_ok=True)
+        if installed:
+            destination.unlink(missing_ok=True)
+        if backup:
+            backup.unlink(missing_ok=True)
+        raise
+    except Exception as exc:
+        staged.unlink(missing_ok=True)
+        if installed:
+            destination.unlink(missing_ok=True)
+        if backup and backup.exists():
+            os.replace(backup, comic_path)
+            backup = None
+        if isinstance(exc, CBZWriteError):
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if isinstance(exc, OSError):
+            raise HTTPException(status_code=500, detail="Unable to safely delete ComicInfo.xml from the comic archive") from exc
+        raise
+

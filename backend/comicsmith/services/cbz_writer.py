@@ -236,6 +236,96 @@ def stage_cbz_metadata_update(
         raise CBZWriteError(f"Unable to stage CBZ metadata update: {exc}") from exc
 
 
+
+def stage_cbz_without_comicinfo(source_path: str | Path, staged_path: str | Path) -> Path:
+    """Stage a CBZ copy with every ComicInfo.xml entry removed."""
+    source, staged = Path(source_path).resolve(strict=True), Path(staged_path).resolve()
+    if source.suffix.casefold() != ".cbz" or not source.is_file() or source == staged or staged.exists():
+        raise CBZWriteError("Source or staged CBZ path is invalid")
+    descriptor, temporary_name = tempfile.mkstemp(prefix=".comicsmith-delete-tags-", suffix=".cbz", dir=staged.parent)
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        with zipfile.ZipFile(source, "r") as original:
+            entries = original.infolist()
+            validate_archive_entries(entries)
+            metadata_entries = [i for i in entries if not i.is_dir() and PurePosixPath(i.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"]
+            if not metadata_entries:
+                raise CBZWriteError("This archive does not contain ComicInfo.xml")
+            with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
+                output.comment = original.comment
+                for info in entries:
+                    if info in metadata_entries:
+                        continue
+                    if info.is_dir():
+                        output.writestr(copy.copy(info), b"")
+                    else:
+                        with original.open(info, "r") as src, output.open(copy.copy(info), "w") as dst:
+                            shutil.copyfileobj(src, dst, length=1024 * 1024)
+        with zipfile.ZipFile(temporary, "r") as check:
+            bad = check.testzip()
+            if bad is not None:
+                raise CBZWriteError(f"Staged archive failed CRC validation: {bad}")
+        with temporary.open("rb") as stream:
+            inspected = inspect_cbz(stream, source.name)
+        if inspected.get("metadata_source") == "ComicInfo.xml":
+            raise CBZWriteError("ComicInfo.xml is still present in staged archive")
+        os.replace(temporary, staged)
+        return staged
+    except Exception as exc:
+        temporary.unlink(missing_ok=True)
+        if isinstance(exc, CBZWriteError):
+            raise
+        raise CBZWriteError(f"Unable to remove ComicInfo.xml safely: {exc}") from exc
+
+
+def stage_cbr_without_comicinfo(source_path: str | Path, staged_path: str | Path) -> Path:
+    """Convert a CBR to CBZ while omitting ComicInfo.xml and preserving page order."""
+    source, staged = Path(source_path).resolve(strict=True), Path(staged_path).resolve()
+    if source.suffix.casefold() != ".cbr" or not source.is_file() or source == staged or staged.exists():
+        raise CBZWriteError("Source or staged CBR path is invalid")
+    descriptor, temporary_name = tempfile.mkstemp(prefix=".comicsmith-delete-tags-", suffix=".cbz", dir=staged.parent)
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        with rarfile.RarFile(source, mode="r", errors="strict") as original:
+            entries = original.infolist()
+            validate_archive_entries(entries)
+            files = [i for i in entries if not i.is_dir()]
+            metadata_entries = [i for i in files if PurePosixPath(str(i.filename).replace("\\", "/")).name.casefold() == "comicinfo.xml"]
+            if not metadata_entries:
+                raise CBZWriteError("This archive does not contain ComicInfo.xml")
+            with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
+                for info in entries:
+                    name = str(info.filename).replace("\\", "/")
+                    if any(info is item for item in metadata_entries):
+                        continue
+                    zi = zipfile.ZipInfo(name, date_time=tuple(getattr(info, "date_time", (1980, 1, 1, 0, 0, 0))))
+                    zi.compress_type = zipfile.ZIP_STORED
+                    if info.is_dir():
+                        zi.external_attr = (0o40755 << 16) | 0x10
+                        output.writestr(zi, b"")
+                    else:
+                        with original.open(info, mode="r") as src, output.open(zi, "w") as dst:
+                            shutil.copyfileobj(src, dst, length=1024 * 1024)
+        with zipfile.ZipFile(temporary, "r") as check:
+            bad = check.testzip()
+            if bad is not None:
+                raise CBZWriteError(f"Staged archive failed CRC validation: {bad}")
+        with temporary.open("rb") as stream:
+            inspected = inspect_cbz(stream, source.stem + ".cbz")
+        with source.open("rb") as stream:
+            original_inspection = inspect_cbr(stream, source.name)
+        if inspected.get("metadata_source") == "ComicInfo.xml" or inspected.get("page_count") != original_inspection.get("page_count") or inspected.get("pages") != original_inspection.get("pages"):
+            raise CBZWriteError("Converted archive failed metadata removal or page preservation checks")
+        os.replace(temporary, staged)
+        return staged
+    except Exception as exc:
+        temporary.unlink(missing_ok=True)
+        if isinstance(exc, CBZWriteError):
+            raise
+        raise CBZWriteError(f"Unable to convert CBR and remove ComicInfo.xml safely: {exc}") from exc
+
 def validate_cbz_integrity(
     archive_path: str | Path,
     *,
