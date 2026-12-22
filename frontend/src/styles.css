@@ -1069,10 +1069,4 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-.selected-files-heading { align-items:center; gap:10px; }
-.select-files-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; }
-.select-files-actions button { min-height:30px; padding:6px 9px; font-size:10px; white-space:nowrap; }
-@media (max-width:560px) {
-  .selected-files-heading { align-items:flex-start; flex-direction:column; }
-  .select-files-actions { width:100%; justify-content:flex-start; }
-}
+
