@@ -303,6 +303,7 @@ export default function AutoRunModal({
     setStatuses(initial);
     try {
       for (const [index, file] of files.entries()) {
+        setActivity([]);
         setActivePath(file.path);
         setStage("series");
         updateStatus(file.path, "Identifying");
