@@ -6,6 +6,7 @@ import {
   selectSeriesFromCrossVolumeIssues,
 } from "./shared/identificationMatching";
 import { buildProductNotes } from "./shared/productProvenance";
+import { fetchComicVineIssueMetadata, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
 
 type RunMode = "normal" | "dry-run";
 type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Needs Review" | "Failed";
@@ -27,16 +28,6 @@ function filename(path: string) {
   return path.split(/[\\/]/).pop() ?? path;
 }
 
-async function postJson(url: string, body: Record<string, unknown>) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const payload = await response.json();
-  if (!response.ok) throw new Error(payload.detail ?? "The request failed.");
-  return payload;
-}
 
 function removeGeneratedProvenance(notes: string, productName: string) {
   const escapedName = productName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -161,7 +152,7 @@ export default function AutoRunModal({
 
     setStage("series");
     log("Searching ComicVine for series: " + query);
-    const searchPayload = await postJson("/api/providers/comicvine/search", {
+    const searchPayload = await searchComicVineSeries({
       query,
       publisher: existing.publisher ?? null,
       year: existing.year ?? null,
@@ -197,7 +188,7 @@ export default function AutoRunModal({
       }).slice(0, 20);
       if (possibleVolumes.length) {
         log("Series ranking is ambiguous. Checking the issue and cover across " + possibleVolumes.length + " likely series runs.");
-        const crossPayload = await postJson("/api/providers/comicvine/issues", {
+        const crossPayload = await loadComicVineIssues({
           volume_ids: possibleVolumes.map((candidate: any) => Number(candidate.volume.id)),
           issue_number: issueNumber,
           year: issueYear,
@@ -253,7 +244,7 @@ export default function AutoRunModal({
     log("Retrieving full issue metadata and creator credits.");
     let enriched: Record<string, any> = {};
     try {
-      const metadataPayload = await postJson("/api/providers/comicvine/issue-metadata", {
+      const metadataPayload = await fetchComicVineIssueMetadata({
         issue_id: Number(issue.id),
         existing_metadata: existing,
       });
