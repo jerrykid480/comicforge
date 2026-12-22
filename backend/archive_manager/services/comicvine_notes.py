@@ -76,13 +76,13 @@ def extract_comicvine_volume_ids(notes: str | None) -> tuple[int, ...]:
 def _application_from_record(prefix: str, body: str) -> tuple[str | None, str | None, str | None]:
     """Extract an optional app, version, and timestamp from a provenance record."""
     normalized = body.strip()
-    source = _COMICVINE_SOURCE.search(normalized)
-    if source:
-        normalized = normalized[:source.start()].strip()
     timestamp_match = _TIMESTAMP.search(normalized)
     tagged_at = timestamp_match.group(1) if timestamp_match else None
     if timestamp_match:
         normalized = normalized[:timestamp_match.start()].strip()
+    source = _COMICVINE_SOURCE.search(normalized)
+    if source:
+        normalized = normalized[:source.start()].strip()
 
     # "Scraped metadata from ComicVine" identifies the source, not an app.
     if prefix.casefold() == "scraped metadata" and normalized.casefold().startswith("from comicvine"):
