@@ -571,10 +571,18 @@ def test_filename_parser_drives_primary_search_without_comicinfo_series(monkeypa
         use_filename_parser=True,
     ))
 
-    assert client.search_calls == [("Batman", 100, 0)]
+    assert client.search_calls == [
+        ("Batman", 100, 0),
+        ("Batman - One Bad Day", 100, 0),
+    ]
     assert result["query"] == "Batman"
     assert result["filename_evidence"]["series"] == "Batman"
     assert result["filename_evidence"]["title"] == "One Bad Day"
+    assert result["filename_readings"][0]["series"] == "Batman"
+    assert any(
+        reading["series"] == "Batman - One Bad Day"
+        for reading in result["filename_readings"]
+    )
     assert result["candidates"][0]["volume"]["id"] == 300
 
 

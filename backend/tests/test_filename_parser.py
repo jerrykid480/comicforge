@@ -456,3 +456,44 @@ def test_parses_bare_issue_in_single_word_dash_separated_title() -> None:
         "issue_number": "1",
         "series": "Batman",
     }
+
+
+
+def test_filename_candidates_preserve_numeric_series_names() -> None:
+    from archive_manager.services.filename_parser import parse_comic_filename_candidates
+
+    for filename, expected_series in (
+        ("Marvel 1602 #1.cbz", "Marvel 1602"),
+        ("Spider-Man 2099 #1.cbz", "Spider-Man 2099"),
+        ("Batman 2024 #1.cbz", "Batman 2024"),
+    ):
+        readings = parse_comic_filename_candidates(filename)
+        assert readings[0]["series"] == expected_series
+        assert len(readings) == 1
+
+
+def test_filename_candidates_preserve_complete_pre_issue_dash_name() -> None:
+    from archive_manager.services.filename_parser import parse_comic_filename_candidates
+
+    readings = parse_comic_filename_candidates("Batman - Three Jokers 02.cbz")
+    assert readings[0]["series"] == "Batman"
+    assert readings[0]["title"] == "Three Jokers"
+    assert any(item.get("series") == "Batman - Three Jokers" and "title" not in item for item in readings)
+
+
+def test_filename_candidates_keep_colon_and_normalize_separators() -> None:
+    from archive_manager.services.filename_parser import parse_comic_filename_candidates
+
+    assert parse_comic_filename_candidates("Batman: Three Jokers 002.cbz")[0]["series"] == "Batman: Three Jokers"
+    assert parse_comic_filename_candidates("Batman_Three_Jokers_002.cbz")[0]["series"] == "Batman Three Jokers"
+    assert parse_comic_filename_candidates("Batman.Three.Jokers.002.cbz")[0]["series"] == "Batman Three Jokers"
+
+
+
+def test_filename_candidates_do_not_treat_post_issue_dash_as_series_name() -> None:
+    from archive_manager.services.filename_parser import parse_comic_filename_candidates
+
+    readings = parse_comic_filename_candidates("Batman 001 - The Long Halloween.cbz")
+    assert readings[0]["series"] == "Batman"
+    assert readings[0]["title"] == "The Long Halloween"
+    assert all(item.get("series") != "Batman - The Long Halloween" for item in readings)

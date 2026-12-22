@@ -357,3 +357,52 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
     if release_groups:
         inferred["scan_information"] = ", ".join(release_groups)
     return inferred
+
+
+def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
+    """Return a short list of plausible filename readings for provider matching."""
+    primary = parse_comic_filename(filename)
+    if not primary:
+        return []
+
+    readings: list[dict[str, str]] = []
+
+    def add(reading: dict[str, str]) -> None:
+        if not reading.get("series"):
+            return
+        key = (
+            reading.get("series", "").casefold(),
+            reading.get("series_year", ""),
+            reading.get("title", "").casefold(),
+            reading.get("issue_number", ""),
+        )
+        if not any((
+            item.get("series", "").casefold(),
+            item.get("series_year", ""),
+            item.get("title", "").casefold(),
+            item.get("issue_number", ""),
+        ) == key for item in readings):
+            readings.append(reading)
+
+    add(dict(primary))
+
+    # Keep numeric suffixes as part of the series name. A trailing number
+    # such as 1602, 2019, 2024, or 2099 is not enough evidence to infer a
+    # series-start year. Explicit parenthetical years are parsed separately.
+
+    # A pre-issue dash can separate series and title, or belong to the
+    # complete series name. Preserve both readings for ComicVine.
+    if primary.get("issue_number") and primary.get("title"):
+        stem = _normalize_filename(filename)
+        issue_position = stem.rfind(str(primary["issue_number"]))
+        dash_position = stem.find(" - ")
+        if issue_position >= 0 and 0 <= dash_position < issue_position:
+            alternate = dict(primary)
+            alternate["series"] = _clean_words(
+                f"{primary.get('series', '')} - {primary.get('title', '')}"
+            )
+            alternate.pop("title", None)
+            add(alternate)
+
+
+    return readings
