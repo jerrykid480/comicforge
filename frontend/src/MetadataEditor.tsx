@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Check, LoaderCircle, Save, Trash2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
+import ConfirmDialog from "./ConfirmDialog";
 
 export type ComicPage = {
   image: number;
@@ -135,6 +136,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   }, [proposedMetadata]);
   const [saving, setSaving] = useState(false);
   const [deletingTags, setDeletingTags] = useState(false);
+  const [deleteTagsConfirmationOpen, setDeleteTagsConfirmationOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
@@ -250,10 +252,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
   async function deleteAllTags() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
-    const confirmed = window.confirm(
-      "Permanently delete ComicInfo.xml from this comic archive now? This immediately removes all embedded metadata and page tags, and discards any unsaved editor changes. Comic images and other archive files are preserved. This cannot be undone."
-    );
-    if (!confirmed) return;
     setSaving(true);
     setDeletingTags(true);
     setError(null);
@@ -293,7 +291,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
         <div className="metadata-editor-actions">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>
+          <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => setDeleteTagsConfirmationOpen(true)} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>
             {deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}
           </button>
           <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
@@ -302,7 +300,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
         {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => void deleteAllTags()} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>{deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}</button>
+          <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => setDeleteTagsConfirmationOpen(true)} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>{deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}</button>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving && !deletingTags ? "Saving..." : <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>}</button>
         </div>, actionsTarget)}
       </div>
@@ -373,6 +371,18 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
         <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{saving && !deletingTags ? "Saving..." : archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
       </div>
+      {deleteTagsConfirmationOpen && (
+        <ConfirmDialog
+          title="Permanently delete ComicInfo.xml?"
+          description="This immediately removes all embedded metadata and page tags, and discards any unsaved editor changes. Comic images and other archive files are preserved. This cannot be undone."
+          role="alertdialog"
+          actions={[
+            { label: "Cancel", variant: "secondary", onClick: () => setDeleteTagsConfirmationOpen(false) },
+            { label: "Permanently Delete", variant: "danger", onClick: async () => { setDeleteTagsConfirmationOpen(false); await deleteAllTags(); } },
+          ]}
+          onClose={() => setDeleteTagsConfirmationOpen(false)}
+        />
+      )}
     </section>
   );
 }
