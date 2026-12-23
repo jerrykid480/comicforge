@@ -107,9 +107,15 @@ def test_cleanup_caps_finished_jobs_and_per_job_events(tmp_path: Path):
     now = datetime.now(timezone.utc).isoformat()
     job_ids = [store.create_job([]) for _ in range(MAX_FINISHED_JOBS + 2)]
     with store._connect() as connection:
+        from datetime import timedelta
+        base_time = datetime.now(timezone.utc)
         connection.executemany(
             "UPDATE jobs SET status='completed', finished_at=?, updated_at=? WHERE id=?",
-            [(now, now, job_id) for job_id in job_ids],
+            [
+                ((base_time + timedelta(seconds=index)).isoformat(),
+                 (base_time + timedelta(seconds=index)).isoformat(), job_id)
+                for index, job_id in enumerate(job_ids)
+            ],
         )
         connection.executemany(
             "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
