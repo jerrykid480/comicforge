@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from archive_manager.services.mapped_paths import safe_mapped_path
+from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
 
 router = APIRouter(prefix="/api/jobs", tags=["background jobs"])
 
@@ -56,6 +57,51 @@ async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, A
     if worker is not None:
         worker.notify()
     return {"job_id": job_id, "status": "queued", "total_items": len(normalized)}
+
+
+@router.post("/{job_id}/items/{item_id}/retry")
+async def retry_job_item(job_id: str, item_id: int, request: Request) -> dict[str, Any]:
+    """Requeue a failed item after refreshing its current archive baseline."""
+    store = _store(request)
+    job = await asyncio.to_thread(store.get_job, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Background job was not found.")
+    items = await asyncio.to_thread(store.list_items, job_id)
+    item = next((entry for entry in items if entry["id"] == item_id), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Job item was not found.")
+    if item["status"] != "failed":
+        raise HTTPException(status_code=409, detail="Only failed items can be retried.")
+    try:
+        archive = safe_mapped_path(item["path"])
+        if not archive.is_file() or archive.suffix.casefold() not in {".cbz", ".cbr"}:
+            raise HTTPException(status_code=400, detail="The comic archive is no longer available.")
+        inspection_payload = await asyncio.to_thread(
+            inspect_mapped_comics, InspectMappedRequest(paths=[item["path"]])
+        )
+        inspected = (inspection_payload.get("results") or [{}])[0]
+        if not inspected.get("ok"):
+            raise HTTPException(
+                status_code=409,
+                detail=inspected.get("error") or "The comic could not be inspected for a safe retry.",
+            )
+        metadata = inspected["inspection"].get("metadata") or {}
+        stat = archive.stat()
+        fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
+        snapshot = {
+            "startingMetadata": metadata,
+            "startingSeriesYear": metadata.get("series_year"),
+        }
+        await asyncio.to_thread(
+            store.retry_failed_item, job_id, item_id,
+            snapshot=snapshot, file_fingerprint=fingerprint,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    worker = getattr(request.app.state, "job_worker", None)
+    if worker is not None:
+        worker.notify()
+    return {"job_id": job_id, "item_id": item_id, "status": "queued"}
 
 
 @router.get("")
