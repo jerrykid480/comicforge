@@ -197,6 +197,15 @@ class JobStore:
                 )
             connection.execute(
                 """UPDATE jobs SET status='queued', updated_at=?,
+                   completed_items=(
+                       SELECT COUNT(*) FROM job_items
+                       WHERE job_items.job_id=jobs.id
+                         AND job_items.status IN ('saved','unchanged','unmatched','skipped')
+                   ),
+                   failed_items=(
+                       SELECT COUNT(*) FROM job_items
+                       WHERE job_items.job_id=jobs.id AND job_items.status='failed'
+                   ),
                    error='Recovered after application restart; interrupted item(s) require review.'
                    WHERE status='running'""",
                 (now,),
