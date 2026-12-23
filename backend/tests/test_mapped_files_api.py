@@ -325,6 +325,39 @@ def test_browse_mapped_files_paginates_more_than_one_thousand_entries(tmp_path: 
     assert len(paths) == len(set(paths)) == 1005
 
 
+
+def test_browse_mapped_files_uses_stable_disk_backed_pages(tmp_path: Path, monkeypatch) -> None:
+    for index in range(237):
+        (tmp_path / f"Comic {index:04}.cbz").write_bytes(b"archive")
+    (tmp_path / "Series").mkdir()
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    first = client.get("/api/files", params={"offset": 0, "limit": 100})
+    session_id = first.json()["session_id"]
+    (tmp_path / "New Comic.cbz").write_bytes(b"archive")
+    second = client.get("/api/files", params={"offset": 100, "limit": 100, "session_id": session_id})
+    third = client.get("/api/files", params={"offset": 200, "limit": 100, "session_id": session_id})
+
+    assert first.status_code == second.status_code == third.status_code == 200
+    assert first.json()["total"] == second.json()["total"] == third.json()["total"] == 238
+    assert len(first.json()["entries"]) == len(second.json()["entries"]) == 100
+    assert len(third.json()["entries"]) == 38
+    assert all(entry["kind"] == "directory" for entry in first.json()["entries"][:1])
+    paths = [entry["path"] for payload in (first.json(), second.json(), third.json()) for entry in payload["entries"]]
+    assert len(paths) == len(set(paths)) == 238
+    assert "New Comic.cbz" not in paths
+    assert (tmp_path.parent / "archive-manager" / "cache" / "discovery.sqlite3").exists() or any(
+        path.name == "discovery.sqlite3" for path in tmp_path.rglob("discovery.sqlite3")
+    )
+
+
+def test_browse_mapped_files_rejects_expired_session(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    first = client.get("/api/files")
+    response = client.get("/api/files", params={"session_id": "unknown-browse-session"})
+    assert first.status_code == 200
+    assert response.status_code == 410
+
 def test_discover_folder_paginates_more_than_one_hundred_comics(tmp_path: Path, monkeypatch) -> None:
     for index in range(237):
         (tmp_path / f"Comic {index:04}.cbz").write_bytes(b"archive")
