@@ -11,7 +11,7 @@ import { buildProductNotes } from "./shared/productProvenance";
 
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
-type BrowseResult = { path: string; parent: string | null; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
+type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
@@ -688,7 +688,16 @@ export default function App() {
     setPickerLoading(true);
     setPickerError(null);
     try {
-      const response = await fetch("/api/files?path=" + encodeURIComponent(nextPath) + "&offset=" + offset + "&limit=200");
+      const sessionId = pickerBrowse?.path === nextPath ? pickerBrowse.session_id : null;
+      const query = new URLSearchParams({ path: nextPath, offset: String(offset), limit: "200" });
+      if (sessionId) query.set("session_id", sessionId);
+      let response = await fetch("/api/files?" + query.toString());
+      if (response.status === 410 && sessionId) {
+        query.delete("session_id");
+        query.set("offset", "0");
+        response = await fetch("/api/files?" + query.toString());
+        offset = 0;
+      }
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to browse mapped comics.");
       setPickerBrowse(payload as BrowseResult);
