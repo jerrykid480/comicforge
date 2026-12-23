@@ -74,6 +74,29 @@ def test_strips_leading_zeroes_from_filename_issue_defaults(filename: str, expec
     assert result["metadata"]["issue_number"] == expected_issue
 
 
+def test_filename_fills_missing_comicinfo_fields_without_overwriting_existing_values() -> None:
+    xml = b"<ComicInfo><Series>Canonical Batman</Series><Number>99</Number><Year>2020</Year><Title></Title></ComicInfo>"
+    result = inspect_cbz(
+        make_cbz({"001.png": b"page", "ComicInfo.xml": xml}),
+        "Batman - The Long Halloween #001 (2025).cbz",
+    )
+
+    assert result["metadata_source"] == "ComicInfo.xml"
+    assert result["metadata_schema_valid"] is False
+    assert result["metadata"]["series"] == "Canonical Batman"
+    assert result["metadata"]["issue_number"] == "99"
+    assert result["metadata"]["year"] == "2020"
+    assert result["metadata"]["title"] == "The Long Halloween"
+
+
+def test_filename_does_not_fill_generic_uploaded_archive_comicinfo() -> None:
+    result = inspect_cbz(
+        make_cbz({"ComicInfo.xml": b"<ComicInfo><Publisher>DC Comics</Publisher></ComicInfo>"}),
+        "uploaded.cbz",
+    )
+    assert result["metadata"] == {"publisher": "DC Comics"}
+
+
 def test_rejects_invalid_zip() -> None:
     with pytest.raises(ArchiveInspectionError, match="Unable to read CBZ"):
         inspect_cbz(BytesIO(b"not a zip file"))
