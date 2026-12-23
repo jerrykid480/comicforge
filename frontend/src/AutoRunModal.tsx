@@ -56,6 +56,7 @@ export default function AutoRunModal({ open, files, onClose, onStatusChange, onS
   const handledSaved = useRef<Set<number>>(new Set());
   const handledRemoval = useRef<Set<number>>(new Set());
   const lastEventId = useRef(0);
+  const checkedJobsRef = useRef(false);
   const onStatusChangeRef = useRef(onStatusChange);
   const onSavedRef = useRef(onSaved);
   const onRemoveFromSelectionRef = useRef(onRemoveFromSelection);
@@ -92,6 +93,8 @@ export default function AutoRunModal({ open, files, onClose, onStatusChange, onS
   }, []);
 
   useEffect(() => {
+    if (!open && checkedJobsRef.current) return;
+    checkedJobsRef.current = true;
     let cancelled = false;
     (async () => {
       try {
@@ -110,7 +113,7 @@ export default function AutoRunModal({ open, files, onClose, onStatusChange, onS
       }
     })();
     return () => { cancelled = true; };
-  }, [syncJob]);
+  }, [open, syncJob]);
 
   useEffect(() => {
     if (!jobId || !started) return;
