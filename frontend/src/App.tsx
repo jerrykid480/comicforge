@@ -1395,8 +1395,8 @@ export default function App() {
         </div>
       )}
 
-      {autoRunOpen && (
-        <AutoRunModal
+      <AutoRunModal
+          open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
             const metadata = item.inspection!.metadata ?? {};
             const pending = pendingMetadataChanges[item.path];
@@ -1447,7 +1447,6 @@ export default function App() {
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
         />
-      )}
       {pickerMode && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
