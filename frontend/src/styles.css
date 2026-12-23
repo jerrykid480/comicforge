@@ -1028,7 +1028,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .auto-run-file-row > svg { flex:0 0 auto; }
 .auto-run-status-icon.saved, .auto-run-status-icon.unchanged { color:#83d7aa; }
 .auto-run-status-icon.changes, .auto-run-status-icon.queued { color:#f0b183; }
-.auto-run-status-icon.needs-review { color:#e5c27c; }
+.auto-run-status-icon.unmatched { color:#e5c27c; }
 .auto-run-status-icon.failed { color:#f29b9b; }
 .auto-run-file-row > div { display:grid; min-width:0; gap:3px; }
 .auto-run-file-row strong { overflow:hidden; color:#dce4ef; font-size:10px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
@@ -1056,7 +1056,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .auto-run-file-status { flex:0 0 auto; max-width:90px; overflow:hidden; padding:3px 5px; border:1px solid #40506a; border-radius:5px; color:#aab7ca; font-size:8px; text-overflow:ellipsis; white-space:nowrap; }
 .auto-run-file-status.saved, .auto-run-file-status.unchanged { border-color:#347b5a; color:#83d7aa; }
 .auto-run-file-status.changes { border-color:#936137; color:#f0b183; }
-.auto-run-file-status.needs-review { border-color:#8c6d39; color:#e5c27c; }
+.auto-run-file-status.unmatched { border-color:#8c6d39; color:#e5c27c; }
 .auto-run-file-status.failed { border-color:#914d50; color:#f29b9b; }
 .auto-run-file-status.identifying { border-color:#936137; color:#f0b183; }
 @media (max-width:760px) {
