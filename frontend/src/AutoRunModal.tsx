@@ -8,6 +8,7 @@ type JobItem = { id: number; path: string; status: string; error?: string | null
 type Props = {
   open: boolean;
   files: AutoRunFile[]; productName: string; appVersion: string; schemaVersion: string; onClose: () => void;
+  onRestoreFiles: (paths: string[]) => Promise<void>;
   onStatusChange: (path: string, status: RunStatus) => void;
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
   onRemoveFromSelection: (paths: string[]) => void;
@@ -57,16 +58,23 @@ export default function AutoRunModal({ open, files, onClose, onStatusChange, onS
   const handledRemoval = useRef<Set<number>>(new Set());
   const lastEventId = useRef(0);
   const checkedJobsRef = useRef(false);
+  const onRestoreFilesRef = useRef(onRestoreFiles);
   const onStatusChangeRef = useRef(onStatusChange);
   const onSavedRef = useRef(onSaved);
   const onRemoveFromSelectionRef = useRef(onRemoveFromSelection);
-  onStatusChangeRef.current = onStatusChange;
+  onRestoreFilesRef.current = onRestoreFiles;
+    onStatusChangeRef.current = onStatusChange;
   onSavedRef.current = onSaved;
   onRemoveFromSelectionRef.current = onRemoveFromSelection;
 
   const syncJob = useCallback(async (id: string) => {
     const payload = await requestJson<{ job: any; items: JobItem[] }>(`/api/jobs/${encodeURIComponent(id)}`);
     setJobItems(payload.items);
+    try {
+      await onRestoreFilesRef.current(payload.items.map((item) => item.path));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not restore the comics from the active Auto Run job.");
+    }
     const dryRun = Boolean(payload.job.options?.dry_run);
     const removeCompleted = Boolean(payload.job.options?.remove_completed_from_selection);
     setMode(dryRun ? "dry-run" : "normal");
