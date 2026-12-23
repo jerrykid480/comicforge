@@ -8,6 +8,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
 import { buildProductNotes } from "./shared/productProvenance";
+import { getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -85,6 +86,7 @@ export default function App() {
   const [pickerLoading, setPickerLoading] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [results, setResults] = useState<InspectionResult[]>([]);
+  const [activePageNames, setActivePageNames] = useState<string[]>([]);
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [loadedCoverPath, setLoadedCoverPath] = useState<string | null>(null);
   const [failedCoverPath, setFailedCoverPath] = useState<string | null>(null);
@@ -161,6 +163,18 @@ export default function App() {
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
+  useEffect(() => {
+    let current = true;
+    setActivePageNames([]);
+    if (activeResult?.ok && activeResult.inspection) {
+      void getPageNames(activeResult.path).then((pages) => {
+        if (current) setActivePageNames(pages);
+      }).catch((reason) => {
+        if (current) setError(reason instanceof Error ? reason.message : "Unable to load comic page names.");
+      });
+    }
+    return () => { current = false; };
+  }, [activeResult?.path]);
   const selectedResultsPageCount = Math.max(1, Math.ceil(results.length / selectedResultsPageSize));
   const visibleResults = results.slice(selectedResultsPage * selectedResultsPageSize, (selectedResultsPage + 1) * selectedResultsPageSize);
   function getIdentifyMetadata(result = activeResult) {
@@ -735,7 +749,14 @@ export default function App() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Inspection request failed.");
-      inspected.push(...(payload.results as InspectionResult[]));
+      const batch = payload.results as InspectionResult[];
+      await storePageNames(batch.filter((item) => item.ok && item.inspection).map((item) => ({
+        path: item.path,
+        pages: item.inspection?.pages ?? [],
+      })));
+      inspected.push(...batch.map((item) => item.inspection
+        ? { ...item, inspection: { ...item.inspection, pages: [] } }
+        : item));
     }
     return inspected;
   }
@@ -1234,7 +1255,7 @@ export default function App() {
                         archiveType={activeResult.inspection.archive_type}
                         metadata={activeResult.inspection.metadata}
                         metadataSource={activeResult.inspection.metadata_source}
-                        pageNames={activeResult.inspection.pages ?? []}
+                        pageNames={activePageNames}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
