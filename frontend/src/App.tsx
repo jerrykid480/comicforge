@@ -810,6 +810,7 @@ export default function App() {
           const legacyVolumePadding = localStorage.getItem("comicsmith.volumePadding");
           if (legacyFormat !== null || legacyIssuePadding !== null || legacyVolumePadding !== null) {
             settings = {
+              ...settings,
               rename_format: legacyFormat ?? settings.rename_format,
               issue_padding: Number(legacyIssuePadding ?? settings.issue_padding),
               volume_padding: Number(legacyVolumePadding ?? settings.volume_padding),
