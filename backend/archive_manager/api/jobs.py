@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
+from archive_manager.services.metadata_save import archive_write_lock
 
 router = APIRouter(prefix="/api/jobs", tags=["background jobs"])
 
@@ -48,7 +49,28 @@ def _prepare_items(items: list[JobItemRequest]) -> list[dict[str, Any]]:
 
 
 @router.post("")
-async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
+async def _inspect_retry_baseline(path: str) -> tuple[dict[str, Any], str]:
+    """Read archive metadata and its fingerprint without racing manual writes."""
+    with archive_write_lock():
+        archive = safe_mapped_path(path)
+        if not archive.is_file() or archive.suffix.casefold() not in {".cbz", ".cbr"}:
+            raise HTTPException(status_code=400, detail="The comic archive is no longer available.")
+        inspection_payload = inspect_mapped_comics(InspectMappedRequest(paths=[path]))
+        inspected = (inspection_payload.get("results") or [{}])[0]
+        if not inspected.get("ok"):
+            raise HTTPException(
+                status_code=409,
+                detail=inspected.get("error") or "The comic could not be inspected for a safe retry.",
+            )
+        metadata = inspected["inspection"].get("metadata") or {}
+        stat = archive.stat()
+        return ({
+            "startingMetadata": metadata,
+            "startingSeriesYear": metadata.get("series_year"),
+        }, f"{stat.st_size}:{stat.st_mtime_ns}")
+
+
+def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
     """Validate selected mapped archives and enqueue a durable Auto Run job."""
     normalized = await asyncio.to_thread(_prepare_items, payload.items)
     store = _store(request)
@@ -73,25 +95,9 @@ async def retry_job_item(job_id: str, item_id: int, request: Request) -> dict[st
     if item["status"] != "failed":
         raise HTTPException(status_code=409, detail="Only failed items can be retried.")
     try:
-        archive = safe_mapped_path(item["path"])
-        if not archive.is_file() or archive.suffix.casefold() not in {".cbz", ".cbr"}:
-            raise HTTPException(status_code=400, detail="The comic archive is no longer available.")
-        inspection_payload = await asyncio.to_thread(
-            inspect_mapped_comics, InspectMappedRequest(paths=[item["path"]])
+        snapshot, fingerprint = await asyncio.to_thread(
+            _inspect_retry_baseline, item["path"]
         )
-        inspected = (inspection_payload.get("results") or [{}])[0]
-        if not inspected.get("ok"):
-            raise HTTPException(
-                status_code=409,
-                detail=inspected.get("error") or "The comic could not be inspected for a safe retry.",
-            )
-        metadata = inspected["inspection"].get("metadata") or {}
-        stat = archive.stat()
-        fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
-        snapshot = {
-            "startingMetadata": metadata,
-            "startingSeriesYear": metadata.get("series_year"),
-        }
         await asyncio.to_thread(
             store.retry_failed_item, job_id, item_id,
             snapshot=snapshot, file_fingerprint=fingerprint,
