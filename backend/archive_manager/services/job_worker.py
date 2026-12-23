@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from typing import Any
 
 from .job_store import JobStore
 
-ItemProcessor = Callable[[dict[str, Any], dict[str, Any]], Awaitable[dict[str, Any]]]
+ItemProcessor = Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]]
 
 
 class JobWorker:
@@ -73,7 +73,7 @@ class JobWorker:
                 if item is None:
                     break
                 try:
-                    result = await self.processor(job, item)
+                    result = await asyncio.to_thread(self.processor, job, item)
                     status = str(result.get("status", "failed"))
                     if status not in {"saved", "unchanged", "unmatched", "failed", "skipped"}:
                         status = "failed"
