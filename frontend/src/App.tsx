@@ -180,6 +180,10 @@ export default function App() {
   function startSelectedBulkAction() {
     if (selectedBulkAction === "auto-run") {
       if (autoRunDisabled) return;
+      if (selectedBulkCount > 10000) {
+        setError("Auto Run supports up to 10,000 comics per job. Reduce the selected comics before starting Auto Run. Manual inspection and identification are not subject to this limit.");
+        return;
+      }
       setAutoRunStatuses({});
       setAutoRunOpen(true);
     } else if (selectedBulkAction === "bulk-edit") {
@@ -714,10 +718,6 @@ export default function App() {
 
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
-    if (paths.length > 10000) {
-      setPickerError("ComicForge can queue up to 10,000 comics in one selection. Narrow the folder or split it into smaller selections.");
-      return;
-    }
     if (pendingMetadataCount && !confirmed) {
       setPendingOpenRequest({ kind: "files", paths });
       return;
@@ -790,9 +790,6 @@ export default function App() {
         discovered.push(...(payload.paths as string[]));
         hasMore = Boolean(payload.has_more);
         offset += (payload.paths as string[]).length;
-        if (discovered.length >= 10000 && hasMore) {
-          throw new Error("This folder contains more than 10,000 comics. Open a narrower folder or split the library into smaller selections. No comics were silently omitted.");
-        }
         if (hasMore && !(payload.paths as string[]).length) throw new Error("Folder discovery did not advance. Please refresh and try again.");
       }
       if (!total) {
