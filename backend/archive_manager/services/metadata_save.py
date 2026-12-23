@@ -23,6 +23,8 @@ from archive_manager.services.cbz_writer import (
 )
 from archive_manager.services.comicvine_notes import extract_comicvine_volume_ids
 from archive_manager.services.identification_history import record_confirmation
+from archive_manager.services.archive_inspector import inspect_cbz, inspect_cbr
+from archive_manager.services.comicinfo_xml import FIELD_TAGS
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
 _ARCHIVE_WRITE_LOCK = threading.RLock()
@@ -68,6 +70,24 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
 
     converting_cbr = comic_path.suffix.casefold() == ".cbr"
+    # Read the current archive metadata before staging. Filename-derived values
+    # are useful defaults when XML is absent or incomplete, while explicit
+    # editor updates always take precedence over those defaults.
+    with comic_path.open("rb") as source_stream:
+        source_inspection = (
+            inspect_cbr(source_stream, comic_path.name)
+            if converting_cbr else inspect_cbz(source_stream, comic_path.name)
+        )
+    complete_updates: dict[str, object | None] = {}
+    for field, value in (source_inspection.get("metadata") or {}).items():
+        if field in FIELD_TAGS and value is not None and not (isinstance(value, str) and not value.strip()):
+            complete_updates[field] = value
+    for field, value in updates.items():
+        if field in FIELD_TAGS and value is not None:
+            complete_updates[field] = value
+    if not complete_updates:
+        raise HTTPException(status_code=400, detail="No populated metadata fields are available to save")
+    updates = complete_updates
     destination_path = comic_path.with_suffix(".cbz") if converting_cbr else comic_path
     if converting_cbr and destination_path.exists():
         raise HTTPException(
