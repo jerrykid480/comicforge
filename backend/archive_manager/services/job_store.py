@@ -326,6 +326,22 @@ class JobStore:
             connection.commit()
         return status
 
+    def list_jobs(self, *, limit: int = 50) -> list[dict[str, Any]]:
+        """Return recent durable jobs for reconnecting clients."""
+        bounded_limit = max(1, min(int(limit), 100))
+        with self._lock, self._connect() as connection:
+            rows = connection.execute(
+                """SELECT * FROM jobs
+                   ORDER BY created_at DESC, id DESC LIMIT ?""",
+                (bounded_limit,),
+            ).fetchall()
+        jobs = []
+        for row in rows:
+            job = dict(row)
+            job["options"] = json.loads(job.pop("options_json"))
+            jobs.append(job)
+        return jobs
+
     def get_job(self, job_id: str) -> dict[str, Any] | None:
         with self._lock, self._connect() as connection:
             row = connection.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
