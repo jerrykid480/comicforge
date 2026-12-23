@@ -37,6 +37,7 @@ type Props = {
   pendingDraft?: PendingMetadataDraft | null;
   onDraftChange?: (draft: PendingMetadataDraft | null) => void;
   onSaved: (inspection: Inspection, savedPath?: string) => void;
+  onAdvancedActionSelected?: () => void;
 };
 
 const tabs = ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"] as const;
@@ -94,7 +95,7 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved, onAdvancedActionSelected }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const editableFields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
@@ -440,7 +441,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         />
       )}
       {advancedActionsTarget && createPortal(
-        <button type="button" className="advanced-actions-menu-item danger" onClick={() => setDeleteXmlConfirmationOpen(true)} disabled={saving || metadataSource !== "ComicInfo.xml"} title={metadataSource === "ComicInfo.xml" ? "Permanently remove the embedded ComicInfo.xml file" : "No embedded ComicInfo.xml file to delete"}>
+        <button type="button" className="advanced-actions-menu-item danger" onClick={() => { onAdvancedActionSelected?.(); setDeleteXmlConfirmationOpen(true); }} disabled={saving || metadataSource !== "ComicInfo.xml"} title={metadataSource === "ComicInfo.xml" ? "Permanently remove the embedded ComicInfo.xml file" : "No embedded ComicInfo.xml file to delete"}>
           <Trash2 size={14} /> Delete XML
         </button>,
         advancedActionsTarget
