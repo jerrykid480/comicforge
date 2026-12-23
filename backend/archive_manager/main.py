@@ -27,10 +27,12 @@ async def _cache_maintenance() -> None:
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(application: FastAPI):
     cache_store.cleanup()
     job_store = JobStore()
     worker = JobWorker()
+    application.state.job_store = job_store
+    application.state.job_worker = worker
     maintenance_task = asyncio.create_task(_cache_maintenance())
     await worker.start()
     try:
