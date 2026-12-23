@@ -888,12 +888,26 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     gap: 8px;
   }
 
-  /* Keep the portal action row at its button-content width. The progress
-     indicator wraps beneath it without resizing the surrounding header. */
+  /* Keep the portal action row aligned with Identify. The progress indicator
+     is positioned below the buttons so it cannot increase the header row height. */
   .metadata-editor-actions-top {
+    position: relative;
     width: max-content;
     max-width: 100%;
     flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .metadata-editor-actions-top .metadata-save-progress {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    margin-top: 5px;
+  }
+
+  .metadata-editor-actions-top .metadata-save-progress.is-idle {
+    display: none;
   }
 
   .detail-actions {
