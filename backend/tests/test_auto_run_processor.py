@@ -45,7 +45,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
 
     def inspect_while_locked(_request):
         assert lock_state["held"], "inspection and fingerprint capture must be protected from manual writes"
-        return {"results": [{"ok": True, "inspection": {"metadata": baseline}}]}
+        return {"results": [{"ok": True, "inspection": {"metadata": baseline, "metadata_source": "Filename"}}]}
 
     monkeypatch.setattr(processor, "archive_write_lock", tracking_archive_lock)
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
@@ -93,6 +93,8 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     assert result["status"] == "saved"
     assert saved["path"] == comic.name
     assert saved["updates"]["title"] == "First Issue"
+    assert saved["updates"]["series"] == "Batman"
+    assert saved["updates"]["issue_number"] == "1"
     assert saved["updates"]["notes"].startswith("Tagged with ")
     assert result["result"]["inspection"]["metadata"] == saved["updates"]
 
