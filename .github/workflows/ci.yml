@@ -151,6 +151,16 @@ jobs:
           cache-to: type=gha,mode=max
           load: ${{ github.event_name == 'pull_request' }}
 
+      - name: Update Docker Hub description
+        if: github.event_name != 'pull_request'
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ secrets.DOCKERHUB_USERNAME }}/comicforge
+          readme-filepath: ./README.md
+          short-description: "Self-hosted comic archive identification and metadata management"
+
       - name: Smoke-test Docker image
         if: github.event_name == 'pull_request'
         env:
