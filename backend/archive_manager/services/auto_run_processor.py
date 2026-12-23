@@ -30,13 +30,13 @@ def _filename(path: str) -> str:
 def _normalize_notes(notes: Any, product_name: str) -> str:
     escaped = re.escape(product_name)
     pattern = re.compile(
-        rf"(\\b(?:Tagged\\s+(?:with|by|metadata)|Scraped\\s+(?:with|by|metadata))"
-        rf"\\s+(?:with\\s+|by\\s+)?{escaped})(?:\\s+\\S+)?"
-        rf"(\\s+using\\s+info\\s+from\\s+Comic\\s*Vine\\s+on\\s+)"
-        r"\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}",
+        rf"(\b(?:Tagged\s+(?:with|by|metadata)|Scraped\s+(?:with|by|metadata))"
+        rf"\s+(?:with\s+|by\s+)?{escaped})(?:\s+\S+)?"
+        rf"(\s+using\s+info\s+from\s+Comic\s*Vine\s+on\s+)"
+        r"\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}",
         re.I,
     )
-    return pattern.sub(r"\\1<version>\\2<timestamp>", str(notes or ""))
+    return pattern.sub(r"\1<version>\2<timestamp>", str(notes or ""))
 
 
 def _build_notes(issue_id: int, volume_id: int) -> str:
@@ -50,15 +50,15 @@ def _build_notes(issue_id: int, volume_id: int) -> str:
 
 def _replace_generated_notes(notes: str, provenance: str) -> str:
     generated = re.compile(
-        rf"Tagged\\s+with\\s+{re.escape(PRODUCT_NAME)}\\s+\\S+\\s+using\\s+info"
-        r"\\s+from\\s+Comic\\s+Vine\\s+on\\s+\\d{4}-\\d{2}-\\d{2}\\s+"
-        r"\\d{2}:\\d{2}:\\d{2}\\.\\s+\\[Volume ID\\s+\\d+\\]\\s+"
-        r"\\[Issue ID\\s+\\d+\\]\\s+\\[ComicInfo Schema v[^\\]]+\\]",
+        rf"Tagged\s+with\s+{re.escape(PRODUCT_NAME)}\s+\S+\s+using\s+info"
+        r"\s+from\s+Comic\s+Vine\s+on\s+\d{4}-\d{2}-\d{2}\s+"
+        r"\d{2}:\d{2}:\d{2}\.\s+\[Volume ID\s+\d+\]\s+"
+        r"\[Issue ID\s+\d+\]\s+\[ComicInfo Schema v[^\]]+\]",
         re.I,
     )
     if generated.search(notes):
         return generated.sub(provenance, notes).strip()
-    return "\\n".join(part for part in (notes.strip(), provenance) if part)
+    return "\n".join(part for part in (notes.strip(), provenance) if part)
 
 
 def _proposed_metadata(
@@ -134,10 +134,10 @@ def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str
     snapshot = item.get("snapshot") or {}
     existing = snapshot.get("startingMetadata") or baseline
     series_year = snapshot.get("startingSeriesYear", existing.get("series_year"))
-    base_name = re.sub(r"\\.(?:cbz|cbr)$", "", _filename(path), flags=re.I)
+    base_name = re.sub(r"\.(?:cbz|cbr)$", "", _filename(path), flags=re.I)
     query = str(existing.get("series") or "").strip() or base_name
     raw_issue = str(existing.get("issue_number") or "").strip()
-    collected_range = bool(re.fullmatch(r"\\d+(?:\\.\\d+)?\\s*-\\s*\\d+(?:\\.\\d+)?", raw_issue))
+    collected_range = bool(re.fullmatch(r"\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?", raw_issue))
     issue_number = "" if collected_range else raw_issue
     issue_year = str(existing.get("year") or "").strip()
     log(f"Searching ComicVine for series: {query}")
