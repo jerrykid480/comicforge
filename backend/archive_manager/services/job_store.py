@@ -143,7 +143,7 @@ class JobStore:
             snapshot = item.get("snapshot", {})
             if not isinstance(snapshot, Mapping):
                 raise ValueError("Job item snapshot must be an object")
-            normalized.append((path, json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))))
+            normalized.append((path, json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")), item.get("file_fingerprint")))
 
         job_id = str(uuid.uuid4())
         now = _now()
@@ -158,10 +158,11 @@ class JobStore:
                      now, now, len(normalized)),
                 )
                 connection.executemany(
-                    """INSERT INTO job_items(job_id,position,path,snapshot_json,created_at,updated_at)
-                       VALUES(?,?,?,?,?,?)""",
-                    [(job_id, index, path, snapshot, now, now)
-                     for index, (path, snapshot) in enumerate(normalized)],
+                    """INSERT INTO job_items(
+                           job_id,position,path,snapshot_json,file_fingerprint,created_at,updated_at
+                       ) VALUES(?,?,?,?,?,?,?)""",
+                    [(job_id, index, path, snapshot, fingerprint, now, now)
+                     for index, (path, snapshot, fingerprint) in enumerate(normalized)],
                 )
                 connection.execute(
                     "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
@@ -231,7 +232,7 @@ class JobStore:
         with self._lock, self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
-                """SELECT id, path, snapshot_json FROM job_items
+                """SELECT id, path, snapshot_json, file_fingerprint FROM job_items
                    WHERE job_id=? AND status='pending' ORDER BY position LIMIT 1""",
                 (job_id,),
             ).fetchone()
@@ -249,7 +250,8 @@ class JobStore:
             )
             connection.commit()
         return {"id": row["id"], "job_id": job_id, "path": row["path"],
-                "snapshot": json.loads(row["snapshot_json"])}
+                "snapshot": json.loads(row["snapshot_json"]),
+                "file_fingerprint": row["file_fingerprint"]}
 
     def complete_item(
         self, item_id: int, *, status: str, result: Mapping[str, Any] | None = None,
