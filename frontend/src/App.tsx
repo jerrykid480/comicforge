@@ -716,6 +716,21 @@ export default function App() {
       : [...current, filePath]);
   }
 
+  async function requestInspection(paths: string[]): Promise<InspectionResult[]> {
+    const inspected: InspectionResult[] = [];
+    for (let offset = 0; offset < paths.length; offset += 100) {
+      const response = await fetch("/api/comics/inspect-mapped", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paths: paths.slice(offset, offset + 100) }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Inspection request failed.");
+      inspected.push(...(payload.results as InspectionResult[]));
+    }
+    return inspected;
+  }
+
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
     if (pendingMetadataCount && !confirmed) {
@@ -732,17 +747,7 @@ export default function App() {
     setIdentifiedMatch(null);
     resetIdentifySession();
     try {
-      const inspected: InspectionResult[] = [];
-      for (let offset = 0; offset < paths.length; offset += 100) {
-        const response = await fetch("/api/comics/inspect-mapped", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ paths: paths.slice(offset, offset + 100) }),
-        });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.detail ?? "Inspection request failed.");
-        inspected.push(...(payload.results as InspectionResult[]));
-      }
+      const inspected = await requestInspection(paths);
       setResults(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
       setPickerMode(null);
@@ -768,35 +773,54 @@ export default function App() {
     setIdentifiedMatch(null);
     resetIdentifySession();
     try {
-      const discovered: string[] = [];
-      let offset = 0;
-      let total = 0;
-      let hasMore = true;
-      let discoverySessionId: string | null = null;
-      while (hasMore) {
-        const query = new URLSearchParams({
-          path: pickerPath,
-          recursive: String(recursiveFolderInspection),
-          offset: String(offset),
-          limit: "500",
-          ...(discoverySessionId ? { session_id: discoverySessionId } : {}),
-        });
-        const response = await fetch("/api/comics/discover-folder?" + query.toString());
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.detail ?? "Folder discovery failed.");
-        total = Number(payload.total ?? 0);
-        discoverySessionId = String(payload.session_id ?? discoverySessionId ?? "");
-        discovered.push(...(payload.paths as string[]));
-        hasMore = Boolean(payload.has_more);
-        offset += (payload.paths as string[]).length;
-        if (hasMore && !(payload.paths as string[]).length) throw new Error("Folder discovery did not advance. Please refresh and try again.");
+      let inspected: InspectionResult[] = [];
+      let completed = false;
+      for (let attempt = 0; attempt < 2 && !completed; attempt += 1) {
+        inspected = [];
+        let offset = 0;
+        let total = 0;
+        let hasMore = true;
+        let discoverySessionId: string | null = null;
+        try {
+          while (hasMore) {
+            const query = new URLSearchParams({
+              path: pickerPath,
+              recursive: String(recursiveFolderInspection),
+              offset: String(offset),
+              limit: "500",
+              ...(discoverySessionId ? { session_id: discoverySessionId } : {}),
+            });
+            const response = await fetch("/api/comics/discover-folder?" + query.toString());
+            const payload = await response.json();
+            if (response.status === 410 && attempt === 0) {
+              throw new Error("DISCOVERY_SESSION_EXPIRED");
+            }
+            if (!response.ok) throw new Error(payload.detail ?? "Folder discovery failed.");
+            total = Number(payload.total ?? 0);
+            discoverySessionId = String(payload.session_id ?? discoverySessionId ?? "");
+            const pagePaths = payload.paths as string[];
+            if (pagePaths.length) inspected.push(...await requestInspection(pagePaths));
+            hasMore = Boolean(payload.has_more);
+            offset += pagePaths.length;
+            if (hasMore && !pagePaths.length) throw new Error("Folder discovery did not advance. Please refresh and try again.");
+          }
+          if (!total) {
+            setResults([]);
+            setPickerMode(null);
+            return;
+          }
+          completed = true;
+        } catch (reason) {
+          if (reason instanceof Error && reason.message === "DISCOVERY_SESSION_EXPIRED" && attempt === 0) {
+            continue;
+          }
+          throw reason;
+        }
       }
-      if (!total) {
-        setResults([]);
-        setPickerMode(null);
-        return;
-      }
-      await inspectPaths(discovered, true);
+      if (!completed) throw new Error("Folder discovery expired more than once. Please try again.");
+      setResults(inspected);
+      setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
+      setPickerMode(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to discover this folder.");
     } finally {
