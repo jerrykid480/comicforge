@@ -53,6 +53,16 @@ async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, A
     return {"job_id": job_id, "status": "queued", "total_items": len(normalized)}
 
 
+@router.get("")
+async def list_jobs(
+    request: Request, limit: int = Query(default=50, ge=1, le=100),
+) -> dict[str, Any]:
+    """List recent jobs so clients can reconnect after closing the browser."""
+    store = _store(request)
+    jobs = await asyncio.to_thread(store.list_jobs, limit=limit)
+    return {"jobs": jobs}
+
+
 @router.get("/{job_id}")
 async def get_job(job_id: str, request: Request) -> dict[str, Any]:
     store = _store(request)
