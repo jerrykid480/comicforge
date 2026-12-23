@@ -42,6 +42,6 @@ def stream_with_progress(
             event = await asyncio.to_thread(events.get)
             if event is None:
                 break
-            yield json.dumps(event, separators=(",", ":")) + "\\n"
+            yield json.dumps(event, separators=(",", ":")) + "\n"
 
     return StreamingResponse(stream_events(), media_type="application/x-ndjson")
