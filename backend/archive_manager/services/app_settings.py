@@ -13,6 +13,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "rename_format": "{series} #{issue} ({year})",
     "issue_padding": 3,
     "volume_padding": 2,
+    "identify_result_layout": "grid",
+    "identify_major_publishers_only": False,
 }
 
 
@@ -35,6 +37,17 @@ class AppSettingsStore:
         if not isinstance(stored, dict):
             raise RuntimeError("Application settings file must contain a JSON object")
         return {**DEFAULT_SETTINGS, **stored}, True
+
+    def stored_keys(self) -> set[str]:
+        if not self.path.exists():
+            return set()
+        try:
+            stored = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise RuntimeError("Unable to read application settings file") from exc
+        if not isinstance(stored, dict):
+            raise RuntimeError("Application settings file must contain a JSON object")
+        return set(stored)
 
     def write(self, settings: dict[str, Any]) -> dict[str, Any]:
         current, _ = self.read()
