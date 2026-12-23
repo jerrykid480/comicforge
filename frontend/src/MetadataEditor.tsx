@@ -290,7 +290,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       while (true) {
         const { value, done } = await reader.read();
         buffered += decoder.decode(value ?? new Uint8Array(), { stream: !done });
-        const lines = buffered.split("\\n");
+        const lines = buffered.split("\n");
         buffered = lines.pop() ?? "";
         for (const line of lines) {
           if (!line.trim()) continue;
