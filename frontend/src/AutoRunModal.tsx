@@ -258,7 +258,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
                 const name = item.path.split(/[\\/]/).pop() ?? item.path;
                 return <div className={"auto-run-file-row" + (active ? " active" : "")} key={item.id}>
                   <StatusIcon status={status} />
-                  <div><strong title={name}>{name}</strong><span className={"auto-run-file-status " + status.toLowerCase().replace(/\s+/g, "-")}>{status}</span></div>
+                  <div><strong title={name}>{name}</strong><span className={"auto-run-file-status " + status.toLowerCase().replace(/\s+/g, "-")}>{status}</span>{item.error && <small className="auto-run-item-error" title={item.error}>{item.error}</small>}</div>
                   {active && <small>{index + 1}/{effectiveItems.length}</small>}
                 </div>;
               })}
