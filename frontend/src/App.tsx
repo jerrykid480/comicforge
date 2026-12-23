@@ -241,9 +241,7 @@ export default function App() {
         if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
         if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
         const nextPath = String(payload.path ?? path);
-        setResults((current) => current.map((item) => item.path === path
-          ? { ...item, path: nextPath, inspection: payload.inspection }
-          : item));
+        await updateStoredInspection(path, nextPath, payload.inspection as Inspection);
         if (nextPath !== path) {
           setBulkSelection((current) => {
             const next = new Set(current);
@@ -761,6 +759,19 @@ export default function App() {
     return inspected;
   }
 
+  async function updateStoredInspection(path: string, nextPath: string, inspection: Inspection) {
+    try {
+      if (path !== nextPath) await movePageNames(path, nextPath);
+      await storePageNames([{ path: nextPath, pages: inspection.pages ?? [] }]);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to update stored comic page names.");
+    }
+    setResults((current) => current.map((item) => item.path === path
+      ? { ...item, path: nextPath, inspection: { ...inspection, pages: [] } }
+      : item));
+    if (activeResultPath === path) setActivePageNames(inspection.pages ?? []);
+  }
+
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
     if (pendingMetadataCount && !confirmed) {
@@ -1003,6 +1014,7 @@ export default function App() {
       if (!response.ok) throw new Error(payload.detail ?? "Rename operation failed.");
       if (!payload.ok) { setRenamePreview(payload.results ?? []); throw new Error("A destination is no longer available. Review the updated preview."); }
       const renamed = new Map<string, string>((payload.renamed ?? []).map((item: any) => [String(item.old_path), String(item.path)] as [string, string]));
+      await Promise.all([...renamed.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)));
       setResults((current) => current.map((item) => renamed.has(item.path) ? { ...item, path: renamed.get(item.path) as string } : item));
       if (activeResultPath && renamed.has(activeResultPath)) setActiveResultPath(renamed.get(activeResultPath) as string);
       setBulkSelection(new Set([...renamed.values(), ...preview.filter((item: any) => item.unchanged).map((item: any) => String(item.path))])); setRenamePreview([]); setRenameOpen(false);
@@ -1264,9 +1276,7 @@ export default function App() {
                         onSaved={(inspection, savedPath) => {
                           handleMetadataDraftChange(activeResult.path, null);
                           const nextPath = savedPath ?? activeResult.path;
-                          setResults((current) => current.map((item) => item.path === activeResult.path
-                            ? { ...item, path: nextPath, inspection }
-                            : item));
+                          void updateStoredInspection(activeResult.path, nextPath, inspection);
                           setSaveFlash(true);
                           window.setTimeout(() => setSaveFlash(false), 1100);
                           if (savedPath && savedPath !== activeResult.path) {
@@ -1400,9 +1410,7 @@ export default function App() {
           })}
           onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
           onSaved={(originalPath, inspection, savedPath) => {
-            setResults((current) => current.map((item) => item.path === originalPath
-              ? { ...item, path: savedPath, inspection }
-              : item));
+            void updateStoredInspection(originalPath, savedPath, inspection);
             setPendingMetadataChanges((current) => {
               if (!(originalPath in current) && !(savedPath in current)) return current;
               const next = { ...current };
@@ -1485,9 +1493,7 @@ export default function App() {
               delete next[nextPath];
               return next;
             });
-            setResults((current) => current.map((item) => item.path === originalPath
-              ? { ...item, path: nextPath, inspection }
-              : item));
+            void updateStoredInspection(originalPath, nextPath, inspection);
             setBulkSelection((current) => {
               const next = new Set(current);
               next.delete(originalPath);
