@@ -134,16 +134,14 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [saveProgress, setSaveProgress] = useState<number | null>(null);
   const [deletingXml, setDeletingXml] = useState(false);
   const [deleteXmlConfirmationOpen, setDeleteXmlConfirmationOpen] = useState(false);
-  // Temporary development-only trace for the Series, Issue number, and Volume fields.
-  // This records both incoming inspection data and the editor's controlled state so
-  // transient values can be distinguished from values introduced by browser rendering.
+  // Temporary production diagnostic for the Series, Issue number, and Volume fields.
+  // Remove after the transient field values have been traced and fixed.
   useEffect(() => {
-    if (!(import.meta as ImportMeta & { env: { DEV: boolean } }).env.DEV) return;
     const fields = ["series", "issue_number", "volume"];
     const pick = (source: Record<string, unknown> | undefined) => Object.fromEntries(
       fields.map((field) => [field, String(source?.[field] ?? "")]),
     );
-    console.debug("[ComicForge metadata field diagnostic]", {
+    console.info("[ComicForge metadata field diagnostic]", {
       path,
       metadataSource,
       incomingMetadata: pick(metadata as Record<string, unknown>),
