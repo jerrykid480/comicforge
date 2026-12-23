@@ -31,11 +31,9 @@ def _store(request: Request):
     return store
 
 
-@router.post("")
-async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
-    """Validate selected mapped archives and enqueue a durable Auto Run job."""
+def _prepare_items(items: list[JobItemRequest]) -> list[dict[str, Any]]:
     normalized = []
-    for item in payload.items:
+    for item in items:
         archive = safe_mapped_path(item.path)
         if not archive.is_file() or archive.suffix.casefold() not in {".cbz", ".cbr"}:
             raise HTTPException(status_code=400, detail=f"{item.path} is not a supported comic archive.")
@@ -45,6 +43,13 @@ async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, A
             "snapshot": item.snapshot,
             "file_fingerprint": f"{info.st_size}:{info.st_mtime_ns}",
         })
+    return normalized
+
+
+@router.post("")
+async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
+    """Validate selected mapped archives and enqueue a durable Auto Run job."""
+    normalized = await asyncio.to_thread(_prepare_items, payload.items)
     store = _store(request)
     job_id = await asyncio.to_thread(store.create_job, normalized, source=payload.source, options=payload.options)
     worker = getattr(request.app.state, "job_worker", None)
