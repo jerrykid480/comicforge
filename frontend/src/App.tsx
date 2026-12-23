@@ -1410,11 +1410,21 @@ export default function App() {
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
           onClose={() => setAutoRunOpen(false)}
-          onRemoveFromSelection={(paths) => setBulkSelection((current) => {
-            const next = new Set(current);
-            paths.forEach((path) => next.delete(path));
-            return next;
-          })}
+          onRemoveFromSelection={(paths) => {
+            const removedPaths = new Set(paths);
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              removedPaths.forEach((path) => next.delete(path));
+              return next;
+            });
+            setResults((current) => {
+              const remaining = current.filter((item) => !removedPaths.has(item.path));
+              if (activeResultPath && removedPaths.has(activeResultPath)) {
+                setActiveResultPath(remaining.find((item) => item.ok)?.path ?? remaining[0]?.path ?? null);
+              }
+              return remaining;
+            });
+          }}
           onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
           onSaved={(originalPath, inspection, savedPath) => {
             void updateStoredInspection(originalPath, savedPath, inspection);
