@@ -1648,4 +1648,8 @@ function AppContent() {
     </main>
   );
 }
-\n\nexport default function App() { return <ActivityProvider><AppContent /></ActivityProvider>; }\n
+
+
+export default function App() {
+  return <ActivityProvider><AppContent /></ActivityProvider>;
+}
