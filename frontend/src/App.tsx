@@ -1107,7 +1107,6 @@ function AppContent() {
               <button className="icon-button header-icon-button" type="button" aria-label="Advanced Actions" title="Advanced Actions" aria-haspopup="true" aria-expanded={advancedActionsOpen} onClick={() => setAdvancedActionsOpen((open) => !open)}><MoreHorizontal size={19} /><ChevronDown size={12} /></button>
               <div id="advanced-actions-menu-items" className="advanced-actions-menu" hidden={!advancedActionsOpen}>{!activeResult && <button type="button" className="advanced-actions-menu-item danger" disabled title="Select a comic to check for ComicInfo.xml"><Trash2 size={14} /> Delete XML</button>}</div>
             </div>
-            <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
           </nav>
         </header>
 
