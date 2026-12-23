@@ -346,9 +346,8 @@ def test_browse_mapped_files_uses_stable_disk_backed_pages(tmp_path: Path, monke
     paths = [entry["path"] for payload in (first.json(), second.json(), third.json()) for entry in payload["entries"]]
     assert len(paths) == len(set(paths)) == 238
     assert "New Comic.cbz" not in paths
-    assert (tmp_path.parent / "archive-manager" / "cache" / "discovery.sqlite3").exists() or any(
-        path.name == "discovery.sqlite3" for path in tmp_path.rglob("discovery.sqlite3")
-    )
+    from archive_manager.services.discovery_store import DiscoveryStore
+    assert DiscoveryStore().db_path.is_file()
 
 
 def test_browse_mapped_files_rejects_expired_session(tmp_path: Path, monkeypatch) -> None:
