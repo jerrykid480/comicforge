@@ -331,16 +331,27 @@ def test_discover_folder_paginates_more_than_one_hundred_comics(tmp_path: Path, 
     monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     first = client.get("/api/comics/discover-folder", params={"offset": 0, "limit": 100})
-    second = client.get("/api/comics/discover-folder", params={"offset": 100, "limit": 100})
-    third = client.get("/api/comics/discover-folder", params={"offset": 200, "limit": 100})
+    session_id = first.json()["session_id"]
+    second = client.get("/api/comics/discover-folder", params={"offset": 100, "limit": 100, "session_id": session_id})
+    third = client.get("/api/comics/discover-folder", params={"offset": 200, "limit": 100, "session_id": session_id})
 
     assert first.status_code == second.status_code == third.status_code == 200
+    assert second.json()["session_id"] == third.json()["session_id"] == session_id
     assert first.json()["total"] == 237
     assert len(first.json()["paths"]) == 100
     assert len(second.json()["paths"]) == 100
     assert len(third.json()["paths"]) == 37
     paths = first.json()["paths"] + second.json()["paths"] + third.json()["paths"]
     assert len(paths) == len(set(paths)) == 237
+
+
+
+def test_discover_folder_rejects_expired_or_unknown_snapshot(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    response = client.get("/api/comics/discover-folder", params={
+        "session_id": "missing-discovery-session",
+    })
+    assert response.status_code == 410
 
 
 def test_discover_folder_recursively_finds_all_comics_and_ignores_symlinks(tmp_path: Path, monkeypatch) -> None:
