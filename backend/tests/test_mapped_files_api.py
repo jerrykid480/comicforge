@@ -373,3 +373,39 @@ def test_discover_folder_recursively_finds_all_comics_and_ignores_symlinks(tmp_p
     assert payload["total"] == 125
     assert len(payload["paths"]) == 125
     assert all(path.startswith("Series/Volumes/") for path in payload["paths"])
+
+
+def test_discovery_store_pages_disk_backed_snapshot_across_instances(tmp_path: Path) -> None:
+    from archive_manager.services.discovery_store import DiscoveryStore
+
+    store = DiscoveryStore(tmp_path)
+    session_id = store.create_snapshot("Library", True, (f"Library/Comic {index:05}.cbz" for index in range(2500)))
+    restarted_store = DiscoveryStore(tmp_path)
+
+    total, first = restarted_store.get_page(session_id, "Library", True, 0, 1000)
+    _, middle = restarted_store.get_page(session_id, "Library", True, 1000, 1000)
+    _, last = restarted_store.get_page(session_id, "Library", True, 2000, 1000)
+
+    assert total == 2500
+    assert len(first) == len(middle) == 1000
+    assert len(last) == 500
+    assert first[0] == "Library/Comic 00000.cbz"
+    assert last[-1] == "Library/Comic 02499.cbz"
+    assert (tmp_path / "cache" / "discovery.sqlite3").is_file()
+
+
+def test_discovery_store_keeps_only_four_recent_sessions(tmp_path: Path) -> None:
+    from archive_manager.services.discovery_store import DiscoveryStore
+
+    store = DiscoveryStore(tmp_path)
+    session_ids = [
+        store.create_snapshot(".", False, [f"Comic {index}.cbz"])
+        for index in range(5)
+    ]
+
+    try:
+        store.get_page(session_ids[0], ".", False, 0, 10)
+        assert False, "Oldest discovery session should have been evicted"
+    except KeyError:
+        pass
+    assert store.get_page(session_ids[-1], ".", False, 0, 10) == (1, ["Comic 4.cbz"])
