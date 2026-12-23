@@ -137,6 +137,10 @@ def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str
         return {"status": "failed", "error": inspected.get("error") or "Comic inspection failed.",
                 "result": {"activity": activity}}
     inspection = inspected["inspection"]
+    # Inspection may perform the existing legacy-metadata migration. Treat
+    # that application-owned migration as the new baseline for later checks.
+    inspection_stat = archive_path.stat()
+    processing_fingerprint = f"{inspection_stat.st_size}:{inspection_stat.st_mtime_ns}"
     baseline = inspection.get("metadata") or {}
     snapshot = item.get("snapshot") or {}
     existing = snapshot.get("startingMetadata") or baseline
@@ -250,7 +254,7 @@ def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str
                                                      "series_year": proposed_series_year}}
     current_stat = archive_path.stat()
     current_fingerprint = f"{current_stat.st_size}:{current_stat.st_mtime_ns}"
-    if queued_fingerprint and current_fingerprint != queued_fingerprint:
+    if current_fingerprint != processing_fingerprint:
         return {"status": "failed", "error": "The comic changed while Auto Run was identifying it. No changes were made.",
                 "result": {"activity": activity}}
     log("Saving metadata to the comic archive.")
