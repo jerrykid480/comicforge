@@ -1,8 +1,8 @@
-import type { ComicInspection } from "./comicTypes";
-
 const DATABASE_NAME = "comicforge-inspection-cache";
 const DATABASE_VERSION = 1;
-const STORE_NAME = "inspections";
+const STORE_NAME = "pageNames";
+
+type StoredPages = { path: string; pages: string[] };
 
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") {
@@ -22,97 +22,57 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-function runTransaction<T>(
-  mode: IDBTransactionMode,
-  operation: (store: IDBObjectStore, transaction: IDBTransaction) => IDBRequest<T> | void,
-): Promise<T | undefined> {
-  return openDatabase().then((database) => new Promise<T | undefined>((resolve, reject) => {
-    const transaction = database.transaction(STORE_NAME, mode);
+export async function storePageNames(items: StoredPages[]): Promise<void> {
+  if (!items.length) return;
+  const database = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
     const store = transaction.objectStore(STORE_NAME);
-    let result: T | undefined;
-    let operationError: unknown;
-    try {
-      const request = operation(store, transaction);
-      if (request) {
-        request.onsuccess = () => { result = request.result; };
-        request.onerror = () => { operationError = request.error; };
-      }
-    } catch (error) {
-      operationError = error;
-      transaction.abort();
-    }
-    transaction.oncomplete = () => {
-      database.close();
-      if (operationError) reject(operationError);
-      else resolve(result);
-    };
-    transaction.onerror = () => {
-      database.close();
-      reject(operationError ?? transaction.error ?? new Error("Inspection storage transaction failed."));
-    };
-    transaction.onabort = () => {
-      database.close();
-      reject(operationError ?? transaction.error ?? new Error("Inspection storage transaction was aborted."));
-    };
-  }));
-}
-
-export type StoredInspection = { path: string; inspection: ComicInspection };
-
-export async function storeInspections(items: StoredInspection[]): Promise<void> {
-  await runTransaction("readwrite", (store) => {
     for (const item of items) store.put(item);
+    transaction.oncomplete = () => { database.close(); resolve(); };
+    transaction.onerror = () => { database.close(); reject(transaction.error ?? new Error("Unable to store comic page names.")); };
+    transaction.onabort = () => { database.close(); reject(transaction.error ?? new Error("Comic page storage was aborted.")); };
   });
 }
 
-export async function getStoredInspection(path: string): Promise<ComicInspection | null> {
-  const value = await runTransaction<StoredInspection | undefined>("readonly", (store) => store.get(path));
-  return value?.inspection ?? null;
-}
-
-export async function getStoredInspections(paths: string[]): Promise<Map<string, ComicInspection>> {
-  if (!paths.length) return new Map();
-  const uniquePaths = [...new Set(paths)];
+export async function getPageNames(path: string): Promise<string[]> {
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(STORE_NAME, "readonly");
-    const store = transaction.objectStore(STORE_NAME);
-    const found = new Map<string, ComicInspection>();
-    let failed: unknown;
-    for (const path of uniquePaths) {
-      const request = store.get(path);
-      request.onsuccess = () => {
-        const value = request.result as StoredInspection | undefined;
-        if (value) found.set(path, value.inspection);
-      };
-      request.onerror = () => { failed = request.error; };
-    }
-    transaction.oncomplete = () => {
-      database.close();
-      if (failed) reject(failed);
-      else resolve(found);
-    };
-    transaction.onerror = () => {
-      database.close();
-      reject(failed ?? transaction.error ?? new Error("Inspection storage transaction failed."));
-    };
-    transaction.onabort = () => {
-      database.close();
-      reject(failed ?? transaction.error ?? new Error("Inspection storage transaction was aborted."));
-    };
+    const request = transaction.objectStore(STORE_NAME).get(path);
+    let pages: string[] = [];
+    request.onsuccess = () => { pages = (request.result as StoredPages | undefined)?.pages ?? []; };
+    transaction.oncomplete = () => { database.close(); resolve(pages); };
+    transaction.onerror = () => { database.close(); reject(transaction.error ?? new Error("Unable to load comic page names.")); };
+    transaction.onabort = () => { database.close(); reject(transaction.error ?? new Error("Comic page lookup was aborted.")); };
   });
 }
 
-export async function moveStoredInspection(oldPath: string, newPath: string): Promise<void> {
+export async function movePageNames(oldPath: string, newPath: string): Promise<void> {
   if (oldPath === newPath) return;
-  const inspection = await getStoredInspection(oldPath);
-  if (!inspection) return;
-  await runTransaction("readwrite", (store) => {
-    store.put({ path: newPath, inspection });
-    store.delete(oldPath);
+  const database = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(oldPath);
+    request.onsuccess = () => {
+      const value = request.result as StoredPages | undefined;
+      if (value) store.put({ ...value, path: newPath });
+      store.delete(oldPath);
+    };
+    transaction.oncomplete = () => { database.close(); resolve(); };
+    transaction.onerror = () => { database.close(); reject(transaction.error ?? new Error("Unable to move comic page names.")); };
+    transaction.onabort = () => { database.close(); reject(transaction.error ?? new Error("Comic page move was aborted.")); };
   });
 }
 
-export async function clearStoredInspections(): Promise<void> {
-  await runTransaction("readwrite", (store) => store.clear());
+export async function clearPageNames(): Promise<void> {
+  const database = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readwrite");
+    transaction.objectStore(STORE_NAME).clear();
+    transaction.oncomplete = () => { database.close(); resolve(); };
+    transaction.onerror = () => { database.close(); reject(transaction.error ?? new Error("Unable to clear comic page names.")); };
+    transaction.onabort = () => { database.close(); reject(transaction.error ?? new Error("Comic page cleanup was aborted.")); };
+  });
 }
