@@ -27,6 +27,13 @@ def _filename(path: str) -> str:
     return re.split(r"[\\/]", path)[-1]
 
 
+def _numeric_id(value: Any) -> int | None:
+    try:
+        return int(str(value or "").rsplit("-", 1)[-1])
+    except (TypeError, ValueError):
+        return None
+
+
 def _normalize_notes(notes: Any, product_name: str) -> str:
     escaped = re.escape(product_name)
     pattern = re.compile(
@@ -196,7 +203,7 @@ def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str
         int(saved_issue["id"])
         if search_payload.get("saved_id_verification", {}).get("verified")
         and saved_issue.get("id")
-        and str(saved_volume.get("id") or (saved_issue.get("volume") or {}).get("id")) == str(volume.get("id"))
+        and _numeric_id(saved_volume.get("id") or (saved_issue.get("volume") or {}).get("id")) == _numeric_id(volume.get("id"))
         else None
     )
     log(f"Loading the complete issue list for {volume.get('name')}.")
@@ -241,6 +248,11 @@ def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str
         return {"status": "unchanged", "result": {"outcome": "changes", "activity": activity,
                                                      "proposed_updates": updates,
                                                      "series_year": proposed_series_year}}
+    current_stat = archive_path.stat()
+    current_fingerprint = f"{current_stat.st_size}:{current_stat.st_mtime_ns}"
+    if queued_fingerprint and current_fingerprint != queued_fingerprint:
+        return {"status": "failed", "error": "The comic changed while Auto Run was identifying it. No changes were made.",
+                "result": {"activity": activity}}
     log("Saving metadata to the comic archive.")
     try:
         saved = save_comic_metadata(path, updates, proposed_series_year)
