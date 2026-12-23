@@ -18,7 +18,7 @@ from archive_manager.api.cache import cache_store
 from archive_manager.api.progress import stream_with_progress
 from archive_manager.services.series_grouping import group_inspected_comics
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
-from archive_manager.services.metadata_save import delete_comicinfo, save_comic_metadata
+from archive_manager.services.metadata_save import delete_comicinfo, save_comic_metadata, archive_write_lock
 from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
 from archive_manager.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
 
@@ -100,7 +100,8 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
             migration = None
             if comic_path.suffix.casefold() == ".cbz":
                 try:
-                    migration = migrate_cbz_legacy_metadata(comic_path)
+                    with archive_write_lock():
+                        migration = migrate_cbz_legacy_metadata(comic_path)
                 except LegacyMetadataError as migration_error:
                     migration = {"migrated": False, "error": str(migration_error)}
             inspector = inspect_cbz if comic_path.suffix.casefold() == ".cbz" else inspect_cbr
@@ -110,7 +111,8 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
             except ArchiveInspectionError as exc:
                 if comic_path.suffix.casefold() != ".cbz" or str(exc) != "Archive contains multiple ComicInfo.xml files":
                     raise
-                result = repair_cbz_multiple_comicinfo(comic_path)
+                with archive_write_lock():
+                    result = repair_cbz_multiple_comicinfo(comic_path)
             if migration is not None and (migration.get("migrated") or migration.get("error")):
                 result["legacy_metadata_migration"] = migration
             result["path"] = relative_path
@@ -295,40 +297,41 @@ def preview_comic_renames(request: RenameFilesRequest) -> dict[str, Any]:
 
 
 @router.post("/comics/rename")
-def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
-    """Rename selected archives after rechecking all destinations for conflicts."""
-    preview = _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding)
-    failures = [item for item in preview if not item["ok"]]
-    if failures:
-        return {"renamed": [], "results": preview, "ok": False}
-    operations: list[tuple[Path, Path]] = []
-    for item in preview:
-        source = safe_mapped_path(item["path"])
-        destination = safe_mapped_path(item["new_path"], must_exist=False)
-        if source == destination:
-            continue
-        if destination.exists():
-            raise HTTPException(status_code=409, detail=f"Destination already exists: {item['new_name']}")
-        operations.append((source, destination))
-    completed: list[tuple[Path, Path]] = []
-    try:
-        for source, destination in operations:
+    with archive_write_lock():
+    def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
+        """Rename selected archives after rechecking all destinations for conflicts."""
+        preview = _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding)
+        failures = [item for item in preview if not item["ok"]]
+        if failures:
+            return {"renamed": [], "results": preview, "ok": False}
+        operations: list[tuple[Path, Path]] = []
+        for item in preview:
+            source = safe_mapped_path(item["path"])
+            destination = safe_mapped_path(item["new_path"], must_exist=False)
             if source == destination:
-                completed.append((source, destination))
                 continue
-            os.rename(source, destination)
-            completed.append((source, destination))
-    except OSError as exc:
-        for source, destination in reversed(completed):
-            if source != destination and destination.exists() and not source.exists():
-                os.rename(destination, source)
-        raise HTTPException(status_code=500, detail="Rename failed. Completed changes were rolled back where possible.") from exc
-    renamed = [
-        {"old_path": old.relative_to(configured_root()).as_posix(),
-         "path": new.relative_to(configured_root()).as_posix()}
-        for old, new in completed
-    ]
-    return {"renamed": renamed, "results": preview, "ok": True}
+            if destination.exists():
+                raise HTTPException(status_code=409, detail=f"Destination already exists: {item['new_name']}")
+            operations.append((source, destination))
+        completed: list[tuple[Path, Path]] = []
+        try:
+            for source, destination in operations:
+                if source == destination:
+                    completed.append((source, destination))
+                    continue
+                os.rename(source, destination)
+                completed.append((source, destination))
+        except OSError as exc:
+            for source, destination in reversed(completed):
+                if source != destination and destination.exists() and not source.exists():
+                    os.rename(destination, source)
+            raise HTTPException(status_code=500, detail="Rename failed. Completed changes were rolled back where possible.") from exc
+        renamed = [
+            {"old_path": old.relative_to(configured_root()).as_posix(),
+             "path": new.relative_to(configured_root()).as_posix()}
+            for old, new in completed
+        ]
+        return {"renamed": renamed, "results": preview, "ok": True}
 
 
 @router.get("/comics/cover-preview")
