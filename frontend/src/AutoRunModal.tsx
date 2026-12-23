@@ -49,6 +49,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
   const [error, setError] = useState<string | null>(null);
   const [removeCompletedFromSelection, setRemoveCompletedFromSelection] = useState(false);
   const [loadingRecent, setLoadingRecent] = useState(true);
+  const [recentJobs, setRecentJobs] = useState<any[]>([]);
   const handledSaved = useRef<Set<number>>(new Set());
   const handledRemoval = useRef<Set<number>>(new Set());
 
@@ -56,6 +57,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
     const payload = await requestJson<{ job: any; items: JobItem[] }>(`/api/jobs/${encodeURIComponent(id)}`);
     setJobItems(payload.items);
     const dryRun = Boolean(payload.job.options?.dry_run);
+    setMode(dryRun ? "dry-run" : "normal");
     for (const item of payload.items) {
       onStatusChange(item.path, displayStatus(item, dryRun));
       if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
@@ -83,6 +85,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
       try {
         const payload = await requestJson<{ jobs: any[] }>("/api/jobs?limit=20");
         if (cancelled) return;
+        setRecentJobs(payload.jobs.filter((job) => !["queued", "running"].includes(job.status)));
         const active = payload.jobs.find((job) => ["queued", "running"].includes(job.status));
         if (active) {
           setJobId(active.id);
@@ -106,6 +109,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
         if (cancelled) return;
         setJobItems(payload.items);
         const dryRun = Boolean(payload.job.options?.dry_run);
+        setMode(dryRun ? "dry-run" : "normal");
         for (const item of payload.items) {
           onStatusChange(item.path, displayStatus(item, dryRun));
           if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
@@ -132,6 +136,16 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
     void poll();
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [jobId, started, onStatusChange, onSaved, onRemoveFromSelection, removeCompletedFromSelection]);
+
+  async function reviewJob(id: string) {
+    try {
+      setError(null);
+      setJobId(id);
+      await syncJob(id);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not load the saved Auto Run results.");
+    }
+  }
 
   async function startRun() {
     if (running || started || !files.length) return;
@@ -197,6 +211,12 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
           {!started && <label className="auto-run-cleanup-option"><input type="checkbox" checked={removeCompletedFromSelection} onChange={(event) => setRemoveCompletedFromSelection(event.target.checked)} /> Remove Saved and Unchanged comics from the selected list as they complete</label>}
           {started && <p>This job continues in the background. You can close this window and return later.</p>}
         </div>
+        {!started && recentJobs.length > 0 && <div className="auto-run-recent-jobs">
+          <strong>Recent Auto Runs</strong>
+          {recentJobs.slice(0, 3).map((job) => <button key={job.id} type="button" className="secondary-button" onClick={() => void reviewJob(job.id)}>
+            Review {job.total_items} comics, {job.status.replace(/_/g, " ")}
+          </button>)}
+        </div>}
         {started && <div className="auto-run-overall-progress">
           <div><strong>{running ? "Processing comics in background" : "Run complete"}</strong><span>{completed} of {effectiveItems.length} completed · {progress}%</span></div>
           <div className="auto-run-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: progress + "%" }} /></div>
