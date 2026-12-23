@@ -19,7 +19,6 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
 from archive_manager.services.comicinfo_xml import read_comicinfo_xml, ComicInfoXmlError
 from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
-from archive_manager.services.filename_parser import parse_comic_filename
 
 IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 MAX_ARCHIVE_ENTRIES = 10_000
@@ -114,35 +113,10 @@ def _inspection_result(
             metadata_schema_valid = True
         except SchemaValidationError:
             metadata_schema_valid = False
-    # Filename-derived values are provisional editor defaults, not embedded XML.
-    # Parse the name whether or not ComicInfo.xml exists, but never replace a
-    # populated ComicInfo value with a filename guess.
-    fallback_name = PurePosixPath(source_name).name.casefold()
-    filename_metadata = (
-        parse_comic_filename(source_name) or {}
-        if fallback_name not in {"uploaded.cbz", "uploaded.cbr"}
-        else {}
-    )
-    if filename_metadata.get("issue_number"):
-        issue_number = str(filename_metadata["issue_number"])
-        numeric_issue = re.match(r"^(-?)0*(\d+)(.*)$", issue_number)
-        if numeric_issue:
-            sign, digits, suffix = numeric_issue.groups()
-            filename_metadata["issue_number"] = f"{sign}{int(digits)}{suffix}"
-
+    # Archive inspection reads embedded metadata only. Filename parsing is
+    # reserved for explicit identification/search workflows.
     filename_derived_fields: list[str] = []
-    if comicinfo_entries:
-        metadata = metadata or {}
-        for field, value in filename_metadata.items():
-            current = metadata.get(field)
-            if current is None or (isinstance(current, str) and not current.strip()):
-                metadata[field] = value
-                filename_derived_fields.append(field)
-    else:
-        metadata = filename_metadata or None
-        filename_derived_fields = list(filename_metadata) if metadata else []
-
-    metadata_source = "ComicInfo.xml" if comicinfo_entries else "Filename" if metadata else None
+    metadata_source = "ComicInfo.xml" if comicinfo_entries else None
 
     return {
         "filename": PurePosixPath(source_name).name,
