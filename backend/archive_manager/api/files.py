@@ -297,9 +297,9 @@ def preview_comic_renames(request: RenameFilesRequest) -> dict[str, Any]:
 
 
 @router.post("/comics/rename")
+def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
+    """Rename selected archives after rechecking all destinations for conflicts."""
     with archive_write_lock():
-    def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
-        """Rename selected archives after rechecking all destinations for conflicts."""
         preview = _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding)
         failures = [item for item in preview if not item["ok"]]
         if failures:
