@@ -197,3 +197,44 @@ def test_worker_processes_items_one_at_a_time(tmp_path: Path):
         assert [item["status"] for item in store.list_items(job_id)] == ["unchanged", "unchanged"]
 
     asyncio.run(exercise())
+
+
+def test_job_item_persists_submission_fingerprint(tmp_path: Path):
+    store = JobStore(tmp_path)
+    job_id = store.create_job([{
+        "path": "/fingerprinted.cbz",
+        "snapshot": {"startingMetadata": {"series": "Example"}},
+        "file_fingerprint": "1234:5678",
+    }])
+    assert store.claim_next_job() == job_id
+    item = store.claim_next_item(job_id)
+    assert item is not None
+    assert item["file_fingerprint"] == "1234:5678"
+
+
+def test_worker_records_processor_failures_and_continues(tmp_path: Path):
+    async def exercise():
+        store = JobStore(tmp_path)
+        job_id = store.create_job([{"path": "/bad.cbz"}, {"path": "/good.cbz"}])
+
+        def processor(job, item):
+            if item["path"] == "/bad.cbz":
+                raise RuntimeError("simulated processing failure")
+            return {"status": "saved", "result": {"path": item["path"]}}
+
+        worker = JobWorker(store, processor)
+        await worker.start()
+        for _ in range(100):
+            if store.get_job(job_id)["status"] == "completed_with_errors":
+                break
+            await asyncio.sleep(0.01)
+        await worker.stop()
+
+        job = store.get_job(job_id)
+        items = store.list_items(job_id)
+        assert job["status"] == "completed_with_errors"
+        assert items[0]["status"] == "failed"
+        assert "simulated processing failure" in items[0]["error"]
+        assert items[1]["status"] == "saved"
+
+    asyncio.run(exercise())
