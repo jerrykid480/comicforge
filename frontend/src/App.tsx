@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Trash2, X } from "lucide-react";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import AutoRunModal from "./AutoRunModal";
@@ -999,7 +999,7 @@ export default function App() {
             <button className="secondary-button" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={15} /> Settings</button>
             <div className="advanced-actions-dropdown">
               <button className="secondary-button" type="button" aria-haspopup="true" aria-expanded={advancedActionsOpen} onClick={() => setAdvancedActionsOpen((open) => !open)}>Advanced Actions <ChevronDown size={14} /></button>
-              <div id="advanced-actions-menu-items" className="advanced-actions-menu" hidden={!advancedActionsOpen} />
+              <div id="advanced-actions-menu-items" className="advanced-actions-menu" hidden={!advancedActionsOpen}>{!activeResult && <button type="button" className="advanced-actions-menu-item danger" disabled title="Select a comic to check for ComicInfo.xml"><Trash2 size={14} /> Delete XML</button>}</div>
             </div>
             <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
           </nav>
