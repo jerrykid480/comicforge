@@ -159,3 +159,54 @@ def test_cross_volume_selection_preserves_ambiguity():
         issue_candidate(33, "1", volume_id="4050-200", cover_status="inconclusive"),
     ]
     assert select_series_from_cross_volume_issues(volumes, issues, "1", "2025") is None
+
+
+
+def test_shared_json_fixtures_match_frontend_decisions():
+    import json
+    from pathlib import Path
+
+    fixture_path = (
+        Path(__file__).resolve().parents[2]
+        / "tests"
+        / "fixtures"
+        / "identification_matching.json"
+    )
+    fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+    for fixture in fixtures["series"]:
+        result = select_series_candidate(
+            fixture["candidates"],
+            fixture["payload"],
+            fixture.get("allowComposite", False),
+        )
+        candidate = result["candidate"]
+        actual_id = candidate.get("volume", {}).get("id") if candidate else None
+        assert actual_id == fixture["expectedVolumeId"], fixture["name"]
+        assert result["reason"] == fixture["expectedReason"], fixture["name"]
+
+    for fixture in fixtures["issues"]:
+        result = select_issue_candidate(
+            fixture["candidates"],
+            fixture["requestedNumber"],
+            fixture.get("preferredSavedIssueId"),
+            fixture["collectedRangeHint"],
+        )
+        actual_id = result.get("issue", {}).get("id") if result else None
+        assert actual_id == fixture["expectedIssueId"], fixture["name"]
+
+    for fixture in fixtures["normalizedIssueNumbers"]:
+        assert normalize_issue_number(fixture["input"]) == fixture["expected"]
+
+    for fixture in fixtures["publicationYears"]:
+        assert filename_publication_year(fixture["input"]) == fixture["expected"]
+
+    for fixture in fixtures["crossVolume"]:
+        result = select_series_from_cross_volume_issues(
+            fixture["possibleVolumes"],
+            fixture["issueCandidates"],
+            fixture["requestedIssueNumber"],
+            fixture.get("issueYear"),
+        )
+        actual_id = result.get("volume", {}).get("id") if result else None
+        assert actual_id == fixture["expectedVolumeId"], fixture["name"]
