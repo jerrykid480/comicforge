@@ -1080,7 +1080,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 @media (max-width:680px) { .advanced-actions-dropdown { flex:1; } .advanced-actions-dropdown > button { width:100%; justify-content:center; } .advanced-actions-menu { right:0; left:0; } }
 
 /* Shared Activity Center and compact header controls */
-.workspace-topbar{display:grid;grid-template-columns:minmax(190px,1fr) minmax(220px,1.2fr) auto;align-items:center;gap:18px}
+.workspace-topbar{display:grid;grid-template-columns:minmax(190px,1fr) minmax(220px,auto) minmax(190px,1fr);align-items:center;gap:18px}.workspace-topbar>.activity-summary{justify-self:center;max-width:100%}.workspace-topbar>.menu-actions{justify-self:end}
 .brand-stack{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:0}.brand-title{display:flex;align-items:center;gap:10px}.brand-stack .connection{padding-left:38px;font-size:11px}
 .menu-actions{display:flex;align-items:center;gap:10px}.header-icon-button{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:40px;height:38px;padding:0 9px}
 .activity-summary{min-width:0;height:42px;display:flex;align-items:center;gap:9px;padding:0 13px;border:1px solid #29364d;border-radius:10px;background:#121b2d;color:#aebbd0;cursor:pointer;text-align:left}
