@@ -41,7 +41,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ open, files, onClose, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
+export default function AutoRunModal({ open, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
   const [mode, setMode] = useState<RunMode>("normal");
   const [started, setStarted] = useState(false);
   const [running, setRunning] = useState(false);
