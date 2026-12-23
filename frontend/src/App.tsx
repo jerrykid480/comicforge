@@ -1426,6 +1426,18 @@ export default function App() {
               return remaining;
             });
           }}
+          onRestoreFiles={async (paths) => {
+            if (results.length || !paths.length) return;
+            setInspecting(true);
+            try {
+              const restored = await requestInspection(paths);
+              setResults(restored);
+              setSelectedResultsPage(0);
+              setActiveResultPath(restored.find((item) => item.ok)?.path ?? restored[0]?.path ?? null);
+            } finally {
+              setInspecting(false);
+            }
+          }}
           onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
           onSaved={(originalPath, inspection, savedPath) => {
             void updateStoredInspection(originalPath, savedPath, inspection);
