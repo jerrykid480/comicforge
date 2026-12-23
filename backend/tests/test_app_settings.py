@@ -14,7 +14,6 @@ def test_settings_store_defaults_then_persists_across_instances(tmp_path: Path):
     defaults, configured = first.read()
     assert defaults == DEFAULT_SETTINGS
     assert defaults["identify_result_layout"] == "grid"
-    assert defaults["identify_major_publishers_only"] is False
     assert configured is False
 
     first.write({"rename_format": "{series} - {issue}", "issue_padding": 4, "volume_padding": 0})
@@ -24,10 +23,8 @@ def test_settings_store_defaults_then_persists_across_instances(tmp_path: Path):
     assert saved["rename_format"] == "{series} - {issue}"
     assert saved["issue_padding"] == 4
     assert saved["volume_padding"] == 0
-    first.write({"identify_result_layout": "list", "identify_major_publishers_only": True})
     saved_again, _ = AppSettingsStore(tmp_path).read()
     assert saved_again["identify_result_layout"] == "list"
-    assert saved_again["identify_major_publishers_only"] is True
 
 
 def test_settings_api_reads_and_updates_persistent_preferences(tmp_path: Path, monkeypatch):
@@ -48,12 +45,10 @@ def test_settings_api_reads_and_updates_persistent_preferences(tmp_path: Path, m
     assert client.get("/api/settings").json()["settings"]["rename_format"] == "{series} #{issue}"
     updated_preferences = client.put("/api/settings", json={
         "identify_result_layout": "list",
-        "identify_major_publishers_only": True,
     })
     assert updated_preferences.status_code == 200
     persisted = client.get("/api/settings").json()["settings"]
     assert persisted["identify_result_layout"] == "list"
-    assert persisted["identify_major_publishers_only"] is True
 
 
 def test_settings_api_rejects_unsupported_padding():
