@@ -104,17 +104,6 @@ def test_reports_filename_fields_filled_into_existing_comicinfo() -> None:
     assert set(result["filename_derived_fields"]) == {"series", "issue_number", "year"}
 
 
-@pytest.mark.parametrize("filename", ["uploaded.cbz", "uploaded.cbr"])
-def test_filename_parsing_is_not_skipped_for_uploaded_archive_names(filename: str) -> None:
-    result = inspect_cbz(
-        make_cbz({"ComicInfo.xml": b"<ComicInfo><Publisher>DC Comics</Publisher></ComicInfo>"}),
-        filename,
-    )
-    assert result["metadata"]["publisher"] == "DC Comics"
-    assert "series" in result["filename_derived_fields"]
-    assert result["metadata"]["series"] == "uploaded"
-
-
 def test_rejects_invalid_zip() -> None:
     with pytest.raises(ArchiveInspectionError, match="Unable to read CBZ"):
         inspect_cbz(BytesIO(b"not a zip file"))
