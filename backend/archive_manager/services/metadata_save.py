@@ -91,6 +91,12 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
 
     converting_cbr = comic_path.suffix.casefold() == ".cbr"
+    destination_path = comic_path.with_suffix(".cbz") if converting_cbr else comic_path
+    if converting_cbr and destination_path.exists():
+        raise HTTPException(
+            status_code=409,
+            detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.",
+        )
     # Read the current archive metadata before staging. Filename-derived values
     # are useful defaults when XML is absent or incomplete, while explicit
     # editor updates always take precedence over those defaults.
@@ -112,12 +118,6 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
     if not complete_updates:
         raise HTTPException(status_code=400, detail="No populated metadata fields are available to save")
     updates = complete_updates
-    destination_path = comic_path.with_suffix(".cbz") if converting_cbr else comic_path
-    if converting_cbr and destination_path.exists():
-        raise HTTPException(
-            status_code=409,
-            detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.",
-        )
 
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=".archive-manager-update-", suffix=".cbz", dir=comic_path.parent,
