@@ -138,7 +138,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   // This records both incoming inspection data and the editor's controlled state so
   // transient values can be distinguished from values introduced by browser rendering.
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (!(import.meta as ImportMeta & { env: { DEV: boolean } }).env.DEV) return;
     const fields = ["series", "issue_number", "volume"];
     const pick = (source: Record<string, unknown> | undefined) => Object.fromEntries(
       fields.map((field) => [field, String(source?.[field] ?? "")]),
