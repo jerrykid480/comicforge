@@ -1069,6 +1069,7 @@ export default function App() {
               </div>
             )}
             {results.length ? (
+              <>
               <div
                 className="selected-file-list"
                 ref={selectedFileListRef}
@@ -1085,9 +1086,10 @@ export default function App() {
                   setIdentifiedMatch(null);
                   resetIdentifySession();
                   setActiveResultPath(nextItem.path);
-                  selectedFileListRef.current
+                  setSelectedResultsPage(Math.floor(nextIndex / selectedResultsPageSize));
+                  window.setTimeout(() => selectedFileListRef.current
                     ?.querySelector<HTMLButtonElement>(`[data-file-index="${nextIndex}"]`)
-                    ?.focus();
+                    ?.focus(), 0);
                 }}
                 aria-label="Selected comics. Use the up and down arrow keys to navigate files."
               >
@@ -1128,6 +1130,7 @@ export default function App() {
                 <button type="button" className="secondary-button" disabled={selectedResultsPage === 0} onClick={() => setSelectedResultsPage((page) => Math.max(0, page - 1))}>Previous</button>
                 <button type="button" className="secondary-button" disabled={selectedResultsPage + 1 >= selectedResultsPageCount} onClick={() => setSelectedResultsPage((page) => Math.min(selectedResultsPageCount - 1, page + 1))}>Next</button>
               </div>}
+              </>
             ) : (
               <div className="empty-selection"><Folder size={30} /><strong>No comics selected</strong><span>Use Open files to choose individual issues, or Open dir to inspect a folder recursively.</span></div>
             )}
