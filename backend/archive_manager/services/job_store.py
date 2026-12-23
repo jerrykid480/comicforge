@@ -360,8 +360,8 @@ class JobStore:
         for row in rows:
             item = dict(row)
             item["snapshot"] = json.loads(item.pop("snapshot_json"))
-            item["result"] = json.loads(item.pop("result_json")) if item["result_json"] else None
-            item.pop("result_json")
+            raw_result = item.pop("result_json")
+            item["result"] = json.loads(raw_result) if raw_result else None
             items.append(item)
         return items
 
