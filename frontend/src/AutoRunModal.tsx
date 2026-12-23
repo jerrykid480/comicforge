@@ -6,7 +6,9 @@ type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | 
 type AutoRunFile = { path: string; inspection: any; startingMetadata?: Record<string, any>; startingSeriesYear?: string | null };
 type JobItem = { id: number; path: string; status: string; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string } | null };
 type Props = {
+  open: boolean;
   files: AutoRunFile[]; productName: string; appVersion: string; schemaVersion: string; onClose: () => void;
+  onRestoreFiles: (paths: string[]) => Promise<void>;
   onStatusChange: (path: string, status: RunStatus) => void;
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
   onRemoveFromSelection: (paths: string[]) => void;
@@ -39,7 +41,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
+export default function AutoRunModal({ open, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
   const [mode, setMode] = useState<RunMode>("normal");
   const [started, setStarted] = useState(false);
   const [running, setRunning] = useState(false);
@@ -55,24 +57,38 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
   const handledSaved = useRef<Set<number>>(new Set());
   const handledRemoval = useRef<Set<number>>(new Set());
   const lastEventId = useRef(0);
+  const checkedJobsRef = useRef(false);
+  const onRestoreFilesRef = useRef(onRestoreFiles);
+  const onStatusChangeRef = useRef(onStatusChange);
+  const onSavedRef = useRef(onSaved);
+  const onRemoveFromSelectionRef = useRef(onRemoveFromSelection);
+  onRestoreFilesRef.current = onRestoreFiles;
+  onStatusChangeRef.current = onStatusChange;
+  onSavedRef.current = onSaved;
+  onRemoveFromSelectionRef.current = onRemoveFromSelection;
 
   const syncJob = useCallback(async (id: string) => {
     const payload = await requestJson<{ job: any; items: JobItem[] }>(`/api/jobs/${encodeURIComponent(id)}`);
     setJobItems(payload.items);
+    try {
+      await onRestoreFilesRef.current(payload.items.map((item) => item.path));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not restore the comics from the active Auto Run job.");
+    }
     const dryRun = Boolean(payload.job.options?.dry_run);
     const removeCompleted = Boolean(payload.job.options?.remove_completed_from_selection);
     setMode(dryRun ? "dry-run" : "normal");
     setRemoveCompletedFromSelection(removeCompleted);
     for (const item of payload.items) {
-      onStatusChange(item.path, displayStatus(item, dryRun));
+      onStatusChangeRef.current(item.path, displayStatus(item, dryRun));
       if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
         handledSaved.current.add(item.id);
-        onSaved(item.path, item.result.inspection, String(item.result.path ?? item.path));
+        onSavedRef.current(item.path, item.result.inspection, String(item.result.path ?? item.path));
       }
       if (!dryRun && removeCompleted && ["saved", "unchanged"].includes(item.status)
           && !handledRemoval.current.has(item.id)) {
         handledRemoval.current.add(item.id);
-        onRemoveFromSelection([item.result?.path ?? item.path]);
+        onRemoveFromSelectionRef.current([item.result?.path ?? item.path]);
       }
     }
     const active = payload.items.find((item) => item.status === "running");
@@ -82,9 +98,11 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
     setRunning(isActive);
     setStarted(true);
     if (!isActive) setError(payload.job.error ?? null);
-  }, [onStatusChange, onSaved, onRemoveFromSelection, removeCompletedFromSelection]);
+  }, []);
 
   useEffect(() => {
+    if (!open && checkedJobsRef.current) return;
+    checkedJobsRef.current = true;
     let cancelled = false;
     (async () => {
       try {
@@ -103,7 +121,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
       }
     })();
     return () => { cancelled = true; };
-  }, [syncJob]);
+  }, [open, syncJob]);
 
   useEffect(() => {
     if (!jobId || !started) return;
@@ -136,15 +154,15 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
         setMode(dryRun ? "dry-run" : "normal");
         setRemoveCompletedFromSelection(removeCompleted);
         for (const item of payload.items) {
-          onStatusChange(item.path, displayStatus(item, dryRun));
+          onStatusChangeRef.current(item.path, displayStatus(item, dryRun));
           if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
             handledSaved.current.add(item.id);
-            onSaved(item.path, item.result.inspection, String(item.result.path ?? item.path));
+            onSavedRef.current(item.path, item.result.inspection, String(item.result.path ?? item.path));
           }
           if (!dryRun && removeCompleted && ["saved", "unchanged"].includes(item.status)
               && !handledRemoval.current.has(item.id)) {
             handledRemoval.current.add(item.id);
-            onRemoveFromSelection([item.result?.path ?? item.path]);
+            onRemoveFromSelectionRef.current([item.result?.path ?? item.path]);
           }
         }
         const isActive = ["queued", "running"].includes(payload.job.status);
@@ -157,7 +175,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
     const timer = window.setInterval(() => void poll(), 1500);
     void poll();
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [jobId, started, onStatusChange, onSaved, onRemoveFromSelection, removeCompletedFromSelection]);
+  }, [jobId, started]);
 
   async function reviewJob(id: string) {
     try {
@@ -246,6 +264,8 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
   const completed = statuses.filter((value) => ["Saved", "Changes", "Unchanged", "Unmatched", "Failed"].includes(value)).length;
   const progress = effectiveItems.length ? Math.round(completed / effectiveItems.length * 100) : 0;
   const activeItem = effectiveItems.find((item) => item.status === "running");
+
+  if (!open) return null;
 
   return (
     <div className="modal-backdrop auto-run-backdrop" role="presentation">

@@ -1395,8 +1395,8 @@ export default function App() {
         </div>
       )}
 
-      {autoRunOpen && (
-        <AutoRunModal
+      <AutoRunModal
+          open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
             const metadata = item.inspection!.metadata ?? {};
             const pending = pendingMetadataChanges[item.path];
@@ -1426,6 +1426,19 @@ export default function App() {
               return remaining;
             });
           }}
+          onRestoreFiles={async (paths) => {
+            if (results.length || !paths.length) return;
+            setInspecting(true);
+            try {
+              const restored = await requestInspection(paths);
+              setResults(restored);
+              setBulkSelection(new Set(paths));
+              setSelectedResultsPage(0);
+              setActiveResultPath(restored.find((item) => item.ok)?.path ?? restored[0]?.path ?? null);
+            } finally {
+              setInspecting(false);
+            }
+          }}
           onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
           onSaved={(originalPath, inspection, savedPath) => {
             void updateStoredInspection(originalPath, savedPath, inspection);
@@ -1447,7 +1460,6 @@ export default function App() {
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
         />
-      )}
       {pickerMode && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
