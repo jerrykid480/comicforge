@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import asyncio
+
 import pytest
 
 from archive_manager.services.job_store import JobStore
@@ -57,12 +59,14 @@ def test_job_schema_migration_is_idempotent(tmp_path: Path):
     assert store.get_job("not-a-job") is None
 
 
-@pytest.mark.asyncio
-async def test_worker_lifecycle_starts_and_stops_cleanly():
-    worker = JobWorker()
-    assert not worker.running
-    await worker.start()
-    assert worker.running
-    await worker.stop()
-    assert not worker.running
-    await worker.stop()
+def test_worker_lifecycle_starts_and_stops_cleanly():
+    async def exercise():
+        worker = JobWorker()
+        assert not worker.running
+        await worker.start()
+        assert worker.running
+        await worker.stop()
+        assert not worker.running
+        await worker.stop()
+
+    asyncio.run(exercise())
