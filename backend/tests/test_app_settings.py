@@ -23,6 +23,7 @@ def test_settings_store_defaults_then_persists_across_instances(tmp_path: Path):
     assert saved["rename_format"] == "{series} - {issue}"
     assert saved["issue_padding"] == 4
     assert saved["volume_padding"] == 0
+    first.write({"identify_result_layout": "list"})
     saved_again, _ = AppSettingsStore(tmp_path).read()
     assert saved_again["identify_result_layout"] == "list"
 
