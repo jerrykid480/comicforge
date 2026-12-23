@@ -1,4 +1,5 @@
 from pathlib import Path
+from contextlib import contextmanager
 
 from archive_manager.services import auto_run_processor as processor
 
@@ -32,10 +33,23 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     }
     saved = {}
 
+    lock_state = {"held": False}
+
+    @contextmanager
+    def tracking_archive_lock():
+        lock_state["held"] = True
+        try:
+            yield
+        finally:
+            lock_state["held"] = False
+
+    def inspect_while_locked(_request):
+        assert lock_state["held"], "inspection and fingerprint capture must be protected from manual writes"
+        return {"results": [{"ok": True, "inspection": {"metadata": baseline}}]}
+
+    monkeypatch.setattr(processor, "archive_write_lock", tracking_archive_lock)
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
-    monkeypatch.setattr(processor, "inspect_mapped_comics", lambda _request: {
-        "results": [{"ok": True, "inspection": {"metadata": baseline}}],
-    })
+    monkeypatch.setattr(processor, "inspect_mapped_comics", inspect_while_locked)
     monkeypatch.setattr(processor, "search_volumes", lambda _request: {
         "candidates": [{
             "volume": volume,
