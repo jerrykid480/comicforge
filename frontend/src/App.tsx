@@ -813,9 +813,11 @@ export default function App() {
     setBulkSelection(new Set());
     setAutoRunStatuses({});
     setActiveResultPath(null);
+    setActivePageNames([]);
     setIdentifiedMatch(null);
     resetIdentifySession();
     try {
+      await clearPageNames();
       let inspected: InspectionResult[] = [];
       let completed = false;
       for (let attempt = 0; attempt < 2 && !completed; attempt += 1) {
