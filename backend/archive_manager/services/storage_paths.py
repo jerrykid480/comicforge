@@ -43,6 +43,15 @@ class StoragePaths:
     def cache_database(self) -> Path:
         return self.cache_directory / "application.sqlite3"
 
+    @property
+    def jobs_directory(self) -> Path:
+        return self.root / "jobs"
+
+    @property
+    def jobs_database(self) -> Path:
+        return self.jobs_directory / "jobs.sqlite3"
+
     def ensure_directories(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         self.cache_directory.mkdir(parents=True, exist_ok=True)
+        self.jobs_directory.mkdir(parents=True, exist_ok=True)
