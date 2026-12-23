@@ -114,20 +114,30 @@ def _inspection_result(
             metadata_schema_valid = True
         except SchemaValidationError:
             metadata_schema_valid = False
+    # Filename-derived values are provisional editor defaults, not embedded XML.
+    # Parse the name whether or not ComicInfo.xml exists, but never replace a
+    # populated ComicInfo value with a filename guess.
+    fallback_name = PurePosixPath(source_name).name.casefold()
+    filename_metadata = (
+        parse_comic_filename(source_name) or {}
+        if fallback_name not in {"uploaded.cbz", "uploaded.cbr"}
+        else {}
+    )
+    if filename_metadata.get("issue_number"):
+        issue_number = str(filename_metadata["issue_number"])
+        numeric_issue = re.match(r"^(-?)0*(\d+)(.*)$", issue_number)
+        if numeric_issue:
+            sign, digits, suffix = numeric_issue.groups()
+            filename_metadata["issue_number"] = f"{sign}{int(digits)}{suffix}"
+
+    if comicinfo_entries:
+        metadata = metadata or {}
+        for field, value in filename_metadata.items():
+            current = metadata.get(field)
+            if current is None or (isinstance(current, str) and not current.strip()):
+                metadata[field] = value
     else:
-        # Filename-derived values are provisional editor defaults, not embedded XML.
-        fallback_name = PurePosixPath(source_name).name.casefold()
-        metadata = (
-            parse_comic_filename(source_name) or None
-            if fallback_name not in {"uploaded.cbz", "uploaded.cbr"}
-            else None
-        )
-        if metadata and metadata.get("issue_number"):
-            issue_number = str(metadata["issue_number"])
-            numeric_issue = re.match(r"^(-?)0*(\d+)(.*)$", issue_number)
-            if numeric_issue:
-                sign, digits, suffix = numeric_issue.groups()
-                metadata["issue_number"] = f"{sign}{int(digits)}{suffix}"
+        metadata = filename_metadata or None
 
     metadata_source = "ComicInfo.xml" if comicinfo_entries else "Filename" if metadata else None
 
