@@ -58,14 +58,16 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
     const payload = await requestJson<{ job: any; items: JobItem[] }>(`/api/jobs/${encodeURIComponent(id)}`);
     setJobItems(payload.items);
     const dryRun = Boolean(payload.job.options?.dry_run);
+    const removeCompleted = Boolean(payload.job.options?.remove_completed_from_selection);
     setMode(dryRun ? "dry-run" : "normal");
+    setRemoveCompletedFromSelection(removeCompleted);
     for (const item of payload.items) {
       onStatusChange(item.path, displayStatus(item, dryRun));
       if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
         handledSaved.current.add(item.id);
         onSaved(item.path, item.result.inspection, String(item.result.path ?? item.path));
       }
-      if (!dryRun && removeCompletedFromSelection && ["saved", "unchanged"].includes(item.status)
+      if (!dryRun && removeCompleted && ["saved", "unchanged"].includes(item.status)
           && !handledRemoval.current.has(item.id)) {
         handledRemoval.current.add(item.id);
         onRemoveFromSelection([item.result?.path ?? item.path]);
@@ -114,31 +116,35 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
         if (cancelled) return;
         if (eventPayload.events.length) {
           const liveLines: string[] = [];
+          let resetActivity = false;
           for (const event of eventPayload.events) {
             lastEventId.current = Math.max(lastEventId.current, event.id);
-            if (event.event_type === "item_started") liveLines.length = 0;
+            if (event.event_type === "item_started") {
+              liveLines.length = 0;
+              resetActivity = true;
+            }
             if (event.event_type === "item_activity" && event.payload.message) liveLines.push(event.payload.message);
           }
-          if (liveLines.length) setActivity((current) => [...current, ...liveLines].slice(-80));
+          if (resetActivity) setActivity(liveLines.slice(-80));
+          else if (liveLines.length) setActivity((current) => [...current, ...liveLines].slice(-80));
         }
         setJobItems(payload.items);
         const dryRun = Boolean(payload.job.options?.dry_run);
+        const removeCompleted = Boolean(payload.job.options?.remove_completed_from_selection);
         setMode(dryRun ? "dry-run" : "normal");
+        setRemoveCompletedFromSelection(removeCompleted);
         for (const item of payload.items) {
           onStatusChange(item.path, displayStatus(item, dryRun));
           if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
             handledSaved.current.add(item.id);
             onSaved(item.path, item.result.inspection, String(item.result.path ?? item.path));
           }
-          if (!dryRun && removeCompletedFromSelection && ["saved", "unchanged"].includes(item.status)
+          if (!dryRun && removeCompleted && ["saved", "unchanged"].includes(item.status)
               && !handledRemoval.current.has(item.id)) {
             handledRemoval.current.add(item.id);
             onRemoveFromSelection([item.result?.path ?? item.path]);
           }
         }
-        const active = payload.items.find((item) => item.status === "running");
-        const latest = active ?? [...payload.items].reverse().find((item) => item.result?.activity?.length);
-        setActivity(latest?.result?.activity ?? []);
         const isActive = ["queued", "running"].includes(payload.job.status);
         setRunning(isActive);
         if (!isActive) setError(payload.job.error ?? null);
@@ -175,7 +181,10 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           source: "selected_files",
-          options: { dry_run: mode === "dry-run" },
+          options: {
+            dry_run: mode === "dry-run",
+            remove_completed_from_selection: removeCompletedFromSelection,
+          },
           items: files.map((file) => ({
             path: file.path,
             snapshot: {
