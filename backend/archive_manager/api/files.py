@@ -6,9 +6,6 @@ import hashlib
 import os
 import re
 import stat
-import threading
-import time
-import uuid
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -17,6 +14,7 @@ from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
+from archive_manager.services.discovery_store import DiscoveryStore
 from archive_manager.api.cache import cache_store
 from archive_manager.api.progress import stream_with_progress
 from archive_manager.services.series_grouping import group_inspected_comics
@@ -28,48 +26,6 @@ from archive_manager.services.legacy_metadata import LegacyMetadataError, migrat
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
 MAX_DIRECTORY_ITEMS = 1000
-_DISCOVERY_CACHE_TTL_SECONDS = 600
-_DISCOVERY_CACHE_MAX_SESSIONS = 4
-_discovery_cache_lock = threading.Lock()
-_discovery_cache: dict[str, tuple[str, bool, float, list[str]]] = {}
-
-
-def _get_discovery_snapshot(session_id: str, path: str, recursive: bool) -> list[str]:
-    now = time.monotonic()
-    with _discovery_cache_lock:
-        expired = [
-            key for key, (_, _, created_at, _) in _discovery_cache.items()
-            if now - created_at > _DISCOVERY_CACHE_TTL_SECONDS
-        ]
-        for key in expired:
-            _discovery_cache.pop(key, None)
-        snapshot = _discovery_cache.get(session_id)
-        if snapshot is None:
-            raise HTTPException(status_code=410, detail="This discovery session expired. Start folder discovery again.")
-        snapshot_path, snapshot_recursive, created_at, candidates = snapshot
-        if snapshot_path != path or snapshot_recursive != recursive:
-            raise HTTPException(status_code=400, detail="Discovery session does not match the requested folder.")
-        _discovery_cache[session_id] = (snapshot_path, snapshot_recursive, now, candidates)
-        return candidates
-
-
-def _store_discovery_snapshot(path: str, recursive: bool, candidates: list[str]) -> str:
-    now = time.monotonic()
-    session_id = uuid.uuid4().hex
-    with _discovery_cache_lock:
-        expired = [
-            key for key, (_, _, created_at, _) in _discovery_cache.items()
-            if now - created_at > _DISCOVERY_CACHE_TTL_SECONDS
-        ]
-        for key in expired:
-            _discovery_cache.pop(key, None)
-        while len(_discovery_cache) >= _DISCOVERY_CACHE_MAX_SESSIONS:
-            oldest = min(_discovery_cache, key=lambda key: _discovery_cache[key][2])
-            _discovery_cache.pop(oldest, None)
-        _discovery_cache[session_id] = (path, recursive, now, candidates)
-    return session_id
-
-
 class InspectMappedRequest(BaseModel):
     paths: list[str] = Field(min_length=1, max_length=100)
 
@@ -138,55 +94,47 @@ def discover_mapped_folder(
     limit: int = Query(default=500, ge=1, le=1000),
     session_id: str | None = Query(default=None, min_length=1, max_length=64),
 ) -> dict[str, Any]:
-    """Return a stable, paged list of comic paths without inspecting archives."""
+    """Return a stable, disk-backed page of comic paths without inspecting archives."""
     directory = safe_mapped_path(path)
     if not directory.is_dir():
         raise HTTPException(status_code=400, detail="Selected path is not a directory")
-    root = configured_root()
+    store = DiscoveryStore()
     if session_id:
-        candidates = _get_discovery_snapshot(session_id, path, recursive)
+        try:
+            total, page = store.get_page(session_id, path, recursive, offset, limit)
+        except KeyError as exc:
+            raise HTTPException(status_code=410, detail="This discovery session expired. Start folder discovery again.") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
     else:
-        candidates: list[str] = []
-        if recursive:
-            for current, directories, filenames in os.walk(directory, topdown=True, followlinks=False):
-                current_path = Path(current)
-                directories[:] = sorted(
-                    [name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()],
-                    key=str.casefold,
-                )
-                for filename in filenames:
-                    candidate = current_path / filename
-                    if filename.startswith(".") or candidate.is_symlink() or candidate.suffix.casefold() not in COMIC_EXTENSIONS:
-                        continue
-                    try:
-                        if candidate.is_file():
-                            candidates.append(candidate.resolve(strict=True).relative_to(root).as_posix())
-                    except (OSError, ValueError):
-                        continue
-        else:
-            try:
-                with os.scandir(directory) as entries:
-                    for entry in entries:
-                        if entry.name.startswith(".") or entry.is_symlink():
+        root = configured_root()
+        def discovered_paths():
+            if recursive:
+                for current, directories, filenames in os.walk(directory, topdown=True, followlinks=False):
+                    current_path = Path(current)
+                    directories[:] = sorted([name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()], key=str.casefold)
+                    for filename in filenames:
+                        candidate = current_path / filename
+                        if filename.startswith(".") or candidate.is_symlink() or candidate.suffix.casefold() not in COMIC_EXTENSIONS:
                             continue
-                        if entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS:
-                            candidates.append((Path(path) / entry.name).as_posix())
-            except OSError as exc:
-                raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
-        candidates.sort(key=str.casefold)
-        session_id = _store_discovery_snapshot(path, recursive, candidates)
-    page = candidates[offset:offset + limit]
-    return {
-        "path": "." if path in {"", "."} else path,
-        "recursive": recursive,
-        "session_id": session_id,
-        "offset": offset,
-        "limit": limit,
-        "total": len(candidates),
-        "paths": page,
-        "has_more": offset + len(page) < len(candidates),
-    }
-
+                        try:
+                            if candidate.is_file():
+                                yield candidate.resolve(strict=True).relative_to(root).as_posix()
+                        except (OSError, ValueError):
+                            continue
+            else:
+                try:
+                    with os.scandir(directory) as entries:
+                        for entry in entries:
+                            if entry.name.startswith(".") or entry.is_symlink():
+                                continue
+                            if entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS:
+                                yield (Path(path) / entry.name).as_posix()
+                except OSError as exc:
+                    raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
+        session_id = store.create_snapshot(path, recursive, discovered_paths())
+        total, page = store.get_page(session_id, path, recursive, offset, limit)
+    return {"path": "." if path in {"", "."} else path, "recursive": recursive, "session_id": session_id, "offset": offset, "limit": limit, "total": total, "paths": page, "has_more": offset + len(page) < total}
 
 @router.post("/comics/inspect-mapped")
 def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
