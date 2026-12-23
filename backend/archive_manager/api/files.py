@@ -209,36 +209,6 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest, progress: bool = Fa
     )
 
 
-    def report_progress(completed: int, total: int) -> None:
-        percent = min(99, round(completed / total * 90)) if total else 90
-        events.put({"type": "progress", "percent": percent})
-
-    def run_save() -> None:
-        try:
-            result = save_comic_metadata(
-                request.path, request.updates, request.series_year,
-                progress_callback=report_progress,
-            )
-            events.put({"type": "complete", "data": result})
-        except HTTPException as exc:
-            events.put({"type": "error", "detail": exc.detail})
-        except Exception:
-            events.put({"type": "error", "detail": "Unable to safely save the comic archive."})
-        finally:
-            events.put(None)
-
-    threading.Thread(target=run_save, daemon=True).start()
-
-    async def stream_events():
-        while True:
-            event = await asyncio.to_thread(events.get)
-            if event is None:
-                break
-            yield json.dumps(event, separators=(",", ":")) + "\n"
-
-    return StreamingResponse(stream_events(), media_type="application/x-ndjson")
-
-
 def _pad_number(value: object, padding: int) -> str:
     if padding not in {0, 2, 3, 4, 5}:
         raise HTTPException(status_code=400, detail="Number padding must be None or between 2 and 5 digits.")
