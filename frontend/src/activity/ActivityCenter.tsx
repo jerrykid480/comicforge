@@ -4,9 +4,10 @@ import { useActivity } from "./ActivityContext";
 export default function ActivityCenter(){
  const {activities,dismissActivity,clearCompleted}=useActivity();const [open,setOpen]=useState(false);
  const active=activities.filter(a=>a.status==="running"),completed=activities.filter(a=>a.status!=="running"),latest=active[0];
+ const operationLabel=latest?.title??"Activity";
  return <>
- <button type="button" className={`activity-summary${active.length?" is-running":""}`} onClick={()=>setOpen(true)} aria-label={`Open Activity Center. ${active.length?active.length+" active operations":"Idle"}`}>
- <ActivityIcon size={16}/><span>Activity</span><strong>{active.length?(latest?.message??"Working"):"Idle"}</strong>{active.length>1&&<small>{active.length} active</small>}{latest?.progress!==null&&latest?.progress!==undefined&&<span className="activity-summary-percent">{latest.progress}%</span>}
+ <button type="button" className={`activity-summary${active.length?" is-running":""}`} onClick={()=>setOpen(true)} aria-label={`Open Activity Center. ${active.length?operationLabel+", "+active.length+" active operations":"Idle"}`}>
+ <ActivityIcon size={16}/><span>{active.length?operationLabel:"Activity"}</span><strong>{active.length?(latest?.message??"Working"):"Idle"}</strong>{active.length>1&&<small>{active.length} active</small>}{latest?.progress!==null&&latest?.progress!==undefined&&<span className="activity-summary-percent">{latest.progress}%</span>}
  </button>
  {open&&<div className="modal-backdrop activity-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
  <section className="detail-modal activity-modal" role="dialog" aria-modal="true" aria-labelledby="activity-center-title">
