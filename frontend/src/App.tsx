@@ -795,6 +795,7 @@ export default function App() {
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
       setPickerMode(null);
     } catch (reason) {
+      try { await clearPageNames(); } catch { /* Preserve the original inspection error. */ }
       setError(reason instanceof Error ? reason.message : "Unable to inspect selected comics.");
     } finally {
       setInspecting(false);
@@ -857,6 +858,7 @@ export default function App() {
           completed = true;
         } catch (reason) {
           if (reason instanceof Error && reason.message === "DISCOVERY_SESSION_EXPIRED" && attempt === 0) {
+            await clearPageNames();
             continue;
           }
           throw reason;
@@ -867,6 +869,7 @@ export default function App() {
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
       setPickerMode(null);
     } catch (reason) {
+      try { await clearPageNames(); } catch { /* Preserve the original discovery error. */ }
       setError(reason instanceof Error ? reason.message : "Unable to discover this folder.");
     } finally {
       setInspecting(false);
