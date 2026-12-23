@@ -75,6 +75,7 @@ def _verify_embedded_metadata(
         if str(actual_value or "").strip() != str(expected).strip():
             raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
 
+
 @contextmanager
 def archive_write_lock():
     """Serialize archive mutations across manual actions and background jobs."""
@@ -110,7 +111,11 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     complete_updates: dict[str, object | None] = {}
     for field, value in (source_inspection.get("metadata") or {}).items():
-        if (field in FIELD_TAGS or field == "pages") and value is not None and not (isinstance(value, str) and not value.strip()):
+        if (
+            (field in FIELD_TAGS or field == "pages")
+            and value is not None
+            and not (isinstance(value, str) and not value.strip())
+        ):
             complete_updates[field] = value
     for field, value in updates.items():
         if value is not None:
