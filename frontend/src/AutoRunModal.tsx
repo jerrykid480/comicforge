@@ -194,6 +194,10 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
 
   async function startRun() {
     if (running || started || !files.length) return;
+    if (files.length > 10000) {
+      setError("Auto Run supports up to 10,000 comics per job. Reduce the selected comics before starting.");
+      return;
+    }
     setError(null);
     setActivity([]);
     handledSaved.current.clear();
@@ -316,7 +320,8 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
         </div>
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "The backend processes one comic at a time. Closing this window will not stop the job." : started ? "Job results are saved and can be reviewed when you return." : "Archives are only written when meaningful metadata changes are found."}</span>
-          {!started ? <button className="primary-button" onClick={() => void startRun()} disabled={!files.length || loadingRecent}>Start Auto Run</button>
+          {!started && files.length > 10000 && <p className="error-message" role="alert">Auto Run is limited to 10,000 comics per job. Reduce the selection to continue.</p>}
+          {!started ? <button className="primary-button" onClick={() => void startRun()} disabled={!files.length || files.length > 10000 || loadingRecent}>Start Auto Run</button>
             : <button className="secondary-button" onClick={onClose}>Close</button>}
         </footer>
       </section>

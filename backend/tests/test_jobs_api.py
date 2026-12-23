@@ -5,6 +5,8 @@ from types import SimpleNamespace
 
 from archive_manager.api import jobs as jobs_api
 from archive_manager.services.job_store import JobStore
+from pydantic import ValidationError
+import pytest
 
 
 def test_retry_endpoint_refreshes_archive_baseline_and_wakes_worker(tmp_path: Path, monkeypatch):
@@ -92,3 +94,13 @@ def test_submission_captures_fresh_metadata_and_fingerprint_under_archive_lock(t
     assert prepared[0]["snapshot"]["startingMetadata"]["series"] == "Latest Series"
     assert prepared[0]["snapshot"]["startingSeriesYear"] == "2023"
     assert prepared[0]["file_fingerprint"] == f"{archive.stat().st_size}:{archive.stat().st_mtime_ns}"
+
+
+
+def test_auto_run_job_request_limit_is_10000():
+    item = {"path": "comics/one.cbz"}
+    accepted = jobs_api.CreateJobRequest(items=[item] * 10000)
+    assert len(accepted.items) == 10000
+
+    with pytest.raises(ValidationError):
+        jobs_api.CreateJobRequest(items=[item] * 10001)
