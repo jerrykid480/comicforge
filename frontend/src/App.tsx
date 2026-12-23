@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Trash2, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, MoreHorizontal, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Trash2, X } from "lucide-react";
+import ActivityCenter from "./activity/ActivityCenter";
+import { ActivityProvider } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import AutoRunModal from "./AutoRunModal";
@@ -73,7 +75,7 @@ function buildRenameExample(template: string, issuePadding: string, volumePaddin
   return filename ? filename + ".cbz" : "No filename generated";
 }
 
-export default function App() {
+function AppContent() {
   const [apiStatus, setApiStatus] = useState<ApiStatus | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [pickerMode, setPickerMode] = useState<PickerMode>(null);
@@ -1097,14 +1099,14 @@ export default function App() {
       )}
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
-          <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
+          <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
+          <ActivityCenter />
           <nav className="menu-actions" aria-label="Main menu">
-            <button className="secondary-button" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={15} /> Settings</button>
+            <button className="icon-button header-icon-button" aria-label="Settings" title="Settings" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={18} /></button>
             <div className="advanced-actions-dropdown">
-              <button className="secondary-button" type="button" aria-haspopup="true" aria-expanded={advancedActionsOpen} onClick={() => setAdvancedActionsOpen((open) => !open)}>Advanced Actions <ChevronDown size={14} /></button>
+              <button className="icon-button header-icon-button" type="button" aria-label="Advanced Actions" title="Advanced Actions" aria-haspopup="true" aria-expanded={advancedActionsOpen} onClick={() => setAdvancedActionsOpen((open) => !open)}><MoreHorizontal size={19} /><ChevronDown size={12} /></button>
               <div id="advanced-actions-menu-items" className="advanced-actions-menu" hidden={!advancedActionsOpen}>{!activeResult && <button type="button" className="advanced-actions-menu-item danger" disabled title="Select a comic to check for ComicInfo.xml"><Trash2 size={14} /> Delete XML</button>}</div>
             </div>
-            <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
           </nav>
         </header>
 
@@ -1645,4 +1647,9 @@ export default function App() {
       )}
     </main>
   );
+}
+
+
+export default function App() {
+  return <ActivityProvider><AppContent /></ActivityProvider>;
 }
