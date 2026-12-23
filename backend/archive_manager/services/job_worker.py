@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 from collections.abc import Callable
 from typing import Any
 
@@ -74,6 +75,8 @@ class JobWorker:
                     break
                 try:
                     result = await asyncio.to_thread(self.processor, job, item)
+                    if inspect.isawaitable(result):
+                        result = await result
                     status = str(result.get("status", "failed"))
                     if status not in {"saved", "unchanged", "unmatched", "failed", "skipped"}:
                         status = "failed"
