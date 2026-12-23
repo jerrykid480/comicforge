@@ -143,8 +143,12 @@ def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str
     processing_fingerprint = f"{inspection_stat.st_size}:{inspection_stat.st_mtime_ns}"
     baseline = inspection.get("metadata") or {}
     snapshot = item.get("snapshot") or {}
-    existing = snapshot.get("startingMetadata") or baseline
-    series_year = snapshot.get("startingSeriesYear", existing.get("series_year"))
+    existing = snapshot.get("startingMetadata")
+    if existing is None:
+        existing = baseline
+    series_year = snapshot.get("startingSeriesYear")
+    if series_year is None:
+        series_year = existing.get("series_year")
     base_name = re.sub(r"\.(?:cbz|cbr)$", "", _filename(path), flags=re.I)
     query = str(existing.get("series") or "").strip() or base_name
     raw_issue = str(existing.get("issue_number") or "").strip()
