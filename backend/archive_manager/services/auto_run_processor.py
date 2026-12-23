@@ -136,16 +136,20 @@ def process_auto_run_item(
         if progress_callback is not None:
             progress_callback(message)
 
-    inspection_result = inspect_mapped_comics(InspectMappedRequest(paths=[path]))
-    inspected = inspection_result.get("results", [{}])[0]
-    if not inspected.get("ok"):
-        return {"status": "failed", "error": inspected.get("error") or "Comic inspection failed.",
-                "result": {"activity": activity}}
-    inspection = inspected["inspection"]
-    # Inspection may perform the existing legacy-metadata migration. Treat
-    # that application-owned migration as the new baseline for later checks.
-    inspection_stat = archive_path.stat()
-    processing_fingerprint = f"{inspection_stat.st_size}:{inspection_stat.st_mtime_ns}"
+    # Keep inspection and fingerprint capture in one archive-write critical
+    # section. Otherwise a manual save could replace the archive between the
+    # inspection read and stat, pairing stale metadata with a new fingerprint.
+    with archive_write_lock():
+        inspection_result = inspect_mapped_comics(InspectMappedRequest(paths=[path]))
+        inspected = inspection_result.get("results", [{}])[0]
+        if not inspected.get("ok"):
+            return {"status": "failed", "error": inspected.get("error") or "Comic inspection failed.",
+                    "result": {"activity": activity}}
+        inspection = inspected["inspection"]
+        # Inspection may perform the existing legacy-metadata migration. Treat
+        # that application-owned migration as the new baseline for later checks.
+        inspection_stat = archive_path.stat()
+        processing_fingerprint = f"{inspection_stat.st_size}:{inspection_stat.st_mtime_ns}"
     baseline = inspection.get("metadata") or {}
     snapshot = item.get("snapshot") or {}
     existing = snapshot.get("startingMetadata")
