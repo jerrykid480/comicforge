@@ -168,7 +168,10 @@ def save_comic_metadata(relative_path: str, updates: dict[str, object | None], s
         raise
 
 
-def delete_comicinfo(relative_path: str) -> dict[str, Any]:
+def delete_comicinfo(
+    relative_path: str,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> dict[str, Any]:
     """Remove ComicInfo.xml transactionally, converting CBR archives to CBZ."""
     comic_path = safe_mapped_path(relative_path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
@@ -193,9 +196,9 @@ def delete_comicinfo(relative_path: str) -> dict[str, Any]:
             backup = Path(backup_name)
             shutil.copy2(comic_path, backup)
         if converting_cbr:
-            stage_cbr_without_comicinfo(comic_path, staged)
+            stage_cbr_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
         else:
-            stage_cbz_without_comicinfo(comic_path, staged)
+            stage_cbz_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
         os.chmod(staged, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged, original_stat.st_uid, original_stat.st_gid)
