@@ -264,6 +264,8 @@ def process_auto_run_item(
         series_year or volume.get("start_year") or baseline.get("series_year"),
     )
     has_metadata_xml = inspection.get("metadata_source") == "ComicInfo.xml"
+    filename_derived_fields = set(inspection.get("filename_derived_fields") or [])
+    needs_filename_fields_saved = bool(filename_derived_fields.intersection(updates))
     metadata_changed = any(
         (
             _normalize_notes(baseline.get(field), PRODUCT_NAME)
@@ -274,7 +276,7 @@ def process_auto_run_item(
         )
         for field, value in updates.items()
     )
-    if not updates or (has_metadata_xml and not metadata_changed):
+    if not updates or (has_metadata_xml and not metadata_changed and not needs_filename_fields_saved):
         log("No meaningful metadata differences were found. The archive was left untouched.")
         return {"status": "unchanged", "result": {"activity": activity}}
     log(f"Found {len(updates)} metadata field change(s).")
