@@ -15,7 +15,6 @@ class AppSettingsRequest(BaseModel):
     issue_padding: int | None = Field(default=None, ge=0, le=5)
     volume_padding: int | None = Field(default=None, ge=0, le=5)
     identify_result_layout: Literal["grid", "list"] | None = None
-    identify_major_publishers_only: bool | None = None
 
     @field_validator("issue_padding", "volume_padding")
     @classmethod
