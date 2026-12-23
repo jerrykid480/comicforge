@@ -107,7 +107,7 @@ def _compare_metadata(
     return updates, year
 
 
-async def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
+def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
     """Identify and optionally save one archive using the existing provider pipeline."""
     path = item["path"]
     archive_path = safe_mapped_path(path)
