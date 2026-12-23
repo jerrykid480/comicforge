@@ -8,7 +8,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
 import { buildProductNotes } from "./shared/productProvenance";
-import { getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
+import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -785,9 +785,11 @@ export default function App() {
     setBulkSelection(new Set());
     setAutoRunStatuses({});
     setActiveResultPath(null);
+    setActivePageNames([]);
     setIdentifiedMatch(null);
     resetIdentifySession();
     try {
+      await clearPageNames();
       const inspected = await requestInspection(paths);
       setResults(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
