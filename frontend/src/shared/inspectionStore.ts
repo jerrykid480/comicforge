@@ -71,8 +71,36 @@ export async function getStoredInspection(path: string): Promise<ComicInspection
 }
 
 export async function getStoredInspections(paths: string[]): Promise<Map<string, ComicInspection>> {
-  const values = await Promise.all(paths.map(async (path) => [path, await getStoredInspection(path)] as const));
-  return new Map(values.filter((item): item is readonly [string, ComicInspection] => item[1] !== null));
+  if (!paths.length) return new Map();
+  const uniquePaths = [...new Set(paths)];
+  const database = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readonly");
+    const store = transaction.objectStore(STORE_NAME);
+    const found = new Map<string, ComicInspection>();
+    let failed: unknown;
+    for (const path of uniquePaths) {
+      const request = store.get(path);
+      request.onsuccess = () => {
+        const value = request.result as StoredInspection | undefined;
+        if (value) found.set(path, value.inspection);
+      };
+      request.onerror = () => { failed = request.error; };
+    }
+    transaction.oncomplete = () => {
+      database.close();
+      if (failed) reject(failed);
+      else resolve(found);
+    };
+    transaction.onerror = () => {
+      database.close();
+      reject(failed ?? transaction.error ?? new Error("Inspection storage transaction failed."));
+    };
+    transaction.onabort = () => {
+      database.close();
+      reject(failed ?? transaction.error ?? new Error("Inspection storage transaction was aborted."));
+    };
+  });
 }
 
 export async function moveStoredInspection(oldPath: string, newPath: string): Promise<void> {
