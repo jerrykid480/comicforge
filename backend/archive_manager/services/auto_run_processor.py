@@ -20,6 +20,7 @@ from archive_manager.services.identification_matching import (
     select_series_from_cross_volume_issues,
 )
 from archive_manager.services.metadata_save import save_comic_metadata
+from archive_manager.services.mapped_paths import safe_mapped_path
 
 
 def _filename(path: str) -> str:
@@ -103,13 +104,21 @@ def _compare_metadata(
         if before != after:
             updates[field] = value
     year = str(series_year or "").strip() or None
-    baseline_year = str(baseline.get("series_year") or "").strip()
-    return updates, year if year and year != baseline_year else None
+    return updates, year
 
 
 async def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
     """Identify and optionally save one archive using the existing provider pipeline."""
     path = item["path"]
+    archive_path = safe_mapped_path(path)
+    if not archive_path.is_file():
+        return {"status": "failed", "error": "The comic archive is no longer available."}
+    queued_fingerprint = item.get("file_fingerprint")
+    if queued_fingerprint:
+        stat = archive_path.stat()
+        current_fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
+        if current_fingerprint != queued_fingerprint:
+            return {"status": "failed", "error": "The comic changed after Auto Run was queued. No changes were made."}
     activity: list[str] = []
 
     def log(message: str) -> None:
@@ -229,7 +238,8 @@ async def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> di
     options = job.get("options") or {}
     if options.get("dry_run"):
         log("Dry Run: changes identified, no archive writes were performed.")
-        return {"status": "unchanged", "result": {"activity": activity, "proposed_updates": updates,
+        return {"status": "unchanged", "result": {"outcome": "changes", "activity": activity,
+                                                     "proposed_updates": updates,
                                                      "series_year": proposed_series_year}}
     log("Saving metadata to the comic archive.")
     try:
