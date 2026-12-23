@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -26,12 +27,25 @@ def test_retry_endpoint_refreshes_archive_baseline_and_wakes_worker(tmp_path: Pa
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(
         job_store=store, job_worker=worker
     )))
-    monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
-    monkeypatch.setattr(jobs_api, "inspect_mapped_comics", lambda _payload: {
-        "results": [{"ok": True, "inspection": {"metadata": {
+    lock_state = {"held": False}
+
+    @contextmanager
+    def tracking_archive_lock():
+        lock_state["held"] = True
+        try:
+            yield
+        finally:
+            lock_state["held"] = False
+
+    def inspect_while_locked(_payload):
+        assert lock_state["held"], "retry inspection and fingerprint capture must be atomic with respect to manual writes"
+        return {"results": [{"ok": True, "inspection": {"metadata": {
             "series": "Current Series", "issue_number": "7", "series_year": "2021"
-        }}}]
-    })
+        }}}]}
+
+    monkeypatch.setattr(jobs_api, "archive_write_lock", tracking_archive_lock)
+    monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
+    monkeypatch.setattr(jobs_api, "inspect_mapped_comics", inspect_while_locked)
 
     result = asyncio.run(jobs_api.retry_job_item(job_id, item["id"], request))
 
