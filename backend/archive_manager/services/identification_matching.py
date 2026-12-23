@@ -21,6 +21,8 @@ def _js_number(value: Any = _MISSING) -> float:
         return 0.0
     if isinstance(value, bool):
         return 1.0 if value else 0.0
+    if isinstance(value, str) and not value.strip():
+        return 0.0
     try:
         return float(value)
     except (TypeError, ValueError):
@@ -45,9 +47,11 @@ def select_series_candidate(
     saved_resolution = payload.get("saved_issue_resolution") or {}
     saved_issue = saved_resolution.get("issue") or {}
     saved_volume = saved_resolution.get("volume") or {}
-    saved_volume_id = _js_number(
-        saved_volume.get("id", saved_issue.get("volume", {}).get("id", _MISSING))
-    )
+    saved_volume_id_raw = saved_volume.get("id", _MISSING)
+    if saved_volume_id_raw is _MISSING or saved_volume_id_raw is None:
+        saved_issue_volume = saved_issue.get("volume") or {}
+        saved_volume_id_raw = saved_issue_volume.get("id", _MISSING)
+    saved_volume_id = _js_number(saved_volume_id_raw)
     verification = payload.get("saved_id_verification") or {}
     if payload.get("search_skipped_for_verified_saved_id") and verification.get("verified"):
         saved = next(
