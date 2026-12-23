@@ -45,6 +45,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
 export default function AutoRunModal({ open, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const activityId = useRef<string | null>(null);
+  const activityJobId = useRef<string | null>(null);
   const [mode, setMode] = useState<RunMode>("normal");
   const [started, setStarted] = useState(false);
   const [running, setRunning] = useState(false);
@@ -270,7 +271,10 @@ export default function AutoRunModal({ open, files, onClose, onRestoreFiles, onS
 
   useEffect(() => {
     if (!jobId || !started) return;
-    if (!activityId.current) activityId.current = startActivity("Auto Run", `Processing ${effectiveItems.length} comics`);
+    if (!activityId.current || activityJobId.current !== jobId) {
+      activityId.current = startActivity("Auto Run", `Processing ${effectiveItems.length} comics`);
+      activityJobId.current = jobId;
+    }
     const id = activityId.current;
     updateActivity(id, {
       progress,
@@ -279,7 +283,6 @@ export default function AutoRunModal({ open, files, onClose, onRestoreFiles, onS
     });
     if (!running) {
       finishActivity(id, error ? "error" : "success", error ? "Auto Run finished with an error" : "Auto Run completed", error ?? `${completed} of ${effectiveItems.length} comics processed`);
-      activityId.current = null;
     }
   }, [jobId, started, running, progress, completed, effectiveItems.length, activeItem?.path, error, startActivity, updateActivity, finishActivity]);
 
