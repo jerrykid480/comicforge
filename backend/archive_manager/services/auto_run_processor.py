@@ -124,11 +124,6 @@ def process_auto_run_item(
     if not archive_path.is_file():
         return {"status": "failed", "error": "The comic archive is no longer available."}
     queued_fingerprint = item.get("file_fingerprint")
-    if queued_fingerprint:
-        stat = archive_path.stat()
-        current_fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
-        if current_fingerprint != queued_fingerprint:
-            return {"status": "failed", "error": "The comic changed after Auto Run was queued. No changes were made."}
     activity: list[str] = []
 
     def log(message: str) -> None:
@@ -140,6 +135,17 @@ def process_auto_run_item(
     # section. Otherwise a manual save could replace the archive between the
     # inspection read and stat, pairing stale metadata with a new fingerprint.
     with archive_write_lock():
+        # Validate the queued archive state only after acquiring the same lock
+        # used by manual metadata saves. This closes the gap where a manual save
+        # could occur after an earlier stat but before this critical section.
+        if queued_fingerprint:
+            locked_stat = archive_path.stat()
+            locked_fingerprint = f"{locked_stat.st_size}:{locked_stat.st_mtime_ns}"
+            if locked_fingerprint != queued_fingerprint:
+                return {
+                    "status": "failed",
+                    "error": "The comic changed after Auto Run was queued. No changes were made.",
+                }
         inspection_result = inspect_mapped_comics(InspectMappedRequest(paths=[path]))
         inspected = inspection_result.get("results", [{}])[0]
         if not inspected.get("ok"):
