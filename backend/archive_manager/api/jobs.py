@@ -49,7 +49,7 @@ def _prepare_items(items: list[JobItemRequest]) -> list[dict[str, Any]]:
 
 
 @router.post("")
-async def _inspect_retry_baseline(path: str) -> tuple[dict[str, Any], str]:
+def _inspect_retry_baseline(path: str) -> tuple[dict[str, Any], str]:
     """Read archive metadata and its fingerprint without racing manual writes."""
     with archive_write_lock():
         archive = safe_mapped_path(path)
@@ -70,7 +70,7 @@ async def _inspect_retry_baseline(path: str) -> tuple[dict[str, Any], str]:
         }, f"{stat.st_size}:{stat.st_mtime_ns}")
 
 
-def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
+async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
     """Validate selected mapped archives and enqueue a durable Auto Run job."""
     normalized = await asyncio.to_thread(_prepare_items, payload.items)
     store = _store(request)
