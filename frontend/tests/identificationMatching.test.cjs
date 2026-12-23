@@ -57,8 +57,8 @@ test("series selection enforces score threshold and 15-point ambiguity gap", () 
     6,
   );
   assert.equal(
-    selectSeriesCandidate([seriesCandidate(8, 70), seriesCandidate(9, 56)], {}).candidate.volume.id,
-    8,
+    selectSeriesCandidate([seriesCandidate(8, 70), seriesCandidate(9, 56)], {}).candidate,
+    null,
   );
   assert.equal(
     selectSeriesCandidate([seriesCandidate(10, 70), seriesCandidate(11, 56.01)], {}).candidate,
