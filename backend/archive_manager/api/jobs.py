@@ -1,6 +1,8 @@
 """Persistent Auto Run job submission and inspection endpoints."""
 from __future__ import annotations
 
+import asyncio
+
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -44,7 +46,7 @@ async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, A
             "file_fingerprint": f"{info.st_size}:{info.st_mtime_ns}",
         })
     store = _store(request)
-    job_id = await __import__('asyncio').to_thread(store.create_job, normalized, source=payload.source, options=payload.options)
+    job_id = await asyncio.to_thread(store.create_job, normalized, source=payload.source, options=payload.options)
     worker = getattr(request.app.state, "job_worker", None)
     if worker is not None:
         worker.notify()
@@ -57,7 +59,7 @@ async def get_job(job_id: str, request: Request) -> dict[str, Any]:
     job = await __import__('asyncio').to_thread(store.get_job, job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Background job was not found.")
-    return {"job": job, "items": await __import__("asyncio").to_thread(store.list_items, job_id)}
+    return {"job": job, "items": await asyncio.to_thread(store.list_items, job_id)}
 
 
 @router.get("/{job_id}/events")
