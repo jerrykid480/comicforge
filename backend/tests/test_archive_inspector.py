@@ -39,7 +39,8 @@ def test_inspects_cbz_without_comicinfo() -> None:
     result = inspect_cbz(make_cbz({"001.png": b"page"}))
     assert result["valid"] is True
     assert result["page_count"] == 1
-    assert result["metadata"] is None
+    assert result["metadata_source"] == "Filename"
+    assert result["metadata"] == {"series": "uploaded"}
 
 
 def test_infers_metadata_from_filename_when_comicinfo_is_absent() -> None:
@@ -101,15 +102,6 @@ def test_reports_filename_fields_filled_into_existing_comicinfo() -> None:
     assert result["metadata"]["issue_number"] == "1"
     assert result["metadata"]["year"] == "2025"
     assert set(result["filename_derived_fields"]) == {"series", "issue_number", "year"}
-
-
-def test_filename_does_not_fill_generic_uploaded_archive_comicinfo() -> None:
-    result = inspect_cbz(
-        make_cbz({"ComicInfo.xml": b"<ComicInfo><Publisher>DC Comics</Publisher></ComicInfo>"}),
-        "uploaded.cbz",
-    )
-    assert result["metadata"] == {"publisher": "DC Comics"}
-    assert result["filename_derived_fields"] == []
 
 
 def test_rejects_invalid_zip() -> None:
@@ -323,8 +315,9 @@ def test_reports_comicinfo_that_does_not_match_schema() -> None:
 
 def test_schema_status_is_unknown_when_comicinfo_is_absent() -> None:
     result = inspect_cbz(make_cbz({"001.jpg": b"page"}))
-    assert result["metadata_source"] is None
+    assert result["metadata_source"] == "Filename"
     assert result["metadata_schema_valid"] is None
+    assert result["metadata"] == {"series": "uploaded"}
 
 
 

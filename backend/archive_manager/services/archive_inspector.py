@@ -117,12 +117,7 @@ def _inspection_result(
     # Filename-derived values are provisional editor defaults, not embedded XML.
     # Parse the name whether or not ComicInfo.xml exists, but never replace a
     # populated ComicInfo value with a filename guess.
-    fallback_name = PurePosixPath(source_name).name.casefold()
-    filename_metadata = (
-        parse_comic_filename(source_name) or {}
-        if fallback_name not in {"uploaded.cbz", "uploaded.cbr"}
-        else {}
-    )
+    filename_metadata = parse_comic_filename(source_name) or {}
     if filename_metadata.get("issue_number"):
         issue_number = str(filename_metadata["issue_number"])
         numeric_issue = re.match(r"^(-?)0*(\d+)(.*)$", issue_number)
