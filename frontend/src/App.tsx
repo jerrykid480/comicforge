@@ -742,7 +742,6 @@ export default function App() {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.detail ?? "Inspection request failed.");
         inspected.push(...(payload.results as InspectionResult[]));
-        setResults([...inspected]);
       }
       setResults(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
