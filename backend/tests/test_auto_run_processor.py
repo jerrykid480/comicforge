@@ -142,3 +142,41 @@ def test_backend_auto_run_dry_run_does_not_write(tmp_path: Path, monkeypatch):
     assert result["status"] == "unchanged"
     assert result["result"]["outcome"] == "changes"
     assert result["result"]["proposed_updates"]
+
+
+
+def test_queued_fingerprint_is_checked_after_archive_write_lock_is_acquired(tmp_path: Path, monkeypatch):
+    comic = tmp_path / "Batman 001 (2024).cbz"
+    comic.write_bytes(b"queued archive")
+    stat = comic.stat()
+    queued_fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
+    inspection_called = False
+
+    @contextmanager
+    def save_during_lock_acquisition():
+        # Simulate a manual save that wins the race before Auto Run acquires
+        # the shared lock.
+        comic.write_bytes(b"manually updated archive")
+        yield
+
+    def unexpected_inspection(_request):
+        nonlocal inspection_called
+        inspection_called = True
+        raise AssertionError("Changed archive must be rejected before inspection")
+
+    monkeypatch.setattr(processor, "archive_write_lock", save_during_lock_acquisition)
+    monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
+    monkeypatch.setattr(processor, "inspect_mapped_comics", unexpected_inspection)
+
+    result = processor.process_auto_run_item(
+        {"options": {"dry_run": False}},
+        {
+            "path": comic.name,
+            "file_fingerprint": queued_fingerprint,
+            "snapshot": {"startingMetadata": {"series": "Batman"}},
+        },
+    )
+
+    assert result["status"] == "failed"
+    assert "changed after Auto Run was queued" in result["error"]
+    assert inspection_called is False
