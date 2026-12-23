@@ -36,14 +36,14 @@ def _store(request: Request):
 def _prepare_items(items: list[JobItemRequest]) -> list[dict[str, Any]]:
     normalized = []
     for item in items:
-        archive = safe_mapped_path(item.path)
-        if not archive.is_file() or archive.suffix.casefold() not in {".cbz", ".cbr"}:
-            raise HTTPException(status_code=400, detail=f"{item.path} is not a supported comic archive.")
-        info = archive.stat()
+        # Do not pair a browser-captured metadata snapshot with a newer
+        # fingerprint. Re-inspect under the shared write lock so both values
+        # describe the same archive state at the moment the job is queued.
+        snapshot, fingerprint = _inspect_retry_baseline(item.path)
         normalized.append({
             "path": item.path,
-            "snapshot": item.snapshot,
-            "file_fingerprint": f"{info.st_size}:{info.st_mtime_ns}",
+            "snapshot": snapshot,
+            "file_fingerprint": fingerprint,
         })
     return normalized
 

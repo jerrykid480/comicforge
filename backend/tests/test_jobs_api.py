@@ -56,3 +56,39 @@ def test_retry_endpoint_refreshes_archive_baseline_and_wakes_worker(tmp_path: Pa
     assert retried["snapshot"]["startingSeriesYear"] == "2021"
     assert retried["file_fingerprint"] == f"{archive.stat().st_size}:{archive.stat().st_mtime_ns}"
     assert worker.notified
+
+
+
+def test_submission_captures_fresh_metadata_and_fingerprint_under_archive_lock(tmp_path: Path, monkeypatch):
+    archive = tmp_path / "submission.cbz"
+    archive.write_bytes(b"latest archive bytes")
+    lock_state = {"held": False}
+
+    @contextmanager
+    def tracking_archive_lock():
+        lock_state["held"] = True
+        try:
+            yield
+        finally:
+            lock_state["held"] = False
+
+    def inspect_while_locked(_payload):
+        assert lock_state["held"], "submission inspection and fingerprint capture must share the archive write lock"
+        return {"results": [{"ok": True, "inspection": {"metadata": {
+            "series": "Latest Series", "issue_number": "12", "series_year": "2023"
+        }}}]}
+
+    monkeypatch.setattr(jobs_api, "archive_write_lock", tracking_archive_lock)
+    monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
+    monkeypatch.setattr(jobs_api, "inspect_mapped_comics", inspect_while_locked)
+
+    prepared = jobs_api._prepare_items([
+        jobs_api.JobItemRequest(
+            path="/mapped/submission.cbz",
+            snapshot={"startingMetadata": {"series": "Stale Browser Snapshot"}},
+        )
+    ])
+
+    assert prepared[0]["snapshot"]["startingMetadata"]["series"] == "Latest Series"
+    assert prepared[0]["snapshot"]["startingSeriesYear"] == "2023"
+    assert prepared[0]["file_fingerprint"] == f"{archive.stat().st_size}:{archive.stat().st_mtime_ns}"
