@@ -6,6 +6,7 @@ type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | 
 type AutoRunFile = { path: string; inspection: any; startingMetadata?: Record<string, any>; startingSeriesYear?: string | null };
 type JobItem = { id: number; path: string; status: string; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string } | null };
 type Props = {
+  open: boolean;
   files: AutoRunFile[]; productName: string; appVersion: string; schemaVersion: string; onClose: () => void;
   onStatusChange: (path: string, status: RunStatus) => void;
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
@@ -39,7 +40,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
+export default function AutoRunModal({ open, files, onClose, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
   const [mode, setMode] = useState<RunMode>("normal");
   const [started, setStarted] = useState(false);
   const [running, setRunning] = useState(false);
@@ -246,6 +247,8 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
   const completed = statuses.filter((value) => ["Saved", "Changes", "Unchanged", "Unmatched", "Failed"].includes(value)).length;
   const progress = effectiveItems.length ? Math.round(completed / effectiveItems.length * 100) : 0;
   const activeItem = effectiveItems.find((item) => item.status === "running");
+
+  if (!open) return null;
 
   return (
     <div className="modal-backdrop auto-run-backdrop" role="presentation">
