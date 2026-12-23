@@ -117,8 +117,14 @@ def test_delete_comicinfo_updates_cbz_in_place_and_returns_inspection(tmp_path: 
     monkeypatch.setattr(metadata_save, "safe_mapped_path", lambda _relative: source)
     monkeypatch.setattr(metadata_save, "configured_root", lambda: tmp_path)
 
-    result = metadata_save.delete_comicinfo("comic.cbz")
+    progress: list[tuple[int, int]] = []
+    result = metadata_save.delete_comicinfo(
+        "comic.cbz",
+        progress_callback=lambda completed, total: progress.append((completed, total)),
+    )
 
+    assert progress
+    assert progress[-1][0] == progress[-1][1]
     assert result["ok"] is True
     assert result["path"] == "comic.cbz"
     assert result["converted_from_cbr"] is False

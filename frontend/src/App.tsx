@@ -1077,9 +1077,11 @@ export default function App() {
                       setMobileFilesOpen(false);
                     }}>
                       <FileArchive size={18} />
-                      <span><strong>{item.path.split("/").pop()}</strong><small>{pendingMetadataChanges[item.path] ? "Unsaved metadata changes" : item.ok && item.inspection ? item.inspection.archive_type.toUpperCase() + " · " + item.inspection.page_count + " pages" : item.error ?? "Inspection failed"}</small></span>
-                      {autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
-                      {pendingMetadataChanges[item.path] ? <span className="pending-save-dot" title="Unsaved metadata changes" aria-label="Unsaved metadata changes" /> : item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
+                      <span><strong>{item.path.split("/").pop()}</strong></span>
+                      {pendingMetadataChanges[item.path]
+                        ? <span className="auto-run-file-status changes">Changes</span>
+                        : autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
+                      {item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
                     </button>
                   </div>
                 ))}

@@ -666,7 +666,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .selected-file-row.pending-save.active { background: #1b3a30; box-shadow: inset 3px 0 #43bd85; }
 .selected-file-row.pending-save .selected-file { background: transparent; }
 .selected-file-row.pending-save .selected-file:hover { background: #204234; }
-.pending-save-dot { flex: 0 0 8px; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: #43bd85; box-shadow: 0 0 8px #43bd8555; }
 .pending-save-all-button { background: #236b4a; }
 .pending-save-all-button:hover:not(:disabled) { background: #2b8059; }
 

@@ -256,7 +256,26 @@ def stage_cbz_metadata_update(
 
 
 
-def stage_cbz_without_comicinfo(source_path: str | Path, staged_path: str | Path) -> Path:
+def _copy_member_with_progress(
+    source,
+    destination,
+    completed: int,
+    total: int,
+    progress_callback: Callable[[int, int], None] | None,
+) -> int:
+    while chunk := source.read(1024 * 1024):
+        destination.write(chunk)
+        completed += len(chunk)
+        if progress_callback:
+            progress_callback(completed, total)
+    return completed
+
+
+def stage_cbz_without_comicinfo(
+    source_path: str | Path,
+    staged_path: str | Path,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> Path:
     """Stage a CBZ copy with every ComicInfo.xml entry removed."""
     source, staged = Path(source_path).resolve(strict=True), Path(staged_path).resolve()
     if source.suffix.casefold() != ".cbz" or not source.is_file() or source == staged or staged.exists():
@@ -271,6 +290,13 @@ def stage_cbz_without_comicinfo(source_path: str | Path, staged_path: str | Path
             metadata_entries = [i for i in entries if not i.is_dir() and PurePosixPath(i.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"]
             if not metadata_entries:
                 raise CBZWriteError("This archive does not contain ComicInfo.xml")
+            progress_total = sum(
+                max(0, int(info.file_size)) for info in entries
+                if not info.is_dir() and info not in metadata_entries
+            )
+            progress_completed = 0
+            if progress_callback:
+                progress_callback(0, progress_total)
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 output.comment = original.comment
                 for info in entries:
@@ -280,7 +306,11 @@ def stage_cbz_without_comicinfo(source_path: str | Path, staged_path: str | Path
                         output.writestr(copy.copy(info), b"")
                     else:
                         with original.open(info, "r") as src, output.open(copy.copy(info), "w") as dst:
-                            shutil.copyfileobj(src, dst, length=1024 * 1024)
+                            progress_completed = _copy_member_with_progress(
+                                src, dst, progress_completed, progress_total, progress_callback,
+                            )
+            if progress_callback and progress_total == 0:
+                progress_callback(1, 1)
         with zipfile.ZipFile(temporary, "r") as check:
             bad = check.testzip()
             if bad is not None:
@@ -298,7 +328,11 @@ def stage_cbz_without_comicinfo(source_path: str | Path, staged_path: str | Path
         raise CBZWriteError(f"Unable to remove ComicInfo.xml safely: {exc}") from exc
 
 
-def stage_cbr_without_comicinfo(source_path: str | Path, staged_path: str | Path) -> Path:
+def stage_cbr_without_comicinfo(
+    source_path: str | Path,
+    staged_path: str | Path,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> Path:
     """Convert a CBR to CBZ while omitting ComicInfo.xml and preserving page order."""
     source, staged = Path(source_path).resolve(strict=True), Path(staged_path).resolve()
     if source.suffix.casefold() != ".cbr" or not source.is_file() or source == staged or staged.exists():
@@ -314,6 +348,13 @@ def stage_cbr_without_comicinfo(source_path: str | Path, staged_path: str | Path
             metadata_entries = [i for i in files if PurePosixPath(str(i.filename).replace("\\", "/")).name.casefold() == "comicinfo.xml"]
             if not metadata_entries:
                 raise CBZWriteError("This archive does not contain ComicInfo.xml")
+            progress_total = sum(
+                max(0, int(info.file_size)) for info in files
+                if not any(info is item for item in metadata_entries)
+            )
+            progress_completed = 0
+            if progress_callback:
+                progress_callback(0, progress_total)
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 for info in entries:
                     name = str(info.filename).replace("\\", "/")
@@ -326,7 +367,11 @@ def stage_cbr_without_comicinfo(source_path: str | Path, staged_path: str | Path
                         output.writestr(zi, b"")
                     else:
                         with original.open(info, mode="r") as src, output.open(zi, "w") as dst:
-                            shutil.copyfileobj(src, dst, length=1024 * 1024)
+                            progress_completed = _copy_member_with_progress(
+                                src, dst, progress_completed, progress_total, progress_callback,
+                            )
+            if progress_callback and progress_total == 0:
+                progress_callback(1, 1)
         with zipfile.ZipFile(temporary, "r") as check:
             bad = check.testzip()
             if bad is not None:
