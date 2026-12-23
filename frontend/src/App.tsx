@@ -1168,6 +1168,7 @@ export default function App() {
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
                         onDraftChange={handleActiveMetadataDraftChange}
+                        onAdvancedActionSelected={() => setAdvancedActionsOpen(false)}
                         onSaved={(inspection, savedPath) => {
                           handleMetadataDraftChange(activeResult.path, null);
                           const nextPath = savedPath ?? activeResult.path;
