@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, X } from "lucide-react";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import AutoRunModal from "./AutoRunModal";
@@ -100,6 +100,7 @@ export default function App() {
   const [confirmDialog, setConfirmDialog] = useState<"clear-cache" | "rename" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [advancedActionsOpen, setAdvancedActionsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
@@ -285,18 +286,19 @@ export default function App() {
   }, [settingsOpen]);
 
   useEffect(() => {
-    if (!pickerMode && !settingsOpen && !renameOpen) return;
+    if (!pickerMode && !settingsOpen && !renameOpen && !advancedActionsOpen) return;
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setPickerMode(null);
         closeSettings();
         setRenameOpen(false);
         setRenameFormatEditorOpen(false);
+        setAdvancedActionsOpen(false);
       }
     }
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [pickerMode, settingsOpen, renameOpen, renameFormatEditorOpen]);
+  }, [pickerMode, settingsOpen, renameOpen, renameFormatEditorOpen, advancedActionsOpen]);
 
   function addIdentifyLog(message: string) {
     setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
@@ -995,6 +997,10 @@ export default function App() {
           <div className="brand"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div>
           <nav className="menu-actions" aria-label="Main menu">
             <button className="secondary-button" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={15} /> Settings</button>
+            <div className="advanced-actions-dropdown">
+              <button className="secondary-button" type="button" aria-haspopup="true" aria-expanded={advancedActionsOpen} onClick={() => setAdvancedActionsOpen((open) => !open)}>Advanced Actions <ChevronDown size={14} /></button>
+              <div id="advanced-actions-menu-items" className="advanced-actions-menu" hidden={!advancedActionsOpen} />
+            </div>
             <div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div>
           </nav>
         </header>
@@ -1162,6 +1168,7 @@ export default function App() {
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
                         onDraftChange={handleActiveMetadataDraftChange}
+                        onAdvancedActionSelected={() => setAdvancedActionsOpen(false)}
                         onSaved={(inspection, savedPath) => {
                           handleMetadataDraftChange(activeResult.path, null);
                           const nextPath = savedPath ?? activeResult.path;

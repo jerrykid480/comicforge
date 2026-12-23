@@ -37,6 +37,7 @@ type Props = {
   pendingDraft?: PendingMetadataDraft | null;
   onDraftChange?: (draft: PendingMetadataDraft | null) => void;
   onSaved: (inspection: Inspection, savedPath?: string) => void;
+  onAdvancedActionSelected?: () => void;
 };
 
 const tabs = ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"] as const;
@@ -94,13 +95,17 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved, onAdvancedActionSelected }: Props) {
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const editableFields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [actionsTarget, setActionsTarget] = useState<HTMLElement | null>(null);
-  useEffect(() => { setActionsTarget(document.getElementById("metadata-editor-actions")); }, []);
+  const [advancedActionsTarget, setAdvancedActionsTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setActionsTarget(document.getElementById("metadata-editor-actions"));
+    setAdvancedActionsTarget(document.getElementById("advanced-actions-menu-items"));
+  }, []);
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set());
   const [draft, setDraft] = useState<Record<string, string>>(() => pendingDraft?.draft ?? createInitialDraft());
   const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
@@ -127,8 +132,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   }, [proposedMetadata]);
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState<number | null>(null);
-  const [deletingTags, setDeletingTags] = useState(false);
-  const [deleteTagsConfirmationOpen, setDeleteTagsConfirmationOpen] = useState(false);
+  const [deletingXml, setDeletingXml] = useState(false);
+  const [deleteXmlConfirmationOpen, setDeleteXmlConfirmationOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
@@ -252,6 +257,18 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     }
   }
 
+  function clearStandardTags() {
+    if (saving || metadataSource !== "ComicInfo.xml") return;
+    setFilenameSuggestionsDismissed(false);
+    setSelectedProposalFields(new Set());
+    setDraft((current) => {
+      const next = { ...current };
+      for (const { field } of Object.values(groups).flat()) next[field] = "";
+      return next;
+    });
+    setError(null);
+  }
+
   function discardChanges() {
     if (saving) return;
     suppressDraftSyncRef.current = true;
@@ -266,10 +283,10 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     onDraftChange?.(null);
   }
 
-  async function deleteAllTags() {
+  async function deleteComicInfoXml() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
     setSaving(true);
-    setDeletingTags(true);
+    setDeletingXml(true);
     setSaveProgress(0);
     setError(null);
     try {
@@ -310,7 +327,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to delete ComicInfo.xml.");
     } finally {
-      setDeletingTags(false);
+      setDeletingXml(false);
       setSaving(false);
       setSaveProgress(null);
     }
@@ -331,22 +348,20 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
         <div className="metadata-editor-actions">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => setDeleteTagsConfirmationOpen(true)} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>
-            {deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}
-          </button>
+          <button className="secondary-button metadata-clear-button" onClick={clearStandardTags} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} />Clear tags</button>
           <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
             <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>
           </button>
-          {saveProgress !== null && <div className="metadata-save-progress" role="status" aria-label={`${deletingTags ? "Deleting tags" : "Saving"}: ${saveProgress}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress}><span className="metadata-save-progress-fill" style={{ width: `${saveProgress}%` }} /></div><span className="metadata-save-progress-label" aria-hidden="true">{saveProgress}%</span></div>}
+          <div className={`metadata-save-progress${saveProgress === null ? " is-idle" : ""}`} role="status" aria-hidden={saveProgress === null} aria-label={`${deletingXml ? "Deleting XML" : "Saving"}: ${saveProgress ?? 0}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress ?? 0}><span className="metadata-save-progress-fill" style={{ width: `${saveProgress ?? 0}%` }} /></div><span className="metadata-save-progress-label" aria-hidden="true">{saveProgress ?? 0}%</span></div>
         </div>
         {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className={`secondary-button metadata-clear-button${deletingTags ? " is-busy" : ""}`} onClick={() => setDeleteTagsConfirmationOpen(true)} disabled={saving || metadataSource !== "ComicInfo.xml"} aria-busy={deletingTags}>{deletingTags ? <LoaderCircle size={14} className="metadata-operation-spinner" /> : <Trash2 size={14} />}{deletingTags ? "Deleting tags..." : "Delete tags"}</button>
+          <button className="secondary-button metadata-clear-button" onClick={clearStandardTags} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} />Clear tags</button>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}><><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</></button>
-          {saveProgress !== null && <div className="metadata-save-progress" role="status" aria-label={`${deletingTags ? "Deleting tags" : "Saving"}: ${saveProgress}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress}><span className="metadata-save-progress-fill" style={{ width: `${saveProgress}%` }} /></div><span className="metadata-save-progress-label" aria-hidden="true">{saveProgress}%</span></div>}
+          <div className={`metadata-save-progress${saveProgress === null ? " is-idle" : ""}`} role="status" aria-hidden={saveProgress === null} aria-label={`${deletingXml ? "Deleting XML" : "Saving"}: ${saveProgress ?? 0}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress ?? 0}><span className="metadata-save-progress-fill" style={{ width: `${saveProgress ?? 0}%` }} /></div><span className="metadata-save-progress-label" aria-hidden="true">{saveProgress ?? 0}%</span></div>
         </div>, actionsTarget)}
       </div>
-      {deletingTags && <p className="metadata-operation-progress" role="status"><LoaderCircle size={16} className="metadata-operation-spinner" /> Deleting ComicInfo.xml from the archive. Large archives may take a little while.</p>}
+      {deletingXml && <p className="metadata-operation-progress" role="status"><LoaderCircle size={16} className="metadata-operation-spinner" /> Deleting ComicInfo.xml from the archive. Large archives may take a little while.</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
         {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>
@@ -413,17 +428,23 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
         <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
       </div>
-      {deleteTagsConfirmationOpen && (
+      {deleteXmlConfirmationOpen && (
         <ConfirmDialog
           title="Permanently delete ComicInfo.xml?"
-          description="This immediately removes all embedded metadata and page tags, and discards any unsaved editor changes. Comic images and other archive files are preserved. This cannot be undone."
+          description="This immediately removes the embedded ComicInfo.xml file, including all metadata and page tags, and discards any unsaved editor changes. Comic images and other archive files are preserved. This cannot be undone."
           role="alertdialog"
           actions={[
-            { label: "Cancel", variant: "secondary", onClick: () => setDeleteTagsConfirmationOpen(false) },
-            { label: "Permanently Delete", variant: "danger", onClick: async () => { setDeleteTagsConfirmationOpen(false); await deleteAllTags(); } },
+            { label: "Cancel", variant: "secondary", onClick: () => setDeleteXmlConfirmationOpen(false) },
+            { label: "Permanently Delete XML", variant: "danger", onClick: async () => { setDeleteXmlConfirmationOpen(false); await deleteComicInfoXml(); } },
           ]}
-          onClose={() => setDeleteTagsConfirmationOpen(false)}
+          onClose={() => setDeleteXmlConfirmationOpen(false)}
         />
+      )}
+      {advancedActionsTarget && createPortal(
+        <button type="button" className="advanced-actions-menu-item danger" onClick={() => { onAdvancedActionSelected?.(); setDeleteXmlConfirmationOpen(true); }} disabled={saving || metadataSource !== "ComicInfo.xml"} title={metadataSource === "ComicInfo.xml" ? "Permanently remove the embedded ComicInfo.xml file" : "No embedded ComicInfo.xml file to delete"}>
+          <Trash2 size={14} /> Delete XML
+        </button>,
+        advancedActionsTarget
       )}
     </section>
   );

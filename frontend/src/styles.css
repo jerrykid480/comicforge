@@ -997,6 +997,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Determinate archive-save progress, shown directly beneath the Save action. */
 .metadata-editor-actions:has(.metadata-save-progress) { flex-wrap:wrap; }
 .metadata-save-progress { position:relative; flex:0 0 100%; width:100%; min-width:110px; margin-top:5px; }
+.metadata-save-progress.is-idle { visibility:hidden; }
 .metadata-save-progress-track { position:relative; min-width:0; width:100%; height:24px; overflow:hidden; border:1px solid #52647e; border-radius:6px; background:#18263b; box-shadow:inset 0 1px 3px #0008; }
 .metadata-save-progress-fill { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#c45d24,#f08a3c); transition:width .18s ease-out; }
 .metadata-save-progress-label { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.2px; text-shadow:0 1px 3px #000,0 0 4px #000; pointer-events:none; }
@@ -1070,3 +1071,14 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .auto-run-footer > span { max-width:none; }
   .auto-run-footer button { width:100%; min-height:42px; }
 }
+
+
+/* Advanced Actions dropdown in the main navigation. */
+.advanced-actions-dropdown { position:relative; }
+.advanced-actions-menu { position:absolute; z-index:35; top:calc(100% + 7px); right:0; min-width:190px; padding:6px; border:1px solid #394961; border-radius:8px; background:#172338; box-shadow:0 12px 30px #0008; }
+.advanced-actions-menu[hidden] { display:none; }
+.advanced-actions-menu-item { display:flex; width:100%; align-items:center; gap:9px; padding:9px 10px; border:0; border-radius:5px; color:#e6edf7; background:transparent; text-align:left; font:600 11px Manrope,sans-serif; cursor:pointer; }
+.advanced-actions-menu-item:hover:not(:disabled) { background:#26364e; }
+.advanced-actions-menu-item.danger { color:#f0a18f; }
+.advanced-actions-menu-item:disabled { opacity:.45; cursor:not-allowed; }
+@media (max-width:680px) { .advanced-actions-dropdown { flex:1; } .advanced-actions-dropdown > button { width:100%; justify-content:center; } .advanced-actions-menu { right:0; left:0; } }
