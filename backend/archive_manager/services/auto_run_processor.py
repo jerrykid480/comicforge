@@ -102,13 +102,16 @@ def _compare_metadata(
     # Build the complete final metadata object that the XML writer will use.
     # Existing populated values are retained unless verified/enriched metadata
     # supplies a replacement. Blank values are omitted so they cannot erase data.
-    updates: dict[str, str] = {}
+    updates: dict[str, Any] = {}
     for field in FIELD_TAGS:
         current = baseline.get(field)
         proposed_value = proposed.get(field)
         value = proposed_value if proposed_value is not None and str(proposed_value).strip() else current
-        if value is not None and str(value).strip():
-            updates[field] = str(value).strip()
+        if isinstance(value, str):
+            if value.strip():
+                updates[field] = value.strip()
+        elif value is not None:
+            updates[field] = value
     year = str(series_year or "").strip() or None
     return updates, year
 
