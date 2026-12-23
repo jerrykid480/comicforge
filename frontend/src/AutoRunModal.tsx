@@ -50,6 +50,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
   const [removeCompletedFromSelection, setRemoveCompletedFromSelection] = useState(false);
   const [loadingRecent, setLoadingRecent] = useState(true);
   const [recentJobs, setRecentJobs] = useState<any[]>([]);
+  const [showAllRecentJobs, setShowAllRecentJobs] = useState(false);
   const [retryingItemId, setRetryingItemId] = useState<number | null>(null);
   const handledSaved = useRef<Set<number>>(new Set());
   const handledRemoval = useRef<Set<number>>(new Set());
@@ -87,7 +88,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
     let cancelled = false;
     (async () => {
       try {
-        const payload = await requestJson<{ jobs: any[] }>("/api/jobs?limit=20");
+        const payload = await requestJson<{ jobs: any[] }>("/api/jobs?limit=100");
         if (cancelled) return;
         setRecentJobs(payload.jobs.filter((job) => !["queued", "running"].includes(job.status)));
         const active = payload.jobs.find((job) => ["queued", "running"].includes(job.status));
@@ -261,10 +262,18 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
           {started && <p>This job continues in the background. You can close this window and return later.</p>}
         </div>
         {!started && recentJobs.length > 0 && <div className="auto-run-recent-jobs">
-          <strong>Recent Auto Runs</strong>
-          {recentJobs.slice(0, 3).map((job) => <button key={job.id} type="button" className="secondary-button" onClick={() => void reviewJob(job.id)}>
-            Review {job.total_items} comics, {job.status.replace(/_/g, " ")}
-          </button>)}
+          <div className="auto-run-section-heading">
+            <strong>Auto Run History</strong>
+            <span>{recentJobs.length} saved {recentJobs.length === 1 ? "run" : "runs"}</span>
+          </div>
+          <div style={showAllRecentJobs ? { maxHeight: 280, overflowY: "auto" } : undefined}>
+            {(showAllRecentJobs ? recentJobs : recentJobs.slice(0, 3)).map((job) => <button key={job.id} type="button" className="secondary-button" onClick={() => void reviewJob(job.id)}>
+              Review {new Date(job.created_at).toLocaleString()} · {job.total_items} comics · {job.status.replace(/_/g, " ")} · {job.completed_items} completed, {job.failed_items} failed
+            </button>)}
+          </div>
+          {recentJobs.length > 3 && <button type="button" className="secondary-button" onClick={() => setShowAllRecentJobs((value) => !value)}>
+            {showAllRecentJobs ? "Show fewer runs" : `Show all ${recentJobs.length} runs`}
+          </button>}
         </div>}
         {started && <div className="auto-run-overall-progress">
           <div><strong>{running ? "Processing comics in background" : "Run complete"}</strong><span>{completed} of {effectiveItems.length} completed · {progress}%</span></div>
