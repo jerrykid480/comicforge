@@ -326,6 +326,51 @@ class JobStore:
             connection.commit()
         return status
 
+    def retry_failed_item(
+        self, job_id: str, item_id: int, *,
+        snapshot: Mapping[str, Any], file_fingerprint: str,
+    ) -> None:
+        """Explicitly requeue one failed item using freshly inspected file state."""
+        now = _now()
+        with self._lock, self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            job = connection.execute(
+                "SELECT status FROM jobs WHERE id=?", (job_id,)
+            ).fetchone()
+            if job is None:
+                raise ValueError("Background job was not found")
+            if job["status"] not in {"completed", "completed_with_errors", "failed"}:
+                raise ValueError("Only a finished job can have a failed item retried")
+            item = connection.execute(
+                "SELECT status FROM job_items WHERE id=? AND job_id=?",
+                (item_id, job_id),
+            ).fetchone()
+            if item is None:
+                raise ValueError("Job item was not found")
+            if item["status"] != "failed":
+                raise ValueError("Only failed items can be retried")
+            connection.execute(
+                """UPDATE job_items SET status='pending', snapshot_json=?,
+                   file_fingerprint=?, result_json=NULL, error=NULL,
+                   started_at=NULL, finished_at=NULL, updated_at=? WHERE id=?""",
+                (json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")),
+                 file_fingerprint, now, item_id),
+            )
+            connection.execute(
+                """UPDATE jobs SET status='queued', finished_at=NULL, error=NULL,
+                   completed_items=(SELECT COUNT(*) FROM job_items WHERE job_id=?
+                     AND status IN ('saved','unchanged','unmatched','skipped')),
+                   failed_items=(SELECT COUNT(*) FROM job_items WHERE job_id=?
+                     AND status='failed'), updated_at=? WHERE id=?""",
+                (job_id, job_id, now, job_id),
+            )
+            connection.execute(
+                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
+                (job_id, "item_retry_queued",
+                 json.dumps({"item_id": item_id, "refreshed_baseline": True}), now),
+            )
+            connection.commit()
+
     def list_jobs(self, *, limit: int = 50) -> list[dict[str, Any]]:
         """Return recent durable jobs for reconnecting clients."""
         bounded_limit = max(1, min(int(limit), 100))
