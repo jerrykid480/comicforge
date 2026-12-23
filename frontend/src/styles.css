@@ -306,6 +306,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* ComicVine Auto Identify */
 .menu-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .detail-actions { display:flex; align-items:center; gap:14px; }
+/* Make the metadata action portal participate in the header's flex alignment. */
+.metadata-top-actions { display:flex; align-items:center; }
 .text-button { border:0; background:transparent; color:#e6a16f; cursor:pointer; font:600 12px "DM Sans",sans-serif; }
 .identified-proposal { margin-top:24px; padding:17px; border:1px solid #8b603d; border-radius:10px; background:#211e27; }
 .identified-proposal-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
