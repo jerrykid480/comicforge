@@ -19,7 +19,7 @@ from archive_manager.services.identification_matching import (
     select_issue_candidate, select_series_candidate,
     select_series_from_cross_volume_issues,
 )
-from archive_manager.services.metadata_save import save_comic_metadata
+from archive_manager.services.metadata_save import save_comic_metadata, archive_write_lock
 from archive_manager.services.mapped_paths import safe_mapped_path
 
 
@@ -252,16 +252,17 @@ def process_auto_run_item(job: dict[str, Any], item: dict[str, Any]) -> dict[str
         return {"status": "unchanged", "result": {"outcome": "changes", "activity": activity,
                                                      "proposed_updates": updates,
                                                      "series_year": proposed_series_year}}
-    current_stat = archive_path.stat()
-    current_fingerprint = f"{current_stat.st_size}:{current_stat.st_mtime_ns}"
-    if current_fingerprint != processing_fingerprint:
-        return {"status": "failed", "error": "The comic changed while Auto Run was identifying it. No changes were made.",
-                "result": {"activity": activity}}
-    log("Saving metadata to the comic archive.")
-    try:
-        saved = save_comic_metadata(path, updates, proposed_series_year)
-    except HTTPException:
-        raise
+    with archive_write_lock():
+        current_stat = archive_path.stat()
+        current_fingerprint = f"{current_stat.st_size}:{current_stat.st_mtime_ns}"
+        if current_fingerprint != processing_fingerprint:
+            return {"status": "failed", "error": "The comic changed while Auto Run was identifying it. No changes were made.",
+                    "result": {"activity": activity}}
+        log("Saving metadata to the comic archive.")
+        try:
+            saved = save_comic_metadata(path, updates, proposed_series_year)
+        except HTTPException:
+            raise
     if not saved.get("inspection"):
         raise RuntimeError("Save completed without returning the updated inspection.")
     log("Metadata saved and archive verification completed.")
