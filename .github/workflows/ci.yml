@@ -159,7 +159,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ secrets.DOCKERHUB_USERNAME }}/comicforge
           readme-filepath: ./README.md
-          short-description: "Self-hosted comic archive identification and metadata management"
+          short-description: "Web based comic archive identification and metadata management"
 
       - name: Smoke-test Docker image
         if: github.event_name == 'pull_request'
