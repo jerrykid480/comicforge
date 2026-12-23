@@ -9,7 +9,7 @@ import { buildProductNotes, normalizeProductNotes, replaceGeneratedProductNotes 
 import { fetchComicVineIssueMetadata, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
 
 type RunMode = "normal" | "dry-run";
-type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Needs Review" | "Failed";
+type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Unmatched" | "Failed";
 type RunStage = "series" | "issues" | "metadata";
 
 type AutoRunFile = {
@@ -23,7 +23,7 @@ function StatusIcon({ status }: { status: RunStatus }) {
   if (status === "Saved") return <CheckCircle2 size={15} className="auto-run-status-icon saved" aria-label="Saved" />;
   if (status === "Changes") return <AlertCircle size={15} className="auto-run-status-icon changes" aria-label="Changes" />;
   if (status === "Unchanged") return <MinusCircle size={15} className="auto-run-status-icon unchanged" aria-label="Unchanged" />;
-  if (status === "Needs Review") return <AlertTriangle size={15} className="auto-run-status-icon needs-review" aria-label="Needs Review" />;
+  if (status === "Unmatched") return <AlertTriangle size={15} className="auto-run-status-icon unmatched" aria-label="Unmatched" />;
   if (status === "Failed") return <XCircle size={15} className="auto-run-status-icon failed" aria-label="Failed" />;
   if (status === "Identifying") return <LoaderCircle size={15} className="auto-run-spinner" aria-label="Identifying" />;
   return <Circle size={15} className="auto-run-status-icon queued" aria-label="Queued" />;
@@ -136,7 +136,7 @@ export default function AutoRunModal({
       saved: values.filter((value) => value === "Saved").length,
       changes: values.filter((value) => value === "Changes").length,
       unchanged: values.filter((value) => value === "Unchanged").length,
-      review: values.filter((value) => value === "Needs Review").length,
+      unmatched: values.filter((value) => value === "Unmatched").length,
       failed: values.filter((value) => value === "Failed").length,
     };
   }, [statuses]);
@@ -182,7 +182,7 @@ export default function AutoRunModal({
     if (searchPayload.warnings?.length) searchPayload.warnings.forEach((warning: string) => log("Warning: " + warning));
     if (!seriesCandidates.length) {
       log("No ComicVine series candidates were returned.");
-      return "Needs Review";
+      return "Unmatched";
     }
 
     const selection = selectSeriesCandidate(seriesCandidates, searchPayload);
@@ -220,7 +220,7 @@ export default function AutoRunModal({
     }
     if (!volume) {
       log("Series match is ambiguous or lacks sufficient evidence. No changes were made.");
-      return "Needs Review";
+      return "Unmatched";
     }
 
     setStage("issues");
@@ -246,7 +246,7 @@ export default function AutoRunModal({
     );
     if (!selectedCandidate?.issue) {
       log("No single issue has sufficiently strong saved-ID, collection, cover, or issue-number evidence. No changes were made.");
-      return "Needs Review";
+      return "Unmatched";
     }
     const issue = selectedCandidate.issue;
     log("Selected issue #" + (issue.issue_number ?? "?") + " (" + issue.id + ").");
@@ -384,7 +384,7 @@ export default function AutoRunModal({
               {mode === "normal" && <span><StatusIcon status="Saved" /><strong>{counts.saved}</strong> Saved</span>}
               {mode === "dry-run" && <span><StatusIcon status="Changes" /><strong>{counts.changes}</strong> Changes</span>}
               <span><StatusIcon status="Unchanged" /><strong>{counts.unchanged}</strong> Unchanged</span>
-              <span><StatusIcon status="Needs Review" /><strong>{counts.review}</strong> Needs Review</span>
+              <span><StatusIcon status="Unmatched" /><strong>{counts.unmatched}</strong> Unmatched</span>
               <span><StatusIcon status="Failed" /><strong>{counts.failed}</strong> Failed</span>
             </div>}
           </section>
