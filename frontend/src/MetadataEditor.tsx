@@ -31,6 +31,7 @@ type Props = {
   archiveType: string;
   metadata: ComicMetadata;
   metadataSource: string | null;
+  filenameDerivedFields?: string[];
   pageNames: string[];
   proposedMetadata?: Record<string, string> | null;
   seriesYear?: string | null;
@@ -95,7 +96,11 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved, onAdvancedActionSelected }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved, onAdvancedActionSelected }: Props) {
+  const filenameDerivedFields = useMemo(
+    () => new Set(filenameDerivedFieldsProp ?? (metadataSource === "Filename" ? Object.keys(metadata ?? {}) : [])),
+    [filenameDerivedFieldsProp, metadataSource, metadata],
+  );
   const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
   const editableFields = [...Object.values(groups).flat().map((item) => item.field), "black_and_white", "manga", "scan_information"];
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
@@ -143,9 +148,10 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   // Filename-derived suggestions are valid metadata candidates and can be saved
   // immediately, while remaining visually marked as new until written.
   const filenameHasValues = metadataSource === "Filename" && !filenameSuggestionsDismissed && Object.values(draft).some((value) => value.trim());
+  const embeddedXmlFilenameValues = [...filenameDerivedFields].some((field) => String(draft[field] ?? "").trim());
   const hasChanges = metadataSource === "Filename"
     ? filenameHasValues || pagesTouched
-    : changedFields.length > 0 || pagesTouched;
+    : changedFields.length > 0 || embeddedXmlFilenameValues || pagesTouched;
   useEffect(() => {
     if (!onDraftChange) return;
     if (suppressDraftSyncRef.current) {
@@ -159,10 +165,13 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     }
     const updates: Record<string, unknown> = metadataSource === "Filename"
       ? Object.fromEntries(Object.entries(draft).filter(([, value]) => value.trim()))
-      : Object.fromEntries(changedFields.map(([field, value]) => [field, value]));
+      : Object.fromEntries([
+        ...[...filenameDerivedFields].filter((field) => String(draft[field] ?? "").trim()).map((field) => [field, draft[field]]),
+        ...changedFields.map(([field, value]) => [field, value]),
+      ]);
     if (pagesTouched) updates.pages = pages;
     onDraftChange({ draft, pages, pagesTouched, updates, seriesYear: seriesYear ?? null });
-  }, [draft, pages, pagesTouched, metadata, metadataSource, seriesYear, onDraftChange, filenameSuggestionsDismissed]);
+  }, [draft, pages, pagesTouched, metadata, metadataSource, filenameDerivedFields, seriesYear, onDraftChange, filenameSuggestionsDismissed]);
   const tabHasChanges = (tab: Tab) => {
     if (metadataSource === "Filename" && filenameSuggestionsDismissed) return false;
     if (tab === "Technical & Pages" && pagesTouched) return true;
@@ -170,6 +179,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       ? ["black_and_white", "manga", "scan_information"]
       : groups[tab].map(({ field }) => field);
     return fields.some((field) => changedFields.some(([changedField]) => changedField === field)
+      || (filenameDerivedFields.has(field) && Boolean(String(draft[field] ?? "").trim()))
       || (selectedProposalFields.has(field) && hasProposal(field)));
   };
   const updateField = (field: string, value: string) => {
@@ -180,7 +190,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const valueClass = (field: string) => {
     const value = String(draft[field] ?? "");
     if (!value) return "";
-    if (metadataSource === "Filename") return "metadata-value-new";
+    if (metadataSource === "Filename" || filenameDerivedFields.has(field)) return "metadata-value-new";
     if (value === String(metadata?.[field] ?? "")) return "metadata-value-existing";
     return String(metadata?.[field] ?? "").trim() ? "metadata-value-replaced" : "metadata-value-new";
   };
@@ -212,7 +222,10 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setError(null);
     const updates: Record<string, unknown> = metadataSource === "Filename"
       ? Object.fromEntries(Object.entries(draft).filter(([, value]) => value.trim()))
-      : Object.fromEntries(changedFields.map(([field, value]) => [field, value]));
+      : Object.fromEntries([
+        ...[...filenameDerivedFields].filter((field) => String(draft[field] ?? "").trim()).map((field) => [field, draft[field]]),
+        ...changedFields.map(([field, value]) => [field, value]),
+      ]);
     if (pagesTouched) updates.pages = pages;
     try {
       setSaveProgress(0);
@@ -274,7 +287,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     suppressDraftSyncRef.current = true;
     setDraft(metadataSource === "Filename"
       ? Object.fromEntries(editableFields.map((field) => [field, ""]))
-      : createInitialDraft());
+      : Object.fromEntries(Object.entries(createInitialDraft()).map(([field, value]) => [field, filenameDerivedFields.has(field) ? "" : value])));
     setFilenameSuggestionsDismissed(metadataSource === "Filename");
     setSelectedProposalFields(new Set());
     setPages(initialPages);

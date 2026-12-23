@@ -9,6 +9,7 @@ export type ComicInspection = {
   cover_entry: string | null;
   file_size_bytes: number;
   metadata_source: string | null;
+  filename_derived_fields?: string[];
   metadata_schema_valid?: boolean | null;
   metadata: ComicMetadata;
   pages: string[];

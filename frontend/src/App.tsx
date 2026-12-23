@@ -1274,6 +1274,7 @@ export default function App() {
                         archiveType={activeResult.inspection.archive_type}
                         metadata={activeResult.inspection.metadata}
                         metadataSource={activeResult.inspection.metadata_source}
+                        filenameDerivedFields={activeResult.inspection.filename_derived_fields ?? []}
                         pageNames={activePageNames}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
