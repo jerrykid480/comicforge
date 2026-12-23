@@ -57,33 +57,54 @@ _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/|?*]')
 
 
 @router.get("/files")
-def browse_mapped_files(path: str = Query(default="."), offset: int = Query(default=0, ge=0), limit: int = Query(default=200, ge=1, le=MAX_DIRECTORY_ITEMS)) -> dict[str, Any]:
-    """List folders and CBZ/CBR files beneath the configured comics mount."""
+def browse_mapped_files(
+    path: str = Query(default="."),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=MAX_DIRECTORY_ITEMS),
+    session_id: str | None = Query(default=None, min_length=1, max_length=64),
+) -> dict[str, Any]:
+    """List a stable, disk-backed page of folders and CBZ/CBR files."""
     directory = safe_mapped_path(path)
     if not directory.is_dir():
         raise HTTPException(status_code=400, detail="Selected path is not a directory")
-
-    entries: list[dict[str, Any]] = []
-    try:
-        with os.scandir(directory) as iterator:
-            for entry in iterator:
-                if entry.name.startswith(".") or entry.is_symlink():
-                    continue
-                try:
-                    if entry.is_dir(follow_symlinks=False):
-                        entries.append({"name": entry.name, "path": str((Path(path) / entry.name).as_posix()), "kind": "directory"})
-                    elif entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS:
-                        info = entry.stat(follow_symlinks=False)
-                        entries.append({"name": entry.name, "path": str((Path(path) / entry.name).as_posix()), "kind": "file", "size_bytes": info.st_size})
-                except OSError:
-                    continue
-    except OSError as exc:
-        raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
-
-    entries.sort(key=lambda item: (item["kind"] != "directory", item["name"].casefold()))
-    total = len(entries)
-    page = entries[offset:offset + limit]
-    return {"path": "." if path in {"", "."} else path, "parent": str(PurePosixPath(path).parent) if path not in {"", "."} else None, "entries": page, "offset": offset, "limit": limit, "total": total, "has_more": offset + len(page) < total, "truncated": offset + len(page) < total}
+    store = DiscoveryStore()
+    if session_id:
+        try:
+            total, page = store.get_browse_page(session_id, path, offset, limit)
+        except KeyError as exc:
+            raise HTTPException(status_code=410, detail="This browse session expired. Refresh the folder listing.") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    else:
+        def directory_entries():
+            try:
+                with os.scandir(directory) as iterator:
+                    for entry in iterator:
+                        if entry.name.startswith(".") or entry.is_symlink():
+                            continue
+                        try:
+                            if entry.is_dir(follow_symlinks=False):
+                                yield {"name": entry.name, "path": (Path(path) / entry.name).as_posix(), "kind": "directory"}
+                            elif entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS:
+                                info = entry.stat(follow_symlinks=False)
+                                yield {"name": entry.name, "path": (Path(path) / entry.name).as_posix(), "kind": "file", "size_bytes": info.st_size}
+                        except OSError:
+                            continue
+            except OSError as exc:
+                raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
+        session_id = store.create_browse_snapshot(path, directory_entries())
+        total, page = store.get_browse_page(session_id, path, offset, limit)
+    return {
+        "path": "." if path in {"", "."} else path,
+        "parent": str(PurePosixPath(path).parent) if path not in {"", "."} else None,
+        "session_id": session_id,
+        "entries": page,
+        "offset": offset,
+        "limit": limit,
+        "total": total,
+        "has_more": offset + len(page) < total,
+        "truncated": offset + len(page) < total,
+    }
 
 
 @router.get("/comics/discover-folder")
