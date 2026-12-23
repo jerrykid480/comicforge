@@ -176,3 +176,60 @@ test("cross-volume issue selection remains ambiguous without unique cover or yea
   ];
   assert.equal(selectSeriesFromCrossVolumeIssues(volumes, issues, "1", "2025"), null);
 });
+
+const fs = require("node:fs");
+const path = require("node:path");
+const sharedFixtures = JSON.parse(
+  fs.readFileSync(
+    path.join(__dirname, "../../tests/fixtures/identification_matching.json"),
+    "utf8",
+  ),
+);
+
+for (const fixture of sharedFixtures.series) {
+  test(`shared series fixture: ${fixture.name}`, () => {
+    const result = selectSeriesCandidate(
+      fixture.candidates,
+      fixture.payload,
+      fixture.allowComposite,
+    );
+    assert.equal(result.candidate?.volume?.id ?? null, fixture.expectedVolumeId);
+    assert.equal(result.reason, fixture.expectedReason);
+  });
+}
+
+for (const fixture of sharedFixtures.issues) {
+  test(`shared issue fixture: ${fixture.name}`, () => {
+    const result = selectIssueCandidate(
+      fixture.candidates,
+      fixture.requestedNumber,
+      fixture.preferredSavedIssueId,
+      fixture.collectedRangeHint,
+    );
+    assert.equal(result?.issue?.id ?? null, fixture.expectedIssueId);
+  });
+}
+
+for (const fixture of sharedFixtures.normalizedIssueNumbers) {
+  test(`shared issue-number normalization: ${fixture.input}`, () => {
+    assert.equal(normalizeIssueNumber(fixture.input), fixture.expected);
+  });
+}
+
+for (const fixture of sharedFixtures.publicationYears) {
+  test(`shared publication-year parsing: ${fixture.input}`, () => {
+    assert.equal(filenamePublicationYear(fixture.input), fixture.expected);
+  });
+}
+
+for (const fixture of sharedFixtures.crossVolume) {
+  test(`shared cross-volume fixture: ${fixture.name}`, () => {
+    const result = selectSeriesFromCrossVolumeIssues(
+      fixture.possibleVolumes,
+      fixture.issueCandidates,
+      fixture.requestedIssueNumber,
+      fixture.issueYear,
+    );
+    assert.equal(result?.volume?.id ?? null, fixture.expectedVolumeId);
+  });
+}
