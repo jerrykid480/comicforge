@@ -24,7 +24,7 @@ from archive_manager.services.cbz_writer import (
 )
 from archive_manager.services.comicvine_notes import extract_comicvine_volume_ids
 from archive_manager.services.identification_history import record_confirmation
-from archive_manager.services.archive_inspector import inspect_cbz, inspect_cbr
+from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
 from archive_manager.services.comicinfo_xml import FIELD_TAGS, MAX_COMICINFO_BYTES, read_comicinfo_xml
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
@@ -94,11 +94,14 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
     # Read the current archive metadata before staging. Filename-derived values
     # are useful defaults when XML is absent or incomplete, while explicit
     # editor updates always take precedence over those defaults.
-    with comic_path.open("rb") as source_stream:
-        source_inspection = (
-            inspect_cbr(source_stream, comic_path.name)
-            if converting_cbr else inspect_cbz(source_stream, comic_path.name)
-        )
+    try:
+        with comic_path.open("rb") as source_stream:
+            source_inspection = (
+                inspect_cbr(source_stream, comic_path.name)
+                if converting_cbr else inspect_cbz(source_stream, comic_path.name)
+            )
+    except ArchiveInspectionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     complete_updates: dict[str, object | None] = {}
     for field, value in (source_inspection.get("metadata") or {}).items():
         if (field in FIELD_TAGS or field == "pages") and value is not None and not (isinstance(value, str) and not value.strip()):
