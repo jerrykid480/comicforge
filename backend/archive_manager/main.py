@@ -26,6 +26,12 @@ async def _cache_maintenance() -> None:
         cache_store.cleanup()
 
 
+async def _job_maintenance(job_store: JobStore) -> None:
+    while True:
+        await asyncio.sleep(24 * 60 * 60)
+        await asyncio.to_thread(job_store.cleanup)
+
+
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     cache_store.cleanup()
@@ -34,14 +40,21 @@ async def lifespan(application: FastAPI):
     application.state.job_store = job_store
     application.state.job_worker = worker
     maintenance_task = asyncio.create_task(_cache_maintenance())
+    job_store.cleanup()
+    job_maintenance_task = asyncio.create_task(_job_maintenance(job_store))
     await worker.start()
     try:
         yield
     finally:
         await worker.stop()
         maintenance_task.cancel()
+        job_maintenance_task.cancel()
         try:
             await maintenance_task
+        except asyncio.CancelledError:
+            pass
+        try:
+            await job_maintenance_task
         except asyncio.CancelledError:
             pass
 
