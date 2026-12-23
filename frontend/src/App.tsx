@@ -1432,6 +1432,7 @@ export default function App() {
             try {
               const restored = await requestInspection(paths);
               setResults(restored);
+              setBulkSelection(new Set(paths));
               setSelectedResultsPage(0);
               setActiveResultPath(restored.find((item) => item.ok)?.path ?? restored[0]?.path ?? null);
             } finally {
