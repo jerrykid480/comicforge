@@ -50,6 +50,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
   const [removeCompletedFromSelection, setRemoveCompletedFromSelection] = useState(false);
   const [loadingRecent, setLoadingRecent] = useState(true);
   const [recentJobs, setRecentJobs] = useState<any[]>([]);
+  const [retryingItemId, setRetryingItemId] = useState<number | null>(null);
   const handledSaved = useRef<Set<number>>(new Set());
   const handledRemoval = useRef<Set<number>>(new Set());
   const lastEventId = useRef(0);
@@ -169,6 +170,27 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
     }
   }
 
+  async function retryItem(item: JobItem) {
+    if (!jobId || running || item.status !== "failed" || retryingItemId !== null) return;
+    const name = item.path.split(/[\\/]/).pop() ?? item.path;
+    if (!window.confirm(
+      `Retry ${name}? ComicForge will inspect the current archive and use its current metadata as the new baseline. This avoids replaying an old save over newer archive contents.`
+    )) return;
+    setRetryingItemId(item.id);
+    setError(null);
+    try {
+      await requestJson<{ status: string }>(
+        `/api/jobs/${encodeURIComponent(jobId)}/items/${item.id}/retry`,
+        { method: "POST" }
+      );
+      await syncJob(jobId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The failed comic could not be queued for retry.");
+    } finally {
+      setRetryingItemId(null);
+    }
+  }
+
   async function startRun() {
     if (running || started || !files.length) return;
     setError(null);
@@ -258,7 +280,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
                 const name = item.path.split(/[\\/]/).pop() ?? item.path;
                 return <div className={"auto-run-file-row" + (active ? " active" : "")} key={item.id}>
                   <StatusIcon status={status} />
-                  <div><strong title={name}>{name}</strong><span className={"auto-run-file-status " + status.toLowerCase().replace(/\s+/g, "-")}>{status}</span>{item.error && <small className="auto-run-item-error" title={item.error}>{item.error}</small>}</div>
+                  <div><strong title={name}>{name}</strong><span className={"auto-run-file-status " + status.toLowerCase().replace(/\s+/g, "-")}>{status}</span>{item.error && <small className="auto-run-item-error" title={item.error}>{item.error}</small>}{item.status === "failed" && !running && started && <button type="button" className="secondary-button auto-run-retry-button" disabled={retryingItemId !== null} onClick={() => void retryItem(item)}>{retryingItemId === item.id ? "Queuing..." : "Retry"}</button>}</div>
                   {active && <small>{index + 1}/{effectiveItems.length}</small>}
                 </div>;
               })}
