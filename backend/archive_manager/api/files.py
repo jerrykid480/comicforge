@@ -58,7 +58,7 @@ _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/|?*]')
 
 
 @router.get("/files")
-def browse_mapped_files(path: str = Query(default=".")) -> dict[str, Any]:
+def browse_mapped_files(path: str = Query(default="."), offset: int = Query(default=0, ge=0), limit: int = Query(default=200, ge=1, le=MAX_DIRECTORY_ITEMS)) -> dict[str, Any]:
     """List folders and CBZ/CBR files beneath the configured comics mount."""
     directory = safe_mapped_path(path)
     if not directory.is_dir():
@@ -82,8 +82,61 @@ def browse_mapped_files(path: str = Query(default=".")) -> dict[str, Any]:
         raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
 
     entries.sort(key=lambda item: (item["kind"] != "directory", item["name"].casefold()))
-    truncated = len(entries) > MAX_DIRECTORY_ITEMS
-    return {"path": "." if path in {"", "."} else path, "parent": str(PurePosixPath(path).parent) if path not in {"", "."} else None, "entries": entries[:MAX_DIRECTORY_ITEMS], "truncated": truncated}
+    total = len(entries)
+    page = entries[offset:offset + limit]
+    return {"path": "." if path in {"", "."} else path, "parent": str(PurePosixPath(path).parent) if path not in {"", "."} else None, "entries": page, "offset": offset, "limit": limit, "total": total, "has_more": offset + len(page) < total, "truncated": offset + len(page) < total}
+
+
+@router.get("/comics/discover-folder")
+def discover_mapped_folder(
+    path: str = Query(default="."),
+    recursive: bool = Query(default=False),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=1000),
+) -> dict[str, Any]:
+    """Return a stable, paged list of comic paths without inspecting archives."""
+    directory = safe_mapped_path(path)
+    if not directory.is_dir():
+        raise HTTPException(status_code=400, detail="Selected path is not a directory")
+    root = configured_root()
+    candidates: list[str] = []
+    if recursive:
+        for current, directories, filenames in os.walk(directory, topdown=True, followlinks=False):
+            current_path = Path(current)
+            directories[:] = sorted(
+                [name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()],
+                key=str.casefold,
+            )
+            for filename in filenames:
+                candidate = current_path / filename
+                if filename.startswith(".") or candidate.is_symlink() or candidate.suffix.casefold() not in COMIC_EXTENSIONS:
+                    continue
+                try:
+                    if candidate.is_file():
+                        candidates.append(candidate.resolve(strict=True).relative_to(root).as_posix())
+                except (OSError, ValueError):
+                    continue
+    else:
+        try:
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    if entry.name.startswith(".") or entry.is_symlink():
+                        continue
+                    if entry.is_file(follow_symlinks=False) and Path(entry.name).suffix.casefold() in COMIC_EXTENSIONS:
+                        candidates.append((Path(path) / entry.name).as_posix())
+        except OSError as exc:
+            raise HTTPException(status_code=403, detail="Unable to read this mapped directory") from exc
+    candidates.sort(key=str.casefold)
+    page = candidates[offset:offset + limit]
+    return {
+        "path": "." if path in {"", "."} else path,
+        "recursive": recursive,
+        "offset": offset,
+        "limit": limit,
+        "total": len(candidates),
+        "paths": page,
+        "has_more": offset + len(page) < len(candidates),
+    }
 
 
 @router.post("/comics/inspect-mapped")

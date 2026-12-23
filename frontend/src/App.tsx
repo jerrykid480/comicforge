@@ -11,7 +11,7 @@ import { buildProductNotes } from "./shared/productProvenance";
 
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
-type BrowseResult = { path: string; parent: string | null; entries: Entry[]; truncated: boolean };
+type BrowseResult = { path: string; parent: string | null; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
@@ -78,6 +78,9 @@ export default function App() {
   const [pickerMode, setPickerMode] = useState<PickerMode>(null);
   const [pickerBrowse, setPickerBrowse] = useState<BrowseResult | null>(null);
   const [pickerPath, setPickerPath] = useState(".");
+  const [pickerOffset, setPickerOffset] = useState(0);
+  const [selectedResultsPage, setSelectedResultsPage] = useState(0);
+  const selectedResultsPageSize = 100;
   const [pickerSelection, setPickerSelection] = useState<string[]>([]);
   const [pickerLoading, setPickerLoading] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
@@ -158,6 +161,8 @@ export default function App() {
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
+  const selectedResultsPageCount = Math.max(1, Math.ceil(results.length / selectedResultsPageSize));
+  const visibleResults = results.slice(selectedResultsPage * selectedResultsPageSize, (selectedResultsPage + 1) * selectedResultsPageSize);
   function getIdentifyMetadata(result = activeResult) {
     const metadata = result?.inspection?.metadata ?? {};
     const draft = result?.path ? pendingMetadataChanges[result.path]?.draft : null;
@@ -675,15 +680,16 @@ export default function App() {
     }
   }
 
-  async function browseTo(nextPath: string) {
+  async function browseTo(nextPath: string, offset = 0) {
     setPickerLoading(true);
     setPickerError(null);
     try {
-      const response = await fetch("/api/files?path=" + encodeURIComponent(nextPath));
+      const response = await fetch("/api/files?path=" + encodeURIComponent(nextPath) + "&offset=" + offset + "&limit=200");
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to browse mapped comics.");
       setPickerBrowse(payload as BrowseResult);
       setPickerPath(nextPath);
+      setPickerOffset(offset);
     } catch (reason) {
       setPickerError(reason instanceof Error ? reason.message : "Unable to browse mapped comics.");
     } finally {
@@ -701,18 +707,17 @@ export default function App() {
   const pickerFiles = useMemo(() => pickerBrowse?.entries.filter((entry) => entry.kind === "file") ?? [], [pickerBrowse]);
 
   function togglePickerFile(filePath: string) {
-    setPickerSelection((current) => {
-      if (current.includes(filePath)) return current.filter((item) => item !== filePath);
-      if (current.length >= 100) {
-        setPickerError("Select up to 100 comics at a time. Use Open dir for larger folders.");
-        return current;
-      }
-      return [...current, filePath];
-    });
+    setPickerSelection((current) => current.includes(filePath)
+      ? current.filter((item) => item !== filePath)
+      : [...current, filePath]);
   }
 
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
+    if (paths.length > 10000) {
+      setPickerError("ComicForge can queue up to 10,000 comics in one selection. Narrow the folder or split it into smaller selections.");
+      return;
+    }
     if (pendingMetadataCount && !confirmed) {
       setPendingOpenRequest({ kind: "files", paths });
       return;
@@ -720,19 +725,25 @@ export default function App() {
     setInspecting(true);
     setError(null);
     setResults([]);
+    setSelectedResultsPage(0);
+    setBulkSelection(new Set());
     setAutoRunStatuses({});
     setActiveResultPath(null);
     setIdentifiedMatch(null);
     resetIdentifySession();
     try {
-      const response = await fetch("/api/comics/inspect-mapped", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paths }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? "Inspection request failed.");
-      const inspected = payload.results as InspectionResult[];
+      const inspected: InspectionResult[] = [];
+      for (let offset = 0; offset < paths.length; offset += 100) {
+        const response = await fetch("/api/comics/inspect-mapped", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paths: paths.slice(offset, offset + 100) }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.detail ?? "Inspection request failed.");
+        inspected.push(...(payload.results as InspectionResult[]));
+        setResults([...inspected]);
+      }
       setResults(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
       setPickerMode(null);
@@ -751,24 +762,44 @@ export default function App() {
     setInspecting(true);
     setError(null);
     setResults([]);
+    setSelectedResultsPage(0);
+    setBulkSelection(new Set());
     setAutoRunStatuses({});
     setActiveResultPath(null);
     setIdentifiedMatch(null);
     resetIdentifySession();
     try {
-      const response = await fetch("/api/comics/inspect-folder", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: pickerPath, recursive: recursiveFolderInspection }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? "Folder inspection failed.");
-      const inspected = payload.results as InspectionResult[];
-      setResults(inspected);
-      setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
-      setPickerMode(null);
+      const discovered: string[] = [];
+      let offset = 0;
+      let total = 0;
+      let hasMore = true;
+      while (hasMore) {
+        const query = new URLSearchParams({
+          path: pickerPath,
+          recursive: String(recursiveFolderInspection),
+          offset: String(offset),
+          limit: "500",
+        });
+        const response = await fetch("/api/comics/discover-folder?" + query.toString());
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.detail ?? "Folder discovery failed.");
+        total = Number(payload.total ?? 0);
+        discovered.push(...(payload.paths as string[]));
+        hasMore = Boolean(payload.has_more);
+        offset += (payload.paths as string[]).length;
+        if (discovered.length >= 10000 && hasMore) {
+          throw new Error("This folder contains more than 10,000 comics. Open a narrower folder or split the library into smaller selections. No comics were silently omitted.");
+        }
+        if (hasMore && !(payload.paths as string[]).length) throw new Error("Folder discovery did not advance. Please refresh and try again.");
+      }
+      if (!total) {
+        setResults([]);
+        setPickerMode(null);
+        return;
+      }
+      await inspectPaths(discovered, true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to inspect this folder.");
+      setError(reason instanceof Error ? reason.message : "Unable to discover this folder.");
     } finally {
       setInspecting(false);
     }
@@ -1038,6 +1069,7 @@ export default function App() {
               </div>
             )}
             {results.length ? (
+              <>
               <div
                 className="selected-file-list"
                 ref={selectedFileListRef}
@@ -1054,13 +1086,14 @@ export default function App() {
                   setIdentifiedMatch(null);
                   resetIdentifySession();
                   setActiveResultPath(nextItem.path);
-                  selectedFileListRef.current
+                  setSelectedResultsPage(Math.floor(nextIndex / selectedResultsPageSize));
+                  window.setTimeout(() => selectedFileListRef.current
                     ?.querySelector<HTMLButtonElement>(`[data-file-index="${nextIndex}"]`)
-                    ?.focus();
+                    ?.focus(), 0);
                 }}
                 aria-label="Selected comics. Use the up and down arrow keys to navigate files."
               >
-                {results.map((item) => (
+                {visibleResults.map((item) => (
                   <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (pendingMetadataChanges[item.path] ? " pending-save" : "")} key={item.path}>
                     <input
                       type="checkbox"
@@ -1092,6 +1125,12 @@ export default function App() {
                   </div>
                 ))}
               </div>
+              {selectedResultsPageCount > 1 && <div className="picker-toolbar selected-list-pagination">
+                <span className="muted">Showing {selectedResultsPage * selectedResultsPageSize + 1}-{Math.min(results.length, (selectedResultsPage + 1) * selectedResultsPageSize)} of {results.length}</span>
+                <button type="button" className="secondary-button" disabled={selectedResultsPage === 0} onClick={() => setSelectedResultsPage((page) => Math.max(0, page - 1))}>Previous</button>
+                <button type="button" className="secondary-button" disabled={selectedResultsPage + 1 >= selectedResultsPageCount} onClick={() => setSelectedResultsPage((page) => Math.min(selectedResultsPageCount - 1, page + 1))}>Next</button>
+              </div>}
+              </>
             ) : (
               <div className="empty-selection"><Folder size={30} /><strong>No comics selected</strong><span>Use Open files to choose individual issues, or Open dir to inspect a folder recursively.</span></div>
             )}
@@ -1354,7 +1393,11 @@ export default function App() {
                 </div>
               )) : <p className="muted browser-message">No folders or supported comic files found here.</p>}
             </div>
-            {pickerBrowse?.truncated && <p className="muted picker-hint">Showing the first 1,000 entries. Open a subfolder to narrow the list.</p>}
+            {pickerBrowse && pickerBrowse.total > 0 && <div className="picker-toolbar">
+              <span className="muted">Showing {pickerOffset + 1}-{pickerOffset + pickerBrowse.entries.length} of {pickerBrowse.total}</span>
+              <button type="button" className="secondary-button" disabled={pickerOffset === 0 || pickerLoading} onClick={() => void browseTo(pickerPath, Math.max(0, pickerOffset - 200))}>Previous</button>
+              <button type="button" className="secondary-button" disabled={!pickerBrowse.has_more || pickerLoading} onClick={() => void browseTo(pickerPath, pickerOffset + 200)}>Next</button>
+            </div>}
             <footer className="modal-footer picker-footer">
               <span>{pickerMode === "files" ? pickerSelection.length + " file(s) selected" : "Current folder: " + (pickerPath === "." ? "Comics root" : pickerPath)}</span>
               {pickerMode === "files" ? (

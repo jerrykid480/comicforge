@@ -302,3 +302,63 @@ def test_number_padding_can_be_disabled_independently(tmp_path: Path, monkeypatc
 
     assert response.status_code == 200
     assert response.json()["results"][0]["new_name"] == "Batman Vol. 001 #1.cbz"
+
+
+
+def test_browse_mapped_files_paginates_more_than_one_thousand_entries(tmp_path: Path, monkeypatch) -> None:
+    for index in range(1005):
+        (tmp_path / f"Comic {index:04}.cbz").write_bytes(b"archive")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    first = client.get("/api/files", params={"offset": 0, "limit": 400})
+    middle = client.get("/api/files", params={"offset": 400, "limit": 400})
+    last = client.get("/api/files", params={"offset": 800, "limit": 400})
+
+    assert first.status_code == middle.status_code == last.status_code == 200
+    assert first.json()["total"] == 1005
+    assert len(first.json()["entries"]) == 400
+    assert len(middle.json()["entries"]) == 400
+    assert len(last.json()["entries"]) == 205
+    assert first.json()["has_more"] is True
+    assert last.json()["has_more"] is False
+    paths = [entry["path"] for payload in (first.json(), middle.json(), last.json()) for entry in payload["entries"]]
+    assert len(paths) == len(set(paths)) == 1005
+
+
+def test_discover_folder_paginates_more_than_one_hundred_comics(tmp_path: Path, monkeypatch) -> None:
+    for index in range(237):
+        (tmp_path / f"Comic {index:04}.cbz").write_bytes(b"archive")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    first = client.get("/api/comics/discover-folder", params={"offset": 0, "limit": 100})
+    second = client.get("/api/comics/discover-folder", params={"offset": 100, "limit": 100})
+    third = client.get("/api/comics/discover-folder", params={"offset": 200, "limit": 100})
+
+    assert first.status_code == second.status_code == third.status_code == 200
+    assert first.json()["total"] == 237
+    assert len(first.json()["paths"]) == 100
+    assert len(second.json()["paths"]) == 100
+    assert len(third.json()["paths"]) == 37
+    paths = first.json()["paths"] + second.json()["paths"] + third.json()["paths"]
+    assert len(paths) == len(set(paths)) == 237
+
+
+def test_discover_folder_recursively_finds_all_comics_and_ignores_symlinks(tmp_path: Path, monkeypatch) -> None:
+    folder = tmp_path / "Series"
+    nested = folder / "Volumes"
+    nested.mkdir(parents=True)
+    for index in range(125):
+        make_cbz(nested / f"Issue {index:03}.cbz")
+    outside = tmp_path.parent / (tmp_path.name + "-outside-discovery")
+    outside.mkdir()
+    (outside / "outside.cbz").write_bytes(b"not a comic")
+    (folder / "outside-link.cbz").symlink_to(outside / "outside.cbz")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.get("/api/comics/discover-folder", params={"path": "Series", "recursive": True, "limit": 200})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total"] == 125
+    assert len(payload["paths"]) == 125
+    assert all(path.startswith("Series/Volumes/") for path in payload["paths"])
