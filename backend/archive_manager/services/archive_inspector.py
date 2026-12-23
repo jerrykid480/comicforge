@@ -130,14 +130,17 @@ def _inspection_result(
             sign, digits, suffix = numeric_issue.groups()
             filename_metadata["issue_number"] = f"{sign}{int(digits)}{suffix}"
 
+    filename_derived_fields: list[str] = []
     if comicinfo_entries:
         metadata = metadata or {}
         for field, value in filename_metadata.items():
             current = metadata.get(field)
             if current is None or (isinstance(current, str) and not current.strip()):
                 metadata[field] = value
+                filename_derived_fields.append(field)
     else:
         metadata = filename_metadata or None
+        filename_derived_fields = list(filename_metadata) if metadata else []
 
     metadata_source = "ComicInfo.xml" if comicinfo_entries else "Filename" if metadata else None
 
@@ -151,6 +154,7 @@ def _inspection_result(
         "pages": image_names,
         "metadata": metadata if metadata else None,
         "metadata_source": metadata_source,
+        "filename_derived_fields": filename_derived_fields,
         "metadata_schema_valid": metadata_schema_valid,
     }
 
