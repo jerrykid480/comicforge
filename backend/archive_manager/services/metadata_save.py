@@ -6,6 +6,8 @@ import os
 import shutil
 import stat
 import tempfile
+import threading
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
 
@@ -23,7 +25,17 @@ from archive_manager.services.comicvine_notes import extract_comicvine_volume_id
 from archive_manager.services.identification_history import record_confirmation
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
-def save_comic_metadata(relative_path: str, updates: dict[str, object | None], series_year: str | None = None, progress_callback: Callable[[int, int], None] | None = None) -> dict[str, Any]:
+_ARCHIVE_WRITE_LOCK = threading.RLock()
+
+
+@contextmanager
+def archive_write_lock():
+    """Serialize archive mutations across manual actions and background jobs."""
+    with _ARCHIVE_WRITE_LOCK:
+        yield
+
+
+def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], series_year: str | None = None, progress_callback: Callable[[int, int], None] | None = None) -> dict[str, Any]:
     """Safely stage, validate, and install metadata for one mapped comic."""
     comic_path = safe_mapped_path(relative_path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
@@ -168,7 +180,7 @@ def save_comic_metadata(relative_path: str, updates: dict[str, object | None], s
         raise
 
 
-def delete_comicinfo(
+def _delete_comicinfo(
     relative_path: str,
     progress_callback: Callable[[int, int], None] | None = None,
 ) -> dict[str, Any]:
@@ -253,3 +265,22 @@ def delete_comicinfo(
             raise HTTPException(status_code=500, detail="Unable to safely delete ComicInfo.xml from the comic archive") from exc
         raise
 
+
+
+
+def save_comic_metadata(
+    relative_path: str,
+    updates: dict[str, object | None],
+    series_year: str | None = None,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> dict[str, Any]:
+    with archive_write_lock():
+        return _save_comic_metadata(relative_path, updates, series_year, progress_callback)
+
+
+def delete_comicinfo(
+    relative_path: str,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> dict[str, Any]:
+    with archive_write_lock():
+        return _delete_comicinfo(relative_path, progress_callback)
