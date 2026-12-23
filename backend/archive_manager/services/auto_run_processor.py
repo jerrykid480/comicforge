@@ -77,7 +77,7 @@ def _proposed_metadata(
     if isinstance(publisher, dict):
         publisher = publisher.get("name")
     fallback = {
-        "series": volume.get("name"),
+        "series": volume.get("name") if not str(existing.get("series") or "").strip() else None,
         "issue_number": issue.get("issue_number"),
         "title": issue.get("name"),
         "publisher": publisher,
@@ -98,12 +98,12 @@ def _proposed_metadata(
 
 def _compare_metadata(
     baseline: dict[str, Any], proposed: dict[str, str], series_year: Any,
-) -> tuple[dict[str, str], str | None]:
+) -> tuple[dict[str, Any], str | None]:
     # Build the complete final metadata object that the XML writer will use.
     # Existing populated values are retained unless verified/enriched metadata
     # supplies a replacement. Blank values are omitted so they cannot erase data.
     updates: dict[str, Any] = {}
-    for field in FIELD_TAGS:
+    for field in (*FIELD_TAGS, "pages"):
         current = baseline.get(field)
         proposed_value = proposed.get(field)
         value = proposed_value if proposed_value is not None and str(proposed_value).strip() else current
