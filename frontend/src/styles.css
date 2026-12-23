@@ -89,9 +89,8 @@ h2 { margin: 0; font-size: 20px; }
 .browser-heading, .browser-footer, .selection-toolbar, .result-heading { justify-content: space-between; gap: 14px; }
 .browser-heading h2 { margin: 0; }
 .secondary-button, .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 9px 13px; border-radius: 8px; font: 600 12px "DM Sans", sans-serif; cursor: pointer; }
-.secondary-button { border: 1px solid #3a4961; color: #cbd5e1; background: #1a263b; }
-.primary-button { border: 1px solid #53657e; color: #fff; background: #34445c; }
-.primary-button:hover:not(:disabled) { border-color: #71849f; background: #40536e; }
+.secondary-button, .primary-button { border: 1px solid #53657e; color: #fff; background: #34445c; }
+.secondary-button:hover:not(:disabled), .primary-button:hover:not(:disabled) { border-color: #71849f; background: #40536e; }
 .secondary-button:disabled, .primary-button:disabled { opacity: .45; cursor: not-allowed; }
 .breadcrumb { display: flex; align-items: center; gap: 9px; margin: 18px 0 12px; padding-bottom: 14px; border-bottom: 1px solid #2a3549; color: #8392a8; font-size: 12px; }
 .breadcrumb button { padding: 0; border: 0; color: #e6a16f; background: transparent; font: inherit; cursor: pointer; }
