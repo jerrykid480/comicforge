@@ -57,6 +57,7 @@ def test_infers_metadata_from_filename_when_comicinfo_is_absent() -> None:
         "series": "Absolute Batman",
         "scan_information": "Shan-Empire",
     }
+    assert set(result["filename_derived_fields"]) == set(result["metadata"])
 
 
 @pytest.mark.parametrize(
@@ -86,6 +87,20 @@ def test_filename_fills_missing_comicinfo_fields_without_overwriting_existing_va
     assert result["metadata"]["issue_number"] == "99"
     assert result["metadata"]["year"] == "2020"
     assert result["metadata"]["title"] == "The Long Halloween"
+    assert result["filename_derived_fields"] == ["title"]
+
+
+def test_reports_filename_fields_filled_into_existing_comicinfo() -> None:
+    result = inspect_cbz(
+        make_cbz({"ComicInfo.xml": b"<ComicInfo><Publisher>DC Comics</Publisher></ComicInfo>"}),
+        "Batman #001 (2025).cbz",
+    )
+
+    assert result["metadata_source"] == "ComicInfo.xml"
+    assert result["metadata"]["series"] == "Batman"
+    assert result["metadata"]["issue_number"] == "1"
+    assert result["metadata"]["year"] == "2025"
+    assert set(result["filename_derived_fields"]) == {"series", "issue_number", "year"}
 
 
 def test_filename_does_not_fill_generic_uploaded_archive_comicinfo() -> None:
@@ -94,6 +109,7 @@ def test_filename_does_not_fill_generic_uploaded_archive_comicinfo() -> None:
         "uploaded.cbz",
     )
     assert result["metadata"] == {"publisher": "DC Comics"}
+    assert result["filename_derived_fields"] == []
 
 
 def test_rejects_invalid_zip() -> None:
