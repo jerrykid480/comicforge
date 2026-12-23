@@ -33,7 +33,7 @@ ComicForge runs in a single Docker container. In Unraid, open the **Docker** tab
 
 | Setting | Value |
 |---|---|
-| Name | `archive-manager` |
+| Name | `ComicForge` |
 | Repository | `jerrykid480/comicforge:latest` |
 | Network Type | `Bridge` |
 
@@ -67,10 +67,6 @@ ComicForge runs as a non-root process. The default environment variables are:
 | `PGID` | `100` | Process group ID, Unraid's `users` |
 | `UMASK` | `002` | New files and directories are group-writable |
 
-These defaults are intended for typical Unraid shares. The host folder mapped to `/comics` must be writable by the configured user and group. If your comic share uses different ownership, change PUID and PGID to match. You can also change UMASK if you need different permissions for newly created files.
-
-The `/config` mapping must be read/write. At startup, the container prepares `/config/archive-manager` and assigns that application-data directory to the configured user and group. This also makes existing application data from older root-running containers writable. ComicForge does not change ownership of the `/comics` library.
-
 ### Environment variable
 
 Add this variable if you want to use ComicVine search and identification:
@@ -79,17 +75,7 @@ Add this variable if you want to use ComicVine search and identification:
 |---|---|
 | `COMIC_VINE_API_KEY` | Your ComicVine API key |
 
-The API key is optional for browsing and editing existing metadata. ComicVine features require a valid key.
-
-The generated Unraid template is available as the `unraid-template` artifact in each successful **Application CI** workflow run. Download and use its `my-template.xml` file to get the repository-specific defaults. See [Unraid template generation](unraid/README.md) for details.
-
-### Finish installation
-
-1. Click **Apply** in Unraid to create and start the container.
-2. Open `http://UNRAID-IP:8000` in a browser, replacing `UNRAID-IP` with your server's IP address.
-3. Open the comics browser and confirm that your mapped library is visible.
-
-When updating ComicForge, use **Check for Updates** on the Unraid Docker tab and then update the container. Your comics and application data remain in their mapped host directories.
+The API key is optional if you are manually editing existing metadata. ComicVine features require a valid key.
 
 **Important:** ComicForge modifies comic archives when you save metadata. CBR saves create a CBZ and remove the original CBR after the new archive has been validated. Keep a separate backup of your comic library.
 
@@ -102,9 +88,7 @@ When updating ComicForge, use **Check for Updates** on the Unraid Docker tab and
 5. Choose the series, select an issue, and compare the provider cover with the local cover.
 6. Apply the reviewed match to the workspace.
 7. Edit metadata individually or select multiple comics for bulk editing.
-8. Save the changes. Review the resulting path when a CBR is converted to CBZ.
-
-Series grouping is an organizational aid for folder inspection. It does not itself identify issues or change archive metadata.
+8. Save the changes. 
 
 ## Metadata and archive safety
 
@@ -115,38 +99,8 @@ ComicForge reads and writes ComicInfo XML inside comic archives. Metadata change
 - If a CBZ with the destination name already exists, CBR conversion is stopped and the source is left untouched.
 - Archive paths are constrained to the mapped comics directory. Symbolic links are not followed during browsing and inspection.
 
-**Keep a separate backup of your comic library.** ComicForge's temporary rollback handling is not a substitute for a library backup, and successful CBR conversion intentionally replaces the CBR with a CBZ.
-
 ## ComicVine
 
 ComicVine is used for series search, issue search, issue details, and metadata retrieval. The API key is read server-side from `COMIC_VINE_API_KEY` and is not sent to the browser. Cover comparison uses ComicInfo cover-page information and perceptual image matching against ComicVine artwork, with versioned image and hash caching, using the original archive image bytes rather than a recompressed preview, while UI previews remain size-bounded. It does not currently read printed text from comic covers; OCR is a separate future feature.
 
 ComicForge caches provider responses to reduce repeat requests and handle provider rate limits more gracefully. ComicVine access is subject to the provider's availability, API limits, and terms.
-
-## Troubleshooting
-
-**The comics folder is empty or unavailable**
-
-- Confirm the host path exists in Unraid.
-- Confirm the path is mapped to the container path `/comics`.
-- Confirm the comics directory is writable by the configured PUID and PGID.
-
-**Metadata saves fail**
-
-- Confirm the `/comics` mapping is read/write for the configured PUID and PGID, and the `/config` mapping is read/write.
-- Check the container logs for archive validation errors.
-- Keep a separate backup before making bulk changes.
-
-**ComicVine search is unavailable**
-
-- Confirm `COMIC_VINE_API_KEY` is set to a valid key in the container's environment variables.
-- Apply the container configuration again after changing the variable.
-- Check the ComicVine provider status in the application and review the container logs.
-
-**A CBR will not convert**
-
-- Confirm the CBR can be read and inspected.
-- Confirm there is not already a CBZ with the same base filename in that directory.
-- Ensure the comics mapping is writable and enough disk space is available for a temporary converted archive.
-
-ComicForge's goal is to provide careful, reviewable comic identification and metadata management while keeping the comic archive files under the owner's control.
