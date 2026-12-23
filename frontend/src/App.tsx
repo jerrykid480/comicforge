@@ -793,8 +793,12 @@ export default function App() {
         if (!response.ok) throw new Error(payload.detail ?? "Unable to load saved settings.");
         let settings = payload.settings;
         const storedKeys = new Set<string>(payload.stored_keys ?? []);
-        const legacyLayout = localStorage.getItem("comicforge.identify.resultLayout");
-        const legacyPublisherFilter = localStorage.getItem("comicforge.identify.majorPublisherFilter");
+        let legacyLayout: string | null = null;
+        let legacyPublisherFilter: string | null = null;
+        try {
+          legacyLayout = localStorage.getItem("comicforge.identify.resultLayout");
+          legacyPublisherFilter = localStorage.getItem("comicforge.identify.majorPublisherFilter");
+        } catch { /* Server settings remain available when browser storage is disabled. */ }
         const preferenceMigration: Record<string, unknown> = {};
         if (!storedKeys.has("identify_result_layout") && legacyLayout !== null) {
           settings = { ...settings, identify_result_layout: legacyLayout === "list" ? "list" : "grid" };
