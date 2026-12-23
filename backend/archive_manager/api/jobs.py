@@ -30,7 +30,7 @@ def _store(request: Request):
 
 
 @router.post("")
-def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
+async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
     """Validate selected mapped archives and enqueue a durable Auto Run job."""
     normalized = []
     for item in payload.items:
@@ -44,7 +44,7 @@ def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
             "file_fingerprint": f"{info.st_size}:{info.st_mtime_ns}",
         })
     store = _store(request)
-    job_id = store.create_job(normalized, source=payload.source, options=payload.options)
+    job_id = await __import__('asyncio').to_thread(store.create_job, normalized, source=payload.source, options=payload.options)
     worker = getattr(request.app.state, "job_worker", None)
     if worker is not None:
         worker.notify()
@@ -52,19 +52,19 @@ def create_job(payload: CreateJobRequest, request: Request) -> dict[str, Any]:
 
 
 @router.get("/{job_id}")
-def get_job(job_id: str, request: Request) -> dict[str, Any]:
+async def get_job(job_id: str, request: Request) -> dict[str, Any]:
     store = _store(request)
-    job = store.get_job(job_id)
+    job = await __import__('asyncio').to_thread(store.get_job, job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Background job was not found.")
-    return {"job": job, "items": store.list_items(job_id)}
+    return {"job": job, "items": await __import__("asyncio").to_thread(store.list_items, job_id)}
 
 
 @router.get("/{job_id}/events")
-def get_job_events(
+async def get_job_events(
     job_id: str, request: Request, after_id: int = Query(default=0, ge=0),
 ) -> dict[str, Any]:
     store = _store(request)
-    if store.get_job(job_id) is None:
+    if await __import__('asyncio').to_thread(store.get_job, job_id) is None:
         raise HTTPException(status_code=404, detail="Background job was not found.")
-    return {"events": store.list_events(job_id, after_id=after_id)}
+    return {"events": await __import__("asyncio").to_thread(store.list_events, job_id, after_id=after_id)}
