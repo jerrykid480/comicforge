@@ -6,6 +6,7 @@ import { normalizeProductNotes } from "./shared/productProvenance";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 import ConfirmDialog from "./ConfirmDialog";
 import { useActivity } from "./activity/ActivityContext";
+import { useActivity } from "./activity/ActivityContext";
 
 export type ComicPage = {
   image: number;
@@ -137,6 +138,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     });
   }, [proposedMetadata]);
   const { startActivity, updateActivity, finishActivity } = useActivity();
+  const { startActivity, updateActivity, finishActivity } = useActivity();
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState<number | null>(null);
   const [deletingXml, setDeletingXml] = useState(false);
@@ -221,6 +223,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   async function saveMetadata() {
     if (!hasChanges || saving) return;
     setSaving(true);
+    const activityId = startActivity("Save ComicInfo.xml", `Saving ${path.split(/[\\/]/).pop() ?? path}`);
     setError(null);
     const updates: Record<string, unknown> = metadataSource === "Filename"
       ? Object.fromEntries(Object.entries(draft).filter(([, value]) => value.trim()))
@@ -260,12 +263,15 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         if (done) break;
       }
       if (!payload) throw new Error("The save ended without a completion result.");
+      finishActivity(activityId, "success", "ComicInfo.xml saved successfully.");
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setActiveTab("Issue");
       setPagesTouched(false);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.");
+      const message = reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.";
+      finishActivity(activityId, "error", "Save failed", message);
+      setError(message);
     } finally {
       setSaving(false);
       setSaveProgress(null);
@@ -301,6 +307,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   async function deleteComicInfoXml() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
     setSaving(true);
+    const activityId = startActivity("Delete ComicInfo.xml", `Deleting XML from ${path.split(/[\\/]/).pop() ?? path}`);
     setDeletingXml(true);
     setSaveProgress(0);
     setError(null);
@@ -334,13 +341,16 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         if (done) break;
       }
       if (!payload) throw new Error("The delete operation ended without a completion result.");
+      finishActivity(activityId, "success", "ComicInfo.xml deleted successfully.");
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setSelectedProposalFields(new Set());
       setPagesTouched(false);
       setActiveTab("Issue");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to delete ComicInfo.xml.");
+      const message = reason instanceof Error ? reason.message : "Unable to delete ComicInfo.xml.";
+      finishActivity(activityId, "error", "Delete XML failed", message);
+      setError(message);
     } finally {
       setDeletingXml(false);
       setSaving(false);
