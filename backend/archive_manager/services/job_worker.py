@@ -1,17 +1,25 @@
-"""Application-lifetime worker coordinator.
-
-Job execution is deliberately added in the next implementation stage. This
-coordinator establishes clean startup, wake-up, and shutdown ownership now.
-"""
+"""Single-worker durable queue coordinator."""
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from .job_store import JobStore
+
+ItemProcessor = Callable[[dict[str, Any], dict[str, Any]], Awaitable[dict[str, Any]]]
 
 
 class JobWorker:
-    """Owns the long-lived asyncio task used by the persistent job processor."""
+    """Processes one comic at a time and leaves durable progress in JobStore."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        store: JobStore | None = None,
+        processor: ItemProcessor | None = None,
+    ) -> None:
+        self.store = store
+        self.processor = processor
         self._stopping = asyncio.Event()
         self._wake = asyncio.Event()
         self._task: asyncio.Task[None] | None = None
@@ -25,10 +33,13 @@ class JobWorker:
             return
         self._stopping = asyncio.Event()
         self._wake = asyncio.Event()
+        if self.store is not None and self.processor is not None:
+            await asyncio.to_thread(self.store.recover_interrupted_jobs)
         self._task = asyncio.create_task(self._run(), name="comicforge-job-worker")
+        self._wake.set()
 
     def notify(self) -> None:
-        """Wake the processor when new work is queued."""
+        """Wake the processor after a job is submitted."""
         self._wake.set()
 
     async def stop(self) -> None:
@@ -43,8 +54,52 @@ class JobWorker:
             self._task = None
 
     async def _run(self) -> None:
-        # The durable queue is intentionally not claimed until Stage 3 adds
-        # processing and crash-safe item recovery.
         while not self._stopping.is_set():
-            await self._wake.wait()
-            self._wake.clear()
+            if self.store is None or self.processor is None:
+                await self._wait_for_work()
+                continue
+
+            job_id = await asyncio.to_thread(self.store.claim_next_job)
+            if job_id is None:
+                await self._wait_for_work()
+                continue
+
+            job = await asyncio.to_thread(self.store.get_job, job_id)
+            if job is None:
+                continue
+
+            while not self._stopping.is_set():
+                item = await asyncio.to_thread(self.store.claim_next_item, job_id)
+                if item is None:
+                    break
+                try:
+                    result = await self.processor(job, item)
+                    status = str(result.get("status", "failed"))
+                    if status not in {"saved", "unchanged", "unmatched", "failed", "skipped"}:
+                        status = "failed"
+                    await asyncio.to_thread(
+                        self.store.complete_item,
+                        item["id"],
+                        status=status,
+                        result=result.get("result"),
+                        error=result.get("error"),
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    await asyncio.to_thread(
+                        self.store.complete_item,
+                        item["id"],
+                        status="failed",
+                        error=str(exc)[:2000],
+                    )
+
+            if not self._stopping.is_set():
+                await asyncio.to_thread(self.store.finish_job, job_id)
+
+    async def _wait_for_work(self) -> None:
+        try:
+            await asyncio.wait_for(self._wake.wait(), timeout=5)
+        except asyncio.TimeoutError:
+            pass
+        self._wake.clear()
