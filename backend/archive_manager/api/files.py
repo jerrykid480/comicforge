@@ -187,10 +187,38 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
     return result
 
 
-@router.post("/comics/delete-tags")
-def delete_comic_tags(request: DeleteTagsRequest) -> dict[str, Any]:
-    """Delete the embedded ComicInfo.xml from a mapped comic archive."""
-    return delete_comicinfo(request.path)
+@router.post("/comics/delete-tags", response_model=None)
+def delete_comic_tags(request: DeleteTagsRequest, progress: bool = False) -> dict[str, Any] | StreamingResponse:
+    """Delete embedded ComicInfo.xml, optionally streaming archive-copy progress."""
+    if not progress:
+        return delete_comicinfo(request.path)
+    events: queue.Queue[dict[str, Any] | None] = queue.Queue()
+
+    def report_progress(completed: int, total: int) -> None:
+        percent = min(99, round(completed / total * 90)) if total else 90
+        events.put({"type": "progress", "percent": percent})
+
+    def run_delete() -> None:
+        try:
+            result = delete_comicinfo(request.path, progress_callback=report_progress)
+            events.put({"type": "complete", "data": result})
+        except HTTPException as exc:
+            events.put({"type": "error", "detail": exc.detail})
+        except Exception:
+            events.put({"type": "error", "detail": "Unable to safely delete ComicInfo.xml from the comic archive."})
+        finally:
+            events.put(None)
+
+    threading.Thread(target=run_delete, daemon=True).start()
+
+    async def stream_events():
+        while True:
+            event = await asyncio.to_thread(events.get)
+            if event is None:
+                break
+            yield json.dumps(event, separators=(",", ":")) + "\\n"
+
+    return StreamingResponse(stream_events(), media_type="application/x-ndjson")
 
 
 @router.post("/comics/save-metadata", response_model=None)
