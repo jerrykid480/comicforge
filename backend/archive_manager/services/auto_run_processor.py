@@ -133,6 +133,8 @@ def process_auto_run_item(
 
     def log(message: str) -> None:
         activity.append(message)
+        if progress_callback is not None:
+            progress_callback(message)
 
     inspection_result = inspect_mapped_comics(InspectMappedRequest(paths=[path]))
     inspected = inspection_result.get("results", [{}])[0]
