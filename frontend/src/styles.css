@@ -1071,28 +1071,3 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .auto-run-footer > span { max-width:none; }
   .auto-run-footer button { width:100%; min-height:42px; }
 }
-
-/* Isolated Identify Stage One publisher filter controls */
-.identify-stage-tools { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
-.identify-filter-button { position:relative; display:inline-flex; align-items:center; gap:6px; min-height:31px; padding:6px 10px; border:1px solid #34435b; border-radius:8px; color:#aab7ca; background:#0e1728; font:600 10px "DM Sans",sans-serif; cursor:pointer; }
-.identify-filter-button:hover, .identify-filter-button.active { border-color:#b96a35; color:#ffd0a9; background:#75432633; }
-.filter-active-dot { width:6px; height:6px; border-radius:50%; background:#e49a58; }
-.identify-filter-panel { margin:-3px 0 13px auto; padding:12px 14px; max-width:430px; border:1px solid #34435b; border-radius:9px; background:#101a2b; }
-.identify-filter-option { display:flex; align-items:center; justify-content:space-between; gap:18px; }
-.identify-filter-option > div { display:flex; flex-direction:column; gap:4px; }
-.identify-filter-option strong { color:#e5eaf2; font-size:11px; }
-.identify-filter-option small, .identify-filter-panel > p { color:#91a0b5; font-size:10px; line-height:1.45; }
-.identify-filter-panel > p { margin:9px 0 0; }
-.identify-filter-switch { position:relative; display:inline-flex; width:34px; height:19px; flex:0 0 auto; }
-.identify-filter-switch input { position:absolute; width:1px; height:1px; opacity:0; }
-.identify-filter-switch span { width:34px; height:19px; border-radius:12px; background:#3a4961; cursor:pointer; transition:background .15s ease; }
-.identify-filter-switch span::after { content:""; display:block; width:13px; height:13px; margin:3px; border-radius:50%; background:#dbe3ee; transition:transform .15s ease; }
-.identify-filter-switch input:checked + span { background:#a95d2f; }
-.identify-filter-switch input:checked + span::after { transform:translateX(15px); }
-.identify-filter-switch input:focus-visible + span { outline:2px solid #f0a66c; outline-offset:2px; }
-.identify-filter-count { margin:9px 0 0; color:#91a0b5; font-size:10px; text-align:right; }
-@media (max-width:600px) {
-  .identify-stage-heading { align-items:flex-start; flex-direction:column; }
-  .identify-stage-tools { width:100%; justify-content:flex-end; }
-  .identify-filter-panel { max-width:none; }
-}
