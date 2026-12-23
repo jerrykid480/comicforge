@@ -5,13 +5,18 @@ import json
 import sqlite3
 import threading
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from .storage_paths import StoragePaths
 
 JOB_SCHEMA_VERSION = 1
+
+# Keep recent finished runs for review without allowing history to grow forever.
+JOB_RETENTION_DAYS = 90
+MAX_FINISHED_JOBS = 100
+MAX_EVENTS_PER_JOB = 2000
 
 
 def _now() -> str:
@@ -204,6 +209,62 @@ class JobStore:
             event["payload"] = json.loads(event.pop("payload_json"))
             events.append(event)
         return events
+
+    def cleanup(self, *, now: datetime | None = None) -> dict[str, int]:
+        """Prune old job history and cap event logs without touching active jobs.
+
+        Finished job records, items, and events are deleted together through
+        ON DELETE CASCADE. The newest MAX_FINISHED_JOBS terminal jobs are kept,
+        subject to the age limit. Active and queued jobs are never candidates.
+        """
+        current_time = now or datetime.now(timezone.utc)
+        cutoff = (current_time - timedelta(days=JOB_RETENTION_DAYS)).isoformat()
+        terminal = ("completed", "completed_with_errors", "failed", "cancelled")
+        placeholders = ",".join("?" for _ in terminal)
+        with self._lock, self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            before_jobs = connection.total_changes
+            connection.execute(
+                f"""DELETE FROM jobs
+                    WHERE status IN ({placeholders})
+                      AND finished_at IS NOT NULL
+                      AND finished_at < ?""",
+                (*terminal, cutoff),
+            )
+            age_deleted = connection.total_changes - before_jobs
+            connection.execute(
+                f"""DELETE FROM jobs
+                    WHERE status IN ({placeholders})
+                      AND id NOT IN (
+                          SELECT id FROM jobs
+                          WHERE status IN ({placeholders})
+                          ORDER BY COALESCE(finished_at, updated_at) DESC, id DESC
+                          LIMIT ?
+                      )""",
+                (*terminal, *terminal, MAX_FINISHED_JOBS),
+            )
+            cap_deleted = connection.total_changes - before_jobs - age_deleted
+            before_events = connection.total_changes
+            connection.execute(
+                """DELETE FROM job_events
+                   WHERE id NOT IN (
+                       SELECT id FROM job_events AS recent
+                       WHERE recent.job_id = job_events.job_id
+                       ORDER BY recent.id DESC
+                       LIMIT ?
+                   )""",
+                (MAX_EVENTS_PER_JOB,),
+            )
+            events_deleted = connection.total_changes - before_events
+            connection.commit()
+            deleted_jobs = age_deleted + cap_deleted
+            if deleted_jobs or events_deleted:
+                connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                connection.execute("VACUUM")
+        return {
+            "deleted_jobs": deleted_jobs,
+            "deleted_events": events_deleted,
+        }
 
     def schema_version(self) -> int:
         with self._lock, self._connect() as connection:
