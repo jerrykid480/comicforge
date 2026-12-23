@@ -238,3 +238,12 @@ def test_worker_records_processor_failures_and_continues(tmp_path: Path):
         assert items[1]["status"] == "saved"
 
     asyncio.run(exercise())
+
+
+def test_list_jobs_returns_recent_jobs_with_decoded_options(tmp_path: Path):
+    store = JobStore(tmp_path)
+    first = store.create_job([{"path": "/first.cbz"}], options={"dry_run": True})
+    second = store.create_job([{"path": "/second.cbz"}], options={"dry_run": False})
+    jobs = store.list_jobs(limit=10)
+    assert {job["id"] for job in jobs} == {first, second}
+    assert all(isinstance(job["options"], dict) for job in jobs)
