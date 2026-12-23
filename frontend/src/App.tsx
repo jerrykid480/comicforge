@@ -1461,7 +1461,7 @@ export default function App() {
                 </div>
               )) : <p className="muted browser-message">No folders or supported comic files found here.</p>}
             </div>
-            {pickerBrowse && pickerBrowse.total > 0 && <div className="picker-toolbar">
+            {pickerBrowse && (pickerOffset > 0 || pickerBrowse.has_more) && <div className="picker-toolbar">
               <span className="muted">Showing {pickerOffset + 1}-{pickerOffset + pickerBrowse.entries.length} of {pickerBrowse.total}</span>
               <button type="button" className="secondary-button" disabled={pickerOffset === 0 || pickerLoading} onClick={() => void browseTo(pickerPath, Math.max(0, pickerOffset - 200))}>Previous</button>
               <button type="button" className="secondary-button" disabled={!pickerBrowse.has_more || pickerLoading} onClick={() => void browseTo(pickerPath, pickerOffset + 200)}>Next</button>
