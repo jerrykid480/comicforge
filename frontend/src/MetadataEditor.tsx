@@ -134,21 +134,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [saveProgress, setSaveProgress] = useState<number | null>(null);
   const [deletingXml, setDeletingXml] = useState(false);
   const [deleteXmlConfirmationOpen, setDeleteXmlConfirmationOpen] = useState(false);
-  // Temporary production diagnostic for the Series, Issue number, and Volume fields.
-  // Remove after the transient field values have been traced and fixed.
-  useEffect(() => {
-    const fields = ["series", "issue_number", "volume"];
-    const pick = (source: Record<string, unknown> | undefined) => Object.fromEntries(
-      fields.map((field) => [field, String(source?.[field] ?? "")]),
-    );
-    console.info("[ComicForge metadata field diagnostic]", {
-      path,
-      metadataSource,
-      incomingMetadata: pick(metadata as Record<string, unknown>),
-      pendingDraft: pendingDraft ? pick(pendingDraft.draft) : null,
-      editorDraft: pick(draft),
-    });
-  }, [path, metadata, metadataSource, pendingDraft, draft]);
   const [error, setError] = useState<string | null>(null);
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
