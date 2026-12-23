@@ -62,6 +62,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
 
     monkeypatch.setattr(processor, "save_comic_metadata", fake_save)
 
+    activity_messages = []
     result = processor.process_auto_run_item(
         {"options": {"dry_run": False}},
         {
@@ -69,8 +70,12 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
             "file_fingerprint": fingerprint,
             "snapshot": {"startingMetadata": baseline},
         },
+        progress_callback=activity_messages.append,
     )
 
+    assert activity_messages
+    assert activity_messages[0] == "Searching ComicVine for series: Batman"
+    assert activity_messages[-1] == "Metadata saved and archive verification completed."
     assert result["status"] == "saved"
     assert saved["path"] == comic.name
     assert saved["updates"]["title"] == "First Issue"
