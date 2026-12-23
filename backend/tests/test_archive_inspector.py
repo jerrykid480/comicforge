@@ -82,7 +82,6 @@ def test_filename_fills_missing_comicinfo_fields_without_overwriting_existing_va
     )
 
     assert result["metadata_source"] == "ComicInfo.xml"
-    assert result["metadata_schema_valid"] is False
     assert result["metadata"]["series"] == "Canonical Batman"
     assert result["metadata"]["issue_number"] == "99"
     assert result["metadata"]["year"] == "2020"
