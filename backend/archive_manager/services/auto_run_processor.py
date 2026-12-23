@@ -15,6 +15,7 @@ from archive_manager.api.providers import (
 )
 from archive_manager.product_identity import PRODUCT_NAME
 from archive_manager.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
+from archive_manager.services.comicinfo_xml import FIELD_TAGS
 from archive_manager.services.identification_matching import (
     select_issue_candidate, select_series_candidate,
     select_series_from_cross_volume_issues,
@@ -76,7 +77,7 @@ def _proposed_metadata(
     if isinstance(publisher, dict):
         publisher = publisher.get("name")
     fallback = {
-        "series": volume.get("name") if not str(existing.get("series") or "").strip() else None,
+        "series": volume.get("name"),
         "issue_number": issue.get("issue_number"),
         "title": issue.get("name"),
         "publisher": publisher,
@@ -98,18 +99,16 @@ def _proposed_metadata(
 def _compare_metadata(
     baseline: dict[str, Any], proposed: dict[str, str], series_year: Any,
 ) -> tuple[dict[str, str], str | None]:
+    # Build the complete final metadata object that the XML writer will use.
+    # Existing populated values are retained unless verified/enriched metadata
+    # supplies a replacement. Blank values are omitted so they cannot erase data.
     updates: dict[str, str] = {}
-    for field, value in proposed.items():
-        before = (
-            _normalize_notes(baseline.get(field), PRODUCT_NAME)
-            if field == "notes" else str(baseline.get(field) or "").strip()
-        )
-        after = (
-            _normalize_notes(value, PRODUCT_NAME)
-            if field == "notes" else str(value or "").strip()
-        )
-        if before != after:
-            updates[field] = value
+    for field in FIELD_TAGS:
+        current = baseline.get(field)
+        proposed_value = proposed.get(field)
+        value = proposed_value if proposed_value is not None and str(proposed_value).strip() else current
+        if value is not None and str(value).strip():
+            updates[field] = str(value).strip()
     year = str(series_year or "").strip() or None
     return updates, year
 
@@ -261,7 +260,18 @@ def process_auto_run_item(
         baseline, proposed,
         series_year or volume.get("start_year") or baseline.get("series_year"),
     )
-    if not updates:
+    has_metadata_xml = inspection.get("metadata_source") == "ComicInfo.xml"
+    metadata_changed = any(
+        (
+            _normalize_notes(baseline.get(field), PRODUCT_NAME)
+            if field == "notes" else str(baseline.get(field) or "").strip()
+        ) != (
+            _normalize_notes(value, PRODUCT_NAME)
+            if field == "notes" else str(value or "").strip()
+        )
+        for field, value in updates.items()
+    )
+    if not updates or (has_metadata_xml and not metadata_changed):
         log("No meaningful metadata differences were found. The archive was left untouched.")
         return {"status": "unchanged", "result": {"activity": activity}}
     log(f"Found {len(updates)} metadata field change(s).")
