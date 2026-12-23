@@ -340,11 +340,24 @@ def test_retry_failed_item_uses_refreshed_snapshot_and_requeues_job(tmp_path: Pa
 
 def test_retry_rejects_non_failed_or_active_items(tmp_path: Path):
     store = JobStore(tmp_path)
-    job_id = store.create_job([{"path": "/pending.cbz"}])
-    item = store.list_items(job_id)[0]
-    with pytest.raises(ValueError, match="finished job"):
-        store.retry_failed_item(job_id, item["id"], snapshot={}, file_fingerprint="1:2")
+    job_id = store.create_job([{"path": "/saved.cbz"}, {"path": "/failed.cbz"}])
     assert store.claim_next_job() == job_id
+    saved = store.claim_next_item(job_id)
+    assert saved is not None
+    store.complete_item(saved["id"], status="saved")
+    failed = store.claim_next_item(job_id)
+    assert failed is not None
+    store.complete_item(failed["id"], status="failed", error="test failure")
+    assert store.finish_job(job_id) == "completed_with_errors"
+
     with pytest.raises(ValueError, match="Only failed items"):
-        store.retry_failed_item(job_id, item["id"], snapshot={}, file_fingerprint="1:2")
+        store.retry_failed_item(job_id, saved["id"], snapshot={}, file_fingerprint="1:2")
+
+    active_job_id = store.create_job([{"path": "/active.cbz"}])
+    active_item = store.list_items(active_job_id)[0]
+    assert store.claim_next_job() == active_job_id
+    with pytest.raises(ValueError, match="finished job"):
+        store.retry_failed_item(
+            active_job_id, active_item["id"], snapshot={}, file_fingerprint="1:2"
+        )
 
