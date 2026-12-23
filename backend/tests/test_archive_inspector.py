@@ -42,75 +42,40 @@ def test_inspects_cbz_without_comicinfo() -> None:
     assert result["metadata"] is None
 
 
-def test_infers_metadata_from_filename_when_comicinfo_is_absent() -> None:
+def test_archive_inspection_does_not_infer_metadata_from_filename() -> None:
     result = inspect_cbz(
         make_cbz({"001.png": b"page"}),
         "Absolute Batman - Beyond Ark M 001 (2027) (Digital) (Shan-Empire).cbz",
     )
-    assert result["metadata_source"] == "Filename"
+    assert result["metadata"] is None
+    assert result["metadata_source"] is None
+    assert result["filename_derived_fields"] == []
     assert result["metadata_schema_valid"] is None
-    assert result["metadata"] == {
-        "year": "2027",
-        "format": "Digital",
-        "issue_number": "1",
-        "title": "Beyond Ark M",
-        "series": "Absolute Batman",
-        "scan_information": "Shan-Empire",
-    }
-    assert set(result["filename_derived_fields"]) == set(result["metadata"])
 
 
-@pytest.mark.parametrize(
-    ("filename", "expected_issue"),
-    [
-        ("Batman 001.cbz", "1"),
-        ("Batman #0007 (2025).cbz", "7"),
-        ("Batman 000A.cbz", "0A"),
-        ("Batman 000.1.cbz", "0.1"),
-        ("Batman #-001.cbz", "-1"),
-    ],
-)
-def test_strips_leading_zeroes_from_filename_issue_defaults(filename: str, expected_issue: str) -> None:
-    result = inspect_cbz(make_cbz({"001.png": b"page"}), filename)
-    assert result["metadata"]["issue_number"] == expected_issue
-
-
-def test_filename_fills_missing_comicinfo_fields_without_overwriting_existing_values() -> None:
-    xml = b"<ComicInfo><Series>Canonical Batman</Series><Number>99</Number><Year>2020</Year><Title></Title></ComicInfo>"
+def test_archive_inspection_does_not_fill_missing_comicinfo_fields_from_filename() -> None:
+    xml = b"<ComicInfo><Publisher>DC Comics</Publisher></ComicInfo>"
     result = inspect_cbz(
-        make_cbz({"001.png": b"page", "ComicInfo.xml": xml}),
+        make_cbz({"ComicInfo.xml": xml}),
         "Batman - The Long Halloween #001 (2025).cbz",
     )
-
-    assert result["metadata_source"] == "ComicInfo.xml"
-    assert result["metadata"]["series"] == "Canonical Batman"
-    assert result["metadata"]["issue_number"] == "99"
-    assert result["metadata"]["year"] == "2020"
-    assert result["metadata"]["title"] == "The Long Halloween"
-    assert result["filename_derived_fields"] == ["title"]
-
-
-def test_reports_filename_fields_filled_into_existing_comicinfo() -> None:
-    result = inspect_cbz(
-        make_cbz({"ComicInfo.xml": b"<ComicInfo><Publisher>DC Comics</Publisher></ComicInfo>"}),
-        "Batman #001 (2025).cbz",
-    )
-
-    assert result["metadata_source"] == "ComicInfo.xml"
-    assert result["metadata"]["series"] == "Batman"
-    assert result["metadata"]["issue_number"] == "1"
-    assert result["metadata"]["year"] == "2025"
-    assert set(result["filename_derived_fields"]) == {"series", "issue_number", "year"}
-
-
-def test_filename_does_not_fill_generic_uploaded_archive_comicinfo() -> None:
-    result = inspect_cbz(
-        make_cbz({"ComicInfo.xml": b"<ComicInfo><Publisher>DC Comics</Publisher></ComicInfo>"}),
-        "uploaded.cbz",
-    )
     assert result["metadata"] == {"publisher": "DC Comics"}
+    assert result["metadata_source"] == "ComicInfo.xml"
     assert result["filename_derived_fields"] == []
 
+
+def test_archive_inspection_preserves_existing_comicinfo_fields_without_filename_overrides() -> None:
+    xml = b"<ComicInfo><Series>Canonical Batman</Series><Number>99</Number><Year>2020</Year></ComicInfo>"
+    result = inspect_cbz(
+        make_cbz({"ComicInfo.xml": xml}),
+        "Batman - The Long Halloween #001 (2025).cbz",
+    )
+    assert result["metadata"] == {
+        "series": "Canonical Batman",
+        "issue_number": "99",
+        "year": "2020",
+    }
+    assert result["filename_derived_fields"] == []
 
 def test_rejects_invalid_zip() -> None:
     with pytest.raises(ArchiveInspectionError, match="Unable to read CBZ"):
