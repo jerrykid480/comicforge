@@ -117,6 +117,25 @@ def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) 
         assert archive.read("001.jpg") == b"page"
 
 
+def test_save_metadata_writes_filename_fields_and_honors_manual_series_override(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman #001.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/save-metadata", json={
+        "path": source.name,
+        "updates": {"series": "Batman (2022)"},
+    })
+
+    assert response.status_code == 200
+    with ZipFile(source, "r") as archive:
+        xml = archive.read("ComicInfo.xml")
+    assert b"<Series>Batman (2022)</Series>" in xml
+    assert b"<Number>1</Number>" in xml
+    assert response.json()["inspection"]["metadata_source"] == "ComicInfo.xml"
+
+
 def test_invalid_metadata_does_not_modify_original_cbz(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "Batman 001.cbz"
     make_cbz(source)
@@ -158,6 +177,10 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
             )
         return staged
 
+    monkeypatch.setattr(
+        "archive_manager.services.metadata_save.inspect_cbr",
+        lambda *_args: {"metadata": {"series": "Batman", "issue_number": "1"}},
+    )
     monkeypatch.setattr(
         "archive_manager.services.metadata_save.stage_cbr_as_cbz_metadata_update",
         stage_conversion,

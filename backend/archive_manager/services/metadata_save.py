@@ -7,6 +7,7 @@ import shutil
 import stat
 import tempfile
 import threading
+import zipfile
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
@@ -23,9 +24,56 @@ from archive_manager.services.cbz_writer import (
 )
 from archive_manager.services.comicvine_notes import extract_comicvine_volume_ids
 from archive_manager.services.identification_history import record_confirmation
+from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
+from archive_manager.services.comicinfo_xml import FIELD_TAGS, MAX_COMICINFO_BYTES, read_comicinfo_xml
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
 _ARCHIVE_WRITE_LOCK = threading.RLock()
+
+
+def _verify_embedded_metadata(
+    archive_path: Path,
+    inspection: dict[str, Any],
+    updates: dict[str, object | None],
+) -> None:
+    """Verify saved values against raw embedded XML, never filename fallback."""
+    if inspection.get("metadata_source") != "ComicInfo.xml":
+        raise CBZWriteError("Saved archive does not contain readable embedded ComicInfo.xml metadata")
+    try:
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            matches = [
+                name for name in archive.namelist()
+                if name.replace("\\", "/").rsplit("/", 1)[-1].casefold() == "comicinfo.xml"
+            ]
+            if len(matches) != 1:
+                raise CBZWriteError("Saved archive must contain exactly one ComicInfo.xml file")
+            info = archive.getinfo(matches[0])
+            if info.file_size > MAX_COMICINFO_BYTES:
+                raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+            with archive.open(info, "r") as member:
+                xml_bytes = member.read(MAX_COMICINFO_BYTES + 1)
+        if len(xml_bytes) > MAX_COMICINFO_BYTES:
+            raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+        actual = read_comicinfo_xml(xml_bytes)
+    except CBZWriteError:
+        raise
+    except Exception as exc:
+        raise CBZWriteError(f"Unable to verify embedded ComicInfo.xml: {exc}") from exc
+
+    for field, expected in updates.items():
+        if expected is None:
+            continue
+        actual_value = actual.get(field)
+        if isinstance(expected, str) and not expected.strip():
+            if actual_value not in (None, ""):
+                raise CBZWriteError(f"Saved ComicInfo.xml did not clear the {field} field")
+            continue
+        if isinstance(expected, list):
+            if actual_value != expected:
+                raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
+            continue
+        if str(actual_value or "").strip() != str(expected).strip():
+            raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
 
 
 @contextmanager
@@ -50,6 +98,31 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             status_code=409,
             detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.",
         )
+    # Read the current archive metadata before staging. Filename-derived values
+    # are useful defaults when XML is absent or incomplete, while explicit
+    # editor updates always take precedence over those defaults.
+    try:
+        with comic_path.open("rb") as source_stream:
+            source_inspection = (
+                inspect_cbr(source_stream, comic_path.name)
+                if converting_cbr else inspect_cbz(source_stream, comic_path.name)
+            )
+    except ArchiveInspectionError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    complete_updates: dict[str, object | None] = {}
+    for field, value in (source_inspection.get("metadata") or {}).items():
+        if (
+            (field in FIELD_TAGS or field == "pages")
+            and value is not None
+            and not (isinstance(value, str) and not value.strip())
+        ):
+            complete_updates[field] = value
+    for field, value in updates.items():
+        if value is not None:
+            complete_updates[field] = value
+    if not complete_updates:
+        raise HTTPException(status_code=400, detail="No populated metadata fields are available to save")
+    updates = complete_updates
 
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=".archive-manager-update-", suffix=".cbz", dir=comic_path.parent,
@@ -91,8 +164,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         # after installation. A failed final check must not consume the source CBR
         # or leave a failed CBZ metadata update in place.
         inspection = validate_cbz_integrity(staged_path)
-        if inspection.get("metadata") is None:
-            raise CBZWriteError("Staged CBZ does not contain readable ComicInfo metadata")
+        _verify_embedded_metadata(staged_path, inspection, updates)
 
         staged_size = staged_path.stat().st_size
         if converting_cbr:
@@ -107,8 +179,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             staged_path.unlink()
             saved_path = destination_path
             inspection = validate_cbz_integrity(saved_path)
-            if inspection.get("metadata") is None:
-                raise CBZWriteError("Installed CBZ does not contain readable ComicInfo metadata")
+            _verify_embedded_metadata(saved_path, inspection, updates)
             comic_path.unlink()
             installed_conversion_path = False
         else:
@@ -116,8 +187,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             saved_path = comic_path
             try:
                 inspection = validate_cbz_integrity(saved_path)
-                if inspection.get("metadata") is None:
-                    raise CBZWriteError("Installed CBZ does not contain readable ComicInfo metadata")
+                _verify_embedded_metadata(saved_path, inspection, updates)
             except Exception:
                 if rollback_path is not None and rollback_path.exists():
                     os.replace(rollback_path, comic_path)
