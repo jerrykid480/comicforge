@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, LoaderCircle, Save, Trash2 } from "lucide-react";
+import { Check, Save, Trash2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import { normalizeProductNotes } from "./shared/productProvenance";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
@@ -138,8 +138,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   }, [proposedMetadata]);
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [saving, setSaving] = useState(false);
-  const [saveProgress, setSaveProgress] = useState<number | null>(null);
-  const [deletingXml, setDeletingXml] = useState(false);
   const [deleteXmlConfirmationOpen, setDeleteXmlConfirmationOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -231,7 +229,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       ]);
     if (pagesTouched) updates.pages = pages;
     try {
-      setSaveProgress(0);
       const response = await fetch("/api/comics/save-metadata?progress=true", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -254,7 +251,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         for (const line of lines) {
           if (!line.trim()) continue;
           const event = JSON.parse(line);
-          if (event.type === "progress") { const percent = Number(event.percent); setSaveProgress(percent); updateActivity(activityId, { progress: percent, message: `Saving ComicInfo.xml, ${percent}%` }); }
+          if (event.type === "progress") { const percent = Number(event.percent); updateActivity(activityId, { progress: percent, message: `Saving ComicInfo.xml, ${percent}%` }); }
           else if (event.type === "error") throw new Error(event.detail ?? "Unable to save ComicInfo metadata.");
           else if (event.type === "complete") payload = event.data;
         }
@@ -272,7 +269,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       setError(message);
     } finally {
       setSaving(false);
-      setSaveProgress(null);
     }
   }
 
@@ -306,8 +302,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (saving || metadataSource !== "ComicInfo.xml") return;
     setSaving(true);
     const activityId = startActivity("Delete ComicInfo.xml", `Deleting XML from ${path.split(/[\\/]/).pop() ?? path}`);
-    setDeletingXml(true);
-    setSaveProgress(0);
     setError(null);
     try {
       const response = await fetch("/api/comics/delete-tags?progress=true", {
@@ -332,7 +326,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         for (const line of lines) {
           if (!line.trim()) continue;
           const event = JSON.parse(line);
-          if (event.type === "progress") { const percent = Number(event.percent); setSaveProgress(percent); updateActivity(activityId, { progress: percent, message: `Deleting ComicInfo.xml, ${percent}%` }); }
+          if (event.type === "progress") { const percent = Number(event.percent); updateActivity(activityId, { progress: percent, message: `Deleting ComicInfo.xml, ${percent}%` }); }
           else if (event.type === "error") throw new Error(event.detail ?? "Unable to delete ComicInfo.xml.");
           else if (event.type === "complete") payload = event.data;
         }
@@ -350,9 +344,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       finishActivity(activityId, "error", "Delete XML failed", message);
       setError(message);
     } finally {
-      setDeletingXml(false);
       setSaving(false);
-      setSaveProgress(null);
     }
   }
 
@@ -375,16 +367,13 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
             <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>
           </button>
-          <div className={`metadata-save-progress${saveProgress === null ? " is-idle" : ""}`} role="status" aria-hidden={saveProgress === null} aria-label={`${deletingXml ? "Deleting XML" : "Saving"}: ${saveProgress ?? 0}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress ?? 0}><span className="metadata-save-progress-fill" style={{ width: `${saveProgress ?? 0}%` }} /></div><span className="metadata-save-progress-label" aria-hidden="true">{saveProgress ?? 0}%</span></div>
         </div>
         {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
           {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
           <button className="secondary-button metadata-clear-button" onClick={clearStandardTags} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} />Clear tags</button>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}><><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</></button>
-          <div className={`metadata-save-progress${saveProgress === null ? " is-idle" : ""}`} role="status" aria-hidden={saveProgress === null} aria-label={`${deletingXml ? "Deleting XML" : "Saving"}: ${saveProgress ?? 0}%`}><div className="metadata-save-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={saveProgress ?? 0}><span className="metadata-save-progress-fill" style={{ width: `${saveProgress ?? 0}%` }} /></div><span className="metadata-save-progress-label" aria-hidden="true">{saveProgress ?? 0}%</span></div>
         </div>, actionsTarget)}
       </div>
-      {deletingXml && <p className="metadata-operation-progress" role="status"><LoaderCircle size={16} className="metadata-operation-spinner" /> Deleting ComicInfo.xml from the archive. Large archives may take a little while.</p>}
       {error && <p className="error-message" role="alert">{error}</p>}
       <nav className="metadata-editor-tabs" aria-label="Metadata sections">
         {tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>
