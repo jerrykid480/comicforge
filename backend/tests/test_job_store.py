@@ -70,3 +70,54 @@ def test_worker_lifecycle_starts_and_stops_cleanly():
         await worker.stop()
 
     asyncio.run(exercise())
+
+
+
+def test_cleanup_removes_old_finished_jobs_and_cascades_items(tmp_path: Path):
+    from datetime import datetime, timedelta, timezone
+
+    store = JobStore(tmp_path)
+    old_id = store.create_job([{"path": "/old.cbz"}])
+    active_id = store.create_job([{"path": "/active.cbz"}])
+    now = datetime.now(timezone.utc)
+    old = (now - timedelta(days=91)).isoformat()
+
+    with store._connect() as connection:
+        connection.execute(
+            "UPDATE jobs SET status='completed', finished_at=?, updated_at=? WHERE id=?",
+            (old, old, old_id),
+        )
+        connection.execute(
+            "UPDATE jobs SET status='running', started_at=? WHERE id=?",
+            (now.isoformat(), active_id),
+        )
+
+    result = store.cleanup(now=now)
+    assert result["deleted_jobs"] == 1
+    assert store.get_job(old_id) is None
+    assert store.list_items(old_id) == []
+    assert store.get_job(active_id)["status"] == "running"
+
+
+def test_cleanup_caps_finished_jobs_and_per_job_events(tmp_path: Path):
+    from datetime import datetime, timezone
+    from archive_manager.services.job_store import MAX_EVENTS_PER_JOB, MAX_FINISHED_JOBS
+
+    store = JobStore(tmp_path)
+    now = datetime.now(timezone.utc).isoformat()
+    job_ids = [store.create_job([]) for _ in range(MAX_FINISHED_JOBS + 2)]
+    with store._connect() as connection:
+        connection.executemany(
+            "UPDATE jobs SET status='completed', finished_at=?, updated_at=? WHERE id=?",
+            [(now, now, job_id) for job_id in job_ids],
+        )
+        connection.executemany(
+            "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
+            [(job_ids[-1], "progress", "{}", now) for _ in range(MAX_EVENTS_PER_JOB + 5)],
+        )
+
+    result = store.cleanup()
+    remaining = sum(store.get_job(job_id) is not None for job_id in job_ids)
+    assert remaining == MAX_FINISHED_JOBS
+    assert result["deleted_jobs"] == 2
+    assert len(store.list_events(job_ids[-1])) == MAX_EVENTS_PER_JOB
