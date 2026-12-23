@@ -127,3 +127,123 @@ def test_cleanup_caps_finished_jobs_and_per_job_events(tmp_path: Path):
     assert remaining == MAX_FINISHED_JOBS
     assert result["deleted_jobs"] == 2
     assert len(store.list_events(job_ids[-1])) == MAX_EVENTS_PER_JOB
+
+
+def test_job_claim_complete_and_finish_lifecycle(tmp_path: Path):
+    store = JobStore(tmp_path)
+    job_id = store.create_job([{"path": "/one.cbz"}, {"path": "/two.cbz"}])
+
+    assert store.claim_next_job() == job_id
+    first = store.claim_next_item(job_id)
+    assert first is not None and first["path"] == "/one.cbz"
+    store.complete_item(first["id"], status="saved", result={"path": "/one.cbz"})
+    second = store.claim_next_item(job_id)
+    assert second is not None and second["path"] == "/two.cbz"
+    store.complete_item(second["id"], status="unmatched")
+    assert store.finish_job(job_id) == "completed"
+    job = store.get_job(job_id)
+    assert job["status"] == "completed"
+    assert job["completed_items"] == 2
+    assert job["failed_items"] == 0
+    assert [event["event_type"] for event in store.list_events(job_id)][-1] == "job_completed"
+
+
+def test_restart_marks_inflight_item_for_review_and_requeues_job(tmp_path: Path):
+    store = JobStore(tmp_path)
+    job_id = store.create_job([{"path": "/inflight.cbz"}, {"path": "/pending.cbz"}])
+    assert store.claim_next_job() == job_id
+    item = store.claim_next_item(job_id)
+    assert item is not None
+
+    assert store.recover_interrupted_jobs() == 1
+    job = store.get_job(job_id)
+    items = store.list_items(job_id)
+    assert job["status"] == "queued"
+    assert items[0]["status"] == "failed"
+    assert "interrupted" in items[0]["error"].lower()
+    assert items[1]["status"] == "pending"
+    assert store.claim_next_job() == job_id
+    next_item = store.claim_next_item(job_id)
+    assert next_item is not None and next_item["path"] == "/pending.cbz"
+
+
+def test_worker_processes_items_one_at_a_time(tmp_path: Path):
+    async def exercise():
+        store = JobStore(tmp_path)
+        job_id = store.create_job([{"path": "/one.cbz"}, {"path": "/two.cbz"}])
+        active = 0
+        maximum_active = 0
+
+        async def processor(job, item):
+            nonlocal active, maximum_active
+            active += 1
+            maximum_active = max(maximum_active, active)
+            await asyncio.sleep(0.01)
+            active -= 1
+            return {"status": "unchanged", "result": {"path": item["path"]}}
+
+        worker = JobWorker(store, processor)
+        await worker.start()
+        worker.notify()
+        for _ in range(100):
+            job = store.get_job(job_id)
+            if job and job["status"] == "completed":
+                break
+            await asyncio.sleep(0.01)
+        await worker.stop()
+
+        assert store.get_job(job_id)["status"] == "completed"
+        assert maximum_active == 1
+        assert [item["status"] for item in store.list_items(job_id)] == ["unchanged", "unchanged"]
+
+    asyncio.run(exercise())
+
+
+def test_job_item_persists_submission_fingerprint(tmp_path: Path):
+    store = JobStore(tmp_path)
+    job_id = store.create_job([{
+        "path": "/fingerprinted.cbz",
+        "snapshot": {"startingMetadata": {"series": "Example"}},
+        "file_fingerprint": "1234:5678",
+    }])
+    assert store.claim_next_job() == job_id
+    item = store.claim_next_item(job_id)
+    assert item is not None
+    assert item["file_fingerprint"] == "1234:5678"
+
+
+def test_worker_records_processor_failures_and_continues(tmp_path: Path):
+    async def exercise():
+        store = JobStore(tmp_path)
+        job_id = store.create_job([{"path": "/bad.cbz"}, {"path": "/good.cbz"}])
+
+        def processor(job, item):
+            if item["path"] == "/bad.cbz":
+                raise RuntimeError("simulated processing failure")
+            return {"status": "saved", "result": {"path": item["path"]}}
+
+        worker = JobWorker(store, processor)
+        await worker.start()
+        for _ in range(100):
+            if store.get_job(job_id)["status"] == "completed_with_errors":
+                break
+            await asyncio.sleep(0.01)
+        await worker.stop()
+
+        job = store.get_job(job_id)
+        items = store.list_items(job_id)
+        assert job["status"] == "completed_with_errors"
+        assert items[0]["status"] == "failed"
+        assert "simulated processing failure" in items[0]["error"]
+        assert items[1]["status"] == "saved"
+
+    asyncio.run(exercise())
+
+
+def test_list_jobs_returns_recent_jobs_with_decoded_options(tmp_path: Path):
+    store = JobStore(tmp_path)
+    first = store.create_job([{"path": "/first.cbz"}], options={"dry_run": True})
+    second = store.create_job([{"path": "/second.cbz"}], options={"dry_run": False})
+    jobs = store.list_jobs(limit=10)
+    assert {job["id"] for job in jobs} == {first, second}
+    assert all(isinstance(job["options"], dict) for job in jobs)

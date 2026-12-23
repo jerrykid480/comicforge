@@ -143,7 +143,7 @@ class JobStore:
             snapshot = item.get("snapshot", {})
             if not isinstance(snapshot, Mapping):
                 raise ValueError("Job item snapshot must be an object")
-            normalized.append((path, json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))))
+            normalized.append((path, json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")), item.get("file_fingerprint")))
 
         job_id = str(uuid.uuid4())
         now = _now()
@@ -158,10 +158,11 @@ class JobStore:
                      now, now, len(normalized)),
                 )
                 connection.executemany(
-                    """INSERT INTO job_items(job_id,position,path,snapshot_json,created_at,updated_at)
-                       VALUES(?,?,?,?,?,?)""",
-                    [(job_id, index, path, snapshot, now, now)
-                     for index, (path, snapshot) in enumerate(normalized)],
+                    """INSERT INTO job_items(
+                           job_id,position,path,snapshot_json,file_fingerprint,created_at,updated_at
+                       ) VALUES(?,?,?,?,?,?,?)""",
+                    [(job_id, index, path, snapshot, fingerprint, now, now)
+                     for index, (path, snapshot, fingerprint) in enumerate(normalized)],
                 )
                 connection.execute(
                     "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
@@ -173,6 +174,173 @@ class JobStore:
                 connection.rollback()
                 raise
         return job_id
+
+    def recover_interrupted_jobs(self) -> int:
+        """Mark in-flight items for review instead of blindly replaying writes."""
+        now = _now()
+        with self._lock, self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            rows = connection.execute(
+                "SELECT id, job_id FROM job_items WHERE status='running'"
+            ).fetchall()
+            for item in rows:
+                connection.execute(
+                    """UPDATE job_items SET status='failed', error=?, updated_at=?,
+                       finished_at=? WHERE id=?""",
+                    ("Processing was interrupted by an application shutdown. Review before retrying.",
+                     now, now, item["id"]),
+                )
+                connection.execute(
+                    "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
+                    (item["job_id"], "item_interrupted",
+                     json.dumps({"item_id": item["id"], "recovery_required": True}), now),
+                )
+            connection.execute(
+                """UPDATE jobs SET status='queued', updated_at=?,
+                   completed_items=(
+                       SELECT COUNT(*) FROM job_items
+                       WHERE job_items.job_id=jobs.id
+                         AND job_items.status IN ('saved','unchanged','unmatched','skipped')
+                   ),
+                   failed_items=(
+                       SELECT COUNT(*) FROM job_items
+                       WHERE job_items.job_id=jobs.id AND job_items.status='failed'
+                   ),
+                   error='Recovered after application restart; interrupted item(s) require review.'
+                   WHERE status='running'""",
+                (now,),
+            )
+            connection.commit()
+        return len(rows)
+
+    def claim_next_job(self) -> str | None:
+        now = _now()
+        with self._lock, self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT id FROM jobs WHERE status='queued' ORDER BY created_at, id LIMIT 1"
+            ).fetchone()
+            if row is None:
+                connection.commit()
+                return None
+            job_id = row["id"]
+            connection.execute(
+                """UPDATE jobs SET status='running', started_at=COALESCE(started_at, ?),
+                   updated_at=?, error=NULL WHERE id=? AND status='queued'""",
+                (now, now, job_id),
+            )
+            connection.execute(
+                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
+                (job_id, "job_started", "{}", now),
+            )
+            connection.commit()
+        return job_id
+
+    def claim_next_item(self, job_id: str) -> dict[str, Any] | None:
+        now = _now()
+        with self._lock, self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                """SELECT id, path, snapshot_json, file_fingerprint FROM job_items
+                   WHERE job_id=? AND status='pending' ORDER BY position LIMIT 1""",
+                (job_id,),
+            ).fetchone()
+            if row is None:
+                connection.commit()
+                return None
+            connection.execute(
+                "UPDATE job_items SET status='running', started_at=?, updated_at=?, error=NULL WHERE id=?",
+                (now, now, row["id"]),
+            )
+            connection.execute(
+                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
+                (job_id, "item_started",
+                 json.dumps({"item_id": row["id"], "path": row["path"]}), now),
+            )
+            connection.commit()
+        return {"id": row["id"], "job_id": job_id, "path": row["path"],
+                "snapshot": json.loads(row["snapshot_json"]),
+                "file_fingerprint": row["file_fingerprint"]}
+
+    def complete_item(
+        self, item_id: int, *, status: str, result: Mapping[str, Any] | None = None,
+        error: str | None = None,
+    ) -> None:
+        if status not in {"saved", "unchanged", "unmatched", "failed", "skipped"}:
+            raise ValueError("Unsupported completed item status")
+        now = _now()
+        with self._lock, self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT job_id FROM job_items WHERE id=? AND status='running'", (item_id,)
+            ).fetchone()
+            if row is None:
+                raise ValueError("Job item is not currently running")
+            connection.execute(
+                """UPDATE job_items SET status=?, result_json=?, error=?,
+                   updated_at=?, finished_at=? WHERE id=?""",
+                (status, json.dumps(result, ensure_ascii=False) if result is not None else None,
+                 error, now, now, item_id),
+            )
+            connection.execute(
+                """UPDATE jobs SET completed_items=(
+                       SELECT COUNT(*) FROM job_items WHERE job_id=?
+                       AND status IN ('saved','unchanged','unmatched','skipped')
+                   ), failed_items=(
+                       SELECT COUNT(*) FROM job_items WHERE job_id=? AND status='failed'
+                   ), updated_at=? WHERE id=?""",
+                (row["job_id"], row["job_id"], now, row["job_id"]),
+            )
+            connection.execute(
+                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
+                (row["job_id"], "item_completed",
+                 json.dumps({"item_id": item_id, "status": status, "error": error},
+                            ensure_ascii=False), now),
+            )
+            connection.commit()
+
+    def finish_job(self, job_id: str) -> str:
+        now = _now()
+        with self._lock, self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            counts = connection.execute(
+                """SELECT
+                    SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending,
+                    SUM(CASE WHEN status='running' THEN 1 ELSE 0 END) AS running,
+                    SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed
+                   FROM job_items WHERE job_id=?""",
+                (job_id,),
+            ).fetchone()
+            if counts["pending"] or counts["running"]:
+                connection.commit()
+                return "running"
+            status = "completed_with_errors" if counts["failed"] else "completed"
+            connection.execute(
+                "UPDATE jobs SET status=?, updated_at=?, finished_at=? WHERE id=?",
+                (status, now, now, job_id),
+            )
+            connection.execute(
+                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
+                (job_id, "job_completed", json.dumps({"status": status}), now),
+            )
+            connection.commit()
+        return status
+
+    def list_jobs(self, *, limit: int = 50) -> list[dict[str, Any]]:
+        """Return recent durable jobs for reconnecting clients."""
+        bounded_limit = max(1, min(int(limit), 100))
+        with self._lock, self._connect() as connection:
+            rows = connection.execute(
+                """SELECT * FROM jobs
+                   ORDER BY created_at DESC, id DESC LIMIT ?""",
+                (bounded_limit,),
+            ).fetchall()
+        jobs = []
+        for row in rows:
+            job = dict(row)
+            job["options"] = json.loads(job.pop("options_json"))
+            jobs.append(job)
+        return jobs
 
     def get_job(self, job_id: str) -> dict[str, Any] | None:
         with self._lock, self._connect() as connection:
@@ -192,8 +360,8 @@ class JobStore:
         for row in rows:
             item = dict(row)
             item["snapshot"] = json.loads(item.pop("snapshot_json"))
-            item["result"] = json.loads(item.pop("result_json")) if item["result_json"] else None
-            item.pop("result_json")
+            raw_result = item.pop("result_json")
+            item["result"] = json.loads(raw_result) if raw_result else None
             items.append(item)
         return items
 

@@ -13,11 +13,13 @@ from archive_manager.api.files import router as files_router
 from archive_manager.api.cache import router as cache_router, cache_store
 from archive_manager.api.providers import router as providers_router
 from archive_manager.api.settings import router as settings_router
+from archive_manager.api.jobs import router as jobs_router
 from archive_manager.product_identity import PRODUCT_NAME
 from archive_manager.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
 from archive_manager.services.storage_paths import APPLICATION_ID
 from archive_manager.services.job_store import JobStore
 from archive_manager.services.job_worker import JobWorker
+from archive_manager.services.auto_run_processor import process_auto_run_item
 
 
 async def _cache_maintenance() -> None:
@@ -36,7 +38,7 @@ async def _job_maintenance(job_store: JobStore) -> None:
 async def lifespan(application: FastAPI):
     cache_store.cleanup()
     job_store = JobStore()
-    worker = JobWorker()
+    worker = JobWorker(job_store, process_auto_run_item)
     application.state.job_store = job_store
     application.state.job_worker = worker
     maintenance_task = asyncio.create_task(_cache_maintenance())
@@ -79,6 +81,7 @@ app.include_router(files_router)
 app.include_router(cache_router)
 app.include_router(providers_router)
 app.include_router(settings_router)
+app.include_router(jobs_router)
 
 
 @app.get("/api/health", tags=["system"])

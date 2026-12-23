@@ -1,0 +1,125 @@
+from pathlib import Path
+
+from archive_manager.services import auto_run_processor as processor
+
+
+def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path, monkeypatch):
+    comic = tmp_path / "Batman 001 (2024).cbz"
+    comic.write_bytes(b"archive")
+    stat = comic.stat()
+    fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
+    baseline = {
+        "series": "Batman",
+        "issue_number": "1",
+        "year": "2024",
+        "publisher": "DC Comics",
+        "notes": "",
+    }
+    volume = {
+        "id": 100,
+        "name": "Batman",
+        "start_year": 2024,
+        "count_of_issues": 50,
+        "publisher": {"name": "DC Comics"},
+    }
+    issue = {
+        "id": 200,
+        "issue_number": "1",
+        "name": "First Issue",
+        "cover_date": "2024-01-01",
+        "deck": "A first issue.",
+        "volume": {"id": 100},
+    }
+    saved = {}
+
+    monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
+    monkeypatch.setattr(processor, "inspect_mapped_comics", lambda _request: {
+        "results": [{"ok": True, "inspection": {"metadata": baseline}}],
+    })
+    monkeypatch.setattr(processor, "search_volumes", lambda _request: {
+        "candidates": [{
+            "volume": volume,
+            "score": 80,
+            "evidence": [{"code": "series_title", "status": "exact"}],
+        }],
+        "saved_id_verification": {"verified": False},
+    })
+    monkeypatch.setattr(processor, "search_volume_issues", lambda _request: {
+        "candidates": [{
+            "issue": issue,
+            "cover_verification": {"status": "unavailable"},
+            "evidence": [],
+        }],
+        "pagination_complete": True,
+    })
+    monkeypatch.setattr(processor, "get_issue_metadata", lambda _request: {
+        "metadata": {"title": "First Issue", "summary": "A first issue."},
+    })
+
+    def fake_save(path, updates, series_year):
+        saved.update(path=path, updates=updates, series_year=series_year)
+        return {"inspection": {"metadata": updates}, "path": path}
+
+    monkeypatch.setattr(processor, "save_comic_metadata", fake_save)
+
+    result = processor.process_auto_run_item(
+        {"options": {"dry_run": False}},
+        {
+            "path": comic.name,
+            "file_fingerprint": fingerprint,
+            "snapshot": {"startingMetadata": baseline},
+        },
+    )
+
+    assert result["status"] == "saved"
+    assert saved["path"] == comic.name
+    assert saved["updates"]["title"] == "First Issue"
+    assert saved["updates"]["notes"].startswith("Tagged with ")
+    assert result["result"]["inspection"]["metadata"] == saved["updates"]
+
+
+def test_backend_auto_run_dry_run_does_not_write(tmp_path: Path, monkeypatch):
+    comic = tmp_path / "Batman 001 (2024).cbz"
+    comic.write_bytes(b"archive")
+    stat = comic.stat()
+    baseline = {"series": "Batman", "issue_number": "1", "year": "2024", "notes": ""}
+    volume = {"id": 100, "name": "Batman", "start_year": 2024}
+    issue = {
+        "id": 200, "issue_number": "1", "name": "First Issue",
+        "cover_date": "2024-01-01", "volume": {"id": 100},
+    }
+
+    monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
+    monkeypatch.setattr(processor, "inspect_mapped_comics", lambda _request: {
+        "results": [{"ok": True, "inspection": {"metadata": baseline}}],
+    })
+    monkeypatch.setattr(processor, "search_volumes", lambda _request: {
+        "candidates": [{
+            "volume": volume, "score": 80,
+            "evidence": [{"code": "series_title", "status": "exact"}],
+        }],
+        "saved_id_verification": {"verified": False},
+    })
+    monkeypatch.setattr(processor, "search_volume_issues", lambda _request: {
+        "candidates": [{
+            "issue": issue, "cover_verification": {"status": "unavailable"},
+            "evidence": [],
+        }],
+    })
+    monkeypatch.setattr(processor, "get_issue_metadata", lambda _request: {"metadata": {}})
+    monkeypatch.setattr(
+        processor, "save_comic_metadata",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("Dry Run must not write")),
+    )
+
+    result = processor.process_auto_run_item(
+        {"options": {"dry_run": True}},
+        {
+            "path": comic.name,
+            "file_fingerprint": f"{stat.st_size}:{stat.st_mtime_ns}",
+            "snapshot": {"startingMetadata": baseline},
+        },
+    )
+    assert result["status"] == "unchanged"
+    assert result["result"]["outcome"] == "changes"
+    assert result["result"]["proposed_updates"]
