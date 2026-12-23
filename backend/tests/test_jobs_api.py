@@ -1,0 +1,44 @@
+import asyncio
+from pathlib import Path
+from types import SimpleNamespace
+
+from archive_manager.api import jobs as jobs_api
+from archive_manager.services.job_store import JobStore
+
+
+def test_retry_endpoint_refreshes_archive_baseline_and_wakes_worker(tmp_path: Path, monkeypatch):
+    archive = tmp_path / "retry.cbz"
+    archive.write_bytes(b"current archive bytes")
+    store = JobStore(tmp_path / "data")
+    job_id = store.create_job([{"path": "/mapped/retry.cbz"}])
+    assert store.claim_next_job() == job_id
+    item = store.claim_next_item(job_id)
+    assert item is not None
+    store.complete_item(item["id"], status="failed", error="interrupted")
+    store.finish_job(job_id)
+
+    class Worker:
+        notified = False
+        def notify(self):
+            self.notified = True
+
+    worker = Worker()
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(
+        job_store=store, job_worker=worker
+    )))
+    monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
+    monkeypatch.setattr(jobs_api, "inspect_mapped_comics", lambda _payload: {
+        "results": [{"ok": True, "inspection": {"metadata": {
+            "series": "Current Series", "issue_number": "7", "series_year": "2021"
+        }}}]
+    })
+
+    result = asyncio.run(jobs_api.retry_job_item(job_id, item["id"], request))
+
+    retried = store.list_items(job_id)[0]
+    assert result == {"job_id": job_id, "item_id": item["id"], "status": "queued"}
+    assert retried["status"] == "pending"
+    assert retried["snapshot"]["startingMetadata"]["series"] == "Current Series"
+    assert retried["snapshot"]["startingSeriesYear"] == "2021"
+    assert retried["file_fingerprint"] == f"{archive.stat().st_size}:{archive.stat().st_mtime_ns}"
+    assert worker.notified
