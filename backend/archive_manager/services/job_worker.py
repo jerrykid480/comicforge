@@ -74,7 +74,16 @@ class JobWorker:
                 if item is None:
                     break
                 try:
-                    result = await asyncio.to_thread(self.processor, job, item)
+                    parameters = inspect.signature(self.processor).parameters
+                    if "progress_callback" in parameters:
+                        callback = lambda message: self.store.append_item_activity(
+                            job_id, item["id"], item["path"], message
+                        )
+                        result = await asyncio.to_thread(
+                            self.processor, job, item, progress_callback=callback
+                        )
+                    else:
+                        result = await asyncio.to_thread(self.processor, job, item)
                     if inspect.isawaitable(result):
                         result = await result
                     status = str(result.get("status", "failed"))

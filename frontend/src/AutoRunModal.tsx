@@ -52,6 +52,7 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
   const [recentJobs, setRecentJobs] = useState<any[]>([]);
   const handledSaved = useRef<Set<number>>(new Set());
   const handledRemoval = useRef<Set<number>>(new Set());
+  const lastEventId = useRef(0);
 
   const syncJob = useCallback(async (id: string) => {
     const payload = await requestJson<{ job: any; items: JobItem[] }>(`/api/jobs/${encodeURIComponent(id)}`);
@@ -107,6 +108,19 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
       try {
         const payload = await requestJson<{ job: any; items: JobItem[] }>(`/api/jobs/${encodeURIComponent(jobId)}`);
         if (cancelled) return;
+        const eventPayload = await requestJson<{ events: Array<{ id: number; event_type: string; payload: { item_id?: number; message?: string } }> }>(
+          `/api/jobs/${encodeURIComponent(jobId)}/events?after_id=${lastEventId.current}`
+        );
+        if (cancelled) return;
+        if (eventPayload.events.length) {
+          const liveLines: string[] = [];
+          for (const event of eventPayload.events) {
+            lastEventId.current = Math.max(lastEventId.current, event.id);
+            if (event.event_type === "item_started") liveLines.length = 0;
+            if (event.event_type === "item_activity" && event.payload.message) liveLines.push(event.payload.message);
+          }
+          if (liveLines.length) setActivity((current) => [...current, ...liveLines].slice(-80));
+        }
         setJobItems(payload.items);
         const dryRun = Boolean(payload.job.options?.dry_run);
         setMode(dryRun ? "dry-run" : "normal");
@@ -140,6 +154,8 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
   async function reviewJob(id: string) {
     try {
       setError(null);
+      lastEventId.current = 0;
+      setActivity([]);
       setJobId(id);
       await syncJob(id);
     } catch (reason) {
@@ -169,6 +185,8 @@ export default function AutoRunModal({ files, onClose, onStatusChange, onSaved, 
           })),
         }),
       });
+      lastEventId.current = 0;
+      setActivity([]);
       setJobId(payload.job_id);
       setStarted(true);
       setRunning(true);

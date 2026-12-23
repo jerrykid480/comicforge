@@ -365,6 +365,17 @@ class JobStore:
             items.append(item)
         return items
 
+    def append_item_activity(self, job_id: str, item_id: int, path: str, message: str) -> None:
+        """Persist one live processor message without waiting for item completion."""
+        now = _now()
+        payload = {"item_id": item_id, "path": path, "message": str(message)[:2000]}
+        with self._lock, self._connect() as connection:
+            connection.execute(
+                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
+                (job_id, "item_activity", json.dumps(payload, ensure_ascii=False), now),
+            )
+            connection.commit()
+
     def list_events(self, job_id: str, *, after_id: int = 0) -> list[dict[str, Any]]:
         with self._lock, self._connect() as connection:
             rows = connection.execute(

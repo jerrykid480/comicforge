@@ -247,3 +247,51 @@ def test_list_jobs_returns_recent_jobs_with_decoded_options(tmp_path: Path):
     jobs = store.list_jobs(limit=10)
     assert {job["id"] for job in jobs} == {first, second}
     assert all(isinstance(job["options"], dict) for job in jobs)
+
+
+def test_live_item_activity_is_persisted_as_ordered_job_events(tmp_path: Path):
+    store = JobStore(tmp_path)
+    job_id = store.create_job([{"path": "/live.cbz"}])
+    assert store.claim_next_job() == job_id
+    item = store.claim_next_item(job_id)
+    assert item is not None
+
+    store.append_item_activity(job_id, item["id"], item["path"], "Searching ComicVine.")
+    store.append_item_activity(job_id, item["id"], item["path"], "Loading issue details.")
+
+    events = store.list_events(job_id)
+    activity = [event for event in events if event["event_type"] == "item_activity"]
+    assert [event["payload"]["message"] for event in activity] == [
+        "Searching ComicVine.",
+        "Loading issue details.",
+    ]
+    assert all(event["payload"]["item_id"] == item["id"] for event in activity)
+
+
+def test_worker_persists_live_progress_callback(tmp_path: Path):
+    async def exercise():
+        store = JobStore(tmp_path)
+        job_id = store.create_job([{"path": "/one.cbz"}])
+
+        def processor(job, item, progress_callback=None):
+            assert progress_callback is not None
+            progress_callback("Searching series.")
+            progress_callback("Comparing issue evidence.")
+            return {"status": "unchanged", "result": {"activity": ["done"]}}
+
+        worker = JobWorker(store, processor)
+        await worker.start()
+        for _ in range(100):
+            if store.get_job(job_id)["status"] == "completed":
+                break
+            await asyncio.sleep(0.01)
+        await worker.stop()
+
+        messages = [
+            event["payload"]["message"]
+            for event in store.list_events(job_id)
+            if event["event_type"] == "item_activity"
+        ]
+        assert messages == ["Searching series.", "Comparing issue evidence."]
+
+    asyncio.run(exercise())
