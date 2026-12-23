@@ -16,6 +16,8 @@ from archive_manager.api.settings import router as settings_router
 from archive_manager.product_identity import PRODUCT_NAME
 from archive_manager.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
 from archive_manager.services.storage_paths import APPLICATION_ID
+from archive_manager.services.job_store import JobStore
+from archive_manager.services.job_worker import JobWorker
 
 
 async def _cache_maintenance() -> None:
@@ -27,13 +29,17 @@ async def _cache_maintenance() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     cache_store.cleanup()
-    task = asyncio.create_task(_cache_maintenance())
+    job_store = JobStore()
+    worker = JobWorker()
+    maintenance_task = asyncio.create_task(_cache_maintenance())
+    await worker.start()
     try:
         yield
     finally:
-        task.cancel()
+        await worker.stop()
+        maintenance_task.cancel()
         try:
-            await task
+            await maintenance_task
         except asyncio.CancelledError:
             pass
 
