@@ -888,26 +888,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     gap: 8px;
   }
 
-  /* Keep the portal action row aligned with Identify. The progress indicator
-     is positioned below the buttons so it cannot increase the header row height. */
   .metadata-editor-actions-top {
     position: relative;
     width: max-content;
     max-width: 100%;
     flex-wrap: wrap;
     align-items: center;
-  }
-
-  .metadata-editor-actions-top .metadata-save-progress {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    margin-top: 5px;
-  }
-
-  .metadata-editor-actions-top .metadata-save-progress.is-idle {
-    display: none;
   }
 
   .detail-actions {
@@ -923,12 +909,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Clear, persistent feedback for archive operations that can take time. */
-.metadata-operation-progress { display:flex; align-items:center; gap:9px; margin:10px 0; padding:10px 12px; border:1px solid #765238; border-radius:8px; color:#f0c29f; background:#35271f; font-size:12px; line-height:1.45; }
-.metadata-operation-spinner { flex:0 0 auto; animation:metadata-operation-spin 1s linear infinite; }
 .metadata-clear-button.is-busy { color:#f0c29f; border-color:#765238; background:#35271f; opacity:1; }
 @keyframes metadata-operation-spin { to { transform:rotate(360deg); } }
-@media (prefers-reduced-motion:reduce) { .metadata-operation-spinner { animation:none; } }
 
 
 /* Reusable confirmation dialog */
@@ -1010,14 +992,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   }
 }
 
-
-/* Determinate archive-save progress, shown directly beneath the Save action. */
-.metadata-editor-actions:has(.metadata-save-progress) { flex-wrap:wrap; }
-.metadata-save-progress { position:relative; flex:0 0 100%; width:100%; min-width:110px; margin-top:5px; }
-.metadata-save-progress.is-idle { visibility:hidden; }
-.metadata-save-progress-track { position:relative; min-width:0; width:100%; height:24px; overflow:hidden; border:1px solid #52647e; border-radius:6px; background:#18263b; box-shadow:inset 0 1px 3px #0008; }
-.metadata-save-progress-fill { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#c45d24,#f08a3c); transition:width .18s ease-out; }
-.metadata-save-progress-label { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.2px; text-shadow:0 1px 3px #000,0 0 4px #000; pointer-events:none; }
 
 
 /* Auto Run: sequential identification, file status, and activity modal. */
@@ -1104,3 +1078,20 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .advanced-actions-menu-item.danger:hover:not(:disabled) { color:#ffe0e6; background:#4a202d; }
 .advanced-actions-menu-item:disabled { opacity:.45; cursor:not-allowed; }
 @media (max-width:680px) { .advanced-actions-dropdown { flex:1; } .advanced-actions-dropdown > button { width:100%; justify-content:center; } .advanced-actions-menu { right:0; left:0; } }
+
+/* Shared Activity Center and compact header controls */
+.workspace-topbar{display:grid;grid-template-columns:minmax(190px,1fr) minmax(220px,1.2fr) auto;align-items:center;gap:18px}
+.brand-stack{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:0}.brand-title{display:flex;align-items:center;gap:10px}.brand-stack .connection{padding-left:38px;font-size:11px}
+.menu-actions{display:flex;align-items:center;gap:10px}.header-icon-button{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:40px;height:38px;padding:0 9px}
+.activity-summary{min-width:0;height:42px;display:flex;align-items:center;gap:9px;padding:0 13px;border:1px solid #29364d;border-radius:10px;background:#121b2d;color:#aebbd0;cursor:pointer;text-align:left}
+.activity-summary strong{min-width:0;overflow:hidden;color:#e4eaf3;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}.activity-summary>span:nth-of-type(1){color:#8998ad;font-size:12px}
+.activity-summary.is-running{border-color:#94683e}.activity-summary.is-running>svg{color:#e9a05f;animation:activity-pulse 1.8s ease-in-out infinite}.activity-summary-percent,.activity-summary small{flex:0 0 auto;color:#e9a05f;font-size:11px}
+@keyframes activity-pulse{50%{opacity:.45}}.activity-backdrop{z-index:1200}.activity-modal{width:min(680px,94vw);max-height:min(78vh,760px)}
+.activity-list{display:flex;flex-direction:column;gap:10px;padding:20px 24px 24px;overflow:auto}.activity-empty{padding:22px 0}
+.activity-item{padding:14px;border:1px solid #29364d;border-radius:10px;background:#151f31}.activity-item-heading{display:flex;align-items:flex-start;gap:11px}.activity-item-heading>div{flex:1;min-width:0}
+.activity-item-heading strong{color:#e7edf6;font-size:13px}.activity-item-heading p{margin:4px 0 0;color:#9ba9bd;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.activity-item-heading b{color:#e9a05f;font-size:11px}.activity-item-heading small,.activity-item>small{display:block;margin-top:7px;color:#8f9db2;font-size:11px;overflow-wrap:anywhere}
+.activity-running-icon{color:#e9a05f}.activity-progress-track{height:6px;margin-top:12px;overflow:hidden;border-radius:99px;background:#27354b}.activity-progress-track span{display:block;height:100%;border-radius:99px;background:#d98b51;transition:width .2s ease}
+.activity-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 2px}.activity-history-heading strong{color:#aebbd0;font-size:12px}.activity-history-heading .secondary-button{padding:6px 9px;font-size:11px}
+.activity-result.success .activity-item-heading>svg{color:#55c58c;flex:0 0 auto}.activity-result.error .activity-item-heading>svg{color:#ff9292;flex:0 0 auto}.activity-result .icon-button{width:28px;height:28px;flex:0 0 auto}
+@media(max-width:760px){.workspace-topbar{grid-template-columns:1fr auto;gap:12px}.workspace-topbar .activity-summary{grid-column:1/-1;grid-row:2;width:100%}.workspace-topbar .menu-actions{grid-column:2;grid-row:1}.workspace-topbar .brand-stack{grid-column:1;grid-row:1}.brand-stack .connection{padding-left:0}}
