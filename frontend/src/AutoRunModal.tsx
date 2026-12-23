@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, X, XCircle } from "lucide-react";
+import { useActivity } from "./activity/ActivityContext";
 
 type RunMode = "normal" | "dry-run";
 type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Unmatched" | "Failed";
@@ -42,6 +43,8 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
 }
 
 export default function AutoRunModal({ open, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
+  const { startActivity, updateActivity, finishActivity } = useActivity();
+  const activityId = useRef<string | null>(null);
   const [mode, setMode] = useState<RunMode>("normal");
   const [started, setStarted] = useState(false);
   const [running, setRunning] = useState(false);
@@ -263,7 +266,7 @@ export default function AutoRunModal({ open, files, onClose, onRestoreFiles, onS
   }), [jobItems, mode, files]);
   const completed = statuses.filter((value) => ["Saved", "Changes", "Unchanged", "Unmatched", "Failed"].includes(value)).length;
   const progress = effectiveItems.length ? Math.round(completed / effectiveItems.length * 100) : 0;
-  const activeItem = effectiveItems.find((item) => item.status === "running");
+  const activeItem = effectiveItems.find((item) => item.status === "running");\n\n  useEffect(() => {\n    if (!jobId || !started) return;\n    if (!activityId.current) activityId.current = startActivity("Auto Run", `Processing ${effectiveItems.length} comics`);\n    const id = activityId.current;\n    updateActivity(id, { progress, message: running ? `Processing comics, ${completed} of ${effectiveItems.length} completed` : `Completed ${completed} of ${effectiveItems.length} comics`, detail: activeItem?.path.split(/[\\\\/]/).pop() ?? undefined });\n    if (!running) { finishActivity(id, error ? "error" : "success", error ? "Auto Run finished with an error" : "Auto Run completed", error ?? `${completed} of ${effectiveItems.length} comics processed`); activityId.current = null; }\n  }, [jobId, started, running, progress, completed, effectiveItems.length, activeItem?.path, error, startActivity, updateActivity, finishActivity]);
 
   if (!open) return null;
 
