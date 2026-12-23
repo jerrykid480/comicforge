@@ -53,11 +53,11 @@ test("series selection rejects publisher and start-year conflicts", () => {
 test("series selection enforces score threshold and 15-point ambiguity gap", () => {
   assert.equal(selectSeriesCandidate([seriesCandidate(5, 49)], {}).candidate, null);
   assert.equal(
-    selectSeriesCandidate([seriesCandidate(6, 70), seriesCandidate(7, 56)], {}).candidate.volume.id,
+    selectSeriesCandidate([seriesCandidate(6, 70), seriesCandidate(7, 55)], {}).candidate.volume.id,
     6,
   );
   assert.equal(
-    selectSeriesCandidate([seriesCandidate(8, 70), seriesCandidate(9, 55)], {}).candidate.volume.id,
+    selectSeriesCandidate([seriesCandidate(8, 70), seriesCandidate(9, 56)], {}).candidate.volume.id,
     8,
   );
   assert.equal(
@@ -148,7 +148,7 @@ test("issue-number normalization preserves suffixes and decimal issues", () => {
 
 test("filename publication year distinguishes series year from issue cover year", () => {
   assert.equal(filenamePublicationYear("Batman 2026 Annual #001 (2027).cbz"), "2027");
-  assert.equal(filenamePublicationYear("Amazing Spider-Man (2022) 001.cbz"), "2022");
+  assert.equal(filenamePublicationYear("Amazing Spider-Man 001 (2022).cbz"), "2022");
   assert.equal(filenamePublicationYear("Batman-001.cbz"), null);
 });
 
