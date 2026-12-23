@@ -222,8 +222,10 @@ def filename_publication_year(path: str | None) -> str | None:
 
 
 def _volume_id_from_issue(issue: dict[str, Any]) -> float:
-    raw = (issue.get("volume") or {}).get("id", _MISSING)
-    return _js_number(str(raw).split("-")[-1] if raw is not _MISSING else _MISSING)
+    raw = (issue.get("volume") or {}).get("id")
+    # The TypeScript implementation applies String(id ?? "") before Number().
+    value = "" if raw is None else str(raw)
+    return _js_number(value.split("-")[-1])
 
 
 def select_series_from_cross_volume_issues(
