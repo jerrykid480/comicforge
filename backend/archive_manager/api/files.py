@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
-import json
 import os
-import queue
 import re
 import stat
-import threading
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -19,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
 from archive_manager.api.cache import cache_store
+from archive_manager.api.progress import stream_with_progress
 from archive_manager.services.series_grouping import group_inspected_comics
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 from archive_manager.services.metadata_save import delete_comicinfo, save_comic_metadata
@@ -192,33 +189,10 @@ def delete_comic_tags(request: DeleteTagsRequest, progress: bool = False) -> dic
     """Delete embedded ComicInfo.xml, optionally streaming archive-copy progress."""
     if not progress:
         return delete_comicinfo(request.path)
-    events: queue.Queue[dict[str, Any] | None] = queue.Queue()
-
-    def report_progress(completed: int, total: int) -> None:
-        percent = min(99, round(completed / total * 90)) if total else 90
-        events.put({"type": "progress", "percent": percent})
-
-    def run_delete() -> None:
-        try:
-            result = delete_comicinfo(request.path, progress_callback=report_progress)
-            events.put({"type": "complete", "data": result})
-        except HTTPException as exc:
-            events.put({"type": "error", "detail": exc.detail})
-        except Exception:
-            events.put({"type": "error", "detail": "Unable to safely delete ComicInfo.xml from the comic archive."})
-        finally:
-            events.put(None)
-
-    threading.Thread(target=run_delete, daemon=True).start()
-
-    async def stream_events():
-        while True:
-            event = await asyncio.to_thread(events.get)
-            if event is None:
-                break
-            yield json.dumps(event, separators=(",", ":")) + "\n"
-
-    return StreamingResponse(stream_events(), media_type="application/x-ndjson")
+    return stream_with_progress(
+        lambda report: delete_comicinfo(request.path, progress_callback=report),
+        "Unable to safely delete ComicInfo.xml from the comic archive.",
+    )
 
 
 @router.post("/comics/save-metadata", response_model=None)
@@ -226,7 +200,14 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest, progress: bool = Fa
     """Save metadata, optionally streaming archive-copy progress events."""
     if not progress:
         return save_comic_metadata(request.path, request.updates, request.series_year)
-    events: queue.Queue[dict[str, Any] | None] = queue.Queue()
+    return stream_with_progress(
+        lambda report: save_comic_metadata(
+            request.path, request.updates, request.series_year,
+            progress_callback=report,
+        ),
+        "Unable to safely save the comic archive.",
+    )
+
 
     def report_progress(completed: int, total: int) -> None:
         percent = min(99, round(completed / total * 90)) if total else 90
