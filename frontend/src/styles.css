@@ -1071,3 +1071,14 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .auto-run-footer > span { max-width:none; }
   .auto-run-footer button { width:100%; min-height:42px; }
 }
+
+
+/* Advanced Actions dropdown in the main navigation. */
+.advanced-actions-dropdown { position:relative; }
+.advanced-actions-menu { position:absolute; z-index:35; top:calc(100% + 7px); right:0; min-width:190px; padding:6px; border:1px solid #394961; border-radius:8px; background:#172338; box-shadow:0 12px 30px #0008; }
+.advanced-actions-menu[hidden] { display:none; }
+.advanced-actions-menu-item { display:flex; width:100%; align-items:center; gap:9px; padding:9px 10px; border:0; border-radius:5px; color:#e6edf7; background:transparent; text-align:left; font:600 11px Manrope,sans-serif; cursor:pointer; }
+.advanced-actions-menu-item:hover:not(:disabled) { background:#26364e; }
+.advanced-actions-menu-item.danger { color:#f0a18f; }
+.advanced-actions-menu-item:disabled { opacity:.45; cursor:not-allowed; }
+@media (max-width:680px) { .advanced-actions-dropdown { flex:1; } .advanced-actions-dropdown > button { width:100%; justify-content:center; } .advanced-actions-menu { right:0; left:0; } }
