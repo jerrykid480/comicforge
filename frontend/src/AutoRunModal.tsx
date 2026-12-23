@@ -37,6 +37,7 @@ type Props = {
   onClose: () => void;
   onStatusChange: (path: string, status: RunStatus) => void;
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
+  onRemoveFromSelection: (paths: string[]) => void;
 };
 
 async function postJson<T = any>(endpoint: string, body: Record<string, unknown>): Promise<T> {
@@ -119,6 +120,7 @@ export default function AutoRunModal({
   onClose,
   onStatusChange,
   onSaved,
+  onRemoveFromSelection,
 }: Props) {
   const [mode, setMode] = useState<RunMode>("normal");
   const [running, setRunning] = useState(false);
@@ -129,6 +131,8 @@ export default function AutoRunModal({
   const [activity, setActivity] = useState<string[]>([]);
   const [statuses, setStatuses] = useState<Record<string, RunStatus>>({});
   const [error, setError] = useState<string | null>(null);
+  const [removeCompletedFromSelection, setRemoveCompletedFromSelection] = useState(false);
+  const [pathsToRemove, setPathsToRemove] = useState<string[]>([]);
 
   const counts = useMemo(() => {
     const values = Object.values(statuses);
@@ -296,6 +300,9 @@ export default function AutoRunModal({
     if (!savePayload.inspection) throw new Error("Save completed without returning the updated inspection.");
     const savedPath = String(savePayload.path ?? file.path);
     onSaved(file.path, savePayload.inspection, savedPath);
+    if (removeCompletedFromSelection) {
+      setPathsToRemove((current) => [...new Set([...current, savedPath])]);
+    }
     if (savedPath !== file.path) onStatusChange(savedPath, "Saved");
     log("Metadata saved and archive verification completed.");
     return "Saved";
@@ -326,6 +333,9 @@ export default function AutoRunModal({
           log("Failed: " + (reason instanceof Error ? reason.message : "Unexpected identification error."));
         }
         updateStatus(file.path, status);
+        if (removeCompletedFromSelection && status === "Unchanged") {
+          setPathsToRemove((current) => [...new Set([...current, file.path])]);
+        }
         log(filename(file.path) + ": " + status + ".");
         setCompleted(index + 1);
       }
@@ -349,7 +359,7 @@ export default function AutoRunModal({
             <h2 id="auto-run-title">Auto Run</h2>
             <p className="modal-subtitle">{mode === "dry-run" ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p>
           </div>
-          <button className="icon-button" aria-label="Close Auto Run" disabled={running} onClick={onClose}><X size={19} /></button>
+          <button className="icon-button" aria-label="Close Auto Run" disabled={running} onClick={() => { if (pathsToRemove.length) onRemoveFromSelection(pathsToRemove); onClose(); }}><X size={19} /></button>
         </header>
 
         <div className="auto-run-mode-row">
@@ -359,6 +369,7 @@ export default function AutoRunModal({
             <button type="button" className={mode === "dry-run" ? "active" : ""} disabled={started} onClick={() => setMode("dry-run")}>Dry Run</button>
           </div>
           {!started && <p>{files.length} selected comic(s) will be processed sequentially.</p>}
+          {!started && <label className="auto-run-cleanup-option"><input type="checkbox" checked={removeCompletedFromSelection} onChange={(event) => setRemoveCompletedFromSelection(event.target.checked)} /> Remove Saved and Unchanged comics from the selected list when closing</label>}
         </div>
 
         {started && <div className="auto-run-overall-progress">
@@ -406,7 +417,7 @@ export default function AutoRunModal({
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "Each comic is completed before the next one starts." : started ? "All selected comics have been processed." : "Archives are only written when meaningful metadata changes are found."}</span>
           {!started ? <button className="primary-button" onClick={() => void startRun()} disabled={!files.length}>Start Auto Run</button>
-            : <button className="secondary-button" onClick={onClose} disabled={running}>Close</button>}
+            : <button className="secondary-button" onClick={() => { if (pathsToRemove.length) onRemoveFromSelection(pathsToRemove); onClose(); }} disabled={running}>Close</button>}
         </footer>
       </section>
     </div>
