@@ -63,7 +63,7 @@ export default function AutoRunModal({ open, files, onClose, onStatusChange, onS
   const onSavedRef = useRef(onSaved);
   const onRemoveFromSelectionRef = useRef(onRemoveFromSelection);
   onRestoreFilesRef.current = onRestoreFiles;
-    onStatusChangeRef.current = onStatusChange;
+  onStatusChangeRef.current = onStatusChange;
   onSavedRef.current = onSaved;
   onRemoveFromSelectionRef.current = onRemoveFromSelection;
 
