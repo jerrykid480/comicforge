@@ -83,7 +83,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         if field in FIELD_TAGS and value is not None and not (isinstance(value, str) and not value.strip()):
             complete_updates[field] = value
     for field, value in updates.items():
-        if field in FIELD_TAGS and value is not None:
+        if value is not None:
             complete_updates[field] = value
     if not complete_updates:
         raise HTTPException(status_code=400, detail="No populated metadata fields are available to save")
