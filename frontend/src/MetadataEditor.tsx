@@ -6,7 +6,6 @@ import { normalizeProductNotes } from "./shared/productProvenance";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 import ConfirmDialog from "./ConfirmDialog";
 import { useActivity } from "./activity/ActivityContext";
-import { useActivity } from "./activity/ActivityContext";
 
 export type ComicPage = {
   image: number;
@@ -137,7 +136,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       return next;
     });
   }, [proposedMetadata]);
-  const { startActivity, updateActivity, finishActivity } = useActivity();
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState<number | null>(null);
