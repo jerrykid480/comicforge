@@ -5,6 +5,7 @@ import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataF
 import { normalizeProductNotes } from "./shared/productProvenance";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 import ConfirmDialog from "./ConfirmDialog";
+import { useActivity } from "./activity/ActivityContext";
 
 export type ComicPage = {
   image: number;
@@ -135,6 +136,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       return next;
     });
   }, [proposedMetadata]);
+  const { startActivity, updateActivity, finishActivity } = useActivity();
   const [saving, setSaving] = useState(false);
   const [saveProgress, setSaveProgress] = useState<number | null>(null);
   const [deletingXml, setDeletingXml] = useState(false);
@@ -251,7 +253,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         for (const line of lines) {
           if (!line.trim()) continue;
           const event = JSON.parse(line);
-          if (event.type === "progress") setSaveProgress(Number(event.percent));
+          if (event.type === "progress") { const percent = Number(event.percent); setSaveProgress(percent); updateActivity(activityId, { progress: percent, message: `Saving ComicInfo.xml, ${percent}%` }); }
           else if (event.type === "error") throw new Error(event.detail ?? "Unable to save ComicInfo metadata.");
           else if (event.type === "complete") payload = event.data;
         }
@@ -325,7 +327,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         for (const line of lines) {
           if (!line.trim()) continue;
           const event = JSON.parse(line);
-          if (event.type === "progress") setSaveProgress(Number(event.percent));
+          if (event.type === "progress") { const percent = Number(event.percent); setSaveProgress(percent); updateActivity(activityId, { progress: percent, message: `Deleting ComicInfo.xml, ${percent}%` }); }
           else if (event.type === "error") throw new Error(event.detail ?? "Unable to delete ComicInfo.xml.");
           else if (event.type === "complete") payload = event.data;
         }
