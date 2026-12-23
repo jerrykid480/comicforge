@@ -27,15 +27,10 @@ type IdentifySessionState = {
   collectedRangeHint: boolean;
 };
 
-function getSavedIdentifyResultLayout(): "grid" | "list" {
-  try { return localStorage.getItem("comicforge.identify.resultLayout") === "list" ? "list" : "grid"; }
-  catch { return "grid"; }
-}
-
 function createIdentifySession(sessionId = 0, comicPath: string | null = null): IdentifySessionState {
   return {
     sessionId, comicPath, open: false, busy: false, error: null, log: [],
-    stage: "series", resultLayout: getSavedIdentifyResultLayout(), activityOpen: false, seriesSearchQuery: "",
+    stage: "series", resultLayout: "grid", activityOpen: false, seriesSearchQuery: "",
     seriesCandidates: [], issueCandidates: [], selectedVolume: null, selectedIssue: null,
     savedIssueId: null, issueSearchNumber: "", collectedRangeHint: false,
   };
@@ -122,15 +117,8 @@ export default function App() {
   const [cacheError, setCacheError] = useState<string | null>(null);
   const [identifySession, setIdentifySession] = useState<IdentifySessionState>(() => createIdentifySession());
   // Isolated Stage One display preference. It never changes candidate ranking or auto-selection.
-  const [majorPublisherFilterEnabled, setMajorPublisherFilterEnabled] = useState(() => {
-    try { return localStorage.getItem("comicforge.identify.majorPublisherFilter") === "true"; }
-    catch { return false; }
-  });
+  const [majorPublisherFilterEnabled, setMajorPublisherFilterEnabled] = useState(false);
   const [identifyFiltersOpen, setIdentifyFiltersOpen] = useState(false);
-  useEffect(() => {
-    try { localStorage.setItem("comicforge.identify.majorPublisherFilter", String(majorPublisherFilterEnabled)); }
-    catch { /* Keep the in-session filter usable when browser storage is unavailable. */ }
-  }, [majorPublisherFilterEnabled]);
   const identifyOpen = identifySession.open;
   const identifyBusy = identifySession.busy;
   const identifyError = identifySession.error;
@@ -168,7 +156,6 @@ export default function App() {
   const setResultLayout = (value: IdentifySessionState["resultLayout"]) => setIdentifyField("resultLayout", value);
   const persistResultLayout = (value: IdentifySessionState["resultLayout"]) => {
     setResultLayout(value);
-    try { localStorage.setItem("comicforge.identify.resultLayout", value); } catch { /* Keep the current session usable without storage. */ }
   };
   const setActivityOpen = (value: boolean | ((current: boolean) => boolean)) => setIdentifyField("activityOpen", value);
   const setSeriesSearchQuery = (value: string) => setIdentifyField("seriesSearchQuery", value);
@@ -805,6 +792,18 @@ export default function App() {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.detail ?? "Unable to load saved settings.");
         let settings = payload.settings;
+        const storedKeys = new Set<string>(payload.stored_keys ?? []);
+        const legacyLayout = localStorage.getItem("comicforge.identify.resultLayout");
+        const legacyPublisherFilter = localStorage.getItem("comicforge.identify.majorPublisherFilter");
+        const preferenceMigration: Record<string, unknown> = {};
+        if (!storedKeys.has("identify_result_layout") && legacyLayout !== null) {
+          settings = { ...settings, identify_result_layout: legacyLayout === "list" ? "list" : "grid" };
+          preferenceMigration.identify_result_layout = settings.identify_result_layout;
+        }
+        if (!storedKeys.has("identify_major_publishers_only") && legacyPublisherFilter !== null) {
+          settings = { ...settings, identify_major_publishers_only: legacyPublisherFilter === "true" };
+          preferenceMigration.identify_major_publishers_only = settings.identify_major_publishers_only;
+        }
         if (!payload.configured) {
           const legacyFormat = localStorage.getItem("comicsmith.renameFormat");
           const legacyIssuePadding = localStorage.getItem("comicsmith.issuePadding");
@@ -823,10 +822,24 @@ export default function App() {
             if (!migration.ok) throw new Error("Unable to migrate existing filename preferences.");
           }
         }
+        if (Object.keys(preferenceMigration).length) {
+          const migration = await fetch("/api/settings", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(preferenceMigration),
+          });
+          if (!migration.ok) throw new Error("Unable to migrate existing Identify preferences.");
+          try {
+            localStorage.removeItem("comicforge.identify.resultLayout");
+            localStorage.removeItem("comicforge.identify.majorPublisherFilter");
+          } catch { /* The server copy is authoritative once migration succeeds. */ }
+        }
         if (!active) return;
         setRenameFormat(settings.rename_format);
         setIssuePadding(String(settings.issue_padding));
         setVolumePadding(String(settings.volume_padding));
+        setMajorPublisherFilterEnabled(Boolean(settings.identify_major_publishers_only));
+        setIdentifyField("resultLayout", settings.identify_result_layout === "list" ? "list" : "grid");
         setRenameSettingsLoaded(true);
         setRenameSettingsStatus("saved");
       } catch (reason) {
@@ -851,6 +864,8 @@ export default function App() {
             rename_format: renameFormat,
             issue_padding: Number(issuePadding),
             volume_padding: Number(volumePadding),
+            identify_result_layout: resultLayout,
+            identify_major_publishers_only: majorPublisherFilterEnabled,
           }),
         });
         const payload = await response.json();
@@ -862,7 +877,7 @@ export default function App() {
       }
     }, 500);
     return () => window.clearTimeout(timeout);
-  }, [renameFormat, issuePadding, volumePadding, renameSettingsLoaded]);
+  }, [renameFormat, issuePadding, volumePadding, resultLayout, majorPublisherFilterEnabled, renameSettingsLoaded]);
 
   async function loadCacheStats() {
     setCacheBusy(true);
