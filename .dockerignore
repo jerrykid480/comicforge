@@ -8,6 +8,7 @@
 README.md
 docker-compose.yml
 docs
+mockup
 test-data
 schema_updates
 scripts
