@@ -28,6 +28,30 @@ from archive_manager.services.mapped_paths import configured_root, safe_mapped_p
 _ARCHIVE_WRITE_LOCK = threading.RLock()
 
 
+def _verify_embedded_metadata(
+    inspection: dict[str, Any],
+    updates: dict[str, object | None],
+) -> None:
+    """Verify saved values came from the embedded XML, not filename fallback."""
+    if inspection.get("metadata_source") != "ComicInfo.xml":
+        raise CBZWriteError("Saved archive does not contain readable embedded ComicInfo.xml metadata")
+    actual = inspection.get("metadata") or {}
+    for field, expected in updates.items():
+        if expected is None:
+            continue
+        actual_value = actual.get(field)
+        if isinstance(expected, str) and not expected.strip():
+            if actual_value not in (None, ""):
+                raise CBZWriteError(f"Saved ComicInfo.xml did not clear the {field} field")
+            continue
+        if isinstance(expected, list):
+            if actual_value != expected:
+                raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
+            continue
+        if str(actual_value or "").strip() != str(expected).strip():
+            raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
+
+
 @contextmanager
 def archive_write_lock():
     """Serialize archive mutations across manual actions and background jobs."""
@@ -91,8 +115,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         # after installation. A failed final check must not consume the source CBR
         # or leave a failed CBZ metadata update in place.
         inspection = validate_cbz_integrity(staged_path)
-        if inspection.get("metadata") is None:
-            raise CBZWriteError("Staged CBZ does not contain readable ComicInfo metadata")
+        _verify_embedded_metadata(inspection, updates)
 
         staged_size = staged_path.stat().st_size
         if converting_cbr:
@@ -107,8 +130,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             staged_path.unlink()
             saved_path = destination_path
             inspection = validate_cbz_integrity(saved_path)
-            if inspection.get("metadata") is None:
-                raise CBZWriteError("Installed CBZ does not contain readable ComicInfo metadata")
+            _verify_embedded_metadata(inspection, updates)
             comic_path.unlink()
             installed_conversion_path = False
         else:
@@ -116,8 +138,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             saved_path = comic_path
             try:
                 inspection = validate_cbz_integrity(saved_path)
-                if inspection.get("metadata") is None:
-                    raise CBZWriteError("Installed CBZ does not contain readable ComicInfo metadata")
+                _verify_embedded_metadata(inspection, updates)
             except Exception:
                 if rollback_path is not None and rollback_path.exists():
                     os.replace(rollback_path, comic_path)
