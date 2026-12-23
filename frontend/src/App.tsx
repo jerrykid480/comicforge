@@ -773,17 +773,20 @@ export default function App() {
       let offset = 0;
       let total = 0;
       let hasMore = true;
+      let discoverySessionId: string | null = null;
       while (hasMore) {
         const query = new URLSearchParams({
           path: pickerPath,
           recursive: String(recursiveFolderInspection),
           offset: String(offset),
           limit: "500",
+          ...(discoverySessionId ? { session_id: discoverySessionId } : {}),
         });
         const response = await fetch("/api/comics/discover-folder?" + query.toString());
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.detail ?? "Folder discovery failed.");
         total = Number(payload.total ?? 0);
+        discoverySessionId = String(payload.session_id ?? discoverySessionId ?? "");
         discovered.push(...(payload.paths as string[]));
         hasMore = Boolean(payload.has_more);
         offset += (payload.paths as string[]).length;
