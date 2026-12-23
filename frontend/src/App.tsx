@@ -1301,6 +1301,11 @@ export default function App() {
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
           onClose={() => setAutoRunOpen(false)}
+          onRemoveFromSelection={(paths) => setBulkSelection((current) => {
+            const next = new Set(current);
+            paths.forEach((path) => next.delete(path));
+            return next;
+          })}
           onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
           onSaved={(originalPath, inspection, savedPath) => {
             setResults((current) => current.map((item) => item.path === originalPath

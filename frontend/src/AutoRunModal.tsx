@@ -37,6 +37,7 @@ type Props = {
   onClose: () => void;
   onStatusChange: (path: string, status: RunStatus) => void;
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
+  onRemoveFromSelection: (paths: string[]) => void;
 };
 
 async function postJson<T = any>(endpoint: string, body: Record<string, unknown>): Promise<T> {
@@ -119,6 +120,7 @@ export default function AutoRunModal({
   onClose,
   onStatusChange,
   onSaved,
+  onRemoveFromSelection,
 }: Props) {
   const [mode, setMode] = useState<RunMode>("normal");
   const [running, setRunning] = useState(false);
@@ -129,6 +131,7 @@ export default function AutoRunModal({
   const [activity, setActivity] = useState<string[]>([]);
   const [statuses, setStatuses] = useState<Record<string, RunStatus>>({});
   const [error, setError] = useState<string | null>(null);
+  const [removeCompletedFromSelection, setRemoveCompletedFromSelection] = useState(false);
 
   const counts = useMemo(() => {
     const values = Object.values(statuses);
@@ -296,6 +299,9 @@ export default function AutoRunModal({
     if (!savePayload.inspection) throw new Error("Save completed without returning the updated inspection.");
     const savedPath = String(savePayload.path ?? file.path);
     onSaved(file.path, savePayload.inspection, savedPath);
+    if (removeCompletedFromSelection && mode === "normal") {
+      onRemoveFromSelection([savedPath]);
+    }
     if (savedPath !== file.path) onStatusChange(savedPath, "Saved");
     log("Metadata saved and archive verification completed.");
     return "Saved";
@@ -326,6 +332,9 @@ export default function AutoRunModal({
           log("Failed: " + (reason instanceof Error ? reason.message : "Unexpected identification error."));
         }
         updateStatus(file.path, status);
+        if (removeCompletedFromSelection && mode === "normal" && status === "Unchanged") {
+          onRemoveFromSelection([file.path]);
+        }
         log(filename(file.path) + ": " + status + ".");
         setCompleted(index + 1);
       }
@@ -359,6 +368,7 @@ export default function AutoRunModal({
             <button type="button" className={mode === "dry-run" ? "active" : ""} disabled={started} onClick={() => setMode("dry-run")}>Dry Run</button>
           </div>
           {!started && <p>{files.length} selected comic(s) will be processed sequentially.</p>}
+          {!started && <label className="auto-run-cleanup-option"><input type="checkbox" checked={removeCompletedFromSelection} onChange={(event) => setRemoveCompletedFromSelection(event.target.checked)} /> Remove Saved and Unchanged comics from the selected list as they complete</label>}
         </div>
 
         {started && <div className="auto-run-overall-progress">
