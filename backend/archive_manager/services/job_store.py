@@ -223,16 +223,15 @@ class JobStore:
         placeholders = ",".join("?" for _ in terminal)
         with self._lock, self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            before_jobs = connection.total_changes
-            connection.execute(
+            age_cursor = connection.execute(
                 f"""DELETE FROM jobs
                     WHERE status IN ({placeholders})
                       AND finished_at IS NOT NULL
                       AND finished_at < ?""",
                 (*terminal, cutoff),
             )
-            age_deleted = connection.total_changes - before_jobs
-            connection.execute(
+            age_deleted = age_cursor.rowcount
+            cap_cursor = connection.execute(
                 f"""DELETE FROM jobs
                     WHERE status IN ({placeholders})
                       AND id NOT IN (
@@ -243,9 +242,8 @@ class JobStore:
                       )""",
                 (*terminal, *terminal, MAX_FINISHED_JOBS),
             )
-            cap_deleted = connection.total_changes - before_jobs - age_deleted
-            before_events = connection.total_changes
-            connection.execute(
+            cap_deleted = cap_cursor.rowcount
+            event_cursor = connection.execute(
                 """DELETE FROM job_events
                    WHERE id NOT IN (
                        SELECT id FROM job_events AS recent
@@ -255,7 +253,7 @@ class JobStore:
                    )""",
                 (MAX_EVENTS_PER_JOB,),
             )
-            events_deleted = connection.total_changes - before_events
+            events_deleted = event_cursor.rowcount
             connection.commit()
             deleted_jobs = age_deleted + cap_deleted
             if deleted_jobs or events_deleted:
