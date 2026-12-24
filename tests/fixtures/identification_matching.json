@@ -1,0 +1,575 @@
+{
+  "series": [
+    {
+      "name": "exact title at score threshold",
+      "candidates": [
+        {
+          "volume": {
+            "id": 101
+          },
+          "score": 50,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            }
+          ]
+        }
+      ],
+      "payload": {},
+      "allowComposite": false,
+      "expectedVolumeId": 101,
+      "expectedReason": "clear title, publisher, and year evidence"
+    },
+    {
+      "name": "composite title blocked by default",
+      "candidates": [
+        {
+          "volume": {
+            "id": 102
+          },
+          "score": 80,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "composite"
+            }
+          ]
+        }
+      ],
+      "payload": {},
+      "allowComposite": false,
+      "expectedVolumeId": null,
+      "expectedReason": "series candidates remain ambiguous"
+    },
+    {
+      "name": "composite title allowed explicitly",
+      "candidates": [
+        {
+          "volume": {
+            "id": 103
+          },
+          "score": 80,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "composite"
+            }
+          ]
+        }
+      ],
+      "payload": {},
+      "allowComposite": true,
+      "expectedVolumeId": 103,
+      "expectedReason": "clear title, publisher, and year evidence"
+    },
+    {
+      "name": "publisher conflict rejects candidate",
+      "candidates": [
+        {
+          "volume": {
+            "id": 104
+          },
+          "score": 90,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            },
+            {
+              "code": "publisher",
+              "status": "conflict"
+            }
+          ]
+        }
+      ],
+      "payload": {},
+      "allowComposite": false,
+      "expectedVolumeId": null,
+      "expectedReason": "series candidates remain ambiguous"
+    },
+    {
+      "name": "start year conflict rejects candidate",
+      "candidates": [
+        {
+          "volume": {
+            "id": 105
+          },
+          "score": 90,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            },
+            {
+              "code": "start_year",
+              "status": "conflict"
+            }
+          ]
+        }
+      ],
+      "payload": {},
+      "allowComposite": false,
+      "expectedVolumeId": null,
+      "expectedReason": "series candidates remain ambiguous"
+    },
+    {
+      "name": "14 point score gap is ambiguous",
+      "candidates": [
+        {
+          "volume": {
+            "id": 106
+          },
+          "score": 70,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            }
+          ]
+        },
+        {
+          "volume": {
+            "id": 107
+          },
+          "score": 56,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            }
+          ]
+        }
+      ],
+      "payload": {},
+      "allowComposite": false,
+      "expectedVolumeId": null,
+      "expectedReason": "series candidates remain ambiguous"
+    },
+    {
+      "name": "15 point score gap is sufficient",
+      "candidates": [
+        {
+          "volume": {
+            "id": 108
+          },
+          "score": 70,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            }
+          ]
+        },
+        {
+          "volume": {
+            "id": 109
+          },
+          "score": 55,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            }
+          ]
+        }
+      ],
+      "payload": {},
+      "allowComposite": false,
+      "expectedVolumeId": 108,
+      "expectedReason": "clear title, publisher, and year evidence"
+    },
+    {
+      "name": "deep search remains restricted to filename IDs",
+      "candidates": [
+        {
+          "volume": {
+            "id": 110
+          },
+          "score": 95,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            }
+          ]
+        },
+        {
+          "volume": {
+            "id": 111
+          },
+          "score": 80,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            }
+          ]
+        }
+      ],
+      "payload": {
+        "deep_search_triggered": true,
+        "filename_candidate_ids": [
+          111
+        ]
+      },
+      "allowComposite": false,
+      "expectedVolumeId": 111,
+      "expectedReason": "clear title, publisher, and year evidence"
+    },
+    {
+      "name": "verified saved volume fast path wins",
+      "candidates": [
+        {
+          "volume": {
+            "id": 112
+          },
+          "score": 10,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "partial"
+            }
+          ]
+        },
+        {
+          "volume": {
+            "id": 113
+          },
+          "score": 99,
+          "evidence": [
+            {
+              "code": "series_title",
+              "status": "exact"
+            }
+          ]
+        }
+      ],
+      "payload": {
+        "search_skipped_for_verified_saved_id": true,
+        "saved_id_verification": {
+          "verified": true
+        },
+        "saved_issue_resolution": {
+          "volume": {
+            "id": 112
+          }
+        }
+      },
+      "allowComposite": false,
+      "expectedVolumeId": 112,
+      "expectedReason": "verified saved ComicVine ID and cover"
+    }
+  ],
+  "issues": [
+    {
+      "name": "unique saved issue ID",
+      "candidates": [
+        {
+          "issue": {
+            "id": 201,
+            "issue_number": "1"
+          }
+        },
+        {
+          "issue": {
+            "id": 202,
+            "issue_number": "1"
+          }
+        }
+      ],
+      "requestedNumber": "1",
+      "preferredSavedIssueId": 202,
+      "collectedRangeHint": false,
+      "expectedIssueId": 202
+    },
+    {
+      "name": "duplicate saved issue IDs remain ambiguous",
+      "candidates": [
+        {
+          "issue": {
+            "id": 203,
+            "issue_number": "1"
+          }
+        },
+        {
+          "issue": {
+            "id": 203,
+            "issue_number": "2"
+          }
+        }
+      ],
+      "requestedNumber": "1",
+      "preferredSavedIssueId": 203,
+      "collectedRangeHint": false,
+      "expectedIssueId": null
+    },
+    {
+      "name": "zero-padded issue number normalizes",
+      "candidates": [
+        {
+          "issue": {
+            "id": 204,
+            "issue_number": "1"
+          }
+        }
+      ],
+      "requestedNumber": "001",
+      "preferredSavedIssueId": null,
+      "collectedRangeHint": false,
+      "expectedIssueId": 204
+    },
+    {
+      "name": "unique cover match breaks exact issue tie",
+      "candidates": [
+        {
+          "issue": {
+            "id": 205,
+            "issue_number": "1"
+          },
+          "cover_verification": {
+            "status": "match"
+          }
+        },
+        {
+          "issue": {
+            "id": 206,
+            "issue_number": "1"
+          },
+          "cover_verification": {
+            "status": "inconclusive"
+          }
+        }
+      ],
+      "requestedNumber": "1",
+      "preferredSavedIssueId": null,
+      "collectedRangeHint": false,
+      "expectedIssueId": 205
+    },
+    {
+      "name": "competing cover matches remain ambiguous",
+      "candidates": [
+        {
+          "issue": {
+            "id": 207,
+            "issue_number": "1"
+          },
+          "cover_verification": {
+            "status": "match"
+          }
+        },
+        {
+          "issue": {
+            "id": 208,
+            "issue_number": "1"
+          },
+          "cover_verification": {
+            "status": "match"
+          }
+        }
+      ],
+      "requestedNumber": "1",
+      "preferredSavedIssueId": null,
+      "collectedRangeHint": false,
+      "expectedIssueId": null
+    },
+    {
+      "name": "cover mismatch is rejected",
+      "candidates": [
+        {
+          "issue": {
+            "id": 209,
+            "issue_number": "1"
+          },
+          "cover_verification": {
+            "status": "mismatch"
+          }
+        }
+      ],
+      "requestedNumber": "1",
+      "preferredSavedIssueId": null,
+      "collectedRangeHint": false,
+      "expectedIssueId": null
+    },
+    {
+      "name": "exact collected range evidence takes priority",
+      "candidates": [
+        {
+          "issue": {
+            "id": 210,
+            "issue_number": "1"
+          },
+          "cover_verification": {
+            "status": "match"
+          }
+        },
+        {
+          "issue": {
+            "id": 211,
+            "issue_number": "10"
+          },
+          "evidence": [
+            {
+              "code": "contained_issue_range",
+              "status": "exact"
+            }
+          ]
+        }
+      ],
+      "requestedNumber": "1",
+      "preferredSavedIssueId": null,
+      "collectedRangeHint": true,
+      "expectedIssueId": 211
+    },
+    {
+      "name": "collected count evidence plus cover match",
+      "candidates": [
+        {
+          "issue": {
+            "id": 212,
+            "issue_number": "10"
+          },
+          "cover_verification": {
+            "status": "match"
+          },
+          "evidence": [
+            {
+              "code": "contained_issue_count",
+              "status": "match"
+            }
+          ]
+        }
+      ],
+      "requestedNumber": "1",
+      "preferredSavedIssueId": null,
+      "collectedRangeHint": true,
+      "expectedIssueId": 212
+    }
+  ],
+  "normalizedIssueNumbers": [
+    {
+      "input": "001",
+      "expected": "1"
+    },
+    {
+      "input": "001.50A",
+      "expected": "1.50a"
+    },
+    {
+      "input": "Special",
+      "expected": "special"
+    }
+  ],
+  "publicationYears": [
+    {
+      "input": "Batman 2026 Annual #001 (2027).cbz",
+      "expected": "2027"
+    },
+    {
+      "input": "Amazing Spider-Man 001 (2022).cbz",
+      "expected": "2022"
+    },
+    {
+      "input": "Batman-001.cbz",
+      "expected": null
+    }
+  ],
+  "crossVolume": [
+    {
+      "name": "unique cover match wins",
+      "possibleVolumes": [
+        {
+          "volume": {
+            "id": 100,
+            "name": "Batman"
+          }
+        },
+        {
+          "volume": {
+            "id": 200,
+            "name": "Batman (2025)"
+          }
+        }
+      ],
+      "issueCandidates": [
+        {
+          "issue": {
+            "id": 301,
+            "issue_number": "1",
+            "cover_date": "2025-01-01",
+            "volume": {
+              "id": "4050-100"
+            }
+          },
+          "cover_verification": {
+            "status": "match"
+          }
+        },
+        {
+          "issue": {
+            "id": 302,
+            "issue_number": "1",
+            "cover_date": "2025-01-01",
+            "volume": {
+              "id": "4050-200"
+            }
+          },
+          "cover_verification": {
+            "status": "inconclusive"
+          }
+        }
+      ],
+      "requestedIssueNumber": "1",
+      "issueYear": "2025",
+      "expectedVolumeId": 100
+    },
+    {
+      "name": "without unique cover evidence keep ambiguity",
+      "possibleVolumes": [
+        {
+          "volume": {
+            "id": 100,
+            "name": "Batman"
+          }
+        },
+        {
+          "volume": {
+            "id": 200,
+            "name": "Batman (2025)"
+          }
+        }
+      ],
+      "issueCandidates": [
+        {
+          "issue": {
+            "id": 303,
+            "issue_number": "1",
+            "cover_date": "2025-01-01",
+            "volume": {
+              "id": "4050-100"
+            }
+          },
+          "cover_verification": {
+            "status": "inconclusive"
+          }
+        },
+        {
+          "issue": {
+            "id": 304,
+            "issue_number": "1",
+            "cover_date": "2025-01-01",
+            "volume": {
+              "id": "4050-200"
+            }
+          },
+          "cover_verification": {
+            "status": "inconclusive"
+          }
+        }
+      ],
+      "requestedIssueNumber": "1",
+      "issueYear": "2025",
+      "expectedVolumeId": null
+    }
+  ]
+}

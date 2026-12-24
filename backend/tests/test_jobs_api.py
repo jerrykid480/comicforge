@@ -1,0 +1,106 @@
+import asyncio
+from contextlib import contextmanager
+from pathlib import Path
+from types import SimpleNamespace
+
+from archive_manager.api import jobs as jobs_api
+from archive_manager.services.job_store import JobStore
+from pydantic import ValidationError
+import pytest
+
+
+def test_retry_endpoint_refreshes_archive_baseline_and_wakes_worker(tmp_path: Path, monkeypatch):
+    archive = tmp_path / "retry.cbz"
+    archive.write_bytes(b"current archive bytes")
+    store = JobStore(tmp_path / "data")
+    job_id = store.create_job([{"path": "/mapped/retry.cbz"}])
+    assert store.claim_next_job() == job_id
+    item = store.claim_next_item(job_id)
+    assert item is not None
+    store.complete_item(item["id"], status="failed", error="interrupted")
+    store.finish_job(job_id)
+
+    class Worker:
+        notified = False
+        def notify(self):
+            self.notified = True
+
+    worker = Worker()
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(
+        job_store=store, job_worker=worker
+    )))
+    lock_state = {"held": False}
+
+    @contextmanager
+    def tracking_archive_lock():
+        lock_state["held"] = True
+        try:
+            yield
+        finally:
+            lock_state["held"] = False
+
+    def inspect_while_locked(_payload):
+        assert lock_state["held"], "retry inspection and fingerprint capture must be atomic with respect to manual writes"
+        return {"results": [{"ok": True, "inspection": {"metadata": {
+            "series": "Current Series", "issue_number": "7", "series_year": "2021"
+        }}}]}
+
+    monkeypatch.setattr(jobs_api, "archive_write_lock", tracking_archive_lock)
+    monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
+    monkeypatch.setattr(jobs_api, "inspect_mapped_comics", inspect_while_locked)
+
+    result = asyncio.run(jobs_api.retry_job_item(job_id, item["id"], request))
+
+    retried = store.list_items(job_id)[0]
+    assert result == {"job_id": job_id, "item_id": item["id"], "status": "queued"}
+    assert retried["status"] == "pending"
+    assert retried["snapshot"]["startingMetadata"]["series"] == "Current Series"
+    assert retried["snapshot"]["startingSeriesYear"] == "2021"
+    assert retried["file_fingerprint"] == f"{archive.stat().st_size}:{archive.stat().st_mtime_ns}"
+    assert worker.notified
+
+
+
+def test_submission_captures_fresh_metadata_and_fingerprint_under_archive_lock(tmp_path: Path, monkeypatch):
+    archive = tmp_path / "submission.cbz"
+    archive.write_bytes(b"latest archive bytes")
+    lock_state = {"held": False}
+
+    @contextmanager
+    def tracking_archive_lock():
+        lock_state["held"] = True
+        try:
+            yield
+        finally:
+            lock_state["held"] = False
+
+    def inspect_while_locked(_payload):
+        assert lock_state["held"], "submission inspection and fingerprint capture must share the archive write lock"
+        return {"results": [{"ok": True, "inspection": {"metadata": {
+            "series": "Latest Series", "issue_number": "12", "series_year": "2023"
+        }}}]}
+
+    monkeypatch.setattr(jobs_api, "archive_write_lock", tracking_archive_lock)
+    monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
+    monkeypatch.setattr(jobs_api, "inspect_mapped_comics", inspect_while_locked)
+
+    prepared = jobs_api._prepare_items([
+        jobs_api.JobItemRequest(
+            path="/mapped/submission.cbz",
+            snapshot={"startingMetadata": {"series": "Stale Browser Snapshot"}},
+        )
+    ])
+
+    assert prepared[0]["snapshot"]["startingMetadata"]["series"] == "Latest Series"
+    assert prepared[0]["snapshot"]["startingSeriesYear"] == "2023"
+    assert prepared[0]["file_fingerprint"] == f"{archive.stat().st_size}:{archive.stat().st_mtime_ns}"
+
+
+
+def test_auto_run_job_request_limit_is_10000():
+    item = {"path": "comics/one.cbz"}
+    accepted = jobs_api.CreateJobRequest(items=[item] * 10000)
+    assert len(accepted.items) == 10000
+
+    with pytest.raises(ValidationError):
+        jobs_api.CreateJobRequest(items=[item] * 10001)
