@@ -2,17 +2,18 @@ from pathlib import Path
 
 from archive_manager.services.storage_paths import (
     APPLICATION_ID,
-    DEFAULT_DATA_DIRECTORY,
     StoragePaths,
     default_data_root,
 )
 
 
-def test_default_storage_location_comes_from_product_branding():
+def test_default_storage_location_is_the_config_mount():
     assert APPLICATION_ID == "comicforge"
-    assert DEFAULT_DATA_DIRECTORY == "comicforge"
-    assert default_data_root() == Path("/config/comicforge")
-    assert StoragePaths().root == Path("/config/comicforge")
+    assert default_data_root() == Path("/config")
+    assert StoragePaths().root == Path("/config")
+    assert StoragePaths().settings_file == Path("/config/settings.json")
+    assert StoragePaths().cache_directory == Path("/config/cache")
+    assert StoragePaths().jobs_directory == Path("/config/jobs")
 
 
 def test_explicit_storage_root_is_used(tmp_path: Path):
