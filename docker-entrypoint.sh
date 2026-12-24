@@ -4,7 +4,8 @@ set -eu
 PUID="${PUID:-99}"
 PGID="${PGID:-100}"
 UMASK="${UMASK:-002}"
-DATA_DIR="${ARCHIVE_MANAGER_DATA_DIR:-/config/archive-manager}"
+DATA_MOUNT="/app/data"
+DATA_DIR="${ARCHIVE_MANAGER_DATA_DIR:-/app/data/archive-manager}"
 
 case "$PUID" in
   ''|*[!0-9]*) echo "PUID must be a non-negative integer." >&2; exit 1 ;;
@@ -19,12 +20,25 @@ case "$UMASK" in
   *) echo "UMASK must be a three- or four-digit octal value." >&2; exit 1 ;;
 esac
 
-# The application cache may have been created by an older root-running
-# container. Repair ownership only inside its private data directory.
-if [ -L "$DATA_DIR" ]; then
-  echo "ARCHIVE_MANAGER_DATA_DIR must not be a symbolic link." >&2
+# Persistent state must live under the explicitly mapped data directory.
+# Refuse to silently create databases or settings in the container layer.
+case "$DATA_DIR" in
+  "$DATA_MOUNT"/*) ;;
+  *) echo "ARCHIVE_MANAGER_DATA_DIR must be inside $DATA_MOUNT." >&2; exit 1 ;;
+esac
+case "$DATA_DIR" in
+  *"/../"*|*/..|*"/./"*|*/.) echo "ARCHIVE_MANAGER_DATA_DIR must not contain relative path segments." >&2; exit 1 ;;
+esac
+if [ -L "$DATA_MOUNT" ] || [ -L "$DATA_DIR" ]; then
+  echo "The application data mount and directory must not be symbolic links." >&2
   exit 1
 fi
+if ! awk -v mount="$DATA_MOUNT" '$5 == mount { found=1 } END { exit !found }' /proc/self/mountinfo; then
+  echo "Persistent application data mount is missing at $DATA_MOUNT. Map your host appdata directory there before starting ComicForge." >&2
+  exit 1
+fi
+
+# Repair ownership only inside the mapped application data directory.
 mkdir -p "$DATA_DIR"
 chown -R "$PUID:$PGID" "$DATA_DIR"
 
