@@ -1156,6 +1156,8 @@ function AppContent() {
     if (!paths.length || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)) return;
     const preview = renamePreview;
     setRenameBusy(true); setRenameError(null);
+    const activityId = startActivity("Rename", `Preparing to rename ${preview.filter((item) => item.ok && !item.unchanged).length} comics`);
+    updateActivity(activityId, { message: `Renaming ${paths.length} selected comics`, detail: "Applying the validated filename preview" });
     try {
       const response = await fetch("/api/comics/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding) }) });
       const payload = await response.json();
@@ -1166,7 +1168,13 @@ function AppContent() {
       setResults((current) => current.map((item) => renamed.has(item.path) ? { ...item, path: renamed.get(item.path) as string } : item));
       if (activeResultPath && renamed.has(activeResultPath)) setActiveResultPath(renamed.get(activeResultPath) as string);
       setBulkSelection(new Set([...renamed.values(), ...preview.filter((item: any) => item.unchanged).map((item: any) => String(item.path))])); setRenamePreview([]); setRenameOpen(false);
-    } catch (reason) { setRenameError(reason instanceof Error ? reason.message : "Rename operation failed."); }
+      const unchangedCount = preview.filter((item: any) => item.unchanged).length;
+      finishActivity(activityId, "success", `Rename completed: ${renamed.size} comics renamed`, `${renamed.size} renamed, ${unchangedCount} unchanged`);
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Rename operation failed.";
+      finishActivity(activityId, "error", "Rename failed", message);
+      setRenameError(message);
+    }
     finally { setRenameBusy(false); }
   }
 
