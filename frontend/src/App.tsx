@@ -114,6 +114,7 @@ function AppContent() {
   const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "rename" | "auto-run">("bulk-edit");
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [autoRunOpen, setAutoRunOpen] = useState(false);
+  const [autoRunRunning, setAutoRunRunning] = useState(false);
   const [autoRunStatuses, setAutoRunStatuses] = useState<Record<string, string>>({});
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
@@ -258,6 +259,27 @@ function AppContent() {
   const bulkActionsDisabled = selectedBulkCount === 0 || selectedPendingMetadataCount > 0;
   const renameActionsDisabled = bulkActionsDisabled;
   const autoRunDisabled = selectedBulkCount === 0;
+  const handleAutoRunRunningChange = useCallback((running: boolean) => setAutoRunRunning(running), []);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch("/api/jobs?limit=100");
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.detail ?? "Could not check active Auto Run jobs.");
+        const active = (payload.jobs ?? []).find((job: any) => ["queued", "running"].includes(job.status));
+        if (!cancelled && active) {
+          setAutoRunRunning(true);
+          setDesktopSection("auto-run");
+          setAutoRunOpen(true);
+          setMobileNavActive("home");
+        }
+      } catch {
+        // Auto Run performs its own recovery check when its workspace opens.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
   useEffect(() => {
     // Auto Run can be selected before any comics are checked. Open it as soon
     // as the desktop selection becomes valid, rather than leaving the empty
@@ -290,6 +312,7 @@ function AppContent() {
   }, [isDesktop, desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
 
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
+    if (autoRunRunning) return;
     const action = actionOverride ?? selectedBulkAction;
     if (actionOverride) setSelectedBulkAction(actionOverride);
     if (action === "auto-run") {
@@ -320,6 +343,7 @@ function AppContent() {
   ];
 
   function returnToEditWorkspace() {
+    if (autoRunRunning) return;
     setDesktopSection("edit");
     setMobileNavActive("edit");
     setMobileActionsOpen(false);
@@ -333,6 +357,7 @@ function AppContent() {
   }
 
   function handleWorkspaceAction(action: WorkspaceAction) {
+    if (autoRunRunning) return;
     if (action === "home") {
       setMobileNavActive("home");
       setMobileActionsOpen(false);
@@ -1310,6 +1335,10 @@ function AppContent() {
       const state = mobileBackStateRef.current;
       if (!state) return;
 
+      if (autoRunRunning) {
+        window.history.pushState({ comicForgeMobileBack: true }, "", window.location.href);
+        return;
+      }
       const hasInAppBackAction = Boolean(
         state.identifyOpen || state.coverLightboxOpen || state.renameFormatEditorOpen
         || state.pickerMode || state.settingsOpen || state.pendingSelectionPath
@@ -1344,7 +1373,7 @@ function AppContent() {
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
+  }, [autoRunRunning]);
 
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
@@ -1493,26 +1522,26 @@ function AppContent() {
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
           <ActivityCenter />
           <nav className="menu-actions" aria-label="Main menu">
-            <button className="icon-button header-icon-button" aria-label="Settings" title="Settings" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={18} /></button>
+            <button className="icon-button header-icon-button" aria-label="Settings" title="Settings" disabled={autoRunRunning} onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={18} /></button>
           </nav>
         </header>
 
           <nav className="desktop-workspace-nav" aria-label="Desktop workspace">
-            <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
-            {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+            <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={autoRunRunning || !activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
+            {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} disabled={autoRunRunning && id !== "auto-run"} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
           </nav>
 
         {error && <p className="error-message" role="alert">{error}</p>}
-        <section className="workspace-columns">
-          <aside className="selected-files-panel">
+        <section className={"workspace-columns" + (autoRunRunning ? " auto-run-locked" : "")}>
+          <aside className="selected-files-panel" style={autoRunRunning ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
                 <div><p className="eyebrow">SELECTION</p><h2>Select files</h2></div>
                 <span className="count-pill">{results.length}</span>
               </div>
               <div className="select-files-actions" aria-label="Choose comics">
-                <button type="button" className="primary-button" onClick={() => openPicker("files")}><FilePlus2 size={15} /> Open files</button>
-                <button type="button" className="primary-button" onClick={() => openPicker("directory")}><FolderOpen size={15} /> Open dir</button>
+                <button type="button" className="primary-button" disabled={autoRunRunning} onClick={() => openPicker("files")}><FilePlus2 size={15} /> Open files</button>
+                <button type="button" className="primary-button" disabled={autoRunRunning} onClick={() => openPicker("directory")}><FolderOpen size={15} /> Open dir</button>
               </div>
             </div>
             {results.length > 0 && (
@@ -1738,7 +1767,8 @@ function AppContent() {
           productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
-          onClose={() => { setAutoRunOpen(false); returnToEditWorkspace(); }}
+          onClose={() => { if (autoRunRunning) return; setAutoRunOpen(false); returnToEditWorkspace(); }}
+          onRunningChange={handleAutoRunRunningChange}
           onRemoveFromSelection={(paths) => {
             const removedPaths = new Set(paths);
             setBulkSelection((current) => {
@@ -1843,15 +1873,15 @@ function AppContent() {
               renderEditActionButtons()
             ) : (
               <>
-                <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
-                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => handleWorkspaceAction("actions")}><MoreHorizontal size={18} /><span>Actions</span></button>
+                <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} disabled={autoRunRunning} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
+                <button type="button" disabled={autoRunRunning || !activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
+                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={autoRunRunning || results.length === 0} onClick={() => handleWorkspaceAction("actions")}><MoreHorizontal size={18} /><span>Actions</span></button>
               </>
             )
           ) : (
             <>
-              <button type="button" onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : id === "rename" ? renameActionsDisabled : bulkActionsDisabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+              <button type="button" disabled={autoRunRunning} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
+              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={autoRunRunning || (id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : id === "rename" ? renameActionsDisabled : bulkActionsDisabled)} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
             </>
           )}
         </nav>
@@ -1962,7 +1992,8 @@ function AppContent() {
           productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
-          onClose={() => setAutoRunOpen(false)}
+          onClose={() => { if (!autoRunRunning) setAutoRunOpen(false); }}
+          onRunningChange={handleAutoRunRunningChange}
           onRemoveFromSelection={(paths) => {
             const removedPaths = new Set(paths);
             setBulkSelection((current) => {
