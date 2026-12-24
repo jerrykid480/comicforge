@@ -1325,7 +1325,7 @@ function AppContent() {
             )}
           </section>
         </section>
-        <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}`} aria-label="Mobile navigation">
+        <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${mobileTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
           {!mobileActionsOpen ? (
             mobileNavActive === "edit" ? (
               mobileTagsMenuOpen ? (
