@@ -18,7 +18,7 @@ FROM python:3.12-slim-trixie AS runtime
 ARG APP_BUILD_VERSION=1.1.0-dev
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    ARCHIVE_MANAGER_DATA_DIR=/config/archive-manager \
+    ARCHIVE_MANAGER_DATA_DIR=/app/data/archive-manager \
     APP_BUILD_VERSION=${APP_BUILD_VERSION} \
     PUID=99 \
     PGID=100 \
