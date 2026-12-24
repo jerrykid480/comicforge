@@ -2,13 +2,14 @@ from pathlib import Path
 import sqlite3
 
 from archive_manager.services.cache_store import CacheStore
+from archive_manager.services import storage_paths
 from archive_manager.services.identification_history import (
     find_series, mark_series_used, record_confirmation, update_series_start_year,
 )
 
 
 def test_confirmed_series_identity_persists_in_existing_cache_database(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARCHIVE_MANAGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     store = CacheStore()
     assert record_confirmation(
         volume_id=4050, series_name="Absolute Batman",
@@ -36,7 +37,7 @@ def test_confirmed_series_identity_persists_in_existing_cache_database(tmp_path,
 
 
 def test_different_volume_ids_remain_separate_series_runs(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARCHIVE_MANAGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     record_confirmation(volume_id=100, series_name="Batman",
                         publisher="DC Comics", series_start_year="2016")
     record_confirmation(volume_id=200, series_name="Batman",
@@ -47,14 +48,14 @@ def test_different_volume_ids_remain_separate_series_runs(tmp_path, monkeypatch)
 
 
 def test_invalid_or_incomplete_identification_is_not_persisted(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARCHIVE_MANAGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     assert not record_confirmation(volume_id=0, series_name="Batman")
     assert not record_confirmation(volume_id=100, series_name="")
     assert find_series("Batman") == []
 
 
 def test_series_start_year_can_be_refreshed(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARCHIVE_MANAGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     record_confirmation(volume_id=100, series_name="Batman")
     update_series_start_year(100, "2025")
     assert find_series("Batman")[0]["series_start_year"] == "2025"
@@ -62,7 +63,7 @@ def test_series_start_year_can_be_refreshed(tmp_path, monkeypatch):
 
 
 def test_series_history_expires_after_one_year_of_inactivity(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARCHIVE_MANAGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     record_confirmation(volume_id=300, series_name="Old Series")
     database_path = tmp_path / "cache" / "application.sqlite3"
     with sqlite3.connect(database_path) as connection:
@@ -78,7 +79,7 @@ def test_series_history_expires_after_one_year_of_inactivity(tmp_path, monkeypat
 
 
 def test_verified_use_refreshes_series_history_inactivity_timestamp(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARCHIVE_MANAGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     record_confirmation(volume_id=301, series_name="Active Series")
     database_path = tmp_path / "cache" / "application.sqlite3"
     with sqlite3.connect(database_path) as connection:
@@ -101,7 +102,7 @@ def test_verified_use_refreshes_series_history_inactivity_timestamp(tmp_path, mo
 
 
 def test_history_matches_leading_article_and_punctuation_variants(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARCHIVE_MANAGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     record_confirmation(volume_id=701, series_name="The Amazing Spider-Man")
     matches = find_series("Amazing Spider Man!")
     assert [item["volume_id"] for item in matches] == [701]

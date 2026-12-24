@@ -43,7 +43,7 @@ def test_rar5_archive_fixture_is_recognized() -> None:
     with RAR5_FIXTURE.open("rb") as archive:
         assert archive.read(8) == b"Rar!\x1a\x07\x01\x00"
         archive.seek(0)
-        result = inspect_cbr(archive, "ComicForge RAR5 Fixture.cbr")
+        result = inspect_cbr(archive, "fixture.cbr")
 
     assert result["archive_type"] == "cbr"
     assert result["valid"] is True
