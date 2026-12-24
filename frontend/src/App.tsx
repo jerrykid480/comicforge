@@ -95,9 +95,9 @@ function AppContent() {
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit" | "run">("home");
-  const [mobileSaveRequest, setMobileSaveRequest] = useState(0);
-  const [mobileTagsMenuOpen, setMobileTagsMenuOpen] = useState(false);
-  const [mobileTagsActionRequest, setMobileTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
+  const [editSaveRequest, setMobileSaveRequest] = useState(0);
+  const [editTagsMenuOpen, setMobileTagsMenuOpen] = useState(false);
+  const [tagsActionRequest, setMobileTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
@@ -1080,6 +1080,22 @@ function AppContent() {
     finally { setRenameBusy(false); }
   }
 
+  const renderEditActionButtons = (mobile: boolean) => editTagsMenuOpen ? (
+    <>
+      <button type="button" onClick={() => setEditTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear tags</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
+    </>
+  ) : (
+    <>
+      <button type="button" onClick={() => { setEditTagsMenuOpen(false); if (mobile) { setMobileNavActive("home"); setMobileFilesOpen(true); } else { selectedFileListRef.current?.scrollTo({ top: 0, behavior: "smooth" }); } }}><Home size={18} /><span>Home</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
+      <button type="button" onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
+    </>
+  );
+  
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
       {pendingOpenRequest && (
@@ -1342,8 +1358,8 @@ function AppContent() {
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
-                        saveRequest={mobileSaveRequest}
-                        mobileTagsActionRequest={mobileTagsActionRequest}
+                        saveRequest={editSaveRequest}
+                        tagsActionRequest={tagsActionRequest}
                         onDraftChange={handleActiveMetadataDraftChange}
                         onAdvancedActionSelected={() => setAdvancedActionsOpen(false)}
                         onSaved={(inspection, savedPath) => {
@@ -1367,26 +1383,13 @@ function AppContent() {
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Metadata and cover preview</strong><span>After you open files or a directory, select an issue here to view its cover and embedded metadata.</span></div>
             )}
+            {activeResult && <nav className={`desktop-edit-action-menu${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Edit actions">{renderEditActionButtons(false)}</nav>}
           </section>
         </section>
-        <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${mobileTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
+        <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
           {!mobileActionsOpen ? (
             mobileNavActive === "edit" ? (
-              mobileTagsMenuOpen ? (
-                <>
-                  <button type="button" onClick={() => setMobileTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setMobileTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setMobileTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear tags</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setMobileTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
-                </>
-              ) : (
-                <>
-                  <button type="button" onClick={() => { setMobileNavActive("home"); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
-                  <button type="button" onClick={() => setMobileTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setMobileSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
-                </>
-              )
+              {renderEditActionButtons(true)}
             ) : (
               <>
                 <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
