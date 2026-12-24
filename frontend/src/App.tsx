@@ -1304,12 +1304,12 @@ function AppContent() {
                 aria-label="Selected comics. Use the up and down arrow keys to navigate files."
               >
                 {visibleResults.map((item) => (
-                  <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (bulkSelection.has(item.path) ? " selected-for-action" : "") + (pendingMetadataChanges[item.path] ? " pending-save" : "")} key={item.path}>
+                  <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (mobileActionsOpen && bulkSelection.has(item.path) ? " selected-for-action" : "") + (pendingMetadataChanges[item.path] ? " pending-save" : "")} key={item.path}>
                     <button
                       type="button"
                       className="selected-file"
                       data-file-index={results.indexOf(item)}
-                      aria-pressed={desktopSection === "edit" && !mobileActionsOpen ? activeResult?.path === item.path : bulkSelection.has(item.path)}
+                      aria-pressed={desktopSection === "edit" && !mobileActionsOpen ? activeResult?.path === item.path : mobileActionsOpen && bulkSelection.has(item.path)}
                       disabled={!item.ok || !item.inspection}
                       onClick={() => {
                         if (desktopSection === "edit" && !mobileActionsOpen) {
@@ -1317,6 +1317,7 @@ function AppContent() {
                           setSelectedResultsPage(Math.floor(results.indexOf(item) / selectedResultsPageSize));
                           return;
                         }
+                        if (!mobileActionsOpen) return;
                         setBulkSelection((current) => {
                           const next = new Set(current);
                           if (next.has(item.path)) next.delete(item.path);
