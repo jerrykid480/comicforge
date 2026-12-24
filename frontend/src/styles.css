@@ -1631,3 +1631,13 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     height: 44px;
   }
 }
+
+
+/* Compact, accessible icon-only file selection controls. */
+.selection-icon-button {
+  min-width:40px;
+  min-height:38px;
+  padding:8px 10px;
+  justify-content:center;
+}
+.selection-icon-button svg { flex:0 0 auto; }
