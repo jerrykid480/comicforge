@@ -41,7 +41,6 @@ type Props = {
   tagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
   onDraftChange?: (draft: PendingMetadataDraft | null) => void;
   onSaved: (inspection: Inspection, savedPath?: string) => void;
-  onAdvancedActionSelected?: () => void;
 };
 
 const tabs = ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"] as const;
@@ -99,7 +98,7 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, onDraftChange, onSaved, onAdvancedActionSelected }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, onDraftChange, onSaved }: Props) {
   const filenameDerivedFields = useMemo(
     () => new Set(filenameDerivedFieldsProp ?? (metadataSource === "Filename" ? Object.keys(metadata ?? {}) : [])),
     [filenameDerivedFieldsProp, metadataSource, metadata],
@@ -109,10 +108,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [actionsTarget, setActionsTarget] = useState<HTMLElement | null>(null);
-  const [advancedActionsTarget, setAdvancedActionsTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setActionsTarget(document.getElementById("metadata-editor-actions"));
-    setAdvancedActionsTarget(document.getElementById("advanced-actions-menu-items"));
   }, []);
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set());
   const [draft, setDraft] = useState<Record<string, string>>(() => pendingDraft?.draft ?? createInitialDraft());
@@ -469,12 +466,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           ]}
           onClose={() => setDeleteXmlConfirmationOpen(false)}
         />
-      )}
-      {advancedActionsTarget && createPortal(
-        <button type="button" className="advanced-actions-menu-item danger" onClick={() => { onAdvancedActionSelected?.(); setDeleteXmlConfirmationOpen(true); }} disabled={saving || metadataSource !== "ComicInfo.xml"} title={metadataSource === "ComicInfo.xml" ? "Permanently remove the embedded ComicInfo.xml file" : "No embedded ComicInfo.xml file to delete"}>
-          <Trash2 size={14} /> Delete XML
-        </button>,
-        advancedActionsTarget
       )}
     </section>
   );
