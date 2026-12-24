@@ -95,6 +95,7 @@ function AppContent() {
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "identify" | "edit" | "run">("home");
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
@@ -1033,7 +1034,7 @@ function AppContent() {
   }
 
   return (
-    <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open")}>
+    <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
       {pendingOpenRequest && (
         <ConfirmDialog
           title="Unsaved metadata changes"
@@ -1169,7 +1170,7 @@ function AppContent() {
                 aria-label="Selected comics. Use the up and down arrow keys to navigate files."
               >
                 {visibleResults.map((item) => (
-                  <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (pendingMetadataChanges[item.path] ? " pending-save" : "")} key={item.path}>
+                  <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (bulkSelection.has(item.path) ? " selected-for-action" : "") + (pendingMetadataChanges[item.path] ? " pending-save" : "")} key={item.path}>
                     <input
                       type="checkbox"
                       aria-label={"Include " + item.path.split("/").pop() + " in bulk edit"}
@@ -1182,7 +1183,17 @@ function AppContent() {
                         return next;
                       })}
                     />
-                    <button className="selected-file" data-file-index={results.indexOf(item)} onClick={() => {
+                    <button className="selected-file" data-file-index={results.indexOf(item)} aria-pressed={mobileActionsOpen ? bulkSelection.has(item.path) : undefined} onClick={() => {
+                      if (mobileActionsOpen) {
+                        if (!item.ok || !item.inspection) return;
+                        setBulkSelection((current) => {
+                          const next = new Set(current);
+                          if (next.has(item.path)) next.delete(item.path);
+                          else next.add(item.path);
+                          return next;
+                        });
+                        return;
+                      }
                       if (activeResult?.path !== item.path) {
                         setIdentifiedMatch(null);
                         resetIdentifySession();
@@ -1309,30 +1320,65 @@ function AppContent() {
           </section>
         </section>
         <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
-          <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileFilesOpen(true); }}>
-            <Home size={18} /><span>Home</span>
-          </button>
-          <button type="button" className={mobileNavActive === "identify" ? "active" : ""} aria-current={mobileNavActive === "identify" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => {
-            setMobileNavActive("identify");
-            setMobileFilesOpen(false);
-            void startIdentify();
-          }}>
-            <Sparkles size={18} /><span>Identify</span>
-          </button>
-          <button type="button" className={mobileNavActive === "edit" ? "active" : ""} aria-current={mobileNavActive === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => {
-            setMobileNavActive("edit");
-            setMobileFilesOpen(false);
-          }}>
-            <Pencil size={18} /><span>Edit</span>
-          </button>
-          <button type="button" className={mobileNavActive === "run" ? "active" : ""} aria-current={mobileNavActive === "run" ? "page" : undefined} disabled={selectedBulkCount === 0 || selectedBulkCount > 10000} onClick={() => {
-            setMobileNavActive("run");
-            setSelectedBulkAction("auto-run");
-            setAutoRunStatuses({});
-            setAutoRunOpen(true);
-          }}>
-            <Play size={18} /><span>Auto Run</span>
-          </button>
+          {!mobileActionsOpen ? (
+            <>
+              <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}>
+                <Home size={18} /><span>Home</span>
+              </button>
+              <button type="button" className={mobileNavActive === "identify" ? "active" : ""} aria-current={mobileNavActive === "identify" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => {
+                setMobileNavActive("identify");
+                setMobileFilesOpen(false);
+                void startIdentify();
+              }}>
+                <Sparkles size={18} /><span>Identify</span>
+              </button>
+              <button type="button" className={mobileNavActive === "edit" ? "active" : ""} aria-current={mobileNavActive === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => {
+                setMobileNavActive("edit");
+                setMobileFilesOpen(false);
+              }}>
+                <Pencil size={18} /><span>Edit</span>
+              </button>
+              <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => {
+                setMobileActionsOpen(true);
+                setMobileFilesOpen(true);
+                setMobileNavActive("home");
+              }}>
+                <MoreHorizontal size={18} /><span>Actions</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => {
+                setMobileActionsOpen(false);
+                setMobileNavActive("home");
+                setMobileFilesOpen(true);
+              }}>
+                <Home size={18} /><span>Home</span>
+              </button>
+              <button type="button" disabled={autoRunDisabled || selectedBulkCount > 10000} onClick={() => {
+                setSelectedBulkAction("auto-run");
+                setAutoRunStatuses({});
+                setAutoRunOpen(true);
+              }}>
+                <Play size={18} /><span>Auto Run</span>
+              </button>
+              <button type="button" disabled={bulkActionsDisabled} onClick={() => {
+                setSelectedBulkAction("bulk-edit");
+                setBulkEditOpen(true);
+              }}>
+                <Pencil size={18} /><span>Bulk Edit</span>
+              </button>
+              <button type="button" disabled={bulkActionsDisabled} onClick={() => {
+                setSelectedBulkAction("rename");
+                setRenameOpen(true);
+                setRenamePreview([]);
+                setRenameError(null);
+                void previewRenames();
+              }}>
+                <FileArchive size={18} /><span>Rename</span>
+              </button>
+            </>
+          )}
         </nav>
       </section>
 
