@@ -1386,3 +1386,17 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .mobile-bottom-nav.edit-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .mobile-bottom-nav.tags-open { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+
+/* Keep mobile Home and Edit focused by hiding redundant header and bulk controls. */
+@media (max-width:680px) {
+  .bulk-selection-toolbar > button:not(.pending-save-all-button) {
+    display:none !important;
+  }
+
+  .metadata-editor-actions .metadata-clear-button,
+  .metadata-editor-actions-top .metadata-clear-button,
+  .advanced-actions-menu-item.danger {
+    display:none !important;
+  }
+}
