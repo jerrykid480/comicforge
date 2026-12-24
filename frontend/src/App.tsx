@@ -77,6 +77,7 @@ function buildRenameExample(template: string, issuePadding: string, volumePaddin
 
 function AppContent() {
   const { startActivity, updateActivity, finishActivity } = useActivity();
+  const isDesktop = typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches;
   const [apiStatus, setApiStatus] = useState<ApiStatus | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [pickerMode, setPickerMode] = useState<PickerMode>(null);
@@ -1536,7 +1537,7 @@ function AppContent() {
           }}
         />
       )}</div> : <div className="workspace-tool-content">{renameOpen && (
-        <div className="modal-backdrop workspace-rename-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) setRenameOpen(false); }}>
+        <div className="modal-backdrop workspace-rename-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) { setRenameOpen(false); setDesktopSection("edit"); } }}>
           <section className="detail-modal rename-modal workspace-embedded-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
             <div className="modal-content">
