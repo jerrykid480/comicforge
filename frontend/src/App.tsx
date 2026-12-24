@@ -1575,7 +1575,7 @@ function AppContent() {
           ) : (
             <>
               <button type="button" onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-              {workspaceActionItems.map(({ id, label, icon: Icon, disabled }) => <button key={id} type="button" disabled={disabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : bulkActionsDisabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
             </>
           )}
         </nav>
