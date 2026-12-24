@@ -251,7 +251,7 @@ function AppContent() {
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
   const selectedBulkCount = selectedBulkPaths.length;
-  const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => Boolean(pendingMetadataChanges[path])).length;
+  const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => pendingMetadataChanges[path]?.userModified === true).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || selectedPendingMetadataCount > 0;
   const autoRunDisabled = selectedBulkCount === 0;
   useEffect(() => {
