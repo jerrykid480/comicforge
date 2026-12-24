@@ -265,6 +265,15 @@ function AppContent() {
     }
   }, [isDesktop, desktopSection, autoRunOpen, selectedBulkCount]);
 
+  useEffect(() => {
+    // Bulk Edit can be opened before files are selected. Open it when the
+    // selection becomes valid, provided none of those files has pending edits.
+    if (isDesktop && desktopSection === "bulk-edit" && !bulkEditOpen
+        && selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
+      setBulkEditOpen(true);
+    }
+  }, [isDesktop, desktopSection, bulkEditOpen, selectedBulkCount, selectedPendingMetadataCount]);
+
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
     const action = actionOverride ?? selectedBulkAction;
     if (actionOverride) setSelectedBulkAction(actionOverride);
@@ -1589,7 +1598,7 @@ function AppContent() {
             window.setTimeout(() => setSaveFlash(false), 1100);
           }}
         />
-      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
+      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
           <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
