@@ -1,1 +1,0 @@
-"""ComicSmith application services."""

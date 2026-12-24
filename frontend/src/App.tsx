@@ -2256,7 +2256,7 @@ function AppContent() {
                       const inspected = await requestInspection([item.path]);
                       const valid = inspected.filter((entry) => entry.ok && entry.inspection);
                       if (valid.length) {
-                        setResults((current) => { const byPath = new Map(current.map((entry) => [entry.path, entry])); valid.forEach((entry) => byPath.set(entry.path, entry)); return [...byPath.values()]; });
+                        setResults((current) => [...current.filter((entry) => !valid.some((added) => added.path === entry.path)), ...valid]);
                         setBulkSelection((current) => new Set([...current, ...valid.map((entry) => entry.path)]));
                         setSelectedResultsPage(0);
                         if (!activeResultPath && valid[0]) setActiveResultPath(valid[0].path);
