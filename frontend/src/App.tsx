@@ -118,6 +118,7 @@ function AppContent() {
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
   const [pendingOpenRequest, setPendingOpenRequest] = useState<PendingOpenRequest | null>(null);
+  const [pendingSelectionPath, setPendingSelectionPath] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<"clear-cache" | "rename" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -428,6 +429,45 @@ function AppContent() {
       finishActivity(activityId, "error", "Save All failed", message);
       setError(message);
       return false;
+    } finally {
+      setSavingAllPending(false);
+    }
+  }
+
+  async function savePendingMetadataForSelection(path: string): Promise<string | null> {
+    const pending = pendingMetadataChanges[path];
+    if (!pending || savingAllPending) return null;
+    setSavingAllPending(true);
+    setError(null);
+    const filename = path.split(/[\\/]/).pop() ?? path;
+    const activityId = startActivity("Save metadata", `Saving changes for ${filename}`);
+    try {
+      const response = await fetch("/api/comics/save-metadata", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path, updates: pending.updates, series_year: pending.seriesYear }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
+      if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
+      const nextPath = String(payload.path ?? path);
+      await updateStoredInspection(path, nextPath, payload.inspection as Inspection);
+      if (activeResultPath === path) setActiveResultPath(nextPath);
+      setPendingMetadataChanges((current) => {
+        if (current[path] !== pending) return current;
+        const next = { ...current };
+        delete next[path];
+        return next;
+      });
+      finishActivity(activityId, "success", `Saved changes for ${filename}`);
+      setSaveFlash(true);
+      window.setTimeout(() => setSaveFlash(false), 1100);
+      return nextPath;
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.";
+      finishActivity(activityId, "error", `Unable to save ${filename}`, message);
+      setError(message);
+      return null;
     } finally {
       setSavingAllPending(false);
     }
@@ -1231,6 +1271,33 @@ function AppContent() {
   
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
+      {pendingSelectionPath && (
+        <ConfirmDialog
+          title="Unsaved metadata changes"
+          description="This comic has unsaved metadata changes. Save them before adding it to the Bulk Edit or Rename selection?"
+          actions={[
+            {
+              label: "Save Changes & Select",
+              variant: "primary",
+              disabled: savingAllPending || !pendingMetadataChanges[pendingSelectionPath],
+              onClick: async () => {
+                const path = pendingSelectionPath;
+                const savedPath = await savePendingMetadataForSelection(path);
+                if (!savedPath) return;
+                setBulkSelection((current) => new Set(current).add(savedPath));
+                setPendingSelectionPath(null);
+              },
+            },
+            {
+              label: "Don't Select",
+              variant: "secondary",
+              disabled: savingAllPending,
+              onClick: () => setPendingSelectionPath(null),
+            },
+          ]}
+          onClose={() => { if (!savingAllPending) setPendingSelectionPath(null); }}
+        />
+      )}
       {pendingOpenRequest && (
         <ConfirmDialog
           title="Unsaved metadata changes"
@@ -1328,7 +1395,13 @@ function AppContent() {
                   <Save size={14} /> {savingAllPending ? "Saving pending..." : "Save All (" + pendingMetadataCount + ")"}
                 </button>}
                 <span className="mobile-selection-count">{selectedBulkCount} selected</span>
-                <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
+                <button className="secondary-button" onClick={() => {
+                  const validResults = results.filter((item) => item.ok && item.inspection);
+                  const cleanPaths = validResults.filter((item) => !pendingMetadataChanges[item.path]).map((item) => item.path);
+                  setBulkSelection(new Set(cleanPaths));
+                  const firstPending = validResults.find((item) => Boolean(pendingMetadataChanges[item.path]));
+                  if (firstPending) setPendingSelectionPath(firstPending.path);
+                }}>Select all</button>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
                 <div className="bulk-action-control">
                   <label htmlFor="selected-bulk-action">Actions</label>
@@ -1380,12 +1453,19 @@ function AppContent() {
                           setSelectedResultsPage(Math.floor(results.indexOf(item) / selectedResultsPageSize));
                           return;
                         }
-                        setBulkSelection((current) => {
-                          const next = new Set(current);
-                          if (next.has(item.path)) next.delete(item.path);
-                          else next.add(item.path);
-                          return next;
-                        });
+                        if (bulkSelection.has(item.path)) {
+                          setBulkSelection((current) => {
+                            const next = new Set(current);
+                            next.delete(item.path);
+                            return next;
+                          });
+                          return;
+                        }
+                        if (pendingMetadataChanges[item.path]) {
+                          setPendingSelectionPath(item.path);
+                          return;
+                        }
+                        setBulkSelection((current) => new Set(current).add(item.path));
                       }}
                     >
                       <FileArchive size={18} />
