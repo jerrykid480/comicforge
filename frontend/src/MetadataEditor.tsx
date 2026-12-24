@@ -196,7 +196,12 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
   const hasProposal = (field: string) => {
     const proposed = proposedMetadata?.[field];
-    return Boolean(proposed?.trim() && proposed !== String(metadata?.[field] ?? ""));
+    if (!proposed?.trim()) return false;
+    if (field === "notes") {
+      return normalizeProductNotes(proposed, productName)
+        !== normalizeProductNotes(metadata?.[field], productName);
+    }
+    return proposed !== String(metadata?.[field] ?? "");
   };
 
   function toggleProposal(field: string, checked: boolean) {
