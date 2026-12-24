@@ -243,8 +243,10 @@ function AppContent() {
   const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || pendingMetadataCount > 0;
   const autoRunDisabled = selectedBulkCount === 0;
-  function startSelectedBulkAction() {
-    if (selectedBulkAction === "auto-run") {
+  function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
+    const action = actionOverride ?? selectedBulkAction;
+    if (actionOverride) setSelectedBulkAction(actionOverride);
+    if (action === "auto-run") {
       if (autoRunDisabled) return;
       if (selectedBulkCount > 10000) {
         setError("Auto Run supports up to 10,000 comics per job. Reduce the selected comics before starting Auto Run. Manual inspection and identification are not subject to this limit.");
@@ -252,7 +254,7 @@ function AppContent() {
       }
       setAutoRunStatuses({});
       setAutoRunOpen(true);
-    } else if (selectedBulkAction === "bulk-edit") {
+    } else if (action === "bulk-edit") {
       setBulkEditOpen(true);
     } else {
       setRenameOpen(true);
