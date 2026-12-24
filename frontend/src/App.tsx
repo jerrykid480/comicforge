@@ -112,7 +112,6 @@ function AppContent() {
   const [confirmDialog, setConfirmDialog] = useState<"clear-cache" | "rename" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [advancedActionsOpen, setAdvancedActionsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
@@ -358,19 +357,18 @@ function AppContent() {
   }, [settingsOpen]);
 
   useEffect(() => {
-    if (!pickerMode && !settingsOpen && !renameOpen && !advancedActionsOpen) return;
+    if (!pickerMode && !settingsOpen && !renameOpen) return;
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setPickerMode(null);
         closeSettings();
         setRenameOpen(false);
         setRenameFormatEditorOpen(false);
-        setAdvancedActionsOpen(false);
       }
     }
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [pickerMode, settingsOpen, renameOpen, renameFormatEditorOpen, advancedActionsOpen]);
+  }, [pickerMode, settingsOpen, renameOpen, renameFormatEditorOpen]);
 
   function addIdentifyLog(message: string) {
     setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
@@ -1168,10 +1166,6 @@ function AppContent() {
           <ActivityCenter />
           <nav className="menu-actions" aria-label="Main menu">
             <button className="icon-button header-icon-button" aria-label="Settings" title="Settings" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={18} /></button>
-            <div className="advanced-actions-dropdown">
-              <button className="icon-button header-icon-button" type="button" aria-label="Advanced Actions" title="Advanced Actions" aria-haspopup="true" aria-expanded={advancedActionsOpen} onClick={() => setAdvancedActionsOpen((open) => !open)}><MoreHorizontal size={19} /><ChevronDown size={12} /></button>
-              <div id="advanced-actions-menu-items" className="advanced-actions-menu" hidden={!advancedActionsOpen}>{!activeResult && <button type="button" className="advanced-actions-menu-item danger" disabled title="Select a comic to check for ComicInfo.xml"><Trash2 size={14} /> Delete XML</button>}</div>
-            </div>
           </nav>
         </header>
 
@@ -1361,7 +1355,6 @@ function AppContent() {
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
                         onDraftChange={handleActiveMetadataDraftChange}
-                        onAdvancedActionSelected={() => setAdvancedActionsOpen(false)}
                         onSaved={(inspection, savedPath) => {
                           handleMetadataDraftChange(activeResult.path, null);
                           const nextPath = savedPath ?? activeResult.path;
