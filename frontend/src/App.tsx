@@ -253,29 +253,30 @@ function AppContent() {
     const action = actionOverride ?? selectedBulkAction;
     if (actionOverride) setSelectedBulkAction(actionOverride);
     if (action === "auto-run") {
-      if (autoRunDisabled) return;
-      if (selectedBulkCount > 10000) {
-        setError("Auto Run supports up to 10,000 comics per job. Reduce the selected comics before starting Auto Run. Manual inspection and identification are not subject to this limit.");
-        return;
-      }
+      setBulkEditOpen(false);
+      setRenameOpen(false);
       setAutoRunStatuses({});
-      setAutoRunOpen(true);
+      setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= 10000);
     } else if (action === "bulk-edit") {
-      setBulkEditOpen(true);
+      setAutoRunOpen(false);
+      setRenameOpen(false);
+      setBulkEditOpen(selectedBulkCount > 0 && pendingMetadataCount === 0);
     } else {
-      setRenameOpen(true);
+      setAutoRunOpen(false);
+      setBulkEditOpen(false);
+      setRenameOpen(selectedBulkCount > 0 && pendingMetadataCount === 0);
       setRenamePreview([]);
       setRenameError(null);
-      void previewRenames();
+      if (selectedBulkCount > 0 && pendingMetadataCount === 0) void previewRenames();
     }
   }
 
   type WorkspaceAction = "home" | "edit" | "actions" | "auto-run" | "bulk-edit" | "rename";
 
   const workspaceActionItems = [
-    { id: "auto-run" as const, label: "Auto Run", icon: Play, disabled: autoRunDisabled || selectedBulkCount > 10000 },
-    { id: "bulk-edit" as const, label: "Bulk Edit", icon: Pencil, disabled: bulkActionsDisabled },
-    { id: "rename" as const, label: "Rename", icon: FileArchive, disabled: bulkActionsDisabled },
+    { id: "auto-run" as const, label: "Auto Run", icon: Play },
+    { id: "bulk-edit" as const, label: "Bulk Edit", icon: Pencil },
+    { id: "rename" as const, label: "Rename", icon: FileArchive },
   ];
 
   function handleWorkspaceAction(action: WorkspaceAction) {
@@ -1250,7 +1251,7 @@ function AppContent() {
         <section className="workspace-columns">
           <nav className="desktop-workspace-nav" aria-label="Desktop workspace">
             <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
-            {workspaceActionItems.map(({ id, label, icon: Icon, disabled }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} disabled={disabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+            {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
           </nav>
           <aside className="selected-files-panel">
             <div className="column-heading selected-files-heading">
@@ -1447,7 +1448,7 @@ function AppContent() {
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Metadata and cover preview</strong><span>After you open files or a directory, select an issue here to view its cover and embedded metadata.</span></div>
             )}
-            </> : desktopSection === "auto-run" ? <div className="workspace-tool-content"><AutoRunModal
+            </> : desktopSection === "auto-run" ? <div className="workspace-tool-content">{autoRunOpen ? <AutoRunModal
           embedded
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
@@ -1512,7 +1513,7 @@ function AppContent() {
             setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
-        /></div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen && (
+        /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : "Too many comics selected"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here. Auto Run supports up to 10,000 comics per job." : "Auto Run supports up to 10,000 comics per job. Reduce the selection to continue."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
         <BulkMetadataEditor
           embedded
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
@@ -1541,7 +1542,7 @@ function AppContent() {
             window.setTimeout(() => setSaveFlash(false), 1100);
           }}
         />
-      )}</div> : <div className="workspace-tool-content">{renameOpen && (
+      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Bulk Edit is unavailable while metadata changes are pending. Save or reject those changes first."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
         <div className="modal-backdrop workspace-rename-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) { setRenameOpen(false); setDesktopSection("edit"); } }}>
           <section className="detail-modal rename-modal workspace-embedded-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
@@ -1557,7 +1558,7 @@ function AppContent() {
             <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
           </section>
         </div>
-      )}</div>}
+      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Rename is unavailable while metadata changes are pending. Save or reject those changes first."}</span></div>}</div>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
