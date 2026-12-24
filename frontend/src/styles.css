@@ -546,7 +546,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Clear-all action stays visually secondary to saving metadata. */
 .metadata-editor-actions { display:flex; align-items:center; gap:8px; }
 .metadata-clear-button { display:inline-flex; align-items:center; gap:6px; }
-
+.metadata-tags-actions { display:flex; flex:1 1 auto; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
+.metadata-tags-menu { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); flex:1 1 100%; gap:5px; width:100%; padding:7px; border:1px solid #35445d; border-radius:10px; background:#111b2d; box-shadow:0 6px 18px rgba(0,0,0,.2); }
+.metadata-tags-menu button { display:flex; min-width:0; min-height:58px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:8px 5px; border:0; border-radius:8px; color:#91a0b5; background:transparent; text-align:center; font:600 10px "DM Sans",sans-serif; cursor:pointer; }
+.metadata-tags-menu button:hover:not(:disabled) { color:#f0b183; background:#d9773518; }
+.metadata-tags-menu button:disabled { opacity:.35; cursor:not-allowed; }
+.metadata-tags-menu button svg { flex:0 0 auto; }
 .cover-inspection-details .schema-status-valid { color: #69c98a; cursor: help; }
 .cover-inspection-details .schema-status-invalid { color: #f07878; cursor: help; }
 .cover-inspection-details .schema-status-unknown { color: #aab7ca; cursor: help; }
@@ -1439,32 +1444,36 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Desktop workspace: persistent left navigation, always-visible file list, active work area. */
 @media (min-width:681px) {
   .workspace-columns {
-    min-height:calc(100vh - 150px);
-    grid-template-columns:164px minmax(270px, 0.82fr) minmax(0, 2fr);
+    min-height:calc(100vh - 220px);
+    grid-template-columns:minmax(240px, 1fr) minmax(0, 3fr);
     gap:14px;
   }
   .desktop-workspace-nav {
     display:flex;
-    min-width:0;
-    flex-direction:column;
-    align-items:stretch;
-    gap:7px;
-    padding:12px 9px;
+    width:100%;
+    min-height:58px;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin:0 0 14px;
+    padding:8px 12px;
     border:1px solid #29364d;
-    border-radius:14px;
+    border-radius:12px;
     background:#121b2d;
   }
   .desktop-workspace-nav button {
     display:flex;
-    min-height:43px;
+    min-width:116px;
+    min-height:40px;
     align-items:center;
-    gap:11px;
-    padding:10px 12px;
+    justify-content:center;
+    gap:9px;
+    padding:9px 16px;
     border:1px solid transparent;
     border-radius:8px;
     color:#aab7ca;
     background:transparent;
-    text-align:left;
+    text-align:center;
     font:600 12px "DM Sans",sans-serif;
     cursor:pointer;
   }
@@ -1524,3 +1533,49 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   font-size:12px;
   font-weight:700;
 }
+
+
+/* Desktop batch tools live inside the right workspace column. */
+@media (min-width:681px) {
+  .workspace-tool-content { display:flex; flex:1 1 auto; min-height:0; width:100%; }
+  .workspace-tool-content > .auto-run-embedded,
+  .workspace-tool-content > .bulk-edit-embedded,
+  .workspace-tool-content > .workspace-rename-backdrop { display:flex; flex:1 1 auto; min-height:0; width:100%; position:static; inset:auto; padding:0; background:transparent; align-items:stretch; justify-content:stretch; }
+  .workspace-tool-content .workspace-embedded-modal { width:100%; max-width:none; max-height:none; height:100%; min-height:0; margin:0; box-shadow:none; }
+  .workspace-tool-content .auto-run-modal { overflow-y:auto; }
+  .workspace-tool-content .bulk-edit-modal { overflow:hidden; }
+  .workspace-tool-content .rename-modal { overflow:hidden; }
+}
+@media (max-width:680px) {
+  .workspace-tool-content { display:none; }
+}
+
+.workspace-tool-empty {
+  display:flex;
+  flex:1 1 auto;
+  min-height:240px;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:32px;
+  color:var(--muted, #8b929c);
+  text-align:center;
+}
+.workspace-tool-empty strong { color:var(--text, #e5e7eb); font-size:16px; }
+.workspace-tool-empty span { max-width:420px; line-height:1.55; }
+
+
+/* Trial comparison: show the shared Edit action menu at both ends of the desktop editor. */
+@media (min-width:681px) {
+  .detail-heading .detail-actions { display:flex; align-items:flex-start; justify-content:flex-end; flex:1 1 auto; min-width:0; }
+  .desktop-edit-action-menu { display:flex; align-items:stretch; justify-content:flex-end; flex-wrap:wrap; gap:6px; margin:0; padding:0; border:0; }
+  .desktop-edit-action-menu button { display:flex; min-width:78px; min-height:58px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:7px 10px; border:1px solid #394961; border-radius:8px; color:#dce4ef; background:#172338; font:600 10px "DM Sans",sans-serif; }
+  .desktop-edit-action-menu button svg { width:18px; height:18px; }
+  .desktop-edit-action-menu button:hover:not(:disabled) { background:#26364e; }
+  .desktop-edit-action-menu button:disabled { opacity:.4; cursor:not-allowed; }
+  .desktop-edit-action-menu:not(.tags-open) button:last-child { border-color:#8a5637; color:#fff0e4; background:#593923; }
+  .desktop-edit-action-menu.tags-open button:last-child { border-color:#914d50; color:#ffc0cb; background:#30202b; }
+  .desktop-edit-action-menu-bottom { justify-content:center; margin:16px 0 2px; padding:12px 10px 2px; border-top:1px solid #2d3b52; }
+}
+@media (max-width:680px) { .desktop-edit-action-menu { display:none !important; } }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Save, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Eraser, Save, Tag, Trash2, Undo2 } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import { normalizeProductNotes } from "./shared/productProvenance";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
@@ -108,6 +108,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [actionsTarget, setActionsTarget] = useState<HTMLElement | null>(null);
+  const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   useEffect(() => {
     setActionsTarget(document.getElementById("metadata-editor-actions"));
   }, []);
@@ -382,15 +383,29 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           <span>{metadataSource === "Filename" ? "Filename-derived suggestions, review before saving" : metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
         <div className="metadata-editor-actions">
-          {hasChanges && <button className="secondary-button reject-tag-changes-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className="secondary-button metadata-clear-button" onClick={clearStandardTags} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} />Clear tags</button>
+          <div className="metadata-tags-actions">
+            <button className="secondary-button metadata-clear-button" type="button" aria-expanded={tagsMenuOpen} onClick={() => setTagsMenuOpen((open) => !open)}><Tag size={14} />Tags <ChevronDown size={14} /></button>
+            {tagsMenuOpen && <div className="metadata-tags-menu">
+              <button type="button" onClick={() => setTagsMenuOpen(false)}><ChevronDown size={18} /><span>Back</span></button>
+              <button type="button" onClick={() => { discardChanges(); setTagsMenuOpen(false); }} disabled={saving || !hasChanges}><Undo2 size={18} /><span>Reject Changes</span></button>
+              <button type="button" onClick={() => { clearStandardTags(); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Eraser size={18} /><span>Clear All Tags</span></button>
+              <button type="button" onClick={() => { setDeleteXmlConfirmationOpen(true); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={18} /><span>Delete XML</span></button>
+            </div>}
+          </div>
           <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
             <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>
           </button>
         </div>
         {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
-          {hasChanges && <button className="secondary-button reject-tag-changes-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
-          <button className="secondary-button metadata-clear-button" onClick={clearStandardTags} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} />Clear tags</button>
+          <div className="metadata-tags-actions">
+            <button className="secondary-button metadata-clear-button" type="button" aria-expanded={tagsMenuOpen} onClick={() => setTagsMenuOpen((open) => !open)}><Tag size={14} />Tags <ChevronDown size={14} /></button>
+            {tagsMenuOpen && <div className="metadata-tags-menu">
+              <button type="button" onClick={() => setTagsMenuOpen(false)}><ChevronDown size={18} /><span>Back</span></button>
+              <button type="button" onClick={() => { discardChanges(); setTagsMenuOpen(false); }} disabled={saving || !hasChanges}><Undo2 size={18} /><span>Reject Changes</span></button>
+              <button type="button" onClick={() => { clearStandardTags(); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Eraser size={18} /><span>Clear All Tags</span></button>
+              <button type="button" onClick={() => { setDeleteXmlConfirmationOpen(true); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={18} /><span>Delete XML</span></button>
+            </div>}
+          </div>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}><><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</></button>
         </div>, actionsTarget)}
       </div>

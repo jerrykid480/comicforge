@@ -8,13 +8,14 @@ import type { ComicInspection as Inspection } from "./shared/comicTypes";
 type BulkFile = { path: string; archiveType: string };
 type Props = {
   files: BulkFile[];
+  embedded?: boolean;
   onClose: () => void;
   onSaved: (originalPath: string, inspection: Inspection, savedPath?: string) => void;
 };
 
 
 
-export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
+export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved }: Props) {
   const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set());
   const [values, setValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -79,8 +80,8 @@ export default function BulkMetadataEditor({ files, onClose, onSaved }: Props) {
   const failureCount = results.length - successCount;
 
   return (
-    <div className="modal-backdrop bulk-edit-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose(); }}>
-      <section className="detail-modal bulk-edit-modal" role="dialog" aria-modal="true" aria-labelledby="bulk-edit-title">
+    <div className={embedded ? "bulk-edit-embedded" : "modal-backdrop bulk-edit-backdrop"} role={embedded ? undefined : "presentation"} onMouseDown={(event) => { if (!embedded && event.target === event.currentTarget && !saving) onClose(); }}>
+      <section className={"detail-modal bulk-edit-modal" + (embedded ? " workspace-embedded-modal" : "")} role="dialog" aria-modal={!embedded} aria-labelledby="bulk-edit-title">
         <header className="modal-header">
           <div>
             <p className="eyebrow">BATCH METADATA UPDATE</p>

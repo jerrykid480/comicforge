@@ -77,6 +77,12 @@ function buildRenameExample(template: string, issuePadding: string, volumePaddin
 
 function AppContent() {
   const { startActivity, updateActivity, finishActivity } = useActivity();
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches);
+  useEffect(() => {
+    const updateViewport = () => setIsDesktop(window.matchMedia("(min-width: 681px)").matches);
+    window.addEventListener("resize", updateViewport);
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
   const [apiStatus, setApiStatus] = useState<ApiStatus | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [pickerMode, setPickerMode] = useState<PickerMode>(null);
@@ -247,29 +253,30 @@ function AppContent() {
     const action = actionOverride ?? selectedBulkAction;
     if (actionOverride) setSelectedBulkAction(actionOverride);
     if (action === "auto-run") {
-      if (autoRunDisabled) return;
-      if (selectedBulkCount > 10000) {
-        setError("Auto Run supports up to 10,000 comics per job. Reduce the selected comics before starting Auto Run. Manual inspection and identification are not subject to this limit.");
-        return;
-      }
+      setBulkEditOpen(false);
+      setRenameOpen(false);
       setAutoRunStatuses({});
-      setAutoRunOpen(true);
+      setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= 10000);
     } else if (action === "bulk-edit") {
-      setBulkEditOpen(true);
+      setAutoRunOpen(false);
+      setRenameOpen(false);
+      setBulkEditOpen(selectedBulkCount > 0 && pendingMetadataCount === 0);
     } else {
-      setRenameOpen(true);
+      setAutoRunOpen(false);
+      setBulkEditOpen(false);
+      setRenameOpen(selectedBulkCount > 0 && pendingMetadataCount === 0);
       setRenamePreview([]);
       setRenameError(null);
-      void previewRenames();
+      if (selectedBulkCount > 0 && pendingMetadataCount === 0) void previewRenames();
     }
   }
 
   type WorkspaceAction = "home" | "edit" | "actions" | "auto-run" | "bulk-edit" | "rename";
 
   const workspaceActionItems = [
-    { id: "auto-run" as const, label: "Auto Run", icon: Play, disabled: autoRunDisabled || selectedBulkCount > 10000 },
-    { id: "bulk-edit" as const, label: "Bulk Edit", icon: Pencil, disabled: bulkActionsDisabled },
-    { id: "rename" as const, label: "Rename", icon: FileArchive, disabled: bulkActionsDisabled },
+    { id: "auto-run" as const, label: "Auto Run", icon: Play },
+    { id: "bulk-edit" as const, label: "Bulk Edit", icon: Pencil },
+    { id: "rename" as const, label: "Rename", icon: FileArchive },
   ];
 
   function handleWorkspaceAction(action: WorkspaceAction) {
@@ -1148,16 +1155,15 @@ function AppContent() {
     finally { setRenameBusy(false); }
   }
 
-  const renderEditActionButtons = (mobile: boolean) => editTagsMenuOpen ? (
+  const renderEditActionButtons = () => editTagsMenuOpen ? (
     <>
       <button type="button" onClick={() => setEditTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear tags</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear All Tags</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
     </>
   ) : (
     <>
-      <button type="button" onClick={() => { setEditTagsMenuOpen(false); if (mobile) { setMobileNavActive("home"); setMobileFilesOpen(true); } else { selectedFileListRef.current?.scrollTo({ top: 0, behavior: "smooth" }); } }}><Home size={18} /><span>Home</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
       <button type="button" onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
@@ -1239,13 +1245,13 @@ function AppContent() {
           </nav>
         </header>
 
+          <nav className="desktop-workspace-nav" aria-label="Desktop workspace">
+            <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
+            {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+          </nav>
 
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className="workspace-columns">
-          <nav className="desktop-workspace-nav" aria-label="Desktop workspace">
-            <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
-            {workspaceActionItems.map(({ id, label, icon: Icon, disabled }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} disabled={disabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
-          </nav>
           <aside className="selected-files-panel">
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
@@ -1355,7 +1361,7 @@ function AppContent() {
                 <>
                   <div className="column-heading detail-heading">
                     <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split(/[\\/]/).pop()}</h2></div>
-                    <div className="detail-actions"><button className="primary-button" onClick={() => void startIdentify()}><Sparkles size={15} /> Identify</button><div id="metadata-editor-actions" className="metadata-top-actions" /></div>
+                    <div className="detail-actions"><div className={"desktop-edit-action-menu desktop-edit-action-menu-top" + (editTagsMenuOpen ? " tags-open" : "")} aria-label="Edit actions">{renderEditActionButtons()}</div><div id="metadata-editor-actions" className="metadata-top-actions" /></div>
                   </div>
                   <div className="comic-detail-layout">
                     <div className="cover-column">
@@ -1436,23 +1442,129 @@ function AppContent() {
                       />
                     </div>
                   </div>
+                  <div className={"desktop-edit-action-menu desktop-edit-action-menu-bottom" + (editTagsMenuOpen ? " tags-open" : "")} aria-label="Edit actions">{renderEditActionButtons()}</div>
                 </>
               )
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Metadata and cover preview</strong><span>After you open files or a directory, select an issue here to view its cover and embedded metadata.</span></div>
             )}
-            </> : <div className="desktop-workspace-placeholder">
-              <div className="desktop-workspace-placeholder-icon">{desktopSection === "auto-run" ? <Play size={26} /> : desktopSection === "bulk-edit" ? <Pencil size={26} /> : <FileArchive size={26} />}</div>
-              <p className="eyebrow">"WORKSPACE"</p>
-              <h2>{desktopSection === "auto-run" ? "Auto Run" : desktopSection === "bulk-edit" ? "Bulk Edit" : "Rename"}</h2>
-              <p>"The existing workflow is available in its dialog. Close the dialog to return to this workspace."</p>
-            </div>}
+            </> : desktopSection === "auto-run" ? <div className="workspace-tool-content">{autoRunOpen ? <AutoRunModal
+          embedded
+          open={autoRunOpen}
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
+            const metadata = item.inspection!.metadata ?? {};
+            const pending = pendingMetadataChanges[item.path];
+            return {
+              path: item.path,
+              inspection: item.inspection!,
+              startingMetadata: { ...metadata, ...(pending?.draft ?? {}) },
+              startingSeriesYear: pending?.seriesYear ?? metadata.series_year ?? null,
+            };
+          })}
+          productName={apiStatus?.product_name ?? "Application"}
+          appVersion={apiStatus?.version ?? "0.1.0"}
+          schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
+          onClose={() => { setAutoRunOpen(false); setDesktopSection("edit"); }}
+          onRemoveFromSelection={(paths) => {
+            const removedPaths = new Set(paths);
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              removedPaths.forEach((path) => next.delete(path));
+              return next;
+            });
+            setResults((current) => {
+              const remaining = current.filter((item) => !removedPaths.has(item.path));
+              if (activeResultPath && removedPaths.has(activeResultPath)) {
+                setActiveResultPath(remaining.find((item) => item.ok)?.path ?? remaining[0]?.path ?? null);
+              }
+              return remaining;
+            });
+          }}
+          onRestoreFiles={async (paths) => {
+            if (results.length || !paths.length) return;
+            setInspecting(true);
+            try {
+              const restored = await requestInspection(paths);
+              setResults(restored);
+              setBulkSelection(new Set(paths));
+              setSelectedResultsPage(0);
+              setActiveResultPath(restored.find((item) => item.ok)?.path ?? restored[0]?.path ?? null);
+            } finally {
+              setInspecting(false);
+            }
+          }}
+          onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
+          onSaved={(originalPath, inspection, savedPath) => {
+            void updateStoredInspection(originalPath, savedPath, inspection);
+            setPendingMetadataChanges((current) => {
+              if (!(originalPath in current) && !(savedPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[savedPath];
+              return next;
+            });
+            setBulkSelection((current) => {
+              if (!current.has(originalPath)) return current;
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(savedPath);
+              return next;
+            });
+            setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
+            if (activeResultPath === originalPath) setActiveResultPath(savedPath);
+          }}
+        /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : "Too many comics selected"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here. Auto Run supports up to 10,000 comics per job." : "Auto Run supports up to 10,000 comics per job. Reduce the selection to continue."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
+        <BulkMetadataEditor
+          embedded
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
+            path: item.path,
+            archiveType: item.inspection!.archive_type,
+          }))}
+          onClose={() => { setBulkEditOpen(false); setDesktopSection("edit"); }}
+          onSaved={(originalPath, inspection, savedPath) => {
+            const nextPath = savedPath ?? originalPath;
+            setPendingMetadataChanges((current) => {
+              if (!(originalPath in current) && !(nextPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[nextPath];
+              return next;
+            });
+            void updateStoredInspection(originalPath, nextPath, inspection);
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(nextPath);
+              return next;
+            });
+            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
+            setSaveFlash(true);
+            window.setTimeout(() => setSaveFlash(false), 1100);
+          }}
+        />
+      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Bulk Edit is unavailable while metadata changes are pending. Save or reject those changes first."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
+        <div className="modal-backdrop workspace-rename-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) { setRenameOpen(false); setDesktopSection("edit"); } }}>
+          <section className="detail-modal rename-modal workspace-embedded-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
+            <div className="modal-content">
+              <div className="rename-format-summary">
+                <div><span>Filename format</span><strong>{renameFormat}</strong></div>
+                <button className="secondary-button" onClick={() => setRenameFormatEditorOpen(true)}>Edit format</button>
+              </div>
+              <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
+              {renameError && <p className="error-message" role="alert">{renameError}</p>}
+              {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
+            </div>
+            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
+          </section>
+        </div>
+      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Rename is unavailable while metadata changes are pending. Save or reject those changes first."}</span></div>}</div>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
           {!mobileActionsOpen ? (
             mobileNavActive === "edit" ? (
-              renderEditActionButtons(true)
+              renderEditActionButtons()
             ) : (
               <>
                 <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
@@ -1463,7 +1575,7 @@ function AppContent() {
           ) : (
             <>
               <button type="button" onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-              {workspaceActionItems.map(({ id, label, icon: Icon, disabled }) => <button key={id} type="button" disabled={disabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : bulkActionsDisabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
             </>
           )}
         </nav>
@@ -1558,6 +1670,7 @@ function AppContent() {
       )}
 
       <AutoRunModal
+          embedded
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
             const metadata = item.inspection!.metadata ?? {};
@@ -1622,6 +1735,52 @@ function AppContent() {
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
         />
+      {!isDesktop && bulkEditOpen && (
+        <BulkMetadataEditor
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
+            path: item.path,
+            archiveType: item.inspection!.archive_type,
+          }))}
+          onClose={() => setBulkEditOpen(false)}
+          onSaved={(originalPath, inspection, savedPath) => {
+            const nextPath = savedPath ?? originalPath;
+            setPendingMetadataChanges((current) => {
+              if (!(originalPath in current) && !(nextPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[nextPath];
+              return next;
+            });
+            void updateStoredInspection(originalPath, nextPath, inspection);
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(nextPath);
+              return next;
+            });
+            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
+            setSaveFlash(true);
+            window.setTimeout(() => setSaveFlash(false), 1100);
+          }}
+        />
+      )}
+      {!isDesktop && renameOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) setRenameOpen(false); }}>
+          <section className="detail-modal rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => setRenameOpen(false)}><X size={19} /></button></header>
+            <div className="modal-content">
+              <div className="rename-format-summary">
+                <div><span>Filename format</span><strong>{renameFormat}</strong></div>
+                <button className="secondary-button" onClick={() => setRenameFormatEditorOpen(true)}>Edit format</button>
+              </div>
+              <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
+              {renameError && <p className="error-message" role="alert">{renameError}</p>}
+              {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
+            </div>
+            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
+          </section>
+        </div>
+      )}
       {pickerMode && (
         <div className="modal-backdrop picker-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
@@ -1671,6 +1830,7 @@ function AppContent() {
 
       {bulkEditOpen && (
         <BulkMetadataEditor
+          embedded
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
             path: item.path,
             archiveType: item.inspection!.archive_type,
@@ -1699,55 +1859,6 @@ function AppContent() {
         />
       )}
 
-      {settingsOpen && (
-        <div className="modal-backdrop settings-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeSettings(); }}>
-          <section className="detail-modal cache-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-            <header className="modal-header"><div><p className="eyebrow">APPLICATION PREFERENCES</p><h2 id="settings-title">Settings</h2><p className="modal-subtitle">Manage cache and file naming preferences.</p></div><button className="icon-button" aria-label="Close settings" onClick={closeSettings}><X size={19} /></button></header>
-            <nav className="modal-tabs" aria-label="Settings sections">
-              <button className={settingsTab === "cache" ? "active" : ""} onClick={() => { setSettingsTab("cache"); void loadCacheStats(); }}><Database size={14} /> Cache</button>
-              <button className={settingsTab === "renaming" ? "active" : ""} onClick={() => setSettingsTab("renaming")}>File renaming</button>
-            </nav>
-            {settingsTab === "cache" ? <>
-              <div className="modal-content">
-                {cacheError && <p className="error-message" role="alert">{cacheError}</p>}
-                {cacheStats ? <><div className="cache-summary"><div><span>Cache size</span><strong>{formatSize(cacheStats.total_bytes)}</strong></div><div><span>Entries</span><strong>{cacheStats.total_entries}</strong></div><div><span>Maximum size</span><strong>{formatSize(cacheStats.max_bytes)}</strong></div></div>
-                  <p className="cache-location">SQLite database: {cacheStats.database}<br />Last cleanup: {cacheStats.last_cleanup_at ? new Date(cacheStats.last_cleanup_at).toLocaleString() : "Not yet run"}</p>
-                  <div className="cache-category-list">{Object.entries(cacheStats.categories).map(([category, info]) => <div className="cache-category" key={category}><div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div><button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button></div>)}</div>
-                </> : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}
-              </div>
-              <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => setConfirmDialog("clear-cache")}>Clear all cache</button></footer>
-            </> : <div className="modal-content settings-section">
-              <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
-              <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
-              <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => setIssuePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
-              <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => setVolumePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
-              <p className="cache-location">Settings: {renameSettingsStatus === "loading" ? "Loading..." : renameSettingsStatus === "saving" ? "Saving..." : renameSettingsStatus === "saved" ? "Saved" : "Save failed"}</p>
-              <div className="rename-field-tokens" aria-label="Insert filename fields">
-                <span>Insert field:</span>
-                {(["series", "year", "volume", "issue", "title", "publisher"] as const).map((field) => (
-                  <button key={field} type="button" className="rename-field-token" onClick={() => {
-                    const input = renameFormatInputRef.current;
-                    const start = input?.selectionStart ?? renameFormat.length;
-                    const end = input?.selectionEnd ?? start;
-                    const token = `{${field}}`;
-                    const next = renameFormat.slice(0, start) + token + renameFormat.slice(end);
-                    setRenameFormat(next);
-                    window.requestAnimationFrame(() => {
-                      if (!input) return;
-                      input.focus();
-                      const cursor = start + token.length;
-                      input.setSelectionRange(cursor, cursor);
-                    });
-                  }}>{`{${field}}`}</button>
-                ))}
-              </div>
-              <p className="cache-location">Live example (sample metadata): <strong>{buildRenameExample(renameFormat, issuePadding, volumePadding)}</strong></p>
-              <p className="muted">The example updates as you change the format or padding. Missing metadata fields are left blank, and invalid filename characters are removed.</p>
-            </div>}
-            <footer className="modal-footer"><span>Renaming always shows a preview before files are changed.</span><button className="secondary-button" onClick={closeSettings}>Close</button></footer>
-          </section>
-        </div>
-      )}
       {renameOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) setRenameOpen(false); }}>
           <section className="detail-modal rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
