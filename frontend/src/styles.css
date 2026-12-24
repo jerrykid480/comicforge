@@ -1445,7 +1445,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 @media (min-width:681px) {
   .workspace-columns {
     min-height:calc(100vh - 220px);
-    grid-template-columns:minmax(270px, 0.82fr) minmax(0, 2fr);
+    grid-template-columns:minmax(240px, 1fr) minmax(0, 3fr);
     gap:14px;
   }
   .desktop-workspace-nav {
