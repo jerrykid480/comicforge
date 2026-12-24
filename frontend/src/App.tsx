@@ -251,8 +251,7 @@ function AppContent() {
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
   const selectedBulkCount = selectedBulkPaths.length;
-  const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => pendingMetadataChanges[path]?.userModified === true).length;
-  const bulkActionsDisabled = selectedBulkCount === 0 || selectedPendingMetadataCount > 0;
+  const bulkActionsDisabled = selectedBulkCount === 0;
   const autoRunDisabled = selectedBulkCount === 0;
   useEffect(() => {
     // Auto Run can be selected before any comics are checked. Open it as soon
@@ -275,14 +274,14 @@ function AppContent() {
     } else if (action === "bulk-edit") {
       setAutoRunOpen(false);
       setRenameOpen(false);
-      setBulkEditOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
+      setBulkEditOpen(selectedBulkCount > 0);
     } else {
       setAutoRunOpen(false);
       setBulkEditOpen(false);
-      setRenameOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
+      setRenameOpen(selectedBulkCount > 0);
       setRenamePreview([]);
       setRenameError(null);
-      if (selectedBulkCount > 0 && selectedPendingMetadataCount === 0) void previewRenames();
+      if (selectedBulkCount > 0) void previewRenames();
     }
   }
 
@@ -1588,7 +1587,7 @@ function AppContent() {
             window.setTimeout(() => setSaveFlash(false), 1100);
           }}
         />
-      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because a selected comic has user-made unsaved metadata changes. Save or reject changes on the selected comic first." : "Try opening Bulk Edit again. Only selected comics with user-made unsaved metadata changes can block this action."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
+      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Try opening Bulk Edit again."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
           <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
@@ -1606,7 +1605,7 @@ function AppContent() {
             </div>
           </section>
         </div>
-      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Rename is unavailable while metadata changes are pending. Save or reject those changes first."}</span></div>}</div>}
+      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Try opening Rename again."}</span></div>}</div>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
