@@ -1468,7 +1468,6 @@ function AppContent() {
                       />
                     </div>
                   </div>
-                  <div className={"desktop-edit-action-menu desktop-edit-action-menu-bottom" + (editTagsMenuOpen ? " tags-open" : "")} aria-label="Edit actions">{renderEditActionButtons()}</div>
                 </>
               )
             ) : (
