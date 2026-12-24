@@ -41,7 +41,7 @@ def test_cbz_without_pages_reports_zero_pages() -> None:
 def test_rar5_archive_fixture_is_recognized() -> None:
     assert RAR5_FIXTURE.is_file(), f"RAR5 fixture does not exist: {RAR5_FIXTURE}"
     with RAR5_FIXTURE.open("rb") as archive:
-        assert archive.read(8) == b"Rar!\\x1a\\x07\\x01\\x00"
+        assert archive.read(8) == b"Rar!\x1a\x07\x01\x00"
         archive.seek(0)
         result = inspect_cbr(archive, "fixture.cbr")
 
