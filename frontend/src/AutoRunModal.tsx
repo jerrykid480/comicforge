@@ -8,6 +8,7 @@ type AutoRunFile = { path: string; inspection: any; startingMetadata?: Record<st
 type JobItem = { id: number; path: string; status: string; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string } | null };
 type Props = {
   open: boolean;
+  embedded?: boolean;
   files: AutoRunFile[]; productName: string; appVersion: string; schemaVersion: string; onClose: () => void;
   onRestoreFiles: (paths: string[]) => Promise<void>;
   onStatusChange: (path: string, status: RunStatus) => void;
@@ -42,7 +43,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ open, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
+export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const activityId = useRef<string | null>(null);
   const activityJobId = useRef<string | null>(null);
@@ -289,8 +290,8 @@ export default function AutoRunModal({ open, files, onClose, onRestoreFiles, onS
   if (!open) return null;
 
   return (
-    <div className="modal-backdrop auto-run-backdrop" role="presentation">
-      <section className="detail-modal auto-run-modal" role="dialog" aria-modal="true" aria-labelledby="auto-run-title">
+    <div className={embedded ? "auto-run-embedded" : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
+      <section className={"detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role="dialog" aria-modal={!embedded} aria-labelledby="auto-run-title">
         <header className="modal-header">
           <div><p className="eyebrow">BATCH PROCESSING</p><h2 id="auto-run-title">Auto Run</h2>
             <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
