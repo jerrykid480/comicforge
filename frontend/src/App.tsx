@@ -250,6 +250,16 @@ function AppContent() {
   const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || pendingMetadataCount > 0;
   const autoRunDisabled = selectedBulkCount === 0;
+  useEffect(() => {
+    // Auto Run can be selected before any comics are checked. Open it as soon
+    // as the desktop selection becomes valid, rather than leaving the empty
+    // state visible after the user selects comics.
+    if (isDesktop && desktopSection === "auto-run" && !autoRunOpen
+        && selectedBulkCount > 0 && selectedBulkCount <= 10000) {
+      setAutoRunOpen(true);
+    }
+  }, [isDesktop, desktopSection, autoRunOpen, selectedBulkCount]);
+
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
     const action = actionOverride ?? selectedBulkAction;
     if (actionOverride) setSelectedBulkAction(actionOverride);
