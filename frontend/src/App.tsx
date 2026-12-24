@@ -204,10 +204,13 @@ function AppContent() {
       mobileSwipeStartRef.current = null;
       return;
     }
-    const scrollable = target.closest<HTMLElement>("*");
-    if (scrollable && scrollable.scrollWidth > scrollable.clientWidth + 4 && getComputedStyle(scrollable).overflowX !== "visible") {
-      mobileSwipeStartRef.current = null;
-      return;
+    for (let element: HTMLElement | null = target; element; element = element.parentElement) {
+      const overflowX = getComputedStyle(element).overflowX;
+      if (element.scrollWidth > element.clientWidth + 4 && (overflowX === "auto" || overflowX === "scroll")) {
+        mobileSwipeStartRef.current = null;
+        return;
+      }
+      if (element.classList.contains("metadata-panel")) break;
     }
     mobileSwipeStartRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
   };
