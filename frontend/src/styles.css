@@ -1096,6 +1096,21 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .activity-result.success .activity-item-heading>svg{color:#55c58c;flex:0 0 auto}.activity-result.error .activity-item-heading>svg{color:#ff9292;flex:0 0 auto}.activity-result .icon-button{width:28px;height:28px;flex:0 0 auto}
 @media(max-width:760px){.workspace-topbar{grid-template-columns:1fr auto;gap:12px}.workspace-topbar .activity-summary{grid-column:1/-1;grid-row:2;width:100%}.workspace-topbar .menu-actions{grid-column:2;grid-row:1}.workspace-topbar .brand-stack{grid-column:1;grid-row:1}.brand-stack .connection{padding-left:0}}
 
+/* Keep the complete mobile header visible while the workspace scrolls. */
+@media (max-width:680px) {
+  .workspace-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 10px 0 12px;
+    margin: 0 0 16px;
+    border-bottom: 1px solid #26334a;
+    background: #0b1020;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+}
+
 /* Mobile-first ComicForge workspace navigation and editor layout. */
 .mobile-bottom-nav { display:none; }
 @media (max-width:680px) {
