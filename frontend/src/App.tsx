@@ -247,8 +247,12 @@ function AppContent() {
   };
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
-  const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
-  const bulkActionsDisabled = selectedBulkCount === 0 || pendingMetadataCount > 0;
+  const selectedBulkPaths = results
+    .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
+    .map((item) => item.path);
+  const selectedBulkCount = selectedBulkPaths.length;
+  const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => Boolean(pendingMetadataChanges[path])).length;
+  const bulkActionsDisabled = selectedBulkCount === 0 || selectedPendingMetadataCount > 0;
   const autoRunDisabled = selectedBulkCount === 0;
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
     const action = actionOverride ?? selectedBulkAction;
@@ -261,14 +265,14 @@ function AppContent() {
     } else if (action === "bulk-edit") {
       setAutoRunOpen(false);
       setRenameOpen(false);
-      setBulkEditOpen(selectedBulkCount > 0 && pendingMetadataCount === 0);
+      setBulkEditOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
     } else {
       setAutoRunOpen(false);
       setBulkEditOpen(false);
-      setRenameOpen(selectedBulkCount > 0 && pendingMetadataCount === 0);
+      setRenameOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
       setRenamePreview([]);
       setRenameError(null);
-      if (selectedBulkCount > 0 && pendingMetadataCount === 0) void previewRenames();
+      if (selectedBulkCount > 0 && selectedPendingMetadataCount === 0) void previewRenames();
     }
   }
 
@@ -1574,7 +1578,7 @@ function AppContent() {
             window.setTimeout(() => setSaveFlash(false), 1100);
           }}
         />
-      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Bulk Edit is unavailable while metadata changes are pending. Save or reject those changes first."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
+      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
         <div className="modal-backdrop workspace-rename-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) { setRenameOpen(false); setDesktopSection("edit"); } }}>
           <section className="detail-modal rename-modal workspace-embedded-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
