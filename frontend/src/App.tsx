@@ -253,6 +253,7 @@ function AppContent() {
   const selectedBulkCount = selectedBulkPaths.length;
   const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => Boolean(pendingMetadataChanges[path])).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || selectedPendingMetadataCount > 0;
+  const renameActionsDisabled = bulkActionsDisabled;
   const autoRunDisabled = selectedBulkCount === 0;
   useEffect(() => {
     // Auto Run can be selected before any comics are checked. Open it as soon
@@ -263,6 +264,27 @@ function AppContent() {
       setAutoRunOpen(true);
     }
   }, [isDesktop, desktopSection, autoRunOpen, selectedBulkCount]);
+
+  useEffect(() => {
+    // Bulk Edit can be opened before files are selected. Open it when the
+    // selection becomes valid, provided none of those files has pending edits.
+    if (isDesktop && desktopSection === "bulk-edit" && !bulkEditOpen
+        && selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
+      setBulkEditOpen(true);
+    }
+  }, [isDesktop, desktopSection, bulkEditOpen, selectedBulkCount, selectedPendingMetadataCount]);
+
+  useEffect(() => {
+    // Rename can be selected before any comics are checked. Open the panel
+    // and build its preview once the selection is valid and has no pending edits.
+    if (isDesktop && desktopSection === "rename" && !renameOpen
+        && selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
+      setRenameOpen(true);
+      setRenamePreview([]);
+      setRenameError(null);
+      void previewRenames();
+    }
+  }, [isDesktop, desktopSection, renameOpen, selectedBulkCount, selectedPendingMetadataCount]);
 
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
     const action = actionOverride ?? selectedBulkAction;
@@ -1315,7 +1337,7 @@ function AppContent() {
                     <option value="rename">Rename selected</option>
                     <option value="auto-run">Auto Run</option>
                   </select>
-                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : bulkActionsDisabled}>Start</button>
+                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : selectedBulkAction === "rename" ? renameActionsDisabled : bulkActionsDisabled}>Start</button>
                 </div>
               </div>
             )}
@@ -1588,7 +1610,7 @@ function AppContent() {
             window.setTimeout(() => setSaveFlash(false), 1100);
           }}
         />
-      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
+      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
           <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
@@ -1606,7 +1628,7 @@ function AppContent() {
             </div>
           </section>
         </div>
-      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Rename is unavailable while metadata changes are pending. Save or reject those changes first."}</span></div>}</div>}
+      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
@@ -1623,7 +1645,7 @@ function AppContent() {
           ) : (
             <>
               <button type="button" onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : bulkActionsDisabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : id === "rename" ? renameActionsDisabled : bulkActionsDisabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
             </>
           )}
         </nav>
