@@ -1411,6 +1411,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .desktop-edit-action-menu button { display:inline-flex; min-width:112px; min-height:38px; align-items:center; justify-content:center; gap:8px; padding:8px 14px; border:1px solid #394961; border-radius:7px; color:#dce4ef; background:#172338; font:600 12px "DM Sans",sans-serif; cursor:pointer; }
   .desktop-edit-action-menu button:hover:not(:disabled) { background:#26364e; }
   .desktop-edit-action-menu button:disabled { opacity:.4; cursor:not-allowed; }
-  .desktop-edit-action-menu button:last-child:not(:first-child) { border-color:#8a5637; color:#fff0e4; background:#593923; }
+  .desktop-edit-action-menu:not(.tags-open) button:last-child { border-color:#8a5637; color:#fff0e4; background:#593923; }
+  .desktop-edit-action-menu.tags-open button:last-child { border-color:#914d50; color:#ffc0cb; background:#30202b; }
 }
 @media (max-width:680px) { .desktop-edit-action-menu { display:none !important; } }
