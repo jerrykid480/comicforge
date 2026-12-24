@@ -14,6 +14,7 @@ type Props = {
   onStatusChange: (path: string, status: RunStatus) => void;
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
   onRemoveFromSelection: (paths: string[]) => void;
+  onRunningChange: (running: boolean) => void;
 };
 
 function StatusIcon({ status }: { status: RunStatus }) {
@@ -43,7 +44,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection }: Props) {
+export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const activityId = useRef<string | null>(null);
   const activityJobId = useRef<string | null>(null);
@@ -101,6 +102,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     setActivity(latest?.result?.activity ?? []);
     const isActive = ["queued", "running"].includes(payload.job.status);
     setRunning(isActive);
+    onRunningChange(isActive);
     setStarted(true);
     if (!isActive) setError(payload.job.error ?? null);
   }, []);
@@ -172,6 +174,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
         }
         const isActive = ["queued", "running"].includes(payload.job.status);
         setRunning(isActive);
+        onRunningChange(isActive);
         if (!isActive) setError(payload.job.error ?? null);
       } catch (reason) {
         if (!cancelled) setError(reason instanceof Error ? reason.message : "Could not refresh Auto Run progress.");
@@ -246,6 +249,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
       setJobId(payload.job_id);
       setStarted(true);
       setRunning(true);
+      onRunningChange(true);
       setJobItems(files.map((file, index) => ({ id: -(index + 1), path: file.path, status: "pending" })));
       files.forEach((file) => onStatusChange(file.path, "Queued"));
     } catch (reason) {
@@ -292,7 +296,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
         <header className="modal-header">
           <div><p className="eyebrow">BATCH PROCESSING</p><h2 id="auto-run-title">Auto Run</h2>
             <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
-          <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>
+          {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
         </header>
         <div className="auto-run-mode-row">
           <span>Run mode</span>
@@ -302,7 +306,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
           </div>
           {!started && <p>{files.length} selected comic(s) will be processed sequentially.</p>}
           {!started && <label className="auto-run-cleanup-option"><input type="checkbox" checked={removeCompletedFromSelection} onChange={(event) => setRemoveCompletedFromSelection(event.target.checked)} /> Remove Saved and Unchanged comics from the selected list as they complete</label>}
-          {started && <p>This job continues in the background. You can close this window and return later.</p>}
+          {started && <p>{running ? "Auto Run is active. Stay on this screen until the job finishes." : "This job has finished. You can close this window or review its results later."}</p>}
         </div>
         {!started && recentJobs.length > 0 && <div className="auto-run-recent-jobs">
           <div className="auto-run-section-heading">
@@ -362,8 +366,8 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
           </section>
         </div>
         <footer className="modal-footer auto-run-footer">
-          <span>{running ? "The backend processes one comic at a time. Closing this window will not stop the job." : started ? "Job results are saved and can be reviewed when you return." : "Archives are only written when meaningful metadata changes are found."}</span>
-          {started && <button className="secondary-button" onClick={onClose}>Close</button>}
+          <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed when you return." : "Archives are only written when meaningful metadata changes are found."}</span>
+          {started && !running && <button className="secondary-button" onClick={onClose}>Close</button>}
         </footer>
       </section>
     </div>
