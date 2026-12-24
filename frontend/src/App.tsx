@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, MoreHorizontal, Pencil, Play, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
-import { ActivityProvider } from "./activity/ActivityContext";
+import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import AutoRunModal from "./AutoRunModal";
