@@ -232,7 +232,7 @@ jobs:
             sleep 2
           done
           test -n "$health_response"
-          # The API's Python storage layer must use the same same
+          # The API's Python storage layer must use the same
           # mapped directory initialized by the entrypoint.
           docker exec comicforge-smoke test -f /config/jobs/jobs.sqlite3
           docker exec comicforge-smoke sh -c 'test "$(stat -c "%u:%g" /config/jobs/jobs.sqlite3)" = "99:100"'
