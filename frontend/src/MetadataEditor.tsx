@@ -38,7 +38,7 @@ type Props = {
   seriesYear?: string | null;
   pendingDraft?: PendingMetadataDraft | null;
   saveRequest?: number;
-  mobileTagsActionRequest?: { id: number; action: "clear" | "delete" } | null;
+  mobileTagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
   onDraftChange?: (draft: PendingMetadataDraft | null) => void;
   onSaved: (inspection: Inspection, savedPath?: string) => void;
   onAdvancedActionSelected?: () => void;
@@ -357,8 +357,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     }
   }
 
-  const mobileTagsActionHandlersRef = useRef({ clear: clearStandardTags, delete: () => setDeleteXmlConfirmationOpen(true) });
-  mobileTagsActionHandlersRef.current = { clear: clearStandardTags, delete: () => setDeleteXmlConfirmationOpen(true) };
+  const mobileTagsActionHandlersRef = useRef({ clear: clearStandardTags, delete: () => setDeleteXmlConfirmationOpen(true), reject: discardChanges });
+  mobileTagsActionHandlersRef.current = { clear: clearStandardTags, delete: () => setDeleteXmlConfirmationOpen(true), reject: discardChanges };
   const previousMobileTagsActionRef = useRef(mobileTagsActionRequest?.id ?? 0);
   useEffect(() => {
     if (!mobileTagsActionRequest || previousMobileTagsActionRef.current === mobileTagsActionRequest.id) return;
@@ -380,14 +380,14 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           <span>{metadataSource === "Filename" ? "Filename-derived suggestions, review before saving" : metadata ? "Loaded embedded metadata" : "New metadata"} · ComicInfo schema v2.0</span>
         </div>
         <div className="metadata-editor-actions">
-          {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
+          {hasChanges && <button className="secondary-button reject-tag-changes-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
           <button className="secondary-button metadata-clear-button" onClick={clearStandardTags} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} />Clear tags</button>
           <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
             <><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</>
           </button>
         </div>
         {actionsTarget && createPortal(<div className="metadata-editor-actions metadata-editor-actions-top">
-          {hasChanges && <button className="secondary-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
+          {hasChanges && <button className="secondary-button reject-tag-changes-button" onClick={discardChanges} disabled={saving}>Reject tag changes</button>}
           <button className="secondary-button metadata-clear-button" onClick={clearStandardTags} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} />Clear tags</button>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}><><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</></button>
         </div>, actionsTarget)}
