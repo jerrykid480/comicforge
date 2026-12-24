@@ -1317,25 +1317,25 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Mobile file picker: dock the Open action above the bottom navigation. */
+/* Mobile file picker: dock the Open action at the bottom of the picker. */
 @media (max-width:680px) {
   .picker-modal .picker-list {
     max-height:none;
-    padding-bottom:150px;
+    padding-bottom:110px;
   }
 
   .picker-modal > .picker-footer {
     position:fixed;
     z-index:54;
     right:0;
-    bottom:calc(62px + env(safe-area-inset-bottom));
+    bottom:0;
     left:0;
     display:flex;
     align-items:stretch;
     flex-direction:column;
     gap:8px;
     margin:0;
-    padding:10px 12px;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
     border-top:1px solid #35445d;
     background:#111b2d;
     box-shadow:0 -8px 20px #05091488;
