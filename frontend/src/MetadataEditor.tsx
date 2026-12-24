@@ -23,7 +23,7 @@ export type PendingMetadataDraft = {
   pagesTouched: boolean;
   updates: Record<string, unknown>;
   seriesYear: string | null;
-  userModified: boolean;
+  userModified?: boolean;
 };
 
 type Props = {
