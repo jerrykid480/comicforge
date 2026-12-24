@@ -14,6 +14,79 @@ permissions:
   contents: read
 
 jobs:
+  repository-integrity:
+    name: Protect repository integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify required project files and detect mass deletions
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -Eeuo pipefail
+
+          required_paths=(
+            ".github/workflows/ci.yml"
+            "Dockerfile"
+            "docker-compose.yml"
+            "docker-entrypoint.sh"
+            "branding.json"
+            "backend/pyproject.toml"
+            "backend/requirements.txt"
+            "backend/archive_manager"
+            "backend/tests"
+            "frontend/package.json"
+            "frontend/package-lock.json"
+            "frontend/src"
+          )
+
+          missing=()
+          for path in "${required_paths[@]}"; do
+            if [[ ! -e "$path" ]]; then
+              missing+=("$path")
+            fi
+          done
+
+          if (( ${#missing[@]} > 0 )); then
+            printf 'Required repository paths are missing:\n' >&2
+            printf '  %s\n' "${missing[@]}" >&2
+            exit 1
+          fi
+
+          tracked_count="$(git ls-files | wc -l)"
+          if (( tracked_count < 100 )); then
+            echo "Repository integrity check failed: only $tracked_count tracked files remain (minimum: 100)." >&2
+            exit 1
+          fi
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            if [[ -z "$BASE_SHA" ]] || ! git cat-file -e "$BASE_SHA^{commit}"; then
+              echo "Could not resolve the pull request base commit for deletion analysis." >&2
+              exit 1
+            fi
+
+            base_count="$(git ls-tree -r --name-only "$BASE_SHA" | wc -l)"
+            deleted_count="$(git diff --diff-filter=D --name-only "$BASE_SHA...HEAD" | wc -l)"
+            deletion_limit=$(( (base_count + 4) / 5 ))
+            if (( deletion_limit < 20 )); then
+              deletion_limit=20
+            fi
+
+            echo "Base tracked files: $base_count"
+            echo "Files deleted by this pull request: $deleted_count"
+            echo "Mass-deletion limit: $deletion_limit"
+
+            if (( deleted_count > deletion_limit )); then
+              echo "Repository integrity check failed: this pull request deletes too many tracked files." >&2
+              echo "Review the deletions and split intentional repository restructuring into a separately reviewed change." >&2
+              exit 1
+            fi
+          fi
+
+          echo "Repository integrity check passed ($tracked_count tracked files; required paths present)."
   branding-validation:
     name: Validate branding configuration
     runs-on: ubuntu-latest
