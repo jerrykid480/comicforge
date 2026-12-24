@@ -63,10 +63,10 @@ def build_template(repository: str, dockerhub_username: str) -> ET.Element:
         },
         {
             "Name": "Application data",
-            "Target": "/config",
+            "Target": "/app/data",
             "Default": f"/mnt/user/appdata/{name}",
             "Mode": "rw",
-            "Description": "Persistent ComicForge application data",
+            "Description": "Persistent ComicForge settings, cache, and Auto Run history",
             "Type": "Path",
         },
         {
