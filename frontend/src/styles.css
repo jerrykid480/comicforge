@@ -1365,3 +1365,22 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     white-space:normal;
   }
 }
+
+
+/* Mobile Edit navigation owns Identify and Save actions, replacing their editor buttons. */
+@media (max-width:680px) {
+  .detail-heading .detail-actions > .primary-button,
+  .metadata-editor-actions .metadata-top-save-button,
+  .metadata-editor-actions-top > .primary-button,
+  .metadata-editor-footer {
+    display:none !important;
+  }
+
+  .mobile-bottom-nav {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+
+  .mobile-bottom-nav.actions-open {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+}
