@@ -1159,3 +1159,30 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .metadata-editor-footer > button { width:100%!important; }
 }
 @media (min-width:681px) { .mobile-bottom-nav { display:none!important; } }
+
+
+/* Mobile Actions mode: select comics by tapping their full row. */
+.mobile-selection-count { display:none; }
+@media (max-width:680px) {
+  .mobile-actions-mode .selected-file-row > input[type="checkbox"] { display:none; }
+  .mobile-actions-mode .selected-file-row { cursor:pointer; }
+  .mobile-actions-mode .selected-file-row.selected-for-action {
+    background:#342a2b;
+    box-shadow:inset 3px 0 #d97735;
+  }
+  .mobile-actions-mode .selected-file-row.selected-for-action .selected-file {
+    background:transparent;
+  }
+  .mobile-actions-mode .selected-file-row.selected-for-action .selected-file > svg:first-child {
+    color:#f0b183;
+  }
+  .mobile-actions-mode .bulk-action-control { display:none; }
+  .mobile-actions-mode .mobile-selection-count {
+    display:block;
+    flex:1 0 100%;
+    padding:2px 2px 4px;
+    color:#f0b183;
+    font-size:12px;
+    font-weight:700;
+  }
+}
