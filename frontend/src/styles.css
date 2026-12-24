@@ -1687,3 +1687,33 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     max-height: none;
   }
 }
+
+
+/* Match the Settings dialog's mobile placement and give Activity Center a real scroll area. */
+@media (max-width: 680px) {
+  .activity-backdrop {
+    align-items: start;
+    overflow-y: auto;
+    padding: max(72px, calc(env(safe-area-inset-top) + 56px)) 10px max(16px, env(safe-area-inset-bottom));
+  }
+  .activity-modal {
+    width: 100%;
+    max-height: calc(100dvh - max(72px, calc(env(safe-area-inset-top) + 56px)) - max(16px, env(safe-area-inset-bottom)));
+    border-radius: 13px;
+    min-height: 0;
+  }
+  .activity-modal .modal-header {
+    padding-top: 16px;
+  }
+  .activity-modal .icon-button {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+  }
+  .activity-modal .activity-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
