@@ -1339,7 +1339,7 @@ function AppContent() {
                   <button type="button" onClick={() => { setMobileNavActive("home"); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
                   <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
                   <button type="button" onClick={() => setMobileTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || pendingMetadataCount === 0 || savingAllPending} onClick={() => setMobileSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
+                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setMobileSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
                 </>
               )
             ) : (
