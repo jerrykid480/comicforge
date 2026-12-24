@@ -1345,7 +1345,7 @@ function AppContent() {
             ) : (
               <>
                 <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
-                <button type="button" className={mobileNavActive === "edit" ? "active" : ""} aria-current={mobileNavActive === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setMobileNavActive("edit"); setMobileFilesOpen(false); setMobileTagsMenuOpen(false); }}><Pencil size={18} /><span>Edit</span></button>
+                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setMobileNavActive("edit"); setMobileFilesOpen(false); setMobileTagsMenuOpen(false); }}><Pencil size={18} /><span>Edit</span></button>
                 <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => { setMobileActionsOpen(true); setMobileFilesOpen(true); setMobileNavActive("home"); setMobileTagsMenuOpen(false); }}><MoreHorizontal size={18} /><span>Actions</span></button>
               </>
             )
