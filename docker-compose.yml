@@ -9,7 +9,7 @@ services:
       - "${ARCHIVE_MANAGER_PORT:-8000}:8000"
     environment:
       ARCHIVE_MANAGER_COMICS_DIR: /comics
-      ARCHIVE_MANAGER_DATA_DIR: /app/data/archive-manager
+      ARCHIVE_MANAGER_DATA_DIR: /config/archive-manager
       COMIC_VINE_API_KEY: ${COMIC_VINE_API_KEY:-}
       PUID: ${PUID:-99}
       PGID: ${PGID:-100}
@@ -17,6 +17,5 @@ services:
     volumes:
       # Point this host path at the folder containing your comics. CBR saves convert to CBZ and remove the CBR after validation.
       - ${ARCHIVE_MANAGER_COMICS_PATH:-./comics}:/comics:rw
-      # Persistent application settings, cache, and job history.
-      - ${ARCHIVE_MANAGER_CONFIG_PATH:-./config}:/app/data
+      - ${ARCHIVE_MANAGER_CONFIG_PATH:-./config}:/config
     restart: unless-stopped
