@@ -52,10 +52,10 @@ Add these two **Path** mappings. Replace the example host paths with the locatio
 | Container Path | Example Host Path | Access |
 |---|---|---|
 | `/comics` | `/mnt/user/Comics` | Read/write |
-| `/app/data` | `/mnt/user/appdata/comicforge` | Read/write |
+| `/config` | `/mnt/user/appdata/comicforge` | Read/write |
 
 - **Comics**: Map the folder containing your comic library. Read/write access is required because ComicForge saves metadata and converts CBR files to CBZ.
-- **Application data**: Stores all persistent ComicForge settings, cache databases, and Auto Run job history. This mapping is required. The container now refuses to start if it is missing, preventing durable data from being silently written into the container filesystem.
+- **Config**: Stores ComicForge's persistent application data and cache. Keep this mapping so that data survives container updates and recreations.
 
 ### User and file permissions
 
@@ -88,7 +88,7 @@ The API key is optional if you are manually editing existing metadata. ComicVine
 5. Choose the series, select an issue, and compare the provider cover with the local cover.
 6. Apply the reviewed match to the workspace.
 7. Edit metadata individually or select multiple comics for bulk editing.
-8. Save the changes.
+8. Save the changes. 
 
 ## Metadata and archive safety
 
