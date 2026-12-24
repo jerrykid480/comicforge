@@ -1155,16 +1155,15 @@ function AppContent() {
     finally { setRenameBusy(false); }
   }
 
-  const renderEditActionButtons = (mobile: boolean) => editTagsMenuOpen ? (
+  const renderEditActionButtons = () => editTagsMenuOpen ? (
     <>
       <button type="button" onClick={() => setEditTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear tags</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear All Tags</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
     </>
   ) : (
     <>
-      <button type="button" onClick={() => { setEditTagsMenuOpen(false); if (mobile) { setMobileNavActive("home"); setMobileFilesOpen(true); } else { selectedFileListRef.current?.scrollTo({ top: 0, behavior: "smooth" }); } }}><Home size={18} /><span>Home</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
       <button type="button" onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
@@ -1362,7 +1361,7 @@ function AppContent() {
                 <>
                   <div className="column-heading detail-heading">
                     <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split(/[\\/]/).pop()}</h2></div>
-                    <div className="detail-actions"><button className="primary-button" onClick={() => void startIdentify()}><Sparkles size={15} /> Identify</button><div id="metadata-editor-actions" className="metadata-top-actions" /></div>
+                    <div className="detail-actions"><div className={"desktop-edit-action-menu desktop-edit-action-menu-top" + (editTagsMenuOpen ? " tags-open" : "")} aria-label="Edit actions">{renderEditActionButtons()}</div><div id="metadata-editor-actions" className="metadata-top-actions" /></div>
                   </div>
                   <div className="comic-detail-layout">
                     <div className="cover-column">
@@ -1443,6 +1442,7 @@ function AppContent() {
                       />
                     </div>
                   </div>
+                  <div className={"desktop-edit-action-menu desktop-edit-action-menu-bottom" + (editTagsMenuOpen ? " tags-open" : "")} aria-label="Edit actions">{renderEditActionButtons()}</div>
                 </>
               )
             ) : (
@@ -1564,7 +1564,7 @@ function AppContent() {
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
           {!mobileActionsOpen ? (
             mobileNavActive === "edit" ? (
-              renderEditActionButtons(true)
+              renderEditActionButtons()
             ) : (
               <>
                 <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
