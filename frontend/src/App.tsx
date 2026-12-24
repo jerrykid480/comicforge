@@ -94,7 +94,7 @@ function AppContent() {
   const [failedCoverPath, setFailedCoverPath] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
-  const [mobileNavActive, setMobileNavActive] = useState<"home" | "identify" | "edit" | "run">("home");
+  const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit" | "run">("home");
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
@@ -1325,13 +1325,6 @@ function AppContent() {
             <>
               <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}>
                 <Home size={18} /><span>Home</span>
-              </button>
-              <button type="button" className={mobileNavActive === "identify" ? "active" : ""} aria-current={mobileNavActive === "identify" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => {
-                setMobileNavActive("identify");
-                setMobileFilesOpen(false);
-                void startIdentify();
-              }}>
-                <Sparkles size={18} /><span>Identify</span>
               </button>
               <button type="button" className={mobileNavActive === "edit" ? "active" : ""} aria-current={mobileNavActive === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => {
                 setMobileNavActive("edit");
