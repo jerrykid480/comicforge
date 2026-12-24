@@ -1673,6 +1673,117 @@ function AppContent() {
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
         />
+      {!isDesktop && <AutoRunModal
+          open={autoRunOpen}
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
+            const metadata = item.inspection!.metadata ?? {};
+            const pending = pendingMetadataChanges[item.path];
+            return {
+              path: item.path,
+              inspection: item.inspection!,
+              startingMetadata: { ...metadata, ...(pending?.draft ?? {}) },
+              startingSeriesYear: pending?.seriesYear ?? metadata.series_year ?? null,
+            };
+          })}
+          productName={apiStatus?.product_name ?? "Application"}
+          appVersion={apiStatus?.version ?? "0.1.0"}
+          schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
+          onClose={() => setAutoRunOpen(false)}
+          onRemoveFromSelection={(paths) => {
+            const removedPaths = new Set(paths);
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              removedPaths.forEach((path) => next.delete(path));
+              return next;
+            });
+            setResults((current) => {
+              const remaining = current.filter((item) => !removedPaths.has(item.path));
+              if (activeResultPath && removedPaths.has(activeResultPath)) {
+                setActiveResultPath(remaining.find((item) => item.ok)?.path ?? remaining[0]?.path ?? null);
+              }
+              return remaining;
+            });
+          }}
+          onRestoreFiles={async (paths) => {
+            if (results.length || !paths.length) return;
+            setInspecting(true);
+            try {
+              const restored = await requestInspection(paths);
+              setResults(restored);
+              setBulkSelection(new Set(paths));
+              setSelectedResultsPage(0);
+              setActiveResultPath(restored.find((item) => item.ok)?.path ?? restored[0]?.path ?? null);
+            } finally {
+              setInspecting(false);
+            }
+          }}
+          onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
+          onSaved={(originalPath, inspection, savedPath) => {
+            void updateStoredInspection(originalPath, savedPath, inspection);
+            setPendingMetadataChanges((current) => {
+              if (!(originalPath in current) && !(savedPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[savedPath];
+              return next;
+            });
+            setBulkSelection((current) => {
+              if (!current.has(originalPath)) return current;
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(savedPath);
+              return next;
+            });
+            setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
+            if (activeResultPath === originalPath) setActiveResultPath(savedPath);
+          }}
+        />}
+      {!isDesktop && bulkEditOpen && (
+        <BulkMetadataEditor
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
+            path: item.path,
+            archiveType: item.inspection!.archive_type,
+          }))}
+          onClose={() => setBulkEditOpen(false)}
+          onSaved={(originalPath, inspection, savedPath) => {
+            const nextPath = savedPath ?? originalPath;
+            setPendingMetadataChanges((current) => {
+              if (!(originalPath in current) && !(nextPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[nextPath];
+              return next;
+            });
+            void updateStoredInspection(originalPath, nextPath, inspection);
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(nextPath);
+              return next;
+            });
+            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
+            setSaveFlash(true);
+            window.setTimeout(() => setSaveFlash(false), 1100);
+          }}
+        />
+      )}
+      {!isDesktop && renameOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) setRenameOpen(false); }}>
+          <section className="detail-modal rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => setRenameOpen(false)}><X size={19} /></button></header>
+            <div className="modal-content">
+              <div className="rename-format-summary">
+                <div><span>Filename format</span><strong>{renameFormat}</strong></div>
+                <button className="secondary-button" onClick={() => setRenameFormatEditorOpen(true)}>Edit format</button>
+              </div>
+              <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
+              {renameError && <p className="error-message" role="alert">{renameError}</p>}
+              {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
+            </div>
+            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
+          </section>
+        </div>
+      )}
       {pickerMode && (
         <div className="modal-backdrop picker-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
