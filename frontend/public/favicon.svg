@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">ComicForge</title>
+  <defs>
+    <linearGradient id="fire" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a24"/>
+      <stop offset=".55" stop-color="#f04424"/>
+      <stop offset="1" stop-color="#b91f24"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#343a40"/>
+      <stop offset="1" stop-color="#101316"/>
+    </linearGradient>
+  </defs>
+
+  <!-- A compact, rising forge flame -->
+  <path fill="url(#fire)" d="M66 7C61 22 43 31 43 49c0 7 3 12 7 16-15-3-22-14-19-29C17 50 19 68 31 78h67c13-15 12-34-2-49 1 14-5 22-13 26C87 34 77 18 66 7Z"/>
+  <path fill="#ffb13b" d="M64 31c-2 12-13 19-13 31 0 8 5 14 13 18 10-8 15-16 12-26-2-8-8-15-12-23Z"/>
+  <path fill="#fff0d5" d="M65 54c-1 8-8 13-8 20 0 4 2 7 7 10 6-5 9-10 8-16-1-5-4-10-7-14Z"/>
+
+  <!-- Anvil silhouette -->
+  <path fill="url(#steel)" stroke="#080a0c" stroke-width="2.5" stroke-linejoin="round" d="M12 72h104l-7 13c-3 6-9 10-18 13l-15 5-7 13H45l-7-13-17-6C12 93 7 88 5 82l7-10Z"/>
+  <path fill="#69727a" d="M15 76h94l-4 7H11l4-7Z"/>
+  <path fill="#080a0c" d="M45 103h29l-5 10H49l-4-10Z"/>
+
+  <!-- Bold F mark, kept simple for small favicon sizes -->
+  <path fill="#fff" d="M48 82h34l-5 7H58v6h18l-5 7H58v8H48V82Z"/>
+</svg>

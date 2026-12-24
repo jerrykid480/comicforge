@@ -1,0 +1,234 @@
+from io import BytesIO
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
+
+import pytest
+
+from archive_manager.services.cbz_writer import (
+    CBZWriteError,
+    stage_cbz_metadata_update,
+    stage_cbr_as_cbz_metadata_update,
+    validate_cbz_integrity,
+)
+
+
+def make_cbz(path: Path, *, with_metadata: bool = True) -> None:
+    with ZipFile(path, "w", ZIP_DEFLATED) as archive:
+        archive.comment = b"comic archive comment"
+        archive.writestr("001.jpg", b"page one bytes")
+        archive.writestr("002.jpg", b"page two bytes")
+        if with_metadata:
+            archive.writestr(
+                "ComicInfo.xml",
+                b'<ComicInfo custom="keep"><Series>Old Series</Series><Number>1</Number><CustomField>retain</CustomField><GTIN>123</GTIN></ComicInfo>',
+            )
+
+
+def test_stages_cbz_metadata_update_without_changing_source(tmp_path: Path) -> None:
+    source = tmp_path / "comic.cbz"
+    staged = tmp_path / "staged.cbz"
+    make_cbz(source)
+    original_bytes = source.read_bytes()
+
+    result = stage_cbz_metadata_update(
+        source,
+        staged,
+        {"series": "New Series", "issue_number": "2", "title": "New Title"},
+    )
+
+    assert result == staged
+    assert source.read_bytes() == original_bytes
+    with ZipFile(staged, "r") as archive:
+        assert archive.comment == b"comic archive comment"
+        assert archive.read("001.jpg") == b"page one bytes"
+        assert archive.read("002.jpg") == b"page two bytes"
+        xml = archive.read("ComicInfo.xml")
+    assert b'custom="keep"' not in xml
+    assert b"<Series>New Series</Series>" in xml
+    assert b"<Number>2</Number>" in xml
+    assert b"<CustomField>retain</CustomField>" not in xml
+    assert b"<GTIN>123</GTIN>" not in xml
+    assert b"<Title>New Title</Title>" in xml
+
+
+def test_adds_comicinfo_when_missing(tmp_path: Path) -> None:
+    source = tmp_path / "without-info.cbz"
+    staged = tmp_path / "staged.cbz"
+    make_cbz(source, with_metadata=False)
+
+    stage_cbz_metadata_update(source, staged, {"series": "Batman", "issue_number": "1"})
+
+    with ZipFile(staged, "r") as archive:
+        assert b"<Series>Batman</Series>" in archive.read("ComicInfo.xml")
+
+
+def test_refuses_to_overwrite_existing_staged_path(tmp_path: Path) -> None:
+    source = tmp_path / "comic.cbz"
+    staged = tmp_path / "staged.cbz"
+    make_cbz(source)
+    staged.write_bytes(b"existing")
+
+    with pytest.raises(CBZWriteError, match="already exists"):
+        stage_cbz_metadata_update(source, staged, {"title": "Updated"})
+    assert staged.read_bytes() == b"existing"
+
+
+def test_refuses_cbr_writes(tmp_path: Path) -> None:
+    source = tmp_path / "comic.cbr"
+    source.write_bytes(b"not written")
+    staged = tmp_path / "staged.cbr"
+
+    with pytest.raises(CBZWriteError, match="CBZ files only"):
+        stage_cbz_metadata_update(source, staged, {"title": "Updated"})
+
+
+
+class FakeRarInfo:
+    def __init__(self, filename: str, data: bytes):
+        self.filename = filename
+        self.data = data
+        self.file_size = len(data)
+        self.compress_size = max(1, len(data))
+        self.date_time = (2020, 1, 2, 3, 4, 6)
+
+    def is_dir(self) -> bool:
+        return False
+
+    def needs_password(self) -> bool:
+        return False
+
+
+class FakeRarFile:
+    entries: list[FakeRarInfo] = []
+
+    def __init__(self, *_args, **_kwargs):
+        self._entries = self.entries
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def infolist(self):
+        return self._entries
+
+    def open(self, info, mode="r"):
+        return BytesIO(info.data)
+
+
+def test_converts_cbr_to_cbz_without_changing_page_bytes(tmp_path: Path, monkeypatch) -> None:
+    import rarfile
+
+    source = tmp_path / "Batman 001.cbr"
+    source.write_bytes(b"fake rar source")
+    staged = tmp_path / "staged.cbz"
+    pages = [
+        FakeRarInfo("001.jpg", b"original page one bytes"),
+        FakeRarInfo("002.jpg", b"original page two bytes"),
+        FakeRarInfo("ComicInfo.xml", b"<ComicInfo><Series>Batman</Series><Number>1</Number></ComicInfo>"),
+    ]
+    FakeRarFile.entries = pages
+    monkeypatch.setattr(rarfile, "RarFile", FakeRarFile)
+
+    result = stage_cbr_as_cbz_metadata_update(
+        source, staged, {"series": "Detective Comics", "issue_number": "2"},
+    )
+
+    assert result == staged
+    assert source.read_bytes() == b"fake rar source"
+    with ZipFile(staged, "r") as archive:
+        assert archive.read("001.jpg") == b"original page one bytes"
+        assert archive.read("002.jpg") == b"original page two bytes"
+        assert archive.getinfo("001.jpg").compress_type == ZIP_STORED
+        xml = archive.read("ComicInfo.xml")
+    assert b"<Series>Detective Comics</Series>" in xml
+    assert b"<Number>2</Number>" in xml
+
+
+def test_cbr_conversion_rejects_unsafe_archive_paths(tmp_path: Path, monkeypatch) -> None:
+    import rarfile
+
+    source = tmp_path / "unsafe.cbr"
+    source.write_bytes(b"fake rar source")
+    FakeRarFile.entries = [FakeRarInfo("../escape.jpg", b"page")]
+    monkeypatch.setattr(rarfile, "RarFile", FakeRarFile)
+
+    with pytest.raises(CBZWriteError, match="Unable to convert CBR"):
+        stage_cbr_as_cbz_metadata_update(source, tmp_path / "staged.cbz", {"title": "Updated"})
+
+    assert source.exists()
+    assert not (tmp_path / "staged.cbz").exists()
+
+
+def test_validate_cbz_integrity_checks_every_member_and_page_order(tmp_path: Path) -> None:
+    archive_path = tmp_path / "comic.cbz"
+    make_cbz(archive_path)
+
+    result = validate_cbz_integrity(archive_path, expected_pages=["001.jpg", "002.jpg"])
+
+    assert result["valid"] is True
+    assert result["page_count"] == 2
+
+
+def test_validate_cbz_integrity_rejects_page_order_mismatch(tmp_path: Path) -> None:
+    archive_path = tmp_path / "comic.cbz"
+    make_cbz(archive_path)
+
+    with pytest.raises(CBZWriteError, match="page names or reading order"):
+        validate_cbz_integrity(archive_path, expected_pages=["002.jpg", "001.jpg"])
+
+
+def test_validate_cbz_integrity_rejects_corrupted_archive(tmp_path: Path) -> None:
+    archive_path = tmp_path / "comic.cbz"
+    make_cbz(archive_path)
+    damaged = bytearray(archive_path.read_bytes())
+    damaged[len(damaged) // 2] ^= 0xFF
+    archive_path.write_bytes(damaged)
+
+    with pytest.raises(CBZWriteError, match="integrity validation failed|CRC validation"):
+        validate_cbz_integrity(archive_path)
+
+
+def test_repairs_duplicate_comicinfo_by_retaining_newest_entry(tmp_path: Path) -> None:
+    from datetime import datetime
+    from zipfile import ZipInfo
+    from archive_manager.services.cbz_writer import repair_cbz_multiple_comicinfo
+
+    source = tmp_path / "duplicates.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page bytes")
+        older = ZipInfo("ComicInfo.xml", date_time=(2020, 1, 1, 0, 0, 0))
+        middle = ZipInfo("legacy/ComicInfo.xml", date_time=(2021, 3, 4, 5, 6, 8))
+        newer = ZipInfo("nested/ComicInfo.xml", date_time=(2024, 5, 6, 7, 8, 10))
+        archive.writestr(older, b"<ComicInfo><Series>Old Series</Series></ComicInfo>")
+        archive.writestr(middle, b"<ComicInfo><Series>Middle Series</Series></ComicInfo>")
+        archive.writestr(newer, b"<ComicInfo><Series>Newest Series</Series></ComicInfo>")
+
+    result = repair_cbz_multiple_comicinfo(source)
+
+    assert result["metadata"]["series"] == "Newest Series"
+    assert result["comicinfo_repair"]["removed"] == ["ComicInfo.xml", "legacy/ComicInfo.xml"]
+    assert result["comicinfo_repair"]["kept"] == "nested/ComicInfo.xml"
+    assert result["comicinfo_repair"]["normalized_path"] == "ComicInfo.xml"
+    with ZipFile(source, "r") as archive:
+        assert [name for name in archive.namelist() if name.casefold().endswith("comicinfo.xml")] == ["ComicInfo.xml"]
+        assert archive.read("ComicInfo.xml") == b"<ComicInfo><Series>Newest Series</Series></ComicInfo>"
+        assert archive.read("001.jpg") == b"page bytes"
+
+
+def test_duplicate_comicinfo_repair_does_not_replace_archive_if_newest_xml_is_invalid(tmp_path: Path) -> None:
+    from zipfile import ZipInfo
+    from archive_manager.services.cbz_writer import repair_cbz_multiple_comicinfo
+
+    source = tmp_path / "invalid-newest.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page bytes")
+        archive.writestr(ZipInfo("ComicInfo.xml", date_time=(2020, 1, 1, 0, 0, 0)), b"<ComicInfo><Series>Older</Series></ComicInfo>")
+        archive.writestr(ZipInfo("nested/ComicInfo.xml", date_time=(2024, 1, 1, 0, 0, 0)), b"<not-comicinfo />")
+    original = source.read_bytes()
+
+    with pytest.raises(CBZWriteError, match="safely"):
+        repair_cbz_multiple_comicinfo(source)
+
+    assert source.read_bytes() == original

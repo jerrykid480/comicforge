@@ -1,0 +1,35 @@
+# Git, CI metadata, and repository-only configuration
+.git
+.github
+.gitignore
+.dockerignore
+
+# Documentation and development-only assets are not used by the image
+README.md
+docker-compose.yml
+docs
+mockup
+test-data
+schema_updates
+scripts
+
+# Frontend build artifacts and local dependencies
+frontend/node_modules
+frontend/dist
+
+# Python caches and test suite
+backend/tests
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+*.egg-info
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.DS_Store
