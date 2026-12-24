@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, MoreHorizontal, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Trash2, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, FileArchive, FilePlus2, Folder, FolderOpen, Home, MoreHorizontal, Pencil, Play, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Trash2, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { ActivityProvider } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
@@ -94,6 +94,7 @@ function AppContent() {
   const [failedCoverPath, setFailedCoverPath] = useState<string | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
+  const [mobileNavActive, setMobileNavActive] = useState<"home" | "identify" | "edit" | "run">("home");
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
@@ -1188,6 +1189,7 @@ function AppContent() {
                       }
                       setActiveResultPath(item.path);
                       setMobileFilesOpen(false);
+                      setMobileNavActive("edit");
                     }}>
                       <FileArchive size={18} />
                       <span><strong>{item.path.split("/").pop()}</strong></span>
@@ -1211,7 +1213,7 @@ function AppContent() {
           </aside>
 
           <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")}>
-            {activeResult && <div className="mobile-files-footer"><button type="button" className="secondary-button" onClick={() => setMobileFilesOpen(true)}><FolderOpen size={17} /> Back to file selection ({results.length})</button></div>}
+            {activeResult && <div className="mobile-files-footer"><button type="button" className="secondary-button" onClick={() => { setMobileFilesOpen(true); setMobileNavActive("home"); }}><FolderOpen size={17} /> Back to file selection ({results.length})</button></div>}
             {activeResult ? (
               !activeResult.ok || !activeResult.inspection ? (
                 <div className="metadata-empty-state"><p className="error-message">{activeResult.error ?? "Inspection failed."}</p></div>
@@ -1306,7 +1308,32 @@ function AppContent() {
             )}
           </section>
         </section>
-
+        <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+          <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileFilesOpen(true); }}>
+            <Home size={18} /><span>Home</span>
+          </button>
+          <button type="button" className={mobileNavActive === "identify" ? "active" : ""} aria-current={mobileNavActive === "identify" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => {
+            setMobileNavActive("identify");
+            setMobileFilesOpen(false);
+            void startIdentify();
+          }}>
+            <Sparkles size={18} /><span>Identify</span>
+          </button>
+          <button type="button" className={mobileNavActive === "edit" ? "active" : ""} aria-current={mobileNavActive === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => {
+            setMobileNavActive("edit");
+            setMobileFilesOpen(false);
+          }}>
+            <Pencil size={18} /><span>Edit</span>
+          </button>
+          <button type="button" className={mobileNavActive === "run" ? "active" : ""} aria-current={mobileNavActive === "run" ? "page" : undefined} disabled={selectedBulkCount === 0 || selectedBulkCount > 10000} onClick={() => {
+            setMobileNavActive("run");
+            setSelectedBulkAction("auto-run");
+            setAutoRunStatuses({});
+            setAutoRunOpen(true);
+          }}>
+            <Play size={18} /><span>Run</span>
+          </button>
+        </nav>
       </section>
 
       {identifyOpen && (
