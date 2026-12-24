@@ -202,7 +202,7 @@ jobs:
               test "$(id -u)" = "99"
               test "$(id -g)" = "100"
               test "$(umask)" = "0002"
-              test "$(stat -c "%u:%g" /config/comicforge)" = "99:100"
+              test "$(stat -c "%u:%g" /config)" = "99:100"
             '
           docker run --detach --name comicforge-smoke \
             --publish 127.0.0.1::8000 \
@@ -232,10 +232,10 @@ jobs:
             sleep 2
           done
           test -n "$health_response"
-          # The API's Python storage layer must use the same branding-derived
-          # directory created by the entrypoint on the mounted volume.
-          docker exec comicforge-smoke test -f /config/comicforge/jobs/jobs.sqlite3
-          docker exec comicforge-smoke sh -c 'test "$(stat -c "%u:%g" /config/comicforge/jobs/jobs.sqlite3)" = "99:100"'
+          # The API's Python storage layer must use the same same
+          # mapped directory initialized by the entrypoint.
+          docker exec comicforge-smoke test -f /config/jobs/jobs.sqlite3
+          docker exec comicforge-smoke sh -c 'test "$(stat -c "%u:%g" /config/jobs/jobs.sqlite3)" = "99:100"'
           printf '%s' "$health_response" | python -c '
           import json
           import sys
@@ -249,7 +249,7 @@ jobs:
           asset_path="$(grep -oE 'src="[^"]+\.js"' "$RUNNER_TEMP/comicforge-index.html" | head -n 1 | cut -d '"' -f 2)"
           test -n "$asset_path"
           curl --fail --silent --show-error "$base_url$asset_path" --output /dev/null
-          echo "Docker runtime smoke test passed: branding-derived storage, required /config mount, default UID/GID/umask, health API, and frontend assets."
+          echo "Docker runtime smoke test passed: direct /config storage, required mount, default UID/GID/umask, health API, and frontend assets."
 
   unraid-template:
     name: Generate Unraid template
