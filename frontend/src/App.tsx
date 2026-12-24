@@ -1236,7 +1236,7 @@ function AppContent() {
                     <option value="rename">Rename selected</option>
                     <option value="auto-run">Auto Run</option>
                   </select>
-                  <button className="primary-button" onClick={startSelectedBulkAction} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : bulkActionsDisabled}>Start</button>
+                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : bulkActionsDisabled}>Start</button>
                 </div>
               </div>
             )}
