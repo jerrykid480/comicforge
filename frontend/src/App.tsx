@@ -1320,7 +1320,7 @@ function AppContent() {
             )}
           </section>
         </section>
-        <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}`} aria-label="Mobile navigation">
           {!mobileActionsOpen ? (
             <>
               <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}>
