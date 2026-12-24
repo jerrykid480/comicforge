@@ -386,9 +386,10 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           <div className="metadata-tags-actions">
             <button className="secondary-button metadata-clear-button" type="button" aria-expanded={tagsMenuOpen} onClick={() => setTagsMenuOpen((open) => !open)}><Tag size={14} />Tags <ChevronDown size={14} /></button>
             {tagsMenuOpen && <div className="metadata-tags-menu">
-              <button type="button" onClick={() => { discardChanges(); setTagsMenuOpen(false); }} disabled={saving || !hasChanges}><Undo2 size={14} />Reject changes</button>
-              <button type="button" onClick={() => { clearStandardTags(); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Eraser size={14} />Clear all tags</button>
-              <button type="button" onClick={() => { setDeleteXmlConfirmationOpen(true); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} />Delete XML</button>
+              <button type="button" onClick={() => setTagsMenuOpen(false)}><ChevronDown size={18} /><span>Back</span></button>
+              <button type="button" onClick={() => { discardChanges(); setTagsMenuOpen(false); }} disabled={saving || !hasChanges}><Undo2 size={18} /><span>Reject Changes</span></button>
+              <button type="button" onClick={() => { clearStandardTags(); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Eraser size={18} /><span>Clear All Tags</span></button>
+              <button type="button" onClick={() => { setDeleteXmlConfirmationOpen(true); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={18} /><span>Delete XML</span></button>
             </div>}
           </div>
           <button className="primary-button metadata-top-save-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>
@@ -399,9 +400,10 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           <div className="metadata-tags-actions">
             <button className="secondary-button metadata-clear-button" type="button" aria-expanded={tagsMenuOpen} onClick={() => setTagsMenuOpen((open) => !open)}><Tag size={14} />Tags <ChevronDown size={14} /></button>
             {tagsMenuOpen && <div className="metadata-tags-menu">
-              <button type="button" onClick={() => { discardChanges(); setTagsMenuOpen(false); }} disabled={saving || !hasChanges}><Undo2 size={14} />Reject changes</button>
-              <button type="button" onClick={() => { clearStandardTags(); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Eraser size={14} />Clear all tags</button>
-              <button type="button" onClick={() => { setDeleteXmlConfirmationOpen(true); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={14} />Delete XML</button>
+              <button type="button" onClick={() => setTagsMenuOpen(false)}><ChevronDown size={18} /><span>Back</span></button>
+              <button type="button" onClick={() => { discardChanges(); setTagsMenuOpen(false); }} disabled={saving || !hasChanges}><Undo2 size={18} /><span>Reject Changes</span></button>
+              <button type="button" onClick={() => { clearStandardTags(); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Eraser size={18} /><span>Clear All Tags</span></button>
+              <button type="button" onClick={() => { setDeleteXmlConfirmationOpen(true); setTagsMenuOpen(false); }} disabled={saving || metadataSource !== "ComicInfo.xml"}><Trash2 size={18} /><span>Delete XML</span></button>
             </div>}
           </div>
           <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}><><Save size={15} /> {convertingCbr ? "Save metadata / convert to CBZ" : "Save metadata"}</></button>
