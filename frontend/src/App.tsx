@@ -1441,12 +1441,117 @@ function AppContent() {
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Metadata and cover preview</strong><span>After you open files or a directory, select an issue here to view its cover and embedded metadata.</span></div>
             )}
-            </> : <div className="desktop-workspace-placeholder">
-              <div className="desktop-workspace-placeholder-icon">{desktopSection === "auto-run" ? <Play size={26} /> : desktopSection === "bulk-edit" ? <Pencil size={26} /> : <FileArchive size={26} />}</div>
-              <p className="eyebrow">"WORKSPACE"</p>
-              <h2>{desktopSection === "auto-run" ? "Auto Run" : desktopSection === "bulk-edit" ? "Bulk Edit" : "Rename"}</h2>
-              <p>"The existing workflow is available in its dialog. Close the dialog to return to this workspace."</p>
-            </div>}
+            </> : desktopSection === "auto-run" ? <div className="workspace-tool-content"><AutoRunModal
+          embedded
+          open={autoRunOpen}
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
+            const metadata = item.inspection!.metadata ?? {};
+            const pending = pendingMetadataChanges[item.path];
+            return {
+              path: item.path,
+              inspection: item.inspection!,
+              startingMetadata: { ...metadata, ...(pending?.draft ?? {}) },
+              startingSeriesYear: pending?.seriesYear ?? metadata.series_year ?? null,
+            };
+          })}
+          productName={apiStatus?.product_name ?? "Application"}
+          appVersion={apiStatus?.version ?? "0.1.0"}
+          schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
+          onClose={() => { setAutoRunOpen(false); setDesktopSection("edit"); }}
+          onRemoveFromSelection={(paths) => {
+            const removedPaths = new Set(paths);
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              removedPaths.forEach((path) => next.delete(path));
+              return next;
+            });
+            setResults((current) => {
+              const remaining = current.filter((item) => !removedPaths.has(item.path));
+              if (activeResultPath && removedPaths.has(activeResultPath)) {
+                setActiveResultPath(remaining.find((item) => item.ok)?.path ?? remaining[0]?.path ?? null);
+              }
+              return remaining;
+            });
+          }}
+          onRestoreFiles={async (paths) => {
+            if (results.length || !paths.length) return;
+            setInspecting(true);
+            try {
+              const restored = await requestInspection(paths);
+              setResults(restored);
+              setBulkSelection(new Set(paths));
+              setSelectedResultsPage(0);
+              setActiveResultPath(restored.find((item) => item.ok)?.path ?? restored[0]?.path ?? null);
+            } finally {
+              setInspecting(false);
+            }
+          }}
+          onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
+          onSaved={(originalPath, inspection, savedPath) => {
+            void updateStoredInspection(originalPath, savedPath, inspection);
+            setPendingMetadataChanges((current) => {
+              if (!(originalPath in current) && !(savedPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[savedPath];
+              return next;
+            });
+            setBulkSelection((current) => {
+              if (!current.has(originalPath)) return current;
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(savedPath);
+              return next;
+            });
+            setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
+            if (activeResultPath === originalPath) setActiveResultPath(savedPath);
+          }}
+        /></div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen && (
+        <BulkMetadataEditor
+          embedded
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
+            path: item.path,
+            archiveType: item.inspection!.archive_type,
+          }))}
+          onClose={() => { setBulkEditOpen(false); setDesktopSection("edit"); }}
+          onSaved={(originalPath, inspection, savedPath) => {
+            const nextPath = savedPath ?? originalPath;
+            setPendingMetadataChanges((current) => {
+              if (!(originalPath in current) && !(nextPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[nextPath];
+              return next;
+            });
+            void updateStoredInspection(originalPath, nextPath, inspection);
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(nextPath);
+              return next;
+            });
+            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
+            setSaveFlash(true);
+            window.setTimeout(() => setSaveFlash(false), 1100);
+          }}
+        />
+      )}</div> : <div className="workspace-tool-content">{renameOpen && (
+        <div className="modal-backdrop workspace-rename-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) setRenameOpen(false); }}>
+          <section className="detail-modal rename-modal workspace-embedded-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
+            <div className="modal-content">
+              <div className="rename-format-summary">
+                <div><span>Filename format</span><strong>{renameFormat}</strong></div>
+                <button className="secondary-button" onClick={() => setRenameFormatEditorOpen(true)}>Edit format</button>
+              </div>
+              <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
+              {renameError && <p className="error-message" role="alert">{renameError}</p>}
+              {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
+            </div>
+            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
+          </section>
+        </div>
+      )}</div>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
@@ -1495,32 +1600,7 @@ function AppContent() {
             {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
             <div className="identify-stage-content">
               {identifyStage === "series" && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
-                <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
-                <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
-                  {seriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
-                </div>
-                {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
-              </>}
-              {identifyStage === "issues" && <>
-                {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
-                {issueCandidates.length > 0 ? <div className="issue-browser">
-                  <div className="issue-browser-list" role="listbox" aria-label="Issues in selected series">
-                    {issueCandidates.map((candidate) => {
-                      const issue = candidate.issue;
-                      const selected = selectedIssue?.id === issue.id;
-                      return <button
-                        key={issue.id}
-                        type="button"
-                        role="option"
-                        aria-selected={selected}
-                        className={"issue-browser-item" + (selected ? " selected" : "")}
-                        onClick={() => setSelectedIssue(issue)}
-                      >
-                        <strong>#{issue.issue_number ?? "?"}</strong>
-                        <span>{issue.name || "Untitled issue"}</span>
-                        <small>{issue.cover_date ?? "Date unknown"}</small>
-                        {selected && <CheckCircle2 size={16} className="file-valid" />}
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list"-valid" />}
                       </button>;
                     })}
                   </div>
@@ -1583,36 +1663,7 @@ function AppContent() {
             setResults((current) => {
               const remaining = current.filter((item) => !removedPaths.has(item.path));
               if (activeResultPath && removedPaths.has(activeResultPath)) {
-                setActiveResultPath(remaining.find((item) => item.ok)?.path ?? remaining[0]?.path ?? null);
-              }
-              return remaining;
-            });
-          }}
-          onRestoreFiles={async (paths) => {
-            if (results.length || !paths.length) return;
-            setInspecting(true);
-            try {
-              const restored = await requestInspection(paths);
-              setResults(restored);
-              setBulkSelection(new Set(paths));
-              setSelectedResultsPage(0);
-              setActiveResultPath(restored.find((item) => item.ok)?.path ?? restored[0]?.path ?? null);
-            } finally {
-              setInspecting(false);
-            }
-          }}
-          onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
-          onSaved={(originalPath, inspection, savedPath) => {
-            void updateStoredInspection(originalPath, savedPath, inspection);
-            setPendingMetadataChanges((current) => {
-              if (!(originalPath in current) && !(savedPath in current)) return current;
-              const next = { ...current };
-              delete next[originalPath];
-              delete next[savedPath];
-              return next;
-            });
-            setBulkSelection((current) => {
-              if (!current.has(originalPath)) return current;
+                setActiveResultPath(remaining.find((item) => item.ok)?.path ?? remaining[0]?.p if (!current.has(originalPath)) return current;
               const next = new Set(current);
               next.delete(originalPath);
               next.add(savedPath);
@@ -1679,40 +1730,7 @@ function AppContent() {
           onSaved={(originalPath, inspection, savedPath) => {
             const nextPath = savedPath ?? originalPath;
             setPendingMetadataChanges((current) => {
-              if (!(originalPath in current) && !(nextPath in current)) return current;
-              const next = { ...current };
-              delete next[originalPath];
-              delete next[nextPath];
-              return next;
-            });
-            void updateStoredInspection(originalPath, nextPath, inspection);
-            setBulkSelection((current) => {
-              const next = new Set(current);
-              next.delete(originalPath);
-              next.add(nextPath);
-              return next;
-            });
-            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
-            setSaveFlash(true);
-            window.setTimeout(() => setSaveFlash(false), 1100);
-          }}
-        />
-      )}
-
-      {settingsOpen && (
-        <div className="modal-backdrop settings-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeSettings(); }}>
-          <section className="detail-modal cache-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-            <header className="modal-header"><div><p className="eyebrow">APPLICATION PREFERENCES</p><h2 id="settings-title">Settings</h2><p className="modal-subtitle">Manage cache and file naming preferences.</p></div><button className="icon-button" aria-label="Close settings" onClick={closeSettings}><X size={19} /></button></header>
-            <nav className="modal-tabs" aria-label="Settings sections">
-              <button className={settingsTab === "cache" ? "active" : ""} onClick={() => { setSettingsTab("cache"); void loadCacheStats(); }}><Database size={14} /> Cache</button>
-              <button className={settingsTab === "renaming" ? "active" : ""} onClick={() => setSettingsTab("renaming")}>File renaming</button>
-            </nav>
-            {settingsTab === "cache" ? <>
-              <div className="modal-content">
-                {cacheError && <p className="error-message" role="alert">{cacheError}</p>}
-                {cacheStats ? <><div className="cache-summary"><div><span>Cache size</span><strong>{formatSize(cacheStats.total_bytes)}</strong></div><div><span>Entries</span><strong>{cacheStats.total_entries}</strong></div><div><span>Maximum size</span><strong>{formatSize(cacheStats.max_bytes)}</strong></div></div>
-                  <p className="cache-location">SQLite database: {cacheStats.database}<br />Last cleanup: {cacheStats.last_cleanup_at ? new Date(cacheStats.last_cleanup_at).toLocaleString() : "Not yet run"}</p>
-                  <div className="cache-category-list">{Object.entries(cacheStats.categories).map(([category, info]) => <div className="cache-category" key={category}><div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div><button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button></div>)}</div>
+   ries(cacheStats.categories).map(([category, info]) => <div className="cache-category" key={category}><div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div><button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button></div>)}</div>
                 </> : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}
               </div>
               <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => setConfirmDialog("clear-cache")}>Clear all cache</button></footer>
