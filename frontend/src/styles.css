@@ -1635,6 +1635,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* Compact, accessible icon-only file selection controls. */
 .selection-icon-button {
+  flex:0 0 40px;
   min-width:40px;
   min-height:38px;
   padding:8px 10px;
