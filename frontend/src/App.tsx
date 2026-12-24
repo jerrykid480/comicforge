@@ -1284,6 +1284,58 @@ function AppContent() {
     </>
   );
   
+  // Keep the browser/device Back button inside the mobile workspace.
+  // A history entry acts as a lightweight navigation boundary, while the
+  // current UI state is read from a ref so the listener never uses stale state.
+  const mobileBackStateRef = useRef<any>(null);
+  mobileBackStateRef.current = {
+    identifyOpen, coverLightboxOpen, renameFormatEditorOpen, pickerMode,
+    settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
+    renameOpen, bulkEditOpen, autoRunOpen, activityOpen, mobileActionsOpen,
+    editTagsMenuOpen, mobileNavActive, mobileFilesOpen,
+    cancelIdentification, returnToEditWorkspace,
+    setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
+    setSettingsOpen, setPendingSelectionPath, setPendingOpenRequest,
+    setConfirmDialog, setRenameOpen, setBulkEditOpen, setAutoRunOpen,
+    setActivityOpen, setMobileActionsOpen, setEditTagsMenuOpen,
+    setMobileNavActive, setMobileFilesOpen,
+  };
+
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 680px)").matches) {
+      window.history.pushState({ comicForgeMobileBack: true }, "", window.location.href);
+    }
+    const handlePopState = () => {
+      if (!window.matchMedia("(max-width: 680px)").matches) return;
+      const state = mobileBackStateRef.current;
+      if (!state) return;
+
+      // Restore the in-app history boundary after consuming this Back action.
+      window.history.pushState({ comicForgeMobileBack: true }, "", window.location.href);
+
+      if (state.identifyOpen) state.cancelIdentification();
+      else if (state.coverLightboxOpen) state.setCoverLightboxOpen(false);
+      else if (state.renameFormatEditorOpen) state.setRenameFormatEditorOpen(false);
+      else if (state.pickerMode) state.setPickerMode(null);
+      else if (state.settingsOpen) state.setSettingsOpen(false);
+      else if (state.pendingSelectionPath) state.setPendingSelectionPath(null);
+      else if (state.pendingOpenRequest) state.setPendingOpenRequest(null);
+      else if (state.confirmDialog) state.setConfirmDialog(null);
+      else if (state.renameOpen) state.setRenameOpen(false);
+      else if (state.bulkEditOpen) state.setBulkEditOpen(false);
+      else if (state.autoRunOpen) state.setAutoRunOpen(false);
+      else if (state.activityOpen) state.setActivityOpen(false);
+      else if (state.mobileActionsOpen) state.setMobileActionsOpen(false);
+      else if (state.editTagsMenuOpen) state.setEditTagsMenuOpen(false);
+      else if (state.mobileNavActive === "edit" && !state.mobileFilesOpen) {
+        state.setMobileFilesOpen(true);
+        state.setMobileNavActive("home");
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
       {pendingSelectionPath && (
