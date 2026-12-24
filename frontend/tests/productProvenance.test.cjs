@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { normalizeProductNotes } = require("../.test-build/shared/productProvenance.js");
+const { normalizeProductNotes } = require("../.test-build/productProvenance.js");
 
 const previous = "Tagged with ComicForge 1.2.1 using info from Comic Vine on 2026-12-22 23:51:53. [Volume ID 179053] [Issue ID 1204479] [ComicInfo Schema v2.0]";
 const identified = "Tagged with ComicForge 2.0.1 using info from Comic Vine on 2026-12-23 20:16:36. [Volume ID 179053] [Issue ID 1204479] [ComicInfo Schema v2.0]";
