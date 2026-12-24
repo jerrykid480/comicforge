@@ -15,6 +15,7 @@ type Props = {
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
   onRemoveFromSelection: (paths: string[]) => void;
   onRunningChange: (running: boolean) => void;
+  onJobCompleted: (jobId: string) => void;
 };
 
 function StatusIcon({ status }: { status: RunStatus }) {
@@ -44,7 +45,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange }: Props) {
+export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange, onJobCompleted }: Props) {
   const { upsertActivity } = useActivity();
   const [mode, setMode] = useState<RunMode>("normal");
   const [started, setStarted] = useState(false);
@@ -60,6 +61,9 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const [retryingItemId, setRetryingItemId] = useState<number | null>(null);
   const handledSaved = useRef<Set<number>>(new Set());
   const handledRemoval = useRef<Set<number>>(new Set());
+  const handledCompletions = useRef<Set<string>>(new Set());
+  const onJobCompletedRef = useRef(onJobCompleted);
+  onJobCompletedRef.current = onJobCompleted;
   const lastEventId = useRef(0);
   const checkedJobsRef = useRef(false);
   const onRestoreFilesRef = useRef(onRestoreFiles);
@@ -99,6 +103,10 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     const latest = active ?? [...payload.items].reverse().find((item) => item.result?.activity?.length);
     setActivity(latest?.result?.activity ?? []);
     const isActive = ["queued", "running"].includes(payload.job.status);
+    if (!isActive && !handledCompletions.current.has(String(payload.job.id))) {
+      handledCompletions.current.add(String(payload.job.id));
+      onJobCompletedRef.current(String(payload.job.id));
+    }
     setRunning(isActive);
     onRunningChange(isActive);
     setStarted(true);
@@ -171,6 +179,10 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
           }
         }
         const isActive = ["queued", "running"].includes(payload.job.status);
+        if (!isActive && !handledCompletions.current.has(String(payload.job.id))) {
+          handledCompletions.current.add(String(payload.job.id));
+          onJobCompletedRef.current(String(payload.job.id));
+        }
         setRunning(isActive);
         onRunningChange(isActive);
         if (!isActive) setError(payload.job.error ?? null);
