@@ -274,6 +274,18 @@ function AppContent() {
     }
   }, [isDesktop, desktopSection, bulkEditOpen, selectedBulkCount, selectedPendingMetadataCount]);
 
+  useEffect(() => {
+    // Rename can be selected before any comics are checked. Open the panel
+    // and build its preview once the selection is valid and has no pending edits.
+    if (isDesktop && desktopSection === "rename" && !renameOpen
+        && selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
+      setRenameOpen(true);
+      setRenamePreview([]);
+      setRenameError(null);
+      void previewRenames();
+    }
+  }, [isDesktop, desktopSection, renameOpen, selectedBulkCount, selectedPendingMetadataCount]);
+
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
     const action = actionOverride ?? selectedBulkAction;
     if (actionOverride) setSelectedBulkAction(actionOverride);
