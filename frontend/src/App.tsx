@@ -1389,7 +1389,7 @@ function AppContent() {
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
           {!mobileActionsOpen ? (
             mobileNavActive === "edit" ? (
-              {renderEditActionButtons(true)}
+              renderEditActionButtons(true)
             ) : (
               <>
                 <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
