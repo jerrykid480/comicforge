@@ -1390,6 +1390,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* Keep mobile Home and Edit focused by hiding redundant header and bulk controls. */
 @media (max-width:680px) {
+  .select-files-actions {
+    display:none !important;
+  }
+}
+
+@media (max-width:680px) {
   .bulk-selection-toolbar > button:not(.pending-save-all-button) {
     display:none !important;
   }
