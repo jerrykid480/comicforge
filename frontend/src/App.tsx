@@ -282,14 +282,11 @@ function AppContent() {
     // This also handles adding more comics after the panel has already opened.
     if (!isDesktop || desktopSection !== "rename") return;
     if (selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
-      if (!renameOpen) {
-        setRenameOpen(true);
-        setRenamePreview([]);
-      }
+      setRenameOpen(true);
       setRenameError(null);
       void previewRenames();
     }
-  }, [isDesktop, desktopSection, renameOpen, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
+  }, [isDesktop, desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
 
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
     const action = actionOverride ?? selectedBulkAction;
