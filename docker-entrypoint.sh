@@ -4,7 +4,7 @@ set -eu
 PUID="${PUID:-99}"
 PGID="${PGID:-100}"
 UMASK="${UMASK:-002}"
-DATA_DIR="${ARCHIVE_MANAGER_DATA_DIR:-/config/archive-manager}"
+DATA_DIR="/config"
 
 case "$PUID" in
   ''|*[!0-9]*) echo "PUID must be a non-negative integer." >&2; exit 1 ;;
@@ -19,12 +19,17 @@ case "$UMASK" in
   *) echo "UMASK must be a three- or four-digit octal value." >&2; exit 1 ;;
 esac
 
-# The application cache may have been created by an older root-running
-# container. Repair ownership only inside its private data directory.
+# Persistent state must live on the explicitly mapped /config volume.
 if [ -L "$DATA_DIR" ]; then
-  echo "ARCHIVE_MANAGER_DATA_DIR must not be a symbolic link." >&2
+  echo "The application data mount must not be a symbolic link." >&2
   exit 1
 fi
+if ! awk -v mount="$DATA_DIR" '$5 == mount { found=1 } END { exit !found }' /proc/self/mountinfo; then
+  echo "Persistent application data mount is missing at $DATA_DIR. Map your host appdata directory there before starting ComicForge." >&2
+  exit 1
+fi
+
+# /config is dedicated to this application's persistent data.
 mkdir -p "$DATA_DIR"
 chown -R "$PUID:$PGID" "$DATA_DIR"
 

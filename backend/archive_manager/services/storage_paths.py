@@ -1,35 +1,40 @@
-"""Canonical persistent-storage locations and stable application identity.
-
-The storage identity is deliberately independent of the product and repository names.
-"""
+"""Canonical persistent-storage locations and stable application identity."""
 from __future__ import annotations
 
-import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
-APPLICATION_ID = "archive-manager"
-DEFAULT_DATA_DIRECTORY = APPLICATION_ID
+from archive_manager.product_identity import PRODUCT_NAME
+
+
+def _application_id(product_name: str) -> str:
+    """Convert the configured product name into a safe, stable application ID."""
+    application_id = re.sub(r"[^a-z0-9]+", "-", product_name.casefold()).strip("-")
+    if not application_id:
+        raise RuntimeError("The product name must contain at least one letter or number.")
+    return application_id
+
+
+APPLICATION_ID = _application_id(PRODUCT_NAME)
 
 
 def default_data_root() -> Path:
-    configured = os.environ.get("ARCHIVE_MANAGER_DATA_DIR")
-    if configured:
-        return Path(configured).expanduser()
-    container_config = Path("/config")
-    if container_config.is_dir() and os.access(container_config, os.W_OK):
-        return container_config / DEFAULT_DATA_DIRECTORY
-    return Path.home() / ".local" / "share" / DEFAULT_DATA_DIRECTORY
+    """Return the canonical persistent location on the mapped config volume."""
+    return Path("/config")
 
 
 @dataclass(frozen=True)
 class StoragePaths:
     """All persistent locations used by the application."""
-
     root: Path
 
     def __init__(self, root: Path | str | None = None):
-        object.__setattr__(self, "root", Path(root).expanduser() if root is not None else default_data_root())
+        object.__setattr__(
+            self,
+            "root",
+            Path(root).expanduser() if root is not None else default_data_root(),
+        )
 
     @property
     def settings_file(self) -> Path:

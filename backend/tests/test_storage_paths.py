@@ -1,23 +1,28 @@
 from pathlib import Path
 
-from archive_manager.services.storage_paths import APPLICATION_ID, StoragePaths
+from archive_manager.services.storage_paths import (
+    APPLICATION_ID,
+    StoragePaths,
+    default_data_root,
+)
 
 
-def test_storage_identity_and_locations_are_product_neutral(tmp_path: Path, monkeypatch):
-    monkeypatch.setenv("ARCHIVE_MANAGER_DATA_DIR", str(tmp_path / "configured"))
-    paths = StoragePaths()
+def test_default_storage_location_is_the_config_mount():
+    assert APPLICATION_ID == "comicforge"
+    assert default_data_root() == Path("/config")
+    assert StoragePaths().root == Path("/config")
+    assert StoragePaths().settings_file == Path("/config/settings.json")
+    assert StoragePaths().cache_directory == Path("/config/cache")
+    assert StoragePaths().jobs_directory == Path("/config/jobs")
 
-    assert APPLICATION_ID == "archive-manager"
-    assert paths.root == tmp_path / "configured"
-    assert paths.settings_file == tmp_path / "configured" / "settings.json"
-    assert paths.cache_database == tmp_path / "configured" / "cache" / "application.sqlite3"
 
-
-def test_explicit_storage_root_is_used_without_product_name(tmp_path: Path):
+def test_explicit_storage_root_is_used(tmp_path: Path):
     paths = StoragePaths(tmp_path / "data")
     paths.ensure_directories()
 
-    assert paths.settings_file.parent == tmp_path / "data"
+    assert paths.root == tmp_path / "data"
+    assert paths.settings_file == tmp_path / "data" / "settings.json"
+    assert paths.cache_database == tmp_path / "data" / "cache" / "application.sqlite3"
+    assert paths.jobs_database == tmp_path / "data" / "jobs" / "jobs.sqlite3"
     assert paths.cache_database.parent.is_dir()
-    assert "ComicForge" not in str(paths.root)
-    assert "ComicSmith" not in str(paths.root)
+    assert paths.jobs_database.parent.is_dir()

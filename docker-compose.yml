@@ -9,7 +9,6 @@ services:
       - "${ARCHIVE_MANAGER_PORT:-8000}:8000"
     environment:
       ARCHIVE_MANAGER_COMICS_DIR: /comics
-      ARCHIVE_MANAGER_DATA_DIR: /config/archive-manager
       COMIC_VINE_API_KEY: ${COMIC_VINE_API_KEY:-}
       PUID: ${PUID:-99}
       PGID: ${PGID:-100}
