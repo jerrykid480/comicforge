@@ -1607,7 +1607,32 @@ function AppContent() {
             {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
             <div className="identify-stage-content">
               {identifyStage === "series" && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list"-valid" />}
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
+                <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
+                <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
+                  {seriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
+                </div>
+                {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
+              </>}
+              {identifyStage === "issues" && <>
+                {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
+                {issueCandidates.length > 0 ? <div className="issue-browser">
+                  <div className="issue-browser-list" role="listbox" aria-label="Issues in selected series">
+                    {issueCandidates.map((candidate) => {
+                      const issue = candidate.issue;
+                      const selected = selectedIssue?.id === issue.id;
+                      return <button
+                        key={issue.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={"issue-browser-item" + (selected ? " selected" : "")}
+                        onClick={() => setSelectedIssue(issue)}
+                      >
+                        <strong>#{issue.issue_number ?? "?"}</strong>
+                        <span>{issue.name || "Untitled issue"}</span>
+                        <small>{issue.cover_date ?? "Date unknown"}</small>
+                        {selected && <CheckCircle2 size={16} className="file-valid" />}
                       </button>;
                     })}
                   </div>
