@@ -38,7 +38,7 @@ type Props = {
   seriesYear?: string | null;
   pendingDraft?: PendingMetadataDraft | null;
   saveRequest?: number;
-  mobileTagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
+  tagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
   onDraftChange?: (draft: PendingMetadataDraft | null) => void;
   onSaved: (inspection: Inspection, savedPath?: string) => void;
   onAdvancedActionSelected?: () => void;
@@ -99,7 +99,7 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, mobileTagsActionRequest = null, onDraftChange, onSaved, onAdvancedActionSelected }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, onDraftChange, onSaved, onAdvancedActionSelected }: Props) {
   const filenameDerivedFields = useMemo(
     () => new Set(filenameDerivedFieldsProp ?? (metadataSource === "Filename" ? Object.keys(metadata ?? {}) : [])),
     [filenameDerivedFieldsProp, metadataSource, metadata],
@@ -357,14 +357,14 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     }
   }
 
-  const mobileTagsActionHandlersRef = useRef({ clear: clearStandardTags, delete: () => setDeleteXmlConfirmationOpen(true), reject: discardChanges });
-  mobileTagsActionHandlersRef.current = { clear: clearStandardTags, delete: () => setDeleteXmlConfirmationOpen(true), reject: discardChanges };
-  const previousMobileTagsActionRef = useRef(mobileTagsActionRequest?.id ?? 0);
+  const tagsActionHandlersRef = useRef({ clear: clearStandardTags, delete: () => setDeleteXmlConfirmationOpen(true), reject: discardChanges });
+  tagsActionHandlersRef.current = { clear: clearStandardTags, delete: () => setDeleteXmlConfirmationOpen(true), reject: discardChanges };
+  const previousTagsActionRef = useRef(tagsActionRequest?.id ?? 0);
   useEffect(() => {
-    if (!mobileTagsActionRequest || previousMobileTagsActionRef.current === mobileTagsActionRequest.id) return;
-    previousMobileTagsActionRef.current = mobileTagsActionRequest.id;
-    mobileTagsActionHandlersRef.current[mobileTagsActionRequest.action]();
-  }, [mobileTagsActionRequest]);
+    if (!tagsActionRequest || previousTagsActionRef.current === tagsActionRequest.id) return;
+    previousTagsActionRef.current = tagsActionRequest.id;
+    tagsActionHandlersRef.current[tagsActionRequest.action]();
+  }, [tagsActionRequest]);
 
   function updatePage(index: number, patch: Partial<ComicPage>) {
     setFilenameSuggestionsDismissed(false);
