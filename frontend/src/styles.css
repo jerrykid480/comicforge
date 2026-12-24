@@ -1540,3 +1540,18 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 @media (max-width:680px) {
   .workspace-tool-content { display:none; }
 }
+
+.workspace-tool-empty {
+  display:flex;
+  flex:1 1 auto;
+  min-height:240px;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:32px;
+  color:var(--muted, #8b929c);
+  text-align:center;
+}
+.workspace-tool-empty strong { color:var(--text, #e5e7eb); font-size:16px; }
+.workspace-tool-empty span { max-width:420px; line-height:1.55; }
