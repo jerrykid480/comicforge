@@ -115,6 +115,9 @@ function AppContent() {
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [autoRunOpen, setAutoRunOpen] = useState(false);
   const [autoRunRunning, setAutoRunRunning] = useState(false);
+  const [missedAutoRun, setMissedAutoRun] = useState<{ job: any; items: any[] } | null>(null);
+  const [unavailableAutoRunPaths, setUnavailableAutoRunPaths] = useState<Record<string, string>>({});
+  const [restoringAutoRunPaths, setRestoringAutoRunPaths] = useState<Record<string, boolean>>({});
   const [autoRunStatuses, setAutoRunStatuses] = useState<Record<string, string>>({});
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
@@ -260,6 +263,32 @@ function AppContent() {
   const renameActionsDisabled = bulkActionsDisabled;
   const autoRunDisabled = selectedBulkCount === 0;
   const handleAutoRunRunningChange = useCallback((running: boolean) => setAutoRunRunning(running), []);
+  useEffect(() => {
+    const lastActiveKey = "comicforge:last-active-at";
+    const handledKey = "comicforge:handled-auto-run-completions";
+    const lastActiveAt = Number(window.localStorage.getItem(lastActiveKey) ?? 0);
+    const markActive = () => window.localStorage.setItem(lastActiveKey, String(Date.now()));
+    markActive();
+    const heartbeat = window.setInterval(markActive, 2000);
+    window.addEventListener("pagehide", markActive);
+    let cancelled = false;
+    (async () => {
+      if (!lastActiveAt) return;
+      try {
+        const response = await fetch("/api/jobs?limit=100");
+        const payload = await response.json();
+        if (!response.ok || cancelled) return;
+        const handled = new Set<string>(JSON.parse(window.localStorage.getItem(handledKey) ?? "[]"));
+        const missed = (payload.jobs ?? []).find((job: any) => ["completed", "completed_with_errors", "failed"].includes(job.status) && job.finished_at && new Date(job.finished_at).getTime() > lastActiveAt && !handled.has(String(job.id)));
+        if (missed && !cancelled) {
+          const detailResponse = await fetch("/api/jobs/" + encodeURIComponent(missed.id));
+          const detail = await detailResponse.json();
+          if (detailResponse.ok && !cancelled) setMissedAutoRun({ job: missed, items: detail.items ?? [] });
+        }
+      } catch { /* Auto Run History remains available if recovery lookup fails. */ }
+    })();
+    return () => { cancelled = true; window.clearInterval(heartbeat); window.removeEventListener("pagehide", markActive); };
+  }, []);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -1774,6 +1803,12 @@ function AppContent() {
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
           onClose={() => { if (autoRunRunning) return; setAutoRunOpen(false); returnToEditWorkspace(); }}
           onRunningChange={handleAutoRunRunningChange}
+          onJobCompleted={(jobId) => {
+            const key = "comicforge:handled-auto-run-completions";
+            const handled = new Set<string>(JSON.parse(window.localStorage.getItem(key) ?? "[]"));
+            handled.add(jobId);
+            window.localStorage.setItem(key, JSON.stringify([...handled]));
+          }}
           onRemoveFromSelection={(paths) => {
             const removedPaths = new Set(paths);
             setBulkSelection((current) => {
@@ -1999,6 +2034,12 @@ function AppContent() {
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
           onClose={() => { if (!autoRunRunning) setAutoRunOpen(false); }}
           onRunningChange={handleAutoRunRunningChange}
+          onJobCompleted={(jobId) => {
+            const key = "comicforge:handled-auto-run-completions";
+            const handled = new Set<string>(JSON.parse(window.localStorage.getItem(key) ?? "[]"));
+            handled.add(jobId);
+            window.localStorage.setItem(key, JSON.stringify([...handled]));
+          }}
           onRemoveFromSelection={(paths) => {
             const removedPaths = new Set(paths);
             setBulkSelection((current) => {
@@ -2194,6 +2235,52 @@ function AppContent() {
               <p className="muted">Missing metadata fields are left blank. Invalid filename characters are removed.</p>
             </div>
             <footer className="modal-footer"><span>Preview will need refreshing after changes.</span><button className="primary-button" onClick={() => setRenameFormatEditorOpen(false)}>Done</button></footer>
+          </section>
+        </div>
+      )}
+      {missedAutoRun && (
+        <div className="modal-backdrop missed-auto-run-backdrop" role="presentation">
+          <section className="detail-modal missed-auto-run-modal" role="dialog" aria-modal="true" aria-labelledby="missed-auto-run-title">
+            <header className="modal-header"><div><p className="eyebrow">AUTO RUN FINISHED</p><h2 id="missed-auto-run-title">Auto Run completed while you were away</h2><p className="modal-subtitle">{missedAutoRun.job.total_items} comics processed</p></div>
+              <button type="button" className="icon-button" aria-label="Close completion notice" onClick={() => { const key = "comicforge:handled-auto-run-completions"; const handled = new Set<string>(JSON.parse(window.localStorage.getItem(key) ?? "[]")); handled.add(String(missedAutoRun.job.id)); window.localStorage.setItem(key, JSON.stringify([...handled])); setMissedAutoRun(null); }}><X size={19} /></button>
+            </header>
+            <div className="missed-auto-run-counts">
+              <div><strong>{missedAutoRun.items.filter((item) => item.status === "saved").length}</strong><span>XML saved</span></div>
+              <div><strong>{missedAutoRun.items.filter((item) => item.status === "unchanged").length}</strong><span>Unchanged</span></div>
+              <div><strong>{missedAutoRun.items.filter((item) => item.status === "unmatched").length}</strong><span>Not identified</span></div>
+              <div><strong>{missedAutoRun.items.filter((item) => item.status === "failed").length}</strong><span>Failed</span></div>
+            </div>
+            {missedAutoRun.items.some((item) => item.status === "unmatched") ? (
+              <div className="missed-auto-run-unmatched"><strong>Comics not identified</strong><p>Select a comic to add it back to your file selection.</p>
+                {missedAutoRun.items.filter((item) => item.status === "unmatched").map((item) => (
+                  <div className="missed-auto-run-file-row" key={item.id}>
+                    <button type="button" className="missed-auto-run-file" disabled={Boolean(restoringAutoRunPaths[item.path])} onClick={async () => {
+                      setRestoringAutoRunPaths((current) => ({ ...current, [item.path]: true }));
+                      setUnavailableAutoRunPaths((current) => { const next = { ...current }; delete next[item.path]; return next; });
+                      try {
+                        const inspected = await requestInspection([item.path]);
+                        const restored = inspected.find((entry) => entry.path === item.path) ?? (inspected.length === 1 ? inspected[0] : undefined);
+                        if (!restored?.ok || !restored.inspection) {
+                          setUnavailableAutoRunPaths((current) => ({ ...current, [item.path]: "File no longer exists or cannot be accessed." }));
+                          return;
+                        }
+                        const valid = [{ ...restored, path: item.path }];
+                        setResults((current) => [...current.filter((entry) => entry.path !== item.path), ...valid]);
+                        setBulkSelection((current) => new Set([...current, item.path]));
+                        setSelectedResultsPage(0);
+                        if (!activeResultPath) setActiveResultPath(item.path);
+                      } catch {
+                        setUnavailableAutoRunPaths((current) => ({ ...current, [item.path]: "File no longer exists or cannot be accessed." }));
+                      } finally {
+                        setRestoringAutoRunPaths((current) => { const next = { ...current }; delete next[item.path]; return next; });
+                      }
+                    }}><FileArchive size={16} /><span>{item.path.split(/[\\/]/).pop() ?? item.path}</span><small>{restoringAutoRunPaths[item.path] ? "Checking file..." : "Add to selection"}</small></button>
+                    {unavailableAutoRunPaths[item.path] && <small className="missed-auto-run-file-error" role="status">{unavailableAutoRunPaths[item.path]}</small>}
+                  </div>
+                ))}
+              </div>
+            ) : <p className="muted">All comics were identified or processed successfully.</p>}
+            <footer className="modal-footer"><span>Results are also available in Auto Run History.</span><button type="button" className="primary-button" onClick={() => { const key = "comicforge:handled-auto-run-completions"; const handled = new Set<string>(JSON.parse(window.localStorage.getItem(key) ?? "[]")); handled.add(String(missedAutoRun.job.id)); window.localStorage.setItem(key, JSON.stringify([...handled])); setMissedAutoRun(null); }}>Done</button></footer>
           </section>
         </div>
       )}
