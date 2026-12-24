@@ -99,6 +99,7 @@ function AppContent() {
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [loadedCoverPath, setLoadedCoverPath] = useState<string | null>(null);
   const [failedCoverPath, setFailedCoverPath] = useState<string | null>(null);
+  const [coverLightboxOpen, setCoverLightboxOpen] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit" | "run">("home");
@@ -410,6 +411,20 @@ function AppContent() {
   useEffect(() => {
     if (apiStatus?.product_name) document.title = apiStatus.product_name;
   }, [apiStatus?.product_name]);
+
+  useEffect(() => {
+    if (!coverLightboxOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setCoverLightboxOpen(false);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [coverLightboxOpen]);
 
   const closeSettings = useCallback(() => {
     setSettingsOpen(false);
@@ -1390,6 +1405,17 @@ function AppContent() {
                           className="cover-preview large-cover"
                           src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)}
                           alt={"Cover preview for " + activeResult.path.split("/").pop()}
+                          role="button"
+                          tabIndex={loadedCoverPath === activeResult.path ? 0 : -1}
+                          aria-label="View larger cover preview"
+                          aria-haspopup="dialog"
+                          onClick={() => { if (loadedCoverPath === activeResult.path) setCoverLightboxOpen(true); }}
+                          onKeyDown={(event) => {
+                            if ((event.key === "Enter" || event.key === " ") && loadedCoverPath === activeResult.path) {
+                              event.preventDefault();
+                              setCoverLightboxOpen(true);
+                            }
+                          }}
                           onLoad={() => setLoadedCoverPath(activeResult.path)}
                           onError={() => setFailedCoverPath(activeResult.path)}
                         />
@@ -1873,6 +1899,21 @@ function AppContent() {
               {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
             </div>
             <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
+          </section>
+        </div>
+      )}
+      {coverLightboxOpen && activeResult && (
+        <div
+          className="cover-lightbox-backdrop"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setCoverLightboxOpen(false); }}
+        >
+          <section className="cover-lightbox" role="dialog" aria-modal="true" aria-label="Expanded comic cover preview">
+            <button type="button" className="icon-button cover-lightbox-close" aria-label="Close enlarged cover preview" onClick={() => setCoverLightboxOpen(false)}><X size={21} /></button>
+            <img
+              src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)}
+              alt={"Enlarged cover preview for " + activeResult.path.split("/").pop()}
+            />
           </section>
         </div>
       )}
