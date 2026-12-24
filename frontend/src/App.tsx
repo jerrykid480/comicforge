@@ -1403,7 +1403,7 @@ function AppContent() {
                   const firstPending = validResults.find((item) => Boolean(pendingMetadataChanges[item.path]));
                   if (firstPending) setPendingSelectionPath(firstPending.path);
                 }}><ListChecks size={18} aria-hidden="true" /></button>
-                <button type="button" className="secondary-button clear-file-selection-button selection-icon-button" title="Clear Selection" aria-label="Clear Selection" disabled={fileSelectionActionsDisabled || !bulkSelection.size} onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}><ListX size={18} aria-hidden="true" /></button>
+                <button type="button" className="secondary-button clear-file-selection-button selection-icon-button" title="Clear Selection" aria-label="Clear Selection" disabled={!bulkSelection.size} onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}><ListX size={18} aria-hidden="true" /></button>
                 <div className="bulk-action-control">
                   <label htmlFor="selected-bulk-action">Actions</label>
                   <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
