@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, MoreHorizontal, Pencil, Play, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, MoreHorizontal, Pencil, Play, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { ActivityProvider } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
@@ -97,7 +97,7 @@ function AppContent() {
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit" | "run">("home");
   const [mobileSaveRequest, setMobileSaveRequest] = useState(0);
   const [mobileTagsMenuOpen, setMobileTagsMenuOpen] = useState(false);
-  const [mobileTagsActionRequest, setMobileTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" } | null>(null);
+  const [mobileTagsActionRequest, setMobileTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
@@ -1375,6 +1375,7 @@ function AppContent() {
               mobileTagsMenuOpen ? (
                 <>
                   <button type="button" onClick={() => setMobileTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
+                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setMobileTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject tags</span></button>
                   <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setMobileTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear tags</span></button>
                   <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setMobileTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
                 </>
