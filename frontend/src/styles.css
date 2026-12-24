@@ -1648,3 +1648,42 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   justify-content:center;
 }
 .selection-icon-button svg { flex:0 0 auto; }
+
+
+/* Keep the Auto Run workspace fixed while allowing its two content panes to scroll. */
+.auto-run-modal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.auto-run-modal > .auto-run-columns {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.auto-run-modal .auto-run-file-column,
+.auto-run-modal .auto-run-activity-column {
+  min-height: 0;
+  overflow: hidden;
+}
+.auto-run-modal .auto-run-file-list,
+.auto-run-modal .auto-run-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overscroll-behavior: contain;
+}
+.workspace-tool-content .auto-run-modal {
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .auto-run-modal > .auto-run-columns {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .auto-run-modal .auto-run-file-list,
+  .auto-run-modal .auto-run-log {
+    max-height: none;
+  }
+}

@@ -358,7 +358,6 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
         </div>
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed when you return." : "Archives are only written when meaningful metadata changes are found."}</span>
-          {started && !running && <button className="secondary-button" onClick={onClose}>Close</button>}
         </footer>
       </section>
     </div>
