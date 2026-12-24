@@ -1331,7 +1331,7 @@ function AppContent() {
             setAutoRunStatuses({});
             setAutoRunOpen(true);
           }}>
-            <Play size={18} /><span>Run</span>
+            <Play size={18} /><span>Auto Run</span>
           </button>
         </nav>
       </section>
