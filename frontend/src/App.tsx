@@ -1375,7 +1375,7 @@ function AppContent() {
               mobileTagsMenuOpen ? (
                 <>
                   <button type="button" onClick={() => setMobileTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setMobileTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject tags</span></button>
+                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setMobileTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
                   <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setMobileTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear tags</span></button>
                   <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setMobileTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
                 </>
