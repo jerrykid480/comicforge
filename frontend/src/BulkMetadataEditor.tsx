@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useActivity } from "./activity/ActivityContext";
 import ConfirmDialog from "./ConfirmDialog";
 import { CheckCircle2, X } from "lucide-react";
 import { bulkMetadataFieldGroups as fieldGroups, formatOptions } from "./shared/metadataFields";
@@ -16,6 +17,7 @@ type Props = {
 
 
 export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved }: Props) {
+  const { startActivity, updateActivity, finishActivity } = useActivity();
   const [selectedFields, setSelectedFields] = useState<Set<string>>(new Set());
   const [values, setValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -50,6 +52,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
     setResults([]);
     setFinished(false);
     const updates = Object.fromEntries([...selectedFields].map((field) => [field, values[field] ?? ""]));
+    const activityId = startActivity("Bulk Edit", `Preparing to update ${files.length} comics`);
     const outcomes = await runBatch(files, async (file) => {
       const response = await fetch("/api/comics/save-metadata", {
         method: "POST",
@@ -63,6 +66,14 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
       onSaved(file.path, payload.inspection as Inspection, savedPath);
       return { warning: undefined as string | undefined };
     }, (completed, current) => {
+      const latest = current[current.length - 1];
+      const latestName = latest?.item.path.split(/[\\/]/).pop() ?? "Comic";
+      const latestResult = latest ? (latest.ok ? "Saved" : "Failed") : "Working";
+      updateActivity(activityId, {
+        message: `Processed ${completed} of ${files.length} comics`,
+        progress: Math.round((completed / files.length) * 100),
+        detail: `${latestResult}: ${latestName}`,
+      });
       setProgress(completed);
       setResults(current.map((outcome) => outcome.ok
         ? { path: outcome.item.path, ok: true, warning: outcome.value.warning }
@@ -72,6 +83,15 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
       ? { path: outcome.item.path, ok: true, warning: outcome.value.warning }
       : { path: outcome.item.path, ok: false, error: outcome.error }));
 
+    const failed = outcomes.filter((outcome) => !outcome.ok);
+    const succeeded = outcomes.length - failed.length;
+    const failureDetails = failed.slice(0, 5).map((outcome) => `${outcome.item.path}: ${outcome.error}`).join(" | ");
+    finishActivity(
+      activityId,
+      failed.length ? "error" : "success",
+      failed.length ? `Bulk Edit finished: ${succeeded} saved, ${failed.length} failed` : `Bulk Edit completed: ${succeeded} comics saved`,
+      failureDetails || `${succeeded} of ${files.length} comics updated successfully`,
+    );
     setSaving(false);
     setFinished(true);
   }
