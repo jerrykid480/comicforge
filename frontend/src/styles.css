@@ -1380,7 +1380,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     grid-template-columns:repeat(3,minmax(0,1fr));
   }
 
-  .mobile-bottom-nav.actions-open {
+  .mobile-bottom-nav.actions-open,
+  .mobile-bottom-nav.edit-open {
     grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+
+  .mobile-bottom-nav.tags-open {
+    grid-template-columns:repeat(3,minmax(0,1fr));
   }
 }
