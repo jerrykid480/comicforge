@@ -1267,37 +1267,19 @@ function AppContent() {
               >
                 {visibleResults.map((item) => (
                   <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (bulkSelection.has(item.path) ? " selected-for-action" : "") + (pendingMetadataChanges[item.path] ? " pending-save" : "")} key={item.path}>
-                    <input
-                      type="checkbox"
-                      aria-label={"Include " + item.path.split("/").pop() + " in bulk edit"}
-                      checked={bulkSelection.has(item.path)}
+                    <button
+                      type="button"
+                      className="selected-file"
+                      data-file-index={results.indexOf(item)}
+                      aria-pressed={bulkSelection.has(item.path)}
                       disabled={!item.ok || !item.inspection}
-                      onChange={(event) => setBulkSelection((current) => {
+                      onClick={() => setBulkSelection((current) => {
                         const next = new Set(current);
-                        if (event.target.checked) next.add(item.path);
-                        else next.delete(item.path);
+                        if (next.has(item.path)) next.delete(item.path);
+                        else next.add(item.path);
                         return next;
                       })}
-                    />
-                    <button className="selected-file" data-file-index={results.indexOf(item)} aria-pressed={mobileActionsOpen ? bulkSelection.has(item.path) : undefined} onClick={() => {
-                      if (mobileActionsOpen) {
-                        if (!item.ok || !item.inspection) return;
-                        setBulkSelection((current) => {
-                          const next = new Set(current);
-                          if (next.has(item.path)) next.delete(item.path);
-                          else next.add(item.path);
-                          return next;
-                        });
-                        return;
-                      }
-                      if (activeResult?.path !== item.path) {
-                        setIdentifiedMatch(null);
-                        resetIdentifySession();
-                      }
-                      setActiveResultPath(item.path);
-                      setMobileFilesOpen(false);
-                      setMobileNavActive("edit");
-                    }}>
+                    >
                       <FileArchive size={18} />
                       <span><strong>{item.path.split("/").pop()}</strong></span>
                       {pendingMetadataChanges[item.path]
