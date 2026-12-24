@@ -95,9 +95,9 @@ function AppContent() {
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit" | "run">("home");
-  const [editSaveRequest, setMobileSaveRequest] = useState(0);
-  const [editTagsMenuOpen, setMobileTagsMenuOpen] = useState(false);
-  const [tagsActionRequest, setMobileTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
+  const [editSaveRequest, setEditSaveRequest] = useState(0);
+  const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
+  const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
@@ -235,7 +235,7 @@ function AppContent() {
     setSelectedResultsPage(Math.floor(nextIndex / selectedResultsPageSize));
     setMobileFilesOpen(false);
     setMobileNavActive("edit");
-    setMobileTagsMenuOpen(false);
+    setEditTagsMenuOpen(false);
   };
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
@@ -1393,8 +1393,8 @@ function AppContent() {
             ) : (
               <>
                 <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
-                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setMobileNavActive("edit"); setMobileFilesOpen(false); setMobileTagsMenuOpen(false); }}><Pencil size={18} /><span>Edit</span></button>
-                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => { setMobileActionsOpen(true); setMobileFilesOpen(true); setMobileNavActive("home"); setMobileTagsMenuOpen(false); }}><MoreHorizontal size={18} /><span>Actions</span></button>
+                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setMobileNavActive("edit"); setMobileFilesOpen(false); setEditTagsMenuOpen(false); }}><Pencil size={18} /><span>Edit</span></button>
+                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => { setMobileActionsOpen(true); setMobileFilesOpen(true); setMobileNavActive("home"); setEditTagsMenuOpen(false); }}><MoreHorizontal size={18} /><span>Actions</span></button>
               </>
             )
           ) : (
