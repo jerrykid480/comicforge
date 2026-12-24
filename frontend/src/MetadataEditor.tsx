@@ -278,7 +278,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (previousSaveRequestRef.current === saveRequest) return;
     previousSaveRequestRef.current = saveRequest;
     void saveMetadata();
-  }, [saveRequest]);
+  }, [saveRequest, saveMetadata]);
 
   function clearStandardTags() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
