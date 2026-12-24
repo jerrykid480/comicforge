@@ -252,6 +252,7 @@ function AppContent() {
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
   const selectedBulkCount = selectedBulkPaths.length;
+  const fileSelectionActionsDisabled = isDesktop ? desktopSection === "edit" : mobileNavActive === "edit";
   const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => Boolean(pendingMetadataChanges[path])).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || selectedPendingMetadataCount > 0;
   const renameActionsDisabled = bulkActionsDisabled;
@@ -1395,14 +1396,14 @@ function AppContent() {
                   <Save size={14} /> {savingAllPending ? "Saving pending..." : "Save All (" + pendingMetadataCount + ")"}
                 </button>}
                 <span className="mobile-selection-count">{selectedBulkCount} selected</span>
-                <button type="button" className="secondary-button select-all-files-button selection-icon-button" title="Select All" aria-label="Select All" onClick={() => {
+                <button type="button" className="secondary-button select-all-files-button selection-icon-button" title="Select All" aria-label="Select All" disabled={fileSelectionActionsDisabled} onClick={() => {
                   const validResults = results.filter((item) => item.ok && item.inspection);
                   const cleanPaths = validResults.filter((item) => !pendingMetadataChanges[item.path]).map((item) => item.path);
                   setBulkSelection(new Set(cleanPaths));
                   const firstPending = validResults.find((item) => Boolean(pendingMetadataChanges[item.path]));
                   if (firstPending) setPendingSelectionPath(firstPending.path);
                 }}><ListChecks size={18} aria-hidden="true" /></button>
-                <button type="button" className="secondary-button clear-file-selection-button selection-icon-button" title="Clear Selection" aria-label="Clear Selection" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}><ListX size={18} aria-hidden="true" /></button>
+                <button type="button" className="secondary-button clear-file-selection-button selection-icon-button" title="Clear Selection" aria-label="Clear Selection" disabled={fileSelectionActionsDisabled || !bulkSelection.size} onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}><ListX size={18} aria-hidden="true" /></button>
                 <div className="bulk-action-control">
                   <label htmlFor="selected-bulk-action">Actions</label>
                   <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
