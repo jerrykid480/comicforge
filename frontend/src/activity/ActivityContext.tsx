@@ -16,16 +16,16 @@ export function ActivityProvider({children}:{children:ReactNode}) {
      const total=Number(job.total_items??0);
      const completed=Number(job.completed_items??0);
      const failed=Number(job.failed_items??0);
-     const active=["queued","running"].includes(job.status);
-     const status:ActivityStatus=active?"running":job.status==="failed"||failed>0?"error":"success";
+     const active=["queued","running","cancel_requested"].includes(job.status);
+     const status:ActivityStatus=active?"running":["failed","completed_with_errors","cancelled"].includes(job.status)||failed>0?"error":"success";
      const created=Date.parse(job.created_at??"")||Date.now();
      const updated=Date.parse(job.updated_at??job.completed_at??job.created_at??"")||created;
      return {
       id:`auto-run-${job.id}`,
       title:"Auto Run",
-      message:active?`Processing comics, ${completed} of ${total} completed`:`Completed ${completed} of ${total} comics`,
+      message:active?`Processing comics, ${completed+failed} of ${total} completed`:`Completed ${completed+failed} of ${total} comics`,
       status,
-      progress:total?Math.round(completed/total*100):null,
+      progress:total?Math.round((completed+failed)/total*100):null,
       startedAt:created,
       updatedAt:updated,
       detail:failed?`${failed} failed`:job.error??undefined,
