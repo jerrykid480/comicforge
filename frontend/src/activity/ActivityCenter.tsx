@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Activity as ActivityIcon, CheckCircle2, CircleAlert, Clock3, X } from "lucide-react";
 import { useActivity } from "./ActivityContext";
 export default function ActivityCenter(){
- const {activities,dismissActivity,clearCompleted}=useActivity();const [open,setOpen]=useState(false);
+ const {activities,dismissActivity,clearCompleted,refreshActivities}=useActivity();const [open,setOpen]=useState(false);
  const active=activities.filter(a=>a.status==="running"),completed=activities.filter(a=>a.status!=="running");
  const autoRunHistory=completed.filter(a=>a.id.startsWith("auto-run-"));
  const otherCompleted=completed.filter(a=>!a.id.startsWith("auto-run-"));
@@ -10,7 +10,7 @@ export default function ActivityCenter(){
  const operationLabel=latest?.title??"Activity";
  const formatDate=(timestamp:number)=>new Date(timestamp).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
  return <>
- <button type="button" className={`activity-summary${active.length?" is-running":""}`} onClick={()=>setOpen(true)} aria-label={`Open Activity Center. ${active.length?operationLabel+", "+active.length+" active operations":"Idle"}`}>
+ <button type="button" className={`activity-summary${active.length?" is-running":""}`} onClick={()=>{setOpen(true);void refreshActivities();}} aria-label={`Open Activity Center. ${active.length?operationLabel+", "+active.length+" active operations":"Idle"}`}>
  <ActivityIcon size={16}/><span>{active.length?operationLabel:"Activity"}</span><strong>{active.length?(latest?.message??"Working"):"Idle"}</strong>{active.length>1&&<small>{active.length} active</small>}{latest?.progress!==null&&latest?.progress!==undefined&&<span className="activity-summary-percent">{latest.progress}%</span>}
  </button>
  {open&&<div className="modal-backdrop activity-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
