@@ -1670,42 +1670,7 @@ function AppContent() {
       )}
 
       <AutoRunModal
-          open={autoRunOpen}
-          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
-            const metadata = item.inspection!.metadata ?? {};
-            const pending = pendingMetadataChanges[item.path];
-            return {
-              path: item.path,
-              inspection: item.inspection!,
-              startingMetadata: { ...metadata, ...(pending?.draft ?? {}) },
-              startingSeriesYear: pending?.seriesYear ?? metadata.series_year ?? null,
-            };
-          })}
-          productName={apiStatus?.product_name ?? "Application"}
-          appVersion={apiStatus?.version ?? "0.1.0"}
-          schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
-          onClose={() => setAutoRunOpen(false)}
-          onRemoveFromSelection={(paths) => {
-            const removedPaths = new Set(paths);
-            setBulkSelection((current) => {
-              const next = new Set(current);
-              removedPaths.forEach((path) => next.delete(path));
-              return next;
-            });
-            setResults((current) => {
-              const remaining = current.filter((item) => !removedPaths.has(item.path));
-              if (activeResultPath && removedPaths.has(activeResultPath)) {
-                setActiveResultPath(remaining.find((item) => item.ok)?.path ?? remaining[0]?.p if (!current.has(originalPath)) return current;
-              const next = new Set(current);
-              next.delete(originalPath);
-              next.add(savedPath);
-              return next;
-            });
-            setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
-            if (activeResultPath === originalPath) setActiveResultPath(savedPath);
-          }}
-        />
-      {!isDesktop && <AutoRunModal
+          embedded
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
             const metadata = item.inspection!.metadata ?? {};
@@ -1769,7 +1734,7 @@ function AppContent() {
             setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
-        />}
+        />
       {!isDesktop && bulkEditOpen && (
         <BulkMetadataEditor
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
@@ -1865,6 +1830,7 @@ function AppContent() {
 
       {bulkEditOpen && (
         <BulkMetadataEditor
+          embedded
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
             path: item.path,
             archiveType: item.inspection!.archive_type,
@@ -1873,42 +1839,26 @@ function AppContent() {
           onSaved={(originalPath, inspection, savedPath) => {
             const nextPath = savedPath ?? originalPath;
             setPendingMetadataChanges((current) => {
-   ries(cacheStats.categories).map(([category, info]) => <div className="cache-category" key={category}><div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div><button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button></div>)}</div>
-                </> : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}
-              </div>
-              <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => setConfirmDialog("clear-cache")}>Clear all cache</button></footer>
-            </> : <div className="modal-content settings-section">
-              <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
-              <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
-              <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => setIssuePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
-              <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => setVolumePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
-              <p className="cache-location">Settings: {renameSettingsStatus === "loading" ? "Loading..." : renameSettingsStatus === "saving" ? "Saving..." : renameSettingsStatus === "saved" ? "Saved" : "Save failed"}</p>
-              <div className="rename-field-tokens" aria-label="Insert filename fields">
-                <span>Insert field:</span>
-                {(["series", "year", "volume", "issue", "title", "publisher"] as const).map((field) => (
-                  <button key={field} type="button" className="rename-field-token" onClick={() => {
-                    const input = renameFormatInputRef.current;
-                    const start = input?.selectionStart ?? renameFormat.length;
-                    const end = input?.selectionEnd ?? start;
-                    const token = `{${field}}`;
-                    const next = renameFormat.slice(0, start) + token + renameFormat.slice(end);
-                    setRenameFormat(next);
-                    window.requestAnimationFrame(() => {
-                      if (!input) return;
-                      input.focus();
-                      const cursor = start + token.length;
-                      input.setSelectionRange(cursor, cursor);
-                    });
-                  }}>{`{${field}}`}</button>
-                ))}
-              </div>
-              <p className="cache-location">Live example (sample metadata): <strong>{buildRenameExample(renameFormat, issuePadding, volumePadding)}</strong></p>
-              <p className="muted">The example updates as you change the format or padding. Missing metadata fields are left blank, and invalid filename characters are removed.</p>
-            </div>}
-            <footer className="modal-footer"><span>Renaming always shows a preview before files are changed.</span><button className="secondary-button" onClick={closeSettings}>Close</button></footer>
-          </section>
-        </div>
+              if (!(originalPath in current) && !(nextPath in current)) return current;
+              const next = { ...current };
+              delete next[originalPath];
+              delete next[nextPath];
+              return next;
+            });
+            void updateStoredInspection(originalPath, nextPath, inspection);
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              next.delete(originalPath);
+              next.add(nextPath);
+              return next;
+            });
+            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
+            setSaveFlash(true);
+            window.setTimeout(() => setSaveFlash(false), 1100);
+          }}
+        />
       )}
+
       {renameOpen && (
         <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) setRenameOpen(false); }}>
           <section className="detail-modal rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
