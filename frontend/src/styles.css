@@ -1566,20 +1566,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .workspace-tool-empty span { max-width:420px; line-height:1.55; }
 
 
-/* Trial comparison: show the shared Edit action menu at both ends of the desktop editor. */
-@media (min-width:681px) {
-  .detail-heading .detail-actions { display:flex; align-items:flex-start; justify-content:flex-end; flex:1 1 auto; min-width:0; }
-  .desktop-edit-action-menu { display:flex; align-items:stretch; justify-content:flex-end; flex-wrap:wrap; gap:6px; margin:0; padding:0; border:0; }
-  .desktop-edit-action-menu button { display:flex; min-width:78px; min-height:58px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:7px 10px; border:1px solid #394961; border-radius:8px; color:#dce4ef; background:#172338; font:600 10px "DM Sans",sans-serif; }
-  .desktop-edit-action-menu button svg { width:18px; height:18px; }
-  .desktop-edit-action-menu button:hover:not(:disabled) { background:#26364e; }
-  .desktop-edit-action-menu button:disabled { opacity:.4; cursor:not-allowed; }
-  .desktop-edit-action-menu:not(.tags-open) button:last-child { border-color:#8a5637; color:#fff0e4; background:#593923; }
-  .desktop-edit-action-menu.tags-open button:last-child { border-color:#914d50; color:#ffc0cb; background:#30202b; }
-  .desktop-edit-action-menu-bottom { justify-content:center; margin:16px 0 2px; padding:12px 10px 2px; border-top:1px solid #2d3b52; }
-}
-@media (max-width:680px) { .desktop-edit-action-menu { display:none !important; } }
-
 /* Expand the embedded comic cover without cropping it. */
 .large-cover-frame.cover-ready .large-cover {
   cursor: zoom-in;
