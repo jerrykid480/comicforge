@@ -1156,6 +1156,8 @@ function AppContent() {
     if (!paths.length || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)) return;
     const preview = renamePreview;
     setRenameBusy(true); setRenameError(null);
+    const activityId = startActivity("Rename", `Preparing to rename ${preview.filter((item) => item.ok && !item.unchanged).length} comics`);
+    updateActivity(activityId, { message: `Renaming ${paths.length} selected comics`, detail: "Applying the validated filename preview" });
     try {
       const response = await fetch("/api/comics/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding) }) });
       const payload = await response.json();
@@ -1166,7 +1168,13 @@ function AppContent() {
       setResults((current) => current.map((item) => renamed.has(item.path) ? { ...item, path: renamed.get(item.path) as string } : item));
       if (activeResultPath && renamed.has(activeResultPath)) setActiveResultPath(renamed.get(activeResultPath) as string);
       setBulkSelection(new Set([...renamed.values(), ...preview.filter((item: any) => item.unchanged).map((item: any) => String(item.path))])); setRenamePreview([]); setRenameOpen(false);
-    } catch (reason) { setRenameError(reason instanceof Error ? reason.message : "Rename operation failed."); }
+      const unchangedCount = preview.filter((item: any) => item.unchanged).length;
+      finishActivity(activityId, "success", `Rename completed: ${renamed.size} comics renamed`, `${renamed.size} renamed, ${unchangedCount} unchanged`);
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Rename operation failed.";
+      finishActivity(activityId, "error", "Rename failed", message);
+      setRenameError(message);
+    }
     finally { setRenameBusy(false); }
   }
 
@@ -1567,8 +1575,8 @@ function AppContent() {
           }}
         />
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Bulk Edit is unavailable while metadata changes are pending. Save or reject those changes first."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
-        <div className="workspace-rename-panel">
-          <section className="detail-modal rename-modal workspace-embedded-modal workspace-rename-content" aria-labelledby="rename-title">
+        <div className="modal-backdrop workspace-rename-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) { setRenameOpen(false); setDesktopSection("edit"); } }}>
+          <section className="detail-modal rename-modal workspace-embedded-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
             <div className="modal-content">
               <div className="rename-format-summary">
@@ -1693,7 +1701,8 @@ function AppContent() {
         </div>
       )}
 
-      {!isDesktop && <AutoRunModal
+      {!isDesktop && (
+      <AutoRunModal
           embedded
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
@@ -1758,7 +1767,8 @@ function AppContent() {
             setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
-        />}
+        />
+      )}
       {!isDesktop && bulkEditOpen && (
         <BulkMetadataEditor
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
