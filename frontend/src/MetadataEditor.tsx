@@ -37,6 +37,7 @@ type Props = {
   proposedMetadata?: Record<string, string> | null;
   seriesYear?: string | null;
   pendingDraft?: PendingMetadataDraft | null;
+  saveRequest?: number;
   onDraftChange?: (draft: PendingMetadataDraft | null) => void;
   onSaved: (inspection: Inspection, savedPath?: string) => void;
   onAdvancedActionSelected?: () => void;
@@ -97,7 +98,7 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, proposedMetadata, seriesYear, pendingDraft, onDraftChange, onSaved, onAdvancedActionSelected }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, onDraftChange, onSaved, onAdvancedActionSelected }: Props) {
   const filenameDerivedFields = useMemo(
     () => new Set(filenameDerivedFieldsProp ?? (metadataSource === "Filename" ? Object.keys(metadata ?? {}) : [])),
     [filenameDerivedFieldsProp, metadataSource, metadata],
@@ -271,6 +272,13 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       setSaving(false);
     }
   }
+
+  const previousSaveRequestRef = useRef(saveRequest);
+  useEffect(() => {
+    if (previousSaveRequestRef.current === saveRequest) return;
+    previousSaveRequestRef.current = saveRequest;
+    void saveMetadata();
+  }, [saveRequest]);
 
   function clearStandardTags() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
