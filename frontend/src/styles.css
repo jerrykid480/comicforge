@@ -1264,7 +1264,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
   .mobile-bottom-nav {
     position:fixed;
-    z-index:40;
+    /* Keep navigation available above Rename, Bulk Edit, and Auto Run overlays. */
+    z-index:55;
     right:0;
     bottom:0;
     left:0;
