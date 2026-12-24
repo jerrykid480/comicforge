@@ -1421,3 +1421,16 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .desktop-edit-action-menu.tags-open button:last-child { border-color:#914d50; color:#ffc0cb; background:#30202b; }
 }
 @media (max-width:680px) { .desktop-edit-action-menu { display:none !important; } }
+
+/* Keep modal close controls below mobile browser chrome as the viewport changes. */
+@media (max-width:680px) {
+  .modal-backdrop {
+    align-items:flex-start;
+    overflow-y:auto;
+    padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .detail-modal {
+    max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
