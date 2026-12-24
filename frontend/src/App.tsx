@@ -1131,6 +1131,7 @@ function AppContent() {
                 {pendingMetadataCount >= 2 && <button className="secondary-button pending-save-all-button" onClick={() => void saveAllPendingMetadata()} disabled={savingAllPending}>
                   <Save size={14} /> {savingAllPending ? "Saving pending..." : "Save All (" + pendingMetadataCount + ")"}
                 </button>}
+                <span className="mobile-selection-count">{selectedBulkCount} selected</span>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set(results.filter((item) => item.ok && item.inspection).map((item) => item.path)))}>Select all</button>
                 <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
                 <div className="bulk-action-control">
