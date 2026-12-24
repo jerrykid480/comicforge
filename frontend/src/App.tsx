@@ -100,6 +100,7 @@ function AppContent() {
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
   const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const [desktopSection, setDesktopSection] = useState<"home" | "edit" | "auto-run" | "bulk-edit" | "rename">("edit");
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
@@ -242,8 +243,10 @@ function AppContent() {
   const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || pendingMetadataCount > 0;
   const autoRunDisabled = selectedBulkCount === 0;
-  function startSelectedBulkAction() {
-    if (selectedBulkAction === "auto-run") {
+  function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
+    const action = actionOverride ?? selectedBulkAction;
+    if (actionOverride) setSelectedBulkAction(actionOverride);
+    if (action === "auto-run") {
       if (autoRunDisabled) return;
       if (selectedBulkCount > 10000) {
         setError("Auto Run supports up to 10,000 comics per job. Reduce the selected comics before starting Auto Run. Manual inspection and identification are not subject to this limit.");
@@ -251,7 +254,7 @@ function AppContent() {
       }
       setAutoRunStatuses({});
       setAutoRunOpen(true);
-    } else if (selectedBulkAction === "bulk-edit") {
+    } else if (action === "bulk-edit") {
       setBulkEditOpen(true);
     } else {
       setRenameOpen(true);
@@ -1200,6 +1203,13 @@ function AppContent() {
 
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className="workspace-columns">
+          <nav className="desktop-workspace-nav" aria-label="Desktop workspace">
+            <button type="button" className={desktopSection === "home" ? "active" : ""} aria-current={desktopSection === "home" ? "page" : undefined} onClick={() => setDesktopSection("home")}><Home size={18} /><span>Home</span></button>
+            <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setDesktopSection("edit"); setEditTagsMenuOpen(false); }}><Pencil size={18} /><span>Edit</span></button>
+            <button type="button" className={desktopSection === "auto-run" ? "active" : ""} aria-current={desktopSection === "auto-run" ? "page" : undefined} disabled={autoRunDisabled || selectedBulkCount > 10000} onClick={() => { setDesktopSection("auto-run"); setAutoRunStatuses({}); setAutoRunOpen(true); }}><Play size={18} /><span>Auto Run</span></button>
+            <button type="button" className={desktopSection === "bulk-edit" ? "active" : ""} aria-current={desktopSection === "bulk-edit" ? "page" : undefined} disabled={bulkActionsDisabled} onClick={() => { setDesktopSection("bulk-edit"); startSelectedBulkAction("bulk-edit"); }}><Pencil size={18} /><span>Bulk Edit</span></button>
+            <button type="button" className={desktopSection === "rename" ? "active" : ""} aria-current={desktopSection === "rename" ? "page" : undefined} disabled={bulkActionsDisabled} onClick={() => { setDesktopSection("rename"); startSelectedBulkAction("rename"); }}><FileArchive size={18} /><span>Rename</span></button>
+          </nav>
           <aside className="selected-files-panel">
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
@@ -1226,7 +1236,7 @@ function AppContent() {
                     <option value="rename">Rename selected</option>
                     <option value="auto-run">Auto Run</option>
                   </select>
-                  <button className="primary-button" onClick={startSelectedBulkAction} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : bulkActionsDisabled}>Start</button>
+                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : bulkActionsDisabled}>Start</button>
                 </div>
               </div>
             )}
@@ -1310,6 +1320,7 @@ function AppContent() {
           </aside>
 
           <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
+            {desktopSection === "edit" ? <>
             {activeResult && <div className="mobile-files-footer"><button type="button" className="secondary-button" onClick={() => { setMobileFilesOpen(true); setMobileNavActive("home"); }}><FolderOpen size={17} /> Back to file selection ({results.length})</button></div>}
             {activeResult ? (
               !activeResult.ok || !activeResult.inspection ? (
@@ -1404,7 +1415,12 @@ function AppContent() {
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Metadata and cover preview</strong><span>After you open files or a directory, select an issue here to view its cover and embedded metadata.</span></div>
             )}
-            {activeResult && <nav className={`desktop-edit-action-menu${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Edit actions">{renderEditActionButtons(false)}</nav>}
+            </> : <div className="desktop-workspace-placeholder">
+              <div className="desktop-workspace-placeholder-icon">{desktopSection === "home" ? <Home size={26} /> : desktopSection === "auto-run" ? <Play size={26} /> : desktopSection === "bulk-edit" ? <Pencil size={26} /> : <FileArchive size={26} />}</div>
+              <p className="eyebrow">{desktopSection === "home" ? "COMIC LIBRARY" : "WORKSPACE"}</p>
+              <h2>{desktopSection === "home" ? "Welcome to ComicForge" : desktopSection === "auto-run" ? "Auto Run" : desktopSection === "bulk-edit" ? "Bulk Edit" : "Rename"}</h2>
+              <p>{desktopSection === "home" ? "Your comic selection stays visible on the left. Choose Edit to inspect metadata, or select comics and choose an action." : "The existing workflow is available in its dialog. Close the dialog to return to this workspace."}</p>
+            </div>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
