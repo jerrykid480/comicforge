@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, MoreHorizontal, Pencil, Play, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, ListChecks, ListX, MoreHorizontal, Pencil, Play, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
@@ -1395,14 +1395,14 @@ function AppContent() {
                   <Save size={14} /> {savingAllPending ? "Saving pending..." : "Save All (" + pendingMetadataCount + ")"}
                 </button>}
                 <span className="mobile-selection-count">{selectedBulkCount} selected</span>
-                <button className="secondary-button select-all-files-button" onClick={() => {
+                <button type="button" className="secondary-button select-all-files-button selection-icon-button" title="Select All" aria-label="Select All" onClick={() => {
                   const validResults = results.filter((item) => item.ok && item.inspection);
                   const cleanPaths = validResults.filter((item) => !pendingMetadataChanges[item.path]).map((item) => item.path);
                   setBulkSelection(new Set(cleanPaths));
                   const firstPending = validResults.find((item) => Boolean(pendingMetadataChanges[item.path]));
                   if (firstPending) setPendingSelectionPath(firstPending.path);
-                }}>Select all</button>
-                <button className="secondary-button clear-file-selection-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
+                }}><ListChecks size={18} aria-hidden="true" /></button>
+                <button type="button" className="secondary-button clear-file-selection-button selection-icon-button" title="Clear Selection" aria-label="Clear Selection" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}><ListX size={18} aria-hidden="true" /></button>
                 <div className="bulk-action-control">
                   <label htmlFor="selected-bulk-action">Actions</label>
                   <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
