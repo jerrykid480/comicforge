@@ -202,7 +202,7 @@ jobs:
               test "$(id -u)" = "99"
               test "$(id -g)" = "100"
               test "$(umask)" = "0002"
-              test "$(stat -c "%u:%g" /config/archive-manager)" = "99:100"
+              test "$(stat -c "%u:%g" /config/comicforge)" = "99:100"
             '
           docker run --detach --name comicforge-smoke \
             --publish 127.0.0.1::8000 \
@@ -238,15 +238,14 @@ jobs:
 
           health = json.load(sys.stdin)
           assert health.get("status") == "ok", health
-          assert health.get("application") == "archive-manager", health
+          assert health.get("application") == "comicforge", health
           '
 
           curl --fail --silent --show-error "$base_url/" --output "$RUNNER_TEMP/comicforge-index.html"
           asset_path="$(grep -oE 'src="[^"]+\.js"' "$RUNNER_TEMP/comicforge-index.html" | head -n 1 | cut -d '"' -f 2)"
           test -n "$asset_path"
           curl --fail --silent --show-error "$base_url$asset_path" --output /dev/null
-          echo "Docker runtime smoke test passed: default UID/GID/umask, health API, and frontend assets."
-
+          echo "Docker runtime smoke test passed: branding-derived storage, required /config mount, default UID/GID/umask, health API, and frontend assets."
 
   unraid-template:
     name: Generate Unraid template
