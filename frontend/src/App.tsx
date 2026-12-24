@@ -100,7 +100,7 @@ function AppContent() {
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
   const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
-  const [desktopSection, setDesktopSection] = useState<"home" | "edit" | "auto-run" | "bulk-edit" | "rename">("edit");
+  const [desktopSection, setDesktopSection] = useState<"edit" | "auto-run" | "bulk-edit" | "rename">("edit");
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
@@ -274,7 +274,6 @@ function AppContent() {
 
   function handleWorkspaceAction(action: WorkspaceAction) {
     if (action === "home") {
-      setDesktopSection("home");
       setMobileNavActive("home");
       setMobileActionsOpen(false);
       setMobileFilesOpen(true);
@@ -1244,7 +1243,6 @@ function AppContent() {
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className="workspace-columns">
           <nav className="desktop-workspace-nav" aria-label="Desktop workspace">
-            <button type="button" className={desktopSection === "home" ? "active" : ""} aria-current={desktopSection === "home" ? "page" : undefined} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
             <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
             {workspaceActionItems.map(({ id, label, icon: Icon, disabled }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} disabled={disabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
           </nav>
@@ -1444,10 +1442,10 @@ function AppContent() {
               <div className="metadata-empty-state"><Search size={30} /><strong>Metadata and cover preview</strong><span>After you open files or a directory, select an issue here to view its cover and embedded metadata.</span></div>
             )}
             </> : <div className="desktop-workspace-placeholder">
-              <div className="desktop-workspace-placeholder-icon">{desktopSection === "home" ? <Home size={26} /> : desktopSection === "auto-run" ? <Play size={26} /> : desktopSection === "bulk-edit" ? <Pencil size={26} /> : <FileArchive size={26} />}</div>
-              <p className="eyebrow">{desktopSection === "home" ? "COMIC LIBRARY" : "WORKSPACE"}</p>
-              <h2>{desktopSection === "home" ? "Welcome to ComicForge" : desktopSection === "auto-run" ? "Auto Run" : desktopSection === "bulk-edit" ? "Bulk Edit" : "Rename"}</h2>
-              <p>{desktopSection === "home" ? "Your comic selection stays visible on the left. Choose Edit to inspect metadata, or select comics and choose an action." : "The existing workflow is available in its dialog. Close the dialog to return to this workspace."}</p>
+              <div className="desktop-workspace-placeholder-icon">{desktopSection === "auto-run" ? <Play size={26} /> : desktopSection === "bulk-edit" ? <Pencil size={26} /> : <FileArchive size={26} />}</div>
+              <p className="eyebrow">"WORKSPACE"</p>
+              <h2>{desktopSection === "auto-run" ? "Auto Run" : desktopSection === "bulk-edit" ? "Bulk Edit" : "Rename"}</h2>
+              <p>"The existing workflow is available in its dialog. Close the dialog to return to this workspace."</p>
             </div>}
           </section>
         </section>
