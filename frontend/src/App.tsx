@@ -251,7 +251,9 @@ function AppContent() {
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
   const selectedBulkCount = selectedBulkPaths.length;
+  const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => Boolean(pendingMetadataChanges[path])).length;
   const bulkActionsDisabled = selectedBulkCount === 0;
+  const renameActionsDisabled = selectedBulkCount === 0 || selectedPendingMetadataCount > 0;
   const autoRunDisabled = selectedBulkCount === 0;
   useEffect(() => {
     // Auto Run can be selected before any comics are checked. Open it as soon
@@ -278,10 +280,10 @@ function AppContent() {
     } else {
       setAutoRunOpen(false);
       setBulkEditOpen(false);
-      setRenameOpen(selectedBulkCount > 0);
+      setRenameOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
       setRenamePreview([]);
       setRenameError(null);
-      if (selectedBulkCount > 0) void previewRenames();
+      if (selectedBulkCount > 0 && selectedPendingMetadataCount === 0) void previewRenames();
     }
   }
 
@@ -1314,7 +1316,7 @@ function AppContent() {
                     <option value="rename">Rename selected</option>
                     <option value="auto-run">Auto Run</option>
                   </select>
-                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : bulkActionsDisabled}>Start</button>
+                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : selectedBulkAction === "rename" ? renameActionsDisabled : bulkActionsDisabled}>Start</button>
                 </div>
               </div>
             )}
@@ -1605,7 +1607,7 @@ function AppContent() {
             </div>
           </section>
         </div>
-      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Try opening Rename again."}</span></div>}</div>}
+      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
@@ -1622,7 +1624,7 @@ function AppContent() {
           ) : (
             <>
               <button type="button" onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : bulkActionsDisabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : id === "rename" ? renameActionsDisabled : bulkActionsDisabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
             </>
           )}
         </nav>
