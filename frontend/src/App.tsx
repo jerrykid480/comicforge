@@ -1537,7 +1537,7 @@ function AppContent() {
           }}
         />
       {pickerMode && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
+        <div className="modal-backdrop picker-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
             <header className="modal-header">
               <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="picker-title">{pickerMode === "files" ? "Open files" : "Open directory"}</h2><p className="modal-subtitle">Browsing inside the mapped /comics directory. CBZ metadata saves overwrite in place.</p></div>
