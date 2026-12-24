@@ -266,6 +266,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .comic-metadata .detail-facts { margin-bottom: 18px; }
 .comic-metadata .metadata-heading { margin-top: 20px; }
 .picker-modal { width: min(760px, 100%); }
+/* Keep file-picker actions above the fixed mobile navigation and save dock. */
+.picker-backdrop { z-index:70; }
 .picker-location { display: flex; align-items: center; gap: 8px; margin: 0 28px 12px; padding: 10px 12px; border: 1px solid #29364d; border-radius: 8px; color: #8998ad; background: #172338; font-size: 12px; overflow-wrap: anywhere; }
 .picker-location button { padding: 0; border: 0; color: #f0b183; background: transparent; font: inherit; cursor: pointer; }
 .picker-location strong { color: #dce4ef; font-weight: 500; }
