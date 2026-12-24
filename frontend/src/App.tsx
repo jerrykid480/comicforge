@@ -1395,14 +1395,14 @@ function AppContent() {
                   <Save size={14} /> {savingAllPending ? "Saving pending..." : "Save All (" + pendingMetadataCount + ")"}
                 </button>}
                 <span className="mobile-selection-count">{selectedBulkCount} selected</span>
-                <button className="secondary-button" onClick={() => {
+                <button className="secondary-button select-all-files-button" onClick={() => {
                   const validResults = results.filter((item) => item.ok && item.inspection);
                   const cleanPaths = validResults.filter((item) => !pendingMetadataChanges[item.path]).map((item) => item.path);
                   setBulkSelection(new Set(cleanPaths));
                   const firstPending = validResults.find((item) => Boolean(pendingMetadataChanges[item.path]));
                   if (firstPending) setPendingSelectionPath(firstPending.path);
                 }}>Select all</button>
-                <button className="secondary-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
+                <button className="secondary-button clear-file-selection-button" onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}>Clear</button>
                 <div className="bulk-action-control">
                   <label htmlFor="selected-bulk-action">Actions</label>
                   <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
