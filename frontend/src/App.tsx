@@ -318,6 +318,19 @@ function AppContent() {
     { id: "rename" as const, label: "Rename", icon: FileArchive },
   ];
 
+  function returnToEditWorkspace() {
+    setDesktopSection("edit");
+    setMobileNavActive("edit");
+    setMobileActionsOpen(false);
+    setMobileFilesOpen(false);
+    setEditTagsMenuOpen(false);
+    setBulkSelection(new Set());
+    const firstIndex = results.findIndex((item) => item.ok && item.inspection);
+    const fallbackIndex = firstIndex >= 0 ? firstIndex : (results.length ? 0 : -1);
+    setActiveResultPath(fallbackIndex >= 0 ? results[fallbackIndex].path : null);
+    if (fallbackIndex >= 0) setSelectedResultsPage(Math.floor(fallbackIndex / selectedResultsPageSize));
+  }
+
   function handleWorkspaceAction(action: WorkspaceAction) {
     if (action === "home") {
       setMobileNavActive("home");
@@ -327,11 +340,7 @@ function AppContent() {
       return;
     }
     if (action === "edit") {
-      setDesktopSection("edit");
-      setMobileNavActive("edit");
-      setMobileActionsOpen(false);
-      setMobileFilesOpen(false);
-      setEditTagsMenuOpen(false);
+      returnToEditWorkspace();
       return;
     }
     if (action === "actions") {
@@ -1403,7 +1412,7 @@ function AppContent() {
                   const firstPending = validResults.find((item) => Boolean(pendingMetadataChanges[item.path]));
                   if (firstPending) setPendingSelectionPath(firstPending.path);
                 }}><ListChecks size={18} aria-hidden="true" /></button>
-                <button type="button" className="secondary-button clear-file-selection-button selection-icon-button" title="Clear Selection" aria-label="Clear Selection" disabled={!bulkSelection.size} onClick={() => setBulkSelection(new Set())} disabled={!bulkSelection.size}><ListX size={18} aria-hidden="true" /></button>
+                <button type="button" className="secondary-button clear-file-selection-button selection-icon-button" title="Clear Selection" aria-label="Clear Selection" disabled={fileSelectionActionsDisabled || !bulkSelection.size} onClick={() => setBulkSelection(new Set())}><ListX size={18} aria-hidden="true" /></button>
                 <div className="bulk-action-control">
                   <label htmlFor="selected-bulk-action">Actions</label>
                   <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
@@ -1613,7 +1622,7 @@ function AppContent() {
           productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
-          onClose={() => { setAutoRunOpen(false); setDesktopSection("edit"); }}
+          onClose={() => { setAutoRunOpen(false); returnToEditWorkspace(); }}
           onRemoveFromSelection={(paths) => {
             const removedPaths = new Set(paths);
             setBulkSelection((current) => {
@@ -1669,7 +1678,7 @@ function AppContent() {
             path: item.path,
             archiveType: item.inspection!.archive_type,
           }))}
-          onClose={() => { setBulkEditOpen(false); setDesktopSection("edit"); }}
+          onClose={() => { setBulkEditOpen(false); returnToEditWorkspace(); }}
           onSaved={(originalPath, inspection, savedPath) => {
             const nextPath = savedPath ?? originalPath;
             setPendingMetadataChanges((current) => {
@@ -1694,7 +1703,7 @@ function AppContent() {
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
           <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
-            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
+            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button></header>
             <div className="workspace-rename-content">
               <div className="modal-content">
                 <div className="rename-format-summary">
