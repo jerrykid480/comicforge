@@ -77,7 +77,12 @@ function buildRenameExample(template: string, issuePadding: string, volumePaddin
 
 function AppContent() {
   const { startActivity, updateActivity, finishActivity } = useActivity();
-  const isDesktop = typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches;
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches);
+  useEffect(() => {
+    const updateViewport = () => setIsDesktop(window.matchMedia("(min-width: 681px)").matches);
+    window.addEventListener("resize", updateViewport);
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
   const [apiStatus, setApiStatus] = useState<ApiStatus | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [pickerMode, setPickerMode] = useState<PickerMode>(null);
