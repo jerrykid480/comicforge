@@ -1533,7 +1533,7 @@ function AppContent() {
 
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className={"workspace-columns" + (autoRunRunning ? " auto-run-locked" : "")}>
-          <aside className="selected-files-panel">
+          <aside className="selected-files-panel" style={autoRunRunning ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
                 <div><p className="eyebrow">SELECTION</p><h2>Select files</h2></div>
@@ -1873,15 +1873,15 @@ function AppContent() {
               renderEditActionButtons()
             ) : (
               <>
-                <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
-                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => handleWorkspaceAction("actions")}><MoreHorizontal size={18} /><span>Actions</span></button>
+                <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} disabled={autoRunRunning} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
+                <button type="button" disabled={autoRunRunning || !activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
+                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={autoRunRunning || results.length === 0} onClick={() => handleWorkspaceAction("actions")}><MoreHorizontal size={18} /><span>Actions</span></button>
               </>
             )
           ) : (
             <>
-              <button type="button" onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : id === "rename" ? renameActionsDisabled : bulkActionsDisabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+              <button type="button" disabled={autoRunRunning} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
+              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={autoRunRunning || (id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : id === "rename" ? renameActionsDisabled : bulkActionsDisabled)} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
             </>
           )}
         </nav>
