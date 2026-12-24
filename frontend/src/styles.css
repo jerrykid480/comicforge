@@ -1501,3 +1501,26 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .desktop-workspace-nav { display:none !important; }
   .desktop-workspace-placeholder { display:none !important; }
 }
+
+
+/* Shared file selection interaction across desktop and mobile. */
+.selected-file-row > input[type="checkbox"] { display:none !important; }
+.selected-file-row { cursor:pointer; }
+.selected-file-row .selected-file { width:100%; text-align:left; }
+.selected-file-row .selected-file:disabled { cursor:not-allowed; opacity:.5; }
+.selected-file-row.selected-for-action {
+  background:#342a2b;
+  box-shadow:inset 3px 0 #d97735;
+}
+.selected-file-row.selected-for-action .selected-file { background:transparent; }
+.selected-file-row.selected-for-action .selected-file > svg:first-child { color:#f0b183; }
+.bulk-selection-toolbar > button:not(.pending-save-all-button) { display:none !important; }
+.bulk-selection-toolbar .bulk-action-control { display:none !important; }
+.bulk-selection-toolbar .mobile-selection-count {
+  display:block;
+  flex:1 0 auto;
+  padding:2px 2px 4px;
+  color:#f0b183;
+  font-size:12px;
+  font-weight:700;
+}
