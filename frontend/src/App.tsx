@@ -1245,13 +1245,13 @@ function AppContent() {
           </nav>
         </header>
 
-
-        {error && <p className="error-message" role="alert">{error}</p>}
-        <section className="workspace-columns">
           <nav className="desktop-workspace-nav" aria-label="Desktop workspace">
             <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
             {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
           </nav>
+
+        {error && <p className="error-message" role="alert">{error}</p>}
+        <section className="workspace-columns">
           <aside className="selected-files-panel">
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
