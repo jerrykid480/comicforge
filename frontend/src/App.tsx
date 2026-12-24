@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, MoreHorizontal, Pencil, Play, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { ActivityProvider } from "./activity/ActivityContext";
@@ -193,6 +193,47 @@ function AppContent() {
     return result?.path ? pendingMetadataChanges[result.path]?.seriesYear ?? result?.inspection?.metadata?.series_year ?? null : null;
   }
   const selectedFileListRef = useRef<HTMLDivElement | null>(null);
+  const mobileSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const handleMobileEditTouchStart = (event: TouchEvent<HTMLElement>) => {
+    if (window.innerWidth > 680 || mobileNavActive !== "edit" || mobileActionsOpen || !event.touches.length) {
+      mobileSwipeStartRef.current = null;
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (target.closest("input, textarea, select, button, a, [contenteditable='true']")) {
+      mobileSwipeStartRef.current = null;
+      return;
+    }
+    const scrollable = target.closest<HTMLElement>("*");
+    if (scrollable && scrollable.scrollWidth > scrollable.clientWidth + 4 && getComputedStyle(scrollable).overflowX !== "visible") {
+      mobileSwipeStartRef.current = null;
+      return;
+    }
+    mobileSwipeStartRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  };
+  const handleMobileEditTouchEnd = (event: TouchEvent<HTMLElement>) => {
+    const start = mobileSwipeStartRef.current;
+    mobileSwipeStartRef.current = null;
+    if (!start || !event.changedTouches.length || window.innerWidth > 680 || mobileNavActive !== "edit" || mobileActionsOpen) return;
+    const dx = event.changedTouches[0].clientX - start.x;
+    const dy = event.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    const currentIndex = results.findIndex((item) => item.path === activeResult?.path);
+    const direction = dx < 0 ? 1 : -1;
+    let nextIndex = currentIndex + direction;
+    while (nextIndex >= 0 && nextIndex < results.length && (!results[nextIndex].ok || !results[nextIndex].inspection)) {
+      nextIndex += direction;
+    }
+    if (nextIndex < 0 || nextIndex >= results.length || nextIndex === currentIndex) return;
+    const nextItem = results[nextIndex];
+    setIdentifiedMatch(null);
+    resetIdentifySession();
+    setActiveResultPath(nextItem.path);
+    setSelectedResultsPage(Math.floor(nextIndex / selectedResultsPageSize));
+    setMobileFilesOpen(false);
+    setMobileNavActive("edit");
+    setMobileTagsMenuOpen(false);
+  };
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
   const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
@@ -1227,7 +1268,7 @@ function AppContent() {
             )}
           </aside>
 
-          <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")}>
+          <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
             {activeResult && <div className="mobile-files-footer"><button type="button" className="secondary-button" onClick={() => { setMobileFilesOpen(true); setMobileNavActive("home"); }}><FolderOpen size={17} /> Back to file selection ({results.length})</button></div>}
             {activeResult ? (
               !activeResult.ok || !activeResult.inspection ? (
