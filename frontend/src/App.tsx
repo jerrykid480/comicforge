@@ -95,6 +95,7 @@ function AppContent() {
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit" | "run">("home");
+  const [mobileSaveRequest, setMobileSaveRequest] = useState(0);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
@@ -1295,6 +1296,7 @@ function AppContent() {
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
+                        saveRequest={mobileSaveRequest}
                         onDraftChange={handleActiveMetadataDraftChange}
                         onAdvancedActionSelected={() => setAdvancedActionsOpen(false)}
                         onSaved={(inspection, savedPath) => {
@@ -1320,55 +1322,45 @@ function AppContent() {
             )}
           </section>
         </section>
-        <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}`} aria-label="Mobile navigation">
           {!mobileActionsOpen ? (
-            <>
-              <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}>
-                <Home size={18} /><span>Home</span>
-              </button>
-              <button type="button" className={mobileNavActive === "edit" ? "active" : ""} aria-current={mobileNavActive === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => {
-                setMobileNavActive("edit");
-                setMobileFilesOpen(false);
-              }}>
-                <Pencil size={18} /><span>Edit</span>
-              </button>
-              <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => {
-                setMobileActionsOpen(true);
-                setMobileFilesOpen(true);
-                setMobileNavActive("home");
-              }}>
-                <MoreHorizontal size={18} /><span>Actions</span>
-              </button>
-            </>
+            mobileNavActive === "edit" ? (
+              <>
+                <button type="button" onClick={() => { setMobileNavActive("home"); setMobileFilesOpen(true); }}>
+                  <Home size={18} /><span>Home</span>
+                </button>
+                <button type="button" className="active" aria-current="page" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}>
+                  <Sparkles size={18} /><span>Identify</span>
+                </button>
+                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || pendingMetadataCount === 0 || savingAllPending} onClick={() => setMobileSaveRequest((current) => current + 1)}>
+                  <Save size={18} /><span>Save</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}>
+                  <Home size={18} /><span>Home</span>
+                </button>
+                <button type="button" className={mobileNavActive === "edit" ? "active" : ""} aria-current={mobileNavActive === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setMobileNavActive("edit"); setMobileFilesOpen(false); }}>
+                  <Pencil size={18} /><span>Edit</span>
+                </button>
+                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => { setMobileActionsOpen(true); setMobileFilesOpen(true); setMobileNavActive("home"); }}>
+                  <MoreHorizontal size={18} /><span>Actions</span>
+                </button>
+              </>
+            )
           ) : (
             <>
-              <button type="button" onClick={() => {
-                setMobileActionsOpen(false);
-                setMobileNavActive("home");
-                setMobileFilesOpen(true);
-              }}>
+              <button type="button" onClick={() => { setMobileActionsOpen(false); setMobileNavActive("home"); setMobileFilesOpen(true); }}>
                 <Home size={18} /><span>Home</span>
               </button>
-              <button type="button" disabled={autoRunDisabled || selectedBulkCount > 10000} onClick={() => {
-                setSelectedBulkAction("auto-run");
-                setAutoRunStatuses({});
-                setAutoRunOpen(true);
-              }}>
+              <button type="button" disabled={autoRunDisabled || selectedBulkCount > 10000} onClick={() => { setSelectedBulkAction("auto-run"); setAutoRunStatuses({}); setAutoRunOpen(true); }}>
                 <Play size={18} /><span>Auto Run</span>
               </button>
-              <button type="button" disabled={bulkActionsDisabled} onClick={() => {
-                setSelectedBulkAction("bulk-edit");
-                setBulkEditOpen(true);
-              }}>
+              <button type="button" disabled={bulkActionsDisabled} onClick={() => { setSelectedBulkAction("bulk-edit"); setBulkEditOpen(true); }}>
                 <Pencil size={18} /><span>Bulk Edit</span>
               </button>
-              <button type="button" disabled={bulkActionsDisabled} onClick={() => {
-                setSelectedBulkAction("rename");
-                setRenameOpen(true);
-                setRenamePreview([]);
-                setRenameError(null);
-                void previewRenames();
-              }}>
+              <button type="button" disabled={bulkActionsDisabled} onClick={() => { setSelectedBulkAction("rename"); setRenameOpen(true); setRenamePreview([]); setRenameError(null); void previewRenames(); }}>
                 <FileArchive size={18} /><span>Rename</span>
               </button>
             </>
