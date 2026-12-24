@@ -1552,6 +1552,11 @@ function AppContent() {
                 <span className="mobile-selection-count">{selectedBulkCount} selected</span>
                 <button type="button" className="secondary-button select-all-files-button selection-icon-button" title="Select All" aria-label="Select All" disabled={fileSelectionActionsDisabled} onClick={() => {
                   const validResults = results.filter((item) => item.ok && item.inspection);
+                  if (selectedBulkAction === "auto-run") {
+                    setBulkSelection(new Set(validResults.map((item) => item.path)));
+                    setPendingSelectionPath(null);
+                    return;
+                  }
                   const cleanPaths = validResults.filter((item) => !pendingMetadataChanges[item.path]).map((item) => item.path);
                   setBulkSelection(new Set(cleanPaths));
                   const firstPending = validResults.find((item) => Boolean(pendingMetadataChanges[item.path]));
@@ -1616,7 +1621,7 @@ function AppContent() {
                           });
                           return;
                         }
-                        if (pendingMetadataChanges[item.path]) {
+                        if (pendingMetadataChanges[item.path] && selectedBulkAction !== "auto-run") {
                           setPendingSelectionPath(item.path);
                           return;
                         }
