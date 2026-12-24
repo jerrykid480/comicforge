@@ -23,6 +23,7 @@ export type PendingMetadataDraft = {
   pagesTouched: boolean;
   updates: Record<string, unknown>;
   seriesYear: string | null;
+  userModified: boolean;
 };
 
 type Props = {
@@ -111,6 +112,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [draft, setDraft] = useState<Record<string, string>>(() => pendingDraft?.draft ?? createInitialDraft());
   const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
   const [pagesTouched, setPagesTouched] = useState(() => pendingDraft?.pagesTouched ?? false);
+  const [userModified, setUserModified] = useState(() => pendingDraft?.userModified ?? false);
   const [filenameSuggestionsDismissed, setFilenameSuggestionsDismissed] = useState(false);
   const suppressDraftSyncRef = useRef(false);
   useEffect(() => {
@@ -118,6 +120,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setDraft(createInitialDraft());
     setPages(initialPages);
     setPagesTouched(false);
+    setUserModified(false);
     setFilenameSuggestionsDismissed(false);
     setSelectedProposalFields(new Set());
   }, [path, metadata, initialPages]);
@@ -165,8 +168,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         ...changedFields.map(([field, value]) => [field, value]),
       ]);
     if (pagesTouched) updates.pages = pages;
-    onDraftChange({ draft, pages, pagesTouched, updates, seriesYear: seriesYear ?? null });
-  }, [draft, pages, pagesTouched, metadata, metadataSource, filenameDerivedFields, seriesYear, onDraftChange, filenameSuggestionsDismissed]);
+    onDraftChange({ draft, pages, pagesTouched, updates, seriesYear: seriesYear ?? null, userModified });
+  }, [draft, pages, pagesTouched, metadata, metadataSource, filenameDerivedFields, seriesYear, onDraftChange, filenameSuggestionsDismissed, userModified]);
   const tabHasChanges = (tab: Tab) => {
     if (metadataSource === "Filename" && filenameSuggestionsDismissed) return false;
     if (tab === "Technical & Pages" && pagesTouched) return true;
@@ -178,6 +181,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       || (selectedProposalFields.has(field) && hasProposal(field)));
   };
   const updateField = (field: string, value: string) => {
+    setUserModified(true);
     setFilenameSuggestionsDismissed(false);
     setDraft((current) => ({ ...current, [field]: value }));
   };
@@ -201,6 +205,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   };
 
   function toggleProposal(field: string, checked: boolean) {
+    setUserModified(true);
     setSelectedProposalFields((current) => {
       const next = new Set(current);
       if (checked) next.add(field);
@@ -260,6 +265,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       if (!payload) throw new Error("The save ended without a completion result.");
       finishActivity(activityId, "success", "ComicInfo.xml saved successfully.");
       onDraftChange?.(null);
+      setUserModified(false);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setActiveTab("Issue");
       setPagesTouched(false);
@@ -281,6 +287,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
   function clearStandardTags() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
+    setUserModified(true);
     setFilenameSuggestionsDismissed(false);
     setSelectedProposalFields(new Set());
     setDraft((current) => {
@@ -298,6 +305,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       ? Object.fromEntries(editableFields.map((field) => [field, ""]))
       : Object.fromEntries(Object.entries(createInitialDraft()).map(([field, value]) => [field, filenameDerivedFields.has(field) ? "" : value])));
     setFilenameSuggestionsDismissed(metadataSource === "Filename");
+    setUserModified(false);
     setSelectedProposalFields(new Set());
     setPages(initialPages);
     setPagesTouched(false);
@@ -365,6 +373,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   }, [tagsActionRequest]);
 
   function updatePage(index: number, patch: Partial<ComicPage>) {
+    setUserModified(true);
     setFilenameSuggestionsDismissed(false);
     setPages((current) => current.map((page) => page.image === index ? { ...page, ...patch } : page));
     setPagesTouched(true);
