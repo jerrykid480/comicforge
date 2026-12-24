@@ -1,4 +1,4 @@
-"""Canonical persistent-storage locations derived from product branding."""
+"""Canonical persistent-storage locations and stable application identity."""
 from __future__ import annotations
 
 import re
@@ -8,21 +8,20 @@ from pathlib import Path
 from archive_manager.product_identity import PRODUCT_NAME
 
 
-def _product_data_directory(product_name: str) -> str:
-    """Convert the configured product name into a safe, stable directory name."""
-    directory = re.sub(r"[^a-z0-9]+", "-", product_name.casefold()).strip("-")
-    if not directory:
+def _application_id(product_name: str) -> str:
+    """Convert the configured product name into a safe, stable application ID."""
+    application_id = re.sub(r"[^a-z0-9]+", "-", product_name.casefold()).strip("-")
+    if not application_id:
         raise RuntimeError("The product name must contain at least one letter or number.")
-    return directory
+    return application_id
 
 
-APPLICATION_ID = _product_data_directory(PRODUCT_NAME)
-DEFAULT_DATA_DIRECTORY = APPLICATION_ID
+APPLICATION_ID = _application_id(PRODUCT_NAME)
 
 
 def default_data_root() -> Path:
-    """Return the one canonical persistent location used by the application."""
-    return Path("/config") / DEFAULT_DATA_DIRECTORY
+    """Return the canonical persistent location on the mapped config volume."""
+    return Path("/config")
 
 
 @dataclass(frozen=True)
