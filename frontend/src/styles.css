@@ -1390,6 +1390,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* Keep mobile Home and Edit focused by hiding redundant header and bulk controls. */
 @media (max-width:680px) {
+  .select-files-actions {
+    display:none !important;
+  }
+}
+
+@media (max-width:680px) {
   .bulk-selection-toolbar > button:not(.pending-save-all-button) {
     display:none !important;
   }
@@ -1400,5 +1406,31 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .metadata-editor-actions-top .reject-tag-changes-button,
   .advanced-actions-menu-item.danger {
     display:none !important;
+  }
+}
+
+
+/* Desktop Edit actions share the same handlers and submenu as mobile navigation. */
+@media (min-width:681px) {
+  .metadata-editor-toolbar .metadata-editor-actions, .metadata-top-actions { display:none !important; }
+  .desktop-edit-action-menu { display:flex; align-items:center; justify-content:center; gap:10px; margin:18px 0 2px; padding:12px 10px 2px; border-top:1px solid #2d3b52; }
+  .desktop-edit-action-menu button { display:inline-flex; min-width:112px; min-height:38px; align-items:center; justify-content:center; gap:8px; padding:8px 14px; border:1px solid #394961; border-radius:7px; color:#dce4ef; background:#172338; font:600 12px "DM Sans",sans-serif; cursor:pointer; }
+  .desktop-edit-action-menu button:hover:not(:disabled) { background:#26364e; }
+  .desktop-edit-action-menu button:disabled { opacity:.4; cursor:not-allowed; }
+  .desktop-edit-action-menu:not(.tags-open) button:last-child { border-color:#8a5637; color:#fff0e4; background:#593923; }
+  .desktop-edit-action-menu.tags-open button:last-child { border-color:#914d50; color:#ffc0cb; background:#30202b; }
+}
+@media (max-width:680px) { .desktop-edit-action-menu { display:none !important; } }
+
+/* Keep modal close controls below mobile browser chrome as the viewport changes. */
+@media (max-width:680px) {
+  .modal-backdrop {
+    align-items:flex-start;
+    overflow-y:auto;
+    padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .detail-modal {
+    max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
 }

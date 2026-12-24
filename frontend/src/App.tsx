@@ -95,9 +95,9 @@ function AppContent() {
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit" | "run">("home");
-  const [mobileSaveRequest, setMobileSaveRequest] = useState(0);
-  const [mobileTagsMenuOpen, setMobileTagsMenuOpen] = useState(false);
-  const [mobileTagsActionRequest, setMobileTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
+  const [editSaveRequest, setEditSaveRequest] = useState(0);
+  const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
+  const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
@@ -112,7 +112,6 @@ function AppContent() {
   const [confirmDialog, setConfirmDialog] = useState<"clear-cache" | "rename" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [advancedActionsOpen, setAdvancedActionsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
@@ -235,7 +234,7 @@ function AppContent() {
     setSelectedResultsPage(Math.floor(nextIndex / selectedResultsPageSize));
     setMobileFilesOpen(false);
     setMobileNavActive("edit");
-    setMobileTagsMenuOpen(false);
+    setEditTagsMenuOpen(false);
   };
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
@@ -358,19 +357,18 @@ function AppContent() {
   }, [settingsOpen]);
 
   useEffect(() => {
-    if (!pickerMode && !settingsOpen && !renameOpen && !advancedActionsOpen) return;
+    if (!pickerMode && !settingsOpen && !renameOpen) return;
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setPickerMode(null);
         closeSettings();
         setRenameOpen(false);
         setRenameFormatEditorOpen(false);
-        setAdvancedActionsOpen(false);
       }
     }
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [pickerMode, settingsOpen, renameOpen, renameFormatEditorOpen, advancedActionsOpen]);
+  }, [pickerMode, settingsOpen, renameOpen, renameFormatEditorOpen]);
 
   function addIdentifyLog(message: string) {
     setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
@@ -826,6 +824,10 @@ function AppContent() {
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
     if (pendingMetadataCount && !confirmed) {
+      // Close the picker before showing the unsaved-changes confirmation.
+      // Keeping both overlays mounted can put confirmation buttons above
+      // picker controls on mobile.
+      setPickerMode(null);
       setPendingOpenRequest({ kind: "files", paths });
       return;
     }
@@ -855,6 +857,7 @@ function AppContent() {
 
   async function inspectDirectory(confirmed = false) {
     if (pendingMetadataCount && !confirmed) {
+      setPickerMode(null);
       setPendingOpenRequest({ kind: "directory" });
       return;
     }
@@ -1080,6 +1083,22 @@ function AppContent() {
     finally { setRenameBusy(false); }
   }
 
+  const renderEditActionButtons = (mobile: boolean) => editTagsMenuOpen ? (
+    <>
+      <button type="button" onClick={() => setEditTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear tags</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
+    </>
+  ) : (
+    <>
+      <button type="button" onClick={() => { setEditTagsMenuOpen(false); if (mobile) { setMobileNavActive("home"); setMobileFilesOpen(true); } else { selectedFileListRef.current?.scrollTo({ top: 0, behavior: "smooth" }); } }}><Home size={18} /><span>Home</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
+      <button type="button" onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
+      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
+    </>
+  );
+  
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
       {pendingOpenRequest && (
@@ -1152,10 +1171,6 @@ function AppContent() {
           <ActivityCenter />
           <nav className="menu-actions" aria-label="Main menu">
             <button className="icon-button header-icon-button" aria-label="Settings" title="Settings" onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={18} /></button>
-            <div className="advanced-actions-dropdown">
-              <button className="icon-button header-icon-button" type="button" aria-label="Advanced Actions" title="Advanced Actions" aria-haspopup="true" aria-expanded={advancedActionsOpen} onClick={() => setAdvancedActionsOpen((open) => !open)}><MoreHorizontal size={19} /><ChevronDown size={12} /></button>
-              <div id="advanced-actions-menu-items" className="advanced-actions-menu" hidden={!advancedActionsOpen}>{!activeResult && <button type="button" className="advanced-actions-menu-item danger" disabled title="Select a comic to check for ComicInfo.xml"><Trash2 size={14} /> Delete XML</button>}</div>
-            </div>
           </nav>
         </header>
 
@@ -1342,10 +1357,9 @@ function AppContent() {
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
-                        saveRequest={mobileSaveRequest}
-                        mobileTagsActionRequest={mobileTagsActionRequest}
+                        saveRequest={editSaveRequest}
+                        tagsActionRequest={tagsActionRequest}
                         onDraftChange={handleActiveMetadataDraftChange}
-                        onAdvancedActionSelected={() => setAdvancedActionsOpen(false)}
                         onSaved={(inspection, savedPath) => {
                           handleMetadataDraftChange(activeResult.path, null);
                           const nextPath = savedPath ?? activeResult.path;
@@ -1367,31 +1381,18 @@ function AppContent() {
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Metadata and cover preview</strong><span>After you open files or a directory, select an issue here to view its cover and embedded metadata.</span></div>
             )}
+            {activeResult && <nav className={`desktop-edit-action-menu${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Edit actions">{renderEditActionButtons(false)}</nav>}
           </section>
         </section>
-        <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${mobileTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
+        <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
           {!mobileActionsOpen ? (
             mobileNavActive === "edit" ? (
-              mobileTagsMenuOpen ? (
-                <>
-                  <button type="button" onClick={() => setMobileTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setMobileTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setMobileTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear tags</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setMobileTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setMobileTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
-                </>
-              ) : (
-                <>
-                  <button type="button" onClick={() => { setMobileNavActive("home"); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
-                  <button type="button" onClick={() => setMobileTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
-                  <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setMobileSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
-                </>
-              )
+              renderEditActionButtons(true)
             ) : (
               <>
                 <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
-                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setMobileNavActive("edit"); setMobileFilesOpen(false); setMobileTagsMenuOpen(false); }}><Pencil size={18} /><span>Edit</span></button>
-                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => { setMobileActionsOpen(true); setMobileFilesOpen(true); setMobileNavActive("home"); setMobileTagsMenuOpen(false); }}><MoreHorizontal size={18} /><span>Actions</span></button>
+                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setMobileNavActive("edit"); setMobileFilesOpen(false); setEditTagsMenuOpen(false); }}><Pencil size={18} /><span>Edit</span></button>
+                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => { setMobileActionsOpen(true); setMobileFilesOpen(true); setMobileNavActive("home"); setEditTagsMenuOpen(false); }}><MoreHorizontal size={18} /><span>Actions</span></button>
               </>
             )
           ) : (
@@ -1563,7 +1564,7 @@ function AppContent() {
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
             <header className="modal-header">
               <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="picker-title">{pickerMode === "files" ? "Open files" : "Open directory"}</h2><p className="modal-subtitle">Browsing inside the mapped /comics directory. CBZ metadata saves overwrite in place.</p></div>
-              <button className="icon-button" aria-label="Close file picker" onClick={() => setPickerMode(null)}><X size={19} /></button>
+              <button type="button" className="icon-button" aria-label="Close file picker" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setPickerMode(null); }}><X size={19} /></button>
             </header>
             <div className="picker-location"><button onClick={() => void browseTo(".")}>Comics root</button><span>/</span><strong>{pickerPath === "." ? " " : pickerPath}</strong></div>
             <div className="picker-toolbar">
@@ -1590,14 +1591,14 @@ function AppContent() {
             <footer className="modal-footer picker-footer">
               <span>{pickerMode === "files" ? pickerSelection.length + " file(s) selected" : "Current folder: " + (pickerPath === "." ? "Comics root" : pickerPath)}</span>
               {pickerMode === "files" ? (
-                <button className="primary-button" disabled={!pickerSelection.length || inspecting} onClick={() => void inspectPaths(pickerSelection)}>{inspecting ? "Inspecting..." : "Open selected files"}</button>
+                <button type="button" className="primary-button" disabled={!pickerSelection.length || inspecting} onClick={() => void inspectPaths(pickerSelection)}>{inspecting ? "Inspecting..." : "Open selected files"}</button>
               ) : (
                 <div className="directory-open-actions">
                   <label className="directory-recursive-option">
                     <input type="checkbox" checked={recursiveFolderInspection} onChange={(event) => setRecursiveFolderInspection(event.target.checked)} disabled={pickerLoading || inspecting} />
                     Include subfolders (recursive)
                   </label>
-                  <button className="primary-button" disabled={pickerLoading || inspecting} onClick={() => void inspectDirectory()}>{inspecting ? "Inspecting..." : "Open this directory"}</button>
+                  <button type="button" className="primary-button" disabled={pickerLoading || inspecting} onClick={() => void inspectDirectory()}>{inspecting ? "Inspecting..." : "Open this directory"}</button>
                 </div>
               )}
             </footer>
