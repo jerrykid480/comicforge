@@ -308,7 +308,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   async function deleteComicInfoXml() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
     setSaving(true);
-    const activityId = startActivity("Delete ComicInfo.xml", `Deleting ComicInfo.xml from ${path}`);
+    const activityId = startActivity("Delete ComicInfo.xml", path);
     setError(null);
     try {
       const response = await fetch("/api/comics/delete-tags?progress=true", {
@@ -333,14 +333,14 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         for (const line of lines) {
           if (!line.trim()) continue;
           const event = JSON.parse(line);
-          if (event.type === "progress") { const percent = Number(event.percent); updateActivity(activityId, { progress: percent, message: `Deleting ComicInfo.xml from ${path}, ${percent}%` }); }
+          if (event.type === "progress") { const percent = Number(event.percent); updateActivity(activityId, { progress: percent, message: `${path}, ${percent}%` }); }
           else if (event.type === "error") throw new Error(event.detail ?? "Unable to delete ComicInfo.xml.");
           else if (event.type === "complete") payload = event.data;
         }
         if (done) break;
       }
       if (!payload) throw new Error("The delete operation ended without a completion result.");
-      finishActivity(activityId, "success", `Deleted ComicInfo.xml from ${payload.path ?? path}`);
+      finishActivity(activityId, "success", payload.path ?? path);
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setSelectedProposalFields(new Set());
