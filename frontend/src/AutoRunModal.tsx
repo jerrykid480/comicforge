@@ -45,9 +45,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
 }
 
 export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange }: Props) {
-  const { startActivity, updateActivity, finishActivity } = useActivity();
-  const activityId = useRef<string | null>(null);
-  const activityJobId = useRef<string | null>(null);
+  const { upsertActivity } = useActivity();
   const [mode, setMode] = useState<RunMode>("normal");
   const [started, setStarted] = useState(false);
   const [running, setRunning] = useState(false);
@@ -273,20 +271,13 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
 
   useEffect(() => {
     if (!jobId || !started) return;
-    if (!activityId.current || activityJobId.current !== jobId) {
-      activityId.current = startActivity("Auto Run", `Processing ${effectiveItems.length} comics`);
-      activityJobId.current = jobId;
-    }
-    const id = activityId.current;
-    updateActivity(id, {
+    upsertActivity(`auto-run-${jobId}`, "Auto Run", {
+      status: running ? "running" : error ? "error" : "success",
       progress,
       message: running ? `Processing comics, ${completed} of ${effectiveItems.length} completed` : `Completed ${completed} of ${effectiveItems.length} comics`,
-      detail: activeItem?.path.split(/[\\/]/).pop() ?? undefined,
+      detail: error ?? activeItem?.path.split(/[\\/]/).pop() ?? `${completed} of ${effectiveItems.length} comics processed`,
     });
-    if (!running) {
-      finishActivity(id, error ? "error" : "success", error ? "Auto Run finished with an error" : "Auto Run completed", error ?? `${completed} of ${effectiveItems.length} comics processed`);
-    }
-  }, [jobId, started, running, progress, completed, effectiveItems.length, activeItem?.path, error, startActivity, updateActivity, finishActivity]);
+  }, [jobId, started, running, progress, completed, effectiveItems.length, activeItem?.path, error, upsertActivity]);
 
   if (!open) return null;
 
