@@ -263,6 +263,46 @@ function AppContent() {
       void previewRenames();
     }
   }
+
+  type WorkspaceAction = "home" | "edit" | "actions" | "auto-run" | "bulk-edit" | "rename";
+
+  const workspaceActionItems = [
+    { id: "auto-run" as const, label: "Auto Run", icon: Play, disabled: autoRunDisabled || selectedBulkCount > 10000 },
+    { id: "bulk-edit" as const, label: "Bulk Edit", icon: Pencil, disabled: bulkActionsDisabled },
+    { id: "rename" as const, label: "Rename", icon: FileArchive, disabled: bulkActionsDisabled },
+  ];
+
+  function handleWorkspaceAction(action: WorkspaceAction) {
+    if (action === "home") {
+      setDesktopSection("home");
+      setMobileNavActive("home");
+      setMobileActionsOpen(false);
+      setMobileFilesOpen(true);
+      setEditTagsMenuOpen(false);
+      return;
+    }
+    if (action === "edit") {
+      setDesktopSection("edit");
+      setMobileNavActive("edit");
+      setMobileActionsOpen(false);
+      setMobileFilesOpen(false);
+      setEditTagsMenuOpen(false);
+      return;
+    }
+    if (action === "actions") {
+      setMobileActionsOpen(true);
+      setMobileNavActive("home");
+      setMobileFilesOpen(true);
+      setEditTagsMenuOpen(false);
+      return;
+    }
+    setDesktopSection(action);
+    if (action === "auto-run") {
+      startSelectedBulkAction("auto-run");
+    } else {
+      startSelectedBulkAction(action);
+    }
+  }
   const handleMetadataDraftChange = useCallback((path: string, draft: PendingMetadataDraft | null) => {
     setPendingMetadataChanges((current) => {
       if (!draft) {
@@ -1204,11 +1244,9 @@ function AppContent() {
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className="workspace-columns">
           <nav className="desktop-workspace-nav" aria-label="Desktop workspace">
-            <button type="button" className={desktopSection === "home" ? "active" : ""} aria-current={desktopSection === "home" ? "page" : undefined} onClick={() => setDesktopSection("home")}><Home size={18} /><span>Home</span></button>
-            <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setDesktopSection("edit"); setEditTagsMenuOpen(false); }}><Pencil size={18} /><span>Edit</span></button>
-            <button type="button" className={desktopSection === "auto-run" ? "active" : ""} aria-current={desktopSection === "auto-run" ? "page" : undefined} disabled={autoRunDisabled || selectedBulkCount > 10000} onClick={() => { setDesktopSection("auto-run"); setAutoRunStatuses({}); setAutoRunOpen(true); }}><Play size={18} /><span>Auto Run</span></button>
-            <button type="button" className={desktopSection === "bulk-edit" ? "active" : ""} aria-current={desktopSection === "bulk-edit" ? "page" : undefined} disabled={bulkActionsDisabled} onClick={() => { setDesktopSection("bulk-edit"); startSelectedBulkAction("bulk-edit"); }}><Pencil size={18} /><span>Bulk Edit</span></button>
-            <button type="button" className={desktopSection === "rename" ? "active" : ""} aria-current={desktopSection === "rename" ? "page" : undefined} disabled={bulkActionsDisabled} onClick={() => { setDesktopSection("rename"); startSelectedBulkAction("rename"); }}><FileArchive size={18} /><span>Rename</span></button>
+            <button type="button" className={desktopSection === "home" ? "active" : ""} aria-current={desktopSection === "home" ? "page" : undefined} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
+            <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
+            {workspaceActionItems.map(({ id, label, icon: Icon, disabled }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} disabled={disabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
           </nav>
           <aside className="selected-files-panel">
             <div className="column-heading selected-files-heading">
@@ -1411,17 +1449,15 @@ function AppContent() {
               renderEditActionButtons(true)
             ) : (
               <>
-                <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => { setMobileNavActive("home"); setMobileActionsOpen(false); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
-                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => { setMobileNavActive("edit"); setMobileFilesOpen(false); setEditTagsMenuOpen(false); }}><Pencil size={18} /><span>Edit</span></button>
-                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => { setMobileActionsOpen(true); setMobileFilesOpen(true); setMobileNavActive("home"); setEditTagsMenuOpen(false); }}><MoreHorizontal size={18} /><span>Actions</span></button>
+                <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
+                <button type="button" disabled={!activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
+                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={results.length === 0} onClick={() => handleWorkspaceAction("actions")}><MoreHorizontal size={18} /><span>Actions</span></button>
               </>
             )
           ) : (
             <>
-              <button type="button" onClick={() => { setMobileActionsOpen(false); setMobileNavActive("home"); setMobileFilesOpen(true); }}><Home size={18} /><span>Home</span></button>
-              <button type="button" disabled={autoRunDisabled || selectedBulkCount > 10000} onClick={() => { setSelectedBulkAction("auto-run"); setAutoRunStatuses({}); setAutoRunOpen(true); }}><Play size={18} /><span>Auto Run</span></button>
-              <button type="button" disabled={bulkActionsDisabled} onClick={() => { setSelectedBulkAction("bulk-edit"); setBulkEditOpen(true); }}><Pencil size={18} /><span>Bulk Edit</span></button>
-              <button type="button" disabled={bulkActionsDisabled} onClick={() => { setSelectedBulkAction("rename"); setRenameOpen(true); setRenamePreview([]); setRenameError(null); void previewRenames(); }}><FileArchive size={18} /><span>Rename</span></button>
+              <button type="button" onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
+              {workspaceActionItems.map(({ id, label, icon: Icon, disabled }) => <button key={id} type="button" disabled={disabled} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
             </>
           )}
         </nav>
