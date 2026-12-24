@@ -99,6 +99,7 @@ function AppContent() {
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
   const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const [desktopActionsOpen, setDesktopActionsOpen] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
@@ -241,8 +242,8 @@ function AppContent() {
   const selectedBulkCount = results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || pendingMetadataCount > 0;
   const autoRunDisabled = selectedBulkCount === 0;
-  function startSelectedBulkAction() {
-    if (selectedBulkAction === "auto-run") {
+  function startSelectedBulkAction(action = selectedBulkAction) {
+    if (action === "auto-run") {
       if (autoRunDisabled) return;
       if (selectedBulkCount > 10000) {
         setError("Auto Run supports up to 10,000 comics per job. Reduce the selected comics before starting Auto Run. Manual inspection and identification are not subject to this limit.");
@@ -250,7 +251,7 @@ function AppContent() {
       }
       setAutoRunStatuses({});
       setAutoRunOpen(true);
-    } else if (selectedBulkAction === "bulk-edit") {
+    } else if (action === "bulk-edit") {
       setBulkEditOpen(true);
     } else {
       setRenameOpen(true);
@@ -1096,6 +1097,7 @@ function AppContent() {
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
       <button type="button" onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
+      {!mobile && <button type="button" disabled={results.length === 0} onClick={() => { setEditTagsMenuOpen(false); setDesktopActionsOpen(true); }}><MoreHorizontal size={18} /><span>Actions</span></button>}
     </>
   );
   
@@ -1381,7 +1383,14 @@ function AppContent() {
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Metadata and cover preview</strong><span>After you open files or a directory, select an issue here to view its cover and embedded metadata.</span></div>
             )}
-            {activeResult && <nav className={`desktop-edit-action-menu${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Edit actions">{renderEditActionButtons(false)}</nav>}
+            {activeResult && <nav className={`desktop-edit-action-menu${editTagsMenuOpen ? " tags-open" : ""}${desktopActionsOpen ? " actions-open" : ""}`} aria-label={desktopActionsOpen ? "File actions" : "Edit actions"}>{desktopActionsOpen ? (
+              <>
+                <button type="button" onClick={() => setDesktopActionsOpen(false)}><Home size={18} /><span>Home</span></button>
+                <button type="button" disabled={autoRunDisabled || selectedBulkCount > 10000} onClick={() => { setSelectedBulkAction("auto-run"); startSelectedBulkAction("auto-run"); }}><Play size={18} /><span>Auto Run</span></button>
+                <button type="button" disabled={bulkActionsDisabled} onClick={() => { setSelectedBulkAction("bulk-edit"); startSelectedBulkAction("bulk-edit"); }}><Pencil size={18} /><span>Bulk Edit</span></button>
+                <button type="button" disabled={bulkActionsDisabled} onClick={() => { setSelectedBulkAction("rename"); startSelectedBulkAction("rename"); }}><FileArchive size={18} /><span>Rename</span></button>
+              </>
+            ) : renderEditActionButtons(false)}</nav>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
