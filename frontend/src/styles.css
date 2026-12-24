@@ -1444,32 +1444,36 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Desktop workspace: persistent left navigation, always-visible file list, active work area. */
 @media (min-width:681px) {
   .workspace-columns {
-    min-height:calc(100vh - 150px);
-    grid-template-columns:164px minmax(270px, 0.82fr) minmax(0, 2fr);
+    min-height:calc(100vh - 220px);
+    grid-template-columns:minmax(270px, 0.82fr) minmax(0, 2fr);
     gap:14px;
   }
   .desktop-workspace-nav {
     display:flex;
-    min-width:0;
-    flex-direction:column;
-    align-items:stretch;
-    gap:7px;
-    padding:12px 9px;
+    width:100%;
+    min-height:58px;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin:0 0 14px;
+    padding:8px 12px;
     border:1px solid #29364d;
-    border-radius:14px;
+    border-radius:12px;
     background:#121b2d;
   }
   .desktop-workspace-nav button {
     display:flex;
-    min-height:43px;
+    min-width:116px;
+    min-height:40px;
     align-items:center;
-    gap:11px;
-    padding:10px 12px;
+    justify-content:center;
+    gap:9px;
+    padding:9px 16px;
     border:1px solid transparent;
     border-radius:8px;
     color:#aab7ca;
     background:transparent;
-    text-align:left;
+    text-align:center;
     font:600 12px "DM Sans",sans-serif;
     cursor:pointer;
   }
