@@ -1309,14 +1309,21 @@ function AppContent() {
                       type="button"
                       className="selected-file"
                       data-file-index={results.indexOf(item)}
-                      aria-pressed={bulkSelection.has(item.path)}
+                      aria-pressed={desktopSection === "edit" && !mobileActionsOpen ? activeResult?.path === item.path : bulkSelection.has(item.path)}
                       disabled={!item.ok || !item.inspection}
-                      onClick={() => setBulkSelection((current) => {
-                        const next = new Set(current);
-                        if (next.has(item.path)) next.delete(item.path);
-                        else next.add(item.path);
-                        return next;
-                      })}
+                      onClick={() => {
+                        if (desktopSection === "edit" && !mobileActionsOpen) {
+                          setActiveResultPath(item.path);
+                          setSelectedResultsPage(Math.floor(results.indexOf(item) / selectedResultsPageSize));
+                          return;
+                        }
+                        setBulkSelection((current) => {
+                          const next = new Set(current);
+                          if (next.has(item.path)) next.delete(item.path);
+                          else next.add(item.path);
+                          return next;
+                        });
+                      }}
                     >
                       <FileArchive size={18} />
                       <span><strong>{item.path.split("/").pop()}</strong></span>
