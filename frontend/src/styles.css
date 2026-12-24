@@ -1095,3 +1095,52 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .activity-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 2px}.activity-history-heading strong{color:#aebbd0;font-size:12px}.activity-history-heading .secondary-button{padding:6px 9px;font-size:11px}
 .activity-result.success .activity-item-heading>svg{color:#55c58c;flex:0 0 auto}.activity-result.error .activity-item-heading>svg{color:#ff9292;flex:0 0 auto}.activity-result .icon-button{width:28px;height:28px;flex:0 0 auto}
 @media(max-width:760px){.workspace-topbar{grid-template-columns:1fr auto;gap:12px}.workspace-topbar .activity-summary{grid-column:1/-1;grid-row:2;width:100%}.workspace-topbar .menu-actions{grid-column:2;grid-row:1}.workspace-topbar .brand-stack{grid-column:1;grid-row:1}.brand-stack .connection{padding-left:0}}
+
+/* Mobile-first ComicForge workspace navigation and editor layout. */
+.mobile-bottom-nav { display:none; }
+@media (max-width:680px) {
+  .workspace-content { padding:16px 12px calc(82px + env(safe-area-inset-bottom)); }
+  .workspace-topbar { margin-bottom:16px; }
+  .workspace-columns { min-height:0; gap:10px; }
+  .selected-files-panel, .metadata-panel { border-radius:12px; }
+  .selected-files-heading { padding:15px; }
+  .selected-files-heading h2 { font-size:19px; }
+  .select-files-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .select-files-actions button { min-width:0; justify-content:center; }
+  .bulk-selection-toolbar { display:flex; flex-wrap:wrap; gap:8px; padding:10px; }
+  .bulk-selection-toolbar > button { flex:1 1 auto; }
+  .bulk-action-control { flex:1 1 100%; }
+  .selected-file-list { max-height:min(58dvh,620px); }
+  .metadata-panel { padding:12px; margin-bottom:4px; }
+  .detail-heading { padding:13px; margin-bottom:10px; }
+  .detail-heading h2 { font-size:16px; }
+  .comic-detail-layout { display:flex; flex-direction:column; gap:14px; }
+  .cover-column { display:grid; grid-template-columns:minmax(108px,.72fr) minmax(0,1fr); gap:8px 12px; align-items:start; }
+  .large-cover-frame { grid-column:1; grid-row:1 / span 2; width:100%; }
+  .large-cover { width:100%; max-width:100%; min-height:140px; max-height:220px; }
+  .cover-column > span { grid-column:2; align-self:end; }
+  .cover-inspection-details { grid-column:2; width:100%; }
+  .comic-metadata > .metadata-editor { margin-top:0; padding:13px; }
+  .metadata-editor-toolbar { align-items:flex-start; }
+  .metadata-editor-tabs { gap:5px; margin:14px -2px; padding:0 0 8px; scrollbar-width:thin; -webkit-overflow-scrolling:touch; }
+  .metadata-editor-tabs button { min-height:38px; padding:8px 10px; font-size:11px; white-space:nowrap; }
+  .metadata-editor-fields { grid-template-columns:minmax(0,1fr); }
+  .metadata-editor-field.wide { grid-column:auto; }
+  .metadata-editor-footer { display:flex; flex-direction:row!important; align-items:center!important; justify-content:space-between; gap:10px; }
+  .metadata-editor-footer > button { width:auto!important; flex:0 0 auto; }
+  .metadata-page-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .metadata-page-row > strong { grid-column:1 / -1; }
+  .mobile-files-footer { display:none!important; }
+  .mobile-bottom-nav { position:fixed; z-index:15; right:0; bottom:0; left:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:7px 8px calc(7px + env(safe-area-inset-bottom)); border-top:1px solid #35445d; background:#111b2d; box-shadow:0 -8px 24px #05091455; }
+  .mobile-bottom-nav button { display:flex; min-width:0; min-height:48px; flex-direction:column; align-items:center; justify-content:center; gap:4px; border:0; border-radius:8px; color:#91a0b5; background:transparent; font:600 10px "DM Sans",sans-serif; cursor:pointer; }
+  .mobile-bottom-nav button.active { color:#f0b183; background:#d9773518; }
+  .mobile-bottom-nav button:disabled { opacity:.35; cursor:not-allowed; }
+}
+@media (max-width:380px) {
+  .cover-column { grid-template-columns:minmax(96px,.65fr) minmax(0,1fr); gap:7px 9px; }
+  .cover-inspection-details > div { align-items:flex-start; flex-direction:column; gap:2px; }
+  .cover-inspection-details strong { text-align:left; }
+  .metadata-editor-footer { align-items:stretch!important; flex-direction:column!important; }
+  .metadata-editor-footer > button { width:100%!important; }
+}
+@media (min-width:681px) { .mobile-bottom-nav { display:none!important; } }
