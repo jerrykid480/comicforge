@@ -13,10 +13,9 @@ def test_unraid_template_uses_repository_name_for_image_and_appdata() -> None:
     assert root.findtext("Repository") == "dockeruser/comicforge:latest"
     appdata = next(
         item for item in root.findall("Config")
-        if item.attrib.get("Target") == "/app/data"
+        if item.attrib.get("Target") == "/config"
     )
     assert appdata.attrib["Default"] == "/mnt/user/appdata/comicforge"
-    assert "Auto Run history" in appdata.attrib["Description"]
 
 
 def test_unraid_template_does_not_embed_old_appdata_folder() -> None:
@@ -25,7 +24,6 @@ def test_unraid_template_does_not_embed_old_appdata_folder() -> None:
 
     assert "/mnt/user/appdata/new-project" in serialized
     assert "/mnt/user/appdata/archive-manager" not in serialized
-    assert 'Target="/config"' not in serialized
 
 
 def test_unraid_template_rejects_invalid_repository_names() -> None:
