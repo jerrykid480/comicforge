@@ -76,6 +76,7 @@ function buildRenameExample(template: string, issuePadding: string, volumePaddin
 }
 
 function AppContent() {
+  const { startActivity, updateActivity, finishActivity } = useActivity();
   const [apiStatus, setApiStatus] = useState<ApiStatus | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [pickerMode, setPickerMode] = useState<PickerMode>(null);
@@ -278,50 +279,72 @@ function AppContent() {
     if (savingAllPending || pendingMetadataCount < 1) return false;
     setSavingAllPending(true);
     const entries = Object.entries(pendingMetadataChanges);
+    const activityId = startActivity("Save All metadata", `Preparing to save ${entries.length} pending comic(s)`);
     let savedCount = 0;
     const failures: string[] = [];
-    for (const [path, pending] of entries) {
-      try {
-        const response = await fetch("/api/comics/save-metadata", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path, updates: pending.updates, series_year: pending.seriesYear }),
+    try {
+      for (const [index, [path, pending]] of entries.entries()) {
+        const filename = path.split(/[\\\\/]/).pop() ?? path;
+        updateActivity(activityId, {
+          progress: Math.round((index / entries.length) * 100),
+          message: `Saving ${index + 1} of ${entries.length}: ${filename}`,
         });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
-        if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
-        const nextPath = String(payload.path ?? path);
-        await updateStoredInspection(path, nextPath, payload.inspection as Inspection);
-        if (nextPath !== path) {
-          setBulkSelection((current) => {
-            const next = new Set(current);
-            if (next.delete(path)) next.add(nextPath);
+        try {
+          const response = await fetch("/api/comics/save-metadata", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ path, updates: pending.updates, series_year: pending.seriesYear }),
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
+          if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
+          const nextPath = String(payload.path ?? path);
+          await updateStoredInspection(path, nextPath, payload.inspection as Inspection);
+          if (nextPath !== path) {
+            setBulkSelection((current) => {
+              const next = new Set(current);
+              if (next.delete(path)) next.add(nextPath);
+              return next;
+            });
+            if (activeResultPath === path) setActiveResultPath(nextPath);
+          }
+          setPendingMetadataChanges((current) => {
+            const latestDraft = current[path];
+            if (!latestDraft) return current;
+            const next = { ...current };
+            delete next[path];
+            if (latestDraft !== pending) next[nextPath] = latestDraft;
             return next;
           });
-          if (activeResultPath === path) setActiveResultPath(nextPath);
+          savedCount += 1;
+        } catch (reason) {
+          failures.push(filename + ": " + (reason instanceof Error ? reason.message : "Save failed."));
         }
-        setPendingMetadataChanges((current) => {
-          const latestDraft = current[path];
-          if (!latestDraft) return current;
-          const next = { ...current };
-          delete next[path];
-          if (latestDraft !== pending) next[nextPath] = latestDraft;
-          return next;
+        updateActivity(activityId, {
+          progress: Math.round(((index + 1) / entries.length) * 100),
+          message: `Saved ${savedCount} of ${entries.length} comic(s)`,
         });
-        savedCount += 1;
-      } catch (reason) {
-        failures.push((path.split(/[\\/]/).pop() ?? path) + ": " + (reason instanceof Error ? reason.message : "Save failed."));
       }
+      const resultMessage = failures.length
+        ? `Saved ${savedCount} of ${entries.length} comics, ${failures.length} failed`
+        : `Saved all ${savedCount} comic(s) successfully`;
+      finishActivity(activityId, failures.length ? "error" : "success", resultMessage, failures.length ? failures.join(" ") : undefined);
+      if (savedCount) {
+        setSaveFlash(true);
+        window.setTimeout(() => setSaveFlash(false), 1100);
+      }
+      setError(failures.length
+        ? resultMessage + ". " + failures.join(" ")
+        : null);
+      return failures.length === 0;
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Save All failed.";
+      finishActivity(activityId, "error", "Save All failed", message);
+      setError(message);
+      return false;
+    } finally {
+      setSavingAllPending(false);
     }
-    setSavingAllPending(false);
-    if (savedCount) {
-      setSaveFlash(true);
-      window.setTimeout(() => setSaveFlash(false), 1100);
-    }
-    setError(failures.length
-      ? "Saved " + savedCount + " of " + entries.length + " pending comics. " + failures.join(" ")
-      : null);
-    return failures.length === 0;
   }
 
   useEffect(() => {
