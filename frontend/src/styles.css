@@ -546,12 +546,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Clear-all action stays visually secondary to saving metadata. */
 .metadata-editor-actions { display:flex; align-items:center; gap:8px; }
 .metadata-clear-button { display:inline-flex; align-items:center; gap:6px; }
-.metadata-tags-actions { position:relative; }
-.metadata-tags-menu { position:absolute; z-index:30; top:calc(100% + 6px); left:0; min-width:172px; display:grid; gap:3px; padding:5px; border:1px solid #35445c; border-radius:8px; background:#111c2e; box-shadow:0 10px 28px rgba(0,0,0,.38); }
-.metadata-tags-menu button { display:flex; align-items:center; gap:8px; width:100%; padding:8px 9px; border:0; border-radius:5px; color:#dce5f1; background:transparent; text-align:left; font:500 11px "DM Sans",sans-serif; cursor:pointer; }
-.metadata-tags-menu button:hover:not(:disabled) { background:#26364e; }
-.metadata-tags-menu button:disabled { opacity:.38; cursor:not-allowed; }
-
+.metadata-tags-actions { display:flex; flex:1 1 auto; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
+.metadata-tags-menu { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); flex:1 1 100%; gap:5px; width:100%; padding:7px; border:1px solid #35445d; border-radius:10px; background:#111b2d; box-shadow:0 6px 18px rgba(0,0,0,.2); }
+.metadata-tags-menu button { display:flex; min-width:0; min-height:58px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:8px 5px; border:0; border-radius:8px; color:#91a0b5; background:transparent; text-align:center; font:600 10px "DM Sans",sans-serif; cursor:pointer; }
+.metadata-tags-menu button:hover:not(:disabled) { color:#f0b183; background:#d9773518; }
+.metadata-tags-menu button:disabled { opacity:.35; cursor:not-allowed; }
+.metadata-tags-menu button svg { flex:0 0 auto; }
 .cover-inspection-details .schema-status-valid { color: #69c98a; cursor: help; }
 .cover-inspection-details .schema-status-invalid { color: #f07878; cursor: help; }
 .cover-inspection-details .schema-status-unknown { color: #aab7ca; cursor: help; }
