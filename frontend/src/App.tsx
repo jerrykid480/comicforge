@@ -284,7 +284,7 @@ function AppContent() {
     const failures: string[] = [];
     try {
       for (const [index, [path, pending]] of entries.entries()) {
-        const filename = path.split(/[\\\\/]/).pop() ?? path;
+        const filename = path.split(/[\\/]/).pop() ?? path;
         updateActivity(activityId, {
           progress: Math.round((index / entries.length) * 100),
           message: `Saving ${index + 1} of ${entries.length}: ${filename}`,
