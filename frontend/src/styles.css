@@ -1315,3 +1315,53 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     padding-bottom:150px;
   }
 }
+
+
+/* Mobile file picker: dock the Open action above the bottom navigation. */
+@media (max-width:680px) {
+  .picker-modal .picker-list {
+    max-height:none;
+    padding-bottom:150px;
+  }
+
+  .picker-modal > .picker-footer {
+    position:fixed;
+    z-index:54;
+    right:0;
+    bottom:calc(62px + env(safe-area-inset-bottom));
+    left:0;
+    display:flex;
+    align-items:stretch;
+    flex-direction:column;
+    gap:8px;
+    margin:0;
+    padding:10px 12px;
+    border-top:1px solid #35445d;
+    background:#111b2d;
+    box-shadow:0 -8px 20px #05091488;
+  }
+
+  .picker-modal > .picker-footer > span {
+    text-align:center;
+  }
+
+  .picker-modal > .picker-footer > .primary-button,
+  .picker-modal .directory-open-actions > .primary-button {
+    display:flex;
+    width:100%;
+    min-height:48px;
+    justify-content:center;
+  }
+
+  .picker-modal .directory-open-actions {
+    width:100%;
+    align-items:stretch;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .picker-modal .directory-recursive-option {
+    justify-content:center;
+    white-space:normal;
+  }
+}
