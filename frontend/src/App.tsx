@@ -1537,7 +1537,7 @@ function AppContent() {
             setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
-        /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : "Too many comics selected"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here. Auto Run supports up to 10,000 comics per job." : "Auto Run supports up to 10,000 comics per job. Reduce the selection to continue."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
+        /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > 10000 ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here. Auto Run supports up to 10,000 comics per job." : selectedBulkCount > 10000 ? "Auto Run supports up to 10,000 comics per job. Reduce the selection to continue." : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
         <BulkMetadataEditor
           embedded
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
@@ -1852,23 +1852,6 @@ function AppContent() {
         </div>
       )}
 
-      {renameOpen && (
-        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) setRenameOpen(false); }}>
-          <section className="detail-modal rename-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
-            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => setRenameOpen(false)}><X size={19} /></button></header>
-            <div className="modal-content">
-              <div className="rename-format-summary">
-                <div><span>Filename format</span><strong>{renameFormat}</strong></div>
-                <button className="secondary-button" onClick={() => setRenameFormatEditorOpen(true)}>Edit format</button>
-              </div>
-              <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
-              {renameError && <p className="error-message" role="alert">{renameError}</p>}
-              {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
-            </div>
-            <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
-          </section>
-        </div>
-      )}
       {coverLightboxOpen && activeResult && (
         <div
           className="cover-lightbox-backdrop"
