@@ -452,6 +452,7 @@ function AppContent() {
       if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
       const nextPath = String(payload.path ?? path);
       await updateStoredInspection(path, nextPath, payload.inspection as Inspection);
+      if (activeResultPath === path) setActiveResultPath(nextPath);
       setPendingMetadataChanges((current) => {
         if (current[path] !== pending) return current;
         const next = { ...current };
