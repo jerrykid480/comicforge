@@ -4,8 +4,8 @@ set -eu
 PUID="${PUID:-99}"
 PGID="${PGID:-100}"
 UMASK="${UMASK:-002}"
-DATA_MOUNT="/app/data"
-DATA_DIR="${ARCHIVE_MANAGER_DATA_DIR:-/app/data/archive-manager}"
+DATA_MOUNT="/config"
+DATA_DIR="${ARCHIVE_MANAGER_DATA_DIR:-/config/archive-manager}"
 
 case "$PUID" in
   ''|*[!0-9]*) echo "PUID must be a non-negative integer." >&2; exit 1 ;;
@@ -20,7 +20,7 @@ case "$UMASK" in
   *) echo "UMASK must be a three- or four-digit octal value." >&2; exit 1 ;;
 esac
 
-# Persistent state must live under the explicitly mapped data directory.
+# Persistent state must live beneath the explicitly mapped /config directory.
 # Refuse to silently create databases or settings in the container layer.
 case "$DATA_DIR" in
   "$DATA_MOUNT"/*) ;;
@@ -38,7 +38,11 @@ if ! awk -v mount="$DATA_MOUNT" '$5 == mount { found=1 } END { exit !found }' /p
   exit 1
 fi
 
-# Repair ownership only inside the mapped application data directory.
+# Repair ownership only inside the private application data directory.
+if [ -L "$DATA_DIR" ]; then
+  echo "ARCHIVE_MANAGER_DATA_DIR must not be a symbolic link." >&2
+  exit 1
+fi
 mkdir -p "$DATA_DIR"
 chown -R "$PUID:$PGID" "$DATA_DIR"
 
