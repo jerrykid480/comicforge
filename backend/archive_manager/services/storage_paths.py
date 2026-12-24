@@ -1,8 +1,6 @@
 """Canonical persistent-storage locations and stable application identity.
 
-All durable application state is stored beneath the Docker-mapped /app/data
-directory. The container entrypoint verifies that this mount exists before
-starting the application, preventing accidental writes to the container layer.
+The storage identity is deliberately independent of the product and repository names.
 """
 from __future__ import annotations
 
@@ -12,14 +10,16 @@ from pathlib import Path
 
 APPLICATION_ID = "archive-manager"
 DEFAULT_DATA_DIRECTORY = APPLICATION_ID
-DEFAULT_DATA_MOUNT = Path("/app/data")
 
 
 def default_data_root() -> Path:
     configured = os.environ.get("ARCHIVE_MANAGER_DATA_DIR")
     if configured:
         return Path(configured).expanduser()
-    return DEFAULT_DATA_MOUNT / DEFAULT_DATA_DIRECTORY
+    container_config = Path("/config")
+    if container_config.is_dir() and os.access(container_config, os.W_OK):
+        return container_config / DEFAULT_DATA_DIRECTORY
+    return Path.home() / ".local" / "share" / DEFAULT_DATA_DIRECTORY
 
 
 @dataclass(frozen=True)
