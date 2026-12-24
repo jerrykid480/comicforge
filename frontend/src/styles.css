@@ -1434,3 +1434,70 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
 }
+
+
+/* Desktop workspace: persistent left navigation, always-visible file list, active work area. */
+@media (min-width:681px) {
+  .workspace-columns {
+    min-height:calc(100vh - 150px);
+    grid-template-columns:164px minmax(270px, 0.82fr) minmax(0, 2fr);
+    gap:14px;
+  }
+  .desktop-workspace-nav {
+    display:flex;
+    min-width:0;
+    flex-direction:column;
+    align-items:stretch;
+    gap:7px;
+    padding:12px 9px;
+    border:1px solid #29364d;
+    border-radius:14px;
+    background:#121b2d;
+  }
+  .desktop-workspace-nav button {
+    display:flex;
+    min-height:43px;
+    align-items:center;
+    gap:11px;
+    padding:10px 12px;
+    border:1px solid transparent;
+    border-radius:8px;
+    color:#aab7ca;
+    background:transparent;
+    text-align:left;
+    font:600 12px "DM Sans",sans-serif;
+    cursor:pointer;
+  }
+  .desktop-workspace-nav button:hover:not(:disabled) { color:#fff; background:#1a2940; }
+  .desktop-workspace-nav button.active { border-color:#4a3b35; color:#f0b183; background:#d9773518; }
+  .desktop-workspace-nav button:disabled { opacity:.38; cursor:not-allowed; }
+  .desktop-workspace-nav button svg { flex:0 0 auto; }
+  .desktop-workspace-placeholder {
+    min-height:560px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:13px;
+    padding:40px;
+    color:#8998ad;
+    text-align:center;
+  }
+  .desktop-workspace-placeholder-icon {
+    width:58px;
+    height:58px;
+    display:grid;
+    place-items:center;
+    border:1px solid #3a465c;
+    border-radius:15px;
+    color:#e8a36e;
+    background:#d9773518;
+  }
+  .desktop-workspace-placeholder .eyebrow { margin:5px 0 -7px; }
+  .desktop-workspace-placeholder h2 { color:#e5eaf2; }
+  .desktop-workspace-placeholder p:last-child { max-width:460px; margin:0; color:#9ba9bd; font-size:13px; line-height:1.7; }
+}
+@media (max-width:680px) {
+  .desktop-workspace-nav { display:none !important; }
+  .desktop-workspace-placeholder { display:none !important; }
+}
