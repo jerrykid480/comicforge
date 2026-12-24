@@ -824,6 +824,10 @@ function AppContent() {
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
     if (pendingMetadataCount && !confirmed) {
+      // Close the picker before showing the unsaved-changes confirmation.
+      // Keeping both overlays mounted can put confirmation buttons above
+      // picker controls on mobile.
+      setPickerMode(null);
       setPendingOpenRequest({ kind: "files", paths });
       return;
     }
@@ -853,6 +857,7 @@ function AppContent() {
 
   async function inspectDirectory(confirmed = false) {
     if (pendingMetadataCount && !confirmed) {
+      setPickerMode(null);
       setPendingOpenRequest({ kind: "directory" });
       return;
     }
@@ -1559,7 +1564,7 @@ function AppContent() {
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
             <header className="modal-header">
               <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="picker-title">{pickerMode === "files" ? "Open files" : "Open directory"}</h2><p className="modal-subtitle">Browsing inside the mapped /comics directory. CBZ metadata saves overwrite in place.</p></div>
-              <button className="icon-button" aria-label="Close file picker" onClick={() => setPickerMode(null)}><X size={19} /></button>
+              <button type="button" className="icon-button" aria-label="Close file picker" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setPickerMode(null); }}><X size={19} /></button>
             </header>
             <div className="picker-location"><button onClick={() => void browseTo(".")}>Comics root</button><span>/</span><strong>{pickerPath === "." ? " " : pickerPath}</strong></div>
             <div className="picker-toolbar">
@@ -1586,14 +1591,14 @@ function AppContent() {
             <footer className="modal-footer picker-footer">
               <span>{pickerMode === "files" ? pickerSelection.length + " file(s) selected" : "Current folder: " + (pickerPath === "." ? "Comics root" : pickerPath)}</span>
               {pickerMode === "files" ? (
-                <button className="primary-button" disabled={!pickerSelection.length || inspecting} onClick={() => void inspectPaths(pickerSelection)}>{inspecting ? "Inspecting..." : "Open selected files"}</button>
+                <button type="button" className="primary-button" disabled={!pickerSelection.length || inspecting} onClick={() => void inspectPaths(pickerSelection)}>{inspecting ? "Inspecting..." : "Open selected files"}</button>
               ) : (
                 <div className="directory-open-actions">
                   <label className="directory-recursive-option">
                     <input type="checkbox" checked={recursiveFolderInspection} onChange={(event) => setRecursiveFolderInspection(event.target.checked)} disabled={pickerLoading || inspecting} />
                     Include subfolders (recursive)
                   </label>
-                  <button className="primary-button" disabled={pickerLoading || inspecting} onClick={() => void inspectDirectory()}>{inspecting ? "Inspecting..." : "Open this directory"}</button>
+                  <button type="button" className="primary-button" disabled={pickerLoading || inspecting} onClick={() => void inspectDirectory()}>{inspecting ? "Inspecting..." : "Open this directory"}</button>
                 </div>
               )}
             </footer>
