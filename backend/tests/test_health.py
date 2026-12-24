@@ -10,7 +10,7 @@ def test_health_endpoint() -> None:
     response = client.get("/api/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "application": "archive-manager"}
+    assert response.json() == {"status": "ok", "application": "comicforge"}
 
 
 def test_status_endpoint() -> None:
@@ -20,4 +20,4 @@ def test_status_endpoint() -> None:
     assert response.json()["name"] == "ComicForge"
     assert response.json()["version"] == __version__
     assert response.json()["phase"] == "mapped-folder-selection"
-    assert response.json()["application_id"] == "archive-manager"
+    assert response.json()["application_id"] == "comicforge"
