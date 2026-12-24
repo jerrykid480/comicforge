@@ -247,6 +247,7 @@ function AppContent() {
     setEditTagsMenuOpen(false);
   };
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
+  const renamePreviewRequestRef = useRef(0);
   const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
   const selectedBulkPaths = results
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
@@ -276,17 +277,17 @@ function AppContent() {
     }
   }, [isDesktop, desktopSection, bulkEditOpen, selectedBulkCount, selectedPendingMetadataCount]);
 
+  const renameSelectionKey = selectedBulkPaths.join("\\n");
   useEffect(() => {
-    // Rename can be selected before any comics are checked. Open the panel
-    // and build its preview once the selection is valid and has no pending edits.
-    if (isDesktop && desktopSection === "rename" && !renameOpen
-        && selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
+    // Keep the Rename panel and its preview in sync with every selection change.
+    // This also handles adding more comics after the panel has already opened.
+    if (!isDesktop || desktopSection !== "rename") return;
+    if (selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
       setRenameOpen(true);
-      setRenamePreview([]);
       setRenameError(null);
       void previewRenames();
     }
-  }, [isDesktop, desktopSection, renameOpen, selectedBulkCount, selectedPendingMetadataCount]);
+  }, [isDesktop, desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
 
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
     const action = actionOverride ?? selectedBulkAction;
@@ -1227,14 +1228,18 @@ function AppContent() {
   async function previewRenames() {
     const paths = [...bulkSelection];
     if (!paths.length) return;
+    const requestId = ++renamePreviewRequestRef.current;
     setRenameBusy(true); setRenameError(null);
     try {
       const response = await fetch("/api/comics/rename-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding) }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to preview filenames.");
-      setRenamePreview(payload.results ?? []);
-    } catch (reason) { setRenameError(reason instanceof Error ? reason.message : "Unable to preview filenames."); }
-    finally { setRenameBusy(false); }
+      if (requestId === renamePreviewRequestRef.current) setRenamePreview(payload.results ?? []);
+    } catch (reason) {
+      if (requestId === renamePreviewRequestRef.current) setRenameError(reason instanceof Error ? reason.message : "Unable to preview filenames.");
+    } finally {
+      if (requestId === renamePreviewRequestRef.current) setRenameBusy(false);
+    }
   }
 
   async function applyRenames() {
