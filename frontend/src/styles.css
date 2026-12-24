@@ -1186,3 +1186,10 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     font-weight:700;
   }
 }
+
+
+/* Keep the mobile Home file list focused on opening and browsing comics. */
+@media (max-width:680px) {
+  .selected-file-row > input[type="checkbox"] { display:none; }
+  .bulk-action-control { display:none; }
+}
