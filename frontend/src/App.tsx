@@ -1310,7 +1310,17 @@ function AppContent() {
       const state = mobileBackStateRef.current;
       if (!state) return;
 
-      // Restore the in-app history boundary after consuming this Back action.
+      const hasInAppBackAction = Boolean(
+        state.identifyOpen || state.coverLightboxOpen || state.renameFormatEditorOpen
+        || state.pickerMode || state.settingsOpen || state.pendingSelectionPath
+        || state.pendingOpenRequest || state.confirmDialog || state.renameOpen
+        || state.bulkEditOpen || state.autoRunOpen || state.activityOpen
+        || state.mobileActionsOpen || state.editTagsMenuOpen
+        || (state.mobileNavActive === "edit" && !state.mobileFilesOpen)
+      );
+      // Only keep the user inside the app when there is another in-app view
+      // to return to. At the root screen, let the browser perform normal Back.
+      if (!hasInAppBackAction) return;
       window.history.pushState({ comicForgeMobileBack: true }, "", window.location.href);
 
       if (state.identifyOpen) state.cancelIdentification();
