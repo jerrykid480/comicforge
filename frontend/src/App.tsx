@@ -1567,8 +1567,8 @@ function AppContent() {
           }}
         />
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Save pending changes first"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Bulk Edit is unavailable while metadata changes are pending. Save or reject those changes first."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
-        <div className="modal-backdrop workspace-rename-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !renameBusy) { setRenameOpen(false); setDesktopSection("edit"); } }}>
-          <section className="detail-modal rename-modal workspace-embedded-modal" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+        <div className="workspace-rename-panel">
+          <section className="detail-modal rename-modal workspace-embedded-modal workspace-rename-content" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); setDesktopSection("edit"); }}><X size={19} /></button></header>
             <div className="modal-content">
               <div className="rename-format-summary">
@@ -1693,7 +1693,7 @@ function AppContent() {
         </div>
       )}
 
-      <AutoRunModal
+      {!isDesktop && <AutoRunModal
           embedded
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
@@ -1758,7 +1758,7 @@ function AppContent() {
             setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
-        />
+        />}
       {!isDesktop && bulkEditOpen && (
         <BulkMetadataEditor
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
@@ -1850,37 +1850,6 @@ function AppContent() {
             </footer>
           </section>
         </div>
-      )}
-
-      {bulkEditOpen && (
-        <BulkMetadataEditor
-          embedded
-          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
-            path: item.path,
-            archiveType: item.inspection!.archive_type,
-          }))}
-          onClose={() => setBulkEditOpen(false)}
-          onSaved={(originalPath, inspection, savedPath) => {
-            const nextPath = savedPath ?? originalPath;
-            setPendingMetadataChanges((current) => {
-              if (!(originalPath in current) && !(nextPath in current)) return current;
-              const next = { ...current };
-              delete next[originalPath];
-              delete next[nextPath];
-              return next;
-            });
-            void updateStoredInspection(originalPath, nextPath, inspection);
-            setBulkSelection((current) => {
-              const next = new Set(current);
-              next.delete(originalPath);
-              next.add(nextPath);
-              return next;
-            });
-            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
-            setSaveFlash(true);
-            window.setTimeout(() => setSaveFlash(false), 1100);
-          }}
-        />
       )}
 
       {renameOpen && (
