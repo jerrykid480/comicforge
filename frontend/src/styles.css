@@ -1384,7 +1384,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     display:none !important;
   }
   .mobile-bottom-nav.edit-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
-  .mobile-bottom-nav.tags-open { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .mobile-bottom-nav.tags-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 
 
@@ -1396,6 +1396,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
   .metadata-editor-actions .metadata-clear-button,
   .metadata-editor-actions-top .metadata-clear-button,
+  .metadata-editor-actions .reject-tag-changes-button,
+  .metadata-editor-actions-top .reject-tag-changes-button,
   .advanced-actions-menu-item.danger {
     display:none !important;
   }
