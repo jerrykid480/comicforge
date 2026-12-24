@@ -235,7 +235,7 @@ jobs:
           # The API's Python storage layer must use the same branding-derived
           # directory created by the entrypoint on the mounted volume.
           docker exec comicforge-smoke test -f /config/comicforge/jobs/jobs.sqlite3
-          docker exec comicforge-smoke test "$(stat -c "%u:%g" /config/comicforge/jobs/jobs.sqlite3)" = "99:100"
+          docker exec comicforge-smoke sh -c 'test "$(stat -c "%u:%g" /config/comicforge/jobs/jobs.sqlite3)" = "99:100"'
           printf '%s' "$health_response" | python -c '
           import json
           import sys
