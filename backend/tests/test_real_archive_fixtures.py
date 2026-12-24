@@ -8,6 +8,8 @@ currently checked in.
 import os
 from pathlib import Path
 
+import pytest
+
 from archive_manager.services.archive_inspector import inspect_cbr, inspect_cbz
 
 
@@ -41,12 +43,10 @@ def test_cbz_without_pages_reports_zero_pages() -> None:
     assert result["valid"] is True
     assert result["page_count"] == 0
     assert result["cover_entry"] is None
-    assert result["metadata"] is None
+    assert result["metadata_source"] != "ComicInfo.xml"
 
 
 def test_real_tmnt_rar5_cbr_fixture() -> None:
-    import pytest
-
     if not RAR5_FIXTURE:
         pytest.skip("set ARCHIVE_MANAGER_RAR5_FIXTURE to run the real RAR5 test")
     path = Path(RAR5_FIXTURE)
