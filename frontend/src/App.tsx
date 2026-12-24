@@ -116,6 +116,8 @@ function AppContent() {
   const [autoRunOpen, setAutoRunOpen] = useState(false);
   const [autoRunRunning, setAutoRunRunning] = useState(false);
   const [missedAutoRun, setMissedAutoRun] = useState<{ job: any; items: any[] } | null>(null);
+  const [unavailableAutoRunPaths, setUnavailableAutoRunPaths] = useState<Record<string, string>>({});
+  const [restoringAutoRunPaths, setRestoringAutoRunPaths] = useState<Record<string, boolean>>({});
   const [autoRunStatuses, setAutoRunStatuses] = useState<Record<string, string>>({});
   const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
@@ -2251,18 +2253,30 @@ function AppContent() {
             {missedAutoRun.items.some((item) => item.status === "unmatched") ? (
               <div className="missed-auto-run-unmatched"><strong>Comics not identified</strong><p>Select a comic to add it back to your file selection.</p>
                 {missedAutoRun.items.filter((item) => item.status === "unmatched").map((item) => (
-                  <button type="button" className="missed-auto-run-file" key={item.id} onClick={async () => {
-                    try {
-                      const inspected = await requestInspection([item.path]);
-                      const valid = inspected.filter((entry) => entry.ok && entry.inspection);
-                      if (valid.length) {
-                        setResults((current) => [...current.filter((entry) => !valid.some((added) => added.path === entry.path)), ...valid]);
-                        setBulkSelection((current) => new Set([...current, ...valid.map((entry) => entry.path)]));
+                  <div className="missed-auto-run-file-row" key={item.id}>
+                    <button type="button" className="missed-auto-run-file" disabled={Boolean(restoringAutoRunPaths[item.path])} onClick={async () => {
+                      setRestoringAutoRunPaths((current) => ({ ...current, [item.path]: true }));
+                      setUnavailableAutoRunPaths((current) => { const next = { ...current }; delete next[item.path]; return next; });
+                      try {
+                        const inspected = await requestInspection([item.path]);
+                        const restored = inspected.find((entry) => entry.path === item.path) ?? (inspected.length === 1 ? inspected[0] : undefined);
+                        if (!restored?.ok || !restored.inspection) {
+                          setUnavailableAutoRunPaths((current) => ({ ...current, [item.path]: "File no longer exists or cannot be accessed." }));
+                          return;
+                        }
+                        const valid = [{ ...restored, path: item.path }];
+                        setResults((current) => [...current.filter((entry) => entry.path !== item.path), ...valid]);
+                        setBulkSelection((current) => new Set([...current, item.path]));
                         setSelectedResultsPage(0);
-                        if (!activeResultPath && valid[0]) setActiveResultPath(valid[0].path);
+                        if (!activeResultPath) setActiveResultPath(item.path);
+                      } catch {
+                        setUnavailableAutoRunPaths((current) => ({ ...current, [item.path]: "File no longer exists or cannot be accessed." }));
+                      } finally {
+                        setRestoringAutoRunPaths((current) => { const next = { ...current }; delete next[item.path]; return next; });
                       }
-                    } catch (reason) { setError(reason instanceof Error ? reason.message : "Could not add this comic to the file selection."); }
-                  }}><FileArchive size={16} /><span>{item.path.split(/[\\/]/).pop() ?? item.path}</span><small>Add to selection</small></button>
+                    }}><FileArchive size={16} /><span>{item.path.split(/[\\/]/).pop() ?? item.path}</span><small>{restoringAutoRunPaths[item.path] ? "Checking file..." : "Add to selection"}</small></button>
+                    {unavailableAutoRunPaths[item.path] && <small className="missed-auto-run-file-error" role="status">{unavailableAutoRunPaths[item.path]}</small>}
+                  </div>
                 ))}
               </div>
             ) : <p className="muted">All comics were identified or processed successfully.</p>}
