@@ -4,7 +4,7 @@
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
 **Verified main commit:** `50310a4e3190d9f6bd926b79defc35bd88fafa9e`  
-**Latest merged PR:** [#258, Stream legacy metadata migration and remove rollback copy](https://github.com/jerrykid480/comicforge/pull/257)
+**Latest merged PR:** [#258, Stream legacy metadata migration and remove rollback copy](https://github.com/jerrykid480/comicforge/pull/258)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
