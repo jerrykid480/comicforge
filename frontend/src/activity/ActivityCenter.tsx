@@ -26,7 +26,7 @@ export default function ActivityCenter(){
   if((jobDetails[jobId]&&jobDetails[jobId].items.length>0)||loadingJobs[jobId])return;
   setLoadingJobs(v=>({...v,[jobId]:true}));
   try{const response=await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);if(!response.ok)throw new Error("Unable to load job details.");const snapshot=await response.json();setJobDetails(v=>({...v,[jobId]:snapshot}));}
-  catch{setJobDetails(v=>({...v,[jobId]:{items:[]}}));}
+  catch{setJobErrors(v=>({...v,[jobId]:"Unable to load this job's comic results. Expand the job to try again."}));}
   finally{setLoadingJobs(v=>({...v,[jobId]:false}));}
  };
  const toggleJob=(jobId?:string)=>{
