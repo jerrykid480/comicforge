@@ -3,6 +3,10 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
+import pytest
+
+from archive_manager.api.files import InspectMappedRequest, RenameFilesRequest
 
 from archive_manager.main import app
 
@@ -503,3 +507,33 @@ def test_cover_endpoints_revalidate_and_detect_archive_replacement(tmp_path: Pat
     )
     assert changed.status_code == 200
     assert changed.headers["etag"] != first_etag
+
+
+
+def test_bulk_inspection_and_rename_requests_accept_500_and_reject_501() -> None:
+    paths = [f"comic-{index}.cbz" for index in range(500)]
+    assert len(InspectMappedRequest(paths=paths).paths) == 500
+    assert len(RenameFilesRequest(paths=paths, format="{series}").paths) == 500
+
+    with pytest.raises(ValidationError):
+        InspectMappedRequest(paths=[*paths, "comic-500.cbz"])
+    with pytest.raises(ValidationError):
+        RenameFilesRequest(paths=[*paths, "comic-500.cbz"], format="{series}")
+
+
+def test_inspect_folder_caps_results_at_500_and_reports_truncation(tmp_path: Path, monkeypatch) -> None:
+    for index in range(501):
+        (tmp_path / f"comic-{index:03}.cbz").touch()
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    def fake_inspect(request):
+        return {"results": [{"path": path, "ok": False, "error": "test fixture"} for path in request.paths]}
+
+    monkeypatch.setattr("archive_manager.api.files.inspect_mapped_comics", fake_inspect)
+    response = client.post("/api/comics/inspect-folder", json={"path": "."})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["results"]) == 500
+    assert payload["total_found"] == 501
+    assert payload["truncated"] is True
