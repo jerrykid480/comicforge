@@ -254,3 +254,54 @@ def test_stages_metadata_update_when_comicinfo_uses_windows_separators(tmp_path:
     assert result["metadata_source"] == "ComicInfo.xml"
     assert result["metadata"]["series"] == "Batman"
     assert result["pages"] == ["pages\\001.jpg"]
+
+
+
+def test_metadata_patch_preserves_page_records_and_appends_comicinfo(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "large.cbz"
+    staged = tmp_path / "staged.cbz"
+    page_payload = b"page-payload-" * 50000
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", page_payload)
+        archive.writestr("ComicInfo.xml", b"<ComicInfo><Series>Old</Series></ComicInfo>")
+        archive.writestr("002.jpg", b"second page")
+    original_records = {
+        info.filename: (info.CRC, info.file_size, info.compress_size)
+        for info in ZipFile(source).infolist() if info.filename.endswith(".jpg")
+    }
+
+    def reject_crc_scan(self):
+        raise AssertionError("metadata-only patch must not scan every page CRC")
+
+    monkeypatch.setattr(ZipFile, "testzip", reject_crc_scan)
+    stage_cbz_metadata_update(source, staged, {"series": "New Series"})
+
+    with ZipFile(staged) as archive:
+        infos = archive.infolist()
+        assert infos[-1].filename == "ComicInfo.xml"
+        assert archive.read("001.jpg") == page_payload
+        assert archive.read("ComicInfo.xml").find(b"New Series") >= 0
+        updated_records = {
+            info.filename: (info.CRC, info.file_size, info.compress_size)
+            for info in infos if info.filename.endswith(".jpg")
+        }
+    assert updated_records == original_records
+
+
+def test_metadata_removal_patches_archive_without_crc_scan(tmp_path: Path, monkeypatch) -> None:
+    from archive_manager.services.cbz_writer import stage_cbz_without_comicinfo
+
+    source = tmp_path / "comic.cbz"
+    staged = tmp_path / "without-info.cbz"
+    make_cbz(source)
+
+    def reject_crc_scan(self):
+        raise AssertionError("metadata-only removal must not scan every page CRC")
+
+    monkeypatch.setattr(ZipFile, "testzip", reject_crc_scan)
+    stage_cbz_without_comicinfo(source, staged)
+
+    with ZipFile(staged) as archive:
+        assert "ComicInfo.xml" not in archive.namelist()
+        assert archive.read("001.jpg") == b"page one bytes"
+        assert archive.read("002.jpg") == b"page two bytes"
