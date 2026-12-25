@@ -1810,7 +1810,7 @@ function AppContent() {
                     <div className="detail-actions"><div className={"desktop-edit-action-menu desktop-edit-action-menu-top" + (editTagsMenuOpen ? " tags-open" : "")} aria-label="Edit actions">{renderEditActionButtons()}</div><div id="metadata-editor-actions" className="metadata-top-actions" /></div>
                   </div>
                   {activeResult.inspection.repairs_applied?.length ? <div className="inspection-repair-notice" role="status">
-                <strong>Metadata repair completed</strong>
+                <strong>Metadata migration completed</strong>
                 <span>{activeResult.inspection.repairs_applied.includes("legacy_metadata")
                   ? "Embedded metadata was moved from its older storage container into the current ComicInfo.xml standard. The metadata was preserved."
                   : "Duplicate ComicInfo.xml entries were normalized, keeping the newest embedded metadata."}</span>
