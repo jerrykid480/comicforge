@@ -398,7 +398,7 @@ def test_event_pages_are_bounded_and_report_cursor_recovery(tmp_path: Path):
     assert stale["events"] == []
     assert stale["latest_event_id"] == retained[-1]["id"]
 
-    page = store.list_events_page(job_id, after_id=retained[0]["id"] - 1, limit=25)
+    page = store.list_events_page(job_id, after_id=retained[0]["id"], limit=25)
     assert page["reset_required"] is False
     assert len(page["events"]) == 25
     assert page["has_more"] is True
