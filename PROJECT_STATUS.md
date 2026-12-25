@@ -10,6 +10,8 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 ## Repository state
 
+- Auto Migration Activity Center reporting fix is in progress on `fix/auto-migration-activity-center-reporting`, based on the verified `main` baseline. Automatic migrations are being surfaced as recent Activity Center results with per-comic details; frontend regression tests are being added.
+
 - PR #279 merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation.
 - PR #283 merged as `30a48d28c300b64ce85fdeeb1048894291851d72`. CR-007 is resolved. All seven PR Application CI jobs passed, including backend tests, frontend tests/build, repository integrity, and Docker smoke test.
 - PR #281 updates the inspection completion notice from “Metadata repair completed” to “Metadata migration completed” so the success message uses the approved feature terminology.
@@ -40,7 +42,7 @@ Verified implementation areas include:
 - Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management. Cache payload bytes and actual SQLite disk usage are reported separately.
 - Archive-aware HTTP revalidation for thumbnail and high-resolution cover images.
 - Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 resolved by PR #268), and bounded finished-job history. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
-- Activity Center reporting for active operations, recent session notifications, and durable Auto Run history, including per-outcome counts and expandable per-comic results. Running Auto Run jobs remain in Active operations with their live message, elapsed time, and progress percentage/bar. Finished Auto Run history displays only the most recent finished run while keeping all active/queued jobs visible. The one-finished-job limit is implemented in PR #273.
+- Activity Center reporting for active operations, recent session notifications (including automatic metadata migration results), and durable Auto Run history, including per-outcome counts and expandable per-comic results. Running Auto Run jobs remain in Active operations with their live message, elapsed time, and progress percentage/bar. Finished Auto Run history displays only the most recent finished run while keeping all active/queued jobs visible. The one-finished-job limit is implemented in PR #273.
 - Persistent application settings and SQLite-backed cache and job storage.
 - Docker packaging with CI build, runtime smoke testing on pull requests, and image publishing.
 
@@ -49,6 +51,8 @@ Supported archive scope remains CBZ and CBR. CB7 and other archive formats are n
 See [README.md](README.md) for installation and user-facing instructions. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current technical map and [CODE_REVIEW.md](CODE_REVIEW.md) for findings and risks. These project records are intentionally not linked from README.
 
 ## Recent verified development
+
+- Pending PR: expose successful Auto Migration changes in Activity Center after both selected-file and folder inspection. The backend already returns `repairs_applied`; the frontend previously did not turn those results into activity notifications. The change includes summary tests and project-record updates.
 
 - PR #283 resolved CR-007: Auto Run uses device/inode/size/mtime/ctime fingerprints at queue, retry, processing-start, and pre-save checks. A regression test covers same-size replacement with preserved modification time. The lightweight checks do not read or hash archive contents.
 
