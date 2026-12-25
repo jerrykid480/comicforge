@@ -264,4 +264,4 @@ The initial cover-replacement UI placed previews and a native file input directl
 
 **Approved correction:** Keep only a **Replace Cover** action in the Technical & Pages tab. Open a dedicated modal in the existing work area with current/replacement previews, browse upload, drag-and-drop, and paste support. Closing the modal preserves the pending image; the explicit Remove pending replacement action clears it. All methods set the same pending File and continue using the existing metadata-save transaction.
 
-**Status:** Implemented in the current PR. Browser regression coverage exercises browse, drag-and-drop, paste, removal, close/reopen persistence, and Escape dismissal.
+**Status:** Implemented in PR #306. Browser regression coverage exercises browse, drag-and-drop, paste, removal, close/reopen persistence, and Escape dismissal.
