@@ -22,7 +22,7 @@ The review findings and risks are:
 7. CR-009, latest-finished Auto Run startup recovery, resolved by merged PR #275.
 8. CR-010, browser-level React regression coverage, resolved by merged PR #287.
 9. CR-006, CR-008, and CR-011 are also resolved as recorded in their finding entries.
-10. CR-013, per-comic inspection error visibility, resolved by merged PR #298.
+10. CR-013, per-comic inspection error visibility, was implemented by PR #298 and then intentionally reverted by PR #300 at the owner's direction.
 
 Two findings from the supplied review list are already resolved by PR #247: cache disk-size reporting and stale browser cover images. The main ruleset finding is also resolved by the verified `Protect Main` configuration.
 
@@ -167,18 +167,18 @@ The reported behavior is that one-word directory names open, while directory nam
 **Status:** PR #295's path-encoding correction is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. PR #297 is merged and the owner field-tested the deployed Docker build, confirming `comix/Y The Last Man` opens. The exact original intermediary response remains uncaptured, so its trigger is not conclusively attributed. Per-comic inspection failures are isolated and logged; their details are exposed by CR-013. The precise production trigger remains unconfirmed.
 
 
-### CR-013: Per-comic inspection failures are not visible in the file list
+### CR-013: Per-comic inspection error visibility
 
 **Severity:** Low, diagnostic usability gap  
 **Area:** `frontend/src/App.tsx` mapped comic result list
 
-The mapped inspection API already returns an `error` string for each failed comic, and the frontend preserves it in `InspectionResult`. The file list previously rendered only a red X and disabled the row, leaving the user unable to distinguish an archive-specific inspection failure from another per-item problem without server-log access.
+The mapped inspection API returns a per-file error string, and the frontend preserves it in `InspectionResult`. Failed rows remain unselectable and show a red X.
 
-**Approved behavior:** Keep failed rows unselectable. Activating the red error indicator by hover, keyboard focus, or tap opens a small popover containing the per-file error. Keep the popover open while the pointer moves into it, allow the text to be selected, and provide a Copy error action. Copy must fall back gracefully when the browser Clipboard API is unavailable.
+**Owner direction:** Keep the red X as a static visual indicator only. Do not open a hover, focus, or tap popup, and do not add a copy-error action to the file list. The owner decided the extra popup was not useful enough to retain, particularly while the underlying archive issue remains independently diagnosable.
 
-**Implementation in this PR:** Add the accessible error popover, clipboard fallback, and Playwright coverage for hover persistence, copy behavior, keyboard dismissal, and disabled selection. Project-owner approval recorded in `DECISIONS.md`.
+**Implementation history:** PR #298 briefly added an accessible error popover and clipboard action. PR #300 removes that UI and its browser test, retaining the existing failed-row selection protection.
 
-**Status:** Resolved by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`). PR Application CI run #1389 passed all seven jobs, including the new browser test for hover persistence, clipboard copy, Escape dismissal, and disabled selection, plus the Docker smoke test. Post-merge Application CI run #1390 passed all seven jobs; Docker build/publish succeeded. The push-event Docker smoke test was skipped by workflow design. The actual archive-specific errors for the three previously failing volumes still require field capture after deployment.
+**Status:** Current approved behavior is the static red X with failed rows disabled.
 
 ## 3. Confirmed design constraints and accepted risks
 
