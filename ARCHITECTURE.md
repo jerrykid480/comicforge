@@ -116,6 +116,12 @@ The frontend is intentionally not split into a large component tree yet. `App.ts
 - Deleting ComicInfo from a CBR also produces a CBZ without ComicInfo and removes the original only after successful validation.
 - CB7 and other archive types are not supported.
 
+### CBR-to-CBZ conversion
+
+CBR metadata saves first inspect the RAR member listing with `rarfile` and apply the existing archive safety checks. Conversion then prefers a single `bsdtar`/libarchive pass into a disposable temporary CBZ, with ZIP compression set to stored and a UTF-8 locale. ComicInfo is read from that temporary CBZ and patched there with the existing `zipremove` raw-record compaction approach, avoiding a separate metadata read from the source RAR. The converter checks page names and natural reading order against the original listing, performs a full ZIP CRC scan, and confirms readable updated ComicInfo before installing the staged CBZ.
+
+If libarchive is unavailable, times out, rejects the RAR, or produces a mismatched page listing, ComicForge deletes the temporary output and retries with the existing `rarfile`/7-Zip conversion path. The original CBR remains untouched until the caller installs the fully validated staged CBZ. The Docker image intentionally keeps 7-Zip for inspection and fallback, adds `bsdtar` from Debian's `libarchive-tools` package, and sets `LANG` and `LC_ALL` to `C.UTF-8`.
+
 ### Archive safety limits
 
 The current default archive limits in `archive_safety.py` are:

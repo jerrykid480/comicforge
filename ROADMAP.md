@@ -12,7 +12,9 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-No additional upcoming work is currently approved. The CBZ copy-and-patch optimization was completed in PR #259.
+- Improve CBR-to-CBZ conversion with a one-pass `bsdtar` fast path, temporary-CBZ ComicInfo patching, full validation, and the existing 7-Zip-backed fallback. Keep 7-Zip installed. This work is in progress on `performance/cbr-bsdtar-conversion`.
+
+The CBZ copy-and-patch optimization was completed in PR #259.
 
 Items should be added only after:
 - The current behavior and code have been checked.
@@ -22,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-No approved work is currently in progress.
+- CBR-to-CBZ one-pass conversion fast path and compatibility fallback.
 
 ## Completed work
 

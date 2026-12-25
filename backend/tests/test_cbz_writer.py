@@ -310,3 +310,87 @@ def test_metadata_removal_patches_archive_without_crc_scan(tmp_path: Path, monke
         assert "ComicInfo.xml" not in archive.namelist()
         assert archive.read("001.jpg") == b"page one bytes"
         assert archive.read("002.jpg") == b"page two bytes"
+
+
+def test_cbr_conversion_prefers_bsdtar_and_sets_utf8_locale(tmp_path: Path, monkeypatch) -> None:
+    import archive_manager.services.cbz_writer as writer_module
+
+    source = tmp_path / "fast.cbr"
+    source.write_bytes(b"fake rar source")
+    staged = tmp_path / "fast.cbz"
+    FakeRarFile.entries = [
+        FakeRarInfo("pages/001.jpg", b"page one"),
+        FakeRarInfo("pages/002.jpg", b"page two"),
+        FakeRarInfo("ComicInfo.xml", b"<ComicInfo><Series>Old</Series></ComicInfo>"),
+    ]
+    monkeypatch.setattr("rarfile.RarFile", FakeRarFile)
+    observed = {}
+
+    def fake_run(args, **kwargs):
+        observed["args"] = args
+        observed["env"] = kwargs["env"]
+        with ZipFile(Path(args[2]), "w", ZIP_STORED) as archive:
+            for entry in FakeRarFile.entries:
+                archive.writestr(entry.filename, entry.data)
+
+    monkeypatch.setattr(writer_module.subprocess, "run", fake_run)
+    writer_module.stage_cbr_as_cbz_metadata_update(source, staged, {"series": "Updated Series"})
+
+    assert observed["args"][0] == "bsdtar"
+    assert observed["args"][-1] == f"@{source.resolve()}"
+    assert observed["env"]["LANG"] == "C.UTF-8"
+    assert observed["env"]["LC_ALL"] == "C.UTF-8"
+    with ZipFile(staged) as archive:
+        assert archive.namelist()[-1] == "ComicInfo.xml"
+        assert archive.read("pages/001.jpg") == b"page one"
+        assert b"<Series>Updated Series</Series>" in archive.read("ComicInfo.xml")
+        assert archive.getinfo("pages/001.jpg").compress_type == ZIP_STORED
+
+
+def test_cbr_conversion_falls_back_to_rarfile_when_bsdtar_fails(tmp_path: Path, monkeypatch) -> None:
+    import archive_manager.services.cbz_writer as writer_module
+
+    source = tmp_path / "fallback.cbr"
+    source.write_bytes(b"fake rar source")
+    staged = tmp_path / "fallback.cbz"
+    FakeRarFile.entries = [
+        FakeRarInfo("001.jpg", b"page one"),
+        FakeRarInfo("ComicInfo.xml", b"<ComicInfo><Series>Old</Series></ComicInfo>"),
+    ]
+    monkeypatch.setattr("rarfile.RarFile", FakeRarFile)
+    monkeypatch.setattr(
+        writer_module, "_run_bsdtar_conversion",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("libarchive failure")),
+    )
+
+    writer_module.stage_cbr_as_cbz_metadata_update(source, staged, {"series": "Fallback Series"})
+
+    assert source.exists()
+    with ZipFile(staged) as archive:
+        assert archive.read("001.jpg") == b"page one"
+        assert b"<Series>Fallback Series</Series>" in archive.read("ComicInfo.xml")
+
+
+def test_cbr_conversion_cleans_temporary_files_when_both_backends_fail(tmp_path: Path, monkeypatch) -> None:
+    import archive_manager.services.cbz_writer as writer_module
+
+    source = tmp_path / "broken.cbr"
+    source.write_bytes(b"fake rar source")
+    staged = tmp_path / "broken.cbz"
+    FakeRarFile.entries = [FakeRarInfo("001.jpg", b"page one")]
+    monkeypatch.setattr("rarfile.RarFile", FakeRarFile)
+    monkeypatch.setattr(
+        writer_module, "_run_bsdtar_conversion",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("bsdtar failure")),
+    )
+    monkeypatch.setattr(
+        writer_module, "_convert_cbr_with_rarfile",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("rarfile failure")),
+    )
+
+    with pytest.raises(CBZWriteError, match="Unable to convert CBR"):
+        writer_module.stage_cbr_as_cbz_metadata_update(source, staged, {"title": "Test"})
+
+    assert source.exists()
+    assert not staged.exists()
+    assert list(tmp_path.glob(".archive-manager-cbr-convert-*.cbz")) == []

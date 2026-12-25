@@ -18,6 +18,8 @@ FROM python:3.12-slim-trixie AS runtime
 ARG APP_BUILD_VERSION=1.1.0-dev
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
     APP_BUILD_VERSION=${APP_BUILD_VERSION} \
     PUID=99 \
     PGID=100 \
@@ -25,8 +27,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# rarfile uses 7-Zip for compressed RAR members. Debian packages the RAR
-# support plugin separately in the non-free repository component.
+# rarfile continues to use 7-Zip for inspection and compatibility fallback.
+# bsdtar (libarchive-tools) provides the one-pass CBR conversion fast path.
 # gosu drops privileges to the configured runtime UID and GID.
 RUN set -eux; \
     if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
@@ -35,8 +37,9 @@ RUN set -eux; \
         sed -i 's/ main$/ main contrib non-free non-free-firmware/' /etc/apt/sources.list; \
     fi; \
     apt-get update; \
-    apt-get install -y --no-install-recommends 7zip 7zip-rar gosu; \
+    apt-get install -y --no-install-recommends 7zip 7zip-rar libarchive-tools gosu; \
     7z i | grep -q 'Rar'; \
+    bsdtar --version; \
     rm -rf /var/lib/apt/lists/*
 
 # Install Python dependencies before copying frequently changing app code.
