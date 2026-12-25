@@ -31,6 +31,12 @@ This is the current register of project decisions that should guide future work.
 | Cover lightbox | Use a separately retrieved and cached high-resolution cover for the lightbox. Do not simply enlarge the editor thumbnail. | Implemented |
 | Inspection/repair proposal | A previously proposed step 3 was explicitly rejected. Do not reintroduce it without recovering the exact proposal and obtaining fresh approval. | Rejected, exact historical scope needs recovery |
 
+## Accepted behavior and tradeoffs
+
+| Topic | Decision | Status |
+|---|---|---|
+| Manual identification Notes proposal (CR-002) | Retain the current behavior: when the user accepts the generated ComicForge provenance proposal during manual identification, it may replace the existing Notes value. Do not change this to merge or preserve existing Notes unless the project owner explicitly revisits the decision. | Accepted current behavior, 2026-12-24 |
+
 ## Current workflow behavior to preserve
 
 - Bulk Edit changes only the fields selected in the bulk editor. A selected blank value clears that field after confirmation; unselected fields remain unchanged.
