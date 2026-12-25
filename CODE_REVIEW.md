@@ -61,7 +61,7 @@ The former request schemas limited inspection and rename to 100 paths, while Aut
 
 Rename remains a single complete preview/apply operation. It is not split into batches, preserving whole-selection destination-conflict checks and existing rollback behavior.
 
-**Status:** Implemented in the current universal 500-comic cap PR. Regression tests cover the 500/501 request boundary and folder truncation.
+**Status:** Implemented in the PR #266. Regression tests cover the 500/501 request boundary and folder truncation.
 
 ### CR-004: Auto Run polling scales with the entire job size
 
