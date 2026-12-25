@@ -17,7 +17,7 @@ export function ActivityProvider({children}:{children:ReactNode}) {
      saved:Number(job.saved_items??0),
      unchanged:Number(job.unchanged_items??0),
      unmatched:Number(job.unmatched_items??0),
-     failed:Number(job.failed_items??0),
+     failed:Number(job.failed_item_count??job.failed_items??0),
      skipped:Number(job.skipped_items??0),
      pending:Number(job.pending_items??0),
      running:Number(job.running_items??0),
