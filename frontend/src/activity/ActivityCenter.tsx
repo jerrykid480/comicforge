@@ -84,7 +84,7 @@ export default function ActivityCenter(){
      {a.detail&&<small>{a.detail}</small>}
     </article>)}</>}
     {autoRunHistory.length>0&&<><div className="activity-history-heading"><strong>Auto Run history</strong><span>{autoRunHistory.length} retained jobs</span></div>{autoRunHistory.map(renderAutoRun)}</>}
-    {otherCompleted.length>0&&<><div className="activity-history-heading"><strong>Recent results</strong><button className="secondary-button" onClick={clearCompleted}>Clear completed</button></div>{otherCompleted.map(a=><article className={`activity-item activity-result ${a.status}`} key={a.id}>
+    {otherCompleted.length>0&&<><div className="activity-history-heading"><strong>Recent results</strong><button className="secondary-button" onClick={clearCompleted}>Clear notifications</button></div>{otherCompleted.map(a=><article className={`activity-item activity-result ${a.status}`} key={a.id}>
      <div className="activity-item-heading">{a.status==="success"?<CheckCircle2 size={17}/>:<CircleAlert size={17}/>}<div><strong>{a.title}</strong><p>{a.message}</p><small>Finished {formatDate(a.finishedAt??a.updatedAt)} · {formatDuration(a.startedAt,a.finishedAt??a.updatedAt)}</small>{a.detail&&<small>{a.detail}</small>}</div><button className="icon-button" aria-label={`Dismiss ${a.title} notification`} onClick={()=>dismissActivity(a.id)}><X size={15}/></button></div>
     </article>)}</>}
     {activities.length===0&&<p className="muted activity-empty">No recent activity.</p>}
