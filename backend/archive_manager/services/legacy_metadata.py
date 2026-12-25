@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
+import shutil
 import tempfile
 import zipfile
 from datetime import date
@@ -445,6 +447,31 @@ def _legacy_kind(raw: bytes, name: str) -> tuple[str | None, dict[str, Any]]:
     return None, {}
 
 
+
+def _install_staged_archive(staged: Path, source: Path) -> None:
+    """Install a validated archive while retaining the original by rename, not copy."""
+    descriptor, rollback_name = tempfile.mkstemp(
+        prefix=f".{source.name}.legacy-migration-rollback-", suffix=".cbz", dir=source.parent,
+    )
+    os.close(descriptor)
+    rollback = Path(rollback_name)
+    rollback.unlink()
+
+    os.replace(source, rollback)
+    try:
+        os.replace(staged, source)
+    except OSError as install_error:
+        try:
+            os.replace(rollback, source)
+        except OSError as rollback_error:
+            raise LegacyMetadataError(
+                f"Unable to install migrated archive or restore the original; "
+                f"the original is preserved at {rollback}: {rollback_error}"
+            ) from install_error
+        raise
+
+    rollback.unlink(missing_ok=True)
+
 def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
     """Atomically normalize embedded legacy metadata in a CBZ into ComicInfo v2.0.
 
@@ -533,8 +560,14 @@ def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
                     if comicinfo_entries and info is comicinfo_entries[0]:
                         output.writestr(info, comicinfo_xml)
                         wrote_comicinfo = True
+                    elif info.is_dir():
+                        output.writestr(copy.copy(info), b"")
                     else:
-                        output.writestr(info, original.read(info))
+                        # Copy retained archive members without allocating their
+                        # complete uncompressed contents in memory.
+                        with original.open(info, "r") as input_member:
+                            with output.open(copy.copy(info), "w") as output_member:
+                                shutil.copyfileobj(input_member, output_member, length=1024 * 1024)
                 if not wrote_comicinfo:
                     output.writestr("ComicInfo.xml", comicinfo_xml)
         with zipfile.ZipFile(temporary, "r") as check:
@@ -558,7 +591,7 @@ def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
         os.chmod(temporary, source_stat.st_mode & 0o7777)
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(temporary, source_stat.st_uid, source_stat.st_gid)
-        os.replace(temporary, source)
+        _install_staged_archive(temporary, source)
         return {
             "migrated": True,
             "removed_formats": sorted(
