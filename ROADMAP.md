@@ -28,8 +28,6 @@ PR #301 fixes the individual Metadata Editor activity detail so it displays both
 
 ## Completed work
 
-- PR #300 removes the per-file inspection error popup at the owner's direction. Failed comic rows remain unselectable and display only the red X.
-
 - PR #298 initially exposed per-comic inspection errors through a popover. PR #300 removes that popup at the owner's direction. Failed comic rows remain unselectable and display only the red X.
 
 - PR #295: fixed mapped-folder browsing and discovery for directory names containing spaces by emitting `%20` query encoding, improved non-JSON response diagnostics, surfaced discovery errors inside the picker, and added backend API regression coverage. All seven PR Application CI jobs passed, including the Docker smoke test. The subsequent PR #297 Docker field test confirmed that a directory containing spaces opens.
