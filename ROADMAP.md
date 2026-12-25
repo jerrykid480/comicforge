@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 after PR #287. CR-010 browser regression coverage is complete and merged. Automatic metadata migration is reported in the Activity Center, the inspection completion notice says “Metadata migration completed”, and the migration popup uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 migration controls, the CBZ archive-write optimization, the universal 500-comic operation limit, CR-004 incremental Auto Run polling, Activity Center save/deletion consistency, Activity Center redesign, and single-most-recent-finished Auto Run history are complete.
+**Status:** Refreshed 2026-12-25 after PR #288. CR-010 browser regression coverage is complete and merged. Automatic metadata migration is reported in the Activity Center, the inspection completion notice says “Metadata migration completed”, and the migration popup uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 migration controls, the CBZ archive-write optimization, the universal 500-comic operation limit, CR-004 incremental Auto Run polling, Activity Center save/deletion consistency, Activity Center redesign, and single-most-recent-finished Auto Run history are complete.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -11,6 +11,8 @@ ComicForge already includes archive browsing and inspection, ComicVine-assisted 
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot and recent merged work. See [README.md](README.md) for user-facing scope and limitations.
 
 ## Approved upcoming work
+
+Activity Center XML write reporting is in progress on branch `feature/activity-center-xml-write-details`. It adds create/update/delete outcomes, affected comic names, and write/conversion methods to successful activity results, including bulk summaries. It is not complete until merged and verified.
 
 CR-005 explicit inspection metadata migration controls were completed in merged PR #277.
 
@@ -24,7 +26,9 @@ Items should be added only after:
 
 ## Work in progress
 
-There are no currently approved implementation items in progress. The follow-up validation opportunities in CODE_REVIEW.md are observations, not approved implementation commitments.
+- Activity Center XML write reporting, branch `feature/activity-center-xml-write-details`. Scope: report XML creation, update, and deletion, affected comics, and the write/conversion method. Include bulk summaries. Pending CI and merge verification.
+
+The follow-up validation opportunities in CODE_REVIEW.md are observations, not approved implementation commitments.
 
 ## Completed work
 
