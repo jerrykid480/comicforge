@@ -178,7 +178,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Cache management dialog */
 .topbar-tools { display: flex; align-items: center; gap: 18px; }
 .cache-modal { width: min(760px, 100%); }
-.cache-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cache-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .cache-summary div { display: flex; flex-direction: column; gap: 7px; padding: 15px; border: 1px solid #29364d; border-radius: 9px; background: #172338; }
 .cache-summary span, .cache-category span { color: #8998ad; font-size: calc(11px * var(--font-scale)); }
 .cache-summary strong { color: #e2e8f0; font-size: calc(17px * var(--font-scale)); }
