@@ -1,6 +1,6 @@
 # ComicForge Code Review Report
 
-**Review baseline:** \`main\` commit \`7cebd37ebd7c82f2ac9c49d507a00398a2db483d\`  
+**Review baseline:** `main` commit `7cebd37ebd7c82f2ac9c49d507a00398a2db483d`  
 **Reviewed:** 2026-12-24 (America/Phoenix)  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Code changes made during this review:** None
@@ -24,24 +24,24 @@ The most important findings are:
 ### CR-001: Legacy metadata migration reads archive members fully into memory
 
 **Severity:** High resource-exhaustion risk  
-**Area:** \`backend/archive_manager/services/legacy_metadata.py:529-537\`
+**Area:** `backend/archive_manager/services/legacy_metadata.py:529-537`
 
-When a CBZ contains recognized legacy metadata, \`migrate_cbz_legacy_metadata\` rebuilds the archive. For every retained member other than the replacement ComicInfo file, it calls \`original.read(info)\` and passes the resulting complete byte string to \`output.writestr\`.
+When a CBZ contains recognized legacy metadata, `migrate_cbz_legacy_metadata` rebuilds the archive. For every retained member other than the replacement ComicInfo file, it calls `original.read(info)` and passes the resulting complete byte string to `output.writestr`.
 
 The shared archive limits allow a member up to 2 GiB and total uncompressed content up to 20 GiB. A large page or other member can therefore require a very large allocation during an operation that is triggered automatically by inspection. This can cause memory pressure or an out-of-memory container restart.
 
-**Suggested correction:** Stream each retained member from \`original.open(info)\` into \`output.open(copy.copy(info), "w")\` in bounded chunks, preserving the original ZIP metadata and validating the completed staged archive. Add a regression test that demonstrates bounded streaming for a large member.
+**Suggested correction:** Stream each retained member from `original.open(info)` into `output.open(copy.copy(info), "w")` in bounded chunks, preserving the original ZIP metadata and validating the completed staged archive. Add a regression test that demonstrates bounded streaming for a large member.
 
 **Status:** Open finding. No code change made.
 
 ### CR-002: Manual identification can overwrite existing Notes
 
 **Severity:** Medium, conditional metadata loss  
-**Area:** \`frontend/src/App.tsx:972-988\`, \`frontend/src/MetadataEditor.tsx:193-215\`
+**Area:** `frontend/src/App.tsx:972-988`, `frontend/src/MetadataEditor.tsx:193-215`
 
-When manual identification prepares the proposed metadata, both the normal metadata-enrichment path and its fallback assign a newly generated ComicForge provenance string directly to \`metadata.notes\`. If the user accepts the Notes proposal, \`MetadataEditor.toggleProposal\` copies that proposed string into the draft. Existing user-authored Notes are not merged into it.
+When manual identification prepares the proposed metadata, both the normal metadata-enrichment path and its fallback assign a newly generated ComicForge provenance string directly to `metadata.notes`. If the user accepts the Notes proposal, `MetadataEditor.toggleProposal` copies that proposed string into the draft. Existing user-authored Notes are not merged into it.
 
-The frontend already contains a \`replaceGeneratedProductNotes\` helper in \`shared/productProvenance.ts\`, but the manual identification path does not use it. The backend Auto Run path has a separate \`_replace_generated_notes\` helper that preserves unrelated Notes text.
+The frontend already contains a `replaceGeneratedProductNotes` helper in `shared/productProvenance.ts`, but the manual identification path does not use it. The backend Auto Run path has a separate `_replace_generated_notes` helper that preserves unrelated Notes text.
 
 **Suggested correction:** Build the new provenance record, then use the existing replacement/append behavior against the current Notes value. Cover both successful enrichment and fallback cases with tests that include pre-existing user Notes and an older generated ComicForge record.
 
@@ -50,7 +50,7 @@ The frontend already contains a \`replaceGeneratedProductNotes\` helper in \`sha
 ### CR-003: Rename UI does not enforce the backend's 100-file limit
 
 **Severity:** Medium usability defect  
-**Area:** \`backend/archive_manager/api/files.py:48-52\`, \`frontend/src/App.tsx:1301-1309\`
+**Area:** `backend/archive_manager/api/files.py:48-52`, `frontend/src/App.tsx:1301-1309`
 
 The rename request model accepts between 1 and 100 paths. The frontend sends the entire current bulk selection to the preview endpoint and does not disable or split a selection larger than 100. The file picker and inspection flow can produce selections larger than that limit.
 
@@ -63,7 +63,7 @@ Selecting more than 100 comics and choosing Rename therefore produces a validati
 ### CR-004: Auto Run polling scales with the entire job size
 
 **Severity:** Medium scalability concern  
-**Area:** \`frontend/src/AutoRunModal.tsx:139-191\`, \`backend/archive_manager/api/jobs.py:125-141\`, \`backend/archive_manager/services/job_store.py:413-435,437-480\`
+**Area:** `frontend/src/AutoRunModal.tsx:139-191`, `backend/archive_manager/api/jobs.py:125-141`, `backend/archive_manager/services/job_store.py:413-435,437-480`
 
 The Auto Run UI polls every 1.5 seconds. Each job request returns the complete item list, and the event endpoint returns every event after the supplied event ID without a response limit. Jobs can contain up to 10,000 items.
 
@@ -76,11 +76,11 @@ The store's 2,000-event cap is applied by periodic cleanup, not while events are
 ### CR-005: CBZ inspection can modify the archive without a separate confirmation
 
 **Severity:** Product behavior and data-transparency concern  
-**Area:** \`backend/archive_manager/api/files.py:160-190\`, \`services/legacy_metadata.py\`, \`services/cbz_writer.py\`
+**Area:** `backend/archive_manager/api/files.py:160-190`, `services/legacy_metadata.py`, `services/cbz_writer.py`
 
 Mapped CBZ inspection automatically attempts legacy metadata migration. If multiple ComicInfo entries are found, it automatically repairs them by retaining the newest entry and removing the others.
 
-Migration can normalize ComicInfo, remove recognized legacy members and the ComicBookInfo ZIP comment, and retain MetronInfo. Duplicate repair normalizes the chosen entry to root-level \`ComicInfo.xml\`.
+Migration can normalize ComicInfo, remove recognized legacy members and the ComicBookInfo ZIP comment, and retain MetronInfo. Duplicate repair normalizes the chosen entry to root-level `ComicInfo.xml`.
 
 These operations are atomic/validated, but they are still writes initiated by an inspection request. There is no separate confirmation step in the inspection workflow.
 
@@ -91,9 +91,9 @@ These operations are atomic/validated, but they are still writes initiated by an
 ### CR-006: Main ruleset does not require CI checks
 
 **Severity:** High process risk  
-**Area:** GitHub ruleset \`Protect Main\`, ID \`30473577\`
+**Area:** GitHub ruleset `Protect Main`, ID `30473577`
 
-The active ruleset requires pull requests and prevents non-fast-forward updates, but its \`required_status_checks\` list is empty. It also requires zero approvals. CI workflows run on PRs, but the ruleset does not require those checks to pass before GitHub permits a merge.
+The active ruleset requires pull requests and prevents non-fast-forward updates, but its `required_status_checks` list is empty. It also requires zero approvals. CI workflows run on PRs, but the ruleset does not require those checks to pass before GitHub permits a merge.
 
 Repository Auto-merge is enabled. If GitHub native Auto-merge is enabled on a PR while no status checks are required, it may not wait for the Application CI workflow to finish.
 
@@ -104,9 +104,9 @@ Repository Auto-merge is enabled. If GitHub native Auto-merge is enabled on a PR
 ### CR-007: Auto Run file fingerprint is size plus modification time only
 
 **Severity:** Low residual data-integrity risk  
-**Area:** \`backend/archive_manager/api/jobs.py:53-71\`, \`services/auto_run_processor.py:126-160,260-270\`
+**Area:** `backend/archive_manager/api/jobs.py:53-71`, `services/auto_run_processor.py:126-160,260-270`
 
-The queued and processing fingerprints use file size and \`st_mtime_ns\`. This catches ordinary edits and replacements, but it is not a content hash. An external tool that replaces or modifies a file while preserving both values could evade the stale-file check. The in-process archive write lock coordinates ComicForge operations but cannot prevent external applications from changing the library.
+The queued and processing fingerprints use file size and `st_mtime_ns`. This catches ordinary edits and replacements, but it is not a content hash. An external tool that replaces or modifies a file while preserving both values could evade the stale-file check. The in-process archive write lock coordinates ComicForge operations but cannot prevent external applications from changing the library.
 
 **Suggested correction:** Consider including device/inode and change time where reliable, or a content fingerprint where the additional I/O cost is acceptable. Keep the cost of hashing large archives in mind.
 
@@ -144,7 +144,7 @@ There are no React component interaction tests or browser end-to-end tests in th
 
 - PR #252 completed all seven CI jobs successfully.
 - The post-merge Application CI run [#51717043899](https://github.com/jerrykid480/comicforge/actions/runs/51717043899) completed successfully.
-- The post-merge Docker job published the \`develop\` image. The Docker runtime smoke-test step is PR-only and was skipped on the push event by design.
+- The post-merge Docker job published the `develop` image. The Docker runtime smoke-test step is PR-only and was skipped on the push event by design.
 - The PR workflow's Docker smoke test ran on the PR event.
 
 ## 5. Review boundaries
