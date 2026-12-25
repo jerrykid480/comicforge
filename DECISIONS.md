@@ -30,7 +30,13 @@ This is the current register of project decisions that should guide future work.
 | Auto Run completion actions | Do not add the previously discussed bottom Close or Review Results buttons to the completion notice. Keep the X close control. | Current direction |
 | ComicInfo deletion activity | Do not display the comic path while deletion is in progress. Avoid a redundant progress message in the activity window. | Current direction |
 | Cover lightbox | Use a separately retrieved and cached high-resolution cover for the lightbox. Do not simply enlarge the editor thumbnail. | Implemented |
-| Inspection/repair proposal | A previously proposed step 3 was explicitly rejected. Do not reintroduce it without recovering the exact proposal and obtaining fresh approval. | Rejected, exact historical scope needs recovery |
+| Inspection/repair proposal | A previously proposed step 3 was explicitly rejected. That historical rejection is retained, but the project owner approved a new, clarified CR-005 policy on 2026-12-25 that supersedes it for the specific legacy-metadata migration and duplicate ComicInfo repair behavior described below. | Historical rejection superseded for the clarified CR-005 scope |
+
+## Newly approved product behavior
+
+| Topic | Direction | Status |
+|---|---|---|
+| Inspection-triggered metadata repair (CR-005) | Add a persistent Auto Repair On/Off toggle, Off by default. With it Off, inspection is read-only and a popup offers Repair now, Open without repair, and Enable Auto Repair. Repair migrates existing embedded metadata from its outdated storage container into the current ComicInfo.xml standard, preserving the information rather than wiping it. Duplicate ComicInfo repair keeps the newest copy and normalizes it. Open without repair uses the existing embedded metadata and leaves the archive unchanged. Enable Auto Repair affects future inspections only and does not repair the current comic. With it On, supported repairs run during inspection and are reported. | Approved 2026-12-25; implementation in progress on CR-005 branch |
 
 ## Accepted behavior and tradeoffs
 
