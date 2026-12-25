@@ -3,9 +3,9 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `2c31c8b3f53f33451cf1b0c2da0bbb6b8639cdfd`  
-**Latest merged PR:** [#296, Refresh project records after PR #295](https://github.com/jerrykid480/comicforge/pull/296)  
-**Open implementation PR:** [#297, Make mapped-folder inspection resilient to batch failures](https://github.com/jerrykid480/comicforge/pull/297)
+**Verified application baseline commit:** `0484b0d474a48c29c241494622723da24c7f9ee6`  
+**Latest merged PR:** [#297, Make mapped-folder inspection resilient to batch failures](https://github.com/jerrykid480/comicforge/pull/297)  
+**Open implementation PR:** [#298, Show copyable details for failed comic inspections](https://github.com/jerrykid480/comicforge/pull/298)
 
 PR #291 is merged. When a saved ComicVine series resolves but fails automatic identity verification, it appears separately at the top of manual series choices, labeled Previously tagged and Failed verification, with its cover, saved IDs, and verification reason. It is excluded from ordinary ranked candidates and automatic selection but remains manually selectable. PR Application CI run [#51776790433](https://github.com/jerrykid480/comicforge/actions/runs/51776790433), run #1349, and post-merge Application CI run [#51777079901](https://github.com/jerrykid480/comicforge/actions/runs/51777079901), run #1350, completed successfully with all seven jobs successful. The post-merge Docker runtime smoke test is skipped on the push event by design; it passed in the PR workflow.
 
@@ -13,17 +13,17 @@ PR #289 is also merged. Completed Activity Center results report whether ComicIn
 
 PR #293 is merged as `986db9b23c0f553c454d3e412bbc9af458170cdc`. Archive method identifiers remain stable and priority is returned separately; Activity Center and Bulk Edit compose the Preferred/Fallback display labels. Post-merge Application CI run [#51783092033](https://github.com/jerrykid480/comicforge/actions/runs/51783092033), run #1369, completed successfully with all seven jobs successful, including backend tests, frontend identification tests/build, repository integrity, Compose validation, branding validation, and Docker build/publish.
 
-PR #295 is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. It switches mapped-folder query spaces to `%20`, improves non-JSON API response errors, surfaces folder-discovery failures inside the picker, and adds backend coverage for browsing/discovering `Y The Last Man`. PR Application CI run #1374 passed all seven jobs, including the Docker smoke test. The exact production intermediary response has not yet been reproduced, so the deployed Docker application still requires field verification.
+PR #295 is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. It switches mapped-folder query spaces to `%20`, improves non-JSON API response errors, surfaces folder-discovery failures inside the picker, and adds backend coverage for browsing/discovering `Y The Last Man`. PR Application CI run #1374 passed all seven jobs, including the Docker smoke test. The exact production intermediary response was not captured; the subsequent PR #297 Docker field test confirmed that a folder containing spaces opens.
 
-PR #297 is open. It isolates and logs unexpected per-comic failures in `POST /api/comics/inspect-mapped`, validates non-JSON inspection responses in the shared frontend request helper, and adds backend and Playwright regression coverage. CI and deployed Docker verification are pending. The precise production trigger has not been captured.
+PR #297 is merged as `0484b0d474a48c29c241494622723da24c7f9ee6`. It isolates and logs unexpected per-comic failures in `POST /api/comics/inspect-mapped`, validates non-JSON inspection responses, and adds backend and Playwright regression coverage. Post-merge Application CI run #1382 passed all seven jobs. The owner field-tested the deployed Docker build and confirmed `comix/Y The Last Man` opens. The exact original production trigger remains uncaptured.
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- PR #296 merged as `2c31c8b3f53f33451cf1b0c2da0bbb6b8639cdfd`, refreshing the baseline and CR-012 records after PR #295.
-- PR #297 is open for mapped-folder batch inspection resilience and non-JSON response diagnostics. CI and deployed Docker verification remain pending; the exact production trigger is not yet confirmed.
-- PR #295 merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. Mapped-folder browse and discovery requests encode spaces as `%20`; non-JSON responses now produce actionable errors, and folder-discovery errors are shown inside the picker. Added backend coverage for `Y The Last Man`. PR Application CI run #1374 passed all seven jobs, including backend tests, frontend browser tests/build, repository integrity, Compose/branding validation, and Docker smoke test. Post-merge Application CI run #1375 passed all seven jobs. Field verification against the deployed Docker application remains outstanding.
+- PR #297 merged as `0484b0d474a48c29c241494622723da24c7f9ee6`. Post-merge Application CI run #1382 passed all seven jobs. The owner confirmed the deployed Docker folder-open flow works for `comix/Y The Last Man`; the exact original production trigger remains unconfirmed.
+- PR #296 merged as `2c31c8b3f53f33451cf1b0c2da0bbb6b8639cdfd`, refreshing records after PR #295.
+- PR #295 merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. Mapped-folder browse and discovery requests encode spaces as `%20`; non-JSON responses now produce actionable errors, and folder-discovery errors are shown inside the picker. Added backend coverage for `Y The Last Man`. PR Application CI run #1374 passed all seven jobs, including backend tests, frontend browser tests/build, repository integrity, Compose/branding validation, and Docker smoke test. Post-merge Application CI run #1375 passed all seven jobs. The subsequent PR #297 Docker field test confirmed that a directory containing spaces opens.
 
 - PR #291 merged as `e3de83445b2ad721422d9d0a3479e1a9003493ca`. Previously tagged saved ComicVine series are displayed first in manual choices after failed verification, with cover and reason, and are excluded from automatic selection and ordinary ranked candidates. PR run #1349 and post-merge run #1350 passed all seven jobs.
 - PR #289 merged as `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`. Activity Center XML create/update/delete reporting, affected comic paths, archive write/conversion methods, migration method details, and Bulk Edit method summaries are complete. Post-merge Application CI run #1342 passed all seven jobs.
@@ -73,8 +73,9 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #297 is under review for the repeated folder-open JSON parsing error. It adds per-comic exception isolation and frontend response diagnostics, with backend and Playwright regression tests. Verification is pending.
-- PR #295 fixed mapped-folder browse/discovery requests for paths containing spaces, improved error reporting, and added API regression coverage. PR CI run #1374 passed all seven jobs, including Docker smoke testing. Post-merge Application CI run #1375 passed all seven jobs; deployed-container field verification remains outstanding.
+- PR #298 is in progress: expose the per-comic inspection error from the red X in a selectable popover with a Copy error action. Failed rows remain unselectable.
+- PR #297 completed mapped-folder batch inspection resilience and non-JSON response diagnostics. Post-merge CI passed all seven jobs, and the owner field-tested a directory containing spaces in Docker.
+- PR #295 fixed mapped-folder browse/discovery requests for paths containing spaces, improved error reporting, and added API regression coverage. PR CI run #1374 passed all seven jobs, including Docker smoke testing. Post-merge Application CI run #1375 passed all seven jobs; the subsequent PR #297 Docker field test confirmed that a folder containing spaces opens.
 
 - PR #293 separated stable archive method identifiers from priority metadata. Activity Center and Bulk Edit compose display labels from the separate fields. Post-merge Application CI run #1369 passed all seven jobs.
 - PR #291 completed the previously tagged manual series candidate behavior. Failed saved IDs remain visible at the top of manual choices with their cover and verification reason, but cannot be auto-selected. PR and post-merge Application CI runs #1349 and #1350 passed all seven jobs.
@@ -132,6 +133,10 @@ All tracked code-review findings are resolved or have an explicitly accepted own
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
 CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented by PR #259. CR-003 was resolved by merged PR #266. CR-010 was resolved by merged PR #287. Remaining validation opportunities are not approved implementation commitments.
+
+## Current follow-up
+
+- CR-013: show the per-comic inspection error from the red X in a selectable hover/focus/tap popover with a Copy error action. Implementation is in the current PR, with Playwright regression coverage added and project-owner approval recorded in `DECISIONS.md`.
 
 ## Verification required when resuming work
 
