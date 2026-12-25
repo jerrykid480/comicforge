@@ -26,7 +26,7 @@ Items should be added only after:
 
 ## Work in progress
 
-No approved implementation PR is currently in progress. CR-013 is approved for implementation: expose per-comic inspection errors through a selectable popover on the red X, with a Copy error action. PR #297's folder-open correction has been field-tested in Docker. The exact original production trigger remains unconfirmed.
+PR #298 is in progress: expose per-comic inspection errors through a selectable popover on the red X, with a Copy error action. Failed comics remain unselectable. PR #297's folder-open correction has been field-tested in Docker; the exact original production trigger remains unconfirmed.
 
 ## Completed work
 
