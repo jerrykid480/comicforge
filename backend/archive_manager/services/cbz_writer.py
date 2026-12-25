@@ -261,7 +261,7 @@ def stage_cbr_as_cbz_metadata_update(
             validate_archive_entries(entries)
             expected_pages = _cbr_page_names(entries)
 
-        conversion_method = "CBR → CBZ (bsdtar) (Preferred)"
+        conversion_method = "CBR → CBZ (bsdtar)"
         try:
             _run_bsdtar_conversion(source, temporary)
             _patch_converted_comicinfo(temporary, updates)
@@ -291,7 +291,7 @@ def stage_cbr_as_cbz_metadata_update(
             temporary.unlink(missing_ok=True)
             _LOGGER.warning("bsdtar CBR conversion failed, trying rarfile fallback: %s", exc)
             _convert_cbr_with_rarfile(source, temporary, updates, progress_callback)
-            conversion_method = "CBR → CBZ (7-Zip fallback) (Fallback)"
+            conversion_method = "CBR → CBZ (7-Zip fallback)"
 
         with zipfile.ZipFile(temporary, "r") as validation:
             bad_member = validation.testzip()
