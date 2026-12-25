@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Fresh baseline established 2026-12-24. No future feature roadmap has been approved in this document yet.
+**Status:** Fresh baseline established 2026-12-24. Approved CBZ archive-write optimization is in progress.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -12,7 +12,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-The Auto Run per-job selection limit is being reduced to 500 comics, as approved by the project owner. The implementation and documentation are in progress in the current pull request.
+CBZ ComicInfo metadata writes and deletion are being optimized with bounded copy-and-patch ZIP record compaction, preserving page payloads without decompression or recompression. This work is approved by the project owner and is tracked in the current pull request.
 
 Items should be added only after:
 - The current behavior and code have been checked.
@@ -22,7 +22,7 @@ Items should be added only after:
 
 ## Work in progress
 
-Reduce the maximum Auto Run job size to 500 comics. In progress in the current pull request.
+CBZ ComicInfo copy-and-patch optimization. In progress in the current pull request.
 
 ## Completed work
 
