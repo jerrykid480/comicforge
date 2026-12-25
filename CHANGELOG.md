@@ -4,6 +4,8 @@ This file records user-visible changes verified from merged pull requests. It is
 
 ## 2026-12-24
 
+- **PR #259, Optimize CBZ ComicInfo writes with copy-and-patch:** CBZ metadata updates, duplicate repair, and ComicInfo deletion now compact ZIP records without decompressing or recompressing comic page payloads. Replacement ComicInfo is appended last, metadata-only patches avoid full CRC scans, and rollback avoids full-size copies.
+
 - **PR #258, Stream legacy metadata migration and remove rollback copy:** Retained archive members are copied in bounded chunks, and rollback retains the original by rename instead of creating a full-size copy.
 - **PR #257, Separate Docker Hub description from README:** Moved the Docker Hub description to its dedicated source file.
 - **PR #256, Limit Auto Run jobs to 500 comics:** Enforced a 500-comic maximum per Auto Run job.
