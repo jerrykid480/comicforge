@@ -1030,14 +1030,15 @@ function AppContent() {
   const pickerFiles = useMemo(() => pickerBrowse?.entries.filter((entry) => entry.kind === "file") ?? [], [pickerBrowse]);
 
   function togglePickerFile(filePath: string) {
-    setPickerSelection((current) => {
-      if (current.includes(filePath)) return current.filter((item) => item !== filePath);
-      if (current.length >= MAX_BULK_COMIC_ITEMS) {
-        setPickerError(`Select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
-        return current;
-      }
-      return [...current, filePath];
-    });
+    if (pickerSelection.includes(filePath)) {
+      setPickerSelection((current) => current.filter((item) => item !== filePath));
+      return;
+    }
+    if (pickerSelection.length >= MAX_BULK_COMIC_ITEMS) {
+      setPickerError(`Select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+      return;
+    }
+    setPickerSelection((current) => [...current, filePath]);
   }
 
   async function requestInspection(paths: string[]): Promise<InspectionResult[]> {
