@@ -329,4 +329,9 @@ test("previously tagged unverified series is first in manual choices and exclude
   expect(state.requests.some((request) =>
     request.pathname === "/api/providers/comicvine/search"
   )).toBe(true);
+
+  await previouslyTagged.click();
+  await expect.poll(() => state.requests.some((request) =>
+    request.pathname === "/api/providers/comicvine/issues" && request.body?.volume_id === 100
+  )).toBe(true);
 });
