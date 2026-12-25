@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `f035ef5fba1eee45dfd4e395c3b408ee7b53c4a9`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #289  
+**Review baseline:** `main` commit `6cfd6a267b6d065d559446239b9316010d1c1ff0`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #305  
 **Finding update:** CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
@@ -252,4 +252,16 @@ The accepted design is an opt-in cover replacement inside the individual ComicIn
 
 **Regression coverage added in this PR branch:** cover payload replacement and path/order retention, existing ComicInfo Page dimension updates, unchanged page payloads, source-byte preservation, multi-folder refusal, and duplicate-path refusal. CI and review must verify the complete transaction and frontend flow before this finding is marked resolved.
 
-**Status:** Implemented on feature/optional-cover-replacement; pending PR CI and review.
+**Status:** The archive transaction is resolved by merged PR #305 (`6cfd6a267b6d065d559446239b9316010d1c1ff0`). The current PR completes the UI follow-up by placing image selection in a dedicated modal with browse, drag-and-drop, paste, and explicit removal. The default metadata-only save remains unchanged.
+
+
+### CR-016: Cover replacement selection is crowded into the Technical & Pages form
+
+**Severity:** Low usability concern  
+**Area:** `frontend/src/MetadataEditor.tsx`
+
+The initial cover-replacement UI placed previews and a native file input directly inside the Technical & Pages form. That crowded the page and offered no drag-and-drop or clipboard image workflow.
+
+**Approved correction:** Keep only a **Replace Cover** action in the Technical & Pages tab. Open a dedicated modal in the existing work area with current/replacement previews, browse upload, drag-and-drop, and paste support. Closing the modal preserves the pending image; the explicit Remove pending replacement action clears it. All methods set the same pending File and continue using the existing metadata-save transaction.
+
+**Status:** Implemented in the current PR. Browser regression coverage exercises browse, drag-and-drop, paste, removal, close/reopen persistence, and Escape dismissal.

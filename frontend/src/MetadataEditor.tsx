@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Eraser, Save, Tag, Trash2, Undo2 } from "lucide-react";
+import { Check, ChevronDown, Eraser, ImagePlus, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import { normalizeProductNotes } from "./shared/productProvenance";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
@@ -120,6 +120,11 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [pagesTouched, setPagesTouched] = useState(() => pendingDraft?.pagesTouched ?? false);
   const [replacementCover, setReplacementCover] = useState<File | null>(() => pendingDraft?.replacementCover ?? null);
   const [replacementPreviewUrl, setReplacementPreviewUrl] = useState<string | null>(null);
+  const [replaceCoverOpen, setReplaceCoverOpen] = useState(false);
+  const [coverDragActive, setCoverDragActive] = useState(false);
+  const coverFileInputRef = useRef<HTMLInputElement>(null);
+  const coverDropzoneRef = useRef<HTMLDivElement>(null);
+  const replaceCoverTriggerRef = useRef<HTMLButtonElement>(null);
   const [filenameSuggestionsDismissed, setFilenameSuggestionsDismissed] = useState(false);
   const suppressDraftSyncRef = useRef(false);
   useEffect(() => {
@@ -151,6 +156,34 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setReplacementPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [replacementCover]);
+
+  useEffect(() => {
+    if (!replaceCoverOpen) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusTimer = window.setTimeout(() => coverDropzoneRef.current?.focus(), 0);
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setReplaceCoverOpen(false); };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [replaceCoverOpen]);
+
+  function chooseReplacementCover(file: File | null) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setError("Choose an image file to replace the cover."); return; }
+    setReplacementCover(file);
+    setError(null);
+  }
+
+  function handleCoverPaste(event: React.ClipboardEvent<HTMLDivElement>) {
+    const item = Array.from(event.clipboardData.items).find((entry) => entry.kind === "file" && entry.type.startsWith("image/"));
+    const file = item?.getAsFile() ?? null;
+    if (!file) return;
+    event.preventDefault();
+    chooseReplacementCover(file);
+  }
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
   const changedFields = Object.entries(draft).filter(([field, value]) => field === "notes"
@@ -458,19 +491,14 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
       ) : (
         <div className="metadata-technical">
+          <div className="metadata-cover-action">
+            <div><strong>Front cover</strong><span>{replacementCover ? `Replacement selected: ${replacementCover.name}` : "The current cover stays unchanged unless you choose a replacement."}</span></div>
+            <button ref={replaceCoverTriggerRef} type="button" className="secondary-button" disabled={saving} onClick={() => setReplaceCoverOpen(true)}><ImagePlus size={15} /> Replace Cover</button>
+          </div>
           <div className="metadata-editor-fields">
             <label className="metadata-editor-field"><span className="metadata-field-label">Black and white{hasProposal("black_and_white") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("black_and_white")} onChange={(event) => toggleProposal("black_and_white", event.target.checked)} /> Use match</span>}</span><select className={valueClass("black_and_white")} value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option></select></label>
             <label className="metadata-editor-field"><span className="metadata-field-label">Manga{hasProposal("manga") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("manga")} onChange={(event) => toggleProposal("manga", event.target.checked)} /> Use match</span>}</span><select className={valueClass("manga")} value={draft.manga ?? String(metadata?.manga ?? "Unknown")} onChange={(event) => updateField("manga", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option><option>YesAndRightToLeft</option></select></label>
-<div className="metadata-cover-replacement">
-              <div className="metadata-pages-heading"><div><strong>Replace front cover</strong><span>Optional, saved with ComicInfo.xml</span></div></div>
-              <div className="metadata-cover-pair" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
-                <div><span>Current cover · {coverEntry ?? "Not identified"}</span><img src={"/api/comics/cover-preview?path=" + encodeURIComponent(path)} alt="Current comic cover" style={{ width: "100%", maxHeight: 240, objectFit: "contain" }} /></div>
-                <div><span>Replacement preview</span>{replacementPreviewUrl ? <img src={replacementPreviewUrl} alt="Selected replacement cover" style={{ width: "100%", maxHeight: 240, objectFit: "contain" }} /> : <div className="metadata-cover-empty">Choose an image to preview</div>}</div>
-              </div>
-              <label className="metadata-editor-field wide"><span className="metadata-field-label">Replacement image</span><input type="file" accept="image/*" disabled={saving} onChange={(event) => { const file = event.target.files?.[0] ?? null; setReplacementCover(file); setError(null); }} /></label>
-              {replacementCover && <button type="button" className="secondary-button" disabled={saving} onClick={() => setReplacementCover(null)}>Remove pending replacement</button>}
-              <small>The existing cover's archive filename and page position are retained. The original archive is protected until the combined save succeeds.</small>
-            </div>
+
             <label className="metadata-editor-field wide"><span className="metadata-field-label">Scan information{hasProposal("scan_information") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("scan_information")} onChange={(event) => toggleProposal("scan_information", event.target.checked)} /> Use match</span>}</span><textarea className={valueClass("scan_information")} rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
           </div>
           <div className="metadata-pages-heading"><div><strong>Page metadata</strong><span>{pageNames.length} archive image(s)</span></div><small>Page types and double-page flags are written into ComicInfo.xml.</small></div>
@@ -491,6 +519,40 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           ) : (
             <p className="muted">Page-level ComicInfo entries are not currently present. Page thumbnails and archive image ordering will be added in a later pass.</p>
           )}
+        </div>
+      )}
+
+      {replaceCoverOpen && (
+        <div className="modal-backdrop replace-cover-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setReplaceCoverOpen(false); }}>
+          <section className="detail-modal replace-cover-modal" role="dialog" aria-modal="true" aria-labelledby="replace-cover-title" onMouseDown={(event) => event.stopPropagation()}>
+            <header className="modal-header">
+              <div><h2 id="replace-cover-title">Replace Cover</h2><p className="modal-subtitle">Choose an image to use as this comic's front cover. The existing archive filename and page position will be retained.</p></div>
+              <button type="button" className="icon-button" aria-label="Close Replace Cover" onClick={() => setReplaceCoverOpen(false)}><X size={18} /></button>
+            </header>
+            <div className="modal-content replace-cover-content">
+              <div className="metadata-cover-pair">
+                <div><span>Current cover · {coverEntry ?? "Not identified"}</span><img src={"/api/comics/cover-preview?path=" + encodeURIComponent(path)} alt="Current comic cover" /></div>
+                <div><span>Replacement preview</span>{replacementPreviewUrl ? <img src={replacementPreviewUrl} alt="Selected replacement cover" /> : <div className="metadata-cover-empty">No replacement selected</div>}</div>
+              </div>
+              <input ref={coverFileInputRef} className="replace-cover-file-input" type="file" accept="image/*" disabled={saving} aria-label="Choose replacement cover image" onChange={(event) => { chooseReplacementCover(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }} />
+              <div ref={coverDropzoneRef} className={coverDragActive ? "replace-cover-dropzone active" : "replace-cover-dropzone"} role="button" tabIndex={0} aria-label="Drop or paste an image here, or browse for an image"
+                onClick={() => coverFileInputRef.current?.click()}
+                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); coverFileInputRef.current?.click(); } }}
+                onDragEnter={(event) => { event.preventDefault(); setCoverDragActive(true); }}
+                onDragOver={(event) => { event.preventDefault(); setCoverDragActive(true); }}
+                onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCoverDragActive(false); }}
+                onDrop={(event) => { event.preventDefault(); setCoverDragActive(false); chooseReplacementCover(event.dataTransfer.files?.[0] ?? null); }}
+                onPaste={handleCoverPaste}>
+                <ImagePlus size={24} />
+                <strong>Drop an image here or paste it</strong>
+                <span>Click Browse Image, or focus this area and press Ctrl+V / Cmd+V to paste an image from your clipboard.</span>
+                <button type="button" className="secondary-button" disabled={saving} onClick={(event) => { event.stopPropagation(); coverFileInputRef.current?.click(); }}>Browse Image</button>
+              </div>
+              {replacementCover && <div className="replace-cover-selected"><span>Selected: {replacementCover.name}</span><button type="button" className="secondary-button" disabled={saving} onClick={() => setReplacementCover(null)}>Remove pending replacement</button></div>}
+              <small className="replace-cover-safety">The replacement is staged with the ComicInfo.xml save. No archive changes occur until you save the metadata.</small>
+            </div>
+            <footer className="modal-footer"><span>{replacementCover ? "Replacement ready to save" : "No replacement selected"}</span><button type="button" className="primary-button" onClick={() => setReplaceCoverOpen(false)}>Done</button></footer>
+          </section>
         </div>
       )}
       <div className="metadata-editor-footer">

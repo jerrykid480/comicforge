@@ -194,6 +194,47 @@ async function launchApp(page, options = {}) {
   return state;
 }
 
+
+test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and persistent selection", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Edit");
+  await page.getByRole("button", { name: "Technical & Pages" }).click();
+  await page.getByRole("button", { name: "Replace Cover" }).click();
+  const modal = page.getByRole("dialog", { name: "Replace Cover" });
+  await expect(modal).toBeVisible();
+  await expect(modal.getByAltText("Current comic cover")).toBeVisible();
+  const imageBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
+  await modal.getByLabel("Choose replacement cover image").setInputFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
+  await expect(modal.getByAltText("Selected replacement cover")).toBeVisible();
+  await modal.getByRole("button", { name: "Close Replace Cover" }).click();
+  await expect(modal).not.toBeVisible();
+  await page.getByRole("button", { name: "Replace Cover" }).click();
+  const reopened = page.getByRole("dialog", { name: "Replace Cover" });
+  await expect(reopened.getByAltText("Selected replacement cover")).toBeVisible();
+  const dropzone = reopened.getByRole("button", { name: /Drop or paste an image here/ });
+  await dropzone.focus();
+  await page.evaluate(() => {
+    const target = document.querySelector(".replace-cover-dropzone");
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["dragged image"], "dragged.png", { type: "image/png" }));
+    target.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+  });
+  await expect(reopened.getByText("Selected: dragged.png")).toBeVisible();
+  await page.evaluate(() => {
+    const target = document.querySelector(".replace-cover-dropzone");
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["pasted image"], "pasted.png", { type: "image/png" }));
+    target.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: transfer }));
+  });
+  await expect(reopened.getByText("Selected: pasted.png")).toBeVisible();
+  await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
+  await expect(reopened.getByText("No replacement selected")).toBeVisible();
+  await expect(reopened.getByAltText("Selected replacement cover")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(reopened).not.toBeVisible();
+});
+
 test("failed comic inspection keeps the red X visible without a popup or enabling selection", async ({ page }) => {
   const state = await launchApp(page, {
     inspectionErrors: { [comicPath]: "Unexpected inspection error. Check the server logs for details." },

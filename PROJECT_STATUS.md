@@ -3,8 +3,10 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `f035ef5fba1eee45dfd4e395c3b408ee7b53c4a9`  
-**Latest merged PR:** [#303, Delete mockups/mobile.html](https://github.com/jerrykid480/comicforge/pull/303)
+**Verified application baseline commit:** `6cfd6a267b6d065d559446239b9316010d1c1ff0`  
+**Latest merged PR:** [#305, Add optional cover replacement to metadata save](https://github.com/jerrykid480/comicforge/pull/305)
+
+PR #305 is merged as `6cfd6a267b6d065d559446239b9316010d1c1ff0`. Optional cover replacement is part of the individual ComicInfo metadata-save transaction. The default metadata-only save path remains unchanged; replacement retains the existing cover member path and natural-sort slot, and is refused for duplicate archive paths or images spread across multiple folders. PR Application CI run [#51863532201](https://github.com/jerrykid480/comicforge/actions/runs/51863532201) and post-merge run [#51864141435](https://github.com/jerrykid480/comicforge/actions/runs/51864141435) completed successfully. The current follow-up moves image selection into a dedicated Replace Cover modal with browse, drag-and-drop, and paste support.
 
 PR #291 is merged. When a saved ComicVine series resolves but fails automatic identity verification, it appears separately at the top of manual series choices, labeled Previously tagged and Failed verification, with its cover, saved IDs, and verification reason. It is excluded from ordinary ranked candidates and automatic selection but remains manually selectable. PR Application CI run [#51776790433](https://github.com/jerrykid480/comicforge/actions/runs/51776790433), run #1349, and post-merge Application CI run [#51777079901](https://github.com/jerrykid480/comicforge/actions/runs/51777079901), run #1350, completed successfully with all seven jobs successful. The post-merge Docker runtime smoke test is skipped on the push event by design; it passed in the PR workflow.
 
@@ -16,7 +18,7 @@ PR #295 is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. It switches map
 
 PR #297 is merged as `0484b0d474a48c29c241494622723da24c7f9ee6`. It isolates and logs unexpected per-comic failures in `POST /api/comics/inspect-mapped`, validates non-JSON inspection responses, and adds backend and Playwright regression coverage. Post-merge Application CI run #1382 passed all seven jobs. The owner field-tested the deployed Docker build and confirmed `comix/Y The Last Man` opens. The exact original production trigger remains uncaptured.
 
-Current branch verification: `main` is at `f035ef5fba1eee45dfd4e395c3b408ee7b53c4a9`, matching tag `pre-cover-replacement`. PRs #301, #302, and #303 are merged; no PRs were open at the start of the optional cover replacement implementation.
+Current branch verification before the Replace Cover modal follow-up: `main` is at `6cfd6a267b6d065d559446239b9316010d1c1ff0`. PRs #301, #302, #303, and #305 are merged; no PRs were open before this follow-up.
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 

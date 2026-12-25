@@ -36,7 +36,8 @@ ComicForge is actively developed. The current workflow is user-directed: you cho
 5. Choose the series, select an issue, and compare the provider cover with the local cover.
 6. Apply the reviewed match to the workspace.
 7. Edit metadata individually or select multiple comics for bulk editing.
-8. Save the changes. 
+8. In an individual editor, open Technical & Pages and choose **Replace Cover** to open the cover dialog. Browse for an image, drag and drop one, or focus the drop area and paste an image from the clipboard. Closing the dialog keeps the selected replacement; use Remove pending replacement to clear it.
+9. Save the changes. 
 
 ## Metadata and archive safety
 
