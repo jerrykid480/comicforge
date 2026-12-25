@@ -280,6 +280,44 @@ def test_failed_saved_issue_fetches_volume_cover_details_for_manual_candidate(mo
     )
 
 
+def test_conflicting_saved_volume_id_is_the_previously_tagged_manual_candidate(monkeypatch):
+    issue_parent = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    explicit_saved_volume = {
+        "id": 200, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+        "image": {"medium_url": "https://images.example.test/explicit-saved-volume.jpg"},
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=issue_parent, saved_issue=saved_issue, search_results=[])
+    def get_explicit_saved_volume(volume_id):
+        client.volume_calls.append(volume_id)
+        assert volume_id == 200
+        return {"results": explicit_saved_volume}
+
+    client.get_volume = get_explicit_saved_volume
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "mismatch", "reason": "Local cover differs from the saved issue cover.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes="Tagged with ComicSmith. [Issue ID 9001] [Volume ID 200]",
+        comic_path="Batman/Batman-001.cbz",
+    ))
+
+    assert client.volume_calls == [200]
+    assert "Saved Volume ID conflicts" in result["previously_tagged_candidate"]["verification"]["reason"]
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 200
+    assert result["previously_tagged_candidate"]["saved_volume_id"] == 200
+
+
 def test_saved_issue_number_mismatch_triggers_broad_search(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
