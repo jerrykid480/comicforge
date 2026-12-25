@@ -24,11 +24,11 @@ Items should be added only after:
 
 ## Work in progress
 
-No approved implementation PR is currently in progress. Post-merge field validation remains: deploy the PR #298 Docker image and capture the copied error details from the three previously failing `Y: The Last Man` volumes.
+PR #300 removes the per-file inspection error popup. The three previously failing `Y: The Last Man` volumes remain an undiagnosed field issue, separate from the popup behavior.
 
 ## Completed work
 
-- PR #298: expose per-comic inspection errors through a hover/focus/tap popover on the red X. Error text is selectable and can be copied; failed comic rows remain unselectable. PR CI run #1389 passed all seven jobs, including browser tests and Docker smoke testing. Post-merge run #1390 passed all seven jobs and built/published the Docker image.
+- PR #298 initially exposed per-comic inspection errors through a popover. PR #300 removes that popup at the owner's direction. Failed comic rows remain unselectable and display only the red X.
 
 - PR #295: fixed mapped-folder browsing and discovery for directory names containing spaces by emitting `%20` query encoding, improved non-JSON response diagnostics, surfaced discovery errors inside the picker, and added backend API regression coverage. All seven PR Application CI jobs passed, including the Docker smoke test. The subsequent PR #297 Docker field test confirmed that a directory containing spaces opens.
 
