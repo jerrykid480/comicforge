@@ -36,7 +36,7 @@ Verified implementation areas include:
 - Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management. Cache payload bytes and actual SQLite disk usage are reported separately.
 - Archive-aware HTTP revalidation for thumbnail and high-resolution cover images.
 - Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 resolved by PR #268), and bounded finished-job history. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
-- Activity Center reporting for active operations, recent session notifications, and durable Auto Run history, including per-outcome counts and expandable per-comic results (PR #271).
+- Activity Center reporting for active operations, recent session notifications, and durable Auto Run history, including per-outcome counts and expandable per-comic results. Auto Run history displays only the most recent finished run while keeping all active/queued jobs visible. The one-finished-job limit is implemented in PR #273.
 - Persistent application settings and SQLite-backed cache and job storage.
 - Docker packaging with CI build, runtime smoke testing on pull requests, and image publishing.
 
@@ -46,6 +46,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
+- PR #273 limits durable and displayed Auto Run history to the most recent finished run, while retaining all active/queued jobs.
 - PR #270 aligned XML save and deletion activity displays, with post-merge CI passing.
 - PR #269 fixed outside-image lightbox dismissal.
 - PR #268 completed CR-004 incremental Auto Run polling and bounded event responses.
@@ -60,7 +61,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 - PR #253 added the architecture and code-review records.
 - PR #252 verified project status and audit baseline.
 - PR #251 replaced outdated project documentation with the current baseline records.
-- PR #250 reduced finished Auto Run history retention to 30 days and a maximum of 20 finished jobs.
+- PR #250 originally reduced finished Auto Run history retention to 30 days and a maximum of 20 finished jobs. PR #273 supersedes that count with a maximum of one finished job.
 - PR #249 polished the missed Auto Run completion notice.
 - PR #248 kept the Auto Run screen focused on the current run.
 - PR #247 added separate cache payload and database disk-size reporting, plus archive-aware cover ETags and revalidation.
