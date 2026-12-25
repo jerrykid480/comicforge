@@ -368,3 +368,38 @@ def test_retry_rejects_non_failed_or_active_items(tmp_path: Path):
             active_job_id, active_item["id"], snapshot={}, file_fingerprint="1:2"
         )
 
+
+
+
+def test_job_snapshot_includes_consistent_event_cursor_and_full_items(tmp_path: Path):
+    store = JobStore(tmp_path)
+    job_id = store.create_job([{"path": "/one.cbz"}, {"path": "/two.cbz"}])
+    snapshot = store.get_job_snapshot(job_id)
+    assert snapshot is not None
+    assert [item["path"] for item in snapshot["items"]] == ["/one.cbz", "/two.cbz"]
+    assert snapshot["last_event_id"] == store.list_events(job_id)[-1]["id"]
+
+
+def test_event_pages_are_bounded_and_report_cursor_recovery(tmp_path: Path):
+    from archive_manager.services.job_store import MAX_EVENTS_PER_JOB, MAX_EVENTS_PER_RESPONSE
+
+    store = JobStore(tmp_path)
+    job_id = store.create_job([{"path": "/events.cbz"}])
+    item = store.list_items(job_id)[0]
+    for index in range(MAX_EVENTS_PER_JOB + 25):
+        store.append_item_activity(job_id, item["id"], item["path"], f"Progress {index}")
+
+    retained = store.list_events(job_id)
+    assert len(retained) == MAX_EVENTS_PER_JOB
+    assert retained[0]["id"] > 1
+
+    stale = store.list_events_page(job_id, after_id=1, limit=MAX_EVENTS_PER_RESPONSE)
+    assert stale["reset_required"] is True
+    assert stale["events"] == []
+    assert stale["latest_event_id"] == retained[-1]["id"]
+
+    page = store.list_events_page(job_id, after_id=retained[0]["id"] - 1, limit=25)
+    assert page["reset_required"] is False
+    assert len(page["events"]) == 25
+    assert page["has_more"] is True
+    assert page["next_after_id"] == page["events"][-1]["id"]
