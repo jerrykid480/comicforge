@@ -296,15 +296,13 @@ function AppContent() {
     (async () => {
       if (!lastActiveAt) return;
       try {
-        const response = await fetch("/api/jobs?limit=100");
+        const response = await fetch("/api/jobs/latest-finished");
         const payload = await response.json();
         if (!response.ok || cancelled) return;
         const handled = new Set<string>(JSON.parse(window.localStorage.getItem(handledKey) ?? "[]"));
-        const missed = (payload.jobs ?? []).find((job: any) => ["completed", "completed_with_errors", "failed"].includes(job.status) && job.finished_at && new Date(job.finished_at).getTime() > lastActiveAt && !handled.has(String(job.id)));
-        if (missed && !cancelled) {
-          const detailResponse = await fetch("/api/jobs/" + encodeURIComponent(missed.id));
-          const detail = await detailResponse.json();
-          if (detailResponse.ok && !cancelled) setMissedAutoRun({ job: missed, items: detail.items ?? [] });
+        const latest = payload.job;
+        if (latest && latest.finished_at && new Date(latest.finished_at).getTime() > lastActiveAt && !handled.has(String(latest.id)) && !cancelled) {
+          setMissedAutoRun({ job: latest, items: payload.items ?? [] });
         }
       } catch { /* Auto Run History remains available if recovery lookup fails. */ }
     })();
