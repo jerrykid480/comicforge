@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import re
 import stat
@@ -24,6 +25,8 @@ from archive_manager.services.metadata_save import delete_comicinfo, save_comic_
 from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
 from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
 from archive_manager.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -232,6 +235,13 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
         except (HTTPException, ArchiveInspectionError, CBZWriteError, OSError) as exc:
             detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
             results.append({"path": relative_path, "ok": False, "error": detail})
+        except Exception:
+            logger.exception("Unexpected error inspecting mapped comic %s", relative_path)
+            results.append({
+                "path": relative_path,
+                "ok": False,
+                "error": "Unexpected inspection error. Check the server logs for details.",
+            })
     return {"results": results}
 
 @router.post("/comics/inspect-folder")
