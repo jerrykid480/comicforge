@@ -168,7 +168,6 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
           else if (liveLines.length) setActivity((current) => [...current, ...liveLines].slice(-80));
         }
         if (payload.items.length) {
-          const changedIds = new Set(payload.items.map((item) => item.id));
           setJobItems((current) => {
             const byId = new Map(current.map((item) => [item.id, item]));
             payload.items.forEach((item) => byId.set(item.id, item));
@@ -205,7 +204,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     const timer = window.setInterval(() => void poll(), 1500);
     void poll();
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [jobId, started]);
+  }, [jobId, started, syncJob]);
 
   async function retryItem(item: JobItem) {
     if (!jobId || running || item.status !== "failed" || retryingItemId !== null) return;
