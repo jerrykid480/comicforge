@@ -11,6 +11,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
+from archive_manager.api.settings import settings_store
 from pydantic import BaseModel, Field
 
 from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, extract_cover_lightbox, inspect_cbr, inspect_cbz
@@ -170,23 +171,47 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
             if not stat.S_ISREG(comic_path.stat().st_mode):
                 raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
             migration = None
+            repair_types: list[str] = []
             if comic_path.suffix.casefold() == ".cbz":
+                auto_repair = bool(settings_store.read()[0].get("auto_repair", False))
                 try:
                     with archive_write_lock():
-                        migration = migrate_cbz_legacy_metadata(comic_path)
+                        preview = migrate_cbz_legacy_metadata(comic_path, dry_run=True)
+                        if preview.get("duplicate_comicinfo"):
+                            repair_types.append("duplicate_comicinfo")
+                        if preview.get("needs_repair"):
+                            repair_types.append("legacy_metadata")
+                        if auto_repair:
+                            if preview.get("duplicate_comicinfo"):
+                                duplicate_result = repair_cbz_multiple_comicinfo(comic_path)
+                            migration = migrate_cbz_legacy_metadata(comic_path)
+                            if migration.get("migrated"):
+                                repair_types = ["legacy_metadata"] + (["duplicate_comicinfo"] if preview.get("duplicate_comicinfo") else [])
+                        else:
+                            migration = preview
                 except LegacyMetadataError as migration_error:
                     migration = {"migrated": False, "error": str(migration_error)}
             inspector = inspect_cbz if comic_path.suffix.casefold() == ".cbz" else inspect_cbr
-            try:
-                with comic_path.open("rb") as stream:
-                    result = inspector(stream, comic_path.name)
-            except ArchiveInspectionError as exc:
-                if comic_path.suffix.casefold() != ".cbz" or str(exc) != "Archive contains multiple ComicInfo.xml files":
-                    raise
-                with archive_write_lock():
-                    result = repair_cbz_multiple_comicinfo(comic_path)
-            if migration is not None and (migration.get("migrated") or migration.get("error")):
+            with comic_path.open("rb") as stream:
+                result = inspector(
+                    stream,
+                    comic_path.name,
+                    **({"allow_duplicate_comicinfo": True} if comic_path.suffix.casefold() == ".cbz" else {}),
+                )
+            if migration is not None and migration.get("migrated"):
                 result["legacy_metadata_migration"] = migration
+            elif migration is not None and migration.get("needs_repair"):
+                result["legacy_metadata_preview"] = migration
+                result["metadata"] = migration.get("metadata") or result.get("metadata")
+                result["metadata_source"] = "Legacy embedded metadata (not migrated)"
+                result["metadata_schema_valid"] = None
+            if repair_types and not auto_repair:
+                result["repair_required"] = True
+                result["repair_types"] = repair_types
+            elif repair_types and auto_repair:
+                result["repairs_applied"] = repair_types
+                if "duplicate_comicinfo" in repair_types and duplicate_result:
+                    result["comicinfo_repair"] = duplicate_result.get("comicinfo_repair")
             result["path"] = relative_path
             result["file_size_bytes"] = comic_path.stat().st_size
             results.append({"path": relative_path, "ok": True, "inspection": result})
@@ -260,6 +285,38 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
     result["truncated"] = len(selected_paths) > MAX_BULK_COMIC_ITEMS
     result["series_grouping"] = group_inspected_comics(result["results"])
     return result
+
+
+class RepairMetadataRequest(BaseModel):
+    path: str = Field(min_length=1)
+
+
+@router.post("/comics/repair-metadata")
+def repair_comic_metadata(request: RepairMetadataRequest) -> dict[str, Any]:
+    """Migrate legacy embedded metadata and normalize duplicate ComicInfo entries."""
+    comic_path = safe_mapped_path(request.path)
+    if not comic_path.is_file() or comic_path.suffix.casefold() != ".cbz":
+        raise HTTPException(status_code=400, detail="Metadata repair is supported for CBZ files only")
+    if not stat.S_ISREG(comic_path.stat().st_mode):
+        raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
+
+    repairs: list[str] = []
+    with archive_write_lock():
+        preview = migrate_cbz_legacy_metadata(comic_path, dry_run=True)
+        if preview.get("duplicate_comicinfo"):
+            duplicate_result = repair_cbz_multiple_comicinfo(comic_path)
+            repairs.append("duplicate_comicinfo")
+        migration = migrate_cbz_legacy_metadata(comic_path)
+        if migration.get("migrated"):
+            repairs.append("legacy_metadata")
+        with comic_path.open("rb") as stream:
+            inspection = inspect_cbz(stream, comic_path.name)
+    if migration.get("migrated"):
+        inspection["legacy_metadata_migration"] = migration
+    if "duplicate_comicinfo" in repairs:
+        inspection["comicinfo_repair"] = duplicate_result.get("comicinfo_repair")
+    inspection["repairs_applied"] = repairs
+    return {"path": request.path, "inspection": inspection, "repairs_applied": repairs}
 
 
 @router.post("/comics/delete-tags", response_model=None)
