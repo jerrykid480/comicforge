@@ -56,8 +56,6 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const [error, setError] = useState<string | null>(null);
   const [removeCompletedFromSelection, setRemoveCompletedFromSelection] = useState(false);
   const [loadingRecent, setLoadingRecent] = useState(true);
-  const [recentJobs, setRecentJobs] = useState<any[]>([]);
-  const [showAllRecentJobs, setShowAllRecentJobs] = useState(false);
   const [retryingItemId, setRetryingItemId] = useState<number | null>(null);
   const handledSaved = useRef<Set<number>>(new Set());
   const handledRemoval = useRef<Set<number>>(new Set());
@@ -121,7 +119,6 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
       try {
         const payload = await requestJson<{ jobs: any[] }>("/api/jobs?limit=100");
         if (cancelled) return;
-        setRecentJobs(payload.jobs.filter((job) => !["queued", "running"].includes(job.status)));
         const active = payload.jobs.find((job) => ["queued", "running"].includes(job.status));
         if (active) {
           setJobId(active.id);
@@ -194,18 +191,6 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     void poll();
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [jobId, started]);
-
-  async function reviewJob(id: string) {
-    try {
-      setError(null);
-      lastEventId.current = 0;
-      setActivity([]);
-      setJobId(id);
-      await syncJob(id);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not load the saved Auto Run results.");
-    }
-  }
 
   async function retryItem(item: JobItem) {
     if (!jobId || running || item.status !== "failed" || retryingItemId !== null) return;
@@ -309,22 +294,8 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
           </div>
           {!started && <p>{files.length} selected comic(s) will be processed sequentially.</p>}
           {!started && <label className="auto-run-cleanup-option"><input type="checkbox" checked={removeCompletedFromSelection} onChange={(event) => setRemoveCompletedFromSelection(event.target.checked)} /> Remove Saved and Unchanged comics from the selected list as they complete</label>}
-          {started && <p>{running ? "Auto Run is active. Stay on this screen until the job finishes." : "This job has finished. You can close this window or review its results later."}</p>}
+          {started && <p>{running ? "Auto Run is active. Stay on this screen until the job finishes." : "This job has finished. You can close this screen and find the run in Activity Center."}</p>}
         </div>
-        {!started && recentJobs.length > 0 && <div className="auto-run-recent-jobs">
-          <div className="auto-run-section-heading">
-            <strong>Auto Run History</strong>
-            <span>{recentJobs.length} saved {recentJobs.length === 1 ? "run" : "runs"}</span>
-          </div>
-          <div style={showAllRecentJobs ? { maxHeight: 280, overflowY: "auto" } : undefined}>
-            {(showAllRecentJobs ? recentJobs : recentJobs.slice(0, 3)).map((job) => <button key={job.id} type="button" className="secondary-button" onClick={() => void reviewJob(job.id)}>
-              Review {new Date(job.created_at).toLocaleString()} · {job.total_items} comics · {job.status.replace(/_/g, " ")} · {job.completed_items} completed, {job.failed_items} failed
-            </button>)}
-          </div>
-          {recentJobs.length > 3 && <button type="button" className="secondary-button" onClick={() => setShowAllRecentJobs((value) => !value)}>
-            {showAllRecentJobs ? "Show fewer runs" : `Show all ${recentJobs.length} runs`}
-          </button>}
-        </div>}
         {started && <div className="auto-run-overall-progress">
           <div><strong>{running ? "Processing comics in background" : "Run complete"}</strong><span>{completed} of {effectiveItems.length} completed · {progress}%</span></div>
           <div className="auto-run-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: progress + "%" }} /></div>
