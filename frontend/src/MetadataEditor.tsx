@@ -271,7 +271,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       setPagesTouched(false);
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.";
-      finishActivity(activityId, "error", "Save failed", message);
+      finishActivity(activityId, "error", "Save failed", `File: ${path} · ${message}`);
       setError(message);
     } finally {
       setSaving(false);
@@ -359,7 +359,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       setActiveTab("Issue");
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to delete ComicInfo.xml.";
-      finishActivity(activityId, "error", "Delete XML failed", message);
+      finishActivity(activityId, "error", "Delete XML failed", `File: ${path} · ${message}`);
       setError(message);
     } finally {
       setSaving(false);
