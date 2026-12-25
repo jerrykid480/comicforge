@@ -1,6 +1,6 @@
 from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -104,10 +104,9 @@ def test_duplicate_comicinfo_is_inspected_without_rewriting_until_repair(tmp_pat
     source = tmp_path / "duplicates.cbz"
     with ZipFile(source, "w", ZIP_DEFLATED) as archive:
         archive.writestr("001.jpg", b"page")
-        older = archive.open("ComicInfo.xml", "w")
-        older.write(b"<ComicInfo><Series>Older</Series></ComicInfo>")
-        older.close()
-        newest_info = __import__("zipfile").ZipInfo("metadata/ComicInfo.xml", date_time=(2025, 1, 1, 0, 0, 0))
+        older_info = ZipInfo("ComicInfo.xml", date_time=(2020, 1, 1, 0, 0, 0))
+        archive.writestr(older_info, b"<ComicInfo><Series>Older</Series></ComicInfo>")
+        newest_info = ZipInfo("metadata/ComicInfo.xml", date_time=(2025, 1, 1, 0, 0, 0))
         archive.writestr(newest_info, b"<ComicInfo><Series>Newest</Series></ComicInfo>")
     original = source.read_bytes()
     monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
