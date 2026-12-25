@@ -3,7 +3,7 @@ export type MigrationInspectionResult = {
   ok: boolean;
   inspection?: {
     repairs_applied?: string[];
-    repair_methods?: Array<{ type: string; method: string }>;
+    repair_methods?: Array<{ type: string; method: string; priority: string }>;
   };
 };
 
@@ -30,7 +30,7 @@ export function summarizeAutomaticMigrations(
   const detail = migrated.map((item) => {
     const filename = item.path.split(/[\\/]/).pop() || item.path;
     const methods = new Map(
-      (item.inspection?.repair_methods ?? []).map((entry) => [entry.type, entry.method]),
+      (item.inspection?.repair_methods ?? []).map((entry) => [entry.type, `${entry.method} (${entry.priority})`]),
     );
     const changes = (item.inspection?.repairs_applied ?? [])
       .map((repair) => {
