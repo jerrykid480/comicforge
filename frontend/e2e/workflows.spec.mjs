@@ -217,7 +217,7 @@ test("individual metadata save reports the archive method and priority in Activi
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
-  await page.getByRole("button", { name: "Save metadata" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
 
   const activityButton = page.getByRole("button", { name: /Open Activity Center/ });
   await activityButton.click();
