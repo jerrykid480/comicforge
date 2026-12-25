@@ -3,9 +3,8 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `0484b0d474a48c29c241494622723da24c7f9ee6`  
-**Latest merged PR:** [#297, Make mapped-folder inspection resilient to batch failures](https://github.com/jerrykid480/comicforge/pull/297)  
-**Open implementation PR:** [#298, Show copyable details for failed comic inspections](https://github.com/jerrykid480/comicforge/pull/298)
+**Verified application baseline commit:** `8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`  
+**Latest merged PR:** [#298, Show copyable details for failed comic inspections](https://github.com/jerrykid480/comicforge/pull/298)
 
 PR #291 is merged. When a saved ComicVine series resolves but fails automatic identity verification, it appears separately at the top of manual series choices, labeled Previously tagged and Failed verification, with its cover, saved IDs, and verification reason. It is excluded from ordinary ranked candidates and automatic selection but remains manually selectable. PR Application CI run [#51776790433](https://github.com/jerrykid480/comicforge/actions/runs/51776790433), run #1349, and post-merge Application CI run [#51777079901](https://github.com/jerrykid480/comicforge/actions/runs/51777079901), run #1350, completed successfully with all seven jobs successful. The post-merge Docker runtime smoke test is skipped on the push event by design; it passed in the PR workflow.
 
@@ -21,6 +20,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 ## Repository state
 
+- PR #298 merged as `8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`. Failed mapped comic rows remain unselectable; the red X opens a selectable hover/focus/tap popover with a Copy error action. PR Application CI run #1389 passed all seven jobs, including browser regression tests and Docker smoke testing. Post-merge Application CI run #1390 passed all seven jobs; Docker build/publish succeeded, and the push-event smoke test was skipped by workflow design.
 - PR #297 merged as `0484b0d474a48c29c241494622723da24c7f9ee6`. Post-merge Application CI run #1382 passed all seven jobs. The owner confirmed the deployed Docker folder-open flow works for `comix/Y The Last Man`; the exact original production trigger remains unconfirmed.
 - PR #296 merged as `2c31c8b3f53f33451cf1b0c2da0bbb6b8639cdfd`, refreshing records after PR #295.
 - PR #295 merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. Mapped-folder browse and discovery requests encode spaces as `%20`; non-JSON responses now produce actionable errors, and folder-discovery errors are shown inside the picker. Added backend coverage for `Y The Last Man`. PR Application CI run #1374 passed all seven jobs, including backend tests, frontend browser tests/build, repository integrity, Compose/branding validation, and Docker smoke test. Post-merge Application CI run #1375 passed all seven jobs. The subsequent PR #297 Docker field test confirmed that a directory containing spaces opens.
@@ -73,7 +73,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #298 is in progress: expose the per-comic inspection error from the red X in a selectable popover with a Copy error action. Failed rows remain unselectable.
+- PR #298 completed and merged. The per-comic error popover is available from the red X, with selectable text and a Copy error action. PR CI run #1389 and post-merge run #1390 passed all seven jobs.
 - PR #297 completed mapped-folder batch inspection resilience and non-JSON response diagnostics. Post-merge CI passed all seven jobs, and the owner field-tested a directory containing spaces in Docker.
 - PR #295 fixed mapped-folder browse/discovery requests for paths containing spaces, improved error reporting, and added API regression coverage. PR CI run #1374 passed all seven jobs, including Docker smoke testing. Post-merge Application CI run #1375 passed all seven jobs; the subsequent PR #297 Docker field test confirmed that a folder containing spaces opens.
 
@@ -136,7 +136,7 @@ CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented 
 
 ## Current follow-up
 
-- CR-013: show the per-comic inspection error from the red X in a selectable hover/focus/tap popover with a Copy error action. Implementation is in the current PR, with Playwright regression coverage added and project-owner approval recorded in `DECISIONS.md`.
+- Deploy or pull the Docker image built from PR #298. Reopen the three previously failing `Y: The Last Man` volumes, then copy each red-X error and capture the messages. Their specific inspection failures remain undiagnosed until those error details are available.
 
 ## Verification required when resuming work
 

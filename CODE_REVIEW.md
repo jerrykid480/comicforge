@@ -2,7 +2,7 @@
 
 **Review baseline:** `main` commit `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`  
 **Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #289  
-**Finding update:** CR-012 and CR-013 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6` on 2026-12-25  
+**Finding update:** CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
 
@@ -22,7 +22,7 @@ The review findings and risks are:
 7. CR-009, latest-finished Auto Run startup recovery, resolved by merged PR #275.
 8. CR-010, browser-level React regression coverage, resolved by merged PR #287.
 9. CR-006, CR-008, and CR-011 are also resolved as recorded in their finding entries.
-10. CR-013, per-comic inspection error visibility, is approved and implemented in the current pull request, pending CI and merge verification.
+10. CR-013, per-comic inspection error visibility, resolved by merged PR #298.
 
 Two findings from the supplied review list are already resolved by PR #247: cache disk-size reporting and stale browser cover images. The main ruleset finding is also resolved by the verified `Protect Main` configuration.
 
@@ -178,7 +178,7 @@ The mapped inspection API already returns an `error` string for each failed comi
 
 **Implementation in this PR:** Add the accessible error popover, clipboard fallback, and Playwright coverage for hover persistence, copy behavior, keyboard dismissal, and disabled selection. Project-owner approval recorded in `DECISIONS.md`.
 
-**Status:** Implementation is in this PR. Mark resolved only after required CI, repository integrity, and post-merge verification pass.
+**Status:** Resolved by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`). PR Application CI run #1389 passed all seven jobs, including the new browser test for hover persistence, clipboard copy, Escape dismissal, and disabled selection, plus the Docker smoke test. Post-merge Application CI run #1390 passed all seven jobs; Docker build/publish succeeded. The push-event Docker smoke test was skipped by workflow design. The actual archive-specific errors for the three previously failing volumes still require field capture after deployment.
 
 ## 3. Confirmed design constraints and accepted risks
 

@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 after PR #297. PR #297 is merged and post-merge Application CI run #1382 passed all seven jobs. The owner field-tested the deployed Docker build and confirmed `comix/Y The Last Man` opens. The exact original production trigger remains unconfirmed. PR #293's archive method identifier and priority separation is merged, and post-merge Application CI run #1369 passed all seven jobs. PR #294 adds the repository engineering standards and records the implementation review process. Previously tagged saved ComicVine series now appear first in manual choices after failed verification, with cover and reason, and remain excluded from automatic selection. Activity Center XML write and conversion method reporting is complete and merged. CR-010 browser regression coverage and all previously listed migration, archive-write, bulk-limit, Auto Run, and Activity Center work are complete. Automatic metadata migration is reported in the Activity Center, the inspection completion notice says “Metadata migration completed”, and the migration popup uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 migration controls, the CBZ archive-write optimization, the universal 500-comic operation limit, CR-004 incremental Auto Run polling, Activity Center save/deletion consistency, Activity Center redesign, and single-most-recent-finished Auto Run history are complete.
+**Status:** Refreshed 2026-12-25 after PR #298. PR #298 is merged as `8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`. PR CI run #1389 and post-merge Application CI run #1390 passed all seven jobs. The PR Docker smoke test passed; the post-merge push workflow built and published the Docker image, with its push-event smoke test skipped by design. PR #297's folder-open correction was field-tested and confirmed for `comix/Y The Last Man`. PR #293's archive method identifier and priority separation is merged, and post-merge Application CI run #1369 passed all seven jobs. PR #294 adds the repository engineering standards and records the implementation review process. Previously tagged saved ComicVine series now appear first in manual choices after failed verification, with cover and reason, and remain excluded from automatic selection. Activity Center XML write and conversion method reporting is complete and merged. CR-010 browser regression coverage and all previously listed migration, archive-write, bulk-limit, Auto Run, and Activity Center work are complete. Automatic metadata migration is reported in the Activity Center, the inspection completion notice says “Metadata migration completed”, and the migration popup uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 migration controls, the CBZ archive-write optimization, the universal 500-comic operation limit, CR-004 incremental Auto Run polling, Activity Center save/deletion consistency, Activity Center redesign, and single-most-recent-finished Auto Run history are complete.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -16,8 +16,6 @@ CR-005 explicit inspection metadata migration controls were completed in merged 
 
 The CBZ copy-and-patch optimization was completed in PR #259.
 
-CR-013 is approved: expose per-comic inspection errors from the red X through an accessible, selectable popover with a Copy error action. Failed comics remain unselectable.
-
 Items should be added only after:
 - The current behavior and code have been checked.
 - The desired outcome and boundaries have been agreed with the project owner.
@@ -26,11 +24,13 @@ Items should be added only after:
 
 ## Work in progress
 
-PR #298 is in progress: expose per-comic inspection errors through a selectable popover on the red X, with a Copy error action. Failed comics remain unselectable. PR #297's folder-open correction has been field-tested in Docker; the exact original production trigger remains unconfirmed.
+No approved implementation PR is currently in progress. Post-merge field validation remains: deploy the PR #298 Docker image and capture the copied error details from the three previously failing `Y: The Last Man` volumes.
 
 ## Completed work
 
-- PR #295: fixed mapped-folder browsing and discovery for directory names containing spaces by emitting `%20` query encoding, improved non-JSON response diagnostics, surfaced discovery errors inside the picker, and added backend API regression coverage. All seven PR Application CI jobs passed, including the Docker smoke test. Deployed Docker field verification remains outstanding.
+- PR #298: expose per-comic inspection errors through a hover/focus/tap popover on the red X. Error text is selectable and can be copied; failed comic rows remain unselectable. PR CI run #1389 passed all seven jobs, including browser tests and Docker smoke testing. Post-merge run #1390 passed all seven jobs and built/published the Docker image.
+
+- PR #295: fixed mapped-folder browsing and discovery for directory names containing spaces by emitting `%20` query encoding, improved non-JSON response diagnostics, surfaced discovery errors inside the picker, and added backend API regression coverage. All seven PR Application CI jobs passed, including the Docker smoke test. The subsequent PR #297 Docker field test confirmed that a directory containing spaces opens.
 
 - PR #291: show a resolved saved ComicVine series as the first manual choice when its saved ID fails verification. The card is labeled Previously tagged and Failed verification, includes its cover and reason, is excluded from automatic selection and ordinary ranked candidates, and remains manually selectable. PR and post-merge Application CI runs #1349 and #1350 passed all seven jobs.
 
