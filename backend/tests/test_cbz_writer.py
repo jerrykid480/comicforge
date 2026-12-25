@@ -325,6 +325,7 @@ def test_cbr_conversion_prefers_bsdtar_and_sets_utf8_locale(tmp_path: Path, monk
     ]
     monkeypatch.setattr("rarfile.RarFile", FakeRarFile)
     observed = {}
+    conversion_methods: list[str] = []
 
     def fake_run(args, **kwargs):
         observed["args"] = args
@@ -334,8 +335,14 @@ def test_cbr_conversion_prefers_bsdtar_and_sets_utf8_locale(tmp_path: Path, monk
                 archive.writestr(entry.filename, entry.data)
 
     monkeypatch.setattr(writer_module.subprocess, "run", fake_run)
-    writer_module.stage_cbr_as_cbz_metadata_update(source, staged, {"series": "Updated Series"})
+    writer_module.stage_cbr_as_cbz_metadata_update(
+        source,
+        staged,
+        {"series": "Updated Series"},
+        conversion_method_callback=conversion_methods.append,
+    )
 
+    assert conversion_methods == ["bsdtar"]
     assert observed["args"][0] == "bsdtar"
     assert observed["args"][-1] == f"@{source.resolve()}"
     assert observed["env"]["LANG"] == "C.UTF-8"
@@ -362,8 +369,15 @@ def test_cbr_conversion_falls_back_to_rarfile_when_bsdtar_fails(tmp_path: Path, 
         writer_module, "_run_bsdtar_conversion",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("libarchive failure")),
     )
+    conversion_methods: list[str] = []
 
-    writer_module.stage_cbr_as_cbz_metadata_update(source, staged, {"series": "Fallback Series"})
+    writer_module.stage_cbr_as_cbz_metadata_update(
+        source,
+        staged,
+        {"series": "Fallback Series"},
+        conversion_method_callback=conversion_methods.append,
+    )
+    assert conversion_methods == ["rarfile/7-Zip fallback"]
 
     assert source.exists()
     with ZipFile(staged) as archive:
