@@ -3,15 +3,15 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `e083c72962b4cbdf5c4a557f1b4d440ef6539128`  
-**Latest merged PR:** [#281, Use migration terminology in completion notice](https://github.com/jerrykid480/comicforge/pull/281)
+**Verified application baseline commit:** `30a48d28c300b64ce85fdeeb1048894291851d72`  
+**Latest merged PR:** [#283, Harden Auto Run file fingerprints](https://github.com/jerrykid480/comicforge/pull/283)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
 - PR #279 merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation.
-- PR #281 merged as `e083c72962b4cbdf5c4a557f1b4d440ef6539128`. The inspection completion notice now says “Metadata migration completed”. All seven Application CI jobs passed, including repository integrity and Docker smoke test.
+- PR #283 merged as `30a48d28c300b64ce85fdeeb1048894291851d72`. CR-007 is resolved. All seven PR Application CI jobs passed, including backend tests, frontend tests/build, repository integrity, and Docker smoke test.
 - PR #281 updates the inspection completion notice from “Metadata repair completed” to “Metadata migration completed” so the success message uses the approved feature terminology.
 
 - CR-005 was completed by merged PR #277 (`4fadae625bf55f2f127431be1b8f7d92022e4209`). The Off-by-default Auto Migration setting, read-only inspection previews, explicit migration actions, and migration reporting are on `main`.
@@ -50,7 +50,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- CR-007 implementation in PR #283: Auto Run now uses device/inode/size/mtime/ctime fingerprints at queue, retry, processing-start, and pre-save checks. A regression test covers same-size replacement with preserved modification time. Awaiting CI and merge verification.
+- PR #283 resolved CR-007: Auto Run uses device/inode/size/mtime/ctime fingerprints at queue, retry, processing-start, and pre-save checks. A regression test covers same-size replacement with preserved modification time. The lightweight checks do not read or hash archive contents.
 
 
 - PR #281: changed the inspection success heading to “Metadata migration completed” to align with the approved Auto Migration terminology. All seven Application CI jobs passed.
@@ -93,7 +93,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR
 - CR-003: Resolved by merged PR #266. All bulk comic operations use the shared 500-item limit, with frontend enforcement and explicit folder truncation reporting.
 - CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
 - CR-005: Resolved by merged PR #277. The owner-approved Auto Migration behavior is implemented, including read-only inspection when Off, explicit migration choices, preservation of legacy metadata information, duplicate normalization, and reporting when automatic migration is On.
-- CR-007: Implemented in PR #283 with device/inode/size/mtime/ctime fingerprints and a same-size, preserved-mtime replacement regression test. Awaiting CI and merge verification.
+- CR-007: Resolved by merged PR #283. Device/inode/size/mtime/ctime fingerprints protect Auto Run against same-size replacements that preserve modification time; regression coverage verifies rejection before inspection or writing.
 - CR-009: Resolved by merged PR #275. Startup recovery requests the single retained finished Auto Run directly through `GET /api/jobs/latest-finished`; PR and post-merge CI both passed all seven jobs.
 - CR-010: Add browser-level regression coverage for key React workflows.
 
