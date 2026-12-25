@@ -3,16 +3,16 @@
 **Last verified:** 2026-12-24 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified main commit:** `d348184639ae5b58ade7524ede4349f3951b5e36`  
-**Latest merged PR:** [#254, Remove Unraid template generation](https://github.com/jerrykid480/comicforge/pull/254)
+**Verified main commit:** `8ec7a50b4c006cf9251f832c95397ee43bf5867b`  
+**Latest merged PR:** [#255, Documentation reconciliation](https://github.com/jerrykid480/comicforge/pull/255)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- PR #254 is merged. `main` points to merge commit `d348184639ae5b58ade7524ede4349f3951b5e36`.
+- PR #255 is merged. `main` points to merge commit `8ec7a50b4c006cf9251f832c95397ee43bf5867b`.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
-- No open pull requests or open issues were found during this verification.
+- Open PR #256 limits Auto Run jobs to 500 comics and is awaiting CI/review verification.
 - Post-merge Application CI run [#51719688855](https://github.com/jerrykid480/comicforge/actions/runs/51719688855) completed successfully with all six jobs passing.
 - The Docker build/publish job successfully published the `develop` image and updated the Docker Hub description. The Docker runtime smoke-test step is PR-only and was skipped on this push event by design.
 - The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
@@ -44,6 +44,8 @@ Supported archive scope remains CBZ and CBR. CB7 and other archive formats are n
 See [README.md](README.md) for installation and user-facing instructions. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current technical map and [CODE_REVIEW.md](CODE_REVIEW.md) for findings and risks. These project records are intentionally not linked from README.
 
 ## Recent verified development
+
+- PR #255 reconciled project documentation with the verified repository state.
 
 - PR #254 removed Unraid-specific template generation, tests, scripts, and setup documentation while retaining Docker build and publishing.
 - PR #253 added the architecture and code-review records.
