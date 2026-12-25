@@ -478,7 +478,11 @@ class JobStore:
                 "FROM job_events WHERE job_id=?", (job_id,)
             ).fetchone()
             oldest, latest = int(bounds["oldest"]), int(bounds["latest"])
-            reset_required = bool(oldest and after_id < oldest)
+            initial_event_retained = connection.execute(
+                "SELECT 1 FROM job_events WHERE job_id=? AND event_type='job_queued' LIMIT 1",
+                (job_id,),
+            ).fetchone() is not None
+            reset_required = bool(not initial_event_retained and oldest and after_id < oldest)
             if reset_required:
                 rows = []
             else:
