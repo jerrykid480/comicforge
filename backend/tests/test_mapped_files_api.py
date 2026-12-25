@@ -208,7 +208,6 @@ def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) 
     assert response.json()["xml_action"] == "updated"
     assert response.json()["write_method"] == "CBZ copy-and-patch"
     assert response.json()["write_priority"] == "Preferred"
-    assert response.json()["write_priority"] == "Preferred"
     assert sorted(path.name for path in tmp_path.iterdir()) == ["Batman 001.cbz"]
     with ZipFile(source, "r") as archive:
         assert archive.read("001.jpg") == b"page"
@@ -307,7 +306,6 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
     assert payload["original_cbr_deleted"] is True
     assert payload["xml_action"] == "updated"
     assert payload["write_method"] == "CBR → CBZ (bsdtar)"
-    assert payload["write_priority"] == "Preferred"
     assert payload["write_priority"] == "Preferred"
     assert payload["inspection"]["archive_type"] == "cbz"
     assert payload["inspection"]["metadata"]["series"] == "Batman"
