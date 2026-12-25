@@ -76,6 +76,9 @@ def test_inspection_prompts_before_legacy_metadata_migration(tmp_path: Path, mon
     repaired = client.post("/api/comics/repair-metadata", json={"path": source.name})
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["legacy_metadata"]
+    assert repaired.json()["inspection"]["repair_methods"] == [
+        {"type": "legacy_metadata", "method": "Streamed ZIP rebuild"},
+    ]
     with ZipFile(source) as archive:
         assert "ComicInfo.xml" in archive.namelist()
         assert "CoMet.xml" not in archive.namelist()
@@ -93,6 +96,9 @@ def test_auto_repair_setting_migrates_legacy_metadata_during_inspection(tmp_path
     response = client.post("/api/comics/inspect-mapped", json={"paths": [source.name]})
     inspection = response.json()["results"][0]["inspection"]
     assert inspection["repairs_applied"] == ["legacy_metadata"]
+    assert inspection["repair_methods"] == [
+        {"type": "legacy_metadata", "method": "Streamed ZIP rebuild"},
+    ]
     assert inspection["metadata_source"] == "ComicInfo.xml"
     assert inspection.get("repair_required") is not True
     with ZipFile(source) as archive:
