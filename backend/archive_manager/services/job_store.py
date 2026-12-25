@@ -34,12 +34,16 @@ class JobStore:
             "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
             (job_id, event_type, json.dumps(payload, ensure_ascii=False, separators=(",", ":")), created_at),
         )
-        connection.execute(
-            """DELETE FROM job_events WHERE job_id=? AND id NOT IN (
-                   SELECT id FROM job_events WHERE job_id=? ORDER BY id DESC LIMIT ?
-               )""",
-            (job_id, job_id, MAX_EVENTS_PER_JOB),
-        )
+        event_count = connection.execute(
+            "SELECT COUNT(*) AS count FROM job_events WHERE job_id=?", (job_id,)
+        ).fetchone()["count"]
+        if event_count > MAX_EVENTS_PER_JOB:
+            connection.execute(
+                """DELETE FROM job_events WHERE job_id=? AND id NOT IN (
+                       SELECT id FROM job_events WHERE job_id=? ORDER BY id DESC LIMIT ?
+                   )""",
+                (job_id, job_id, MAX_EVENTS_PER_JOB),
+            )
         return int(cursor.lastrowid)
 
     def __init__(self, data_dir: Path | str | None = None):
