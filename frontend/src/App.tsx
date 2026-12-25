@@ -1188,6 +1188,7 @@ function AppContent() {
       }
       if (!completed) throw new Error("Folder discovery expired more than once. Please try again.");
       setResults(inspected);
+      recordAutomaticMigrationActivity(inspected);
       promptForDetectedRepairs(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
       setPickerMode(null);
