@@ -1330,9 +1330,11 @@ function AppContent() {
     const pending = repairPrompt;
     const updates = new Map<string, Inspection>();
     const completedMigrations: Parameters<typeof summarizeAutomaticMigrations>[0] = [];
+    let currentPath = pending[0]?.path ?? "";
     const activityId = startActivity("Metadata migration", `Migrating metadata in ${pending.length} comic(s)`);
     try {
       for (const item of pending) {
+        currentPath = item.path;
         const response = await fetch("/api/comics/repair-metadata", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1366,7 +1368,7 @@ function AppContent() {
         activityId,
         "error",
         "Metadata migration failed",
-        [summary?.detail, message].filter(Boolean).join("\n\n"),
+        [summary?.detail, currentPath ? `File: ${currentPath} · ${message}` : message].filter(Boolean).join("\n\n"),
       );
       throw reason;
     }
