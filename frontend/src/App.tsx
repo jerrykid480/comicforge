@@ -1074,8 +1074,25 @@ function AppContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ paths: paths.slice(offset, offset + 100) }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? "Inspection request failed.");
+      const contentType = response.headers.get("content-type") ?? "unknown content type";
+      const responseText = await response.text();
+      let payload: any = null;
+      try {
+        payload = responseText ? JSON.parse(responseText) : null;
+      } catch {
+        const preview = responseText.replace(/\\s+/g, " ").slice(0, 160);
+        throw new Error(
+          `Inspection request returned a non-JSON response (HTTP ${response.status}, ${contentType})`
+          + (preview ? `: ${preview}` : "."),
+        );
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        throw new Error(`Inspection request returned an invalid JSON response (HTTP ${response.status}).`);
+      }
+      if (!response.ok) throw new Error(payload.detail ?? `Inspection request failed (HTTP ${response.status}).`);
+      if (!Array.isArray(payload.results)) {
+        throw new Error("Inspection request returned JSON without a results list.");
+      }
       const batch = payload.results as InspectionResult[];
       await storePageNames(batch.filter((item) => item.ok && item.inspection).map((item) => ({
         path: item.path,
