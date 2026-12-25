@@ -18,6 +18,7 @@ type ApiStatus = { name: string; product_name: string; application_id: string; v
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
 type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
+type RepairPromptItem = { path: string; repair_types: string[] };
 type CacheStats = { total_entries: number; total_bytes: number; database_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
 type PendingOpenRequest = { kind: "files"; paths: string[] } | { kind: "directory" };
@@ -126,9 +127,13 @@ function AppContent() {
   const [pendingOpenRequest, setPendingOpenRequest] = useState<PendingOpenRequest | null>(null);
   const [pendingSelectionPath, setPendingSelectionPath] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<"clear-cache" | "rename" | null>(null);
+  const [repairPrompt, setRepairPrompt] = useState<RepairPromptItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<"cache" | "renaming">("cache");
+  const [settingsTab, setSettingsTab] = useState<"cache" | "renaming" | "inspection">("cache");
+  const [autoRepair, setAutoRepair] = useState(false);
+  const [autoRepairSaving, setAutoRepairSaving] = useState(false);
+  const [autoRepairError, setAutoRepairError] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
   const [renameFormat, setRenameFormat] = useState("{series} #{issue} ({year})");
@@ -1102,6 +1107,7 @@ function AppContent() {
       await clearPageNames();
       const inspected = await requestInspection(paths);
       setResults(inspected);
+      promptForDetectedRepairs(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
       setPickerMode(null);
     } catch (reason) {
@@ -1180,6 +1186,7 @@ function AppContent() {
       }
       if (!completed) throw new Error("Folder discovery expired more than once. Please try again.");
       setResults(inspected);
+      promptForDetectedRepairs(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
       setPickerMode(null);
     } catch (reason) {
@@ -1243,6 +1250,7 @@ function AppContent() {
         setIssuePadding(String(settings.issue_padding));
         setVolumePadding(String(settings.volume_padding));
         setIdentifyField("resultLayout", settings.identify_result_layout === "list" ? "list" : "grid");
+        setAutoRepair(settings.auto_repair === true);
         setRenameSettingsLoaded(true);
         setRenameSettingsStatus("saved");
       } catch (reason) {
@@ -1280,6 +1288,53 @@ function AppContent() {
     }, 500);
     return () => window.clearTimeout(timeout);
   }, [renameFormat, issuePadding, volumePadding, resultLayout, renameSettingsLoaded]);
+
+  async function saveAutoRepairSetting(enabled: boolean) {
+    setAutoRepairSaving(true);
+    setAutoRepairError(null);
+    try {
+      const response = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ auto_repair: enabled }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to save Auto Repair setting.");
+      setAutoRepair(payload.settings.auto_repair === true);
+    } catch (reason) {
+      setAutoRepairError(reason instanceof Error ? reason.message : "Unable to save Auto Repair setting.");
+      throw reason;
+    } finally {
+      setAutoRepairSaving(false);
+    }
+  }
+
+  function promptForDetectedRepairs(items: InspectionResult[]) {
+    const pending = items.flatMap((item) => item.ok && item.inspection?.repair_required
+      ? [{ path: item.path, repair_types: item.inspection.repair_types ?? [] }]
+      : []);
+    if (pending.length) setRepairPrompt(pending);
+  }
+
+  async function repairDetectedComics() {
+    const pending = repairPrompt;
+    const updates = new Map<string, Inspection>();
+    for (const item of pending) {
+      const response = await fetch("/api/comics/repair-metadata", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: item.path }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? ("Unable to repair " + item.path));
+      updates.set(item.path, payload.inspection as Inspection);
+    }
+    setResults((current) => current.map((item) => {
+      const inspection = updates.get(item.path);
+      return inspection ? { ...item, inspection } : item;
+    }));
+    setRepairPrompt([]);
+  }
 
   async function loadCacheStats() {
     setCacheBusy(true);
@@ -1438,6 +1493,18 @@ function AppContent() {
 
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
+      {repairPrompt.length > 0 && (
+        <ConfirmDialog
+          title="Outdated embedded metadata detected"
+          description={\`ComicForge found metadata stored in an older embedded format\${repairPrompt.some((item) => item.repair_types.includes("duplicate_comicinfo")) ? " or multiple ComicInfo.xml entries" : ""}. Repair does not wipe embedded metadata. It moves existing information from the outdated storage container into the current ComicInfo.xml standard. For duplicate ComicInfo.xml entries, the newest copy is retained and normalized. No archive is changed unless you choose Repair now.\`}
+          actions={[
+            { label: "Repair now", variant: "primary", onClick: repairDetectedComics },
+            { label: "Open without repair", variant: "secondary", onClick: () => setRepairPrompt([]) },
+            { label: autoRepair ? "Auto Repair is On" : "Enable Auto Repair", variant: "secondary", disabled: autoRepair, onClick: async () => { await saveAutoRepairSetting(true); } },
+          ]}
+          onClose={() => setRepairPrompt([])}
+        />
+      )}
       {pendingSelectionPath && (
         <ConfirmDialog
           title="Unsaved metadata changes"
@@ -1540,6 +1607,7 @@ function AppContent() {
             <nav className="modal-tabs" aria-label="Settings sections">
               <button className={settingsTab === "cache" ? "active" : ""} onClick={() => { setSettingsTab("cache"); void loadCacheStats(); }}><Database size={14} /> Cache</button>
               <button className={settingsTab === "renaming" ? "active" : ""} onClick={() => setSettingsTab("renaming")}>File renaming</button>
+              <button className={settingsTab === "inspection" ? "active" : ""} onClick={() => setSettingsTab("inspection")}>Inspection</button>
             </nav>
             {settingsTab === "cache" ? <>
               <div className="modal-content">
@@ -1550,7 +1618,7 @@ function AppContent() {
                 </> : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}
               </div>
               <footer className="modal-footer cache-footer"><button className="secondary-button" disabled={cacheBusy} onClick={() => void runCacheAction("/api/cache/cleanup", "POST")}>{cacheBusy ? "Working..." : "Run cleanup now"}</button><button className="secondary-button danger-button" disabled={cacheBusy || !cacheStats?.total_entries} onClick={() => setConfirmDialog("clear-cache")}>Clear all cache</button></footer>
-            </> : <div className="modal-content settings-section">
+            </> : settingsTab === "renaming" ? <div className="modal-content settings-section">
               <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
               <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
               <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => setIssuePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
@@ -1577,6 +1645,15 @@ function AppContent() {
               </div>
               <p className="cache-location">Live example (sample metadata): <strong>{buildRenameExample(renameFormat, issuePadding, volumePadding)}</strong></p>
               <p className="muted">The example updates as you change the format or padding. Missing metadata fields are left blank, and invalid filename characters are removed.</p>
+            </div> : <div className="modal-content settings-section">
+              <h3>Automatic metadata repair</h3>
+              <p className="muted">When enabled, inspection automatically moves metadata from older embedded storage formats into the current ComicInfo.xml standard. Existing embedded metadata is migrated, not wiped.</p>
+              <label className="auto-repair-setting">
+                <span><strong>Auto Repair</strong><small>Automatically repair supported metadata issues during inspection.</small></span>
+                <input type="checkbox" role="switch" aria-label="Auto Repair" checked={autoRepair} disabled={autoRepairSaving || !renameSettingsLoaded} onChange={(event) => void saveAutoRepairSetting(event.target.checked).catch(() => {})} />
+              </label>
+              {autoRepairError && <p className="error-message" role="alert">{autoRepairError}</p>}
+              <p className="cache-location">When Off, ComicForge asks before changing an archive. You can repair an individual comic or open it without changing the archive.</p>
             </div>}
             <footer className="modal-footer"><span>Renaming always shows a preview before files are changed.</span><button className="secondary-button" onClick={closeSettings}>Close</button></footer>
           </section>
@@ -1732,7 +1809,13 @@ function AppContent() {
                     <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split(/[\\/]/).pop()}</h2></div>
                     <div className="detail-actions"><div className={"desktop-edit-action-menu desktop-edit-action-menu-top" + (editTagsMenuOpen ? " tags-open" : "")} aria-label="Edit actions">{renderEditActionButtons()}</div><div id="metadata-editor-actions" className="metadata-top-actions" /></div>
                   </div>
-                  <div className="comic-detail-layout">
+                  {activeResult.inspection.repairs_applied?.length ? <div className="inspection-repair-notice" role="status">
+                <strong>Metadata repair completed</strong>
+                <span>{activeResult.inspection.repairs_applied.includes("legacy_metadata")
+                  ? "Embedded metadata was moved from its older storage container into the current ComicInfo.xml standard. The metadata was preserved."
+                  : "Duplicate ComicInfo.xml entries were normalized, keeping the newest embedded metadata."}</span>
+              </div> : null}
+              <div className="comic-detail-layout">
                     <div className="cover-column">
                       <div className={"large-cover-frame" + (loadedCoverPath === activeResult.path ? " cover-ready" : failedCoverPath === activeResult.path ? " cover-failed" : " cover-loading")} aria-busy={loadedCoverPath !== activeResult.path && failedCoverPath !== activeResult.path}>
                         {loadedCoverPath !== activeResult.path && (
