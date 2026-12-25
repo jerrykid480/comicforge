@@ -3,14 +3,14 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `30a48d28c300b64ce85fdeeb1048894291851d72`  
-**Latest merged PR:** [#283, Harden Auto Run file fingerprints](https://github.com/jerrykid480/comicforge/pull/283)
+**Verified application baseline commit:** `c718b7774e289a8dbdde88c1506ae8f54240c257`  
+**Latest merged PR:** [#285, Report automatic metadata migrations in Activity Center](https://github.com/jerrykid480/comicforge/pull/285)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- Auto Migration Activity Center reporting fix is in progress on `fix/auto-migration-activity-center-reporting`, based on the verified `main` baseline. Automatic migrations are being surfaced as recent Activity Center results with per-comic details; frontend regression tests are being added.
+- PR #285 merged as `c718b7774e289a8dbdde88c1506ae8f54240c257`. Automatic migrations during selected-file and folder inspection now create Activity Center results with affected comic names and migration types. The PR updated the code-review report, decisions register, project status, and roadmap, and all seven PR Application CI jobs passed.
 
 - PR #279 merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation.
 - PR #283 merged as `30a48d28c300b64ce85fdeeb1048894291851d72`. CR-007 is resolved. All seven PR Application CI jobs passed, including backend tests, frontend tests/build, repository integrity, and Docker smoke test.
@@ -52,7 +52,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- Pending PR: expose successful Auto Migration changes in Activity Center after both selected-file and folder inspection. The backend already returns `repairs_applied`; the frontend previously did not turn those results into activity notifications. The change includes summary tests and project-record updates.
+- PR #285 closed the Auto Migration Activity Center reporting gap for selected-file and folder inspection. Successful changes are summarized with affected comic names and migration types; no-op and failed inspections are omitted. The PR and all seven required PR CI jobs passed.
 
 - PR #283 resolved CR-007: Auto Run uses device/inode/size/mtime/ctime fingerprints at queue, retry, processing-start, and pre-save checks. A regression test covers same-size replacement with preserved modification time. The lightweight checks do not read or hash archive contents.
 
