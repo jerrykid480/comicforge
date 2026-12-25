@@ -151,6 +151,17 @@ The frontend test command currently compiles and runs identification-matching an
 
 **Status:** Resolved by [PR #247](https://github.com/jerrykid480/comicforge/pull/247). Cover responses now use HTTP revalidation with archive-aware ETags. The cache identity includes device, inode, size, modification time, and change time, so replacement archives are detected even when size and modification time are preserved. Browser responses use `private, no-cache, must-revalidate`, allowing the browser to validate the current representation instead of reusing a stale one-day response.
 
+### CR-012: Mapped-folder paths containing spaces fail in the browser
+
+**Severity:** Medium, directory browsing and folder inspection unavailable for affected folders  
+**Area:** `frontend/src/App.tsx` mapped-folder browse and discovery requests; `backend/archive_manager/api/files.py`
+
+The reported behavior is that one-word directory names open, while directory names containing spaces fail. The browser previously serialized these query values through `URLSearchParams`, which represents spaces as `+`. This is valid form-style query encoding, and the backend path resolver, directory enumeration, and SQLite snapshots preserve spaces. However, an intermediary that mishandles plus signs can cause the request to reach the application with an altered path or return a non-JSON error response. The JSON parse exception indicates a non-JSON response but does not, by itself, identify which component produced it.
+
+**Correction under review:** PR #295 emits spaces as `%20` for the browse and discovery requests, replaces raw JSON parsing failures with HTTP-status diagnostics, and displays discovery errors in the picker rather than behind the modal. A backend regression test covers browsing and discovery for `Y The Last Man`.
+
+**Status:** Fix proposed in [PR #295](https://github.com/jerrykid480/comicforge/pull/295). The exact production response and intermediary behavior have not been reproduced. Do not mark resolved until PR checks pass and the deployed Docker application is field-tested.
+
 ## 3. Confirmed design constraints and accepted risks
 
 - The current single-user LAN deployment intentionally has no mandatory login. Anyone who can reach the application port can invoke archive write, delete, and rename endpoints. This is an owner-approved deployment decision, not an accidental omission. Keep the port on a trusted network or apply network-level controls.

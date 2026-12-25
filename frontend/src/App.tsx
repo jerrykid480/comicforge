@@ -1020,14 +1020,20 @@ function AppContent() {
       const sessionId = pickerBrowse?.path === nextPath ? pickerBrowse.session_id : null;
       const query = new URLSearchParams({ path: nextPath, offset: String(offset), limit: "200" });
       if (sessionId) query.set("session_id", sessionId);
-      let response = await fetch("/api/files?" + query.toString());
+      // Encode spaces as %20 rather than URLSearchParams' "+" form. Both are
+      // valid query encodings, but %20 is handled consistently by HTTP proxies.
+      const requestUrl = () => "/api/files?" + query.toString().replace(/\+/g, "%20");
+      let response = await fetch(requestUrl());
       if (response.status === 410 && sessionId) {
         query.delete("session_id");
         query.set("offset", "0");
-        response = await fetch("/api/files?" + query.toString());
+        response = await fetch(requestUrl());
         offset = 0;
       }
-      const payload = await response.json();
+      const payload = await response.json().catch(() => null);
+      if (!payload || typeof payload !== "object") {
+        throw new Error(`Directory browser returned an unexpected response (HTTP ${response.status}).`);
+      }
       if (!response.ok) throw new Error(payload.detail ?? "Unable to browse mapped comics.");
       setPickerBrowse(payload as BrowseResult);
       setPickerPath(nextPath);
@@ -1111,6 +1117,7 @@ function AppContent() {
     }
     setInspecting(true);
     setError(null);
+    setPickerError(null);
     setResults([]);
     setSelectedResultsPage(0);
     setBulkSelection(new Set());
@@ -1170,8 +1177,11 @@ function AppContent() {
               limit: "500",
               ...(discoverySessionId ? { session_id: discoverySessionId } : {}),
             });
-            const response = await fetch("/api/comics/discover-folder?" + query.toString());
-            const payload = await response.json();
+            const response = await fetch("/api/comics/discover-folder?" + query.toString().replace(/\+/g, "%20"));
+            const payload = await response.json().catch(() => null);
+            if (!payload || typeof payload !== "object") {
+              throw new Error(`Folder discovery returned an unexpected response (HTTP ${response.status}).`);
+            }
             if (response.status === 410 && attempt === 0) {
               throw new Error("DISCOVERY_SESSION_EXPIRED");
             }
@@ -1209,7 +1219,7 @@ function AppContent() {
       setPickerMode(null);
     } catch (reason) {
       try { await clearPageNames(); } catch { /* Preserve the original discovery error. */ }
-      setError(reason instanceof Error ? reason.message : "Unable to discover this folder.");
+      setPickerError(reason instanceof Error ? reason.message : "Unable to discover this folder.");
     } finally {
       setInspecting(false);
     }

@@ -35,6 +35,28 @@ def test_browse_mapped_root_and_subdirectory(tmp_path: Path, monkeypatch) -> Non
     assert folder.json()["entries"][0]["name"] == "Batman 001.cbz"
 
 
+def test_browse_and_discover_folder_with_spaces_in_path(tmp_path: Path, monkeypatch) -> None:
+    folder = tmp_path / "Y The Last Man"
+    nested = folder / "Volume 1"
+    nested.mkdir(parents=True)
+    make_cbz(folder / "Issue 001.cbz")
+    make_cbz(nested / "Issue 002.cbz")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    root = client.get("/api/files")
+    assert root.status_code == 200
+    assert any(entry["path"] == "Y The Last Man" for entry in root.json()["entries"])
+
+    # Exercise the explicit %20 representation used by the frontend.
+    browse = client.get("/api/files?path=Y%20The%20Last%20Man")
+    assert browse.status_code == 200
+    assert {entry["name"] for entry in browse.json()["entries"]} == {"Issue 001.cbz", "Volume 1"}
+
+    discovery = client.get("/api/comics/discover-folder?path=Y%20The%20Last%20Man")
+    assert discovery.status_code == 200
+    assert discovery.json()["paths"] == ["Y The Last Man/Issue 001.cbz"]
+
+
 def test_inspect_selected_mapped_file_without_upload(tmp_path: Path, monkeypatch) -> None:
     make_cbz(tmp_path / "Batman 001.cbz")
     original = (tmp_path / "Batman 001.cbz").read_bytes()
