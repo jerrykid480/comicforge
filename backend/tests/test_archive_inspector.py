@@ -394,3 +394,32 @@ def test_cover_lightbox_respects_2400_pixel_bound() -> None:
     with Image.open(BytesIO(cover)) as result:
         assert result.width == 1800
         assert result.height == 2400
+
+
+
+@pytest.mark.parametrize("member_separator", ["/", "\\"])
+def test_inspects_comicinfo_and_pages_with_windows_or_posix_member_paths(member_separator: str) -> None:
+    comicinfo_name = member_separator.join(["metadata", "ComicInfo.xml"])
+    page_name = member_separator.join(["pages", "001.jpg"])
+    result = inspect_cbz(
+        make_cbz({
+            page_name: b"page",
+            comicinfo_name: b"<ComicInfo><Series>Batman</Series><Number>1</Number></ComicInfo>",
+        }),
+        "Batman 001.cbz",
+    )
+
+    assert result["metadata_source"] == "ComicInfo.xml"
+    assert result["metadata"]["series"] == "Batman"
+    assert result["pages"] == [page_name]
+    assert result["cover_entry"] == page_name
+
+
+def test_rejects_duplicate_comicinfo_paths_with_mixed_separators() -> None:
+    stream = make_cbz({
+        "metadata/ComicInfo.xml": b"<ComicInfo />",
+        "metadata\\ComicInfo.xml": b"<ComicInfo />",
+    })
+
+    with pytest.raises(ArchiveInspectionError, match="multiple ComicInfo"):
+        inspect_cbz(stream)

@@ -40,6 +40,11 @@ def _natural_key(value: str) -> list[tuple[int, object]]:
     ]
 
 
+def _archive_member_path(name: str) -> PurePosixPath:
+    """Interpret archive member paths consistently, regardless of slash style."""
+    return PurePosixPath(name.replace("\\", "/"))
+
+
 def _local_name(tag: str) -> str:
     """Remove an optional XML namespace from an element name."""
     return tag.rsplit("}", 1)[-1]
@@ -85,15 +90,15 @@ def _inspection_result(
     image_names = sorted(
         (
             name for name in names
-            if PurePosixPath(name).suffix.casefold() in IMAGE_EXTENSIONS
-            and not name.startswith("__MACOSX/")
+            if _archive_member_path(name).suffix.casefold() in IMAGE_EXTENSIONS
+            and not _archive_member_path(name).as_posix().startswith("__MACOSX/")
         ),
         key=_natural_key,
     )
 
     comicinfo_entries = [
         entry for entry in files
-        if PurePosixPath(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
+        if _archive_member_path(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
     ]
     if len(comicinfo_entries) > 1:
         raise ArchiveInspectionError("Archive contains multiple ComicInfo.xml files")
@@ -141,7 +146,7 @@ def _inspection_result(
     metadata_source = "ComicInfo.xml" if comicinfo_entries else "Filename" if metadata else None
 
     return {
-        "filename": PurePosixPath(source_name).name,
+        "filename": _archive_member_path(source_name).name,
         "archive_type": archive_type,
         "valid": True,
         "entry_count": len(entries),
@@ -220,7 +225,7 @@ def _cover_member_order(
             if 0 <= image_index < len(natural_names):
                 preferred.append(natural_names[image_index])
     for name in natural_names:
-        stem = PurePosixPath(name).stem.casefold().replace(" ", "").replace("-", "").replace("_", "")
+        stem = _archive_member_path(name).stem.casefold().replace(" ", "").replace("-", "").replace("_", "")
         if stem in {"cover", "frontcover"}:
             preferred.append(name)
             break
@@ -243,7 +248,7 @@ def _archive_cover_metadata(entries: list[object], read_member: Callable[[object
     comicinfo = [
         entry for entry in entries
         if _is_regular_file(entry)
-        and PurePosixPath(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
+        and _archive_member_path(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
     ]
     if not comicinfo:
         return None
@@ -326,8 +331,8 @@ def extract_cover_image_bytes(
                     raise ArchiveInspectionError(str(exc)) from exc
                 image_infos = [
                     info for info in entries if not info.is_dir()
-                    and PurePosixPath(info.filename).suffix.casefold() in IMAGE_EXTENSIONS
-                    and not info.filename.startswith("__MACOSX/")
+                    and _archive_member_path(info.filename).suffix.casefold() in IMAGE_EXTENSIONS
+                    and not _archive_member_path(info.filename).as_posix().startswith("__MACOSX/")
                 ]
                 names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
                 if not names:
@@ -353,8 +358,8 @@ def extract_cover_image_bytes(
                     raise ArchiveInspectionError(str(exc)) from exc
                 image_infos = [
                     info for info in entries if _is_regular_file(info)
-                    and PurePosixPath(str(info.filename)).suffix.casefold() in IMAGE_EXTENSIONS
-                    and not str(info.filename).startswith("__MACOSX/")
+                    and _archive_member_path(str(info.filename)).suffix.casefold() in IMAGE_EXTENSIONS
+                    and not _archive_member_path(str(info.filename)).as_posix().startswith("__MACOSX/")
                 ]
                 names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
                 if not names:
