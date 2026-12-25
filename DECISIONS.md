@@ -53,6 +53,10 @@ This is the current register of project decisions that should guide future work.
 - Auto Run continues in the backend if the browser is closed. The missed-completion notice is separate from the Activity Center's persistent job history.
 - Frontend CI includes deterministic Playwright browser regression tests for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked to keep these tests independent of ComicVine and an external comic library. This test foundation was merged in PR #287.
 
+## Engineering quality and implementation review
+
+The project uses the repository-level [AGENTS.md](AGENTS.md) as the implementation and review standard. Apply it before code changes and through completion: understand the existing workflow and architecture, establish the actual cause, inspect tests and prior decisions (including rejected proposals), compare reasonable approaches, choose the simplest robust solution, add focused regression coverage, review the complete diff, update project records in the same PR, and verify CI, repository integrity, and post-merge workflows. Passing CI is necessary but does not by itself establish that an implementation is architecturally or operationally optimal. State uncertainty and unverified performance or compatibility claims explicitly.
+
 ## How to record decisions
 
 - Record the decision, date, relevant PR or discussion, and whether it is approved, rejected, or deferred.
