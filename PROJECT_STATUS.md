@@ -3,20 +3,20 @@
 **Last verified:** 2026-12-24 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified main commit:** `44b1f49aefdeb84d1a46982dbe055a03fda77cb6`  
-**Latest merged PR:** [#251, Establish fresh project documentation baseline](https://github.com/jerrykid480/comicforge/pull/251)
+**Application code audit baseline:** `7cebd37ebd7c82f2ac9c49d507a00398a2db483d`  
+**Latest merged PR at audit start:** [#252, Verify project status against current main](https://github.com/jerrykid480/comicforge/pull/252)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- `main` is the default branch and points to the verified commit above.
-- PR #251 is merged.
-- No open pull requests or open issues were found during this review.
-- The post-merge Application CI run [#51716517889](https://github.com/jerrykid480/comicforge/actions/runs/51716517889) completed successfully.
+- At the start of the code audit, `main` pointed to the application baseline commit above. PR #252 is merged. This audit is being delivered in a documentation-only PR and does not change application code.
+- PR #251 and PR #252 are merged. PR #252's seven PR checks passed, including its Docker runtime smoke test.
+- No other open pull requests or open issues were found at the start of the audit.
+- The post-merge Application CI run [#51717043899](https://github.com/jerrykid480/comicforge/actions/runs/51717043899) completed successfully.
 - All seven jobs completed successfully: repository integrity, branding validation, backend tests, frontend identification tests and build, Compose validation, Unraid template generation, and Docker build/publish.
-- The Docker build/publish job completed successfully on the push to `main`. The workflow's Docker smoke-test step was skipped for this push event by design.
-- The repository's current CI workflow has no required status checks configured in the main branch protection response. CI results must therefore be inspected manually before merging.
+- The Docker build/publish job published the `develop` image on the push to `main`. The workflow's Docker runtime smoke-test step is PR-only and was skipped for this push event by design.
+- The active `Protect Main` ruleset currently has an empty required status-check list. CI results must therefore be inspected manually before merging, and GitHub native Auto-merge must not be relied on to wait for CI.
 
 ## Application overview
 
@@ -41,7 +41,7 @@ Verified implementation areas include:
 
 Supported archive scope remains CBZ and CBR. CB7 and other archive formats are not currently supported. ComicVine identification is user-directed and review-based, not unattended whole-library automatic tagging.
 
-See [README.md](README.md) for installation, user-facing workflows, and operational limitations.
+See [README.md](README.md) for installation and user-facing instructions. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current technical map and [CODE_REVIEW.md](CODE_REVIEW.md) for findings and risks. These project records are intentionally not linked from README.
 
 ## Recent verified development
 
@@ -52,10 +52,11 @@ See [README.md](README.md) for installation, user-facing workflows, and operatio
 - PR #249 polished the missed Auto Run completion notice.
 - PR #250 reduced finished Auto Run history retention to 30 days and a maximum of 20 finished jobs.
 - PR #251 replaced outdated project documentation with the current baseline records.
+- PR #252 verified the project status against current `main`.
 
 ## Outstanding work
 
-No verified, user-approved feature backlog or active development item is recorded at this review.
+No verified, user-approved feature backlog or active development item is recorded at this review. The code-review findings in [CODE_REVIEW.md](CODE_REVIEW.md) are not approved work items.
 
 Do not infer that old proposals, audit findings, or ideas in historical documents are approved work. Add an item to [ROADMAP.md](ROADMAP.md) only after its current relevance and approval are established.
 
