@@ -73,7 +73,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 was
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
-Only CR-001 is currently approved for implementation. Confirm scope and priority before scheduling the other findings.
+CR-001 is resolved. The CBZ copy-and-patch optimization is approved and in progress; the other findings are not approved implementation commitments.
 
 ## Verification required when resuming work
 
