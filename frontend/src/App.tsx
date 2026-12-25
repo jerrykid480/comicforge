@@ -11,8 +11,8 @@ import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
 import { buildProductNotes } from "./shared/productProvenance";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
+import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
 
-const MAX_BULK_COMIC_ITEMS = 500;
 
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -1443,7 +1443,13 @@ function AppContent() {
                 const path = pendingSelectionPath;
                 const savedPath = await savePendingMetadataForSelection(path);
                 if (!savedPath) return;
-                setBulkSelection((current) => new Set(current).add(savedPath));
+                setBulkSelection((current) => {
+                  if (current.size >= MAX_BULK_COMIC_ITEMS) {
+                    setError(`You can select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+                    return current;
+                  }
+                  return new Set(current).add(savedPath);
+                });
                 setPendingSelectionPath(null);
               },
             },
@@ -2298,7 +2304,7 @@ function AppContent() {
                         }
                         const valid = [{ ...restored, path: item.path }];
                         setResults((current) => [...current.filter((entry) => entry.path !== item.path), ...valid]);
-                        setBulkSelection((current) => new Set([...current, item.path]));
+                        setBulkSelection((current) => current.has(item.path) || current.size >= MAX_BULK_COMIC_ITEMS ? current : new Set([...current, item.path]));
                         setSelectedResultsPage(0);
                         if (!activeResultPath) setActiveResultPath(item.path);
                       } catch {
