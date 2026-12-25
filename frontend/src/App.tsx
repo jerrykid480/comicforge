@@ -2211,7 +2211,7 @@ function AppContent() {
           <section className="cover-lightbox" role="dialog" aria-modal="true" aria-label="Expanded comic cover preview">
             <button type="button" className="icon-button cover-lightbox-close" aria-label="Close enlarged cover preview" onClick={() => setCoverLightboxOpen(false)}><X size={21} /></button>
             <img
-              src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)}
+              src={"/api/comics/cover-lightbox?path=" + encodeURIComponent(activeResult.path)}
               alt={"Enlarged cover preview for " + activeResult.path.split("/").pop()}
             />
           </section>

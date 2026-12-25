@@ -374,3 +374,23 @@ def test_cover_hashing_can_read_original_archive_image_bytes() -> None:
     extracted = extract_cover_image_bytes(stream, "sample.cbz")
 
     assert extracted == original
+
+
+def test_extracts_higher_resolution_bounded_jpeg_for_cover_lightbox() -> None:
+    stream = make_cbz({"pages/001.png": make_test_image()})
+    cover = archive_inspector.extract_cover_lightbox(stream, "sample.cbz")
+    with Image.open(BytesIO(cover)) as image:
+        assert image.format == "JPEG"
+        assert image.width == 900
+        assert image.height == 1400
+
+
+def test_cover_lightbox_respects_2400_pixel_bound() -> None:
+    image = Image.new("RGB", (3000, 4000), color="purple")
+    output = BytesIO()
+    image.save(output, format="PNG")
+    stream = make_cbz({"pages/001.png": output.getvalue()})
+    cover = archive_inspector.extract_cover_lightbox(stream, "sample.cbz")
+    with Image.open(BytesIO(cover)) as result:
+        assert result.width == 1800
+        assert result.height == 2400
