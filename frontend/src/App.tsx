@@ -1655,7 +1655,6 @@ function AppContent() {
               {autoRepairError && <p className="error-message" role="alert">{autoRepairError}</p>}
               <p className="cache-location">When Off, ComicForge asks before changing an archive. You can migrate an individual comic or open it without changing the archive.</p>
             </div>}
-            <footer className="modal-footer"><span>Renaming always shows a preview before files are changed.</span><button className="secondary-button" onClick={closeSettings}>Close</button></footer>
           </section>
         </div>
       )}
