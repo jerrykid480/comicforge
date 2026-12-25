@@ -12,6 +12,8 @@ import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, sele
 import { buildProductNotes } from "./shared/productProvenance";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 
+const MAX_BULK_COMIC_ITEMS = 500;
+
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
 type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
@@ -333,7 +335,7 @@ function AppContent() {
     // as the desktop selection becomes valid, rather than leaving the empty
     // state visible after the user selects comics.
     if (isDesktop && desktopSection === "auto-run" && !autoRunOpen
-        && selectedBulkCount > 0 && selectedBulkCount <= 10000) {
+        && selectedBulkCount > 0 && selectedBulkCount <= MAX_BULK_COMIC_ITEMS) {
       setAutoRunOpen(true);
     }
   }, [isDesktop, desktopSection, autoRunOpen, selectedBulkCount]);
@@ -367,7 +369,7 @@ function AppContent() {
       setBulkEditOpen(false);
       setRenameOpen(false);
       setAutoRunStatuses({});
-      setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= 10000);
+      setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= MAX_BULK_COMIC_ITEMS);
     } else if (action === "bulk-edit") {
       setAutoRunOpen(false);
       setRenameOpen(false);
@@ -1129,7 +1131,7 @@ function AppContent() {
         let hasMore = true;
         let discoverySessionId: string | null = null;
         try {
-          while (hasMore) {
+          while (hasMore && offset < MAX_BULK_COMIC_ITEMS) {
             const query = new URLSearchParams({
               path: pickerPath,
               recursive: String(recursiveFolderInspection),
@@ -1147,7 +1149,7 @@ function AppContent() {
             discoverySessionId = String(payload.session_id ?? discoverySessionId ?? "");
             const pagePaths = payload.paths as string[];
             if (pagePaths.length) inspected.push(...await requestInspection(pagePaths));
-            hasMore = Boolean(payload.has_more);
+            hasMore = Boolean(payload.has_more) && offset + pagePaths.length < MAX_BULK_COMIC_ITEMS;
             offset += pagePaths.length;
             if (hasMore && !pagePaths.length) throw new Error("Folder discovery did not advance. Please refresh and try again.");
           }
@@ -1157,6 +1159,9 @@ function AppContent() {
             return;
           }
           completed = true;
+          if (total > MAX_BULK_COMIC_ITEMS) {
+            setError(`This folder contains more than ${MAX_BULK_COMIC_ITEMS} comics. The first ${MAX_BULK_COMIC_ITEMS} were inspected. Open a smaller folder to inspect the rest.`);
+          }
         } catch (reason) {
           if (reason instanceof Error && reason.message === "DISCOVERY_SESSION_EXPIRED" && attempt === 0) {
             await clearPageNames();
@@ -1601,12 +1606,14 @@ function AppContent() {
                 <button type="button" className="secondary-button select-all-files-button selection-icon-button" title="Select All" aria-label="Select All" disabled={fileSelectionActionsDisabled} onClick={() => {
                   const validResults = results.filter((item) => item.ok && item.inspection);
                   if (selectedBulkAction === "auto-run") {
-                    setBulkSelection(new Set(validResults.map((item) => item.path)));
+                    setBulkSelection(new Set(validResults.slice(0, MAX_BULK_COMIC_ITEMS).map((item) => item.path)));
+                    if (validResults.length > MAX_BULK_COMIC_ITEMS) setError(`Select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
                     setPendingSelectionPath(null);
                     return;
                   }
                   const cleanPaths = validResults.filter((item) => !pendingMetadataChanges[item.path]).map((item) => item.path);
-                  setBulkSelection(new Set(cleanPaths));
+                  setBulkSelection(new Set(cleanPaths.slice(0, MAX_BULK_COMIC_ITEMS)));
+                  if (cleanPaths.length > MAX_BULK_COMIC_ITEMS) setError(`Select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
                   const firstPending = validResults.find((item) => Boolean(pendingMetadataChanges[item.path]));
                   if (firstPending) setPendingSelectionPath(firstPending.path);
                 }}><ListChecks size={18} aria-hidden="true" /></button>
@@ -1673,7 +1680,13 @@ function AppContent() {
                           setPendingSelectionPath(item.path);
                           return;
                         }
-                        setBulkSelection((current) => new Set(current).add(item.path));
+                        setBulkSelection((current) => {
+                          if (current.size >= MAX_BULK_COMIC_ITEMS) {
+                            setError(`You can select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+                            return current;
+                          }
+                          return new Set(current).add(item.path);
+                        });
                       }}
                     >
                       <FileArchive size={18} />
@@ -1876,7 +1889,7 @@ function AppContent() {
             setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
-        /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > 10000 ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > 10000 ? "Auto Run supports up to 10,000 comics per job. Reduce the selection to continue." : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
+        /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "All bulk comic actions support up to 500 comics at a time. Reduce the selection to continue." : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
         <BulkMetadataEditor
           embedded
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
@@ -1940,7 +1953,7 @@ function AppContent() {
           ) : (
             <>
               <button type="button" disabled={autoRunRunning} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={autoRunRunning || (id === "auto-run" ? autoRunDisabled || selectedBulkCount > 10000 : id === "rename" ? renameActionsDisabled : bulkActionsDisabled)} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={autoRunRunning || (id === "auto-run" ? autoRunDisabled || selectedBulkCount > MAX_BULK_COMIC_ITEMS : id === "rename" ? renameActionsDisabled : bulkActionsDisabled)} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
             </>
           )}
         </nav>
