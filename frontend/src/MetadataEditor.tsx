@@ -258,7 +258,13 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         if (done) break;
       }
       if (!payload) throw new Error("The save ended without a completion result.");
-      finishActivity(activityId, "success", payload.path ?? path);
+      const actionLabel = payload.xml_action === "created" ? "XML created" : "XML updated";
+      finishActivity(
+        activityId,
+        "success",
+        actionLabel,
+        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"}`,
+      );
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setActiveTab("Issue");
@@ -340,7 +346,12 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         if (done) break;
       }
       if (!payload) throw new Error("The delete operation ended without a completion result.");
-      finishActivity(activityId, "success", payload.path ?? path);
+      finishActivity(
+        activityId,
+        "success",
+        "XML deleted",
+        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"}`,
+      );
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setSelectedProposalFields(new Set());
