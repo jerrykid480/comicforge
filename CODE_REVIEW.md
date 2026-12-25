@@ -188,7 +188,7 @@ The mapped inspection API returns a per-file error string, and the frontend pres
 
 The backend returns `write_method` and `write_priority` separately, and Bulk Edit includes both in its activity details. The individual Metadata Editor save and delete handlers displayed only `write_method`, so a successful CBZ write appeared as `CBZ copy-and-patch` without the expected `Preferred` designation. The archive operation itself already used the preferred path; only its activity detail was incomplete.
 
-**Correction:** Include the priority beside the method for both individual XML saves and deletes, matching Bulk Edit presentation. Add browser regression coverage for the individual save result. Do not change archive-writing behavior or combine priority into the backend method identifier.
+**Correction:** Include the priority beside the method for both individual XML saves and deletes, matching Bulk Edit presentation. Add browser regression coverage that edits a field in the desktop Edit workspace and invokes its actual top-level Save action before checking the Activity Center result. Do not change archive-writing behavior or combine priority into the backend method identifier.
 
 **Status:** Implemented in open PR #301; awaiting CI and merge verification.
 
