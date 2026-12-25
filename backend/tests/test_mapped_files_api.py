@@ -1,12 +1,13 @@
 from io import BytesIO
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 import pytest
 
 from archive_manager.api.files import InspectMappedRequest, RenameFilesRequest
+from archive_manager.api.settings import settings_store
 
 from archive_manager.main import app
 
@@ -45,6 +46,85 @@ def test_inspect_selected_mapped_file_without_upload(tmp_path: Path, monkeypatch
     assert result["ok"] is True
     assert result["inspection"]["metadata"]["series"] == "Batman"
     assert (tmp_path / "Batman 001.cbz").read_bytes() == original
+
+
+def _use_test_settings(tmp_path: Path, monkeypatch, *, auto_repair: bool = False) -> None:
+    monkeypatch.setattr(settings_store, "config_dir", tmp_path)
+    monkeypatch.setattr(settings_store, "path", tmp_path / "settings.json")
+    if auto_repair:
+        settings_store.write({"auto_repair": True})
+
+
+def test_inspection_prompts_before_legacy_metadata_migration(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "legacy.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+        archive.writestr("CoMet.xml", b"<comet><series>Batman</series><title>Legacy title</title></comet>")
+    original = source.read_bytes()
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_test_settings(tmp_path, monkeypatch)
+
+    inspected = client.post("/api/comics/inspect-mapped", json={"paths": [source.name]})
+    item = inspected.json()["results"][0]
+    assert item["ok"] is True
+    assert item["inspection"]["repair_required"] is True
+    assert item["inspection"]["repair_types"] == ["legacy_metadata"]
+    assert item["inspection"]["metadata"]["series"] == "Batman"
+    assert item["inspection"]["metadata_source"] == "Legacy embedded metadata (not migrated)"
+    assert source.read_bytes() == original
+
+    repaired = client.post("/api/comics/repair-metadata", json={"path": source.name})
+    assert repaired.status_code == 200
+    assert repaired.json()["repairs_applied"] == ["legacy_metadata"]
+    with ZipFile(source) as archive:
+        assert "ComicInfo.xml" in archive.namelist()
+        assert "CoMet.xml" not in archive.namelist()
+        assert b"<Series>Batman</Series>" in archive.read("ComicInfo.xml")
+
+
+def test_auto_repair_setting_migrates_legacy_metadata_during_inspection(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "auto-repair.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+        archive.writestr("CoMet.xml", b"<comet><series>Batman</series></comet>")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_test_settings(tmp_path, monkeypatch, auto_repair=True)
+
+    response = client.post("/api/comics/inspect-mapped", json={"paths": [source.name]})
+    inspection = response.json()["results"][0]["inspection"]
+    assert inspection["repairs_applied"] == ["legacy_metadata"]
+    assert inspection["metadata_source"] == "ComicInfo.xml"
+    assert inspection.get("repair_required") is not True
+    with ZipFile(source) as archive:
+        assert "ComicInfo.xml" in archive.namelist()
+        assert "CoMet.xml" not in archive.namelist()
+
+
+def test_duplicate_comicinfo_is_inspected_without_rewriting_until_repair(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "duplicates.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+        older_info = ZipInfo("ComicInfo.xml", date_time=(2020, 1, 1, 0, 0, 0))
+        archive.writestr(older_info, b"<ComicInfo><Series>Older</Series></ComicInfo>")
+        newest_info = ZipInfo("metadata/ComicInfo.xml", date_time=(2025, 1, 1, 0, 0, 0))
+        archive.writestr(newest_info, b"<ComicInfo><Series>Newest</Series></ComicInfo>")
+    original = source.read_bytes()
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_test_settings(tmp_path, monkeypatch)
+
+    inspected = client.post("/api/comics/inspect-mapped", json={"paths": [source.name]})
+    item = inspected.json()["results"][0]
+    assert item["ok"] is True
+    assert item["inspection"]["repair_required"] is True
+    assert item["inspection"]["repair_types"] == ["duplicate_comicinfo"]
+    assert item["inspection"]["metadata"]["series"] == "Newest"
+    assert source.read_bytes() == original
+
+    repaired = client.post("/api/comics/repair-metadata", json={"path": source.name})
+    assert repaired.status_code == 200
+    assert repaired.json()["repairs_applied"] == ["duplicate_comicinfo"]
+    with ZipFile(source) as archive:
+        assert [name for name in archive.namelist() if name.lower().endswith("comicinfo.xml")] == ["ComicInfo.xml"]
 
 
 def test_rejects_parent_traversal(tmp_path: Path, monkeypatch) -> None:

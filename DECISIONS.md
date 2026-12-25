@@ -30,7 +30,13 @@ This is the current register of project decisions that should guide future work.
 | Auto Run completion actions | Do not add the previously discussed bottom Close or Review Results buttons to the completion notice. Keep the X close control. | Current direction |
 | ComicInfo deletion activity | Do not display the comic path while deletion is in progress. Avoid a redundant progress message in the activity window. | Current direction |
 | Cover lightbox | Use a separately retrieved and cached high-resolution cover for the lightbox. Do not simply enlarge the editor thumbnail. | Implemented |
-| Inspection/repair proposal | A previously proposed step 3 was explicitly rejected. Do not reintroduce it without recovering the exact proposal and obtaining fresh approval. | Rejected, exact historical scope needs recovery |
+| Inspection/repair proposal | A previously proposed step 3 was explicitly rejected. That historical rejection is retained, but the project owner approved a new, clarified CR-005 policy on 2026-12-25 that supersedes it for the specific legacy-metadata migration and duplicate ComicInfo repair behavior described below. | Historical rejection superseded for the clarified CR-005 scope |
+
+## Newly approved product behavior
+
+| Topic | Direction | Status |
+|---|---|---|
+| Inspection-triggered metadata repair (CR-005) | Add a persistent Auto Migration On/Off toggle, Off by default. With it Off, inspection is read-only and a popup offers Migrate now, Open without changes, and Enable Auto Migration. Repair migrates existing embedded metadata from its outdated storage container into the current ComicInfo.xml standard, preserving the information rather than wiping it. Duplicate ComicInfo normalization keeps the newest copy and places it at the root-level ComicInfo.xml path. Open without changes uses the existing embedded metadata and leaves the archive unchanged. Enable Auto Migration affects future inspections only and does not repair the current comic. With it On, supported repairs run during inspection and are reported. | Approved 2026-12-25; implementation in progress on CR-005 branch |
 
 ## Accepted behavior and tradeoffs
 

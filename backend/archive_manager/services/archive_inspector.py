@@ -79,6 +79,8 @@ def _inspection_result(
     archive_type: str,
     entries: list[object],
     read_member: Callable[[object], bytes],
+    *,
+    allow_duplicate_comicinfo: bool = False,
 ) -> dict[str, object]:
     try:
         validate_archive_entries(entries)
@@ -101,7 +103,13 @@ def _inspection_result(
         if _archive_member_path(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
     ]
     if len(comicinfo_entries) > 1:
-        raise ArchiveInspectionError("Archive contains multiple ComicInfo.xml files")
+        if not allow_duplicate_comicinfo:
+            raise ArchiveInspectionError("Archive contains multiple ComicInfo.xml files")
+        newest = max(
+            enumerate(comicinfo_entries),
+            key=lambda item: (tuple(getattr(item[1], "date_time", ())), item[0]),
+        )[1]
+        comicinfo_entries = [newest]
 
     metadata = None
     metadata_schema_valid = None
@@ -165,7 +173,12 @@ def _read_zip_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
         return member.read(MAX_COMICINFO_BYTES + 1)
 
 
-def inspect_cbz(file_obj: BinaryIO, source_name: str = "uploaded.cbz") -> dict[str, object]:
+def inspect_cbz(
+    file_obj: BinaryIO,
+    source_name: str = "uploaded.cbz",
+    *,
+    allow_duplicate_comicinfo: bool = False,
+) -> dict[str, object]:
     """Inspect a seekable CBZ stream without extracting or modifying it."""
     try:
         file_obj.seek(0)
@@ -175,6 +188,7 @@ def inspect_cbz(file_obj: BinaryIO, source_name: str = "uploaded.cbz") -> dict[s
                 "cbz",
                 archive.infolist(),
                 lambda info: _read_zip_member(archive, info),
+                allow_duplicate_comicinfo=allow_duplicate_comicinfo,
             )
     except ArchiveInspectionError:
         raise

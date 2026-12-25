@@ -3,16 +3,16 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `757481efc086438599ac9e370ed16c06089e982c`  
-**Latest merged PR:** [#275, Use the single latest finished Auto Run for recovery](https://github.com/jerrykid480/comicforge/pull/275)
+**Verified application baseline commit:** `da3473add6e3485389fc4397db1355c6eb59f3de`  
+**Latest merged PR:** [#276, Mark CR-009 resolved after PR #275](https://github.com/jerrykid480/comicforge/pull/276)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- CR-004 implementation is in progress on branch `fix/cr-004-incremental-auto-run-polling`, based on the current `main` commit `fcf3d710817e01de70bf6b9f321b71a84501dccf`. No pull request or CI result is recorded yet.
+- CR-005 implementation is in progress on branch `fix/cr-005-explicit-inspection-repair`, based on `main` commit `da3473add6e3485389fc4397db1355c6eb59f3de`. The change adds an Off-by-default Auto Migration setting, read-only inspection previews, explicit migration/normalization actions, and migration reporting. CI and PR review are pending.
 
-- PR #266 unified the maximum size of bulk comic operations at 500. Its squash merge commit `77b377072bb7f57a448c97ab27e169ee71f4651d` is the current application baseline.
+- PR #266 unified the maximum size of bulk comic operations at 500. Its squash merge commit is `77b377072bb7f57a448c97ab27e169ee71f4651d`; later merged work is included in the verified baseline above.
 - PR #260 refreshed the project records after the optimization. It changed documentation only. PR #265 refreshed the accepted CR-002 decision before PR #266.
 - PR #266's Application CI run [#51742742839](https://github.com/jerrykid480/comicforge/actions/runs/51742742839) passed all required checks, including the Docker build and PR runtime smoke test. The post-merge run [#51742976728](https://github.com/jerrykid480/comicforge/actions/runs/51742976728) also passed. Docker publishing and the Docker Hub description update succeeded; the post-merge smoke test was skipped on the push event by design.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
@@ -77,7 +77,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR
 - CR-002: Accepted current behavior. The project owner chose to retain the existing manual-identification Notes proposal behavior, including its replacement of existing Notes when the proposal is accepted. No implementation change is approved.
 - CR-003: Resolved by merged PR #266. All bulk comic operations use the shared 500-item limit, with frontend enforcement and explicit folder truncation reporting.
 - CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
-- CR-005: Make inspection-triggered archive migration and duplicate repair visible and establish an explicit product policy.
+- CR-005: In progress on `fix/cr-005-explicit-inspection-repair`. Owner-approved behavior: Auto Migration is an Off-by-default On/Off setting. With it Off, inspection remains read-only and offers Migrate now, Open without changes, and Enable Auto Migration. Migration moves existing embedded legacy metadata into current ComicInfo.xml while preserving the information; duplicate normalization retains the newest copy. With it On, supported repairs run during inspection and are reported. CI and merge verification are pending.
 - CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
 - CR-009: Resolved by merged PR #275. Startup recovery requests the single retained finished Auto Run directly through `GET /api/jobs/latest-finished`; PR and post-merge CI both passed all seven jobs.
 - CR-010: Add browser-level regression coverage for key React workflows.

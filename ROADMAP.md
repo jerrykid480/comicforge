@@ -12,7 +12,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-No additional implementation work is currently approved. Add roadmap items only after scope and acceptance criteria are agreed with the project owner.
+CR-005 explicit inspection repair behavior is approved and implementation is in progress on branch `fix/cr-005-explicit-inspection-repair`. CI and PR review remain pending.
 
 The CBZ copy-and-patch optimization was completed in PR #259.
 
@@ -24,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-- No implementation work is currently in progress.
+- CR-005: Add the Off-by-default Auto Repair setting, read-only inspection behavior when Off, explicit migrate/open-without-changes popup actions, and preservation-focused messaging. See DECISIONS.md for the approved behavior.
 
 ## Completed work
 

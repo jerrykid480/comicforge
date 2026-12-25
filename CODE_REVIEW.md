@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `757481efc086438599ac9e370ed16c06089e982c`  
-**Reviewed:** 2026-12-24 (America/Phoenix), baseline refresh after PR #266  
+**Review baseline:** `main` commit `da3473add6e3485389fc4397db1355c6eb59f3de`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #276  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266.
 
@@ -66,33 +66,32 @@ Rename remains a single complete preview/apply operation. It is not split into b
 ### CR-004: Auto Run polling scales with the entire job size
 
 **Severity:** Medium scalability concern  
-**Area:** `frontend/src/AutoRunModal.tsx:139-191`, `backend/archive_manager/api/jobs.py:125-141`, `backend/archive_manager/services/job_store.py:413-435,437-480`
+**Area:** `frontend/src/AutoRunModal.tsx`, `backend/archive_manager/api/jobs.py`, `backend/archive_manager/services/job_store.py`
 
-The Auto Run UI polls every 1.5 seconds. Each job request returns the complete item list, and the event endpoint returns every event after the supplied event ID without a response limit. The approved change in this PR reduces the maximum job size from 10,000 to 500 items. This bounds the worst-case item list and makes unusually large selections require multiple jobs, but it does not remove the repeated full-item polling or unbounded event-response behavior.
+The original implementation repeatedly returned the full item list and allowed unbounded event batches. The approved implementation now loads one consistent snapshot, polls incremental item changes, caps event pages at 200, retains no more than 2,000 events per job, and enforces retention during event writes. A stale client cursor triggers a full snapshot resync.
 
-The store's 2,000-event cap is applied by periodic cleanup, not while events are appended. Cleanup runs at startup and every 24 hours. A long active run can therefore temporarily accumulate substantially more than 2,000 events, and a reconnecting client can request a large event batch.
+**Verification:** Merged PR [#268](https://github.com/jerrykid480/comicforge/pull/268), merge commit `ba33593fbc736ae6578f003d8c6126e229af085c`. The project status and current code confirm the incremental endpoint and bounded event behavior.
 
-**Implementation in progress:** The CR-004 branch adds a consistent full snapshot with an event cursor for initial load/recovery, an incremental updates endpoint that returns only item records referenced by a bounded event page, cursor recovery when retained history no longer covers the client cursor, and event retention enforcement during event writes. Event pages are capped at 200 and each job retains at most 2,000 events. Backend regression coverage exercises the bounded page, stale-cursor recovery, and incremental changed-item response.
-
-**Verification:** Pending pull-request CI and review. A dedicated performance/load benchmark remains a follow-up if CI does not provide meaningful large-job coverage.
-
-**Status:** Implementation proposed in PR, not yet resolved.
-
-### CR-005: CBZ inspection can modify the archive without a separate confirmation
+**Status:** Resolved by merged PR #268. A dedicated large-job performance benchmark remains optional follow-up validation.
+ 
+### CR-005: Inspection-triggered metadata repair needs explicit user control
 
 **Severity:** Product behavior and data-transparency concern  
-**Area:** `backend/archive_manager/api/files.py:160-190`, `services/legacy_metadata.py`, `services/cbz_writer.py`
+**Area:** `backend/archive_manager/api/files.py`, `services/legacy_metadata.py`, `services/cbz_writer.py`, Settings and inspection UI
 
-Mapped CBZ inspection automatically attempts legacy metadata migration. If multiple ComicInfo entries are found, it automatically repairs them by retaining the newest entry and removing the others.
+Mapped CBZ inspection previously migrated legacy embedded metadata and repaired duplicate ComicInfo.xml entries without asking. The owner approved an explicit policy on 2026-12-25:
 
-Migration can normalize ComicInfo, remove recognized legacy members and the ComicBookInfo ZIP comment, and retain MetronInfo. Duplicate repair normalizes the chosen entry to root-level `ComicInfo.xml`.
+- Add an Off-by-default Auto Migration On/Off setting.
+- With Auto Migration Off, inspection does not modify the archive. The popup offers Migrate now, Open without changes, and Enable Auto Migration.
+- Repair moves existing metadata from its outdated embedded storage container into the current ComicInfo.xml standard. The metadata information is preserved, not wiped. For duplicate ComicInfo.xml entries, normalize by keeping the newest copy at the root-level ComicInfo.xml path.
+- Open without changes uses the existing embedded metadata and leaves the archive unchanged.
+- Enable Auto Migration turns the setting on for future inspections only. It does not repair the comic that triggered the popup.
+- With Auto Migration On, supported migrations and normalizations run during inspection and are reported in inspection results.
 
-These operations are atomic/validated, but they are still writes initiated by an inspection request. There is no separate confirmation step in the inspection workflow.
+**Implementation:** In progress on branch `fix/cr-005-explicit-inspection-repair`. The branch adds a persistent setting, non-mutating legacy metadata preview, duplicate-aware read-only inspection, explicit repair endpoint, popup actions, and regression tests. CI and review are pending.
 
-**Why it matters:** A user may reasonably interpret opening or inspecting a comic as read-only. The exact migration and duplicate-repair behavior should remain visible in project documentation and should be confirmed as an intentional product behavior before anyone changes it.
-
-**Status:** Existing behavior documented. No code change made.
-
+**Status:** Approved and in progress. Do not revert to silent repair when Auto Migration is Off.
+ 
 ### CR-006: Main ruleset required checks
 
 **Severity:** High process risk  

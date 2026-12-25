@@ -14,6 +14,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "issue_padding": 3,
     "volume_padding": 2,
     "identify_result_layout": "grid",
+    "auto_repair": False,
 }
 
 
