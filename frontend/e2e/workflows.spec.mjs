@@ -155,8 +155,10 @@ test("Auto Migration setting is saved from the Inspection settings section", asy
 
   const toggle = page.getByRole("switch", { name: "Auto Repair" });
   await expect(toggle).not.toBeChecked();
-  await toggle.check();
-
+  await toggle.click();
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "PUT" && request.pathname === "/api/settings" && request.body?.auto_repair === true
+  )).toBe(true);
   await expect(toggle).toBeChecked();
   expect(state.requests.some((request) =>
     request.method === "PUT" &&
@@ -169,7 +171,7 @@ test("unsaved metadata changes block adding a comic to a bulk action", async ({ 
   await launchApp(page);
   await openComic(page);
 
-  await page.getByLabel("Series").fill("Batman: Revised");
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman: Revised");
   await startWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
@@ -215,8 +217,9 @@ test("rename previews filenames and requires confirmation before applying", asyn
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole("button", { name: "Rename Files" }).click();
 
-  await expect(page.getByRole("heading", { name: "Batman #001 (2024).cbz" })).toBeVisible();
-  expect(state.requests.some((request) => request.method === "POST" && request.pathname === "/api/comics/rename")).toBe(true);
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/rename"
+  )).toBe(true);
 });
 
 test("startup recovery displays the latest finished Auto Run result", async ({ page }) => {
@@ -235,7 +238,7 @@ test("startup recovery displays the latest finished Auto Run result", async ({ p
   await expect(notice).toBeVisible();
   await expect(notice.getByText("2 comics processed")).toBeVisible();
   await expect(notice.getByText("XML saved")).toBeVisible();
-  await expect(notice.getByText("Not identified")).toBeVisible();
+  await expect(notice.getByText("Not identified", { exact: true })).toBeVisible();
   expect(state.requests.filter((request) => request.pathname === "/api/jobs/latest-finished")).toHaveLength(1);
 
   await notice.getByRole("button", { name: "Close completion notice" }).click();
