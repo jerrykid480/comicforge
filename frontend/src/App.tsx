@@ -1299,10 +1299,10 @@ function AppContent() {
         body: JSON.stringify({ auto_repair: enabled }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? "Unable to save Auto Repair setting.");
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to save Auto Migration setting.");
       setAutoRepair(payload.settings.auto_repair === true);
     } catch (reason) {
-      setAutoRepairError(reason instanceof Error ? reason.message : "Unable to save Auto Repair setting.");
+      setAutoRepairError(reason instanceof Error ? reason.message : "Unable to save Auto Migration setting.");
       throw reason;
     } finally {
       setAutoRepairSaving(false);
@@ -1495,12 +1495,12 @@ function AppContent() {
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
       {repairPrompt.length > 0 && (
         <ConfirmDialog
-          title="Outdated embedded metadata detected"
-          description={`${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata")) ? "ComicForge found metadata stored in an older embedded format. Repair does not wipe embedded metadata. It moves the existing information from that outdated storage container into the current ComicInfo.xml standard, preserving the metadata." : "ComicForge found multiple embedded ComicInfo.xml files. Repair keeps the newest copy and normalizes it to the root-level ComicInfo.xml standard."}${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata") && item.repair_types.includes("duplicate_comicinfo")) ? " It will also keep the newest ComicInfo.xml copy and normalize its location." : ""} No archive is changed unless you choose Repair now.`}
+          title="Embedded metadata migration needed"
+          description={`${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata")) ? "ComicForge found metadata stored in an older embedded format. Migration does not wipe embedded metadata. It moves the existing information from that outdated storage container into the current ComicInfo.xml standard, preserving the metadata." : "ComicForge found multiple embedded ComicInfo.xml files. Repair keeps the newest copy and normalizes it to the root-level ComicInfo.xml standard."}${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata") && item.repair_types.includes("duplicate_comicinfo")) ? " It will also keep the newest ComicInfo.xml copy and normalize its location." : ""} No archive is changed unless you choose the action below.`}
           actions={[
-            { label: "Repair now", variant: "primary", onClick: repairDetectedComics },
-            { label: "Open without repair", variant: "secondary", onClick: () => setRepairPrompt([]) },
-            { label: autoRepair ? "Auto Repair is On" : "Enable Auto Repair", variant: "secondary", disabled: autoRepair, onClick: async () => { await saveAutoRepairSetting(true); } },
+            { label: repairPrompt.some((item) => item.repair_types.includes("legacy_metadata")) && repairPrompt.some((item) => item.repair_types.includes("duplicate_comicinfo")) ? "Migrate and normalize now" : repairPrompt.some((item) => item.repair_types.includes("legacy_metadata")) ? "Migrate now" : "Normalize now", variant: "primary", onClick: repairDetectedComics },
+            { label: "Open without changes", variant: "secondary", onClick: () => setRepairPrompt([]) },
+            { label: autoRepair ? "Auto Migration is On" : "Enable Auto Migration", variant: "secondary", disabled: autoRepair, onClick: async () => { await saveAutoRepairSetting(true); } },
           ]}
           onClose={() => setRepairPrompt([])}
         />
@@ -1646,14 +1646,14 @@ function AppContent() {
               <p className="cache-location">Live example (sample metadata): <strong>{buildRenameExample(renameFormat, issuePadding, volumePadding)}</strong></p>
               <p className="muted">The example updates as you change the format or padding. Missing metadata fields are left blank, and invalid filename characters are removed.</p>
             </div> : <div className="modal-content settings-section">
-              <h3>Automatic metadata repair</h3>
+              <h3>Automatic metadata migration</h3>
               <p className="muted">When enabled, inspection automatically moves metadata from older embedded storage formats into the current ComicInfo.xml standard. Existing embedded metadata is migrated, not wiped.</p>
               <label className="auto-repair-setting">
-                <span><strong>Auto Repair</strong><small>Automatically repair supported metadata issues during inspection.</small></span>
+                <span><strong>Auto Migration</strong><small>Automatically migrate supported embedded metadata during inspection.</small></span>
                 <input type="checkbox" role="switch" aria-label="Auto Repair" checked={autoRepair} disabled={autoRepairSaving || !renameSettingsLoaded} onChange={(event) => void saveAutoRepairSetting(event.target.checked).catch(() => {})} />
               </label>
               {autoRepairError && <p className="error-message" role="alert">{autoRepairError}</p>}
-              <p className="cache-location">When Off, ComicForge asks before changing an archive. You can repair an individual comic or open it without changing the archive.</p>
+              <p className="cache-location">When Off, ComicForge asks before changing an archive. You can migrate an individual comic or open it without changing the archive.</p>
             </div>}
             <footer className="modal-footer"><span>Renaming always shows a preview before files are changed.</span><button className="secondary-button" onClick={closeSettings}>Close</button></footer>
           </section>
