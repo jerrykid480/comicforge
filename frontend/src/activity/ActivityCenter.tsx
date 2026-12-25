@@ -14,6 +14,7 @@ export default function ActivityCenter(){
  const [expandedJob,setExpandedJob]=useState<string|null>(null);
  const [jobDetails,setJobDetails]=useState<Record<string,JobSnapshot>>({});
  const [loadingJobs,setLoadingJobs]=useState<Record<string,boolean>>({});
+ const [jobErrors,setJobErrors]=useState<Record<string,string>>({});
  const active=activities.filter(a=>a.status==="running"&&!a.id.startsWith("auto-run-"));
  const autoRunHistory=activities.filter(a=>a.id.startsWith("auto-run-"));
  const otherCompleted=activities.filter(a=>a.status!=="running"&&!a.id.startsWith("auto-run-"));
