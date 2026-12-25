@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #289  
+**Review baseline:** `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #297  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
 
@@ -163,6 +163,20 @@ The reported behavior is that one-word directory names open, while directory nam
 **Follow-up correction under review:** [PR #297](https://github.com/jerrykid480/comicforge/pull/297) logs and isolates unexpected per-comic inspection exceptions so the rest of a batch can continue. The shared frontend request now validates the response and reports HTTP status, content type, and a short response preview instead of exposing a native JSON parse exception. Regression coverage exercises both behaviors.
 
 **Status:** PR #295's path-encoding correction is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. PR #297 is under review. Keep CR-012 open until CI passes and the deployed Docker folder-open flow is field-tested. The precise production trigger remains unconfirmed.
+
+
+### CR-013: Per-comic inspection failures are not visible in the file list
+
+**Severity:** Low, diagnostic usability gap  
+**Area:** `frontend/src/App.tsx` mapped comic result list
+
+The mapped inspection API already returns an `error` string for each failed comic, and the frontend preserves it in `InspectionResult`. The file list previously rendered only a red X and disabled the row, leaving the user unable to distinguish an archive-specific inspection failure from another per-item problem without server-log access.
+
+**Approved behavior:** Keep failed rows unselectable. Activating the red error indicator by hover, keyboard focus, or tap opens a small popover containing the per-file error. Keep the popover open while the pointer moves into it, allow the text to be selected, and provide a Copy error action. Copy must fall back gracefully when the browser Clipboard API is unavailable.
+
+**Implementation in this PR:** Add the accessible error popover, clipboard fallback, and Playwright coverage for hover persistence, copy behavior, keyboard dismissal, and disabled selection. Project-owner approval recorded in `DECISIONS.md`.
+
+**Status:** Implementation is in this PR. Mark resolved only after required CI, repository integrity, and post-merge verification pass.
 
 ## 3. Confirmed design constraints and accepted risks
 
