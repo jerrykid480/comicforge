@@ -123,6 +123,14 @@ async def list_jobs(
     return {"jobs": jobs}
 
 
+@router.get("/latest-finished")
+async def get_latest_finished_job(request: Request) -> dict[str, Any]:
+    """Return the single newest retained finished Auto Run with its item details."""
+    store = _store(request)
+    snapshot = await asyncio.to_thread(store.get_latest_finished_job_snapshot)
+    return snapshot or {"job": None, "items": [], "last_event_id": 0}
+
+
 @router.get("/{job_id}")
 async def get_job(job_id: str, request: Request) -> dict[str, Any]:
     """Return a consistent full snapshot for initial load and recovery."""
