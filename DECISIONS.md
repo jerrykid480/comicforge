@@ -36,7 +36,7 @@ This is the current register of project decisions that should guide future work.
 
 | Topic | Direction | Status |
 |---|---|---|
-| Inspection-triggered metadata repair (CR-005) | Add a persistent Auto Migration On/Off toggle, Off by default. With it Off, inspection is read-only and a popup offers Migrate now, Open without changes, and Enable Auto Migration. Repair migrates existing embedded metadata from its outdated storage container into the current ComicInfo.xml standard, preserving the information rather than wiping it. Duplicate ComicInfo normalization keeps the newest copy and places it at the root-level ComicInfo.xml path. Open without changes uses the existing embedded metadata and leaves the archive unchanged. Enable Auto Migration affects future inspections only and does not repair the current comic. With it On, supported repairs run during inspection and are reported. | Implemented by merged PR #277 (2026-12-25) |
+| Inspection-triggered metadata migration (CR-005) | Add a persistent Auto Migration On/Off toggle, Off by default. With it Off, inspection is read-only and a popup offers Migrate, Open, and Auto Migration. Migration moves existing embedded metadata into the current ComicInfo.xml standard while preserving the information. Duplicate ComicInfo normalization keeps the newest copy at the root-level ComicInfo.xml path. Open leaves the archive unchanged. Enabling Auto Migration affects future inspections only. With it On, supported migrations run during inspection and are reported. The popup actions use three equal-width icon-over-label buttons matching the mobile bottom navigation. | Core behavior implemented by merged PR #277; popup layout approved 2026-12-25 and implemented in follow-up PR |
 
 ## Accepted behavior and tradeoffs
 
