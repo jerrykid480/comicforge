@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `4274e6988e0ad95998143b83613bc98a41bd49aa`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #273  
+**Audit baseline:** `main` at `f035ef5fba1eee45dfd4e395c3b408ee7b53c4a9`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #303  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -339,3 +339,14 @@ The active `Protect Main` ruleset requires pull requests and prevents non-fast-f
 | Product identity | `branding.json`, `product_identity.py`, and identity tests |
 
 Before changing behavior, read the relevant tests and [DECISIONS.md](DECISIONS.md). Record new decisions and update the relevant documentation in the same PR as the code change.
+
+
+## Optional cover replacement in metadata save
+
+The individual Metadata Editor can stage a replacement cover together with ComicInfo metadata. The normal JSON save endpoint and its behavior remain unchanged. A separate multipart endpoint accepts the replacement image and delegates to the existing serialized save_comic_metadata transaction with replace_cover=True.
+
+The optional writer lives in services/cbz_writer.py as stage_cbz_cover_replacement. It retains the existing cover member path and natural-sort slot, removes the prior ZIP record through the existing zipremove repacking dependency, writes the replacement under the same name, and updates only Page dimension/size attributes already present for that image. The staged archive is reinspected, the replacement member is read back and compared byte-for-byte, and the existing save transaction performs its normal archive checks before installation. CBZ replacement does not add a full CRC scan of every unchanged page, preserving the existing copy-and-patch performance model; CBR conversion retains its full validation path. The existing metadata-save rollback and CBR-to-CBZ conversion flow remain responsible for installation and source preservation.
+
+The first implementation refuses duplicate file paths and image sets spread across multiple archive folders. These are explicit safety boundaries, not automatic flattening or path-repair behavior. The frontend keeps the selected File in its pending metadata draft so changing editor sections does not silently discard the replacement.
+
+Removal boundary: remove the multipart route, the optional replace_cover and replacement_cover parameters and branch in metadata_save.py, stage_cbz_cover_replacement and its copy-patch options in cbz_writer.py, the cover UI/state in MetadataEditor.tsx, the coverEntry prop in App.tsx, and the focused tests. The ordinary metadata-save path remains the default and must continue to pass its existing regression tests.

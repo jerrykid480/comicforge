@@ -2,12 +2,15 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
+from PIL import Image
+
 import pytest
 
 from archive_manager.services.cbz_writer import (
     CBZWriteError,
     stage_cbz_metadata_update,
     stage_cbr_as_cbz_metadata_update,
+    stage_cbz_cover_replacement,
     validate_cbz_integrity,
 )
 
@@ -408,3 +411,67 @@ def test_cbr_conversion_cleans_temporary_files_when_both_backends_fail(tmp_path:
     assert source.exists()
     assert not staged.exists()
     assert list(tmp_path.glob(".archive-manager-cbr-convert-*.cbz")) == []
+
+
+
+def _jpeg_bytes(size: tuple[int, int] = (80, 120)) -> bytes:
+    output = BytesIO()
+    Image.new("RGB", size, "white").save(output, format="JPEG")
+    return output.getvalue()
+
+
+def test_cover_replacement_preserves_member_name_order_and_other_payloads(tmp_path: Path) -> None:
+    source = tmp_path / "cover.cbz"
+    staged = tmp_path / "staged.cbz"
+    original_cover = _jpeg_bytes((40, 60))
+    replacement = _jpeg_bytes((120, 180))
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", original_cover)
+        archive.writestr("002.jpg", b"unchanged page payload")
+        archive.writestr(
+            "ComicInfo.xml",
+            b'<ComicInfo><Pages><Page Image="0" Type="FrontCover" ImageSize="1" ImageWidth="40" ImageHeight="60"/></Pages></ComicInfo>',
+        )
+    original_archive = source.read_bytes()
+
+    stage_cbz_cover_replacement(source, staged, "001.jpg", replacement)
+
+    assert source.read_bytes() == original_archive
+    with ZipFile(staged, "r") as archive:
+        assert archive.namelist() == ["002.jpg", "001.jpg", "ComicInfo.xml"]
+        assert archive.read("001.jpg") == replacement
+        assert archive.read("002.jpg") == b"unchanged page payload"
+        inspection = validate_cbz_integrity(staged)
+    page = inspection["metadata"]["pages"][0]
+    assert page["image"] == 0
+    assert page["image_size"] == len(replacement)
+    assert page["image_width"] == 120
+    assert page["image_height"] == 180
+    assert inspection["cover_entry"] == "001.jpg"
+    assert inspection["pages"] == ["001.jpg", "002.jpg"]
+
+
+def test_cover_replacement_refuses_multiple_image_folders_without_modifying_source(tmp_path: Path) -> None:
+    source = tmp_path / "multi-folder.cbz"
+    staged = tmp_path / "staged.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", _jpeg_bytes())
+        archive.writestr("pages/002.jpg", _jpeg_bytes())
+    original = source.read_bytes()
+
+    with pytest.raises(CBZWriteError, match="multiple folders"):
+        stage_cbz_cover_replacement(source, staged, "001.jpg", _jpeg_bytes())
+
+    assert source.read_bytes() == original
+    assert not staged.exists()
+
+
+def test_cover_replacement_refuses_duplicate_member_paths(tmp_path: Path) -> None:
+    source = tmp_path / "duplicate.cbz"
+    staged = tmp_path / "staged.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", _jpeg_bytes())
+        archive.writestr("001.jpg", _jpeg_bytes((90, 140)))
+    with pytest.raises(CBZWriteError, match="duplicate file paths"):
+        stage_cbz_cover_replacement(source, staged, "001.jpg", _jpeg_bytes())
+    assert not staged.exists()

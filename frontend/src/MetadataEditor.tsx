@@ -23,6 +23,8 @@ export type PendingMetadataDraft = {
   pagesTouched: boolean;
   updates: Record<string, unknown>;
   seriesYear: string | null;
+  coverReplacementPending?: boolean;
+  replacementCover?: File | null;
 };
 
 type Props = {
@@ -33,6 +35,7 @@ type Props = {
   metadataSource: string | null;
   filenameDerivedFields?: string[];
   pageNames: string[];
+  coverEntry?: string | null;
   proposedMetadata?: Record<string, string> | null;
   seriesYear?: string | null;
   pendingDraft?: PendingMetadataDraft | null;
@@ -101,7 +104,7 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, onDraftChange, onSaved }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, onDraftChange, onSaved }: Props) {
   const filenameDerivedFields = useMemo(
     () => new Set(filenameDerivedFieldsProp ?? (metadataSource === "Filename" ? Object.keys(metadata ?? {}) : [])),
     [filenameDerivedFieldsProp, metadataSource, metadata],
@@ -115,6 +118,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [draft, setDraft] = useState<Record<string, string>>(() => pendingDraft?.draft ?? createInitialDraft());
   const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
   const [pagesTouched, setPagesTouched] = useState(() => pendingDraft?.pagesTouched ?? false);
+  const [replacementCover, setReplacementCover] = useState<File | null>(() => pendingDraft?.replacementCover ?? null);
+  const [replacementPreviewUrl, setReplacementPreviewUrl] = useState<string | null>(null);
   const [filenameSuggestionsDismissed, setFilenameSuggestionsDismissed] = useState(false);
   const suppressDraftSyncRef = useRef(false);
   useEffect(() => {
@@ -122,6 +127,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setDraft(createInitialDraft());
     setPages(initialPages);
     setPagesTouched(false);
+    setReplacementCover(null);
     setFilenameSuggestionsDismissed(false);
     setSelectedProposalFields(new Set());
   }, [path, metadata, initialPages]);
@@ -139,6 +145,12 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [saving, setSaving] = useState(false);
   const [deleteXmlConfirmationOpen, setDeleteXmlConfirmationOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!replacementCover) { setReplacementPreviewUrl(null); return; }
+    const url = URL.createObjectURL(replacementCover);
+    setReplacementPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [replacementCover]);
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
   const changedFields = Object.entries(draft).filter(([field, value]) => field === "notes"
@@ -149,8 +161,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const filenameHasValues = metadataSource === "Filename" && !filenameSuggestionsDismissed && Object.values(draft).some((value) => value.trim());
   const embeddedXmlFilenameValues = [...filenameDerivedFields].some((field) => String(draft[field] ?? "").trim());
   const hasChanges = metadataSource === "Filename"
-    ? filenameHasValues || pagesTouched
-    : changedFields.length > 0 || embeddedXmlFilenameValues || pagesTouched;
+    ? filenameHasValues || pagesTouched || Boolean(replacementCover)
+    : changedFields.length > 0 || embeddedXmlFilenameValues || pagesTouched || Boolean(replacementCover);
   useEffect(() => {
     if (!onDraftChange) return;
     if (suppressDraftSyncRef.current) {
@@ -169,8 +181,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         ...changedFields.map(([field, value]) => [field, value]),
       ]);
     if (pagesTouched) updates.pages = pages;
-    onDraftChange({ draft, pages, pagesTouched, updates, seriesYear: seriesYear ?? null });
-  }, [draft, pages, pagesTouched, metadata, metadataSource, filenameDerivedFields, seriesYear, onDraftChange, filenameSuggestionsDismissed]);
+    onDraftChange({ draft, pages, pagesTouched, updates, seriesYear: seriesYear ?? null, coverReplacementPending: Boolean(replacementCover), replacementCover });
+  }, [draft, pages, pagesTouched, metadata, metadataSource, filenameDerivedFields, seriesYear, onDraftChange, filenameSuggestionsDismissed, replacementCover]);
   const tabHasChanges = (tab: Tab) => {
     if (metadataSource === "Filename" && filenameSuggestionsDismissed) return false;
     if (tab === "Technical & Pages" && pagesTouched) return true;
@@ -223,7 +235,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   async function saveMetadata() {
     if (!hasChanges || saving) return;
     setSaving(true);
-    const activityId = startActivity("Save ComicInfo.xml", "");
+    const activityId = startActivity(replacementCover ? "Save ComicInfo.xml + Replace Cover" : "Save ComicInfo.xml", "");
     setError(null);
     const updates: Record<string, unknown> = metadataSource === "Filename"
       ? Object.fromEntries(Object.entries(draft).filter(([, value]) => value.trim()))
@@ -232,12 +244,26 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         ...changedFields.map(([field, value]) => [field, value]),
       ]);
     if (pagesTouched) updates.pages = pages;
+    if (replacementCover && Object.keys(updates).length === 0) updates.page_count = pageNames.length;
     try {
-      const response = await fetch("/api/comics/save-metadata?progress=true", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path, updates, series_year: seriesYear ?? null }),
-      });
+      let response: Response;
+      if (replacementCover) {
+        const form = new FormData();
+        form.append("path", path);
+        form.append("updates", JSON.stringify(updates));
+        form.append("replacement_cover", replacementCover);
+        if (seriesYear) form.append("series_year", seriesYear);
+        response = await fetch("/api/comics/save-metadata-with-cover?progress=true", {
+          method: "POST",
+          body: form,
+        });
+      } else {
+        response = await fetch("/api/comics/save-metadata?progress=true", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path, updates, series_year: seriesYear ?? null }),
+        });
+      }
       if (!response.ok) {
         const payload = await response.json();
         throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
@@ -262,7 +288,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         if (done) break;
       }
       if (!payload) throw new Error("The save ended without a completion result.");
-      const actionLabel = payload.xml_action === "created" ? "XML created" : "XML updated";
+      const actionLabel = payload.cover_replaced ? "Cover replaced · XML saved" : payload.xml_action === "created" ? "XML created" : "XML updated";
       finishActivity(
         activityId,
         "success",
@@ -273,6 +299,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setActiveTab("Issue");
       setPagesTouched(false);
+      setReplacementCover(null);
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.";
       finishActivity(activityId, "error", "Save failed", `File: ${path} · ${message}`);
@@ -311,6 +338,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setSelectedProposalFields(new Set());
     setPages(initialPages);
     setPagesTouched(false);
+    setReplacementCover(null);
     setError(null);
     onDraftChange?.(null);
   }
@@ -433,6 +461,16 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           <div className="metadata-editor-fields">
             <label className="metadata-editor-field"><span className="metadata-field-label">Black and white{hasProposal("black_and_white") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("black_and_white")} onChange={(event) => toggleProposal("black_and_white", event.target.checked)} /> Use match</span>}</span><select className={valueClass("black_and_white")} value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option></select></label>
             <label className="metadata-editor-field"><span className="metadata-field-label">Manga{hasProposal("manga") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("manga")} onChange={(event) => toggleProposal("manga", event.target.checked)} /> Use match</span>}</span><select className={valueClass("manga")} value={draft.manga ?? String(metadata?.manga ?? "Unknown")} onChange={(event) => updateField("manga", event.target.value)}><option value="">Not set</option><option>Unknown</option><option>No</option><option>Yes</option><option>YesAndRightToLeft</option></select></label>
+<div className="metadata-cover-replacement">
+              <div className="metadata-pages-heading"><div><strong>Replace front cover</strong><span>Optional, saved with ComicInfo.xml</span></div></div>
+              <div className="metadata-cover-pair" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
+                <div><span>Current cover · {coverEntry ?? "Not identified"}</span><img src={"/api/comics/cover-preview?path=" + encodeURIComponent(path)} alt="Current comic cover" style={{ width: "100%", maxHeight: 240, objectFit: "contain" }} /></div>
+                <div><span>Replacement preview</span>{replacementPreviewUrl ? <img src={replacementPreviewUrl} alt="Selected replacement cover" style={{ width: "100%", maxHeight: 240, objectFit: "contain" }} /> : <div className="metadata-cover-empty">Choose an image to preview</div>}</div>
+              </div>
+              <label className="metadata-editor-field wide"><span className="metadata-field-label">Replacement image</span><input type="file" accept="image/*" disabled={saving} onChange={(event) => { const file = event.target.files?.[0] ?? null; setReplacementCover(file); setError(null); }} /></label>
+              {replacementCover && <button type="button" className="secondary-button" disabled={saving} onClick={() => setReplacementCover(null)}>Remove pending replacement</button>}
+              <small>The existing cover's archive filename and page position are retained. The original archive is protected until the combined save succeeds.</small>
+            </div>
             <label className="metadata-editor-field wide"><span className="metadata-field-label">Scan information{hasProposal("scan_information") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("scan_information")} onChange={(event) => toggleProposal("scan_information", event.target.checked)} /> Use match</span>}</span><textarea className={valueClass("scan_information")} rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
           </div>
           <div className="metadata-pages-heading"><div><strong>Page metadata</strong><span>{pageNames.length} archive image(s)</span></div><small>Page types and double-page flags are written into ComicInfo.xml.</small></div>
@@ -456,7 +494,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
       )}
       <div className="metadata-editor-footer">
-        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
+        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (replacementCover ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
         <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
       </div>
       {deleteXmlConfirmationOpen && (

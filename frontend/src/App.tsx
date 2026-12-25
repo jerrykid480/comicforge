@@ -1964,6 +1964,7 @@ function AppContent() {
                         metadataSource={activeResult.inspection.metadata_source}
                         filenameDerivedFields={activeResult.inspection.filename_derived_fields ?? []}
                         pageNames={activePageNames}
+                        coverEntry={activeResult.inspection.cover_entry ?? null}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}

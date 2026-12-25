@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import os
 import re
@@ -10,7 +11,7 @@ import stat
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from archive_manager.api.settings import settings_store
 from pydantic import BaseModel, Field
@@ -365,6 +366,43 @@ def delete_comic_tags(request: DeleteTagsRequest, progress: bool = False) -> dic
         "Unable to safely delete ComicInfo.xml from the comic archive.",
     )
 
+
+
+
+@router.post("/comics/save-metadata-with-cover", response_model=None)
+async def save_mapped_comic_metadata_with_cover(
+    path: str = Form(..., min_length=1),
+    updates: str = Form(...),
+    replacement_cover: UploadFile = File(...),
+    series_year: str | None = Form(default=None, max_length=8),
+    progress: bool = Query(default=False),
+) -> dict[str, Any] | StreamingResponse:
+    """Save ComicInfo metadata and replace its selected cover in one transaction."""
+    try:
+        parsed_updates = json.loads(updates)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="Metadata updates must be valid JSON.") from exc
+    if not isinstance(parsed_updates, dict) or not parsed_updates:
+        raise HTTPException(status_code=400, detail="At least one metadata field must be supplied.")
+    replacement_bytes = await replacement_cover.read(32 * 1024 * 1024 + 1)
+    await replacement_cover.close()
+    if not replacement_bytes or len(replacement_bytes) > 32 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Replacement cover must be a non-empty image no larger than 32 MiB.")
+
+    def save(report=None):
+        return save_comic_metadata(
+            path, parsed_updates, series_year,
+            progress_callback=report,
+            replace_cover=True,
+            replacement_cover=replacement_bytes,
+        )
+
+    if not progress:
+        return save()
+    return stream_with_progress(
+        save,
+        "Unable to safely save metadata and replace the cover.",
+    )
 
 @router.post("/comics/save-metadata", response_model=None)
 def save_mapped_comic_metadata(request: SaveMetadataRequest, progress: bool = False) -> dict[str, Any] | StreamingResponse:
