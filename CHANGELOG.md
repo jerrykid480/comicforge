@@ -4,7 +4,7 @@ This file records user-visible changes verified from merged pull requests. It is
 
 ## 2026-12-25
 
-- **PR #293, Clarify Activity Center archive method priority:** Added plain-language labels identifying the preferred optimized CBZ path, preferred bsdtar conversion, 7-Zip fallback, and standard migration/deletion paths.
+- **PR #293, Clarify Activity Center archive method priority:** Added plain-language labels identifying the preferred CBZ path, preferred bsdtar conversion, 7-Zip fallback, and preferred migration/deletion methods.
 
 - **PR #291, Show previously tagged series in manual identification:** When a saved ComicVine series resolves but fails verification, it appears first in manual choices with its cover and failure reason. It is excluded from automatic selection and ordinary ranked results, but remains manually selectable.
 - **PR #289, Report ComicInfo XML write methods in Activity Center:** Completed results identify ComicInfo.xml creation, update, or deletion, the affected comic, and the archive write/conversion method when known. Automatic/manual migration methods and Bulk Edit method counts are included.
