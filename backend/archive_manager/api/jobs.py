@@ -125,18 +125,49 @@ async def list_jobs(
 
 @router.get("/{job_id}")
 async def get_job(job_id: str, request: Request) -> dict[str, Any]:
+    """Return a consistent full snapshot for initial load and recovery."""
     store = _store(request)
-    job = await __import__('asyncio').to_thread(store.get_job, job_id)
+    snapshot = await asyncio.to_thread(store.get_job_snapshot, job_id)
+    if snapshot is None:
+        raise HTTPException(status_code=404, detail="Background job was not found.")
+    return snapshot
+
+
+@router.get("/{job_id}/updates")
+async def get_job_updates(
+    job_id: str,
+    request: Request,
+    after_id: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=200),
+) -> dict[str, Any]:
+    """Return bounded events and only the item records changed by those events."""
+    store = _store(request)
+    job = await asyncio.to_thread(store.get_job, job_id)
     if job is None:
         raise HTTPException(status_code=404, detail="Background job was not found.")
-    return {"job": job, "items": await asyncio.to_thread(store.list_items, job_id)}
+    page = await asyncio.to_thread(
+        store.list_events_page, job_id, after_id=after_id, limit=limit
+    )
+    item_ids = {
+        int(event["payload"]["item_id"])
+        for event in page["events"]
+        if event.get("payload", {}).get("item_id") is not None
+    }
+    items = await asyncio.to_thread(store.list_items_by_ids, job_id, item_ids)
+    return {"job": job, "items": items, **page}
 
 
 @router.get("/{job_id}/events")
 async def get_job_events(
-    job_id: str, request: Request, after_id: int = Query(default=0, ge=0),
+    job_id: str,
+    request: Request,
+    after_id: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=200),
 ) -> dict[str, Any]:
+    """Return a bounded event page for clients that only need activity events."""
     store = _store(request)
-    if await __import__('asyncio').to_thread(store.get_job, job_id) is None:
+    if await asyncio.to_thread(store.get_job, job_id) is None:
         raise HTTPException(status_code=404, detail="Background job was not found.")
-    return {"events": await __import__("asyncio").to_thread(store.list_events, job_id, after_id=after_id)}
+    return await asyncio.to_thread(
+        store.list_events_page, job_id, after_id=after_id, limit=limit
+    )
