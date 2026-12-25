@@ -4,6 +4,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from PIL import Image
 import pytest
 
 from archive_manager.api.files import InspectMappedRequest, RenameFilesRequest
@@ -703,3 +704,62 @@ def test_inspect_folder_caps_results_at_500_and_reports_truncation(tmp_path: Pat
     assert len(payload["results"]) == 500
     assert payload["total_found"] == 501
     assert payload["truncated"] is True
+
+
+
+def _cover_jpeg(size: tuple[int, int]) -> bytes:
+    output = BytesIO()
+    Image.new("RGB", size, "white").save(output, format="JPEG")
+    return output.getvalue()
+
+
+def test_save_metadata_with_cover_replaces_cover_in_same_transaction(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman 001.cbz"
+    old_cover = _cover_jpeg((50, 75))
+    new_cover = _cover_jpeg((100, 150))
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", old_cover)
+        archive.writestr("002.jpg", b"unchanged page")
+        archive.writestr(
+            "ComicInfo.xml",
+            f'<ComicInfo><Series>Batman</Series><Pages><Page Image="0" Type="FrontCover" ImageSize="{len(old_cover)}" ImageWidth="50" ImageHeight="75"/></Pages></ComicInfo>'.encode(),
+        )
+    original = source.read_bytes()
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post(
+        "/api/comics/save-metadata-with-cover",
+        data={"path": source.name, "updates": '{"series":"Detective Comics"}'},
+        files={"replacement_cover": ("replacement.jpg", new_cover, "image/jpeg")},
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["cover_replaced"] is True
+    assert payload["inspection"]["cover_entry"] == "001.jpg"
+    assert payload["inspection"]["pages"] == ["001.jpg", "002.jpg"]
+    assert payload["inspection"]["metadata"]["series"] == "Detective Comics"
+    page = payload["inspection"]["metadata"]["pages"][0]
+    assert page["image_size"] == len(new_cover)
+    assert page["image_width"] == 100
+    assert page["image_height"] == 150
+    with ZipFile(source, "r") as archive:
+        assert archive.read("001.jpg") == new_cover
+        assert archive.read("002.jpg") == b"unchanged page"
+    assert source.read_bytes() != original
+
+
+def test_invalid_cover_upload_leaves_original_cbz_unchanged(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman 001.cbz"
+    make_cbz(source)
+    original = source.read_bytes()
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post(
+        "/api/comics/save-metadata-with-cover",
+        data={"path": source.name, "updates": '{"series":"Detective Comics"}'},
+        files={"replacement_cover": ("not-an-image.jpg", b"not an image", "image/jpeg")},
+    )
+
+    assert response.status_code == 422
+    assert source.read_bytes() == original

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import logging
 import os
 import shutil
@@ -97,10 +96,14 @@ def _stage_cbz_copy_patch(
         if removed:
             archive.repack(removed, chunk_size=_ARCHIVE_COPY_CHUNK_SIZE)
         if replacement_name is not None and replacement_bytes is not None:
-            replacement_info = copy.copy(replacement_entries[0])
-            replacement_info.file_size = 0
-            replacement_info.compress_size = 0
-            replacement_info.CRC = 0
+            original_info = replacement_entries[0]
+            replacement_info = zipfile.ZipInfo(replacement_name, date_time=original_info.date_time)
+            replacement_info.compress_type = zipfile.ZIP_DEFLATED
+            replacement_info.create_system = original_info.create_system
+            replacement_info.external_attr = original_info.external_attr
+            replacement_info.internal_attr = original_info.internal_attr
+            replacement_info.comment = original_info.comment
+            replacement_info.extra = b""
             archive.writestr(replacement_info, replacement_bytes)
         if comicinfo_xml is not None:
             info = zipfile.ZipInfo("ComicInfo.xml")
