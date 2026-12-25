@@ -1,9 +1,9 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #287  
+**Review baseline:** `main` commit `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #289  
 **Review type:** Static code and architecture review, with current CI results verified  
-**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287.
+**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 
@@ -179,9 +179,9 @@ The frontend Node test suites cover identification-matching parity, product-prov
 
 ### CI verification at refreshed review
 
-- Verified `main` at merge commit `8caf4f57927dc22888f4a1fe533a94a3658fa8ba` for PR #287.
-- Post-merge Application CI run [#51770210438](https://github.com/jerrykid480/comicforge/actions/runs/51770210438), run #1322, completed successfully. All seven jobs passed: frontend identification tests and build (including browser workflow tests), application-change detection, repository integrity, branding validation, backend tests, Compose validation, and Docker build/publish. The Docker runtime smoke-test step was skipped on the push event by design; it passed in the PR workflow.
-- The PR #287 merge commit signature is verified by GitHub.
+- Verified `main` at merge commit `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe` for PR #289.
+- Post-merge Application CI run [#51773549552](https://github.com/jerrykid480/comicforge/actions/runs/51773549552), run #1342, completed successfully. All seven jobs passed: frontend identification tests and build, application-change detection, repository integrity, branding validation, backend tests, Compose validation, and Docker build/publish. The Docker runtime smoke-test step was skipped on the push event by design; it passed in the PR workflow.
+- The PR #289 merge commit signature is verified by GitHub.
 - The repository query returned no open pull requests. The `Protect Main` ruleset was verified in the preceding review; this refresh did not re-read its ruleset configuration.
 - Historical CI references for earlier fixes remain recorded above and in the relevant finding entries.
 
@@ -189,7 +189,7 @@ The frontend Node test suites cover identification-matching parity, product-prov
 
 This is a source review of the application at the stated commit, combined with verification of GitHub workflow and ruleset state. CI tests/builds were run by GitHub Actions and verified. This review did not perform independent production load testing, fuzzing, penetration testing, or a manual browser session against a running container.
 
-The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-009 was resolved by merged PR #275. CR-010 was resolved by merged PR #287. Remaining findings and validation gaps must be discussed and approved before being turned into code changes or roadmap items.
+The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-009 was resolved by merged PR #275. CR-010 was resolved by merged PR #287. Activity Center XML write/conversion method reporting was implemented by merged PR #289. Remaining findings and validation gaps must be discussed and approved before being turned into code changes or roadmap items.
 
 ## 6. How to maintain this report
 
