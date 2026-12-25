@@ -172,7 +172,7 @@ def test_delete_comicinfo_reports_direct_cbr_conversion_method(tmp_path: Path, m
     result = metadata_save.delete_comicinfo("comic.cbr")
 
     assert result["xml_action"] == "deleted"
-    assert result["write_method"] == "CBR → CBZ (7-Zip direct) (Standard deletion path)"
+    assert result["write_method"] == "CBR → CBZ (7-Zip direct) (Preferred)"
     assert result["path"] == "comic.cbz"
     assert not source.exists()
     assert (tmp_path / "comic.cbz").is_file()
