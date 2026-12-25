@@ -146,6 +146,20 @@ async function launchApp(page, options = {}) {
     if (pathname === "/api/providers/comicvine/issues") {
       return json(options.issueSearchResponse ?? { candidates: [] });
     }
+    if (pathname === "/api/comics/save-metadata" && method === "POST") {
+      const result = options.saveMetadataResult ?? {
+        path: comicPath,
+        xml_action: "updated",
+        write_method: "CBZ copy-and-patch",
+        write_priority: "Preferred",
+        inspection: structuredClone(inspection),
+      };
+      return route.fulfill({
+        status: 200,
+        contentType: "application/x-ndjson",
+        body: `${JSON.stringify({ type: "complete", data: result })}\n`,
+      });
+    }
     if (pathname === "/api/comics/rename-preview") {
       return json({
         results: (body?.paths ?? []).map((path) => ({
@@ -196,6 +210,22 @@ test("failed comic inspection keeps the red X visible without a popup or enablin
   await indicator.hover();
   await expect(page.getByRole("dialog", { name: new RegExp("Inspection error") })).toHaveCount(0);
   expect(state.requests.some((request) => request.pathname === "/api/comics/inspect-mapped")).toBe(true);
+});
+
+test("individual metadata save reports the archive method and priority in Activity Center", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Edit");
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  const activityButton = page.getByRole("button", { name: /Open Activity Center/ });
+  await activityButton.click();
+  const activity = page.getByRole("dialog", { name: "Activity Center" });
+  const result = activity.locator(".activity-item").filter({ hasText: "Save ComicInfo.xml" });
+  await expect(result).toContainText("XML updated");
+  await expect(result).toContainText("Method: CBZ copy-and-patch (Preferred)");
+  expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata")).toBe(true);
 });
 
 test("directory inspection reports non-JSON batch responses inside the folder picker", async ({ page }) => {

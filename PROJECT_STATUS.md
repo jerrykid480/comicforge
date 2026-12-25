@@ -3,8 +3,8 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`  
-**Latest merged PR:** [#298, Show copyable details for failed comic inspections](https://github.com/jerrykid480/comicforge/pull/298)
+**Verified application baseline commit:** `63c9037406440c10bf6998b1ce7fa8bc4d8db90b`  
+**Latest merged PR:** [#300, Remove mapped inspection error popovers](https://github.com/jerrykid480/comicforge/pull/300)
 
 PR #291 is merged. When a saved ComicVine series resolves but fails automatic identity verification, it appears separately at the top of manual series choices, labeled Previously tagged and Failed verification, with its cover, saved IDs, and verification reason. It is excluded from ordinary ranked candidates and automatic selection but remains manually selectable. PR Application CI run [#51776790433](https://github.com/jerrykid480/comicforge/actions/runs/51776790433), run #1349, and post-merge Application CI run [#51777079901](https://github.com/jerrykid480/comicforge/actions/runs/51777079901), run #1350, completed successfully with all seven jobs successful. The post-merge Docker runtime smoke test is skipped on the push event by design; it passed in the PR workflow.
 
@@ -19,6 +19,8 @@ PR #297 is merged as `0484b0d474a48c29c241494622723da24c7f9ee6`. It isolates and
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
+
+- PR #301 is open: individual Metadata Editor save/delete Activity Center results now include the archive method priority alongside the method. The root cause was a frontend formatting omission: the backend returned `write_priority`, but the individual editor displayed only `write_method`. The PR adds Playwright regression coverage. No archive-writing behavior changes.
 
 - PR #298 merged as `8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`, initially adding a per-file error popover. PR #300 removes that popup at the owner's direction. Failed rows remain unselectable and show only a static red X. PR #298 CI run #1389 and post-merge run #1390 passed all seven jobs; PR #300 verification is tracked in its pull request.
 - PR #297 merged as `0484b0d474a48c29c241494622723da24c7f9ee6`. Post-merge Application CI run #1382 passed all seven jobs. The owner confirmed the deployed Docker folder-open flow works for `comix/Y The Last Man`; the exact original production trigger remains unconfirmed.
