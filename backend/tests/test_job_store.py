@@ -79,8 +79,10 @@ def test_cleanup_removes_old_finished_jobs_and_cascades_items(tmp_path: Path):
     store = JobStore(tmp_path)
     old_id = store.create_job([{"path": "/old.cbz"}])
     active_id = store.create_job([{"path": "/active.cbz"}])
+    recent_id = store.create_job([{"path": "/recent.cbz"}])
     now = datetime.now(timezone.utc)
-    old = (now - timedelta(days=91)).isoformat()
+    old = (now - timedelta(days=31)).isoformat()
+    recent = (now - timedelta(days=29)).isoformat()
 
     with store._connect() as connection:
         connection.execute(
@@ -91,12 +93,17 @@ def test_cleanup_removes_old_finished_jobs_and_cascades_items(tmp_path: Path):
             "UPDATE jobs SET status='running', started_at=? WHERE id=?",
             (now.isoformat(), active_id),
         )
+        connection.execute(
+            "UPDATE jobs SET status='completed', finished_at=?, updated_at=? WHERE id=?",
+            (recent, recent, recent_id),
+        )
 
     result = store.cleanup(now=now)
     assert result["deleted_jobs"] == 1
     assert store.get_job(old_id) is None
     assert store.list_items(old_id) == []
     assert store.get_job(active_id)["status"] == "running"
+    assert store.get_job(recent_id)["status"] == "completed"
 
 
 def test_cleanup_caps_finished_jobs_and_per_job_events(tmp_path: Path):
