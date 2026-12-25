@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, X, XCircle } from "lucide-react";
 import { useActivity } from "./activity/ActivityContext";
+import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
 
 type RunMode = "normal" | "dry-run";
 type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Unmatched" | "Failed";
@@ -215,7 +216,10 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
 
   async function startRun() {
     if (running || started || !files.length) return;
-    if (files.length > 500) return;
+    if (files.length > MAX_BULK_COMIC_ITEMS) {
+      setError(`Auto Run supports up to ${MAX_BULK_COMIC_ITEMS} comics per job.`);
+      return;
+    }
     setError(null);
     setActivity([]);
     handledSaved.current.clear();
