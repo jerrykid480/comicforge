@@ -158,9 +158,9 @@ The frontend test command currently compiles and runs identification-matching an
 
 The reported behavior is that one-word directory names open, while directory names containing spaces fail. The browser previously serialized these query values through `URLSearchParams`, which represents spaces as `+`. This is valid form-style query encoding, and the backend path resolver, directory enumeration, and SQLite snapshots preserve spaces. However, an intermediary that mishandles plus signs can cause the request to reach the application with an altered path or return a non-JSON error response. The JSON parse exception indicates a non-JSON response but does not, by itself, identify which component produced it.
 
-**Correction under review:** PR #295 emits spaces as `%20` for the browse and discovery requests, replaces raw JSON parsing failures with HTTP-status diagnostics, and displays discovery errors in the picker rather than behind the modal. A backend regression test covers browsing and discovery for `Y The Last Man`.
+**Correction merged:** [PR #295](https://github.com/jerrykid480/comicforge/pull/295) emits spaces as `%20` for browse and discovery requests, replaces raw JSON parsing failures with HTTP-status diagnostics, displays discovery errors inside the picker, and adds a backend regression test for `Y The Last Man`. All seven PR Application CI jobs passed, including the Docker smoke test.
 
-**Status:** Fix proposed in [PR #295](https://github.com/jerrykid480/comicforge/pull/295). The exact production response and intermediary behavior have not been reproduced. Do not mark resolved until PR checks pass and the deployed Docker application is field-tested.
+**Status:** Code correction merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. The exact production response and intermediary behavior have not been reproduced. Keep CR-012 open for deployed Docker field verification; do not claim the original runtime issue is confirmed fixed until the user tests a folder containing spaces.
 
 ## 3. Confirmed design constraints and accepted risks
 
