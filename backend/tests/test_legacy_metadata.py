@@ -114,6 +114,24 @@ def test_maps_metroninfo_fields_and_creator_roles() -> None:
     assert metadata["page_count"] == "32"
 
 
+def test_dry_run_previews_legacy_migration_without_modifying_archive(tmp_path: Path) -> None:
+    path = tmp_path / "preview.cbz"
+    _make_cbz(path, {
+        "pages/001.jpg": b"page",
+        "CoMet.xml": b"<comet><series>Batman</series><title>Imported title</title></comet>",
+    })
+    original = path.read_bytes()
+
+    result = migrate_cbz_legacy_metadata(path, dry_run=True)
+
+    assert result["migrated"] is False
+    assert result["needs_repair"] is True
+    assert result["removed_formats"] == ["comet"]
+    assert result["metadata"]["series"] == "Batman"
+    assert result["metadata"]["title"] == "Imported title"
+    assert path.read_bytes() == original
+
+
 def test_migration_writes_comicinfo_and_removes_legacy_formats(tmp_path: Path) -> None:
     path = tmp_path / "sample.cbz"
     comicbookinfo = json.dumps({
