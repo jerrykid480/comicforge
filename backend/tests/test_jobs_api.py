@@ -157,7 +157,7 @@ def test_job_history_includes_per_outcome_item_counts(tmp_path: Path):
         "saved_items": job["saved_items"],
         "unchanged_items": job["unchanged_items"],
         "unmatched_items": job["unmatched_items"],
-        "failed_items": job["failed_items"],
+        "failed_items": job["failed_item_count"],
         "skipped_items": job["skipped_items"],
         "pending_items": job["pending_items"],
         "running_items": job["running_items"],
