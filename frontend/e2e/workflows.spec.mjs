@@ -212,7 +212,7 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   await page.getByRole("button", { name: "Replace Cover" }).click();
   const reopened = page.getByRole("dialog", { name: "Replace Cover" });
   await expect(reopened.getByAltText("Selected replacement cover")).toBeVisible();
-  const dropzone = reopened.getByRole("button", { name: /Drop or paste an image here/ });
+  const dropzone = reopened.getByRole("group", { name: /Drop or paste an image here/ });
   await dropzone.focus();
   await page.evaluate(() => {
     const target = document.querySelector(".replace-cover-dropzone");

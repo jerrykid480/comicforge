@@ -122,6 +122,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [replacementPreviewUrl, setReplacementPreviewUrl] = useState<string | null>(null);
   const [replaceCoverOpen, setReplaceCoverOpen] = useState(false);
   const [coverDragActive, setCoverDragActive] = useState(false);
+  const [coverSelectionError, setCoverSelectionError] = useState<string | null>(null);
   const coverFileInputRef = useRef<HTMLInputElement>(null);
   const coverDropzoneRef = useRef<HTMLDivElement>(null);
   const replaceCoverTriggerRef = useRef<HTMLButtonElement>(null);
@@ -161,7 +162,17 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (!replaceCoverOpen) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusTimer = window.setTimeout(() => coverDropzoneRef.current?.focus(), 0);
-    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setReplaceCoverOpen(false); };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { setReplaceCoverOpen(false); return; }
+      if (event.key !== "Tab") return;
+      const modal = document.querySelector<HTMLElement>(".replace-cover-modal");
+      const focusable = modal?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [tabindex="0"]');
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       window.clearTimeout(focusTimer);
@@ -172,8 +183,9 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
   function chooseReplacementCover(file: File | null) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setError("Choose an image file to replace the cover."); return; }
+    if (!file.type.startsWith("image/")) { setCoverSelectionError("Choose an image file to replace the cover."); return; }
     setReplacementCover(file);
+    setCoverSelectionError(null);
     setError(null);
   }
 
@@ -535,7 +547,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                 <div><span>Replacement preview</span>{replacementPreviewUrl ? <img src={replacementPreviewUrl} alt="Selected replacement cover" /> : <div className="metadata-cover-empty">No replacement selected</div>}</div>
               </div>
               <input ref={coverFileInputRef} className="replace-cover-file-input" type="file" accept="image/*" disabled={saving} aria-label="Choose replacement cover image" onChange={(event) => { chooseReplacementCover(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }} />
-              <div ref={coverDropzoneRef} className={coverDragActive ? "replace-cover-dropzone active" : "replace-cover-dropzone"} role="button" tabIndex={0} aria-label="Drop or paste an image here, or browse for an image"
+              {coverSelectionError && <p className="error-message" role="alert">{coverSelectionError}</p>}
+              <div ref={coverDropzoneRef} className={coverDragActive ? "replace-cover-dropzone active" : "replace-cover-dropzone"} role="group" tabIndex={0} aria-label="Drop or paste an image here, or browse for an image"
                 onClick={() => coverFileInputRef.current?.click()}
                 onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); coverFileInputRef.current?.click(); } }}
                 onDragEnter={(event) => { event.preventDefault(); setCoverDragActive(true); }}
