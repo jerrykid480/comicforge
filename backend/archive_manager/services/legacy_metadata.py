@@ -447,7 +447,6 @@ def _legacy_kind(raw: bytes, name: str) -> tuple[str | None, dict[str, Any]]:
     return None, {}
 
 
-
 def _install_staged_archive(staged: Path, source: Path) -> None:
     """Install a validated archive while retaining the original by rename, not copy."""
     descriptor, rollback_name = tempfile.mkstemp(
@@ -455,9 +454,14 @@ def _install_staged_archive(staged: Path, source: Path) -> None:
     )
     os.close(descriptor)
     rollback = Path(rollback_name)
-    rollback.unlink()
 
-    os.replace(source, rollback)
+    try:
+        # mkstemp reserves a unique rollback name. os.replace atomically
+        # replaces that empty placeholder with the original archive.
+        os.replace(source, rollback)
+    except OSError:
+        rollback.unlink(missing_ok=True)
+        raise
     try:
         os.replace(staged, source)
     except OSError as install_error:
@@ -471,6 +475,7 @@ def _install_staged_archive(staged: Path, source: Path) -> None:
         raise
 
     rollback.unlink(missing_ok=True)
+
 
 def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
     """Atomically normalize embedded legacy metadata in a CBZ into ComicInfo v2.0.
