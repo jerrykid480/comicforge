@@ -10,7 +10,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 ## Repository state
 
-- CR-005 implementation is in progress on branch `fix/cr-005-explicit-inspection-repair`, based on `main` commit `da3473add6e3485389fc4397db1355c6eb59f3de`. The change adds an Off-by-default Auto Migration setting, read-only inspection previews, explicit repair/open-without-repair actions, and repair reporting. CI and PR review are pending.
+- CR-005 implementation is in progress on branch `fix/cr-005-explicit-inspection-repair`, based on `main` commit `da3473add6e3485389fc4397db1355c6eb59f3de`. The change adds an Off-by-default Auto Migration setting, read-only inspection previews, explicit migration/normalization actions, and migration reporting. CI and PR review are pending.
 
 - PR #266 unified the maximum size of bulk comic operations at 500. Its squash merge commit is `77b377072bb7f57a448c97ab27e169ee71f4651d`; later merged work is included in the verified baseline above.
 - PR #260 refreshed the project records after the optimization. It changed documentation only. PR #265 refreshed the accepted CR-002 decision before PR #266.
@@ -77,7 +77,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR
 - CR-002: Accepted current behavior. The project owner chose to retain the existing manual-identification Notes proposal behavior, including its replacement of existing Notes when the proposal is accepted. No implementation change is approved.
 - CR-003: Resolved by merged PR #266. All bulk comic operations use the shared 500-item limit, with frontend enforcement and explicit folder truncation reporting.
 - CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
-- CR-005: In progress on `fix/cr-005-explicit-inspection-repair`. Owner-approved behavior: Auto Migration is an Off-by-default On/Off setting. With it Off, inspection remains read-only and offers Migrate now, Open without repair, and Enable Auto Migration. Repair migrates existing embedded legacy metadata into current ComicInfo.xml while preserving the information; duplicate ComicInfo repair retains the newest copy. With it On, supported repairs run during inspection and are reported. CI and merge verification are pending.
+- CR-005: In progress on `fix/cr-005-explicit-inspection-repair`. Owner-approved behavior: Auto Migration is an Off-by-default On/Off setting. With it Off, inspection remains read-only and offers Migrate now, Open without changes, and Enable Auto Migration. Migration moves existing embedded legacy metadata into current ComicInfo.xml while preserving the information; duplicate normalization retains the newest copy. With it On, supported repairs run during inspection and are reported. CI and merge verification are pending.
 - CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
 - CR-009: Resolved by merged PR #275. Startup recovery requests the single retained finished Auto Run directly through `GET /api/jobs/latest-finished`; PR and post-merge CI both passed all seven jobs.
 - CR-010: Add browser-level regression coverage for key React workflows.
