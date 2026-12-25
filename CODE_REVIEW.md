@@ -1,7 +1,8 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #297  
+**Review baseline:** `main` commit `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #289  
+**Finding update:** CR-012 and CR-013 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6` on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
 
