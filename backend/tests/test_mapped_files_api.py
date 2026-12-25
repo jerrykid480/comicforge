@@ -130,7 +130,7 @@ def test_duplicate_comicinfo_is_inspected_without_rewriting_until_repair(tmp_pat
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["duplicate_comicinfo"]
     assert repaired.json()["inspection"]["repair_methods"] == [
-        {"type": "duplicate_comicinfo", "method": "CBZ copy-and-patch (Preferred, optimized)"},
+        {"type": "duplicate_comicinfo", "method": "CBZ copy-and-patch (Preferred)"},
     ]
     with ZipFile(source) as archive:
         assert [name for name in archive.namelist() if name.lower().endswith("comicinfo.xml")] == ["ComicInfo.xml"]
@@ -206,7 +206,7 @@ def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) 
     assert response.json()["inspection"]["metadata"]["issue_number"] == "2"
     assert response.json()["inspection"]["metadata"]["writer"] == "Writer Name"
     assert response.json()["xml_action"] == "updated"
-    assert response.json()["write_method"] == "CBZ copy-and-patch (Preferred, optimized)"
+    assert response.json()["write_method"] == "CBZ copy-and-patch (Preferred)"
     assert sorted(path.name for path in tmp_path.iterdir()) == ["Batman 001.cbz"]
     with ZipFile(source, "r") as archive:
         assert archive.read("001.jpg") == b"page"
@@ -230,7 +230,7 @@ def test_save_metadata_writes_filename_fields_and_honors_manual_series_override(
     assert b"<Number>1</Number>" in xml
     assert response.json()["inspection"]["metadata_source"] == "ComicInfo.xml"
     assert response.json()["xml_action"] == "created"
-    assert response.json()["write_method"] == "CBZ copy-and-patch (Preferred, optimized)"
+    assert response.json()["write_method"] == "CBZ copy-and-patch (Preferred)"
 
 
 def test_invalid_metadata_does_not_modify_original_cbz(tmp_path: Path, monkeypatch) -> None:
