@@ -14,8 +14,8 @@ from .storage_paths import StoragePaths
 JOB_SCHEMA_VERSION = 1
 
 # Keep recent finished runs for review without allowing history to grow forever.
-JOB_RETENTION_DAYS = 90
-MAX_FINISHED_JOBS = 100
+JOB_RETENTION_DAYS = 30
+MAX_FINISHED_JOBS = 20
 MAX_EVENTS_PER_JOB = 2000
 
 
