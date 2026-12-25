@@ -3,19 +3,17 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `a1dd3f781b77402515525c39e650315b980a1144`  
-**Latest merged PR:** [#288, Refresh project records after PR #287](https://github.com/jerrykid480/comicforge/pull/288)
+**Verified application baseline commit:** `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`  
+**Latest merged PR:** [#289, Report ComicInfo XML write methods in Activity Center](https://github.com/jerrykid480/comicforge/pull/289)
 
-PR #287 is merged. It adds deterministic Playwright browser regression coverage for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked, so browser tests do not depend on ComicVine or an external comic library. Pinned Playwright and Chromium are installed in frontend CI. Post-merge Application CI run [#51770210438](https://github.com/jerrykid480/comicforge/actions/runs/51770210438), run #1322, completed successfully with all seven jobs successful. The Docker runtime smoke-test step is intentionally skipped on the push event; it passed in the PR workflow.
+PR #289 is merged. Completed Activity Center results now report whether ComicInfo.xml was created, updated, or deleted, identify the affected comic, and show the archive write or conversion method when known. The reporting covers CBZ copy-and-patch, streamed ZIP rebuilds for legacy migration, CBR-to-CBZ conversion through bsdtar or the 7-Zip fallback, and the direct 7-Zip-backed deletion path. Bulk Edit summarizes XML actions and method counts. PR CI and post-merge Application CI run [#51773549552](https://github.com/jerrykid480/comicforge/actions/runs/51773549552), run #1342, completed successfully with all seven jobs successful. The Docker runtime smoke test is intentionally skipped on the push event; it passed in the PR workflow.
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
-## Work in progress
-
-- Branch `feature/activity-center-xml-write-details` adds Activity Center details for ComicInfo XML creation, update, and deletion. Successful entries identify the affected comic and the archive write/conversion method, including CBR-to-CBZ primary, fallback, and direct-deletion paths, plus automatic and manual metadata migration methods. Single-file and Bulk Edit activity summaries are included. This work is not merged or released yet.
-
 ## Repository state
 
+- PR #289 merged as `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`. Activity Center XML create/update/delete reporting, affected comic paths, archive write/conversion methods, migration method details, and Bulk Edit method summaries are complete. Post-merge Application CI run #1342 passed all seven jobs.
+- PR #288 refreshed project records after PR #287.
 - PR #287 merged as `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`; CR-010 browser regression coverage is complete. Post-merge Application CI run #1322 passed all seven jobs.
 - PR #286 merged as `8d8b62678b536729f02d96f556e4bcefa9935817`; it records the automatic migration Activity Center reporting fix as complete.
 - PR #285 merged as `c718b7774e289a8dbdde88c1506ae8f54240c257`. Automatic migrations during selected-file and folder inspection now create Activity Center results with affected comic names and migration types. The PR updated the code-review report, decisions register, project status, and roadmap, and all seven PR Application CI jobs passed.
@@ -60,6 +58,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
+- PR #289 completed Activity Center XML write/conversion method reporting. Post-merge Application CI run #1342 passed all seven jobs.
 - PR #287 completed CR-010 with deterministic Playwright coverage for five critical React workflows and CI execution. Post-merge Application CI run #1322 passed all seven jobs.
 - PR #285 closed the Auto Migration Activity Center reporting gap for selected-file and folder inspection. Successful changes are summarized with affected comic names and migration types; no-op and failed inspections are omitted. The PR and all seven required PR CI jobs passed.
 

@@ -302,7 +302,7 @@ The current workflow resolves the application version from the latest reachable 
 
 The Application CI workflow checks repository integrity, branding, backend tests, frontend tests/build, Compose configuration, and Docker build/publish. A change-detection job skips the Docker job when a push or pull request changes only Markdown files, files under `docs/`, or files under `.github/`; application, dependency, Docker, and other build-context changes still run it. Manual workflow dispatch always runs the Docker job. The repository, branding, backend, frontend, and Compose checks continue to run for documentation-only changes. The Docker job depends on change detection and all five validation jobs.
 
-The frontend test command currently runs the Node regression suites for identification matching and product provenance, followed by a TypeScript build and Vite build. There are no React component or browser end-to-end test suites in the current frontend test directory.
+The frontend test command runs the Node regression suites for identification matching and product provenance, followed by the Playwright browser regression suite and TypeScript/Vite production build. Playwright tests cover Auto Migration settings persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked so the browser suite does not depend on ComicVine or an external comic library.
 
 The ComicInfo schema monitor is a separate scheduled workflow. It checks for upstream schema changes and can create/update a review PR. It does not automatically replace the production schema.
 
