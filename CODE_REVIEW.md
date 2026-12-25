@@ -3,7 +3,7 @@
 **Review baseline:** `main` commit `19ea20f2ad2da5e32501ee954c14413f2793a269`  
 **Reviewed:** 2026-12-24 (America/Phoenix), baseline refresh after PR #265  
 **Review type:** Static code and architecture review, with current CI results verified  
-**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259; other findings remain unchanged.
+**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 is addressed by PR #266, pending CI and merge verification.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 
@@ -11,7 +11,7 @@ This report records findings and risks. It is not an approved implementation bac
 
 The application has meaningful safeguards: mapped-path confinement, archive entry validation, bounded ComicInfo and cover reads, XML schema validation, staged archive writes, a serialized write lock, durable Auto Run jobs, restart recovery, retry baselines, provider request limits, and a broad backend test suite.
 
-The remaining open findings are:
+The review findings and risks are:
 1. Legacy metadata migration can read very large archive members completely into memory while rebuilding a CBZ.
 2. Manual identification can replace existing user Notes with generated provenance.
 3. CR-003, inconsistent bulk comic operation limits, is addressed by PR #266 and awaits CI/merge verification.
