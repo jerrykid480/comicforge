@@ -10,9 +10,10 @@ from pydantic import BaseModel, Field
 
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
+from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
 from archive_manager.services.metadata_save import archive_write_lock
 
-MAX_AUTO_RUN_ITEMS = 500
+MAX_AUTO_RUN_ITEMS = MAX_BULK_COMIC_ITEMS
 
 router = APIRouter(prefix="/api/jobs", tags=["background jobs"])
 

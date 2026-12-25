@@ -21,13 +21,14 @@ from archive_manager.services.series_grouping import group_inspected_comics
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 from archive_manager.services.metadata_save import delete_comicinfo, save_comic_metadata, archive_write_lock
 from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
+from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
 from archive_manager.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
 MAX_DIRECTORY_ITEMS = 1000
 class InspectMappedRequest(BaseModel):
-    paths: list[str] = Field(min_length=1, max_length=100)
+    paths: list[str] = Field(min_length=1, max_length=MAX_BULK_COMIC_ITEMS)
 
 
 class InspectFolderRequest(BaseModel):
@@ -46,7 +47,7 @@ class SaveMetadataRequest(BaseModel):
 
 
 class RenameFilesRequest(BaseModel):
-    paths: list[str] = Field(min_length=1, max_length=100)
+    paths: list[str] = Field(min_length=1, max_length=MAX_BULK_COMIC_ITEMS)
     format: str = Field(min_length=1, max_length=240)
     issue_padding: int = Field(default=3, ge=0, le=5)
     volume_padding: int = Field(default=2, ge=0, le=5)
@@ -211,14 +212,18 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
                 [name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()],
                 key=str.casefold,
             )
-            candidates.extend(
-                current_path / filename
-                for filename in sorted(filenames, key=str.casefold)
-                if not filename.startswith(".")
-                and not (current_path / filename).is_symlink()
-                and (current_path / filename).suffix.casefold() in COMIC_EXTENSIONS
-            )
-            if len(candidates) > 100:
+            for filename in sorted(filenames, key=str.casefold):
+                candidate = current_path / filename
+                if (
+                    filename.startswith(".")
+                    or candidate.is_symlink()
+                    or candidate.suffix.casefold() not in COMIC_EXTENSIONS
+                ):
+                    continue
+                candidates.append(candidate)
+                if len(candidates) > MAX_BULK_COMIC_ITEMS:
+                    break
+            if len(candidates) > MAX_BULK_COMIC_ITEMS:
                 break
     else:
         try:
@@ -243,16 +248,16 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
         except (OSError, ValueError):
             continue
         selected_paths.append(relative)
-        if len(selected_paths) > 100:
+        if len(selected_paths) > MAX_BULK_COMIC_ITEMS:
             break
 
     if not selected_paths:
         return {"results": [], "total_found": 0, "truncated": False, "series_grouping": group_inspected_comics([])}
 
-    limited_paths = sorted(selected_paths[:100], key=str.casefold)
+    limited_paths = sorted(selected_paths[:MAX_BULK_COMIC_ITEMS], key=str.casefold)
     result = inspect_mapped_comics(InspectMappedRequest(paths=limited_paths))
     result["total_found"] = len(selected_paths)
-    result["truncated"] = len(selected_paths) > 100
+    result["truncated"] = len(selected_paths) > MAX_BULK_COMIC_ITEMS
     result["series_grouping"] = group_inspected_comics(result["results"])
     return result
 
