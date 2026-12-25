@@ -31,6 +31,23 @@ from archive_manager.services.mapped_paths import configured_root, safe_mapped_p
 _ARCHIVE_WRITE_LOCK = threading.RLock()
 
 
+def _preserve_archive_for_rollback(source: Path) -> Path:
+    """Retain the original inode without copying the complete archive."""
+    descriptor, rollback_name = tempfile.mkstemp(
+        prefix=".archive-manager-rollback-", suffix=source.suffix, dir=source.parent,
+    )
+    os.close(descriptor)
+    rollback = Path(rollback_name)
+    rollback.unlink()
+    try:
+        os.link(source, rollback)
+    except OSError:
+        # Some mounted filesystems do not support hard links. A same-directory
+        # rename is the safe fallback and keeps the original bytes intact.
+        os.replace(source, rollback)
+    return rollback
+
+
 def _verify_embedded_metadata(
     archive_path: Path,
     inspection: dict[str, Any],
@@ -134,18 +151,6 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
     installed_conversion_path = False
     try:
         original_stat = comic_path.stat()
-        if not converting_cbr:
-            backup_descriptor, backup_name = tempfile.mkstemp(
-                prefix=".archive-manager-rollback-", suffix=".cbz", dir=comic_path.parent,
-            )
-            os.close(backup_descriptor)
-            backup_path = Path(backup_name)
-            try:
-                shutil.copy2(comic_path, backup_path)
-                rollback_path = backup_path
-            except Exception:
-                backup_path.unlink(missing_ok=True)
-                raise
         if converting_cbr:
             if progress_callback:
                 stage_cbr_as_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
@@ -163,10 +168,12 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         # Validate staged output before installation, then validate the final path
         # after installation. A failed final check must not consume the source CBR
         # or leave a failed CBZ metadata update in place.
-        inspection = validate_cbz_integrity(staged_path)
+        inspection = validate_cbz_integrity(staged_path, verify_crc=converting_cbr)
         _verify_embedded_metadata(staged_path, inspection, updates)
 
         staged_size = staged_path.stat().st_size
+        if not converting_cbr:
+            rollback_path = _preserve_archive_for_rollback(comic_path)
         if converting_cbr:
             try:
                 os.link(staged_path, destination_path)
@@ -186,7 +193,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             os.replace(staged_path, comic_path)
             saved_path = comic_path
             try:
-                inspection = validate_cbz_integrity(saved_path)
+                inspection = validate_cbz_integrity(saved_path, verify_crc=False)
                 _verify_embedded_metadata(saved_path, inspection, updates)
             except Exception:
                 if rollback_path is not None and rollback_path.exists():
@@ -221,8 +228,9 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        if rollback_path is not None:
-            rollback_path.unlink(missing_ok=True)
+        if rollback_path is not None and rollback_path.exists():
+            os.replace(rollback_path, comic_path)
+            rollback_path = None
         raise
     except CBZWriteError as exc:
         staged_path.unlink(missing_ok=True)
@@ -272,11 +280,6 @@ def _delete_comicinfo(
     installed = False
     try:
         original_stat = comic_path.stat()
-        if not converting_cbr:
-            backup_descriptor, backup_name = tempfile.mkstemp(prefix=".archive-manager-rollback-", suffix=".cbz", dir=comic_path.parent)
-            os.close(backup_descriptor)
-            backup = Path(backup_name)
-            shutil.copy2(comic_path, backup)
         if converting_cbr:
             stage_cbr_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
         else:
@@ -284,9 +287,11 @@ def _delete_comicinfo(
         os.chmod(staged, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged, original_stat.st_uid, original_stat.st_gid)
-        inspection = validate_cbz_integrity(staged)
+        inspection = validate_cbz_integrity(staged, verify_crc=converting_cbr)
         if inspection.get("metadata_source") == "ComicInfo.xml":
             raise CBZWriteError("ComicInfo.xml remains in the staged archive")
+        if not converting_cbr:
+            backup = _preserve_archive_for_rollback(comic_path)
         if converting_cbr:
             os.link(staged, destination)
             installed = True
@@ -301,7 +306,7 @@ def _delete_comicinfo(
             os.replace(staged, comic_path)
             saved_path = comic_path
             try:
-                inspection = validate_cbz_integrity(saved_path)
+                inspection = validate_cbz_integrity(saved_path, verify_crc=False)
                 if inspection.get("metadata_source") == "ComicInfo.xml":
                     raise CBZWriteError("ComicInfo.xml remains in the updated archive")
             except Exception:
