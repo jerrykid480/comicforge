@@ -170,9 +170,7 @@ Notable gaps identified during this review:
 
 ### Frontend
 
-The current frontend Node test suites cover identification-matching parity and product-provenance normalization. The build runs TypeScript compilation and Vite production build. There are no React component interaction or browser end-to-end tests.
-
-There are no React component interaction tests or browser end-to-end tests in the current frontend test directory. In particular, the Notes proposal overwrite and rename-over-100 selection behavior are not covered by UI tests.
+The current frontend Node test suites cover identification-matching parity and product-provenance normalization. The build runs TypeScript compilation and Vite production build. There are no React component interaction tests or browser end-to-end tests in the current frontend test directory. In particular, the Notes proposal overwrite and rename-over-100 selection behavior are not covered by UI tests.
 
 ### CI verification at refreshed review
 
