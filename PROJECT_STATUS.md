@@ -13,6 +13,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 - PR #255 is merged. `main` points to merge commit `8ec7a50b4c006cf9251f832c95397ee43bf5867b`.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
 - Open PR #256 limits Auto Run jobs to 500 comics and is awaiting CI/review verification.
+- Open PR #257 separates the Docker Hub description from `README.md`; its six required CI checks were queued at the latest verification.
 - Post-merge Application CI run [#51719688855](https://github.com/jerrykid480/comicforge/actions/runs/51719688855) completed successfully with all six jobs passing.
 - The Docker build/publish job successfully published the `develop` image and updated the Docker Hub description. The Docker runtime smoke-test step is PR-only and was skipped on this push event by design.
 - The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
