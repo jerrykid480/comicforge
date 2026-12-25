@@ -8,13 +8,15 @@
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
+The current approved change removes Unraid-specific template generation and its supporting files. ComicForge remains a standard Docker application.
+
 ## Repository state
 
 - At the start of the code audit, `main` pointed to the application baseline commit above. PR #252 is merged. This audit is being delivered in a documentation-only PR and does not change application code.
 - PR #251 and PR #252 are merged. PR #252's seven PR checks passed, including its Docker runtime smoke test.
 - No other open pull requests or open issues were found at the start of the audit.
 - The post-merge Application CI run [#51717043899](https://github.com/jerrykid480/comicforge/actions/runs/51717043899) completed successfully.
-- All seven jobs completed successfully: repository integrity, branding validation, backend tests, frontend identification tests and build, Compose validation, Unraid template generation, and Docker build/publish.
+- The seven-job baseline run completed successfully before the Unraid template job was removed. The current Application CI workflow has six jobs: repository integrity, branding validation, backend tests, frontend identification tests and build, Compose validation, and Docker build/publish.
 - The Docker build/publish job published the `develop` image on the push to `main`. The workflow's Docker runtime smoke-test step is PR-only and was skipped for this push event by design.
 - The active `Protect Main` ruleset currently has an empty required status-check list. CI results must therefore be inspected manually before merging, and GitHub native Auto-merge must not be relied on to wait for CI.
 
@@ -37,7 +39,7 @@ Verified implementation areas include:
 - Background Auto Run jobs, interrupted-job recovery, per-item retry, event polling, and bounded finished-job history.
 - Activity Center reporting for active operations and completed Auto Run history.
 - Persistent application settings and SQLite-backed cache and job storage.
-- Docker packaging and CI-generated Unraid template.
+- Docker packaging with CI build, runtime smoke testing, and image publishing.
 
 Supported archive scope remains CBZ and CBR. CB7 and other archive formats are not currently supported. ComicVine identification is user-directed and review-based, not unattended whole-library automatic tagging.
 

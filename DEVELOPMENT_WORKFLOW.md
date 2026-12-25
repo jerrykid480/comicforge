@@ -28,8 +28,7 @@ The current CI workflow is `.github/workflows/ci.yml`. At the baseline it includ
 3. Backend tests
 4. Frontend identification tests and build
 5. Validate Compose configuration
-6. Generate Unraid template
-7. Build Docker image and publish when eligible
+6. Build Docker image and publish when eligible
 
 The repository-integrity job checks required paths, a minimum tracked-file count, and an unusually large PR deletion threshold. The Docker job depends on the integrity, branding, backend, frontend, and Compose jobs.
 

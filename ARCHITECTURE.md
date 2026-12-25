@@ -287,7 +287,7 @@ The current workflow resolves the application version from the latest reachable 
 
 ### CI and schema monitoring
 
-The Application CI workflow checks repository integrity, branding, backend tests, frontend tests/build, Compose configuration, Unraid template generation, and Docker build/publish. The Docker job depends on repository integrity, branding, backend, frontend, and Compose validation.
+The Application CI workflow checks repository integrity, branding, backend tests, frontend tests/build, Compose configuration, and Docker build/publish. It does not generate platform-specific deployment templates. The Docker job depends on repository integrity, branding, backend, frontend, and Compose validation.
 
 The frontend test command currently runs the Node regression suites for identification matching and product provenance, followed by a TypeScript build and Vite build. There are no React component or browser end-to-end test suites in the current frontend test directory.
 
@@ -322,6 +322,6 @@ The active `Protect Main` ruleset requires pull requests and prevents non-fast-f
 | Bulk edit | `BulkMetadataEditor.tsx`, `batchProcessing.ts`, `MetadataEditor.tsx` |
 | Rename | `App.tsx`, `api/files.py`, rename helpers/tests |
 | Persistent settings/cache | `app_settings.py`, `cache_store.py`, `discovery_store.py`, `storage_paths.py` |
-| Product identity | `branding.json`, `product_identity.py`, identity tests, Unraid generator |
+| Product identity | `branding.json`, `product_identity.py`, and identity tests |
 
 Before changing behavior, read the relevant tests and [DECISIONS.md](DECISIONS.md). Record new decisions and update the relevant documentation in the same PR as the code change.
