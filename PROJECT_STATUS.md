@@ -3,16 +3,16 @@
 **Last verified:** 2026-12-24 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified main commit:** `f843d85a2229c7f580cded62dbd6a4f70db49aa6`  
-**Latest merged PR:** [#259, Optimize CBZ ComicInfo writes with copy-and-patch](https://github.com/jerrykid480/comicforge/pull/259)
+**Verified application baseline commit:** `f843d85a2229c7f580cded62dbd6a4f70db49aa6`  
+**Latest merged PR:** [#260, Refresh project records after CBZ optimization](https://github.com/jerrykid480/comicforge/pull/260)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- PR #259 is merged. `main` points to merge commit `f843d85a2229c7f580cded62dbd6a4f70db49aa6`.
-- The post-merge Application CI run [#51731058857](https://github.com/jerrykid480/comicforge/actions/runs/51731058857) is the verification run for PR #259.
-- PR #259 implemented the approved CBZ copy-and-patch optimization and merged it into `main`.
+- PR #259 implemented the approved CBZ copy-and-patch optimization. Its merge commit `f843d85a2229c7f580cded62dbd6a4f70db49aa6` is the current application code baseline.
+- PR #260 refreshed the project records after the optimization. It changed documentation only, so the application code baseline remains `f843d85a2229c7f580cded62dbd6a4f70db49aa6`.
+- The post-merge Application CI run [#51731058857](https://github.com/jerrykid480/comicforge/actions/runs/51731058857) for PR #259 completed successfully with all six jobs passing.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
 - The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
 
@@ -44,6 +44,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
+- PR #260 refreshed the project records to mark the CBZ optimization complete.
 - PR #259 optimized CBZ ComicInfo writes, duplicate repair, and deletion using copy-and-patch ZIP record compaction. PR #258 streamed legacy archive migration and removed the full rollback copy.
 - PR #256 limited Auto Run jobs to 500 comics per job, with backend validation, matching frontend enforcement, tests, and updated decision/review records.
 - PR #255 reconciled project documentation with the verified repository state.
