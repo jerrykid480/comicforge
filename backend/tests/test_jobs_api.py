@@ -97,10 +97,10 @@ def test_submission_captures_fresh_metadata_and_fingerprint_under_archive_lock(t
 
 
 
-def test_auto_run_job_request_limit_is_10000():
+def test_auto_run_job_request_limit_is_500():
     item = {"path": "comics/one.cbz"}
-    accepted = jobs_api.CreateJobRequest(items=[item] * 10000)
-    assert len(accepted.items) == 10000
+    accepted = jobs_api.CreateJobRequest(items=[item] * 500)
+    assert len(accepted.items) == 500
 
     with pytest.raises(ValidationError):
-        jobs_api.CreateJobRequest(items=[item] * 10001)
+        jobs_api.CreateJobRequest(items=[item] * 501)
