@@ -24,10 +24,11 @@ Items should be added only after:
 
 ## Work in progress
 
-- CBR-to-CBZ one-pass conversion fast path and compatibility fallback.
+No approved work is currently in progress.
 
 ## Completed work
 
+- PR #263: one-pass `bsdtar` CBR-to-CBZ conversion with temporary-CBZ metadata patching, validation, and the existing 7-Zip fallback. CI Docker build and smoke test passed. Real-world performance benchmarks and RAR3/RAR4 coverage remain follow-up validation.
 - PR #259: CBZ ComicInfo updates, duplicate repair, and deletion use bounded copy-and-patch ZIP record compaction, preserving page payloads without decompression or recompression.
 
 Other completed work is recorded in [CHANGELOG.md](CHANGELOG.md) and verified against merged pull requests.
