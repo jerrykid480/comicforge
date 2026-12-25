@@ -219,7 +219,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   async function saveMetadata() {
     if (!hasChanges || saving) return;
     setSaving(true);
-    const activityId = startActivity("Save ComicInfo.xml", `Saving ${path.split(/[\\/]/).pop() ?? path}`);
+    const activityId = startActivity("Save ComicInfo.xml", "");
     setError(null);
     const updates: Record<string, unknown> = metadataSource === "Filename"
       ? Object.fromEntries(Object.entries(draft).filter(([, value]) => value.trim()))
@@ -251,14 +251,14 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         for (const line of lines) {
           if (!line.trim()) continue;
           const event = JSON.parse(line);
-          if (event.type === "progress") { const percent = Number(event.percent); updateActivity(activityId, { progress: percent, message: `Saving ComicInfo.xml, ${percent}%` }); }
+          if (event.type === "progress") { const percent = Number(event.percent); updateActivity(activityId, { progress: percent, message: "" }); }
           else if (event.type === "error") throw new Error(event.detail ?? "Unable to save ComicInfo metadata.");
           else if (event.type === "complete") payload = event.data;
         }
         if (done) break;
       }
       if (!payload) throw new Error("The save ended without a completion result.");
-      finishActivity(activityId, "success", "ComicInfo.xml saved successfully.");
+      finishActivity(activityId, "success", payload.path ?? path);
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setActiveTab("Issue");
