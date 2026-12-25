@@ -21,6 +21,7 @@ The review findings and risks are:
 7. CR-009, latest-finished Auto Run startup recovery, resolved by merged PR #275.
 8. CR-010, browser-level React regression coverage, resolved by merged PR #287.
 9. CR-006, CR-008, and CR-011 are also resolved as recorded in their finding entries.
+10. CR-013, per-comic inspection error visibility, is approved and implemented in the current pull request, pending CI and merge verification.
 
 Two findings from the supplied review list are already resolved by PR #247: cache disk-size reporting and stale browser cover images. The main ruleset finding is also resolved by the verified `Protect Main` configuration.
 
