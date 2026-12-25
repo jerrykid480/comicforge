@@ -53,8 +53,8 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `POST /api/providers/comicvine/issue-metadata` | Retrieve full issue metadata and credits |
 | `GET /api/providers/comicvine/status` | Provider configuration and usage information |
 | `POST /api/jobs` | Create a durable Auto Run job |
-| `GET /api/jobs`, `GET /api/jobs/{id}` | List jobs or return one job and its items |
-| `GET /api/jobs/{id}/events` | Read persisted progress events after an event ID |
+| `GET /api/jobs`, `GET /api/jobs/{id}` | List jobs or return a consistent full job snapshot and event cursor |
+| `GET /api/jobs/{id}/updates`, `GET /api/jobs/{id}/events` | Read bounded event pages after a cursor; updates include only changed item records |
 | `POST /api/jobs/{id}/items/{item_id}/retry` | Retry one failed item with a fresh baseline |
 | `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache`, `DELETE /api/cache/{category}` | Cache statistics, cleanup, and category clearing |
 | `GET /api/settings`, `PUT /api/settings` | Persistent application preferences |
@@ -224,10 +224,11 @@ The current fingerprint is file size plus modification time in nanoseconds. It p
 
 - Finished jobs are retained for 30 days, with a maximum of 20 finished jobs.
 - Active and queued jobs are exempt from finished-job cleanup.
-- The store retains up to 2,000 events per job when cleanup runs.
-- Job cleanup runs at startup and every 24 hours.
+- The store retains at most 2,000 events per job, enforcing the cap as each event is appended. Periodic cleanup remains responsible for finished-job age/count retention and database maintenance.
+- The Auto Run UI loads a consistent full item snapshot once, then polls the incremental updates endpoint every 1.5 seconds.
+- Each update response is limited to 200 events and includes only item records referenced by those events. A next-event cursor allows the client to drain backlogs in bounded pages.
+- If a client cursor predates retained event history, the API requests a full snapshot resynchronization rather than silently skipping item changes.
 - Auto Run progress events are persisted in SQLite.
-- The Auto Run UI polls the job and event endpoints every 1.5 seconds.
 - The Activity Center is the history surface. The Auto Run screen is for the current run only.
 
 ### Missed completion behavior
