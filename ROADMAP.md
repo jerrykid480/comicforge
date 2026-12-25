@@ -16,6 +16,8 @@ CR-005 explicit inspection metadata migration controls were completed in merged 
 
 The CBZ copy-and-patch optimization was completed in PR #259.
 
+CR-013 is approved: expose per-comic inspection errors from the red X through an accessible, selectable popover with a Copy error action. Failed comics remain unselectable.
+
 Items should be added only after:
 - The current behavior and code have been checked.
 - The desired outcome and boundaries have been agreed with the project owner.
@@ -25,10 +27,6 @@ Items should be added only after:
 ## Work in progress
 
 No approved implementation PR is currently in progress. CR-013 is approved for implementation: expose per-comic inspection errors through a selectable popover on the red X, with a Copy error action. PR #297's folder-open correction has been field-tested in Docker. The exact original production trigger remains unconfirmed.
-
-## Approved upcoming work
-
-- CR-013: expose per-comic inspection errors from the red X through an accessible, selectable popover with a Copy error action. Failed comics remain unselectable.
 
 ## Completed work
 
