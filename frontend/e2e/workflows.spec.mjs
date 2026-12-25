@@ -161,7 +161,7 @@ async function launchApp(page, options = {}) {
       return route.fulfill({
         status: 200,
         contentType: "application/x-ndjson",
-        body: JSON.stringify({ type: "complete", data: result }) + "\\n",
+        body: JSON.stringify({ type: "complete", data: result }) + "\n",
       });
     }
     if (pathname === "/api/comics/save-metadata" && method === "POST") {
