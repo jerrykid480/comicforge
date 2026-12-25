@@ -24,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-- CR-005: Add the Off-by-default Auto Repair setting, read-only inspection behavior when Off, explicit repair/open-without-repair popup actions, and preservation-focused messaging. See DECISIONS.md for the approved behavior.
+- CR-005: Add the Off-by-default Auto Repair setting, read-only inspection behavior when Off, explicit migrate/open-without-changes popup actions, and preservation-focused messaging. See DECISIONS.md for the approved behavior.
 
 ## Completed work
 
