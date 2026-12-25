@@ -15,7 +15,7 @@ test("summarizes one automatic legacy metadata migration", () => {
     {
       count: 1,
       message: "Auto Migration completed for 1 comic(s) during inspection",
-      detail: "Issue 01.cbz: legacy metadata migrated (Streamed ZIP rebuild)",
+      detail: "Issue 01.cbz: legacy metadata migrated (Streamed ZIP rebuild (Standard migration path))",
     },
   );
 });
@@ -43,7 +43,7 @@ test("summarizes duplicate normalization and multiple migrated comics", () => {
     },
   ]);
   assert.equal(summary.count, 2);
-  assert.equal(summary.detail, "A.cbz: legacy metadata migrated (Streamed ZIP rebuild), duplicate ComicInfo entries normalized (CBZ copy-and-patch)\nB.cbz: duplicate ComicInfo entries normalized (CBZ copy-and-patch)");
+  assert.equal(summary.detail, "A.cbz: legacy metadata migrated (Streamed ZIP rebuild (Standard migration path)), duplicate ComicInfo entries normalized (CBZ copy-and-patch (Preferred, optimized))\nB.cbz: duplicate ComicInfo entries normalized (CBZ copy-and-patch (Preferred, optimized))");
 });
 
 test("ignores failed inspections and comics without automatic changes", () => {
