@@ -3,7 +3,7 @@
 **Review baseline:** `main` commit `4700f7e28836b97b4fef3f075300156bfa488668`  
 **Reviewed:** 2026-12-24 (America/Phoenix), focused baseline refresh after PR #257  
 **Review type:** Static code and architecture review, with current CI results verified  
-**Code changes made during this review:** None
+**Implementation follow-up:** CR-001 is being addressed in [PR #258](https://github.com/jerrykid480/comicforge/pull/258); other findings remain unchanged.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 
@@ -35,7 +35,7 @@ The shared archive limits allow a member up to 2 GiB and total uncompressed cont
 
 **Suggested correction:** Stream each retained member from `original.open(info)` into `output.open(copy.copy(info), "w")` in bounded chunks, preserving the original ZIP metadata and validating the completed staged archive. Add a regression test that demonstrates bounded streaming for a large member.
 
-**Status:** Implementation in progress on `fix/cr-001-stream-legacy-migration`. The change streams retained members in bounded chunks and replaces the original by rename to a rollback path, avoiding a full rollback copy. Do not mark resolved until the PR is merged and relevant checks pass.
+**Status:** Implementation in progress in [PR #258](https://github.com/jerrykid480/comicforge/pull/258) on `fix/cr-001-stream-legacy-migration`. The change streams retained members in bounded chunks and replaces the original by rename to a rollback path, avoiding a full rollback copy. Do not mark resolved until the PR is merged and relevant checks pass.
 
 ### CR-002: Manual identification can overwrite existing Notes
 
@@ -184,7 +184,7 @@ The current frontend Node test suites cover identification-matching parity and p
 
 This is a source review of the application at the stated commit, combined with verification of GitHub workflow and ruleset state. CI tests/builds were run by GitHub Actions and verified. This review did not perform independent production load testing, fuzzing, penetration testing, or a manual browser session against a running container.
 
-No application behavior was changed as part of this audit. Findings must be discussed and approved before being turned into code changes or roadmap items.
+The baseline audit itself made no application changes. CR-001 has since been approved and its implementation is tracked in [PR #258](https://github.com/jerrykid480/comicforge/pull/258). Other findings must be discussed and approved before being turned into code changes or roadmap items.
 
 ## 6. How to maintain this report
 
