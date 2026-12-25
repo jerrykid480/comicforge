@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
+import subprocess
 import tempfile
 import zipfile
 from collections.abc import Callable
@@ -13,7 +15,12 @@ import rarfile
 from zipremove import ZipFile as RepackingZipFile
 
 from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
-from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
+from archive_manager.services.archive_inspector import (
+    IMAGE_EXTENSIONS,
+    ArchiveInspectionError,
+    _natural_key,
+    inspect_cbz,
+)
 from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
     MAX_COMICINFO_BYTES,
@@ -27,6 +34,8 @@ class CBZWriteError(RuntimeError):
 
 
 _ARCHIVE_COPY_CHUNK_SIZE = 4 * 1024 * 1024
+_CBR_BSDTAR_TIMEOUT_SECONDS = 30 * 60
+_LOGGER = logging.getLogger(__name__)
 
 
 def _comicinfo_entries(infos: list[zipfile.ZipInfo]) -> list[zipfile.ZipInfo]:
@@ -102,17 +111,131 @@ def _read_zip_comment(path: Path) -> bytes:
         return archive.comment
 
 
+def _cbr_page_names(entries: list[object]) -> list[str]:
+    """Return image member names in the same natural order used by inspection."""
+    names = [
+        str(entry.filename)
+        for entry in entries
+        if not entry.is_dir()
+        and PurePosixPath(str(entry.filename).replace("\\", "/")).suffix.casefold() in IMAGE_EXTENSIONS
+        and not PurePosixPath(str(entry.filename).replace("\\", "/")).as_posix().startswith("__MACOSX/")
+    ]
+    return sorted(names, key=_natural_key)
+
+
+def _run_bsdtar_conversion(source: Path, temporary: Path) -> None:
+    """Convert one complete RAR archive with libarchive, without extracting to disk."""
+    environment = os.environ.copy()
+    environment["LANG"] = "C.UTF-8"
+    environment["LC_ALL"] = "C.UTF-8"
+    subprocess.run(
+        ["bsdtar", "-cf", str(temporary), "--format", "zip", "--options", "zip:compression=store", f"@{source}"],
+        check=True, capture_output=True, text=True, env=environment,
+        timeout=_CBR_BSDTAR_TIMEOUT_SECONDS,
+    )
+
+
+def _patch_converted_comicinfo(temporary: Path, updates: dict[str, object | None]) -> None:
+    """Update ComicInfo in a disposable converted CBZ using raw-record repacking."""
+    with zipfile.ZipFile(temporary, "r") as archive:
+        metadata_entries = _comicinfo_entries(archive.infolist())
+        if len(metadata_entries) > 1:
+            raise CBZWriteError("Converted archive contains multiple ComicInfo.xml files")
+        if metadata_entries:
+            info = metadata_entries[0]
+            if info.file_size > MAX_COMICINFO_BYTES:
+                raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+            with archive.open(info, "r") as member:
+                existing_xml = member.read(MAX_COMICINFO_BYTES + 1)
+            if len(existing_xml) > MAX_COMICINFO_BYTES:
+                raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+        else:
+            existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
+
+    updated_xml = update_comicinfo_xml(existing_xml, updates)
+    with RepackingZipFile(temporary, "a") as archive:
+        metadata_entries = _comicinfo_entries(archive.infolist())
+        removed = [archive.remove(info) for info in metadata_entries]
+        if removed:
+            archive.repack(removed, chunk_size=_ARCHIVE_COPY_CHUNK_SIZE)
+        metadata_info = zipfile.ZipInfo("ComicInfo.xml")
+        metadata_info.compress_type = zipfile.ZIP_STORED
+        archive.writestr(metadata_info, updated_xml)
+
+
+def _convert_cbr_with_rarfile(
+    source: Path,
+    temporary: Path,
+    updates: dict[str, object | None],
+    progress_callback: Callable[[int, int], None] | None,
+) -> None:
+    """Compatibility fallback using the existing 7-Zip-backed rarfile reader."""
+    with rarfile.RarFile(source, mode="r", errors="strict") as original:
+        entries = original.infolist()
+        validate_archive_entries(entries)
+        files = [entry for entry in entries if not entry.is_dir()]
+        metadata_entries = [
+            entry for entry in files
+            if PurePosixPath(str(entry.filename).replace("\\", "/")).name.casefold() == "comicinfo.xml"
+        ]
+        if len(metadata_entries) > 1:
+            raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
+        if metadata_entries:
+            info = metadata_entries[0]
+            if int(getattr(info, "file_size", 0)) > MAX_COMICINFO_BYTES:
+                raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+            with original.open(info, mode="r") as member:
+                existing_xml = member.read(MAX_COMICINFO_BYTES + 1)
+            if len(existing_xml) > MAX_COMICINFO_BYTES:
+                raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+        else:
+            existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
+        updated_xml = update_comicinfo_xml(existing_xml, updates)
+        progress_total = len(entries) + (0 if metadata_entries else 1)
+        progress_completed = 0
+        with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
+            for info in entries:
+                name = str(info.filename).replace("\\", "/")
+                if info.is_dir() and not name.endswith("/"):
+                    name += "/"
+                try:
+                    date_time = tuple(info.date_time)
+                except (AttributeError, TypeError):
+                    date_time = (1980, 1, 1, 0, 0, 0)
+                zip_info = zipfile.ZipInfo(name, date_time=date_time)
+                zip_info.compress_type = zipfile.ZIP_STORED
+                zip_info.create_system = 3
+                if info.is_dir():
+                    zip_info.external_attr = (0o40755 << 16) | 0x10
+                    output.writestr(zip_info, b"")
+                elif metadata_entries and info is metadata_entries[0]:
+                    continue
+                else:
+                    with original.open(info, mode="r") as source_member:
+                        with output.open(zip_info, "w") as target_member:
+                            shutil.copyfileobj(source_member, target_member, length=1024 * 1024)
+                progress_completed += 1
+                if progress_callback:
+                    progress_callback(progress_completed, progress_total)
+            metadata_info = zipfile.ZipInfo("ComicInfo.xml")
+            metadata_info.compress_type = zipfile.ZIP_STORED
+            output.writestr(metadata_info, updated_xml)
+            progress_completed += 1
+            if progress_callback:
+                progress_callback(progress_completed, progress_total)
+
+
 def stage_cbr_as_cbz_metadata_update(
     source_path: str | Path,
     staged_path: str | Path,
     updates: dict[str, object | None],
     progress_callback: Callable[[int, int], None] | None = None,
 ) -> Path:
-    """Convert a CBR to a staged CBZ, update ComicInfo, and leave the CBR untouched.
+    """Convert CBR with one-pass bsdtar first and the 7-Zip-backed path as fallback.
 
-    Comic page and attachment bytes are copied unchanged and stored without
-    recompression. The caller is responsible for atomically installing the
-    staged CBZ and deleting the source only after installation succeeds.
+    The original CBR is only listed before conversion. The temporary CBZ is
+    patched and fully validated before it is installed at the staged path.
+    The caller deletes the source only after the staged file is installed.
     """
     source = Path(source_path).resolve(strict=True)
     staged = Path(staged_path).resolve()
@@ -134,58 +257,29 @@ def stage_cbr_as_cbz_metadata_update(
         with rarfile.RarFile(source, mode="r", errors="strict") as original:
             entries = original.infolist()
             validate_archive_entries(entries)
-            files = [entry for entry in entries if not entry.is_dir()]
-            metadata_entries = [
-                entry for entry in files
-                if PurePosixPath(str(entry.filename).replace("\\", "/")).name.casefold() == "comicinfo.xml"
-            ]
-            if len(metadata_entries) > 1:
-                raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
-            if metadata_entries:
-                info = metadata_entries[0]
-                if int(getattr(info, "file_size", 0)) > MAX_COMICINFO_BYTES:
-                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-                with original.open(info, mode="r") as member:
-                    existing_xml = member.read(MAX_COMICINFO_BYTES + 1)
-                if len(existing_xml) > MAX_COMICINFO_BYTES:
-                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-            else:
-                existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
-            updated_xml = update_comicinfo_xml(existing_xml, updates)
-            replaced = False
-            progress_total = len(entries) + (0 if metadata_entries else 1)
-            progress_completed = 0
-            with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
-                for info in entries:
-                    name = str(info.filename).replace("\\", "/")
-                    if info.is_dir() and not name.endswith("/"):
-                        name += "/"
-                    try:
-                        date_time = tuple(info.date_time)
-                    except (AttributeError, TypeError):
-                        date_time = (1980, 1, 1, 0, 0, 0)
-                    zip_info = zipfile.ZipInfo(name, date_time=date_time)
-                    zip_info.compress_type = zipfile.ZIP_STORED
-                    zip_info.create_system = 3
-                    if info.is_dir():
-                        zip_info.external_attr = (0o40755 << 16) | 0x10
-                        output.writestr(zip_info, b"")
-                    elif metadata_entries and info is metadata_entries[0]:
-                        replaced = True
-                        continue
-                    else:
-                        with original.open(info, mode="r") as source_member:
-                            with output.open(zip_info, "w") as target_member:
-                                shutil.copyfileobj(source_member, target_member, length=1024 * 1024)
-                    progress_completed += 1
-                    if progress_callback:
-                        progress_callback(progress_completed, progress_total)
-                metadata_info = zipfile.ZipInfo("ComicInfo.xml")
-                metadata_info.compress_type = zipfile.ZIP_STORED
-                output.writestr(metadata_info, updated_xml)
-                progress_completed += 1
-                if progress_callback:
-                    progress_callback(progress_completed, progress_total)
+            expected_pages = _cbr_page_names(entries)
+
+        try:
+            _run_bsdtar_conversion(source, temporary)
+            _patch_converted_comicinfo(temporary, updates)
+            with zipfile.ZipFile(temporary, "r") as converted_zip:
+                converted_pages = sorted(
+                    (
+                        info.filename for info in converted_zip.infolist()
+                        if not info.is_dir()
+                        and PurePosixPath(info.filename.replace("\\", "/")).suffix.casefold() in IMAGE_EXTENSIONS
+                        and not PurePosixPath(info.filename.replace("\\", "/")).as_posix().startswith("__MACOSX/")
+                    ),
+                    key=_natural_key,
+                )
+            if converted_pages != expected_pages:
+                raise CBZWriteError("bsdtar changed page names or order")
+            if progress_callback:
+                progress_callback(max(1, len(entries)), max(1, len(entries)))
+        except Exception as exc:
+            temporary.unlink(missing_ok=True)
+            _LOGGER.warning("bsdtar CBR conversion failed, trying rarfile fallback: %s", exc)
+            _convert_cbr_with_rarfile(source, temporary, updates, progress_callback)
 
         with zipfile.ZipFile(temporary, "r") as validation:
             bad_member = validation.testzip()
@@ -193,14 +287,12 @@ def stage_cbr_as_cbz_metadata_update(
                 raise CBZWriteError(f"Converted archive failed CRC validation: {bad_member}")
         with temporary.open("rb") as stream:
             converted = inspect_cbz(stream, source.stem + ".cbz")
-        with source.open("rb") as stream:
-            original_inspection = inspect_cbr(stream, source.name)
         if converted.get("metadata") is None:
             raise CBZWriteError("Converted archive does not contain readable ComicInfo metadata")
-        if converted.get("page_count") != original_inspection.get("page_count"):
-            raise CBZWriteError("Converted archive page count does not match the original CBR")
-        if converted.get("pages") != original_inspection.get("pages"):
+        if converted.get("pages") != expected_pages:
             raise CBZWriteError("Converted archive page names or reading order do not match the original CBR")
+        if converted.get("page_count") != len(expected_pages):
+            raise CBZWriteError("Converted archive page count does not match the original CBR")
         os.replace(temporary, staged)
         return staged
     except (rarfile.Error, zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError,
@@ -214,7 +306,6 @@ def stage_cbr_as_cbz_metadata_update(
         if isinstance(exc, CBZWriteError):
             raise
         raise CBZWriteError(f"Unable to convert CBR to CBZ safely: {exc}") from exc
-
 
 def stage_cbz_metadata_update(
     source_path: str | Path,
