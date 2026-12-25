@@ -4,7 +4,7 @@
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
 **Verified application baseline commit:** `f843d85a2229c7f580cded62dbd6a4f70db49aa6`  
-**Latest merged PR:** [#262, Skip Docker publishing for documentation-only changes](https://github.com/jerrykid480/comicforge/pull/262)
+**Latest merged PR:** [#263, Speed up CBR conversion with bsdtar and fallback](https://github.com/jerrykid480/comicforge/pull/263)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
@@ -15,10 +15,6 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 - The post-merge Application CI run [#51731058857](https://github.com/jerrykid480/comicforge/actions/runs/51731058857) for PR #259 completed successfully with all six jobs passing.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
 - The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
-
-## Work in progress
-
-- Approved: speed up CBR-to-CBZ metadata conversion with one-pass `bsdtar` conversion, temporary-CBZ ComicInfo patching, full validation, and the existing `rarfile`/7-Zip fallback. 7-Zip remains installed for inspection and compatibility. Implementation is in progress on `performance/cbr-bsdtar-conversion`; completion depends on CI and real-archive compatibility checks.
 
 ## Application overview
 
@@ -48,6 +44,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
+- PR #263 added one-pass `bsdtar` CBR-to-CBZ conversion, temporary-CBZ ComicInfo patching, full validation, and the existing `rarfile`/7-Zip fallback. Docker build and smoke test passed in CI. Performance on the user's largest real-world CBR files and RAR3/RAR4 compatibility remain to be benchmarked.
 - PR #262 skips Docker publishing for documentation-only changes while retaining the other validation jobs.
 - PR #260 refreshed the project records to mark the CBZ optimization complete.
 - PR #259 optimized CBZ ComicInfo writes, duplicate repair, and deletion using copy-and-patch ZIP record compaction. PR #258 streamed legacy archive migration and removed the full rollback copy.
