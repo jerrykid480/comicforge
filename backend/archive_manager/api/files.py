@@ -216,7 +216,7 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
                     {
                         "type": repair_type,
                         "method": (
-                            "CBZ copy-and-patch (Preferred, optimized)"
+                            "CBZ copy-and-patch (Preferred)"
                             if repair_type == "duplicate_comicinfo"
                             else "Streamed ZIP rebuild (Standard migration path)"
                         ),
@@ -333,7 +333,7 @@ def repair_comic_metadata(request: RepairMetadataRequest) -> dict[str, Any]:
         {
             "type": repair_type,
             "method": (
-                "CBZ copy-and-patch (Preferred, optimized)"
+                "CBZ copy-and-patch (Preferred)"
                 if repair_type == "duplicate_comicinfo"
                 else "Streamed ZIP rebuild (Standard migration path)"
             ),
