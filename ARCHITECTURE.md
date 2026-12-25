@@ -58,7 +58,7 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `GET /api/jobs/{id}/updates`, `GET /api/jobs/{id}/events` | Read bounded event pages after a cursor; updates include only changed item records |
 | `POST /api/jobs/{id}/items/{item_id}/retry` | Retry one failed item with a fresh baseline |
 | `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache`, `DELETE /api/cache/{category}` | Cache statistics, cleanup, and category clearing |
-| `GET /api/settings`, `PUT /api/settings` | Persistent application preferences, including the Auto Repair toggle |
+| `GET /api/settings`, `PUT /api/settings` | Persistent application preferences, including the Auto Migration toggle |
 | `POST /api/comics/repair-metadata` | Explicitly repair one CBZ after the user chooses Repair now |
 
 The separate `POST /inspect` upload endpoint in `api/comics.py` is not the primary mapped-library UI flow.
@@ -140,13 +140,13 @@ ComicInfo XML is limited to 2 MiB. Cover source members are limited to 32 MiB an
 
 ### Inspection and explicit CBZ metadata repair
 
-Mapped CBZ inspection is read-only when the persistent Auto Repair setting is Off (the default). If it detects supported legacy embedded metadata or duplicate ComicInfo.xml entries, it returns a preview and marks the result as requiring repair. The frontend presents Repair now, Open without repair, and Enable Auto Repair.
+Mapped CBZ inspection is read-only when the persistent Auto Migration setting is Off (the default). If it detects supported legacy embedded metadata or duplicate ComicInfo.xml entries, it returns a preview and marks the result as requiring repair. The frontend presents Repair now, Open without repair, and Enable Auto Migration.
 
 Legacy sources include ComicBookInfo in the ZIP comment, MetronInfo, CoMet, and ACBF. Existing ComicInfo values take precedence and missing values are filled from recognized legacy sources. Repair migrates the existing information into the current ComicInfo v2.0 standard. It does not discard the metadata information. MetronInfo is retained; other recognized legacy members and the ComicBookInfo ZIP comment are removed only after the generated ComicInfo file is validated. Open without repair uses the existing embedded metadata and leaves the archive unchanged.
 
 When duplicate ComicInfo.xml entries exist, read-only inspection uses the newest entry for its preview. Explicit repair keeps the newest entry by ZIP timestamp, with the later archive entry winning a timestamp tie, normalizes it to root-level `ComicInfo.xml`, and removes the other copies.
 
-Enable Auto Repair turns on the setting for future inspections and does not repair the comic that triggered the prompt. When Auto Repair is On, inspection automatically applies supported legacy migration and duplicate repair, then includes the completed repairs in its inspection result. Legacy migration streams retained archive members in bounded 1 MiB chunks. CBZ metadata saves, duplicate ComicInfo repair, and ComicInfo deletion use a bounded 4 MiB archive copy followed by ZIP-record compaction, then append or remove ComicInfo without decompressing comic pages. Metadata-only patch validation checks archive structure and unchanged non-ComicInfo member records without a full CRC scan; explicit integrity validation and CBR conversions retain full CRC checks.
+Enable Auto Migration turns on the setting for future inspections and does not repair the comic that triggered the prompt. When Auto Migration is On, inspection automatically applies supported legacy migration and duplicate repair, then includes the completed repairs in its inspection result. Legacy migration streams retained archive members in bounded 1 MiB chunks. CBZ metadata saves, duplicate ComicInfo repair, and ComicInfo deletion use a bounded 4 MiB archive copy followed by ZIP-record compaction, then append or remove ComicInfo without decompressing comic pages. Metadata-only patch validation checks archive structure and unchanged non-ComicInfo member records without a full CRC scan; explicit integrity validation and CBR conversions retain full CRC checks.
 
 ### ComicInfo XML policy
 
@@ -257,7 +257,7 @@ All server-side persistent data is rooted under `/config`.
 
 | Location | Contents | Retention/behavior |
 |---|---|---|
-| `/config/settings.json` | Rename template, padding, identification layout, Auto Repair toggle | Atomic JSON replacement; retained until changed |
+| `/config/settings.json` | Rename template, padding, identification layout, Auto Migration toggle | Atomic JSON replacement; retained until changed |
 | `/config/cache/application.sqlite3` | Provider/cover cache entries and confirmed ComicVine series history | Cache categories have separate TTLs; cache payload cap is 1 GiB; series history has a 365-day inactivity TTL |
 | `/config/cache/discovery.sqlite3` | Browse and recursive-discovery snapshots | 10-minute inactivity TTL; maximum 4 browse sessions and 4 discovery sessions |
 | `/config/jobs/jobs.sqlite3` | Durable jobs, job items, snapshots, results, and events | Finished-job retention: 30 days and one job; active/queued jobs exempt |
