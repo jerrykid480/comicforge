@@ -12,13 +12,15 @@ This report records findings and risks. It is not an approved implementation bac
 The application has meaningful safeguards: mapped-path confinement, archive entry validation, bounded ComicInfo and cover reads, XML schema validation, staged archive writes, a serialized write lock, durable Auto Run jobs, restart recovery, retry baselines, provider request limits, and a broad backend test suite.
 
 The review findings and risks are:
-1. Legacy metadata migration can read very large archive members completely into memory while rebuilding a CBZ.
-2. Manual identification can replace existing user Notes with generated provenance.
-3. CR-003, inconsistent bulk comic operation limits, was resolved by merged PR #266.
-4. Auto Run polling returns every item for a job and can return an unbounded batch of events.
-5. CBZ inspection can rewrite archives during inspection without a separate confirmation or a clear frontend notice.
-6. Startup recovery now checks the single retained finished Auto Run directly (CR-009 resolved by PR #275).
-7. CR-010 browser-level regression coverage for critical React workflows is complete in merged PR #287.
+1. CR-001, bounded-memory legacy metadata migration, resolved by merged PR #258.
+2. CR-002, manual-identification Notes proposal behavior, accepted by the project owner and not approved for change.
+3. CR-003, consistent bulk comic operation limits, resolved by merged PR #266.
+4. CR-004, incremental Auto Run polling and bounded event responses, resolved by merged PR #268.
+5. CR-005, explicit metadata migration controls and Activity Center reporting, resolved by merged PRs #277, #279, #281, and #285.
+6. CR-007, Auto Run file replacement fingerprinting, implemented by merged PR #283.
+7. CR-009, latest-finished Auto Run startup recovery, resolved by merged PR #275.
+8. CR-010, browser-level React regression coverage, resolved by merged PR #287.
+9. CR-006, CR-008, and CR-011 are also resolved as recorded in their finding entries.
 
 Two findings from the supplied review list are already resolved by PR #247: cache disk-size reporting and stale browser cover images. The main ruleset finding is also resolved by the verified `Protect Main` configuration.
 
