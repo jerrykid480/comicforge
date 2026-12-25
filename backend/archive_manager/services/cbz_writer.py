@@ -481,12 +481,9 @@ def validate_cbz_integrity(
     archive_path: str | Path,
     *,
     expected_pages: list[str] | None = None,
+    verify_crc: bool = True,
 ) -> dict[str, object]:
-    """Read every CBZ member to verify CRCs, then validate its archive structure.
-
-    This is intentionally run on the installed destination as well as on staged
-    output, so the caller only reports success after the final path is readable.
-    """
+    """Validate CBZ structure, optionally scanning every member to verify CRCs."""
     path = Path(archive_path)
     try:
         if verify_crc:
