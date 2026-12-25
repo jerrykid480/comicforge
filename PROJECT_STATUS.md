@@ -3,8 +3,8 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `4759c145f4c3ac28442de9f949b430ec35869f9a`  
-**Latest merged PR:** [#271, Redesign Activity Center reporting and Auto Run history](https://github.com/jerrykid480/comicforge/pull/271)
+**Verified application baseline commit:** `4274e6988e0ad95998143b83613bc98a41bd49aa`  
+**Latest merged PR:** [#273, Keep only the latest finished Auto Run in Activity Center](https://github.com/jerrykid480/comicforge/pull/273)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
