@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 
 export type ConfirmDialogAction = {
   label: string;
   variant?: "primary" | "secondary" | "danger";
   disabled?: boolean;
   onClick: () => void | Promise<void>;
+  icon?: LucideIcon;
 };
 
 type ConfirmDialogProps = {
@@ -12,6 +14,7 @@ type ConfirmDialogProps = {
   description?: string;
   children?: ReactNode;
   actions?: ConfirmDialogAction[];
+  actionLayout?: "default" | "icon";
   onClose: () => void;
   role?: "dialog" | "alertdialog";
   closeOnEscape?: boolean;
@@ -24,6 +27,7 @@ export default function ConfirmDialog({
   description,
   children,
   actions = [],
+  actionLayout = "default",
   onClose,
   role = "dialog",
   closeOnEscape = true,
@@ -136,16 +140,17 @@ export default function ConfirmDialog({
         {description && <p id={descriptionId}>{description}</p>}
         {children && <div className="confirm-dialog-content">{children}</div>}
         {actions.length > 0 && (
-          <div className="confirm-dialog-actions">
+          <div className={`confirm-dialog-actions${actionLayout === "icon" ? " icon-actions" : ""}`}>
             {actions.map((action) => (
               <button
                 key={action.label}
                 type="button"
-                className={action.variant === "primary" ? "primary-button" : action.variant === "danger" ? "secondary-button danger-button" : "secondary-button"}
+                className={(action.variant === "primary" ? "primary-button" : action.variant === "danger" ? "secondary-button danger-button" : "secondary-button") + (actionLayout === "icon" ? " confirm-dialog-icon-action" : "")}
                 disabled={busy || action.disabled}
                 onClick={() => void runAction(action)}
               >
-                {busyAction === action.label ? "Please wait..." : action.label}
+                {action.icon && <action.icon size={21} aria-hidden="true" />}
+                {action.icon ? <span>{busyAction === action.label ? "Please wait..." : action.label}</span> : busyAction === action.label ? "Please wait..." : action.label}
               </button>
             ))}
           </div>
