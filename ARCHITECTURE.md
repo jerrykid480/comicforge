@@ -138,7 +138,7 @@ Recognized legacy sources include ComicBookInfo in the ZIP comment, MetronInfo, 
 
 If multiple ComicInfo.xml entries exist, inspection invokes duplicate repair. The repair keeps the newest entry by ZIP timestamp, with the later archive entry winning a timestamp tie, normalizes the kept entry to the root-level `ComicInfo.xml`, and removes the other copies.
 
-These are automatic behaviors during mapped CBZ inspection, not separate user confirmation steps. Legacy metadata migration streams retained archive members in bounded 1 MiB chunks. CBZ metadata saves and ComicInfo deletion use a bounded 4 MiB archive copy followed by ZIP-record compaction, then append or remove ComicInfo without decompressing comic pages. Metadata-only patch validation checks archive structure and unchanged non-ComicInfo member records without a full CRC scan; explicit integrity validation and CBR conversions retain full CRC checks. Review [CODE_REVIEW.md](CODE_REVIEW.md) for the remaining product-transparency note.
+These are automatic behaviors during mapped CBZ inspection, not separate user confirmation steps. Legacy metadata migration streams retained archive members in bounded 1 MiB chunks. CBZ metadata saves, duplicate ComicInfo repair, and ComicInfo deletion use a bounded 4 MiB archive copy followed by ZIP-record compaction, then append or remove ComicInfo without decompressing comic pages. Metadata-only patch validation checks archive structure and unchanged non-ComicInfo member records without a full CRC scan; explicit integrity validation and CBR conversions retain full CRC checks. Review [CODE_REVIEW.md](CODE_REVIEW.md) for the remaining product-transparency note.
 
 ### ComicInfo XML policy
 
