@@ -1452,13 +1452,11 @@ function AppContent() {
                 const path = pendingSelectionPath;
                 const savedPath = await savePendingMetadataForSelection(path);
                 if (!savedPath) return;
-                setBulkSelection((current) => {
-                  if (current.size >= MAX_BULK_COMIC_ITEMS) {
-                    setError(`You can select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
-                    return current;
-                  }
-                  return new Set(current).add(savedPath);
-                });
+                if (bulkSelection.size >= MAX_BULK_COMIC_ITEMS) {
+                  setError(`You can select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+                } else {
+                  setBulkSelection((current) => new Set(current).add(savedPath));
+                }
                 setPendingSelectionPath(null);
               },
             },
@@ -1695,13 +1693,11 @@ function AppContent() {
                           setPendingSelectionPath(item.path);
                           return;
                         }
-                        setBulkSelection((current) => {
-                          if (current.size >= MAX_BULK_COMIC_ITEMS) {
-                            setError(`You can select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
-                            return current;
-                          }
-                          return new Set(current).add(item.path);
-                        });
+                        if (bulkSelection.size >= MAX_BULK_COMIC_ITEMS) {
+                          setError(`You can select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+                        } else {
+                          setBulkSelection((current) => new Set(current).add(item.path));
+                        }
                       }}
                     >
                       <FileArchive size={18} />
