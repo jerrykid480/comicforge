@@ -170,3 +170,32 @@ def test_job_history_includes_per_outcome_item_counts(tmp_path: Path):
         "pending_items": 1,
         "running_items": 0,
     }
+
+def test_latest_finished_job_endpoint_returns_only_latest_finished_snapshot(tmp_path: Path):
+    from datetime import datetime, timedelta, timezone
+
+    store = JobStore(tmp_path)
+    finished = store.create_job([{"path": "/finished.cbz"}])
+    active = store.create_job([{"path": "/active.cbz"}])
+    now = datetime.now(timezone.utc)
+    with store._connect() as connection:
+        connection.execute(
+            "UPDATE jobs SET status='completed', finished_at=?, updated_at=? WHERE id=?",
+            (now.isoformat(), now.isoformat(), finished),
+        )
+        connection.execute(
+            "UPDATE jobs SET status='running', started_at=? WHERE id=?",
+            ((now + timedelta(seconds=1)).isoformat(), active),
+        )
+
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(job_store=store)))
+    result = asyncio.run(jobs_api.get_latest_finished_job(request))
+    assert result["job"]["id"] == finished
+    assert [item["path"] for item in result["items"]] == ["/finished.cbz"]
+
+
+def test_latest_finished_job_endpoint_returns_empty_snapshot_when_no_history(tmp_path: Path):
+    store = JobStore(tmp_path)
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(job_store=store)))
+    result = asyncio.run(jobs_api.get_latest_finished_job(request))
+    assert result == {"job": None, "items": [], "last_event_id": 0}

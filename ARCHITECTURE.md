@@ -54,6 +54,7 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `GET /api/providers/comicvine/status` | Provider configuration and usage information |
 | `POST /api/jobs` | Create a durable Auto Run job |
 | `GET /api/jobs`, `GET /api/jobs/{id}` | List jobs or return a consistent full job snapshot and event cursor |
+| `GET /api/jobs/latest-finished` | Return the single newest retained finished Auto Run and its full item snapshot for missed-completion recovery |
 | `GET /api/jobs/{id}/updates`, `GET /api/jobs/{id}/events` | Read bounded event pages after a cursor; updates include only changed item records |
 | `POST /api/jobs/{id}/items/{item_id}/retry` | Retry one failed item with a fresh baseline |
 | `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache`, `DELETE /api/cache/{category}` | Cache statistics, cleanup, and category clearing |
@@ -199,6 +200,9 @@ Confirmed ComicVine volume associations are stored in the shared application cac
 The service throttles requests globally, coalesces identical in-flight requests, caches provider responses, bounds response size, and retries transient failures. The API key remains server-side. Provider image hosts and redirects are allowlisted by the cover-matching service.
 
 ## 5. Auto Run lifecycle
+
+Finished-job history retains only the newest terminal run. The Activity Center uses the regular job list, which includes active/queued work plus that one finished run. Startup recovery calls `GET /api/jobs/latest-finished` directly, so it checks exactly the same saved run without paging through job history.
+
 
 Auto Run is a durable backend job, not a browser-only loop.
 

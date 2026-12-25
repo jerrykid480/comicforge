@@ -119,16 +119,18 @@ The queued and processing fingerprints use file size and `st_mtime_ns`. This cat
 
 **Status:** Resolved by [PR #247](https://github.com/jerrykid480/comicforge/pull/247), merged as `d97431c7918729650b45df21ca70f3c93554e9b8`. Cache statistics now report cached payload bytes separately from physical SQLite database disk usage, including the database, WAL, and shared-memory sidecar files. The 1 GiB eviction limit continues to apply to payload bytes, not total database disk usage. Regression tests cover the disk-size reporting.
 
-### CR-009: Multiple missed Auto Run completions can be overlooked
+### CR-009: Startup recovery should use the single retained finished run
 
 **Severity:** Medium reliability concern  
-**Area:** `frontend/src/App.tsx:285-310`
+**Area:** `frontend/src/App.tsx`, `backend/archive_manager/api/jobs.py`, `services/job_store.py`
 
-Startup recovery requests the latest 100 jobs, then uses `.find()` to select only the first qualifying terminal job completed after the last-active timestamp and not already handled. It loads and displays only that job. If multiple jobs finish while the application is closed, the other completions are not collected into the recovery notice. Activity Center history remains available, but the recovery popup does not account for all missed completions.
+The original finding described multiple missed completions, but Auto Run is processed sequentially and the application retains only the newest finished job. There is no need for a multi-notification queue or to scan a page of job history. The popup should inspect exactly the same single finished run that Activity Center retains.
 
-**Suggested correction:** Collect every qualifying missed job and present all results without losing the existing one-time dismissal behavior. Consider whether a combined summary or sequential notices best fits the current modal design. Add regression coverage for multiple missed jobs, ordering, and already-handled jobs.
+**Correction in progress:** Added a dedicated `GET /api/jobs/latest-finished` endpoint that returns the newest retained terminal job and its item details from one database snapshot. Startup recovery now requests that one record directly, then applies the existing last-active timestamp and one-time handled-job checks. Active and queued jobs remain available through the normal job-list endpoint and are unaffected.
 
-**Status:** Open finding. No code change made.
+**Verification:** Regression tests cover selecting the latest finished job even when a newer active job exists, returning its full item snapshot, and the no-history case. PR CI is pending.
+
+**Status:** Implementation in PR, pending CI and merge.
 
 ### CR-010: Frontend regression coverage does not exercise React workflows
 
