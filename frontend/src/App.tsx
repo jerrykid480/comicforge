@@ -12,6 +12,7 @@ import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, sele
 import { buildProductNotes } from "./shared/productProvenance";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
+import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 
 
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
@@ -1107,6 +1108,7 @@ function AppContent() {
       await clearPageNames();
       const inspected = await requestInspection(paths);
       setResults(inspected);
+      recordAutomaticMigrationActivity(inspected);
       promptForDetectedRepairs(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
       setPickerMode(null);
@@ -1186,6 +1188,7 @@ function AppContent() {
       }
       if (!completed) throw new Error("Folder discovery expired more than once. Please try again.");
       setResults(inspected);
+      recordAutomaticMigrationActivity(inspected);
       promptForDetectedRepairs(inspected);
       setActiveResultPath(inspected.find((item) => item.ok)?.path ?? inspected[0]?.path ?? null);
       setPickerMode(null);
@@ -1307,6 +1310,13 @@ function AppContent() {
     } finally {
       setAutoRepairSaving(false);
     }
+  }
+
+  function recordAutomaticMigrationActivity(items: InspectionResult[]) {
+    const summary = summarizeAutomaticMigrations(items);
+    if (!summary) return;
+    const activityId = startActivity("Auto Migration", `Migrating metadata in ${summary.count} comic(s)`);
+    finishActivity(activityId, "success", summary.message, summary.detail);
   }
 
   function promptForDetectedRepairs(items: InspectionResult[]) {

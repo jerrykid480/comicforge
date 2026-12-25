@@ -24,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-- No approved implementation item is currently in progress.
+- Auto Migration Activity Center reporting: surface automatic metadata changes after selected-file and folder inspection, with a summary count and per-comic details. Add focused frontend regression tests. The backend already returns the applied migration types; this work connects those results to the session activity feed.
 
 ## Completed work
 
