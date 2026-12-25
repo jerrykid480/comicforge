@@ -3,8 +3,8 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `f735a4bd14f9498607660c4d0dadcd83438db7cc`  
-**Latest merged PR:** [#270, Match XML save activity display to deletion](https://github.com/jerrykid480/comicforge/pull/270)
+**Verified application baseline commit:** `4759c145f4c3ac28442de9f949b430ec35869f9a`  
+**Latest merged PR:** [#271, Redesign Activity Center reporting and Auto Run history](https://github.com/jerrykid480/comicforge/pull/271)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
@@ -36,7 +36,7 @@ Verified implementation areas include:
 - Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management. Cache payload bytes and actual SQLite disk usage are reported separately.
 - Archive-aware HTTP revalidation for thumbnail and high-resolution cover images.
 - Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 resolved by PR #268), and bounded finished-job history. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
-- Activity Center reporting for active operations, recent session notifications, and durable Auto Run history, including per-outcome counts and expandable per-comic results.
+- Activity Center reporting for active operations, recent session notifications, and durable Auto Run history, including per-outcome counts and expandable per-comic results (PR #271).
 - Persistent application settings and SQLite-backed cache and job storage.
 - Docker packaging with CI build, runtime smoke testing on pull requests, and image publishing.
 
