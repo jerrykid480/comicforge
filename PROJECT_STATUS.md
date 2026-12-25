@@ -64,7 +64,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Outstanding review findings
 
-The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 was resolved by PR #258; the remaining findings are not approved implementation commitments:
+The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 and CR-003 are resolved. The remaining findings are not approved implementation commitments:
 
 - CR-001: Resolved by merged PR #258, which streams retained archive members in bounded 1 MiB chunks and uses rename-based rollback.
 - CR-002: Accepted current behavior. The project owner chose to retain the existing manual-identification Notes proposal behavior, including its replacement of existing Notes when the proposal is accepted. No implementation change is approved.
