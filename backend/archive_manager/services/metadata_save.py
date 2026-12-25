@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import shutil
 import stat
 import tempfile
 import threading
@@ -324,8 +323,9 @@ def _delete_comicinfo(
         staged.unlink(missing_ok=True)
         if installed:
             destination.unlink(missing_ok=True)
-        if backup:
-            backup.unlink(missing_ok=True)
+        if backup and backup.exists():
+            os.replace(backup, comic_path)
+            backup = None
         raise
     except Exception as exc:
         staged.unlink(missing_ok=True)
