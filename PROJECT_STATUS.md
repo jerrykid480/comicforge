@@ -12,7 +12,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 ## Work in progress
 
-- Branch `feature/activity-center-xml-write-details` adds Activity Center details for ComicInfo XML creation, update, and deletion. Successful entries identify the affected comic and the archive write/conversion method, including the CBR-to-CBZ primary, fallback, and direct-deletion paths. Single-file and Bulk Edit activity summaries are included. This work is not merged or released yet.
+- Branch `feature/activity-center-xml-write-details` adds Activity Center details for ComicInfo XML creation, update, and deletion. Successful entries identify the affected comic and the archive write/conversion method, including CBR-to-CBZ primary, fallback, and direct-deletion paths, plus automatic and manual metadata migration methods. Single-file and Bulk Edit activity summaries are included. This work is not merged or released yet.
 
 ## Repository state
 
