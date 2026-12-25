@@ -212,13 +212,17 @@ def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
                 [name for name in directories if not name.startswith(".") and not (current_path / name).is_symlink()],
                 key=str.casefold,
             )
-            candidates.extend(
-                current_path / filename
-                for filename in sorted(filenames, key=str.casefold)
-                if not filename.startswith(".")
-                and not (current_path / filename).is_symlink()
-                and (current_path / filename).suffix.casefold() in COMIC_EXTENSIONS
-            )
+            for filename in sorted(filenames, key=str.casefold):
+                candidate = current_path / filename
+                if (
+                    filename.startswith(".")
+                    or candidate.is_symlink()
+                    or candidate.suffix.casefold() not in COMIC_EXTENSIONS
+                ):
+                    continue
+                candidates.append(candidate)
+                if len(candidates) > MAX_BULK_COMIC_ITEMS:
+                    break
             if len(candidates) > MAX_BULK_COMIC_ITEMS:
                 break
     else:
