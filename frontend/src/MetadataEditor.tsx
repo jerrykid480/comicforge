@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { Check, ChevronDown, Eraser, ImagePlus, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import { normalizeProductNotes } from "./shared/productProvenance";
@@ -166,7 +166,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       if (event.key === "Escape") { setReplaceCoverOpen(false); return; }
       if (event.key !== "Tab") return;
       const modal = document.querySelector<HTMLElement>(".replace-cover-modal");
-      const focusable = modal?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [tabindex="0"]');
+      const focusable = modal?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]):not([type="file"]), [tabindex="0"]');
       if (!focusable?.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -189,7 +189,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setError(null);
   }
 
-  function handleCoverPaste(event: React.ClipboardEvent<HTMLDivElement>) {
+  function handleCoverPaste(event: ClipboardEvent<HTMLDivElement>) {
     const item = Array.from(event.clipboardData.items).find((entry) => entry.kind === "file" && entry.type.startsWith("image/"));
     const file = item?.getAsFile() ?? null;
     if (!file) return;
