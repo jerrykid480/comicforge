@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Fresh baseline established 2026-12-24. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268. The XML save activity display was aligned with deletion in PR #270, the Activity Center redesign was completed in PR #271, and Auto Run history was reduced to the single most recent finished run in PR #273.
+**Status:** Fresh baseline established 2026-12-24. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268. The XML save activity display was aligned with deletion in PR #270, the Activity Center redesign was completed in PR #271, and PR #273 is open to reduce Auto Run history to the single most recent finished run.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -24,11 +24,10 @@ Items should be added only after:
 
 ## Work in progress
 
-- PR #273 follow-up: restore the prior Active operations progress display for running Auto Run jobs and remove the aggregate Running/Completed/Needs attention counters. Keep this adjustment in PR #273.
+- PR #273 (open): retain/display only the most recent finished Auto Run, keep active/queued jobs visible, and restore the prior Active operations progress display for running Auto Run jobs. Remove the aggregate Running/Completed/Needs attention counters.
 
 ## Completed work
 
-- PR #273: Activity Center and backend job listing retain/display only the most recent finished Auto Run, while keeping active and queued jobs visible. Running Auto Run jobs appear in Active operations with live progress, not in finished history.
 - PR #270: consistent ComicInfo save and deletion activity display.
 - PR #269: outside-image click closes the cover lightbox.
 - PR #268: incremental Auto Run polling and bounded event responses.
