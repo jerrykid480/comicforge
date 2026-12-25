@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 after PR #281. The inspection completion notice now uses “Metadata migration completed”. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 explicit inspection metadata migration controls are complete. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268. The XML save activity display was aligned with deletion in PR #270, the Activity Center redesign was completed in PR #271, and PR #273 reduced Auto Run history to the single most recent finished run.
+**Status:** Refreshed 2026-12-25 after PR #283. CR-007 Auto Run fingerprint hardening is complete. The inspection completion notice now uses “Metadata migration completed”. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 explicit inspection metadata migration controls are complete. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268. The XML save activity display was aligned with deletion in PR #270, the Activity Center redesign was completed in PR #271, and PR #273 reduced Auto Run history to the single most recent finished run.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -24,9 +24,11 @@ Items should be added only after:
 
 ## Work in progress
 
-- CR-007: strengthen Auto Run file fingerprints against same-size replacements that preserve modification time. Implementation is in PR #283, awaiting CI and merge verification.
+- No approved implementation item is currently in progress.
 
 ## Completed work
+
+- PR #283: strengthened Auto Run file fingerprints with device, inode, size, modification time, and change time at queue/retry capture, processing start, and pre-save validation. Added regression coverage for same-size replacement with preserved modification time. No archive-content hashing is performed. All seven PR Application CI jobs passed.
 
 - PR #281: updated the inspection completion notice to say “Metadata migration completed” instead of “Metadata repair completed”.
 
