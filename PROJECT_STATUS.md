@@ -4,11 +4,15 @@
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
 **Verified application baseline commit:** `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`  
-**Latest merged PR:** [#289, Report ComicInfo XML write methods in Activity Center](https://github.com/jerrykid480/comicforge/pull/289)
+**Latest merged PR:** [#290, Refresh project records after PR #289](https://github.com/jerrykid480/comicforge/pull/290)
 
 PR #289 is merged. Completed Activity Center results now report whether ComicInfo.xml was created, updated, or deleted, identify the affected comic, and show the archive write or conversion method when known. The reporting covers CBZ copy-and-patch, streamed ZIP rebuilds for legacy migration, CBR-to-CBZ conversion through bsdtar or the 7-Zip fallback, and the direct 7-Zip-backed deletion path. Bulk Edit summarizes XML actions and method counts. PR CI and post-merge Application CI run [#51773549552](https://github.com/jerrykid480/comicforge/actions/runs/51773549552), run #1342, completed successfully with all seven jobs successful. The Docker runtime smoke test is intentionally skipped on the push event; it passed in the PR workflow.
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
+
+## Work in progress
+
+- Branch `feature/previously-tagged-manual-series-candidate` exposes a resolved saved ComicVine series as a separate, first-position manual choice when saved-ID verification fails. It is labeled Previously tagged and Failed verification, shows the saved series cover and verification reason, and is excluded from automatic selection and the ordinary ranked candidate list. Pending CI and merge verification.
 
 ## Repository state
 
