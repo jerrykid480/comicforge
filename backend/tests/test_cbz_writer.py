@@ -232,3 +232,25 @@ def test_duplicate_comicinfo_repair_does_not_replace_archive_if_newest_xml_is_in
         repair_cbz_multiple_comicinfo(source)
 
     assert source.read_bytes() == original
+
+
+
+def test_stages_metadata_update_when_comicinfo_uses_windows_separators(tmp_path: Path) -> None:
+    source = tmp_path / "windows-paths.cbz"
+    staged = tmp_path / "staged.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("pages\\001.jpg", b"page bytes")
+        archive.writestr(
+            "metadata\\ComicInfo.xml",
+            b"<ComicInfo><Series>Old Series</Series><Number>1</Number></ComicInfo>",
+        )
+
+    stage_cbz_metadata_update(source, staged, {"series": "Batman", "issue_number": "2"})
+
+    with ZipFile(staged, "r") as archive:
+        assert b"<Series>Batman</Series>" in archive.read("metadata\\ComicInfo.xml")
+        assert archive.read("pages\\001.jpg") == b"page bytes"
+    result = validate_cbz_integrity(staged)
+    assert result["metadata_source"] == "ComicInfo.xml"
+    assert result["metadata"]["series"] == "Batman"
+    assert result["pages"] == ["pages\\001.jpg"]
