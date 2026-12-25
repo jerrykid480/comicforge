@@ -77,7 +77,7 @@ def test_inspection_prompts_before_legacy_metadata_migration(tmp_path: Path, mon
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["legacy_metadata"]
     assert repaired.json()["inspection"]["repair_methods"] == [
-        {"type": "legacy_metadata", "method": "Streamed ZIP rebuild"},
+        {"type": "legacy_metadata", "method": "Streamed ZIP rebuild", "priority": "Preferred"},
     ]
     with ZipFile(source) as archive:
         assert "ComicInfo.xml" in archive.namelist()
@@ -130,7 +130,7 @@ def test_duplicate_comicinfo_is_inspected_without_rewriting_until_repair(tmp_pat
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["duplicate_comicinfo"]
     assert repaired.json()["inspection"]["repair_methods"] == [
-        {"type": "duplicate_comicinfo", "method": "CBZ copy-and-patch"},
+        {"type": "duplicate_comicinfo", "method": "CBZ copy-and-patch", "priority": "Preferred"},
     ]
     with ZipFile(source) as archive:
         assert [name for name in archive.namelist() if name.lower().endswith("comicinfo.xml")] == ["ComicInfo.xml"]
@@ -207,6 +207,7 @@ def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) 
     assert response.json()["inspection"]["metadata"]["writer"] == "Writer Name"
     assert response.json()["xml_action"] == "updated"
     assert response.json()["write_method"] == "CBZ copy-and-patch"
+    assert response.json()["write_priority"] == "Preferred"
     assert sorted(path.name for path in tmp_path.iterdir()) == ["Batman 001.cbz"]
     with ZipFile(source, "r") as archive:
         assert archive.read("001.jpg") == b"page"
@@ -305,6 +306,7 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
     assert payload["original_cbr_deleted"] is True
     assert payload["xml_action"] == "updated"
     assert payload["write_method"] == "CBR → CBZ (bsdtar)"
+    assert payload["write_priority"] == "Preferred"
     assert payload["inspection"]["archive_type"] == "cbz"
     assert payload["inspection"]["metadata"]["series"] == "Batman"
     assert not source.exists()
