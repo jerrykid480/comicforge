@@ -24,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-- No approved implementation item is currently in progress.
+- Update the inspection completion notice to say “Metadata migration completed” instead of “Metadata repair completed”.
 
 ## Completed work
 
