@@ -252,7 +252,7 @@ The accepted design is an opt-in cover replacement inside the individual ComicIn
 
 **Regression coverage added in this PR branch:** cover payload replacement and path/order retention, existing ComicInfo Page dimension updates, unchanged page payloads, source-byte preservation, multi-folder refusal, and duplicate-path refusal. CI and review must verify the complete transaction and frontend flow before this finding is marked resolved.
 
-**Status:** The archive transaction is resolved by merged PR #305 (`6cfd6a267b6d065d559446239b9316010d1c1ff0`), and the modal UI is resolved by merged PR #306 (`f0efcd0062e9a7f068dbdec5addb74781ace0299`). The current follow-up adds a green-tinted selected state to the Front cover action row while a replacement is pending. Browser regression coverage verifies that the row returns to its normal styling when the pending replacement is removed. The default metadata-only save remains unchanged.
+**Status:** The archive transaction is resolved by merged PR #305 (`6cfd6a267b6d065d559446239b9316010d1c1ff0`), and the modal UI is resolved by merged PR #306 (`f0efcd0062e9a7f068dbdec5addb74781ace0299`). The current follow-up adds a green-tinted selected state to the Front cover action row while a replacement is pending and refreshes the workspace cover preview after a successful save by changing its cache key. Browser regression coverage verifies that the row returns to its normal styling when the pending replacement is removed and that the preview reloads after cover replacement. The default metadata-only save remains unchanged.
 
 
 ### CR-016: Cover replacement selection is crowded into the Technical & Pages form
