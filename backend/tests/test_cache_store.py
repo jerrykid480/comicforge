@@ -49,5 +49,5 @@ def test_clear_category_and_clear_all_only_touch_cache(tmp_path: Path):
 def test_category_retention_defaults_are_explicit():
     assert DEFAULT_TTLS_DAYS == {
         "series_search": 7, "series_metadata": 365, "issue_metadata": 365,
-        "provider_response": 30, "cover_thumbnail": 30,
+        "provider_response": 30, "cover_thumbnail": 30, "cover_lightbox": 30,
     }

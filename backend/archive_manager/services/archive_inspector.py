@@ -27,6 +27,7 @@ MAX_COMICINFO_BYTES = 2 * 1024 * 1024
 MAX_COVER_SOURCE_BYTES = 32 * 1024 * 1024
 MAX_COVER_PIXELS = 50_000_000
 COVER_PREVIEW_SIZE = (512, 512)
+COVER_LIGHTBOX_SIZE = (2400, 2400)
 
 class ArchiveInspectionError(ValueError):
     """Raised when an archive cannot be safely inspected."""
@@ -275,8 +276,8 @@ def _validate_cover_source(raw: bytes) -> None:
         raise ArchiveInspectionError(f"Unable to decode cover image: {exc}") from exc
 
 
-def _make_cover_preview(raw: bytes) -> bytes:
-    """Decode an archive image and return a bounded JPEG preview for the UI."""
+def _make_cover_preview(raw: bytes, max_size: tuple[int, int] = COVER_PREVIEW_SIZE) -> bytes:
+    """Decode an archive image and return a bounded JPEG image for the UI."""
     _validate_cover_source(raw)
     try:
         with Image.open(io.BytesIO(raw)) as source:
@@ -290,7 +291,7 @@ def _make_cover_preview(raw: bytes) -> bytes:
                 background.close()
             else:
                 preview_image = image.convert("RGB")
-            preview_image.thumbnail(COVER_PREVIEW_SIZE, Image.Resampling.LANCZOS)
+            preview_image.thumbnail(max_size, Image.Resampling.LANCZOS)
             output = io.BytesIO()
             preview_image.save(output, format="JPEG", quality=82, optimize=True)
             preview_image.close()
@@ -389,3 +390,10 @@ def extract_cover_preview(
         archive_page_index, raw = result
         return archive_page_index, _make_cover_preview(raw)
     return _make_cover_preview(result)
+
+
+def extract_cover_lightbox(file_obj: BinaryIO, source_name: str) -> bytes:
+    """Return a larger bounded JPEG cover for the editor lightbox."""
+    raw = extract_cover_image_bytes(file_obj, source_name)
+    return _make_cover_preview(raw, COVER_LIGHTBOX_SIZE)
+

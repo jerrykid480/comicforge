@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, inspect_cbr, inspect_cbz
+from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, extract_cover_lightbox, inspect_cbr, inspect_cbz
 from archive_manager.services.discovery_store import DiscoveryStore
 from archive_manager.api.cache import cache_store
 from archive_manager.api.progress import stream_with_progress
@@ -423,6 +423,29 @@ def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
     except (ArchiveInspectionError, OSError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return Response(content=preview, media_type="image/jpeg", headers={
+        "Cache-Control": "private, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+    })
+
+
+@router.get("/comics/cover-lightbox")
+def get_cover_lightbox(path: str = Query(..., min_length=1)) -> Response:
+    """Serve a cached, higher-resolution JPEG cover for the editor lightbox."""
+    comic_path = safe_mapped_path(path)
+    if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
+    try:
+        file_info = comic_path.stat()
+        fingerprint = f"{comic_path}:{file_info.st_size}:{file_info.st_mtime_ns}"
+        cache_key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
+        cover = cache_store.get_bytes("cover_lightbox", cache_key)
+        if cover is None:
+            with comic_path.open("rb") as stream:
+                cover = extract_cover_lightbox(stream, comic_path.name)
+            cache_store.put_bytes("cover_lightbox", cache_key, cover)
+    except (ArchiveInspectionError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return Response(content=cover, media_type="image/jpeg", headers={
         "Cache-Control": "private, max-age=86400",
         "X-Content-Type-Options": "nosniff",
     })

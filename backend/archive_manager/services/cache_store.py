@@ -18,6 +18,7 @@ DEFAULT_TTLS_DAYS = {
     "issue_metadata": 365,
     "provider_response": 30,
     "cover_thumbnail": 30,
+    "cover_lightbox": 30,
 }
 MAX_CACHE_BYTES = 1024 * 1024 * 1024
 
