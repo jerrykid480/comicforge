@@ -313,7 +313,7 @@ The active `Protect Main` ruleset requires pull requests and prevents non-fast-f
 - Keep Auto Run history in the Activity Center, not on the Auto Run screen.
 - Keep the polished missed-completion notice and its X close control. Do not add bottom Close or Review Results buttons.
 - Unsaved metadata warnings must not interfere with Auto Run.
-- The ComicInfo deletion activity must not display the comic path during deletion or repeat a redundant progress message.
+- ComicInfo save and deletion activities use the same display pattern: show the operation title and progress bar without a redundant changing progress message, then show the resulting archive path on success. Do not display the comic path while the operation is still running.
 - The editor lightbox uses a separately cached high-resolution cover endpoint, not an enlarged thumbnail.
 - Preserve explicitly rejected proposals recorded in [DECISIONS.md](DECISIONS.md). In particular, the exact scope of a previously rejected step 3 has not yet been recovered.
 
