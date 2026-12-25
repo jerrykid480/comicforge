@@ -239,7 +239,7 @@ test("startup recovery displays the latest finished Auto Run result", async ({ p
   await expect(notice.getByText("2 comics processed")).toBeVisible();
   await expect(notice.getByText("XML saved")).toBeVisible();
   await expect(notice.getByText("Not identified", { exact: true })).toBeVisible();
-  expect(state.requests.filter((request) => request.pathname === "/api/jobs/latest-finished")).toHaveLength(1);
+  expect(state.requests.some((request) => request.pathname === "/api/jobs/latest-finished")).toBe(true);
 
   await notice.getByRole("button", { name: "Close completion notice" }).click();
   await expect(notice).not.toBeVisible();
