@@ -424,6 +424,33 @@ class JobStore:
             row = connection.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
         return self._decode_job(row)
 
+    def get_latest_finished_job_snapshot(self) -> dict[str, Any] | None:
+        """Read the single newest retained finished job and its items atomically."""
+        terminal = ("completed", "completed_with_errors", "failed", "cancelled")
+        placeholders = ",".join("?" for _ in terminal)
+        with self._lock, self._connect() as connection:
+            connection.execute("BEGIN")
+            job = self._decode_job(connection.execute(
+                f"""SELECT * FROM jobs
+                    WHERE status IN ({placeholders})
+                    ORDER BY COALESCE(finished_at, updated_at) DESC, id DESC
+                    LIMIT 1""",
+                terminal,
+            ).fetchone())
+            if job is None:
+                connection.commit()
+                return None
+            items = self._decode_items(connection.execute(
+                "SELECT * FROM job_items WHERE job_id=? ORDER BY position",
+                (job["id"],),
+            ).fetchall())
+            last_event_id = connection.execute(
+                "SELECT COALESCE(MAX(id), 0) AS id FROM job_events WHERE job_id=?",
+                (job["id"],),
+            ).fetchone()["id"]
+            connection.commit()
+        return {"job": job, "items": items, "last_event_id": int(last_event_id)}
+
     def get_job_snapshot(self, job_id: str) -> dict[str, Any] | None:
         """Read job, its full item snapshot, and event cursor from one SQLite snapshot."""
         with self._lock, self._connect() as connection:
