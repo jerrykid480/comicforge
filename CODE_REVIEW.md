@@ -188,7 +188,7 @@ The current frontend Node test suites cover identification-matching parity and p
 
 This is a source review of the application at the stated commit, combined with verification of GitHub workflow and ruleset state. CI tests/builds were run by GitHub Actions and verified. This review did not perform independent production load testing, fuzzing, penetration testing, or a manual browser session against a running container.
 
-The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-009 was resolved by merged PR #275. CR-009 was resolved by merged PR #275. Other findings must be discussed and approved before being turned into code changes or roadmap items.
+The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-009 was resolved by merged PR #275. Other findings must be discussed and approved before being turned into code changes or roadmap items.
 
 ## 6. How to maintain this report
 
