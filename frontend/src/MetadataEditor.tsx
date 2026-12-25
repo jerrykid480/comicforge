@@ -42,7 +42,7 @@ type Props = {
   saveRequest?: number;
   tagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
   onDraftChange?: (draft: PendingMetadataDraft | null) => void;
-  onSaved: (inspection: Inspection, savedPath?: string) => void;
+  onSaved: (inspection: Inspection, savedPath?: string, coverReplaced?: boolean) => void;
 };
 
 const tabs = ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"] as const;
@@ -341,7 +341,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         `File: ${payload.path ?? path} · ${formatArchiveWriteMethod(payload)}`,
       );
       onDraftChange?.(null);
-      onSaved(payload.inspection as Inspection, payload.path as string | undefined);
+      onSaved(payload.inspection as Inspection, payload.path as string | undefined, Boolean(payload.cover_replaced));
       setActiveTab("Issue");
       setPagesTouched(false);
       setReplacementCover(null);
