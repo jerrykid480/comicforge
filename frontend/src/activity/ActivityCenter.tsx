@@ -15,8 +15,8 @@ export default function ActivityCenter(){
  const [jobDetails,setJobDetails]=useState<Record<string,JobSnapshot>>({});
  const [loadingJobs,setLoadingJobs]=useState<Record<string,boolean>>({});
  const [jobErrors,setJobErrors]=useState<Record<string,string>>({});
- const active=activities.filter(a=>a.status==="running"&&!a.id.startsWith("auto-run-"));
- const autoRunHistory=activities.filter(a=>a.id.startsWith("auto-run-"));
+ const active=activities.filter(a=>a.status==="running");
+ const autoRunHistory=activities.filter(a=>a.id.startsWith("auto-run-")&&a.status!=="running");
  const otherCompleted=activities.filter(a=>a.status!=="running"&&!a.id.startsWith("auto-run-"));
  const activeCount=activities.filter(a=>a.status==="running").length;
  const needsAttention=activities.filter(a=>a.status==="error").length;
@@ -72,13 +72,8 @@ export default function ActivityCenter(){
  {open&&<div className="modal-backdrop activity-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
   <section className="detail-modal activity-modal" role="dialog" aria-modal="true" aria-labelledby="activity-center-title">
    <header className="modal-header"><div><p className="eyebrow">COMICFORGE</p><h2 id="activity-center-title">Activity Center</h2><p className="modal-subtitle">A clear view of current work, recent results, and Auto Run history.</p></div><button className="icon-button" aria-label="Close Activity Center" onClick={()=>setOpen(false)}><X size={19}/></button></header>
-   <div className="activity-overview">
-    <Count label="Running" value={activeCount} tone="running"/>
-    <Count label="Completed" value={activities.filter(a=>a.status==="success").length}/>
-    <Count label="Needs attention" value={needsAttention} tone="danger"/>
-   </div>
    <div className="activity-list">
-    {active.length>0&&<><div className="activity-history-heading"><strong>In progress</strong><span>{active.length} operations</span></div>{active.map(a=><article className="activity-item" key={a.id}>
+    {active.length>0&&<><div className="activity-history-heading"><strong>Active operations</strong><span>{active.length} operations</span></div>{active.map(a=><article className="activity-item" key={a.id}>
      <div className="activity-item-heading"><span className="activity-running-icon"><Clock3 size={16}/></span><div><strong>{a.title}</strong>{a.message&&<p>{a.message}</p>}<small>Running for {formatDuration(a.startedAt,Date.now())}</small></div><b>Running</b></div>
      {a.progress!==null&&<><div className="activity-progress-meta"><span>Progress</span><strong>{Math.round(a.progress)}%</strong></div><div className="activity-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.progress}><span style={{width:a.progress+"%"}}/></div></>}
      {a.detail&&<small>{a.detail}</small>}
