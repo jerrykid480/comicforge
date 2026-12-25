@@ -3,22 +3,19 @@
 **Last verified:** 2026-12-24 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Application code audit baseline:** `7cebd37ebd7c82f2ac9c49d507a00398a2db483d`  
-**Latest merged PR at audit start:** [#252, Verify project status against current main](https://github.com/jerrykid480/comicforge/pull/252)
+**Verified main commit:** `d348184639ae5b58ade7524ede4349f3951b5e36`  
+**Latest merged PR:** [#254, Remove Unraid template generation](https://github.com/jerrykid480/comicforge/pull/254)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
-The current approved change removes Unraid-specific template generation and its supporting files. ComicForge remains a standard Docker application.
-
 ## Repository state
 
-- At the start of the code audit, `main` pointed to the application baseline commit above. PR #252 is merged. This audit is being delivered in a documentation-only PR and does not change application code.
-- PR #251 and PR #252 are merged. PR #252's seven PR checks passed, including its Docker runtime smoke test.
-- No other open pull requests or open issues were found at the start of the audit.
-- The post-merge Application CI run [#51717043899](https://github.com/jerrykid480/comicforge/actions/runs/51717043899) completed successfully.
-- The seven-job baseline run completed successfully before the Unraid template job was removed. The current Application CI workflow has six jobs: repository integrity, branding validation, backend tests, frontend identification tests and build, Compose validation, and Docker build/publish.
-- The Docker build/publish job published the `develop` image on the push to `main`. The workflow's Docker runtime smoke-test step is PR-only and was skipped for this push event by design.
-- The active `Protect Main` ruleset currently has an empty required status-check list. CI results must therefore be inspected manually before merging, and GitHub native Auto-merge must not be relied on to wait for CI.
+- PR #254 is merged. `main` points to merge commit `d348184639ae5b58ade7524ede4349f3951b5e36`.
+- The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
+- No open pull requests or open issues were found during this verification.
+- Post-merge Application CI run [#51719688855](https://github.com/jerrykid480/comicforge/actions/runs/51719688855) completed successfully with all six jobs passing.
+- The Docker build/publish job successfully published the `develop` image and updated the Docker Hub description. The Docker runtime smoke-test step is PR-only and was skipped on this push event by design.
+- The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
 
 ## Application overview
 
@@ -35,11 +32,12 @@ Verified implementation areas include:
 - Individual and bulk ComicInfo metadata editing.
 - ComicInfo deletion, archive renaming with preview, and legacy metadata migration/repair operations.
 - Validated CBZ metadata saves and CBR-to-CBZ conversion.
-- Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management.
+- Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management. Cache payload bytes and actual SQLite disk usage are reported separately.
+- Archive-aware HTTP revalidation for thumbnail and high-resolution cover images.
 - Background Auto Run jobs, interrupted-job recovery, per-item retry, event polling, and bounded finished-job history.
 - Activity Center reporting for active operations and completed Auto Run history.
 - Persistent application settings and SQLite-backed cache and job storage.
-- Docker packaging with CI build, runtime smoke testing, and image publishing.
+- Docker packaging with CI build, runtime smoke testing on pull requests, and image publishing.
 
 Supported archive scope remains CBZ and CBR. CB7 and other archive formats are not currently supported. ComicVine identification is user-directed and review-based, not unattended whole-library automatic tagging.
 
@@ -47,20 +45,33 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #245 added repository-integrity checks and CI release gates.
-- PR #246 normalized archive member paths across Windows and Unix separators.
-- PR #247 improved cache validation and disk-usage reporting.
-- PR #248 kept the Auto Run screen focused on the current run.
-- PR #249 polished the missed Auto Run completion notice.
-- PR #250 reduced finished Auto Run history retention to 30 days and a maximum of 20 finished jobs.
+- PR #254 removed Unraid-specific template generation, tests, scripts, and setup documentation while retaining Docker build and publishing.
+- PR #253 added the architecture and code-review records.
+- PR #252 verified project status and audit baseline.
 - PR #251 replaced outdated project documentation with the current baseline records.
-- PR #252 verified the project status against current `main`.
+- PR #250 reduced finished Auto Run history retention to 30 days and a maximum of 20 finished jobs.
+- PR #249 polished the missed Auto Run completion notice.
+- PR #248 kept the Auto Run screen focused on the current run.
+- PR #247 added separate cache payload and database disk-size reporting, plus archive-aware cover ETags and revalidation.
+- PR #246 normalized Windows-style archive member paths.
+- PR #245 added repository-integrity checks and CI release gates.
 
-## Outstanding work
+## Outstanding review findings
 
-No verified, user-approved feature backlog or active development item is recorded at this review. The code-review findings in [CODE_REVIEW.md](CODE_REVIEW.md) are not approved work items.
+The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). They are review findings, not approved implementation commitments:
 
-Do not infer that old proposals, audit findings, or ideas in historical documents are approved work. Add an item to [ROADMAP.md](ROADMAP.md) only after its current relevance and approval are established.
+- CR-001: Stream retained archive members during legacy metadata migration to avoid large memory allocations.
+- CR-002: Preserve existing user Notes when accepting generated ComicForge provenance.
+- CR-003: Handle rename selections above the backend's 100-file limit safely.
+- CR-004: Reduce Auto Run polling and response costs for large jobs, and bound event retrieval/pruning.
+- CR-005: Make inspection-triggered archive migration and duplicate repair visible and establish an explicit product policy.
+- CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
+- CR-009: Account for all missed Auto Run completions in startup recovery notifications.
+- CR-010: Add browser-level regression coverage for key React workflows.
+
+Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
+
+No item above is automatically approved for implementation. Confirm scope and priority before turning a finding into development work.
 
 ## Verification required when resuming work
 

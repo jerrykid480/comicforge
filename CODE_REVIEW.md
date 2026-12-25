@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `7cebd37ebd7c82f2ac9c49d507a00398a2db483d`  
-**Reviewed:** 2026-12-24 (America/Phoenix)  
+**Review baseline:** `main` commit `d348184639ae5b58ade7524ede4349f3951b5e36`  
+**Reviewed:** 2026-12-24 (America/Phoenix), refreshed against current `main`  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Code changes made during this review:** None
 
@@ -11,13 +11,16 @@ This report records findings and risks. It is not an approved implementation bac
 
 The application has meaningful safeguards: mapped-path confinement, archive entry validation, bounded ComicInfo and cover reads, XML schema validation, staged archive writes, a serialized write lock, durable Auto Run jobs, restart recovery, retry baselines, provider request limits, and a broad backend test suite.
 
-The most important findings are:
+The remaining open findings are:
 1. Legacy metadata migration can read very large archive members completely into memory while rebuilding a CBZ.
-2. Accepting the generated Notes proposal during manual identification can replace existing user Notes.
-3. The rename API caps a request at 100 paths, but the UI can submit a larger selection.
-4. Auto Run polling repeatedly returns all job items and can return an unbounded batch of events.
-5. CBZ inspection can automatically rewrite archives through legacy migration or duplicate ComicInfo repair.
-6. GitHub's main ruleset currently requires no CI status checks, so native GitHub Auto-merge is not a safe substitute for the project's manual verification policy.
+2. Manual identification can replace existing user Notes with generated provenance.
+3. The rename UI does not handle selections larger than the backend's 100-file request limit.
+4. Auto Run polling returns every item for a job and can return an unbounded batch of events.
+5. CBZ inspection can rewrite archives during inspection without a separate confirmation or a clear frontend notice.
+6. Multiple missed Auto Run completions are reduced to one notification.
+7. Frontend automated tests do not cover the main React workflows.
+
+Two findings from the supplied review list are already resolved by PR #247: cache disk-size reporting and stale browser cover images. The main ruleset finding is also resolved by the verified `Protect Main` configuration.
 
 ## 2. Findings
 
@@ -88,18 +91,12 @@ These operations are atomic/validated, but they are still writes initiated by an
 
 **Status:** Existing behavior documented. No code change made.
 
-### CR-006: Main ruleset does not require CI checks
+### CR-006: Main ruleset required checks
 
 **Severity:** High process risk  
 **Area:** GitHub ruleset `Protect Main`, ID `30473577`
 
-The active ruleset requires pull requests and prevents non-fast-forward updates, but its `required_status_checks` list is empty. It also requires zero approvals. CI workflows run on PRs, but the ruleset does not require those checks to pass before GitHub permits a merge.
-
-Repository Auto-merge is enabled. If GitHub native Auto-merge is enabled on a PR while no status checks are required, it may not wait for the Application CI workflow to finish.
-
-**Required working practice:** Do not rely on native GitHub Auto-merge to enforce the project's CI gate. Continue to inspect every actual check, diff, review comment, prerequisite, and repository-integrity result before merging. ChatGPT's authorization applies only to PRs ChatGPT creates and only after all owner-defined merge conditions pass.
-
-**Status:** Configuration left unchanged. No settings change made.
+**Status:** Resolved by repository configuration, verified 2026-12-24. The active ruleset now requires all six Application CI checks: Repository integrity, Validate branding configuration, Backend tests, Frontend identification tests and build, Validate Compose configuration, and Build Docker image and publish when eligible. It also requires pull requests and prevents non-fast-forward updates. Required approving reviews remain zero and review-thread resolution is not required. Continue to inspect the actual PR diff, checks, comments, prerequisites, and repository integrity before merging. ChatGPT's merge authorization applies only to PRs it creates and only after all owner-defined conditions pass.
 
 ### CR-007: Auto Run file fingerprint is size plus modification time only
 
@@ -111,6 +108,43 @@ The queued and processing fingerprints use file size and `st_mtime_ns`. This cat
 **Suggested correction:** Consider including device/inode and change time where reliable, or a content fingerprint where the additional I/O cost is acceptable. Keep the cost of hashing large archives in mind.
 
 **Status:** Open hardening consideration. No code change made.
+
+
+### CR-008: Cache payload limit and database disk usage were conflated
+
+**Severity:** Medium reporting concern  
+**Area:** Cache statistics and settings UI
+
+**Status:** Resolved by [PR #247](https://github.com/jerrykid480/comicforge/pull/247), merged as `d97431c7918729650b45df21ca70f3c93554e9b8`. Cache statistics now report cached payload bytes separately from physical SQLite database disk usage, including the database, WAL, and shared-memory sidecar files. The 1 GiB eviction limit continues to apply to payload bytes, not total database disk usage. Regression tests cover the disk-size reporting.
+
+### CR-009: Multiple missed Auto Run completions can be overlooked
+
+**Severity:** Medium reliability concern  
+**Area:** `frontend/src/App.tsx:285-310`
+
+Startup recovery requests the latest 100 jobs, then uses `.find()` to select only the first qualifying terminal job completed after the last-active timestamp and not already handled. It loads and displays only that job. If multiple jobs finish while the application is closed, the other completions are not collected into the recovery notice. Activity Center history remains available, but the recovery popup does not account for all missed completions.
+
+**Suggested correction:** Collect every qualifying missed job and present all results without losing the existing one-time dismissal behavior. Consider whether a combined summary or sequential notices best fits the current modal design. Add regression coverage for multiple missed jobs, ordering, and already-handled jobs.
+
+**Status:** Open finding. No code change made.
+
+### CR-010: Frontend regression coverage does not exercise React workflows
+
+**Severity:** Medium test-coverage gap  
+**Area:** `frontend/package.json`, `frontend/tests`, CI frontend job
+
+The frontend test command currently compiles and runs identification-matching and product-provenance tests. The production build adds TypeScript compilation and Vite bundling, but does not exercise React interactions. Important workflows without browser-level regression coverage include metadata editing, bulk editing, rename, Auto Run recovery, and modal interactions.
+
+**Suggested correction:** Introduce a browser-level test foundation and add focused end-to-end coverage for the highest-risk user workflows. Keep tests deterministic and avoid making the entire suite dependent on external ComicVine services. Wire the tests into CI.
+
+**Status:** Open finding. No code change made.
+
+### CR-011: Browser cover images could remain stale after archive replacement
+
+**Severity:** Medium cache correctness concern  
+**Area:** Cover preview and lightbox endpoints
+
+**Status:** Resolved by [PR #247](https://github.com/jerrykid480/comicforge/pull/247). Cover responses now use HTTP revalidation with archive-aware ETags. The cache identity includes device, inode, size, modification time, and change time, so replacement archives are detected even when size and modification time are preserved. Browser responses use `private, no-cache, must-revalidate`, allowing the browser to validate the current representation instead of reusing a stale one-day response.
 
 ## 3. Confirmed design constraints and accepted risks
 
@@ -136,16 +170,16 @@ Notable gaps identified during this review:
 
 ### Frontend
 
-The current frontend Node test suites cover identification-matching parity and product-provenance normalization. The build runs TypeScript compilation and Vite production build.
+The current frontend Node test suites cover identification-matching parity and product-provenance normalization. The build runs TypeScript compilation and Vite production build. There are no React component interaction tests or browser end-to-end tests in the current frontend test directory. In particular, the Notes proposal overwrite and rename-over-100 selection behavior are not covered by UI tests.
 
-There are no React component interaction tests or browser end-to-end tests in the current frontend test directory. In particular, the Notes proposal overwrite and rename-over-100 selection behavior are not covered by UI tests.
+### CI verification at refreshed review
 
-### CI verification at audit time
-
-- PR #252 completed all seven CI jobs successfully.
-- The post-merge Application CI run [#51717043899](https://github.com/jerrykid480/comicforge/actions/runs/51717043899) completed successfully.
-- The post-merge Docker job published the `develop` image. The Docker runtime smoke-test step is PR-only and was skipped on the push event by design.
-- The PR workflow's Docker smoke test ran on the PR event.
+- `main` points to `d348184639ae5b58ade7524ede4349f3951b5e36` following merged PR #254.
+- Post-merge Application CI run [#51719688855](https://github.com/jerrykid480/comicforge/actions/runs/51719688855) completed successfully. All six jobs passed: Repository integrity, Validate Compose configuration, Frontend identification tests and build, Backend tests, Validate branding configuration, and Build Docker image and publish when eligible.
+- The Docker build and publish step succeeded and published the `develop` image. Docker Hub description update also succeeded.
+- The Docker runtime smoke-test step was skipped on the push event by design. It runs on pull-request events.
+- The active `Protect Main` ruleset (ID `30473577`) was checked directly and contains all six required status checks. It requires pull requests and prevents non-fast-forward updates.
+- No open pull requests or open issues were found during this refresh.
 
 ## 5. Review boundaries
 

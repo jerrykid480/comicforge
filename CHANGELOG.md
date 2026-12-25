@@ -4,6 +4,8 @@ This file records user-visible changes verified from merged pull requests. It is
 
 ## 2026-12-24
 
+- **PR #254, Remove Unraid template generation:** Removed Unraid-specific CI generation, scripts, tests, and setup documentation. Docker build and publishing remain the supported deployment path.
+
 - **PR #250, Reduce Auto Run history retention:** Finished Auto Run job history is retained for up to 30 days and capped at the 20 most recent finished jobs. Active jobs are not candidates for cleanup.
 - **PR #249, Polish missed Auto Run completion notice layout:** Improved the completion notice shown when an Auto Run finishes while the user is away.
 - **PR #248, Keep Auto Run screen focused on current run:** Removed history-oriented content and controls from the Auto Run screen, leaving historical activity to the Activity Center.
