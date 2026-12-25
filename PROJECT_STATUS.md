@@ -136,7 +136,7 @@ CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented 
 
 ## Current follow-up
 
-- CR-013: show the per-comic inspection error from the red X in a selectable hover/focus/tap popover with a Copy error action. Implementation is in the current PR, with regression coverage planned and project-owner approval recorded in `DECISIONS.md`.
+- CR-013: show the per-comic inspection error from the red X in a selectable hover/focus/tap popover with a Copy error action. Implementation is in the current PR, with Playwright regression coverage added and project-owner approval recorded in `DECISIONS.md`.
 
 ## Verification required when resuming work
 
