@@ -3,19 +3,17 @@
 **Last verified:** 2026-12-24 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified main commit:** `8ec7a50b4c006cf9251f832c95397ee43bf5867b`  
-**Latest merged PR:** [#255, Documentation reconciliation](https://github.com/jerrykid480/comicforge/pull/255)
+**Verified main commit:** `c985b6f5dcd131ee12636551b77c922c29080b1a`  
+**Latest merged PR:** [#256, Limit Auto Run jobs to 500 comics](https://github.com/jerrykid480/comicforge/pull/256)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- PR #255 is merged. `main` points to merge commit `8ec7a50b4c006cf9251f832c95397ee43bf5867b`.
+- PR #256 is merged. `main` points to merge commit `c985b6f5dcd131ee12636551b77c922c29080b1a`.
+- The post-merge Application CI run [#51722243316](https://github.com/jerrykid480/comicforge/actions/runs/51722243316) completed successfully with all six jobs passing. Docker image publishing and the Docker Hub description update succeeded; the PR-only runtime smoke test was skipped on this push event by design.
+- PR #257 separates the Docker Hub description from `README.md`. It is the current open PR and is being synchronized with the merged #256 baseline.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
-- Open PR #256 limits Auto Run jobs to 500 comics and is awaiting CI/review verification.
-- Open PR #257 separates the Docker Hub description from `README.md`; its six required CI checks were queued at the latest verification.
-- Post-merge Application CI run [#51719688855](https://github.com/jerrykid480/comicforge/actions/runs/51719688855) completed successfully with all six jobs passing.
-- The Docker build/publish job successfully published the `develop` image and updated the Docker Hub description. The Docker runtime smoke-test step is PR-only and was skipped on this push event by design.
 - The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
 
 ## Application overview
@@ -35,7 +33,7 @@ Verified implementation areas include:
 - Validated CBZ metadata saves and CBR-to-CBZ conversion.
 - Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management. Cache payload bytes and actual SQLite disk usage are reported separately.
 - Archive-aware HTTP revalidation for thumbnail and high-resolution cover images.
-- Background Auto Run jobs, interrupted-job recovery, per-item retry, event polling, and bounded finished-job history.
+- Background Auto Run jobs, interrupted-job recovery, per-item retry, event polling, and bounded finished-job history. Each Auto Run job is limited to 500 comics; larger selections must be split into multiple jobs.
 - Activity Center reporting for active operations and completed Auto Run history.
 - Persistent application settings and SQLite-backed cache and job storage.
 - Docker packaging with CI build, runtime smoke testing on pull requests, and image publishing.
@@ -46,8 +44,8 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
+- PR #256 limited Auto Run jobs to 500 comics per job, with backend validation, matching frontend enforcement, tests, and updated decision/review records.
 - PR #255 reconciled project documentation with the verified repository state.
-
 - PR #254 removed Unraid-specific template generation, tests, scripts, and setup documentation while retaining Docker build and publishing.
 - PR #253 added the architecture and code-review records.
 - PR #252 verified project status and audit baseline.
@@ -66,7 +64,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). They are r
 - CR-001: Stream retained archive members during legacy metadata migration to avoid large memory allocations.
 - CR-002: Preserve existing user Notes when accepting generated ComicForge provenance.
 - CR-003: Handle rename selections above the backend's 100-file limit safely.
-- CR-004: Reduce Auto Run polling and response costs for large jobs, and bound event retrieval/pruning.
+- CR-004: Reduce Auto Run polling and response costs for large jobs, and bound event retrieval/pruning. The 500-comic per-job limit reduces the maximum item list but does not resolve repeated full-item polling or unbounded event responses.
 - CR-005: Make inspection-triggered archive migration and duplicate repair visible and establish an explicit product policy.
 - CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
 - CR-009: Account for all missed Auto Run completions in startup recovery notifications.
