@@ -3,14 +3,15 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`  
-**Latest merged PR:** [#279, Align metadata migration popup actions with mobile navigation](https://github.com/jerrykid480/comicforge/pull/279)
+**Verified application baseline commit:** `e083c72962b4cbdf5c4a557f1b4d440ef6539128`  
+**Latest merged PR:** [#281, Use migration terminology in completion notice](https://github.com/jerrykid480/comicforge/pull/281)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
 - PR #279 merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation.
+- PR #281 merged as `e083c72962b4cbdf5c4a557f1b4d440ef6539128`. The inspection completion notice now says “Metadata migration completed”. All seven Application CI jobs passed, including repository integrity and Docker smoke test.
 - PR #281 updates the inspection completion notice from “Metadata repair completed” to “Metadata migration completed” so the success message uses the approved feature terminology.
 
 - CR-005 was completed by merged PR #277 (`4fadae625bf55f2f127431be1b8f7d92022e4209`). The Off-by-default Auto Migration setting, read-only inspection previews, explicit migration actions, and migration reporting are on `main`.
@@ -49,7 +50,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #281: change the inspection success heading to “Metadata migration completed” to align with the approved Auto Migration terminology. CI pending.
+- PR #281: changed the inspection success heading to “Metadata migration completed” to align with the approved Auto Migration terminology. All seven Application CI jobs passed.
 
 - PR #279: aligned the metadata migration popup actions as three equal-width icon-over-label buttons (Migrate, Open, Auto Migration). All seven PR Application CI jobs passed, including frontend tests/build and repository integrity. Merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`.
 
