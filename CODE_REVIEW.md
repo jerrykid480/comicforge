@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
 **Review baseline:** `main` commit `50310a4e3190d9f6bd926b79defc35bd88fafa9e`  
-**Reviewed:** 2026-12-24 (America/Phoenix), focused baseline refresh after PR #257  
+**Reviewed:** 2026-12-24 (America/Phoenix), baseline refresh after PR #258  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The approved CBZ copy-and-patch optimization is proposed in this PR; other findings remain unchanged.
 
