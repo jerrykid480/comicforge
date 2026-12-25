@@ -28,7 +28,7 @@ test("summarizes duplicate normalization and multiple migrated comics", () => {
       inspection: {
         repairs_applied: ["legacy_metadata", "duplicate_comicinfo"],
         repair_methods: [
-          { type: "legacy_metadata", method: "Streamed ZIP rebuild (Preferred)" },
+          { type: "legacy_metadata", method: "Streamed ZIP rebuild", priority: "Preferred" },
           { type: "duplicate_comicinfo", method: "CBZ copy-and-patch", priority: "Preferred" },
         ],
       },
@@ -38,7 +38,7 @@ test("summarizes duplicate normalization and multiple migrated comics", () => {
       ok: true,
       inspection: {
         repairs_applied: ["duplicate_comicinfo"],
-        repair_methods: [{ type: "duplicate_comicinfo", method: "CBZ copy-and-patch (Preferred)" }],
+        repair_methods: [{ type: "duplicate_comicinfo", method: "CBZ copy-and-patch", priority: "Preferred" }],
       },
     },
   ]);
