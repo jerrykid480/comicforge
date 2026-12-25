@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Fresh baseline established 2026-12-24. Approved CBZ archive-write optimization is in progress.
+**Status:** Fresh baseline established 2026-12-24. The approved CBZ archive-write optimization is complete.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -12,7 +12,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-CBZ ComicInfo metadata writes and deletion are being optimized with bounded copy-and-patch ZIP record compaction, preserving page payloads without decompression or recompression. This work is approved by the project owner and is tracked in the current pull request.
+No additional upcoming work is currently approved. The CBZ copy-and-patch optimization was completed in PR #259.
 
 Items should be added only after:
 - The current behavior and code have been checked.
@@ -22,11 +22,13 @@ Items should be added only after:
 
 ## Work in progress
 
-CBZ ComicInfo copy-and-patch optimization. In progress in the current pull request.
+No approved work is currently in progress.
 
 ## Completed work
 
-Completed work is recorded in [CHANGELOG.md](CHANGELOG.md) and verified against merged pull requests.
+- PR #259: CBZ ComicInfo updates, duplicate repair, and deletion use bounded copy-and-patch ZIP record compaction, preserving page payloads without decompression or recompression.
+
+Other completed work is recorded in [CHANGELOG.md](CHANGELOG.md) and verified against merged pull requests.
 
 ## Roadmap maintenance
 
