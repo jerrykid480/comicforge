@@ -63,6 +63,8 @@ Never merge a PR created by someone else without explicit authorization.
 
 Follow the current workflow configuration rather than assumptions from old notes. At the baseline, push runs on `main` publish the `develop` image tag, while manually dispatched runs use the `latest` tag. Verify the actual workflow run before reporting that an image was published.
 
+`DOCKERHUB_DESCRIPTION.md` is the dedicated source for the Docker Hub repository description. The publishing workflow must read this file, not `README.md`, so routine GitHub README edits do not change the Docker Hub description. Update the Docker Hub description file deliberately when its published wording should change.
+
 ## Code review rule
 
 Review the changed code and its tests, plus the adjacent service/API/UI boundaries that can be affected. Check relevant known findings in `CODE_REVIEW.md`. Do not silently fix findings outside the approved PR scope. When a finding is fixed, update its status and link the fixing PR after it has merged and passed verification.
