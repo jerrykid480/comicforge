@@ -130,6 +130,7 @@ def test_delete_comicinfo_updates_cbz_in_place_and_returns_inspection(tmp_path: 
     assert result["xml_action"] == "deleted"
     assert result["write_method"] == "CBZ copy-and-patch"
     assert result["write_priority"] == "Preferred"
+    assert result["write_priority"] == "Preferred"
     assert result["converted_from_cbr"] is False
     assert result["inspection"]["metadata_source"] != "ComicInfo.xml"
     with ZipFile(source) as archive:
@@ -174,6 +175,7 @@ def test_delete_comicinfo_reports_direct_cbr_conversion_method(tmp_path: Path, m
 
     assert result["xml_action"] == "deleted"
     assert result["write_method"] == "CBR → CBZ (7-Zip direct)"
+    assert result["write_priority"] == "Preferred"
     assert result["write_priority"] == "Preferred"
     assert result["path"] == "comic.cbz"
     assert not source.exists()
