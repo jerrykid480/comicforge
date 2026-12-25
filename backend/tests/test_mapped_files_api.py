@@ -530,6 +530,7 @@ def test_inspect_folder_caps_results_at_500_and_reports_truncation(tmp_path: Pat
         return {"results": [{"path": path, "ok": False, "error": "test fixture"} for path in request.paths]}
 
     monkeypatch.setattr("archive_manager.api.files.inspect_mapped_comics", fake_inspect)
+    monkeypatch.setattr("archive_manager.api.files.group_inspected_comics", lambda _results: {})
     response = client.post("/api/comics/inspect-folder", json={"path": "."})
 
     assert response.status_code == 200
