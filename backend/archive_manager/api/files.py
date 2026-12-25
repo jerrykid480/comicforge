@@ -172,6 +172,7 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
                 raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
             migration = None
             repair_types: list[str] = []
+            repairs_applied: list[str] = []
             if comic_path.suffix.casefold() == ".cbz":
                 auto_repair = bool(settings_store.read()[0].get("auto_repair", False))
                 try:
@@ -184,9 +185,10 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
                         if auto_repair:
                             if preview.get("duplicate_comicinfo"):
                                 duplicate_result = repair_cbz_multiple_comicinfo(comic_path)
+                                repairs_applied.append("duplicate_comicinfo")
                             migration = migrate_cbz_legacy_metadata(comic_path)
                             if migration.get("migrated"):
-                                repair_types = ["legacy_metadata"] + (["duplicate_comicinfo"] if preview.get("duplicate_comicinfo") else [])
+                                repairs_applied.append("legacy_metadata")
                         else:
                             migration = preview
                 except LegacyMetadataError as migration_error:
@@ -208,9 +210,9 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
             if repair_types and not auto_repair:
                 result["repair_required"] = True
                 result["repair_types"] = repair_types
-            elif repair_types and auto_repair:
-                result["repairs_applied"] = repair_types
-                if "duplicate_comicinfo" in repair_types and duplicate_result:
+            if repairs_applied:
+                result["repairs_applied"] = repairs_applied
+                if "duplicate_comicinfo" in repairs_applied:
                     result["comicinfo_repair"] = duplicate_result.get("comicinfo_repair")
             result["path"] = relative_path
             result["file_size_bytes"] = comic_path.stat().st_size
