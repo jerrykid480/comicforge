@@ -35,7 +35,7 @@ Verified implementation areas include:
 - Validated CBZ metadata saves and CBR-to-CBZ conversion.
 - Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management. Cache payload bytes and actual SQLite disk usage are reported separately.
 - Archive-aware HTTP revalidation for thumbnail and high-resolution cover images.
-- Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 implementation pending PR verification), and bounded finished-job history. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
+- Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 resolved by PR #268), and bounded finished-job history. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
 - Activity Center reporting for active operations, recent session notifications, and durable Auto Run history, including per-outcome counts and expandable per-comic results.
 - Persistent application settings and SQLite-backed cache and job storage.
 - Docker packaging with CI build, runtime smoke testing on pull requests, and image publishing.
