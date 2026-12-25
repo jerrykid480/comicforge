@@ -3,16 +3,16 @@
 **Last verified:** 2026-12-24 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified main commit:** `50310a4e3190d9f6bd926b79defc35bd88fafa9e`  
-**Latest merged PR:** [#258, Stream legacy metadata migration and remove rollback copy](https://github.com/jerrykid480/comicforge/pull/258)
+**Verified main commit:** `f843d85a2229c7f580cded62dbd6a4f70db49aa6`  
+**Latest merged PR:** [#259, Optimize CBZ ComicInfo writes with copy-and-patch](https://github.com/jerrykid480/comicforge/pull/258)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- PR #258 is merged. `main` points to merge commit `50310a4e3190d9f6bd926b79defc35bd88fafa9e`.
-- The post-merge Application CI run for PR #258 completed successfully. The current branch baseline is verified at `50310a4e3190d9f6bd926b79defc35bd88fafa9e`.
-- There were no open pull requests when this optimization work began. The CBZ copy-and-patch implementation is proposed on branch `perf/cbz-comicinfo-copy-patch`.
+- PR #259 is merged. `main` points to merge commit `f843d85a2229c7f580cded62dbd6a4f70db49aa6`.
+- The post-merge Application CI run [#51731058857](https://github.com/jerrykid480/comicforge/actions/runs/51731058857) is the verification run for PR #259.
+- PR #259 implemented the approved CBZ copy-and-patch optimization and merged it into `main`.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
 - The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
 
@@ -44,7 +44,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #258 streamed legacy archive migration and removed the full rollback copy. PR #257 separated the Docker Hub description from `README.md`.
+- PR #259 optimized CBZ ComicInfo writes, duplicate repair, and deletion using copy-and-patch ZIP record compaction. PR #258 streamed legacy archive migration and removed the full rollback copy.
 - PR #256 limited Auto Run jobs to 500 comics per job, with backend validation, matching frontend enforcement, tests, and updated decision/review records.
 - PR #255 reconciled project documentation with the verified repository state.
 - PR #254 removed Unraid-specific template generation, tests, scripts, and setup documentation while retaining Docker build and publishing.
@@ -73,7 +73,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 was
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
-CR-001 is resolved. The CBZ copy-and-patch optimization is approved and in progress; the other findings are not approved implementation commitments.
+CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented by PR #259; the other findings are not approved implementation commitments.
 
 ## Verification required when resuming work
 
