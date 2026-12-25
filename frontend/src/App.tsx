@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, ListChecks, ListX, MoreHorizontal, Pencil, Play, RefreshCw, Repeat, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
@@ -67,6 +68,139 @@ async function copyTextToClipboard(value: string): Promise<boolean> {
   const copied = document.execCommand("copy");
   textarea.remove();
   return copied;
+}
+
+function InspectionErrorIndicator({ item }: { item: InspectionResult }) {
+  const [open, setOpen] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
+  const [position, setPosition] = useState({ top: 8, left: 8 });
+  const anchorRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const errorText = item.error || "No inspection error details were returned.";
+
+  const updatePosition = useCallback(() => {
+    const anchor = anchorRef.current?.getBoundingClientRect();
+    if (!anchor) return;
+    const popover = popoverRef.current?.getBoundingClientRect();
+    const width = popover?.width || Math.min(360, window.innerWidth - 24);
+    const height = popover?.height || 160;
+    const belowTop = anchor.bottom + 8;
+    const top = belowTop + height <= window.innerHeight - 8
+      ? belowTop
+      : Math.max(8, anchor.top - height - 8);
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, anchor.right - width));
+    setPosition({ top, left });
+  }, []);
+
+  const show = useCallback(() => {
+    const anchor = anchorRef.current?.getBoundingClientRect();
+    if (anchor) {
+      const width = Math.min(360, window.innerWidth - 24);
+      const height = 160;
+      const belowTop = anchor.bottom + 8;
+      const top = belowTop + height <= window.innerHeight - 8
+        ? belowTop
+        : Math.max(8, anchor.top - height - 8);
+      setPosition({
+        top,
+        left: Math.max(8, Math.min(window.innerWidth - width - 8, anchor.right - width)),
+      });
+    }
+    setCopyStatus("");
+    setOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    const reposition = () => updatePosition();
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (anchorRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setOpen(false);
+      anchorRef.current?.querySelector("button")?.focus();
+    };
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, updatePosition]);
+
+  const keepOpenForTarget = (target: EventTarget | null) => {
+    const node = target as Node | null;
+    if (node && (anchorRef.current?.contains(node) || popoverRef.current?.contains(node))) return true;
+    return false;
+  };
+
+  return (
+    <>
+      <div
+        ref={anchorRef}
+        className="inspection-error-anchor"
+        onMouseEnter={show}
+        onMouseLeave={(event) => {
+          if (!keepOpenForTarget(event.relatedTarget)) setOpen(false);
+        }}
+        onBlur={(event) => {
+          if (!keepOpenForTarget(event.relatedTarget)) setOpen(false);
+        }}
+      >
+        <button
+          type="button"
+          className="inspection-error-trigger"
+          aria-label={`Show inspection error for ${item.path.split("/").pop()}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onFocus={show}
+          onClick={show}
+        >
+          <X size={15} className="file-invalid" />
+        </button>
+      </div>
+      {open && createPortal(
+        <div
+          ref={popoverRef}
+          className="inspection-error-popover"
+          style={{ top: position.top, left: position.left }}
+          role="dialog"
+          aria-label={`Inspection error for ${item.path.split("/").pop()}`}
+          onMouseLeave={(event) => {
+            if (!keepOpenForTarget(event.relatedTarget)) setOpen(false);
+          }}
+          onBlur={(event) => {
+            if (!keepOpenForTarget(event.relatedTarget)) setOpen(false);
+          }}
+        >
+          <p className="inspection-error-message">{errorText}</p>
+          <div className="inspection-error-actions">
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={async () => {
+                const copied = await copyTextToClipboard(errorText);
+                setCopyStatus(copied ? "Copied" : "Copy unavailable. Select the error text to copy it.");
+              }}
+            >
+              {copyStatus === "Copied" ? "Copied" : "Copy error"}
+            </button>
+            <span role="status">{copyStatus}</span>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
 }
 
 function buildRenameExample(template: string, issuePadding: string, volumePadding: string) {
@@ -152,8 +286,6 @@ function AppContent() {
   const [confirmDialog, setConfirmDialog] = useState<"clear-cache" | "rename" | null>(null);
   const [repairPrompt, setRepairPrompt] = useState<RepairPromptItem[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [inspectionErrorOpenPath, setInspectionErrorOpenPath] = useState<string | null>(null);
-  const [inspectionErrorCopyStatus, setInspectionErrorCopyStatus] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming" | "inspection">("cache");
   const [autoRepair, setAutoRepair] = useState(false);
@@ -1887,54 +2019,7 @@ function AppContent() {
                         : autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
                       {item.ok && <CheckCircle2 size={15} className="file-valid" />}
                     </button>
-                    {!item.ok && <div
-                      className="inspection-error-anchor"
-                      onMouseEnter={() => { setInspectionErrorOpenPath(item.path); setInspectionErrorCopyStatus(""); }}
-                      onMouseLeave={() => setInspectionErrorOpenPath((current) => current === item.path ? null : current)}
-                      onBlur={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                          setInspectionErrorOpenPath((current) => current === item.path ? null : current);
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") {
-                          event.preventDefault();
-                          setInspectionErrorOpenPath(null);
-                        }
-                      }}
-                    >
-                      <button
-                        type="button"
-                        className="inspection-error-trigger"
-                        aria-label={`Show inspection error for ${item.path.split("/").pop()}`}
-                        aria-haspopup="dialog"
-                        aria-expanded={inspectionErrorOpenPath === item.path}
-                        onFocus={() => { setInspectionErrorOpenPath(item.path); setInspectionErrorCopyStatus(""); }}
-                        onClick={() => { setInspectionErrorOpenPath(item.path); setInspectionErrorCopyStatus(""); }}
-                      >
-                        <X size={15} className="file-invalid" />
-                      </button>
-                      {inspectionErrorOpenPath === item.path && <div
-                        className="inspection-error-popover"
-                        role="dialog"
-                        aria-label={`Inspection error for ${item.path.split("/").pop()}`}
-                      >
-                        <p className="inspection-error-message">{item.error || "No inspection error details were returned."}</p>
-                        <div className="inspection-error-actions">
-                          <button
-                            type="button"
-                            className="secondary-button"
-                            onClick={async () => {
-                              const copied = await copyTextToClipboard(item.error || "No inspection error details were returned.");
-                              setInspectionErrorCopyStatus(copied ? "Copied" : "Copy unavailable. Select the error text to copy it.");
-                            }}
-                          >
-                            {inspectionErrorCopyStatus === "Copied" ? "Copied" : "Copy error"}
-                          </button>
-                          <span role="status">{inspectionErrorCopyStatus}</span>
-                        </div>
-                      </div>}
-                    </div>}
+                    {!item.ok && <InspectionErrorIndicator item={item} />}
                   </div>
                 ))}
               </div>
