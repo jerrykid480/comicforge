@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Fresh baseline established 2026-12-24. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266.
+**Status:** Fresh baseline established 2026-12-24. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268, and the XML save activity display was aligned with deletion in PR #270.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -12,7 +12,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-- CR-004: Reduce Auto Run polling and event-response costs using incremental item updates, bounded cursor-based event pages, and event retention enforced during writes.
+- Activity Center: Separate live operations, recent notifications, and durable Auto Run history; expose per-outcome counts and expandable comic-level results. Implementation is underway on `feat/activity-center-redesign`.
 
 The CBZ copy-and-patch optimization was completed in PR #259.
 
@@ -24,10 +24,13 @@ Items should be added only after:
 
 ## Work in progress
 
-- CR-004 implementation is underway on `fix/cr-004-incremental-auto-run-polling`, based on `main` commit `fcf3d710817e01de70bf6b9f321b71a84501dccf`. PR creation and CI verification are pending.
+- Activity Center redesign is underway on `feat/activity-center-redesign`, based on `main` commit `f735a4bd14f9498607660c4d0dadcd83438db7cc`.
 
 ## Completed work
 
+- PR #270: consistent ComicInfo save and deletion activity display.
+- PR #269: outside-image click closes the cover lightbox.
+- PR #268: incremental Auto Run polling and bounded event responses.
 - PR #266: universal 500-comic limit across inspection, Bulk Edit selection, rename, and Auto Run, with explicit folder truncation reporting and shared frontend/backend validation.
 - PR #263: one-pass `bsdtar` CBR-to-CBZ conversion with temporary-CBZ metadata patching, validation, and the existing 7-Zip fallback. CI Docker build and smoke test passed. Real-world performance benchmarks and RAR3/RAR4 coverage remain follow-up validation.
 - PR #259: CBZ ComicInfo updates, duplicate repair, and deletion use bounded copy-and-patch ZIP record compaction, preserving page payloads without decompression or recompression.

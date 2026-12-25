@@ -3,8 +3,8 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `77b377072bb7f57a448c97ab27e169ee71f4651d`  
-**Latest merged PR:** [#266, Enforce a universal 500-comic operation limit](https://github.com/jerrykid480/comicforge/pull/266)
+**Verified application baseline commit:** `f735a4bd14f9498607660c4d0dadcd83438db7cc`  
+**Latest merged PR:** [#270, Match XML save activity display to deletion](https://github.com/jerrykid480/comicforge/pull/270)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
@@ -35,8 +35,8 @@ Verified implementation areas include:
 - Validated CBZ metadata saves and CBR-to-CBZ conversion.
 - Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management. Cache payload bytes and actual SQLite disk usage are reported separately.
 - Archive-aware HTTP revalidation for thumbnail and high-resolution cover images.
-- Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 implementation pending PR verification), and bounded finished-job history. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
-- Activity Center reporting for active operations and completed Auto Run history.
+- Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 resolved by PR #268), and bounded finished-job history. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
+- Activity Center reporting for active operations, recent session notifications, and durable Auto Run history, including per-outcome counts and expandable per-comic results.
 - Persistent application settings and SQLite-backed cache and job storage.
 - Docker packaging with CI build, runtime smoke testing on pull requests, and image publishing.
 
@@ -46,6 +46,9 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
+- PR #270 aligned XML save and deletion activity displays, with post-merge CI passing.
+- PR #269 fixed outside-image lightbox dismissal.
+- PR #268 completed CR-004 incremental Auto Run polling and bounded event responses.
 - PR #266 implemented the universal 500-comic cap, including shared backend validation, frontend selection enforcement, explicit folder truncation reporting, and regression tests. The PR and post-merge CI passed, and the Docker image was published.
 - PR #263 added one-pass `bsdtar` CBR-to-CBZ conversion, temporary-CBZ ComicInfo patching, full validation, and the existing `rarfile`/7-Zip fallback. Docker build and smoke test passed in CI. Performance on the user's largest real-world CBR files and RAR3/RAR4 compatibility remain to be benchmarked.
 - PR #262 skips Docker publishing for documentation-only changes while retaining the other validation jobs.
@@ -66,12 +69,12 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Outstanding review findings
 
-The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 and CR-003 are resolved. The remaining findings are not approved implementation commitments:
+The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR-003, and CR-004 are resolved. The remaining findings are not approved implementation commitments:
 
 - CR-001: Resolved by merged PR #258, which streams retained archive members in bounded 1 MiB chunks and uses rename-based rollback.
 - CR-002: Accepted current behavior. The project owner chose to retain the existing manual-identification Notes proposal behavior, including its replacement of existing Notes when the proposal is accepted. No implementation change is approved.
 - CR-003: Resolved by merged PR #266. All bulk comic operations use the shared 500-item limit, with frontend enforcement and explicit folder truncation reporting.
-- CR-004: Implementation in progress on `fix/cr-004-incremental-auto-run-polling`. The branch adds initial full snapshots, incremental changed-item updates, 200-event response pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap. Do not mark resolved until PR checks and post-merge verification pass.
+- CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
 - CR-005: Make inspection-triggered archive migration and duplicate repair visible and establish an explicit product policy.
 - CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
 - CR-009: Account for all missed Auto Run completions in startup recovery notifications.
