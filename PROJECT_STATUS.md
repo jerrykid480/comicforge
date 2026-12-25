@@ -4,7 +4,7 @@
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
 **Verified main commit:** `f843d85a2229c7f580cded62dbd6a4f70db49aa6`  
-**Latest merged PR:** [#259, Optimize CBZ ComicInfo writes with copy-and-patch](https://github.com/jerrykid480/comicforge/pull/258)
+**Latest merged PR:** [#259, Optimize CBZ ComicInfo writes with copy-and-patch](https://github.com/jerrykid480/comicforge/pull/259)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
