@@ -31,6 +31,7 @@ There are no currently approved implementation items in progress. The follow-up 
 - PR #291: show a resolved saved ComicVine series as the first manual choice when its saved ID fails verification. The card is labeled Previously tagged and Failed verification, includes its cover and reason, is excluded from automatic selection and ordinary ranked candidates, and remains manually selectable. PR and post-merge Application CI runs #1349 and #1350 passed all seven jobs.
 
 - PR #289: completed Activity Center XML create/update/delete reporting, affected comic identification, archive write/conversion method details, automatic/manual migration method reporting, and Bulk Edit method summaries. Post-merge Application CI run #1342 passed all seven jobs.
+- PR #293: added plain-language priority labels to the reported archive methods so users can distinguish preferred, optimized, fallback, and standard paths.
 
 - PR #287: completed CR-010 with pinned Playwright browser regression tests for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. Browser API responses are mocked. The browser suite runs in frontend CI. Post-merge Application CI run #1322 passed all seven jobs.
 
