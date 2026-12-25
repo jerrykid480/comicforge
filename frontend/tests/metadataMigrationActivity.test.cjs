@@ -9,7 +9,7 @@ test("summarizes one automatic legacy metadata migration", () => {
       ok: true,
       inspection: {
         repairs_applied: ["legacy_metadata"],
-        repair_methods: [{ type: "legacy_metadata", method: "Streamed ZIP rebuild" }],
+        repair_methods: [{ type: "legacy_metadata", method: "Streamed ZIP rebuild (Standard migration path)" }],
       },
     }]),
     {
@@ -28,8 +28,8 @@ test("summarizes duplicate normalization and multiple migrated comics", () => {
       inspection: {
         repairs_applied: ["legacy_metadata", "duplicate_comicinfo"],
         repair_methods: [
-          { type: "legacy_metadata", method: "Streamed ZIP rebuild" },
-          { type: "duplicate_comicinfo", method: "CBZ copy-and-patch" },
+          { type: "legacy_metadata", method: "Streamed ZIP rebuild (Standard migration path)" },
+          { type: "duplicate_comicinfo", method: "CBZ copy-and-patch (Preferred, optimized)" },
         ],
       },
     },
@@ -38,7 +38,7 @@ test("summarizes duplicate normalization and multiple migrated comics", () => {
       ok: true,
       inspection: {
         repairs_applied: ["duplicate_comicinfo"],
-        repair_methods: [{ type: "duplicate_comicinfo", method: "CBZ copy-and-patch" }],
+        repair_methods: [{ type: "duplicate_comicinfo", method: "CBZ copy-and-patch (Preferred, optimized)" }],
       },
     },
   ]);
