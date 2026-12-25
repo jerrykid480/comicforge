@@ -96,7 +96,7 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 - `src/MetadataEditor.tsx`: single-comic metadata and page editing, proposals, save, clear, discard, and ComicInfo deletion.
 - `src/BulkMetadataEditor.tsx`: sequential per-comic bulk metadata updates.
 - `src/AutoRunModal.tsx`: current Auto Run job, polling, live item activity, saved-item updates, and selection removal.
-- `src/activity/ActivityCenter.tsx` and `ActivityContext.tsx`: activity display and local activity state, plus restoration of durable Auto Run history.
+- `src/activity/ActivityCenter.tsx` and `ActivityContext.tsx`: the Activity Center separates live session operations, recent session-only notifications, and durable Auto Run history. Auto Run summaries are refreshed from the server (up to 100 retained jobs), include per-outcome counts, and load individual comic results from the existing job snapshot endpoint when expanded.
 - `src/ConfirmDialog.tsx`: shared accessible confirmation dialog.
 - `src/shared/identificationMatching.ts`: frontend copy of the backend automatic selection rules.
 - `src/shared/comicVineApi.ts`: typed frontend wrappers for ComicVine API routes.
@@ -231,7 +231,7 @@ The current fingerprint is file size plus modification time in nanoseconds. It p
 - Each update response is limited to 200 events and includes only item records referenced by those events. A next-event cursor allows the client to drain backlogs in bounded pages.
 - If a client cursor predates retained event history, the API requests a full snapshot resynchronization rather than silently skipping item changes.
 - Auto Run progress events are persisted in SQLite.
-- The Activity Center is the history surface. The Auto Run screen is for the current run only.
+- The Activity Center is the history surface. The Auto Run screen is for the current run only. Its overview separates running operations, completed notifications, and durable Auto Run jobs. Auto Run history shows saved, unchanged, unmatched, failed, skipped, and remaining counts, and loads per-comic results on demand from `GET /api/jobs/{job_id}`. The job-list endpoint includes aggregate per-outcome counts and is limited to 100 records, matching the job store's maximum of 20 finished jobs plus active jobs. Ordinary operation notifications remain browser-session-only and can be dismissed or cleared without affecting durable Auto Run history. Refreshing replaces the Auto Run portion with the server's current snapshot, so stale local copies cannot override backend state.
 
 ### Missed completion behavior
 
