@@ -2231,9 +2231,15 @@ function AppContent() {
         <div
           className="cover-lightbox-backdrop"
           role="presentation"
-          onMouseDown={(event) => { if (event.target === event.currentTarget) setCoverLightboxOpen(false); }}
+          onClick={(event) => { if (event.target === event.currentTarget) setCoverLightboxOpen(false); }}
         >
-          <section className="cover-lightbox" role="dialog" aria-modal="true" aria-label="Expanded comic cover preview">
+          <section
+            className="cover-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Expanded comic cover preview"
+            onClick={(event) => { if (event.target === event.currentTarget) setCoverLightboxOpen(false); }}
+          >
             <button type="button" className="icon-button cover-lightbox-close" aria-label="Close enlarged cover preview" onClick={() => setCoverLightboxOpen(false)}><X size={21} /></button>
             <img
               src={"/api/comics/cover-lightbox?path=" + encodeURIComponent(activeResult.path)}
