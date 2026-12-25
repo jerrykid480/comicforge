@@ -2,6 +2,24 @@
 
 This file records user-visible changes verified from merged pull requests. It is not intended to duplicate every internal commit.
 
+## 2026-12-25
+
+- **PR #287, Add browser regression coverage for critical React workflows:** Added deterministic Playwright tests for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. Browser tests run in frontend CI with mocked API responses.
+- **PR #285, Report automatic metadata migrations in Activity Center:** Successful automatic metadata migrations during selected-file and folder inspection now create Activity Center results with affected comic names and migration types. No-op and failed inspections are omitted.
+- **PR #283, Harden Auto Run file fingerprints:** Auto Run now checks device, inode, size, modification time, and change time at queue/retry capture, processing start, and before saving, preventing same-size replacement with preserved modification time from silently passing the baseline check.
+- **PR #281, Use migration terminology in completion notice:** Changed the inspection success heading to “Metadata migration completed”.
+- **PR #279, Align metadata migration popup actions with mobile navigation:** Replaced uneven popup actions with three equal-width icon-over-label actions.
+- **PR #278, Remove redundant Close button from Settings modal:** Removed the footer Close button while retaining the top-right X and existing dismissal behavior.
+- **PR #277, Add explicit metadata migration controls:** Added the Off-by-default Auto Migration setting, read-only inspection previews when Off, and explicit migration actions.
+- **PR #275, Recover the latest finished Auto Run:** Startup recovery now requests the single retained finished run directly, independent of newer active jobs.
+- **PR #273, Keep only the latest finished Auto Run:** Activity Center retains/displays one most recent finished run while keeping active and queued jobs visible, and restores live progress in Active operations.
+- **PR #271, Redesign Activity Center:** Improved the expanded Activity Center presentation and activity information layout.
+- **PR #270, Align ComicInfo save and deletion activity:** Made XML save activity display consistent with deletion activity.
+- **PR #269, Fix lightbox outside-click dismissal:** Clicking outside the enlarged cover closes the lightbox.
+- **PR #268, Make Auto Run polling incremental:** Replaced repeated full-item polling with incremental updates and bounded event responses.
+- **PR #266, Unify the 500-comic bulk-operation limit:** Applied the same selection limit across inspection, Bulk Edit, rename, and Auto Run, with frontend/backend enforcement and folder truncation reporting.
+- **PR #263, Improve CBR-to-CBZ conversion:** Added one-pass `bsdtar` conversion with temporary-CBZ metadata patching and validation, retaining the existing 7-Zip fallback.
+
 ## 2026-12-24
 
 - **PR #259, Optimize CBZ ComicInfo writes with copy-and-patch:** CBZ metadata updates, duplicate repair, and ComicInfo deletion now compact ZIP records without decompressing or recompressing comic page payloads. Replacement ComicInfo is appended last, metadata-only patches avoid full CRC scans, and rollback avoids full-size copies.

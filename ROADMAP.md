@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 after PR #285. Automatic metadata migration is now reported in the Activity Center. The inspection completion notice now uses “Metadata migration completed”. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 explicit inspection metadata migration controls are complete. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268. The XML save activity display was aligned with deletion in PR #270, the Activity Center redesign was completed in PR #271, and PR #273 reduced Auto Run history to the single most recent finished run.
+**Status:** Refreshed 2026-12-25 after PR #287. CR-010 browser regression coverage is complete and merged. Automatic metadata migration is reported in the Activity Center, the inspection completion notice says “Metadata migration completed”, and the migration popup uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 migration controls, the CBZ archive-write optimization, the universal 500-comic operation limit, CR-004 incremental Auto Run polling, Activity Center save/deletion consistency, Activity Center redesign, and single-most-recent-finished Auto Run history are complete.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -24,9 +24,11 @@ Items should be added only after:
 
 ## Work in progress
 
-- CR-010: add a Playwright browser-test foundation and deterministic regression coverage for settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run recovery. PR #287 also wires Chromium browser tests into frontend CI. API responses are mocked, with no ComicVine dependency. Pending CI verification and merge.
+There are no currently approved implementation items in progress. The follow-up validation opportunities in CODE_REVIEW.md are observations, not approved implementation commitments.
 
 ## Completed work
+
+- PR #287: completed CR-010 with pinned Playwright browser regression tests for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. Browser API responses are mocked. The browser suite runs in frontend CI. Post-merge Application CI run #1322 passed all seven jobs.
 
 - PR #285: report successful automatic metadata migrations in the Activity Center for selected-file and folder inspection, including affected comic counts, filenames, and migration types. Failed and no-op inspections do not create entries. Added frontend regression tests for single/multiple migrations, duplicate normalization, and no-op/failed results. All seven PR Application CI jobs passed.
 
