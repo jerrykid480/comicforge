@@ -208,6 +208,8 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), modal.getByRole("button", { name: "Browse Image" }).click()]);
   await chooser.setFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
   await expect(modal.getByAltText("Selected replacement cover")).toBeVisible();
+  const coverActionRow = page.locator(".metadata-cover-action");
+  await expect(coverActionRow).toHaveClass(/has-replacement/);
   await modal.getByRole("button", { name: "Close Replace Cover" }).click();
   await expect(modal).not.toBeVisible();
   await page.getByRole("button", { name: "Replace Cover" }).click();
@@ -232,6 +234,7 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
   await expect(reopened.locator(".modal-footer").getByText("No replacement selected")).toBeVisible();
   await expect(reopened.getByAltText("Selected replacement cover")).toHaveCount(0);
+  await expect(coverActionRow).not.toHaveClass(/has-replacement/);
   await page.keyboard.press("Escape");
   await expect(reopened).not.toBeVisible();
 });
