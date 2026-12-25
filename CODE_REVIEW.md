@@ -1,6 +1,6 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `4fadae625bf55f2f127431be1b8f7d92022e4209`  
+**Review baseline:** `main` commit `23d6030800db6dec9458ed8d928f5b340ddf1226`  
 **Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #277  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266.
@@ -90,7 +90,7 @@ Mapped CBZ inspection previously migrated legacy embedded metadata and repaired 
 
 **Implementation:** Completed in merged PR [#277](https://github.com/jerrykid480/comicforge/pull/277), merge commit `4fadae625bf55f2f127431be1b8f7d92022e4209`. The PR added the persistent setting, non-mutating legacy metadata preview, duplicate-aware read-only inspection, explicit migration endpoint and popup actions, and regression tests. All seven required PR CI jobs passed.
 
-**Status:** Resolved by merged PR #277. Do not revert to silent migration when Auto Migration is Off.
+**Status:** Resolved by merged PR #277. The popup action row is being refined in a follow-up PR to use three equally sized icon-over-label buttons matching mobile navigation. Do not revert to silent migration when Auto Migration is Off.
  
 ### CR-006: Main ruleset required checks
 
