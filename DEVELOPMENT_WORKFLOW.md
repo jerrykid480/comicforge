@@ -32,7 +32,7 @@ The current CI workflow is `.github/workflows/ci.yml`. At the baseline it includ
 
 The repository-integrity job checks required paths, a minimum tracked-file count, and an unusually large PR deletion threshold. The Docker job depends on the integrity, branding, backend, frontend, and Compose jobs.
 
-**Important:** The active `Protect Main` ruleset currently has an empty required status-check list. CI workflows run, but GitHub does not enforce their completion as a merge prerequisite. Repository Auto-merge is enabled, so do not enable GitHub native Auto-merge on an individual PR and assume it will wait for CI. Verify the actual PR checks manually and use the owner-authorized merge procedure below.
+**Required checks:** The active `Protect Main` ruleset (ID `30473577`) currently requires all six jobs listed above, in addition to requiring pull requests and preventing non-fast-forward updates. Verify the actual PR checks, diff, review comments, prerequisites, and repository-integrity result before merging. Repository Auto-merge may be used only when its behavior is consistent with these required checks and the owner-authorized merge procedure below.
 
 ## Merge authorization
 
