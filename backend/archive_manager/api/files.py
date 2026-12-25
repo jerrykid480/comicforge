@@ -212,6 +212,17 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
                 result["repair_types"] = repair_types
             if repairs_applied:
                 result["repairs_applied"] = repairs_applied
+                result["repair_methods"] = [
+                    {
+                        "type": repair_type,
+                        "method": (
+                            "CBZ copy-and-patch"
+                            if repair_type == "duplicate_comicinfo"
+                            else "Streamed ZIP rebuild"
+                        ),
+                    }
+                    for repair_type in repairs_applied
+                ]
                 if "duplicate_comicinfo" in repairs_applied:
                     result["comicinfo_repair"] = duplicate_result.get("comicinfo_repair")
             result["path"] = relative_path
@@ -318,6 +329,17 @@ def repair_comic_metadata(request: RepairMetadataRequest) -> dict[str, Any]:
     if "duplicate_comicinfo" in repairs:
         inspection["comicinfo_repair"] = duplicate_result.get("comicinfo_repair")
     inspection["repairs_applied"] = repairs
+    inspection["repair_methods"] = [
+        {
+            "type": repair_type,
+            "method": (
+                "CBZ copy-and-patch"
+                if repair_type == "duplicate_comicinfo"
+                else "Streamed ZIP rebuild"
+            ),
+        }
+        for repair_type in repairs
+    ]
     return {"path": request.path, "inspection": inspection, "repairs_applied": repairs}
 
 
