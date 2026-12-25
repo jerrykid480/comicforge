@@ -1496,7 +1496,7 @@ function AppContent() {
       {repairPrompt.length > 0 && (
         <ConfirmDialog
           title="Outdated embedded metadata detected"
-          description={\`ComicForge found metadata stored in an older embedded format\${repairPrompt.some((item) => item.repair_types.includes("duplicate_comicinfo")) ? " or multiple ComicInfo.xml entries" : ""}. Repair does not wipe embedded metadata. It moves existing information from the outdated storage container into the current ComicInfo.xml standard. For duplicate ComicInfo.xml entries, the newest copy is retained and normalized. No archive is changed unless you choose Repair now.\`}
+          description={`ComicForge found metadata stored in an older embedded format${repairPrompt.some((item) => item.repair_types.includes("duplicate_comicinfo")) ? " or multiple ComicInfo.xml entries" : ""}. Repair does not wipe embedded metadata. It moves existing information from the outdated storage container into the current ComicInfo.xml standard. For duplicate ComicInfo.xml entries, the newest copy is retained and normalized. No archive is changed unless you choose Repair now.`}
           actions={[
             { label: "Repair now", variant: "primary", onClick: repairDetectedComics },
             { label: "Open without repair", variant: "secondary", onClick: () => setRepairPrompt([]) },
