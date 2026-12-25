@@ -58,7 +58,7 @@ export function ActivityProvider({children}:{children:ReactNode}) {
  }),[]);
  const updateActivity=useCallback((id:string,update:Update)=>setActivities(v=>v.map(a=>a.id===id&&a.status==="running"?{...a,...update,updatedAt:Date.now()}:a).sort((a,b)=>b.updatedAt-a.updatedAt)),[]);
  const finishActivity=useCallback((id:string,status:"success"|"error",message?:string,detail?:string)=>setActivities(v=>v.map(a=>a.id===id?{...a,status,progress:status==="success"?100:a.progress,message:message??a.message,detail,updatedAt:Date.now(),finishedAt:Date.now()}:a).sort((a,b)=>b.updatedAt-a.updatedAt)),[]);
- const dismissActivity=useCallback((id:string)=>setActivities(v=>v.filter(a=>a.id!==id||a.status==="running"||a.id.startsWith("auto-run-")),[]);
+ const dismissActivity=useCallback((id:string)=>setActivities(v=>v.filter(a=>a.id!==id||a.status==="running"||a.id.startsWith("auto-run-"))),[]);
  const clearCompleted=useCallback(()=>setActivities(v=>v.filter(a=>a.status==="running"||a.id.startsWith("auto-run-")),[]);
  const value=useMemo(()=>({activities,refreshActivities,startActivity,upsertActivity,updateActivity,finishActivity,dismissActivity,clearCompleted}),[activities,refreshActivities,startActivity,upsertActivity,updateActivity,finishActivity,dismissActivity,clearCompleted]);
  return <Context.Provider value={value}>{children}</Context.Provider>;
