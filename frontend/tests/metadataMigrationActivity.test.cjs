@@ -7,23 +7,43 @@ test("summarizes one automatic legacy metadata migration", () => {
     summarizeAutomaticMigrations([{
       path: "Comics/Series/Issue 01.cbz",
       ok: true,
-      inspection: { repairs_applied: ["legacy_metadata"] },
+      inspection: {
+        repairs_applied: ["legacy_metadata"],
+        repair_methods: [{ type: "legacy_metadata", method: "Streamed ZIP rebuild" }],
+      },
     }]),
     {
       count: 1,
       message: "Auto Migration completed for 1 comic(s) during inspection",
-      detail: "Issue 01.cbz: legacy metadata migrated",
+      detail: "Issue 01.cbz: legacy metadata migrated (Streamed ZIP rebuild)",
     },
   );
 });
 
 test("summarizes duplicate normalization and multiple migrated comics", () => {
   const summary = summarizeAutomaticMigrations([
-    { path: "A.cbz", ok: true, inspection: { repairs_applied: ["legacy_metadata", "duplicate_comicinfo"] } },
-    { path: "B.cbz", ok: true, inspection: { repairs_applied: ["duplicate_comicinfo"] } },
+    {
+      path: "A.cbz",
+      ok: true,
+      inspection: {
+        repairs_applied: ["legacy_metadata", "duplicate_comicinfo"],
+        repair_methods: [
+          { type: "legacy_metadata", method: "Streamed ZIP rebuild" },
+          { type: "duplicate_comicinfo", method: "CBZ copy-and-patch" },
+        ],
+      },
+    },
+    {
+      path: "B.cbz",
+      ok: true,
+      inspection: {
+        repairs_applied: ["duplicate_comicinfo"],
+        repair_methods: [{ type: "duplicate_comicinfo", method: "CBZ copy-and-patch" }],
+      },
+    },
   ]);
   assert.equal(summary.count, 2);
-  assert.equal(summary.detail, "A.cbz: legacy metadata migrated, duplicate ComicInfo entries normalized\nB.cbz: duplicate ComicInfo entries normalized");
+  assert.equal(summary.detail, "A.cbz: legacy metadata migrated (Streamed ZIP rebuild), duplicate ComicInfo entries normalized (CBZ copy-and-patch)\nB.cbz: duplicate ComicInfo entries normalized (CBZ copy-and-patch)");
 });
 
 test("ignores failed inspections and comics without automatic changes", () => {
