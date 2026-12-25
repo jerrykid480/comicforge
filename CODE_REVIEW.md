@@ -14,7 +14,7 @@ The application has meaningful safeguards: mapped-path confinement, archive entr
 The remaining open findings are:
 1. Legacy metadata migration can read very large archive members completely into memory while rebuilding a CBZ.
 2. Manual identification can replace existing user Notes with generated provenance.
-3. The backend and frontend previously disagreed on the maximum selection size, causing rename requests above 100 items to fail.
+3. CR-003, inconsistent bulk comic operation limits, is addressed by PR #266 and awaits CI/merge verification.
 4. Auto Run polling returns every item for a job and can return an unbounded batch of events.
 5. CBZ inspection can rewrite archives during inspection without a separate confirmation or a clear frontend notice.
 6. Multiple missed Auto Run completions are reduced to one notification.
@@ -61,7 +61,7 @@ The former request schemas limited inspection and rename to 100 paths, while Aut
 
 Rename remains a single complete preview/apply operation. It is not split into batches, preserving whole-selection destination-conflict checks and existing rollback behavior.
 
-**Status:** Implemented in the PR #266. Regression tests cover the 500/501 request boundary and folder truncation.
+**Status:** Implemented in PR #266, pending CI and merge verification. Regression tests cover the 500/501 request boundary and folder truncation.
 
 ### CR-004: Auto Run polling scales with the entire job size
 
