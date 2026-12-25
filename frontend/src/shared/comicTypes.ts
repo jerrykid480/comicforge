@@ -13,4 +13,9 @@ export type ComicInspection = {
   metadata_schema_valid?: boolean | null;
   metadata: ComicMetadata;
   pages: string[];
+  repair_required?: boolean;
+  repair_types?: string[];
+  repairs_applied?: string[];
+  legacy_metadata_migration?: { migrated: boolean; removed_formats?: string[] };
+  comicinfo_repair?: { removed?: string[]; kept?: string; normalized_path?: string };
 };
