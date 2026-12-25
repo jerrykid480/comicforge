@@ -12,7 +12,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-- No additional approved upcoming work is currently recorded.
+- CR-004: Reduce Auto Run polling and event-response costs using incremental item updates, bounded cursor-based event pages, and event retention enforced during writes.
 
 The CBZ copy-and-patch optimization was completed in PR #259.
 
@@ -24,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-No approved work is currently in progress.
+- CR-004 implementation is underway on `fix/cr-004-incremental-auto-run-polling`, based on `main` commit `fcf3d710817e01de70bf6b9f321b71a84501dccf`. PR creation and CI verification are pending.
 
 ## Completed work
 
