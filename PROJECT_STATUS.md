@@ -3,8 +3,8 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `63c9037406440c10bf6998b1ce7fa8bc4d8db90b`  
-**Latest merged PR:** [#300, Remove mapped inspection error popovers](https://github.com/jerrykid480/comicforge/pull/300)
+**Verified application baseline commit:** `f035ef5fba1eee45dfd4e395c3b408ee7b53c4a9`  
+**Latest merged PR:** [#303, Delete mockups/mobile.html](https://github.com/jerrykid480/comicforge/pull/303)
 
 PR #291 is merged. When a saved ComicVine series resolves but fails automatic identity verification, it appears separately at the top of manual series choices, labeled Previously tagged and Failed verification, with its cover, saved IDs, and verification reason. It is excluded from ordinary ranked candidates and automatic selection but remains manually selectable. PR Application CI run [#51776790433](https://github.com/jerrykid480/comicforge/actions/runs/51776790433), run #1349, and post-merge Application CI run [#51777079901](https://github.com/jerrykid480/comicforge/actions/runs/51777079901), run #1350, completed successfully with all seven jobs successful. The post-merge Docker runtime smoke test is skipped on the push event by design; it passed in the PR workflow.
 
@@ -16,11 +16,13 @@ PR #295 is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. It switches map
 
 PR #297 is merged as `0484b0d474a48c29c241494622723da24c7f9ee6`. It isolates and logs unexpected per-comic failures in `POST /api/comics/inspect-mapped`, validates non-JSON inspection responses, and adds backend and Playwright regression coverage. Post-merge Application CI run #1382 passed all seven jobs. The owner field-tested the deployed Docker build and confirmed `comix/Y The Last Man` opens. The exact original production trigger remains uncaptured.
 
+Current branch verification: `main` is at `f035ef5fba1eee45dfd4e395c3b408ee7b53c4a9`, matching tag `pre-cover-replacement`. PRs #301, #302, and #303 are merged; no PRs were open at the start of the optional cover replacement implementation.
+
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- PR #301 is open: individual Metadata Editor save/delete Activity Center results now include the archive method priority alongside the method. The root cause was a frontend formatting omission: the backend returned `write_priority`, but the individual editor displayed only `write_method`. The PR adds Playwright regression coverage. No archive-writing behavior changes.
+- PR #301 merged as `fbd92ff0fc9c55bc2bf3bf8dd564a2a81cae5b26`; individual Metadata Editor save/delete Activity Center results now include archive method priority.
 
 - PR #298 merged as `8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`, initially adding a per-file error popover. PR #300 removes that popup at the owner's direction. Failed rows remain unselectable and show only a static red X. PR #298 CI run #1389 and post-merge run #1390 passed all seven jobs; PR #300 verification is tracked in its pull request.
 - PR #297 merged as `0484b0d474a48c29c241494622723da24c7f9ee6`. Post-merge Application CI run #1382 passed all seven jobs. The owner confirmed the deployed Docker folder-open flow works for `comix/Y The Last Man`; the exact original production trigger remains unconfirmed.
@@ -151,3 +153,8 @@ Before development:
 5. Confirm prerequisites are merged before starting dependent work.
 
 Update this file in the same PR whenever the verified project status materially changes.
+
+
+## Optional cover replacement
+
+An optional cover replacement is being implemented as part of the existing individual metadata-save transaction on branch feature/optional-cover-replacement. It retains the original cover archive path and natural-sort position, validates the staged CBZ, and uses the existing rollback/install flow. Multi-folder image archives and duplicate member paths are refused. This work is not merged or production-verified until its PR checks and review complete.

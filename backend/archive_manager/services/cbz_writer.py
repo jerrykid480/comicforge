@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import logging
 import os
 import shutil
@@ -62,6 +63,8 @@ def _stage_cbz_copy_patch(
     temporary: Path,
     comicinfo_xml: bytes | None,
     progress_callback: Callable[[int, int], None] | None = None,
+    replacement_name: str | None = None,
+    replacement_bytes: bytes | None = None,
 ) -> None:
     """Copy a CBZ, remove old ComicInfo local records, then append replacement XML.
 
@@ -69,6 +72,8 @@ def _stage_cbz_copy_patch(
     decompressed, recompressed, or CRC-scanned during this metadata-only patch.
     """
     source_signature = _archive_member_signature(source)
+    if replacement_name is not None:
+        source_signature = [item for item in source_signature if item[0] != replacement_name]
     source_size = source.stat().st_size
     copied = 0
     with source.open("rb") as input_stream, temporary.open("wb") as output_stream:
@@ -82,9 +87,21 @@ def _stage_cbz_copy_patch(
 
     with RepackingZipFile(temporary, "a") as archive:
         metadata_entries = _comicinfo_entries(archive.infolist())
-        removed = [archive.remove(info) for info in metadata_entries]
+        removed_entries = list(metadata_entries)
+        if replacement_name is not None:
+            replacement_entries = [info for info in archive.infolist() if info.filename == replacement_name]
+            if len(replacement_entries) != 1:
+                raise CBZWriteError("The existing cover filename is missing or duplicated")
+            removed_entries.extend(replacement_entries)
+        removed = [archive.remove(info) for info in removed_entries]
         if removed:
             archive.repack(removed, chunk_size=_ARCHIVE_COPY_CHUNK_SIZE)
+        if replacement_name is not None and replacement_bytes is not None:
+            replacement_info = copy.copy(replacement_entries[0])
+            replacement_info.file_size = 0
+            replacement_info.compress_size = 0
+            replacement_info.CRC = 0
+            archive.writestr(replacement_info, replacement_bytes)
         if comicinfo_xml is not None:
             info = zipfile.ZipInfo("ComicInfo.xml")
             info.compress_type = zipfile.ZIP_DEFLATED
@@ -100,8 +117,16 @@ def _stage_cbz_copy_patch(
         if check.comment != _read_zip_comment(source):
             raise CBZWriteError("Patched archive comment changed unexpectedly")
 
-    if _archive_member_signature(temporary) != source_signature:
-        raise CBZWriteError("Patched archive changed a non-ComicInfo member")
+    staged_signature = _archive_member_signature(temporary)
+    if replacement_name is not None:
+        staged_signature = [item for item in staged_signature if item[0] != replacement_name]
+    if staged_signature != source_signature:
+        raise CBZWriteError("Patched archive changed an unchanged archive member")
+    if replacement_name is not None:
+        with zipfile.ZipFile(temporary, "r") as check:
+            matches = [info for info in check.infolist() if info.filename == replacement_name]
+            if len(matches) != 1 or check.read(matches[0]) != replacement_bytes:
+                raise CBZWriteError("Replacement cover bytes did not survive archive staging")
 
     if progress_callback:
         progress_callback(max(1, source_size), max(1, source_size))
@@ -375,6 +400,109 @@ def stage_cbz_metadata_update(
         if isinstance(exc, CBZWriteError):
             raise
         raise CBZWriteError(f"Unable to stage CBZ metadata update: {exc}") from exc
+
+
+
+def stage_cbz_cover_replacement(
+    source_path: str | Path,
+    staged_path: str | Path,
+    replacement_name: str,
+    replacement_bytes: bytes,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> Path:
+    """Replace one existing cover image while retaining its archive path and page position."""
+    from io import BytesIO
+    from PIL import Image, ImageOps
+
+    from archive_manager.services.archive_inspector import _validate_cover_source
+
+    source = Path(source_path).resolve(strict=True)
+    staged = Path(staged_path).resolve()
+    if source.suffix.casefold() != ".cbz" or not source.is_file() or source == staged or staged.exists():
+        raise CBZWriteError("Cover replacement requires a valid source CBZ and a new staged path")
+    if not replacement_bytes:
+        raise CBZWriteError("A replacement cover image is required")
+    try:
+        _validate_cover_source(replacement_bytes)
+        with Image.open(BytesIO(replacement_bytes)) as image:
+            oriented = ImageOps.exif_transpose(image)
+            replacement_width, replacement_height = oriented.size
+    except Exception as exc:
+        raise CBZWriteError(f"Replacement cover is not a valid supported image: {exc}") from exc
+
+    try:
+        with zipfile.ZipFile(source, "r") as archive:
+            entries = archive.infolist()
+            validate_archive_entries(entries)
+            names = [info.filename for info in entries if not info.is_dir()]
+            if len(names) != len(set(names)):
+                raise CBZWriteError("Archive contains duplicate file paths and cannot be safely edited")
+            matches = [info for info in entries if not info.is_dir() and info.filename == replacement_name]
+            if len(matches) != 1:
+                raise CBZWriteError("The selected cover filename is missing or ambiguous")
+            image_infos = [
+                info for info in entries
+                if not info.is_dir()
+                and PurePosixPath(info.filename.replace("\\", "/")).suffix.casefold() in IMAGE_EXTENSIONS
+                and not PurePosixPath(info.filename.replace("\\", "/")).as_posix().startswith("__MACOSX/")
+            ]
+            folders = {str(PurePosixPath(info.filename.replace("\\", "/")).parent) for info in image_infos}
+            if len(folders) > 1:
+                raise CBZWriteError(
+                    "Cannot replace the cover. This archive contains comic pages in multiple folders. "
+                    "ComicForge cannot safely determine how to preserve their paths and reading order. "
+                    "Move the comic pages into a single folder within the archive, then try again. "
+                    "No changes have been made to the original archive."
+                )
+            if matches[0] not in image_infos:
+                raise CBZWriteError("The selected cover entry is not a supported comic image")
+            image_names = sorted((info.filename for info in image_infos), key=_natural_key)
+            cover_index = image_names.index(replacement_name)
+            metadata_entries = _comicinfo_entries(entries)
+            if len(metadata_entries) > 1:
+                raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
+            if metadata_entries:
+                metadata_info = metadata_entries[0]
+                if metadata_info.file_size > MAX_COMICINFO_BYTES:
+                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+                with archive.open(metadata_info, "r") as member:
+                    existing_xml = member.read(MAX_COMICINFO_BYTES + 1)
+                if len(existing_xml) > MAX_COMICINFO_BYTES:
+                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
+                from archive_manager.services.comicinfo_xml import read_comicinfo_xml
+                metadata = read_comicinfo_xml(existing_xml)
+                pages = metadata.get("pages")
+                if isinstance(pages, list):
+                    updated_pages = []
+                    for page in pages:
+                        item = dict(page)
+                        if item.get("image") == cover_index:
+                            if "image_size" in item:
+                                item["image_size"] = len(replacement_bytes)
+                            if "image_width" in item:
+                                item["image_width"] = replacement_width
+                            if "image_height" in item:
+                                item["image_height"] = replacement_height
+                        updated_pages.append(item)
+                    from archive_manager.services.comicinfo_xml import update_comicinfo_xml
+                    existing_xml = update_comicinfo_xml(existing_xml, {"pages": updated_pages})
+            else:
+                existing_xml = None
+
+        _stage_cbz_copy_patch(
+            source, staged, existing_xml, progress_callback,
+            replacement_name=replacement_name, replacement_bytes=replacement_bytes,
+        )
+        with staged.open("rb") as stream:
+            inspection = inspect_cbz(stream, source.name)
+        if inspection.get("pages") != image_names or inspection.get("cover_entry") != replacement_name:
+            raise CBZWriteError("Replacement archive changed page order or did not retain the selected cover")
+        return staged
+    except Exception as exc:
+        Path(staged).unlink(missing_ok=True)
+        if isinstance(exc, CBZWriteError):
+            raise
+        raise CBZWriteError(f"Unable to stage cover replacement safely: {exc}") from exc
 
 
 def _copy_member_with_progress(

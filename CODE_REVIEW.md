@@ -1,6 +1,6 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`  
+**Review baseline:** `main` commit `f035ef5fba1eee45dfd4e395c3b408ee7b53c4a9`  
 **Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #289  
 **Finding update:** CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
@@ -23,7 +23,7 @@ The review findings and risks are:
 8. CR-010, browser-level React regression coverage, resolved by merged PR #287.
 9. CR-006, CR-008, and CR-011 are also resolved as recorded in their finding entries.
 10. CR-013, per-comic inspection error visibility, was implemented by PR #298 and then intentionally reverted by PR #300 at the owner's direction.
-11. CR-014, individual XML activity omitted archive method priority, is addressed by PR #301.
+11. CR-014, individual XML activity omitted archive method priority, was resolved by merged PR #301.
 
 Two findings from the supplied review list are already resolved by PR #247: cache disk-size reporting and stale browser cover images. The main ruleset finding is also resolved by the verified `Protect Main` configuration.
 
@@ -190,7 +190,7 @@ The backend returns `write_method` and `write_priority` separately, and Bulk Edi
 
 **Correction:** Include the priority beside the method for both individual XML saves and deletes, matching Bulk Edit presentation. Add browser regression coverage that edits a field in the desktop Edit workspace and invokes its actual top-level Save action before checking the Activity Center result. Do not change archive-writing behavior or combine priority into the backend method identifier.
 
-**Status:** Implemented in open PR #301; awaiting CI and merge verification.
+**Status:** Resolved by merged PR #301 (`fbd92ff0fc9c55bc2bf3bf8dd564a2a81cae5b26`).
 
 ## 3. Confirmed design constraints and accepted risks
 
@@ -239,3 +239,17 @@ The baseline audit itself made no application changes. CR-001 was implemented by
 - Mark a finding resolved only after the PR is merged and the relevant post-merge checks pass.
 - Do not remove rejected proposals from [DECISIONS.md](DECISIONS.md).
 - Keep unapproved findings out of [ROADMAP.md](ROADMAP.md) until the project owner chooses to schedule them.
+
+
+### CR-015: Optional cover replacement must share the metadata-save transaction
+
+**Severity:** Medium archive-integrity concern
+**Area:** backend/archive_manager/services/metadata_save.py, services/cbz_writer.py, api/files.py, frontend/src/MetadataEditor.tsx
+
+The accepted design is an opt-in cover replacement inside the individual ComicInfo save operation. The default metadata-only save must remain behaviorally unchanged. The replacement must retain the existing cover member path and natural-sort slot, preserve all other page payloads, update existing Page dimensions only where those attributes already exist, and be installed only after staged archive validation.
+
+**Safety boundaries:** refuse duplicate member paths and archives whose images span multiple folders. Keep the original archive recoverable until post-install validation succeeds. CBR saves continue through the existing CBR-to-CBZ conversion and destination-collision rules.
+
+**Regression coverage added in this PR branch:** cover payload replacement and path/order retention, existing ComicInfo Page dimension updates, unchanged page payloads, source-byte preservation, multi-folder refusal, and duplicate-path refusal. CI and review must verify the complete transaction and frontend flow before this finding is marked resolved.
+
+**Status:** Implemented on feature/optional-cover-replacement; pending PR CI and review.

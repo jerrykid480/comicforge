@@ -17,6 +17,7 @@ from archive_manager.services.cbz_writer import (
     CBZWriteError,
     stage_cbz_metadata_update,
     stage_cbr_as_cbz_metadata_update,
+    stage_cbz_cover_replacement,
     validate_cbz_integrity,
     stage_cbz_without_comicinfo,
     stage_cbr_without_comicinfo,
@@ -99,7 +100,7 @@ def archive_write_lock():
         yield
 
 
-def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], series_year: str | None = None, progress_callback: Callable[[int, int], None] | None = None) -> dict[str, Any]:
+def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], series_year: str | None = None, progress_callback: Callable[[int, int], None] | None = None, replace_cover: bool = False, replacement_cover: bytes | None = None) -> dict[str, Any]:
     """Safely stage, validate, and install metadata for one mapped comic."""
     comic_path = safe_mapped_path(relative_path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
@@ -126,6 +127,8 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
     except ArchiveInspectionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     had_comicinfo_xml = source_inspection.get("metadata_source") == "ComicInfo.xml"
+    if replace_cover and (not replacement_cover or not source_inspection.get("cover_entry")):
+        raise HTTPException(status_code=422, detail="A valid replacement image and identifiable existing cover are required.")
     complete_updates: dict[str, object | None] = {}
     for field, value in (source_inspection.get("metadata") or {}).items():
         if (
@@ -169,6 +172,28 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
                 stage_cbz_metadata_update(comic_path, staged_path, updates)
             write_method = "CBZ copy-and-patch"
             write_priority = "Preferred"
+        if replace_cover:
+            cover_stage_descriptor, cover_stage_name = tempfile.mkstemp(
+                prefix=".archive-manager-cover-", suffix=".cbz", dir=comic_path.parent,
+            )
+            os.close(cover_stage_descriptor)
+            cover_stage_path = Path(cover_stage_name)
+            cover_stage_path.unlink()
+            try:
+                stage_cbz_cover_replacement(
+                    staged_path, cover_stage_path,
+                    str(source_inspection["cover_entry"]), replacement_cover or b"",
+                    progress_callback=progress_callback,
+                )
+                os.replace(cover_stage_path, staged_path)
+            finally:
+                cover_stage_path.unlink(missing_ok=True)
+            with staged_path.open("rb") as staged_stream:
+                staged_inspection = inspect_cbz(staged_stream, staged_path.name)
+            staged_pages = (staged_inspection.get("metadata") or {}).get("pages")
+            if isinstance(staged_pages, list):
+                updates["pages"] = staged_pages
+
         os.chmod(staged_path, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
@@ -233,6 +258,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             "write_method": write_method,
             "write_priority": write_priority,
             "ok": True,
+            "cover_replaced": replace_cover,
             "inspection": inspection,
         }
     except HTTPException:
@@ -371,9 +397,14 @@ def save_comic_metadata(
     updates: dict[str, object | None],
     series_year: str | None = None,
     progress_callback: Callable[[int, int], None] | None = None,
+    replace_cover: bool = False,
+    replacement_cover: bytes | None = None,
 ) -> dict[str, Any]:
     with archive_write_lock():
-        return _save_comic_metadata(relative_path, updates, series_year, progress_callback)
+        return _save_comic_metadata(
+            relative_path, updates, series_year, progress_callback,
+            replace_cover=replace_cover, replacement_cover=replacement_cover,
+        )
 
 
 def delete_comicinfo(

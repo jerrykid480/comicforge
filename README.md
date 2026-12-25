@@ -11,6 +11,7 @@ ComicForge is a self-hosted comic archive inspection, identification, and metada
 - Read saved ComicVine identifiers from ComicInfo notes and verify them against provider information.
 - Edit ComicInfo metadata for individual comics or in bulk.
 - Save updated CBZ files with archive validation.
+- Optionally replace the existing front-cover image during the same metadata save, retaining its archive filename and reading-order position.
 - Convert a CBR to CBZ when saving metadata. The source CBR is removed only after the converted archive has been written and validated.
 - Cache provider responses and cover previews in persistent application storage.
 
@@ -19,8 +20,8 @@ ComicForge is a self-hosted comic archive inspection, identification, and metada
 ComicForge is actively developed. The current workflow is user-directed: you choose files or a folder, inspect them, search and review identification candidates, and approve metadata changes.
 
 - Supported input formats: **CBZ and CBR**.
-- **CBZ**: inspection, metadata editing, and validated in-place saving.
-- **CBR**: inspection and cover preview. Saving metadata creates a validated CBZ and then removes the original CBR. A same-name CBZ prevents conversion.
+- **CBZ**: inspection, metadata editing, optional cover replacement during save, and validated in-place saving.
+- **CBR**: inspection and cover preview. Saving metadata creates a validated CBZ and then removes the original CBR. A same-name CBZ prevents conversion. Optional cover replacement follows the same conversion transaction.
 - **CB7 and other archive formats are not currently supported**.
 - ComicVine identification is a guided, manual-review workflow. Candidate preselection and cover comparison assist the decision, but ComicForge does not automatically tag and save an entire library.
 - ComicForge edits embedded ComicInfo metadata. It is not a comic reader or library server replacement.
@@ -39,7 +40,7 @@ ComicForge is actively developed. The current workflow is user-directed: you cho
 
 ## Metadata and archive safety
 
-ComicForge reads and writes ComicInfo XML inside comic archives. Metadata changes are staged and the resulting CBZ is checked for archive integrity and readable ComicInfo metadata before the operation is considered successful.
+ComicForge reads and writes ComicInfo XML inside comic archives. Metadata changes and an optional cover replacement are staged together, and the resulting CBZ is checked for archive integrity and readable ComicInfo metadata before the operation is considered successful. Cover replacement retains the existing cover member's exact archive path and natural-sort position. It is refused when image files span multiple folders or duplicate archive file paths make the target ambiguous.
 
 - CBZ updates replace the existing archive only after a staged update has passed validation. A temporary rollback copy is used during the operation and removed after success.
 - CBR metadata saves create a new CBZ beside the source. The source CBR is deleted only after the new CBZ has passed validation.
