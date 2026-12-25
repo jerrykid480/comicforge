@@ -20,7 +20,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 ## Repository state
 
-- PR #298 merged as `8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`. Failed mapped comic rows remain unselectable; the red X opens a selectable hover/focus/tap popover with a Copy error action. PR Application CI run #1389 passed all seven jobs, including browser regression tests and Docker smoke testing. Post-merge Application CI run #1390 passed all seven jobs; Docker build/publish succeeded, and the push-event smoke test was skipped by workflow design.
+- PR #298 merged as `8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`, initially adding a per-file error popover. PR #300 removes that popup at the owner's direction. Failed rows remain unselectable and show only a static red X. PR #298 CI run #1389 and post-merge run #1390 passed all seven jobs; PR #300 verification is tracked in its pull request.
 - PR #297 merged as `0484b0d474a48c29c241494622723da24c7f9ee6`. Post-merge Application CI run #1382 passed all seven jobs. The owner confirmed the deployed Docker folder-open flow works for `comix/Y The Last Man`; the exact original production trigger remains unconfirmed.
 - PR #296 merged as `2c31c8b3f53f33451cf1b0c2da0bbb6b8639cdfd`, refreshing records after PR #295.
 - PR #295 merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. Mapped-folder browse and discovery requests encode spaces as `%20`; non-JSON responses now produce actionable errors, and folder-discovery errors are shown inside the picker. Added backend coverage for `Y The Last Man`. PR Application CI run #1374 passed all seven jobs, including backend tests, frontend browser tests/build, repository integrity, Compose/branding validation, and Docker smoke test. Post-merge Application CI run #1375 passed all seven jobs. The subsequent PR #297 Docker field test confirmed that a directory containing spaces opens.
@@ -73,7 +73,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #298 completed and merged. The per-comic error popover is available from the red X, with selectable text and a Copy error action. PR CI run #1389 and post-merge run #1390 passed all seven jobs.
+- PR #298 initially added a per-comic error popover. PR #300 removes the popover at the owner's direction, retaining the red X and disabled failed rows.
 - PR #297 completed mapped-folder batch inspection resilience and non-JSON response diagnostics. Post-merge CI passed all seven jobs, and the owner field-tested a directory containing spaces in Docker.
 - PR #295 fixed mapped-folder browse/discovery requests for paths containing spaces, improved error reporting, and added API regression coverage. PR CI run #1374 passed all seven jobs, including Docker smoke testing. Post-merge Application CI run #1375 passed all seven jobs; the subsequent PR #297 Docker field test confirmed that a folder containing spaces opens.
 
@@ -136,7 +136,7 @@ CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented 
 
 ## Current follow-up
 
-- Deploy or pull the Docker image built from PR #298. Reopen the three previously failing `Y: The Last Man` volumes, then copy each red-X error and capture the messages. Their specific inspection failures remain undiagnosed until those error details are available.
+- The three previously failing `Y: The Last Man` volumes remain undiagnosed. Their archive compatibility issue can be investigated separately if the owner returns to it; no error popup is retained in the file list.
 
 ## Verification required when resuming work
 

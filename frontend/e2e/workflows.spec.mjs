@@ -180,10 +180,9 @@ async function launchApp(page, options = {}) {
   return state;
 }
 
-test("failed comic inspection exposes a hoverable, copyable error without enabling selection", async ({ page, context }) => {
-  const errorText = "Unexpected inspection error. Check the server logs for details.";
+test("failed comic inspection keeps the red X visible without a popup or enabling selection", async ({ page }) => {
   const state = await launchApp(page, {
-    inspectionErrors: { [comicPath]: errorText },
+    inspectionErrors: { [comicPath]: "Unexpected inspection error. Check the server logs for details." },
   });
 
   await page.getByRole("button", { name: "Open files" }).click();
@@ -192,24 +191,10 @@ test("failed comic inspection exposes a hoverable, copyable error without enabli
 
   const fileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
   await expect(fileRow.locator(".selected-file")).toBeDisabled();
-  const trigger = page.getByRole("button", { name: `Show inspection error for ${comicPath}` });
-  await trigger.hover();
-
-  const popover = page.getByRole("dialog", { name: `Inspection error for ${comicPath}` });
-  await expect(popover).toBeVisible();
-  await expect(popover.getByText(errorText)).toBeVisible();
-  await popover.hover();
-  await expect(popover).toBeVisible();
-
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await popover.getByRole("button", { name: "Copy error" }).click();
-  await expect(popover.getByRole("status")).toHaveText("Copied");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(errorText);
-
-  await trigger.focus();
-  await expect(popover).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(popover).not.toBeVisible();
+  const indicator = fileRow.getByRole("img", { name: "Inspection failed" });
+  await expect(indicator).toBeVisible();
+  await indicator.hover();
+  await expect(page.getByRole("dialog", { name: new RegExp("Inspection error") })).toHaveCount(0);
   expect(state.requests.some((request) => request.pathname === "/api/comics/inspect-mapped")).toBe(true);
 });
 
