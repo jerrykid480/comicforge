@@ -169,9 +169,13 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
         }
         if (payload.items.length) {
           setJobItems((current) => {
-            const byId = new Map(current.map((item) => [item.id, item]));
-            payload.items.forEach((item) => byId.set(item.id, item));
-            return [...byId.values()].sort((a, b) => a.id - b.id);
+            const changedByPath = new Map(payload.items.map((item) => [item.path, item]));
+            const merged = current.map((item) => changedByPath.get(item.path) ?? item);
+            const existingPaths = new Set(current.map((item) => item.path));
+            payload.items.forEach((item) => {
+              if (!existingPaths.has(item.path)) merged.push(item);
+            });
+            return merged;
           });
           const dryRun = Boolean(payload.job.options?.dry_run);
           const removeCompleted = Boolean(payload.job.options?.remove_completed_from_selection);
