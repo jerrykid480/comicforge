@@ -215,6 +215,7 @@ test("failed comic inspection keeps the red X visible without a popup or enablin
 test("individual metadata save reports the archive method and priority in Activity Center", async ({ page }) => {
   const state = await launchApp(page);
   await openComic(page);
+  await startWorkspaceAction(page, "Edit");
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
   await page.getByRole("button", { name: "Save metadata" }).click();
 
