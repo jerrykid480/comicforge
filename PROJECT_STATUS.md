@@ -50,6 +50,9 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
+- CR-007 implementation in PR #283: Auto Run now uses device/inode/size/mtime/ctime fingerprints at queue, retry, processing-start, and pre-save checks. A regression test covers same-size replacement with preserved modification time. Awaiting CI and merge verification.
+
+
 - PR #281: changed the inspection success heading to “Metadata migration completed” to align with the approved Auto Migration terminology. All seven Application CI jobs passed.
 
 - PR #279: aligned the metadata migration popup actions as three equal-width icon-over-label buttons (Migrate, Open, Auto Migration). All seven PR Application CI jobs passed, including frontend tests/build and repository integrity. Merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`.
@@ -90,7 +93,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR
 - CR-003: Resolved by merged PR #266. All bulk comic operations use the shared 500-item limit, with frontend enforcement and explicit folder truncation reporting.
 - CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
 - CR-005: Resolved by merged PR #277. The owner-approved Auto Migration behavior is implemented, including read-only inspection when Off, explicit migration choices, preservation of legacy metadata information, duplicate normalization, and reporting when automatic migration is On.
-- CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
+- CR-007: Implemented in PR #283 with device/inode/size/mtime/ctime fingerprints and a same-size, preserved-mtime replacement regression test. Awaiting CI and merge verification.
 - CR-009: Resolved by merged PR #275. Startup recovery requests the single retained finished Auto Run directly through `GET /api/jobs/latest-finished`; PR and post-merge CI both passed all seven jobs.
 - CR-010: Add browser-level regression coverage for key React workflows.
 
