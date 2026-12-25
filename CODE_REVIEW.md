@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `d348184639ae5b58ade7524ede4349f3951b5e36`  
-**Reviewed:** 2026-12-24 (America/Phoenix), refreshed against current `main`  
+**Review baseline:** `main` commit `4700f7e28836b97b4fef3f075300156bfa488668`  
+**Reviewed:** 2026-12-24 (America/Phoenix), focused baseline refresh after PR #257  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Code changes made during this review:** None
 
@@ -35,7 +35,7 @@ The shared archive limits allow a member up to 2 GiB and total uncompressed cont
 
 **Suggested correction:** Stream each retained member from `original.open(info)` into `output.open(copy.copy(info), "w")` in bounded chunks, preserving the original ZIP metadata and validating the completed staged archive. Add a regression test that demonstrates bounded streaming for a large member.
 
-**Status:** Open finding. No code change made.
+**Status:** Implementation in progress on `fix/cr-001-stream-legacy-migration`. The change streams retained members in bounded chunks and replaces the original by rename to a rollback path, avoiding a full rollback copy. Do not mark resolved until the PR is merged and relevant checks pass.
 
 ### CR-002: Manual identification can overwrite existing Notes
 
@@ -174,12 +174,11 @@ The current frontend Node test suites cover identification-matching parity and p
 
 ### CI verification at refreshed review
 
-- `main` points to `d348184639ae5b58ade7524ede4349f3951b5e36` following merged PR #254.
-- Post-merge Application CI run [#51719688855](https://github.com/jerrykid480/comicforge/actions/runs/51719688855) completed successfully. All six jobs passed: Repository integrity, Validate Compose configuration, Frontend identification tests and build, Backend tests, Validate branding configuration, and Build Docker image and publish when eligible.
-- The Docker build and publish step succeeded and published the `develop` image. Docker Hub description update also succeeded.
-- The Docker runtime smoke-test step was skipped on the push event by design. It runs on pull-request events.
-- The active `Protect Main` ruleset (ID `30473577`) was checked directly and contains all six required status checks. It requires pull requests and prevents non-fast-forward updates.
-- No open pull requests or open issues were found during this refresh.
+- `main` points to `4700f7e28836b97b4fef3f075300156bfa488668` following merged PR #257.
+- Post-merge Application CI run [#51722924571](https://github.com/jerrykid480/comicforge/actions/runs/51722924571) completed successfully. All six jobs passed, including Repository integrity, Validate Compose configuration, Frontend identification tests and build, Backend tests, Validate branding configuration, and Build Docker image and publish when eligible.
+- Docker publishing and Docker Hub description update succeeded. The Docker runtime smoke-test step was skipped on the push event by design; it runs on pull-request events.
+- The active `Protect Main` ruleset requires all six status checks, requires pull requests, and prevents non-fast-forward updates.
+- No open pull requests or open issues were found when the CR-001 branch was created.
 
 ## 5. Review boundaries
 
