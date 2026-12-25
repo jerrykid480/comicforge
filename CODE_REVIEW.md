@@ -175,7 +175,7 @@ The current frontend Node test suites cover identification-matching parity and p
 ### CI verification at refreshed review
 
 - `main` points to `50310a4e3190d9f6bd926b79defc35bd88fafa9e` following merged PR #258.
-- Post-merge Application CI run [#51722924571](https://github.com/jerrykid480/comicforge/actions/runs/51722924571) completed successfully. All six jobs passed, including Repository integrity, Validate Compose configuration, Frontend identification tests and build, Backend tests, Validate branding configuration, and Build Docker image and publish when eligible.
+- Post-merge Application CI run [#51725311485](https://github.com/jerrykid480/comicforge/actions/runs/51725311485) completed successfully. All six jobs passed, including Repository integrity, Validate Compose configuration, Frontend identification tests and build, Backend tests, Validate branding configuration, and Build Docker image and publish when eligible.
 - Docker publishing and Docker Hub description update succeeded. The Docker runtime smoke-test step was skipped on the push event by design; it runs on pull-request events.
 - The active `Protect Main` ruleset requires all six status checks, requires pull requests, and prevents non-fast-forward updates.
 - No open pull requests were found when this optimization branch was created.
