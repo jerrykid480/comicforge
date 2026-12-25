@@ -12,7 +12,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-Activity Center XML write reporting is in progress on branch `feature/activity-center-xml-write-details`. It adds create/update/delete outcomes, affected comic names, and write/conversion methods to successful activity results, including bulk summaries. It is not complete until merged and verified.
+Activity Center XML write reporting is in progress on branch `feature/activity-center-xml-write-details`. It adds create/update/delete outcomes, affected comic names, and write/conversion methods to successful activity results, including automatic/manual migrations and bulk summaries. It is not complete until merged and verified.
 
 CR-005 explicit inspection metadata migration controls were completed in merged PR #277.
 
@@ -26,7 +26,7 @@ Items should be added only after:
 
 ## Work in progress
 
-- Activity Center XML write reporting, branch `feature/activity-center-xml-write-details`. Scope: report XML creation, update, and deletion, affected comics, and the write/conversion method. Include bulk summaries. Pending CI and merge verification.
+- Activity Center XML write reporting, branch `feature/activity-center-xml-write-details`. Scope: report XML creation, update, and deletion, affected comics, and the write/conversion method. Include automatic/manual migration methods and bulk summaries. Pending CI and merge verification.
 
 The follow-up validation opportunities in CODE_REVIEW.md are observations, not approved implementation commitments.
 
