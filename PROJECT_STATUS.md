@@ -10,6 +10,8 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 ## Repository state
 
+- PR #279 is open for the metadata migration popup's equal-width icon-over-label action layout. It is based on current `main` after merged PR #278.
+
 - CR-005 was completed by merged PR #277 (`4fadae625bf55f2f127431be1b8f7d92022e4209`). The Off-by-default Auto Migration setting, read-only inspection previews, explicit migration actions, and migration reporting are on `main`.
 
 - PR #266 unified the maximum size of bulk comic operations at 500. Its squash merge commit is `77b377072bb7f57a448c97ab27e169ee71f4651d`; later merged work is included in the verified baseline above.
