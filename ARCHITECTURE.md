@@ -287,7 +287,7 @@ The current workflow resolves the application version from the latest reachable 
 
 ### CI and schema monitoring
 
-The Application CI workflow checks repository integrity, branding, backend tests, frontend tests/build, Compose configuration, and Docker build/publish. It does not generate platform-specific deployment templates. The Docker job depends on repository integrity, branding, backend, frontend, and Compose validation.
+The Application CI workflow checks repository integrity, branding, backend tests, frontend tests/build, Compose configuration, and Docker build/publish. A change-detection job skips the Docker job when a push or pull request changes only Markdown files, files under `docs/`, or files under `.github/`; application, dependency, Docker, and other build-context changes still run it. Manual workflow dispatch always runs the Docker job. The repository, branding, backend, frontend, and Compose checks continue to run for documentation-only changes. The Docker job depends on change detection and all five validation jobs.
 
 The frontend test command currently runs the Node regression suites for identification matching and product provenance, followed by a TypeScript build and Vite build. There are no React component or browser end-to-end test suites in the current frontend test directory.
 
