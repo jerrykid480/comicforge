@@ -51,3 +51,15 @@ def test_category_retention_defaults_are_explicit():
         "series_search": 7, "series_metadata": 365, "issue_metadata": 365,
         "provider_response": 30, "cover_thumbnail": 30, "cover_lightbox": 30,
     }
+
+
+def test_stats_report_sqlite_disk_usage_separately_from_payload_bytes(tmp_path: Path):
+    cache = CacheStore(tmp_path)
+    payload = b"cached-image-payload"
+    cache.put_bytes("cover_thumbnail", "comic-a", payload)
+
+    stats = cache.stats()
+
+    assert stats["total_bytes"] == len(payload)
+    assert stats["database_bytes"] >= cache.db_path.stat().st_size
+    assert stats["database_bytes"] > stats["total_bytes"]

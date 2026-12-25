@@ -464,3 +464,42 @@ def test_discovery_store_keeps_only_four_recent_sessions(tmp_path: Path) -> None
     except KeyError:
         pass
     assert store.get_page(session_ids[-1], ".", False, 0, 10) == (1, ["Comic 4.cbz"])
+
+
+def test_cover_endpoints_revalidate_and_detect_archive_replacement(tmp_path: Path, monkeypatch) -> None:
+    from PIL import Image
+    import os
+
+    def write_cover_archive(destination: Path, color: tuple[int, int, int]) -> None:
+        image_bytes = BytesIO()
+        Image.new("RGB", (24, 32), color).save(image_bytes, format="JPEG")
+        with ZipFile(destination, "w", ZIP_DEFLATED) as archive:
+            archive.writestr("cover.jpg", image_bytes.getvalue())
+
+    source = tmp_path / "cover.cbz"
+    write_cover_archive(source, (255, 0, 0))
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    first = client.get("/api/comics/cover-preview", params={"path": source.name})
+    assert first.status_code == 200
+    first_etag = first.headers["etag"]
+    assert first.headers["cache-control"] == "private, no-cache, must-revalidate"
+
+    unchanged = client.get(
+        "/api/comics/cover-preview",
+        params={"path": source.name},
+        headers={"If-None-Match": first_etag},
+    )
+    assert unchanged.status_code == 304
+    assert unchanged.headers["etag"] == first_etag
+
+    write_cover_archive(source, (0, 0, 255))
+    os.utime(source, ns=(source.stat().st_atime_ns, source.stat().st_mtime_ns + 2_000_000_000))
+
+    changed = client.get(
+        "/api/comics/cover-preview",
+        params={"path": source.name},
+        headers={"If-None-Match": first_etag},
+    )
+    assert changed.status_code == 200
+    assert changed.headers["etag"] != first_etag

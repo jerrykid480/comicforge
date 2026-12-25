@@ -16,7 +16,7 @@ type ApiStatus = { name: string; product_name: string; application_id: string; v
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
 type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
-type CacheStats = { total_entries: number; total_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
+type CacheStats = { total_entries: number; total_bytes: number; database_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
 type PendingOpenRequest = { kind: "files"; paths: string[] } | { kind: "directory" };
 
@@ -1527,7 +1527,7 @@ function AppContent() {
             {settingsTab === "cache" ? <>
               <div className="modal-content">
                 {cacheError && <p className="error-message" role="alert">{cacheError}</p>}
-                {cacheStats ? <><div className="cache-summary"><div><span>Cache size</span><strong>{formatSize(cacheStats.total_bytes)}</strong></div><div><span>Entries</span><strong>{cacheStats.total_entries}</strong></div><div><span>Maximum size</span><strong>{formatSize(cacheStats.max_bytes)}</strong></div></div>
+                {cacheStats ? <><div className="cache-summary"><div><span>Cached payload</span><strong>{formatSize(cacheStats.total_bytes)}</strong></div><div><span>Database on disk</span><strong>{formatSize(cacheStats.database_bytes)}</strong></div><div><span>Entries</span><strong>{cacheStats.total_entries}</strong></div><div><span>Payload limit</span><strong>{formatSize(cacheStats.max_bytes)}</strong></div></div><p className="cache-location">The payload limit applies to stored cache data. Database size also includes SQLite indexes and overhead.</p>
                   <p className="cache-location">SQLite database: {cacheStats.database}<br />Last cleanup: {cacheStats.last_cleanup_at ? new Date(cacheStats.last_cleanup_at).toLocaleString() : "Not yet run"}</p>
                   <div className="cache-category-list">{Object.entries(cacheStats.categories).map(([category, info]) => <div className="cache-category" key={category}><div><strong>{category.replace(/_/g, " ")}</strong><span>{info.entries} entries · {formatSize(info.bytes)} · {info.retention_days} day retention</span></div><button className="secondary-button" disabled={cacheBusy || info.entries === 0} onClick={() => void runCacheAction("/api/cache/" + category, "DELETE")}>Clear</button></div>)}</div>
                 </> : <p className="muted">{cacheBusy ? "Loading cache information..." : "Cache information is unavailable."}</p>}

@@ -156,6 +156,17 @@ class CacheStore:
                 con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         return {"expired_removed": expired, "size_evicted": evicted}
 
+    def _database_disk_bytes(self) -> int:
+        """Return the on-disk size of SQLite and its active sidecar files."""
+        paths = (self.db_path, Path(f"{self.db_path}-wal"), Path(f"{self.db_path}-shm"))
+        total = 0
+        for path in paths:
+            try:
+                total += path.stat().st_size
+            except FileNotFoundError:
+                continue
+        return total
+
     def stats(self) -> dict[str, Any]:
         self.cleanup()
         with self._lock, self._connect() as con:
@@ -178,6 +189,7 @@ class CacheStore:
                 "last_cleanup_at": last_cleanup["value"] if last_cleanup else None,
                 "total_entries": sum(item["entries"] for item in categories.values()),
                 "total_bytes": sum(item["bytes"] for item in categories.values()),
+                "database_bytes": self._database_disk_bytes(),
                 "max_bytes": self.max_bytes,
                 "categories": categories,
             }
