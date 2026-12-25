@@ -24,11 +24,11 @@ Items should be added only after:
 
 ## Work in progress
 
-- No implementation work is currently in progress.
+- PR #273 follow-up: restore the prior Active operations progress display for running Auto Run jobs and remove the aggregate Running/Completed/Needs attention counters. Keep this adjustment in PR #273.
 
 ## Completed work
 
-- PR #273: Activity Center and backend job listing retain/display only the most recent finished Auto Run, while keeping active and queued jobs visible.
+- PR #273: Activity Center and backend job listing retain/display only the most recent finished Auto Run, while keeping active and queued jobs visible. Running Auto Run jobs appear in Active operations with live progress, not in finished history.
 - PR #270: consistent ComicInfo save and deletion activity display.
 - PR #269: outside-image click closes the cover lightbox.
 - PR #268: incremental Auto Run polling and bounded event responses.
