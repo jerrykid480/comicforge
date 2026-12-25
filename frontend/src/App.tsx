@@ -1972,10 +1972,12 @@ function AppContent() {
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
                         onDraftChange={handleActiveMetadataDraftChange}
-                        onSaved={(inspection, savedPath) => {
-                          setLoadedCoverPath(null);
-                          setFailedCoverPath(null);
-                          setCoverPreviewRevision((current) => current + 1);
+                        onSaved={(inspection, savedPath, coverReplaced) => {
+                          if (coverReplaced) {
+                            setLoadedCoverPath(null);
+                            setFailedCoverPath(null);
+                            setCoverPreviewRevision((current) => current + 1);
+                          }
                           handleMetadataDraftChange(activeResult.path, null);
                           const nextPath = savedPath ?? activeResult.path;
                           void updateStoredInspection(activeResult.path, nextPath, inspection);
