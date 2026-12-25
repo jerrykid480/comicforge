@@ -129,6 +129,9 @@ def test_duplicate_comicinfo_is_inspected_without_rewriting_until_repair(tmp_pat
     repaired = client.post("/api/comics/repair-metadata", json={"path": source.name})
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["duplicate_comicinfo"]
+    assert repaired.json()["inspection"]["repair_methods"] == [
+        {"type": "duplicate_comicinfo", "method": "CBZ copy-and-patch"},
+    ]
     with ZipFile(source) as archive:
         assert [name for name in archive.namelist() if name.lower().endswith("comicinfo.xml")] == ["ComicInfo.xml"]
 
