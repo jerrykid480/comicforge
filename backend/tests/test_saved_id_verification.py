@@ -244,6 +244,42 @@ def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
     )
 
 
+def test_failed_saved_issue_fetches_volume_cover_details_for_manual_candidate(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    client.saved_volume.pop("image")
+
+    def get_volume_with_cover(volume_id):
+        client.volume_calls.append(volume_id)
+        return {"results": {
+            **client.saved_volume,
+            "image": {"medium_url": "https://images.example.test/refreshed-volume-cover.jpg"},
+        }}
+
+    client.get_volume = get_volume_with_cover
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "mismatch", "reason": "Local cover differs from the saved issue cover.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Iron Man", publisher="Marvel", year="2025", issue_number="1",
+        notes=_notes(), comic_path="Iron Man/Iron-Man-001.cbz",
+    ))
+
+    assert client.volume_calls == [100]
+    assert result["previously_tagged_candidate"]["volume"]["image"]["medium_url"].endswith(
+        "refreshed-volume-cover.jpg"
+    )
+
+
 def test_saved_issue_number_mismatch_triggers_broad_search(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
