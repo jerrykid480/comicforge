@@ -4,13 +4,16 @@
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
 **Verified application baseline commit:** `986db9b23c0f553c454d3e412bbc9af458170cdc`  
-**Latest merged PR:** [#293, Clarify Activity Center archive method priority](https://github.com/jerrykid480/comicforge/pull/293)
+**Latest merged PR:** [#293, Clarify Activity Center archive method priority](https://github.com/jerrykid480/comicforge/pull/293)  
+**Open implementation PR:** [#295, Fix browsing mapped folders with spaces](https://github.com/jerrykid480/comicforge/pull/295)
 
 PR #291 is merged. When a saved ComicVine series resolves but fails automatic identity verification, it appears separately at the top of manual series choices, labeled Previously tagged and Failed verification, with its cover, saved IDs, and verification reason. It is excluded from ordinary ranked candidates and automatic selection but remains manually selectable. PR Application CI run [#51776790433](https://github.com/jerrykid480/comicforge/actions/runs/51776790433), run #1349, and post-merge Application CI run [#51777079901](https://github.com/jerrykid480/comicforge/actions/runs/51777079901), run #1350, completed successfully with all seven jobs successful. The post-merge Docker runtime smoke test is skipped on the push event by design; it passed in the PR workflow.
 
 PR #289 is also merged. Completed Activity Center results report whether ComicInfo.xml was created, updated, or deleted, identify the affected comic, and show the archive write or conversion method when known. The reporting covers CBZ copy-and-patch, streamed ZIP rebuilds for legacy migration, CBR-to-CBZ conversion through bsdtar or the 7-Zip fallback, and the direct 7-Zip-backed deletion path. Bulk Edit summarizes XML actions and method counts. Post-merge Application CI run #1342 passed all seven jobs.
 
 PR #293 is merged as `986db9b23c0f553c454d3e412bbc9af458170cdc`. Archive method identifiers remain stable and priority is returned separately; Activity Center and Bulk Edit compose the Preferred/Fallback display labels. Post-merge Application CI run [#51783092033](https://github.com/jerrykid480/comicforge/actions/runs/51783092033), run #1369, completed successfully with all seven jobs successful, including backend tests, frontend identification tests/build, repository integrity, Compose validation, branding validation, and Docker build/publish.
+
+PR #295 is open against the verified `main` baseline. It switches mapped-folder query spaces to `%20`, improves non-JSON API response errors, surfaces folder-discovery failures inside the picker, and adds backend coverage for browsing/discovering `Y The Last Man`. The exact production intermediary response has not yet been reproduced, so the encoding compatibility fix remains pending CI and field verification.
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
