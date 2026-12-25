@@ -24,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-- No approved implementation item is currently in progress.
+- CR-007: strengthen Auto Run file fingerprints against same-size replacements that preserve modification time. Implementation is in PR #283, awaiting CI and merge verification.
 
 ## Completed work
 

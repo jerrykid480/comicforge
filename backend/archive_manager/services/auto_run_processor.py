@@ -22,6 +22,7 @@ from archive_manager.services.identification_matching import (
 )
 from archive_manager.services.metadata_save import save_comic_metadata, archive_write_lock
 from archive_manager.services.mapped_paths import safe_mapped_path
+from archive_manager.services.file_fingerprint import file_fingerprint
 
 
 def _filename(path: str) -> str:
@@ -141,8 +142,7 @@ def process_auto_run_item(
         # used by manual metadata saves. This closes the gap where a manual save
         # could occur after an earlier stat but before this critical section.
         if queued_fingerprint:
-            locked_stat = archive_path.stat()
-            locked_fingerprint = f"{locked_stat.st_size}:{locked_stat.st_mtime_ns}"
+            locked_fingerprint = file_fingerprint(archive_path)
             if locked_fingerprint != queued_fingerprint:
                 return {
                     "status": "failed",
@@ -156,8 +156,7 @@ def process_auto_run_item(
         inspection = inspected["inspection"]
         # Inspection may perform the existing legacy-metadata migration. Treat
         # that application-owned migration as the new baseline for later checks.
-        inspection_stat = archive_path.stat()
-        processing_fingerprint = f"{inspection_stat.st_size}:{inspection_stat.st_mtime_ns}"
+        processing_fingerprint = file_fingerprint(archive_path)
     baseline = inspection.get("metadata") or {}
     snapshot = item.get("snapshot") or {}
     existing = snapshot.get("startingMetadata")
@@ -287,8 +286,7 @@ def process_auto_run_item(
                                                      "proposed_updates": updates,
                                                      "series_year": proposed_series_year}}
     with archive_write_lock():
-        current_stat = archive_path.stat()
-        current_fingerprint = f"{current_stat.st_size}:{current_stat.st_mtime_ns}"
+        current_fingerprint = file_fingerprint(archive_path)
         if current_fingerprint != processing_fingerprint:
             return {"status": "failed", "error": "The comic changed while Auto Run was identifying it. No changes were made.",
                     "result": {"activity": activity}}

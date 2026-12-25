@@ -108,7 +108,7 @@ The queued and processing fingerprints use file size and `st_mtime_ns`. This cat
 
 **Suggested correction:** Consider including device/inode and change time where reliable, or a content fingerprint where the additional I/O cost is acceptable. Keep the cost of hashing large archives in mind.
 
-**Status:** Open hardening consideration. No code change made.
+**Status:** Implemented in PR #283. Auto Run now fingerprints device, inode, size, modification time, and change time. Queue submission, retry baseline capture, processing-start validation, and pre-save validation use the shared helper. A regression test replaces an archive with a same-size file while preserving its modification time and verifies rejection before inspection or writing. This is a lightweight filesystem metadata fingerprint, not a cryptographic content hash; filesystems with unreliable identity/change-time fields provide weaker protection.
 
 
 ### CR-008: Cache payload limit and database disk usage were conflated

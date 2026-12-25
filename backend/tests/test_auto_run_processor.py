@@ -2,13 +2,13 @@ from pathlib import Path
 from contextlib import contextmanager
 
 from archive_manager.services import auto_run_processor as processor
+from archive_manager.services.file_fingerprint import file_fingerprint
 
 
 def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path, monkeypatch):
     comic = tmp_path / "Batman 001 (2024).cbz"
     comic.write_bytes(b"archive")
-    stat = comic.stat()
-    fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
+    fingerprint = file_fingerprint(comic)
     baseline = {
         "series": "Batman",
         "issue_number": "1",
@@ -102,7 +102,6 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
 def test_backend_auto_run_dry_run_does_not_write(tmp_path: Path, monkeypatch):
     comic = tmp_path / "Batman 001 (2024).cbz"
     comic.write_bytes(b"archive")
-    stat = comic.stat()
     baseline = {"series": "Batman", "issue_number": "1", "year": "2024", "notes": ""}
     volume = {"id": 100, "name": "Batman", "start_year": 2024}
     issue = {
@@ -137,7 +136,7 @@ def test_backend_auto_run_dry_run_does_not_write(tmp_path: Path, monkeypatch):
         {"options": {"dry_run": True}},
         {
             "path": comic.name,
-            "file_fingerprint": f"{stat.st_size}:{stat.st_mtime_ns}",
+            "file_fingerprint": file_fingerprint(comic),
             "snapshot": {"startingMetadata": baseline},
         },
     )
@@ -150,8 +149,7 @@ def test_backend_auto_run_dry_run_does_not_write(tmp_path: Path, monkeypatch):
 def test_queued_fingerprint_is_checked_after_archive_write_lock_is_acquired(tmp_path: Path, monkeypatch):
     comic = tmp_path / "Batman 001 (2024).cbz"
     comic.write_bytes(b"queued archive")
-    stat = comic.stat()
-    queued_fingerprint = f"{stat.st_size}:{stat.st_mtime_ns}"
+    queued_fingerprint = file_fingerprint(comic)
     inspection_called = False
 
     @contextmanager
@@ -167,6 +165,45 @@ def test_queued_fingerprint_is_checked_after_archive_write_lock_is_acquired(tmp_
         raise AssertionError("Changed archive must be rejected before inspection")
 
     monkeypatch.setattr(processor, "archive_write_lock", save_during_lock_acquisition)
+    monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
+    monkeypatch.setattr(processor, "inspect_mapped_comics", unexpected_inspection)
+
+    result = processor.process_auto_run_item(
+        {"options": {"dry_run": False}},
+        {
+            "path": comic.name,
+            "file_fingerprint": queued_fingerprint,
+            "snapshot": {"startingMetadata": {"series": "Batman"}},
+        },
+    )
+
+    assert result["status"] == "failed"
+    assert "changed after Auto Run was queued" in result["error"]
+    assert inspection_called is False
+
+
+def test_queued_fingerprint_rejects_same_size_replacement_with_preserved_mtime(tmp_path: Path, monkeypatch):
+    import os
+
+    comic = tmp_path / "Batman 001 (2024).cbz"
+    comic.write_bytes(b"original archive")
+    original_stat = comic.stat()
+    queued_fingerprint = file_fingerprint(comic)
+
+    replacement = tmp_path / "replacement.cbz"
+    replacement.write_bytes(b"replaced archive")
+    assert replacement.stat().st_size == original_stat.st_size
+    os.utime(replacement, ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns))
+    os.replace(replacement, comic)
+    assert comic.stat().st_mtime_ns == original_stat.st_mtime_ns
+
+    inspection_called = False
+
+    def unexpected_inspection(_request):
+        nonlocal inspection_called
+        inspection_called = True
+        raise AssertionError("A replaced archive must be rejected before inspection")
+
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
     monkeypatch.setattr(processor, "inspect_mapped_comics", unexpected_inspection)
 

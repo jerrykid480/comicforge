@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 from archive_manager.api import jobs as jobs_api
 from archive_manager.services.job_store import JobStore
+from archive_manager.services.file_fingerprint import file_fingerprint
 from pydantic import ValidationError
 import pytest
 
@@ -56,7 +57,7 @@ def test_retry_endpoint_refreshes_archive_baseline_and_wakes_worker(tmp_path: Pa
     assert retried["status"] == "pending"
     assert retried["snapshot"]["startingMetadata"]["series"] == "Current Series"
     assert retried["snapshot"]["startingSeriesYear"] == "2021"
-    assert retried["file_fingerprint"] == f"{archive.stat().st_size}:{archive.stat().st_mtime_ns}"
+    assert retried["file_fingerprint"] == file_fingerprint(archive)
     assert worker.notified
 
 
@@ -93,7 +94,7 @@ def test_submission_captures_fresh_metadata_and_fingerprint_under_archive_lock(t
 
     assert prepared[0]["snapshot"]["startingMetadata"]["series"] == "Latest Series"
     assert prepared[0]["snapshot"]["startingSeriesYear"] == "2023"
-    assert prepared[0]["file_fingerprint"] == f"{archive.stat().st_size}:{archive.stat().st_mtime_ns}"
+    assert prepared[0]["file_fingerprint"] == file_fingerprint(archive)
 
 
 

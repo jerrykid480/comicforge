@@ -12,6 +12,7 @@ from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
 from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
 from archive_manager.services.metadata_save import archive_write_lock
+from archive_manager.services.file_fingerprint import file_fingerprint
 
 MAX_AUTO_RUN_ITEMS = MAX_BULK_COMIC_ITEMS
 
@@ -65,11 +66,10 @@ def _inspect_retry_baseline(path: str) -> tuple[dict[str, Any], str]:
                 detail=inspected.get("error") or "The comic could not be inspected for a safe retry.",
             )
         metadata = inspected["inspection"].get("metadata") or {}
-        stat = archive.stat()
         return ({
             "startingMetadata": metadata,
             "startingSeriesYear": metadata.get("series_year"),
-        }, f"{stat.st_size}:{stat.st_mtime_ns}")
+        }, file_fingerprint(archive))
 
 
 @router.post("")
