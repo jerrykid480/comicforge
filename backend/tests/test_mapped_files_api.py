@@ -284,7 +284,10 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
 
     monkeypatch.setattr(
         "archive_manager.services.metadata_save.inspect_cbr",
-        lambda *_args: {"metadata": {"series": "Batman", "issue_number": "1"}},
+        lambda *_args: {
+            "metadata": {"series": "Batman", "issue_number": "1"},
+            "metadata_source": "ComicInfo.xml",
+        },
     )
     monkeypatch.setattr(
         "archive_manager.services.metadata_save.stage_cbr_as_cbz_metadata_update",
