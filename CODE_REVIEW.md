@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #279  
+**Review baseline:** `main` commit `e083c72962b4cbdf5c4a557f1b4d440ef6539128`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #281  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266.
 
@@ -90,7 +90,7 @@ Mapped CBZ inspection previously migrated legacy embedded metadata and repaired 
 
 **Implementation:** Completed in merged PR [#277](https://github.com/jerrykid480/comicforge/pull/277), merge commit `4fadae625bf55f2f127431be1b8f7d92022e4209`. The PR added the persistent setting, non-mutating legacy metadata preview, duplicate-aware read-only inspection, explicit migration endpoint and popup actions, and regression tests. All seven required PR CI jobs passed.
 
-**Status:** Resolved by merged PR #277. The popup action row uses three equally sized icon-over-label buttons matching mobile navigation, merged in PR [#279](https://github.com/jerrykid480/comicforge/pull/279), commit `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The completion notice heading is being updated to “Metadata migration completed” in PR #281. Do not revert to silent migration when Auto Migration is Off.
+**Status:** Resolved by merged PR #277. The popup action row uses three equally sized icon-over-label buttons matching mobile navigation, merged in PR [#279](https://github.com/jerrykid480/comicforge/pull/279), commit `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The completion notice heading was updated to “Metadata migration completed” in merged PR #281 (`e083c72962b4cbdf5c4a557f1b4d440ef6539128`). Do not revert to silent migration when Auto Migration is Off.
  
 ### CR-006: Main ruleset required checks
 
