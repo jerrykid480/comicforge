@@ -24,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-- No approved implementation item is currently in progress.
+- CR-010: add a Playwright browser-test foundation and deterministic regression coverage for settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run recovery. PR #287 also wires Chromium browser tests into frontend CI. API responses are mocked, with no ComicVine dependency. Pending CI verification and merge.
 
 ## Completed work
 
