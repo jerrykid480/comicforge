@@ -342,7 +342,7 @@ def test_cbr_conversion_prefers_bsdtar_and_sets_utf8_locale(tmp_path: Path, monk
         conversion_method_callback=conversion_methods.append,
     )
 
-    assert conversion_methods == ["CBR → CBZ (bsdtar)"]
+    assert conversion_methods == ["CBR → CBZ (bsdtar) (Preferred)"]
     assert observed["args"][0] == "bsdtar"
     assert observed["args"][-1] == f"@{source.resolve()}"
     assert observed["env"]["LANG"] == "C.UTF-8"
@@ -377,7 +377,7 @@ def test_cbr_conversion_falls_back_to_rarfile_when_bsdtar_fails(tmp_path: Path, 
         {"series": "Fallback Series"},
         conversion_method_callback=conversion_methods.append,
     )
-    assert conversion_methods == ["CBR → CBZ (7-Zip fallback)"]
+    assert conversion_methods == ["CBR → CBZ (7-Zip fallback) (Fallback)"]
 
     assert source.exists()
     with ZipFile(staged) as archive:
