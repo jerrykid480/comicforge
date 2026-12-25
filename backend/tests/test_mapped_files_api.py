@@ -522,8 +522,10 @@ def test_bulk_inspection_and_rename_requests_accept_500_and_reject_501() -> None
 
 
 def test_inspect_folder_caps_results_at_500_and_reports_truncation(tmp_path: Path, monkeypatch) -> None:
+    nested = tmp_path / "Series"
+    nested.mkdir()
     for index in range(501):
-        (tmp_path / f"comic-{index:03}.cbz").touch()
+        (nested / f"comic-{index:03}.cbz").touch()
     monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
     def fake_inspect(request):
@@ -531,7 +533,7 @@ def test_inspect_folder_caps_results_at_500_and_reports_truncation(tmp_path: Pat
 
     monkeypatch.setattr("archive_manager.api.files.inspect_mapped_comics", fake_inspect)
     monkeypatch.setattr("archive_manager.api.files.group_inspected_comics", lambda _results: {})
-    response = client.post("/api/comics/inspect-folder", json={"path": "."})
+    response = client.post("/api/comics/inspect-folder", json={"path": ".", "recursive": True})
 
     assert response.status_code == 200
     payload = response.json()
