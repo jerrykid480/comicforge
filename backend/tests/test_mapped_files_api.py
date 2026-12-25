@@ -77,7 +77,7 @@ def test_inspection_prompts_before_legacy_metadata_migration(tmp_path: Path, mon
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["legacy_metadata"]
     assert repaired.json()["inspection"]["repair_methods"] == [
-        {"type": "legacy_metadata", "method": "Streamed ZIP rebuild (Preferred)"},
+        {"type": "legacy_metadata", "method": "Streamed ZIP rebuild"},
     ]
     with ZipFile(source) as archive:
         assert "ComicInfo.xml" in archive.namelist()
@@ -130,7 +130,7 @@ def test_duplicate_comicinfo_is_inspected_without_rewriting_until_repair(tmp_pat
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["duplicate_comicinfo"]
     assert repaired.json()["inspection"]["repair_methods"] == [
-        {"type": "duplicate_comicinfo", "method": "CBZ copy-and-patch (Preferred)"},
+        {"type": "duplicate_comicinfo", "method": "CBZ copy-and-patch"},
     ]
     with ZipFile(source) as archive:
         assert [name for name in archive.namelist() if name.lower().endswith("comicinfo.xml")] == ["ComicInfo.xml"]
@@ -279,7 +279,7 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
                 b"<ComicInfo><Series>Batman</Series><Number>2</Number></ComicInfo>",
             )
         if conversion_method_callback:
-            conversion_method_callback("CBR → CBZ (bsdtar) (Preferred)")
+            conversion_method_callback("CBR → CBZ (bsdtar)")
         return staged
 
     monkeypatch.setattr(
