@@ -163,7 +163,7 @@ The reported behavior is that one-word directory names open, while directory nam
 
 **Follow-up correction merged:** [PR #297](https://github.com/jerrykid480/comicforge/pull/297) logs and isolates unexpected per-comic inspection exceptions so the rest of a batch can continue. The shared frontend request now validates the response and reports HTTP status, content type, and a short response preview instead of exposing a native JSON parse exception. Regression coverage exercises both behaviors.
 
-**Status:** PR #295's path-encoding correction is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. PR #297 is under review. Keep CR-012 open until CI passes and the deployed Docker folder-open flow is field-tested. The precise production trigger remains unconfirmed.
+**Status:** PR #295's path-encoding correction is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. PR #297 is merged and the owner field-tested the deployed Docker build, confirming `comix/Y The Last Man` opens. The exact original intermediary response remains uncaptured, so its trigger is not conclusively attributed. Per-comic inspection failures are isolated and logged; their details are exposed by CR-013. The precise production trigger remains unconfirmed.
 
 
 ### CR-013: Per-comic inspection failures are not visible in the file list
