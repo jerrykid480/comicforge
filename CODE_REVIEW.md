@@ -1,9 +1,9 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `8d8b62678b536729f02d96f556e4bcefa9935817`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #286  
+**Review baseline:** `main` commit `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #287  
 **Review type:** Static code and architecture review, with current CI results verified  
-**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage is implemented in PR #287, pending CI verification and merge.
+**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 
@@ -18,7 +18,7 @@ The review findings and risks are:
 4. Auto Run polling returns every item for a job and can return an unbounded batch of events.
 5. CBZ inspection can rewrite archives during inspection without a separate confirmation or a clear frontend notice.
 6. Startup recovery now checks the single retained finished Auto Run directly (CR-009 resolved by PR #275).
-7. Frontend browser-level regression coverage is being added for critical React workflows under CR-010.
+7. CR-010 browser-level regression coverage for critical React workflows is complete in merged PR #287.
 
 Two findings from the supplied review list are already resolved by PR #247: cache disk-size reporting and stale browser cover images. The main ruleset finding is also resolved by the verified `Protect Main` configuration.
 
@@ -140,7 +140,7 @@ The frontend test command currently compiles and runs identification-matching an
 
 **Suggested correction:** Introduce a browser-level test foundation and add focused end-to-end coverage for the highest-risk user workflows. Keep tests deterministic and avoid making the entire suite dependent on external ComicVine services. Wire the tests into CI.
 
-**Status:** Implementation in PR [#287](https://github.com/jerrykid480/comicforge/pull/287), pending CI verification and merge. Playwright browser tests cover Auto Migration settings persistence, the unsaved-metadata selection guard, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked, so the tests do not depend on ComicVine or an external comic library.
+**Status:** Resolved by merged PR [#287](https://github.com/jerrykid480/comicforge/pull/287), merge commit `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`. Playwright browser tests cover Auto Migration settings persistence, the unsaved-metadata selection guard, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked, so the tests do not depend on ComicVine or an external comic library. The browser suite is wired into frontend CI. Post-merge Application CI run [#51770210438](https://github.com/jerrykid480/comicforge/actions/runs/51770210438) completed successfully with all seven jobs successful.
 
 ### CR-011: Browser cover images could remain stale after archive replacement
 
@@ -157,7 +157,7 @@ The frontend test command currently compiles and runs identification-matching an
 - Auto Run is sequential and durable. Closing the browser does not cancel it. There is no user-facing cancel endpoint.
 - Bulk Edit is sequential frontend orchestration, not a durable job and not an all-or-nothing transaction.
 - The Auto Run screen is for the current run. History belongs in the Activity Center.
-- Finished Auto Run jobs are retained for 30 days, capped at 20. Per-job events are capped at 2,000 when cleanup runs.
+- Auto Run retains/displays only the single most recent finished run, while keeping active and queued jobs visible. Per-job events are capped at 2,000 when cleanup runs.
 - The cache clear controls delete cache-entry rows, not confirmed series history, jobs, settings, discovery snapshots, or browser-local IndexedDB data.
 
 ## 4. Test coverage assessment
@@ -177,18 +177,17 @@ The frontend Node test suites cover identification-matching parity, product-prov
 
 ### CI verification at refreshed review
 
-- `main` points to `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b` following merged PR #279. All seven PR Application CI jobs passed, including frontend tests/build and repository integrity. No push-triggered workflow run was returned for the merge commit at verification time.
-- `main` points to `4fadae625bf55f2f127431be1b8f7d92022e4209` following merged PR #277. PR #277 passed all seven required CI jobs.
-- PR Application CI run [#51742742839](https://github.com/jerrykid480/comicforge/actions/runs/51742742839) passed all seven jobs, including the Docker build and runtime smoke test.
-- Post-merge Application CI run [#51742976728](https://github.com/jerrykid480/comicforge/actions/runs/51742976728) completed successfully. Backend, frontend, repository integrity, branding, Compose, and Docker publishing all passed. The Docker runtime smoke-test step was skipped on the push event by design; it passed on the PR event.
-- The active `Protect Main` ruleset requires all six status checks, requires pull requests, and prevents non-fast-forward updates.
-- No open pull requests or issues were found immediately after PR #266 merged.
+- Verified `main` at merge commit `8caf4f57927dc22888f4a1fe533a94a3658fa8ba` for PR #287.
+- Post-merge Application CI run [#51770210438](https://github.com/jerrykid480/comicforge/actions/runs/51770210438), run #1322, completed successfully. All seven jobs passed: frontend identification tests and build (including browser workflow tests), application-change detection, repository integrity, branding validation, backend tests, Compose validation, and Docker build/publish. The Docker runtime smoke-test step was skipped on the push event by design; it passed in the PR workflow.
+- The PR #287 merge commit signature is verified by GitHub.
+- The repository query returned no open pull requests. The `Protect Main` ruleset was verified in the preceding review; this refresh did not re-read its ruleset configuration.
+- Historical CI references for earlier fixes remain recorded above and in the relevant finding entries.
 
 ## 5. Review boundaries
 
 This is a source review of the application at the stated commit, combined with verification of GitHub workflow and ruleset state. CI tests/builds were run by GitHub Actions and verified. This review did not perform independent production load testing, fuzzing, penetration testing, or a manual browser session against a running container.
 
-The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-009 was resolved by merged PR #275. Other findings must be discussed and approved before being turned into code changes or roadmap items.
+The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-009 was resolved by merged PR #275. CR-010 was resolved by merged PR #287. Remaining findings and validation gaps must be discussed and approved before being turned into code changes or roadmap items.
 
 ## 6. How to maintain this report
 
