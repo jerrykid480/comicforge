@@ -4,6 +4,10 @@ This file records user-visible changes verified from merged pull requests. It is
 
 ## 2026-12-24
 
+- **PR #258, Stream legacy metadata migration and remove rollback copy:** Retained archive members are copied in bounded chunks, and rollback retains the original by rename instead of creating a full-size copy.
+- **PR #257, Separate Docker Hub description from README:** Moved the Docker Hub description to its dedicated source file.
+- **PR #256, Limit Auto Run jobs to 500 comics:** Enforced a 500-comic maximum per Auto Run job.
+
 - **PR #254, Remove Unraid template generation:** Removed Unraid-specific CI generation, scripts, tests, and setup documentation. Docker build and publishing remain the supported deployment path.
 
 - **PR #250, Reduce Auto Run history retention:** Finished Auto Run job history is retained for up to 30 days and capped at the 20 most recent finished jobs. Active jobs are not candidates for cleanup.
