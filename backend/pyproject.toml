@@ -11,6 +11,7 @@ dependencies = [
     "rarfile>=4.2,<6.0",
     "Pillow>=10.4,<13.0",
     "lxml>=5.3,<7.0",
+    "zipremove>=0.10.0,<1.0",
 ]
 
 [project.optional-dependencies]

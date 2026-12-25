@@ -3,16 +3,16 @@
 **Last verified:** 2026-12-24 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified main commit:** `4700f7e28836b97b4fef3f075300156bfa488668`  
-**Latest merged PR:** [#257, Separate Docker Hub description from README](https://github.com/jerrykid480/comicforge/pull/257)
+**Verified main commit:** `50310a4e3190d9f6bd926b79defc35bd88fafa9e`  
+**Latest merged PR:** [#258, Stream legacy metadata migration and remove rollback copy](https://github.com/jerrykid480/comicforge/pull/258)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- PR #257 is merged. `main` points to merge commit `4700f7e28836b97b4fef3f075300156bfa488668`.
-- The post-merge Application CI run [#51722924571](https://github.com/jerrykid480/comicforge/actions/runs/51722924571) completed successfully. All six jobs passed, Docker image publishing and the Docker Hub description update succeeded, and the PR-only runtime smoke test was skipped on this push event by design.
-- There were no open pull requests or open issues when this work began. CR-001 implementation is underway in [PR #258](https://github.com/jerrykid480/comicforge/pull/258) on branch `fix/cr-001-stream-legacy-migration`.
+- PR #258 is merged. `main` points to merge commit `50310a4e3190d9f6bd926b79defc35bd88fafa9e`.
+- The post-merge Application CI run for PR #258 completed successfully. The current branch baseline is verified at `50310a4e3190d9f6bd926b79defc35bd88fafa9e`.
+- There were no open pull requests when this optimization work began. The CBZ copy-and-patch implementation is proposed on branch `perf/cbz-comicinfo-copy-patch`.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
 - The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
 
@@ -44,7 +44,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #257 separated the Docker Hub description from `README.md`, and the post-merge Docker publishing workflow succeeded.
+- PR #258 streamed legacy archive migration and removed the full rollback copy. PR #257 separated the Docker Hub description from `README.md`.
 - PR #256 limited Auto Run jobs to 500 comics per job, with backend validation, matching frontend enforcement, tests, and updated decision/review records.
 - PR #255 reconciled project documentation with the verified repository state.
 - PR #254 removed Unraid-specific template generation, tests, scripts, and setup documentation while retaining Docker build and publishing.
@@ -60,9 +60,9 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Outstanding review findings
 
-The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 has been approved and is in progress; the remaining findings are not approved implementation commitments:
+The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 was resolved by PR #258; the remaining findings are not approved implementation commitments:
 
-- CR-001: In progress on `fix/cr-001-stream-legacy-migration`: stream retained archive members in bounded 1 MiB chunks and retain the original for rollback by renaming it, not copying it. Do not mark resolved until the PR is merged and checks pass.
+- CR-001: Resolved by merged PR #258, which streams retained archive members in bounded 1 MiB chunks and uses rename-based rollback.
 - CR-002: Preserve existing user Notes when accepting generated ComicForge provenance.
 - CR-003: Handle rename selections above the backend's 100-file limit safely.
 - CR-004: Reduce Auto Run polling and response costs for large jobs, and bound event retrieval/pruning. The 500-comic per-job limit reduces the maximum item list but does not resolve repeated full-item polling or unbounded event responses.
@@ -73,7 +73,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 has
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
-Only CR-001 is currently approved for implementation. Confirm scope and priority before scheduling the other findings.
+CR-001 is resolved. The CBZ copy-and-patch optimization is approved and in progress; the other findings are not approved implementation commitments.
 
 ## Verification required when resuming work
 

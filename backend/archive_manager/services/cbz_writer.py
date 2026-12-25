@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import os
 import shutil
 import tempfile
@@ -11,6 +10,7 @@ from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
 import rarfile
+from zipremove import ZipFile as RepackingZipFile
 
 from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
 from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
@@ -23,6 +23,83 @@ from archive_manager.services.comicinfo_xml import (
 
 class CBZWriteError(RuntimeError):
     """Raised when a staged comic archive update cannot be completed safely."""
+
+
+
+_ARCHIVE_COPY_CHUNK_SIZE = 4 * 1024 * 1024
+
+
+def _comicinfo_entries(infos: list[zipfile.ZipInfo]) -> list[zipfile.ZipInfo]:
+    return [
+        info for info in infos
+        if not info.is_dir()
+        and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
+    ]
+
+
+def _archive_member_signature(path: Path) -> list[tuple[str, int, int, int]]:
+    with zipfile.ZipFile(path, "r") as archive:
+        return [
+            (info.filename, info.CRC, info.file_size, info.compress_size)
+            for info in archive.infolist()
+            if not info.is_dir()
+            and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() != "comicinfo.xml"
+        ]
+
+
+def _stage_cbz_copy_patch(
+    source: Path,
+    temporary: Path,
+    comicinfo_xml: bytes | None,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> None:
+    """Copy a CBZ, remove old ComicInfo local records, then append replacement XML.
+
+    Comic page records are moved as raw ZIP data by zipremove. They are not
+    decompressed, recompressed, or CRC-scanned during this metadata-only patch.
+    """
+    source_signature = _archive_member_signature(source)
+    source_size = source.stat().st_size
+    copied = 0
+    with source.open("rb") as input_stream, temporary.open("wb") as output_stream:
+        while chunk := input_stream.read(_ARCHIVE_COPY_CHUNK_SIZE):
+            output_stream.write(chunk)
+            copied += len(chunk)
+            if progress_callback:
+                progress_callback(copied, max(1, source_size))
+        output_stream.flush()
+        os.fsync(output_stream.fileno())
+
+    with RepackingZipFile(temporary, "a") as archive:
+        metadata_entries = _comicinfo_entries(archive.infolist())
+        removed = [archive.remove(info) for info in metadata_entries]
+        if removed:
+            archive.repack(removed, chunk_size=_ARCHIVE_COPY_CHUNK_SIZE)
+        if comicinfo_xml is not None:
+            info = zipfile.ZipInfo("ComicInfo.xml")
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, comicinfo_xml)
+
+    with zipfile.ZipFile(temporary, "r") as check:
+        metadata = _comicinfo_entries(check.infolist())
+        expected_count = 1 if comicinfo_xml is not None else 0
+        if len(metadata) != expected_count:
+            raise CBZWriteError("Patched archive contains an unexpected number of ComicInfo.xml entries")
+        if comicinfo_xml is not None and metadata[0].filename != "ComicInfo.xml":
+            raise CBZWriteError("Replacement ComicInfo.xml is not at the archive root")
+        if check.comment != _read_zip_comment(source):
+            raise CBZWriteError("Patched archive comment changed unexpectedly")
+
+    if _archive_member_signature(temporary) != source_signature:
+        raise CBZWriteError("Patched archive changed a non-ComicInfo member")
+
+    if progress_callback:
+        progress_callback(max(1, source_size), max(1, source_size))
+
+
+def _read_zip_comment(path: Path) -> bytes:
+    with zipfile.ZipFile(path, "r") as archive:
+        return archive.comment
 
 
 def stage_cbr_as_cbz_metadata_update(
@@ -94,8 +171,8 @@ def stage_cbr_as_cbz_metadata_update(
                         zip_info.external_attr = (0o40755 << 16) | 0x10
                         output.writestr(zip_info, b"")
                     elif metadata_entries and info is metadata_entries[0]:
-                        output.writestr(zip_info, updated_xml)
                         replaced = True
+                        continue
                     else:
                         with original.open(info, mode="r") as source_member:
                             with output.open(zip_info, "w") as target_member:
@@ -103,13 +180,12 @@ def stage_cbr_as_cbz_metadata_update(
                     progress_completed += 1
                     if progress_callback:
                         progress_callback(progress_completed, progress_total)
-                if not replaced:
-                    metadata_info = zipfile.ZipInfo("ComicInfo.xml")
-                    metadata_info.compress_type = zipfile.ZIP_STORED
-                    output.writestr(metadata_info, updated_xml)
-                    progress_completed += 1
-                    if progress_callback:
-                        progress_callback(progress_completed, progress_total)
+                metadata_info = zipfile.ZipInfo("ComicInfo.xml")
+                metadata_info.compress_type = zipfile.ZIP_STORED
+                output.writestr(metadata_info, updated_xml)
+                progress_completed += 1
+                if progress_callback:
+                    progress_callback(progress_completed, progress_total)
 
         with zipfile.ZipFile(temporary, "r") as validation:
             bad_member = validation.testzip()
@@ -146,42 +222,30 @@ def stage_cbz_metadata_update(
     updates: dict[str, object | None],
     progress_callback: Callable[[int, int], None] | None = None,
 ) -> Path:
-    """Create a fully validated staged CBZ, leaving source_path untouched."""
+    """Stage a metadata-only CBZ patch without rewriting comic page payloads."""
     source = Path(source_path).resolve(strict=True)
     staged = Path(staged_path).resolve()
     if source.suffix.casefold() != ".cbz":
         raise CBZWriteError("Metadata writing is currently supported for CBZ files only")
-    if not source.is_file():
-        raise CBZWriteError("Source comic must be a regular file")
-    if source == staged:
-        raise CBZWriteError("Staged archive path must differ from the source")
-    if staged.exists():
-        raise CBZWriteError("Staged archive path already exists")
-    if not staged.parent.is_dir():
-        raise CBZWriteError("Staged archive directory does not exist")
+    if not source.is_file() or source == staged:
+        raise CBZWriteError("Source and staged archive paths are invalid")
+    if staged.exists() or not staged.parent.is_dir():
+        raise CBZWriteError("Staged archive path already exists or its directory is missing")
     if not updates:
         raise CBZWriteError("At least one metadata field must be supplied")
 
     descriptor, temporary_name = tempfile.mkstemp(
-        prefix=".archive-manager-stage-",
-        suffix=".cbz",
-        dir=staged.parent,
+        prefix=".archive-manager-stage-", suffix=".cbz", dir=staged.parent,
     )
     os.close(descriptor)
     temporary = Path(temporary_name)
-
     try:
         with zipfile.ZipFile(source, "r") as original:
             entries = original.infolist()
             validate_archive_entries(entries)
-            metadata_entries = [
-                info for info in entries
-                if Path(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
-                and not info.is_dir()
-            ]
+            metadata_entries = _comicinfo_entries(entries)
             if len(metadata_entries) > 1:
                 raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
-
             if metadata_entries:
                 info = metadata_entries[0]
                 if info.file_size > MAX_COMICINFO_BYTES:
@@ -192,68 +256,20 @@ def stage_cbz_metadata_update(
                     raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
             else:
                 existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
-
             updated_xml = update_comicinfo_xml(existing_xml, updates)
-            replaced = False
-            progress_total = len(entries) + (0 if metadata_entries else 1)
-            progress_completed = 0
 
-            with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
-                output.comment = original.comment
-                for info in entries:
-                    if info.is_dir():
-                        output.writestr(copy.copy(info), b"")
-                    elif metadata_entries and info is metadata_entries[0]:
-                        output.writestr(copy.copy(info), updated_xml)
-                        replaced = True
-                    else:
-                        with original.open(info, "r") as source_member:
-                            with output.open(copy.copy(info), "w") as target_member:
-                                shutil.copyfileobj(source_member, target_member, length=1024 * 1024)
-                    progress_completed += 1
-                    if progress_callback:
-                        progress_callback(progress_completed, progress_total)
-
-                if not replaced:
-                    new_info = zipfile.ZipInfo("ComicInfo.xml")
-                    new_info.compress_type = zipfile.ZIP_DEFLATED
-                    output.writestr(new_info, updated_xml)
-                    progress_completed += 1
-                    if progress_callback:
-                        progress_callback(progress_completed, progress_total)
-
-        # Validate the complete staged archive, including every member CRC.
-        with zipfile.ZipFile(temporary, "r") as validation:
-            bad_member = validation.testzip()
-            if bad_member is not None:
-                raise CBZWriteError(f"Staged archive failed CRC validation: {bad_member}")
-
+        _stage_cbz_copy_patch(source, temporary, updated_xml, progress_callback)
         with temporary.open("rb") as stream:
             inspected = inspect_cbz(stream, source.name)
-        if inspected.get("metadata") is None:
-            raise CBZWriteError("Staged archive does not contain readable ComicInfo metadata")
-
+        if inspected.get("metadata_source") != "ComicInfo.xml" or inspected.get("metadata") is None:
+            raise CBZWriteError("Staged archive does not contain readable embedded ComicInfo metadata")
         os.replace(temporary, staged)
         return staged
-    except (
-        zipfile.BadZipFile,
-        OSError,
-        RuntimeError,
-        NotImplementedError,
-        UnsafeArchiveError,
-        ArchiveInspectionError,
-        ComicInfoXmlError,
-    ) as exc:
-        temporary.unlink(missing_ok=True)
-        if isinstance(exc, CBZWriteError):
-            raise
-        raise CBZWriteError(f"Unable to stage CBZ metadata update: {exc}") from exc
     except Exception as exc:
         temporary.unlink(missing_ok=True)
         if isinstance(exc, CBZWriteError):
             raise
         raise CBZWriteError(f"Unable to stage CBZ metadata update: {exc}") from exc
-
 
 
 def _copy_member_with_progress(
@@ -276,45 +292,24 @@ def stage_cbz_without_comicinfo(
     staged_path: str | Path,
     progress_callback: Callable[[int, int], None] | None = None,
 ) -> Path:
-    """Stage a CBZ copy with every ComicInfo.xml entry removed."""
+    """Stage a CBZ copy with every ComicInfo.xml local record removed."""
     source, staged = Path(source_path).resolve(strict=True), Path(staged_path).resolve()
     if source.suffix.casefold() != ".cbz" or not source.is_file() or source == staged or staged.exists():
         raise CBZWriteError("Source or staged CBZ path is invalid")
-    descriptor, temporary_name = tempfile.mkstemp(prefix=".archive-manager-delete-tags-", suffix=".cbz", dir=staged.parent)
+    if not staged.parent.is_dir():
+        raise CBZWriteError("Staged archive directory does not exist")
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".archive-manager-delete-tags-", suffix=".cbz", dir=staged.parent,
+    )
     os.close(descriptor)
     temporary = Path(temporary_name)
     try:
         with zipfile.ZipFile(source, "r") as original:
             entries = original.infolist()
             validate_archive_entries(entries)
-            metadata_entries = [i for i in entries if not i.is_dir() and PurePosixPath(i.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"]
-            if not metadata_entries:
+            if not _comicinfo_entries(entries):
                 raise CBZWriteError("This archive does not contain ComicInfo.xml")
-            progress_total = sum(
-                max(0, int(info.file_size)) for info in entries
-                if not info.is_dir() and info not in metadata_entries
-            )
-            progress_completed = 0
-            if progress_callback:
-                progress_callback(0, progress_total)
-            with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
-                output.comment = original.comment
-                for info in entries:
-                    if info in metadata_entries:
-                        continue
-                    if info.is_dir():
-                        output.writestr(copy.copy(info), b"")
-                    else:
-                        with original.open(info, "r") as src, output.open(copy.copy(info), "w") as dst:
-                            progress_completed = _copy_member_with_progress(
-                                src, dst, progress_completed, progress_total, progress_callback,
-                            )
-            if progress_callback and progress_total == 0:
-                progress_callback(1, 1)
-        with zipfile.ZipFile(temporary, "r") as check:
-            bad = check.testzip()
-            if bad is not None:
-                raise CBZWriteError(f"Staged archive failed CRC validation: {bad}")
+        _stage_cbz_copy_patch(source, temporary, None, progress_callback)
         with temporary.open("rb") as stream:
             inspected = inspect_cbz(stream, source.name)
         if inspected.get("metadata_source") == "ComicInfo.xml":
@@ -396,8 +391,8 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
 
     Archive timestamps determine age. If timestamps tie, the later archive
     entry wins. Every existing ComicInfo.xml copy is removed and the selected
-    XML is written once as root-level ComicInfo.xml. The original archive is
-    untouched unless the rebuilt archive passes CRC and metadata validation.
+    XML is appended once as root-level ComicInfo.xml. Comic page records are
+    preserved without decompression or a full CRC scan.
     """
     source = Path(archive_path).resolve(strict=True)
     if source.suffix.casefold() != ".cbz" or not source.is_file():
@@ -433,34 +428,7 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
             if len(newest_xml) > MAX_COMICINFO_BYTES:
                 raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
 
-            with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
-                output.comment = original.comment
-                for index, info in enumerate(entries):
-                    if any(index == metadata_index for metadata_index, _ in metadata):
-                        continue
-                    if info.is_dir():
-                        output.writestr(copy.copy(info), b"")
-                    else:
-                        with original.open(info, "r") as source_member:
-                            with output.open(copy.copy(info), "w") as target_member:
-                                shutil.copyfileobj(source_member, target_member, length=1024 * 1024)
-
-                normalized_info = copy.copy(newest_info)
-                normalized_info.filename = "ComicInfo.xml"
-                normalized_info.orig_filename = "ComicInfo.xml"
-                output.writestr(normalized_info, newest_xml)
-
-        with zipfile.ZipFile(temporary, "r") as validation:
-            bad_member = validation.testzip()
-            if bad_member is not None:
-                raise CBZWriteError(f"Repaired archive failed CRC validation: {bad_member}")
-            normalized_entries = [
-                info.filename for info in validation.infolist()
-                if not info.is_dir()
-                and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
-            ]
-            if normalized_entries != ["ComicInfo.xml"]:
-                raise CBZWriteError("Repaired archive does not contain exactly one root-level ComicInfo.xml")
+            _stage_cbz_copy_patch(source, temporary, newest_xml)
 
         with temporary.open("rb") as stream:
             inspection = inspect_cbz(stream, source.name)
@@ -485,18 +453,16 @@ def validate_cbz_integrity(
     archive_path: str | Path,
     *,
     expected_pages: list[str] | None = None,
+    verify_crc: bool = True,
 ) -> dict[str, object]:
-    """Read every CBZ member to verify CRCs, then validate its archive structure.
-
-    This is intentionally run on the installed destination as well as on staged
-    output, so the caller only reports success after the final path is readable.
-    """
+    """Validate CBZ structure, optionally scanning every member to verify CRCs."""
     path = Path(archive_path)
     try:
-        with zipfile.ZipFile(path, "r") as archive:
-            bad_member = archive.testzip()
-            if bad_member is not None:
-                raise CBZWriteError(f"Archive failed CRC validation: {bad_member}")
+        if verify_crc:
+            with zipfile.ZipFile(path, "r") as archive:
+                bad_member = archive.testzip()
+                if bad_member is not None:
+                    raise CBZWriteError(f"Archive failed CRC validation: {bad_member}")
         with path.open("rb") as stream:
             inspection = inspect_cbz(stream, path.name)
         if expected_pages is not None and inspection.get("pages") != expected_pages:

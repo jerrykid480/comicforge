@@ -1,9 +1,9 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `4700f7e28836b97b4fef3f075300156bfa488668`  
-**Reviewed:** 2026-12-24 (America/Phoenix), focused baseline refresh after PR #257  
+**Review baseline:** `main` commit `50310a4e3190d9f6bd926b79defc35bd88fafa9e`  
+**Reviewed:** 2026-12-24 (America/Phoenix), baseline refresh after PR #258  
 **Review type:** Static code and architecture review, with current CI results verified  
-**Implementation follow-up:** CR-001 is being addressed in [PR #258](https://github.com/jerrykid480/comicforge/pull/258); other findings remain unchanged.
+**Implementation follow-up:** CR-001 was resolved by merged PR #258. The approved CBZ copy-and-patch optimization is proposed in this PR; other findings remain unchanged.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 
@@ -35,7 +35,7 @@ The shared archive limits allow a member up to 2 GiB and total uncompressed cont
 
 **Suggested correction:** Stream each retained member from `original.open(info)` into `output.open(copy.copy(info), "w")` in bounded chunks, preserving the original ZIP metadata and validating the completed staged archive. Add a regression test that demonstrates bounded streaming for a large member.
 
-**Status:** Implementation in progress in [PR #258](https://github.com/jerrykid480/comicforge/pull/258) on `fix/cr-001-stream-legacy-migration`. The change streams retained members in bounded chunks and replaces the original by rename to a rollback path, avoiding a full rollback copy. Do not mark resolved until the PR is merged and relevant checks pass.
+**Status:** Resolved by merged PR #258. Retained members are streamed in bounded 1 MiB chunks, and the original is retained for rollback by rename rather than a full-size copy.
 
 ### CR-002: Manual identification can overwrite existing Notes
 
@@ -174,17 +174,17 @@ The current frontend Node test suites cover identification-matching parity and p
 
 ### CI verification at refreshed review
 
-- `main` points to `4700f7e28836b97b4fef3f075300156bfa488668` following merged PR #257.
-- Post-merge Application CI run [#51722924571](https://github.com/jerrykid480/comicforge/actions/runs/51722924571) completed successfully. All six jobs passed, including Repository integrity, Validate Compose configuration, Frontend identification tests and build, Backend tests, Validate branding configuration, and Build Docker image and publish when eligible.
+- `main` points to `50310a4e3190d9f6bd926b79defc35bd88fafa9e` following merged PR #258.
+- Post-merge Application CI run [#51725311485](https://github.com/jerrykid480/comicforge/actions/runs/51725311485) completed successfully. All six jobs passed, including Repository integrity, Validate Compose configuration, Frontend identification tests and build, Backend tests, Validate branding configuration, and Build Docker image and publish when eligible.
 - Docker publishing and Docker Hub description update succeeded. The Docker runtime smoke-test step was skipped on the push event by design; it runs on pull-request events.
 - The active `Protect Main` ruleset requires all six status checks, requires pull requests, and prevents non-fast-forward updates.
-- No open pull requests or open issues were found when the CR-001 branch was created.
+- No open pull requests were found when this optimization branch was created.
 
 ## 5. Review boundaries
 
 This is a source review of the application at the stated commit, combined with verification of GitHub workflow and ruleset state. CI tests/builds were run by GitHub Actions and verified. This review did not perform independent production load testing, fuzzing, penetration testing, or a manual browser session against a running container.
 
-The baseline audit itself made no application changes. CR-001 has since been approved and its implementation is tracked in [PR #258](https://github.com/jerrykid480/comicforge/pull/258). Other findings must be discussed and approved before being turned into code changes or roadmap items.
+The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization is separately approved and tracked in this PR. Other findings must be discussed and approved before being turned into code changes or roadmap items.
 
 ## 6. How to maintain this report
 

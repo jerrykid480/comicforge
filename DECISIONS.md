@@ -20,7 +20,8 @@ This is the current register of project decisions that should guide future work.
 | Authentication | Do not require a login for the current single-user LAN deployment. Optional authentication may be considered separately, but must not become mandatory without approval. | Current direction |
 | Unknown XML metadata | Do not add preservation of unknown XML metadata as part of the metadata save behavior. This suggestion was explicitly rejected. | Rejected |
 | Auto Run history | Do not put Auto Run history or history/review controls on the Auto Run screen. The Activity Center is the place for activity and history. | Current direction |
-| Auto Run job size | Limit each Auto Run job to 500 comics. Larger selections must be reduced before starting a job. | Approved, implementation in progress |
+| Auto Run job size | Limit each Auto Run job to 500 comics. Larger selections must be reduced before starting a job. | Implemented |
+| CBZ metadata patching | Use bounded copy-and-patch ZIP record compaction for ComicInfo updates and deletion. Preserve comic page payload records without decompression/recompression; append replacement ComicInfo last. Avoid full CRC scans for metadata-only patches while retaining full CRC validation for conversions and explicit integrity checks. | Approved, implementation in progress |
 | Auto Run completion | Keep the polished missed-completion notice behavior. Do not revert to the old-looking popup. | Current direction |
 | Missed Auto Run results | The notice should report saved, unchanged, unmatched, and failed results. Unmatched comics can be clicked to restore file selection. If a path no longer exists, show it as unavailable rather than restoring a valid selection. | Current direction |
 | Auto Run unsaved changes | The unsaved metadata warning must not interfere with Auto Run. | Current direction |
