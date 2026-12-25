@@ -1,6 +1,6 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `77b377072bb7f57a448c97ab27e169ee71f4651d`  
+**Review baseline:** `main` commit `757481efc086438599ac9e370ed16c06089e982c`  
 **Reviewed:** 2026-12-24 (America/Phoenix), baseline refresh after PR #266  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266.
@@ -17,7 +17,7 @@ The review findings and risks are:
 3. CR-003, inconsistent bulk comic operation limits, was resolved by merged PR #266.
 4. Auto Run polling returns every item for a job and can return an unbounded batch of events.
 5. CBZ inspection can rewrite archives during inspection without a separate confirmation or a clear frontend notice.
-6. Multiple missed Auto Run completions are reduced to one notification.
+6. Startup recovery now checks the single retained finished Auto Run directly (CR-009 resolved by PR #275).
 7. Frontend automated tests do not cover the main React workflows.
 
 Two findings from the supplied review list are already resolved by PR #247: cache disk-size reporting and stale browser cover images. The main ruleset finding is also resolved by the verified `Protect Main` configuration.
@@ -126,11 +126,11 @@ The queued and processing fingerprints use file size and `st_mtime_ns`. This cat
 
 The original finding described multiple missed completions, but Auto Run is processed sequentially and the application retains only the newest finished job. There is no need for a multi-notification queue or to scan a page of job history. The popup should inspect exactly the same single finished run that Activity Center retains.
 
-**Correction in progress:** Added a dedicated `GET /api/jobs/latest-finished` endpoint that returns the newest retained terminal job and its item details from one database snapshot. Startup recovery now requests that one record directly, then applies the existing last-active timestamp and one-time handled-job checks. Active and queued jobs remain available through the normal job-list endpoint and are unaffected.
+**Correction:** Merged PR [#275](https://github.com/jerrykid480/comicforge/pull/275), commit `757481efc086438599ac9e370ed16c06089e982c`, added a dedicated `GET /api/jobs/latest-finished` endpoint. It returns the newest retained terminal job and its item details from one database snapshot. Startup recovery requests that one record directly, then applies the existing last-active timestamp and one-time handled-job checks. Active and queued jobs remain available through the normal job-list endpoint and are unaffected.
 
-**Verification:** Regression tests cover selecting the latest finished job even when a newer active job exists, returning its full item snapshot, and the no-history case. PR CI is pending.
+**Verification:** Regression tests cover selecting the latest finished job even when a newer active job exists, returning its full item snapshot, and the no-history case. PR Application CI run [#51754058831](https://github.com/jerrykid480/comicforge/actions/runs/51754058831) and post-merge Application CI run [#51754348457](https://github.com/jerrykid480/comicforge/actions/runs/51754348457) both passed all seven jobs, including backend, frontend, repository integrity, branding, Compose, and Docker build.
 
-**Status:** Implementation in PR, pending CI and merge.
+**Status:** Resolved by merged PR #275.
 
 ### CR-010: Frontend regression coverage does not exercise React workflows
 
@@ -178,7 +178,7 @@ The current frontend Node test suites cover identification-matching parity and p
 
 ### CI verification at refreshed review
 
-- `main` points to `77b377072bb7f57a448c97ab27e169ee71f4651d` following merged PR #266.
+- `main` points to `757481efc086438599ac9e370ed16c06089e982c` following merged PR #275.
 - PR Application CI run [#51742742839](https://github.com/jerrykid480/comicforge/actions/runs/51742742839) passed all seven jobs, including the Docker build and runtime smoke test.
 - Post-merge Application CI run [#51742976728](https://github.com/jerrykid480/comicforge/actions/runs/51742976728) completed successfully. Backend, frontend, repository integrity, branding, Compose, and Docker publishing all passed. The Docker runtime smoke-test step was skipped on the push event by design; it passed on the PR event.
 - The active `Protect Main` ruleset requires all six status checks, requires pull requests, and prevents non-fast-forward updates.
@@ -188,7 +188,7 @@ The current frontend Node test suites cover identification-matching parity and p
 
 This is a source review of the application at the stated commit, combined with verification of GitHub workflow and ruleset state. CI tests/builds were run by GitHub Actions and verified. This review did not perform independent production load testing, fuzzing, penetration testing, or a manual browser session against a running container.
 
-The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. Other findings must be discussed and approved before being turned into code changes or roadmap items.
+The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-009 was resolved by merged PR #275. Other findings must be discussed and approved before being turned into code changes or roadmap items.
 
 ## 6. How to maintain this report
 
