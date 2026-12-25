@@ -15,7 +15,7 @@ JOB_SCHEMA_VERSION = 1
 
 # Keep recent finished runs for review without allowing history to grow forever.
 JOB_RETENTION_DAYS = 30
-MAX_FINISHED_JOBS = 20
+MAX_FINISHED_JOBS = 1
 MAX_EVENTS_PER_JOB = 2000
 MAX_EVENTS_PER_RESPONSE = 200
 
@@ -383,8 +383,15 @@ class JobStore:
                           (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='pending') AS pending_items,
                           (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='running') AS running_items
                    FROM jobs
+                   WHERE status IN ('queued','running','cancel_requested')
+                      OR jobs.id IN (
+                          SELECT id FROM jobs
+                          WHERE status IN ('completed','completed_with_errors','failed','cancelled')
+                          ORDER BY COALESCE(finished_at, updated_at) DESC, id DESC
+                          LIMIT ?
+                      )
                    ORDER BY created_at DESC, id DESC LIMIT ?""",
-                (bounded_limit,),
+                (MAX_FINISHED_JOBS, bounded_limit),
             ).fetchall()
         jobs = []
         for row in rows:
