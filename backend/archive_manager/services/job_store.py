@@ -478,7 +478,7 @@ class JobStore:
                 "FROM job_events WHERE job_id=?", (job_id,)
             ).fetchone()
             oldest, latest = int(bounds["oldest"]), int(bounds["latest"])
-            reset_required = bool(after_id and oldest and after_id < oldest - 1)
+            reset_required = bool(oldest and after_id < oldest)
             if reset_required:
                 rows = []
             else:
