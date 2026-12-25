@@ -4,7 +4,7 @@
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
 **Verified application baseline commit:** `da3473add6e3485389fc4397db1355c6eb59f3de`  
-**Latest merged PR:** [#276, Mark CR-009 resolved after PR #275](https://github.com/jerrykid480/comicforge/pull/275)
+**Latest merged PR:** [#276, Mark CR-009 resolved after PR #275](https://github.com/jerrykid480/comicforge/pull/276)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
@@ -12,7 +12,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 - CR-005 implementation is in progress on branch `fix/cr-005-explicit-inspection-repair`, based on `main` commit `da3473add6e3485389fc4397db1355c6eb59f3de`. The change adds an Off-by-default Auto Repair setting, read-only inspection previews, explicit repair/open-without-repair actions, and repair reporting. CI and PR review are pending.
 
-- PR #266 unified the maximum size of bulk comic operations at 500. Its squash merge commit `77b377072bb7f57a448c97ab27e169ee71f4651d` is the current application baseline.
+- PR #266 unified the maximum size of bulk comic operations at 500. Its squash merge commit is `77b377072bb7f57a448c97ab27e169ee71f4651d`; later merged work is included in the verified baseline above.
 - PR #260 refreshed the project records after the optimization. It changed documentation only. PR #265 refreshed the accepted CR-002 decision before PR #266.
 - PR #266's Application CI run [#51742742839](https://github.com/jerrykid480/comicforge/actions/runs/51742742839) passed all required checks, including the Docker build and PR runtime smoke test. The post-merge run [#51742976728](https://github.com/jerrykid480/comicforge/actions/runs/51742976728) also passed. Docker publishing and the Docker Hub description update succeeded; the post-merge smoke test was skipped on the push event by design.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
