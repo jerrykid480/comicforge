@@ -378,7 +378,7 @@ class JobStore:
                           (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='saved') AS saved_items,
                           (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='unchanged') AS unchanged_items,
                           (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='unmatched') AS unmatched_items,
-                          (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='failed') AS failed_items,
+                          (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='failed') AS failed_item_count,
                           (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='skipped') AS skipped_items,
                           (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='pending') AS pending_items,
                           (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='running') AS running_items
