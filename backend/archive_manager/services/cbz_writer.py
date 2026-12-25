@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import os
 import shutil
 import tempfile
@@ -392,8 +391,8 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
 
     Archive timestamps determine age. If timestamps tie, the later archive
     entry wins. Every existing ComicInfo.xml copy is removed and the selected
-    XML is written once as root-level ComicInfo.xml. The original archive is
-    untouched unless the rebuilt archive passes CRC and metadata validation.
+    XML is appended once as root-level ComicInfo.xml. Comic page records are
+    preserved without decompression or a full CRC scan.
     """
     source = Path(archive_path).resolve(strict=True)
     if source.suffix.casefold() != ".cbz" or not source.is_file():
@@ -429,34 +428,7 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
             if len(newest_xml) > MAX_COMICINFO_BYTES:
                 raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
 
-            with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
-                output.comment = original.comment
-                for index, info in enumerate(entries):
-                    if any(index == metadata_index for metadata_index, _ in metadata):
-                        continue
-                    if info.is_dir():
-                        output.writestr(copy.copy(info), b"")
-                    else:
-                        with original.open(info, "r") as source_member:
-                            with output.open(copy.copy(info), "w") as target_member:
-                                shutil.copyfileobj(source_member, target_member, length=1024 * 1024)
-
-                normalized_info = copy.copy(newest_info)
-                normalized_info.filename = "ComicInfo.xml"
-                normalized_info.orig_filename = "ComicInfo.xml"
-                output.writestr(normalized_info, newest_xml)
-
-        with zipfile.ZipFile(temporary, "r") as validation:
-            bad_member = validation.testzip()
-            if bad_member is not None:
-                raise CBZWriteError(f"Repaired archive failed CRC validation: {bad_member}")
-            normalized_entries = [
-                info.filename for info in validation.infolist()
-                if not info.is_dir()
-                and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
-            ]
-            if normalized_entries != ["ComicInfo.xml"]:
-                raise CBZWriteError("Repaired archive does not contain exactly one root-level ComicInfo.xml")
+            _stage_cbz_copy_patch(source, temporary, newest_xml)
 
         with temporary.open("rb") as stream:
             inspection = inspect_cbz(stream, source.name)
