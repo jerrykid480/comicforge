@@ -81,16 +81,16 @@ The original implementation repeatedly returned the full item list and allowed u
 
 Mapped CBZ inspection previously migrated legacy embedded metadata and repaired duplicate ComicInfo.xml entries without asking. The owner approved an explicit policy on 2026-12-25:
 
-- Add an Off-by-default Auto Repair On/Off setting.
-- With Auto Repair Off, inspection does not modify the archive. The popup offers Repair now, Open without repair, and Enable Auto Repair.
+- Add an Off-by-default Auto Migration On/Off setting.
+- With Auto Migration Off, inspection does not modify the archive. The popup offers Migrate now, Open without changes, and Enable Auto Migration.
 - Repair moves existing metadata from its outdated embedded storage container into the current ComicInfo.xml standard. The metadata information is preserved, not wiped. For duplicate ComicInfo.xml entries, keep the newest copy and normalize it.
-- Open without repair uses the existing embedded metadata and leaves the archive unchanged.
-- Enable Auto Repair turns the setting on for future inspections only. It does not repair the comic that triggered the popup.
-- With Auto Repair On, supported repairs run during inspection and are reported in inspection results.
+- Open without changes uses the existing embedded metadata and leaves the archive unchanged.
+- Enable Auto Migration turns the setting on for future inspections only. It does not repair the comic that triggered the popup.
+- With Auto Migration On, supported repairs run during inspection and are reported in inspection results.
 
 **Implementation:** In progress on branch `fix/cr-005-explicit-inspection-repair`. The branch adds a persistent setting, non-mutating legacy metadata preview, duplicate-aware read-only inspection, explicit repair endpoint, popup actions, and regression tests. CI and review are pending.
 
-**Status:** Approved and in progress. Do not revert to silent repair when Auto Repair is Off.
+**Status:** Approved and in progress. Do not revert to silent repair when Auto Migration is Off.
  
 ### CR-006: Main ruleset required checks
 
