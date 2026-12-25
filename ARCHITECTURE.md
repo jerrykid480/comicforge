@@ -104,6 +104,8 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 - `src/shared/metadataFields.ts`, `comicTypes.ts`, `batchProcessing.ts`, and `productProvenance.ts`: shared field definitions, types, sequential batch helper, and provenance formatting.
 - `src/styles.css`: global application styling.
 
+The expanded cover lightbox closes from its close button, the Escape key, or a click on empty space outside the cover image. Click handling is attached to both the backdrop and the dialog's empty area, while clicks on the image itself do not close the viewer.
+
 The frontend is intentionally not split into a large component tree yet. `App.tsx` is a large stateful orchestrator, so changes to navigation, selection, and pending metadata need careful regression review.
 
 ## 3. Archive handling and data integrity
