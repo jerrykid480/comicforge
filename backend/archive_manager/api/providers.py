@@ -708,6 +708,23 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "reason": "The saved ComicVine identifier could not be resolved to a verifiable volume.",
             }
 
+        # A failed saved ID is shown separately in manual review. Resolve full
+        # volume details only when the embedded issue response lacks a cover,
+        # keeping the verified-ID fast path free of an additional request.
+        if saved_volume and not saved_id_verification["verified"]:
+            saved_image = saved_volume.get("image")
+            has_saved_cover = isinstance(saved_image, dict) and any(
+                saved_image.get(key) for key in ("medium_url", "small_url", "thumb_url")
+            )
+            if not has_saved_cover:
+                try:
+                    volume_payload = client.get_volume(int(saved_volume["id"]))
+                    detailed_volume = volume_payload.get("results")
+                    if _candidate(detailed_volume):
+                        saved_volume = detailed_volume
+                except ComicVineError as exc:
+                    warnings.append(f"Previously tagged volume cover details could not be refreshed: {exc}")
+
         # A verified saved identity is authoritative unless the user explicitly
         # forces a re-search. Do not spend API calls evaluating competing runs.
         saved_id_was_verified = bool(saved_id_verification["verified"])
@@ -907,6 +924,17 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "search_skipped_for_verified_saved_id": bool(saved_id_was_verified and not request.force_search),
             "search_skipped_for_persistent_history": False,
             "saved_id_verification": saved_id_verification,
+            "previously_tagged_candidate": (
+                {
+                    "volume": saved_volume,
+                    "saved_issue_id": issue_id,
+                    "saved_volume_id": int(saved_volume["id"]),
+                    "verification": saved_id_verification,
+                    "cover_verification": saved_cover_verification,
+                }
+                if saved_volume and not saved_id_verification["verified"]
+                else None
+            ),
             "saved_issue_ids": list(saved_ids),
             "saved_volume_ids": list(saved_volume_ids),
             "saved_provenance": [
