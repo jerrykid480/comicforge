@@ -1356,7 +1356,7 @@ function AppContent() {
       finishActivity(
         activityId,
         "success",
-        summary?.message ?? `Metadata migration completed for ${pending.length} comic(s)`,
+        `Metadata migration completed for ${summary?.count ?? pending.length} comic(s)`,
         summary?.detail ?? "No metadata migration changes were required.",
       );
     } catch (reason) {
