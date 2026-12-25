@@ -231,6 +231,7 @@ def stage_cbr_as_cbz_metadata_update(
     staged_path: str | Path,
     updates: dict[str, object | None],
     progress_callback: Callable[[int, int], None] | None = None,
+    conversion_method_callback: Callable[[str], None] | None = None,
 ) -> Path:
     """Convert CBR with one-pass bsdtar first and the 7-Zip-backed path as fallback.
 
@@ -260,6 +261,7 @@ def stage_cbr_as_cbz_metadata_update(
             validate_archive_entries(entries)
             expected_pages = _cbr_page_names(entries)
 
+        conversion_method = "bsdtar"
         try:
             _run_bsdtar_conversion(source, temporary)
             _patch_converted_comicinfo(temporary, updates)
@@ -289,6 +291,7 @@ def stage_cbr_as_cbz_metadata_update(
             temporary.unlink(missing_ok=True)
             _LOGGER.warning("bsdtar CBR conversion failed, trying rarfile fallback: %s", exc)
             _convert_cbr_with_rarfile(source, temporary, updates, progress_callback)
+            conversion_method = "rarfile/7-Zip fallback"
 
         with zipfile.ZipFile(temporary, "r") as validation:
             bad_member = validation.testzip()
@@ -303,6 +306,8 @@ def stage_cbr_as_cbz_metadata_update(
         if converted.get("page_count") != len(expected_pages):
             raise CBZWriteError("Converted archive page count does not match the original CBR")
         os.replace(temporary, staged)
+        if conversion_method_callback:
+            conversion_method_callback(conversion_method)
         return staged
     except (rarfile.Error, zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError,
             UnsafeArchiveError, ArchiveInspectionError, ComicInfoXmlError) as exc:
