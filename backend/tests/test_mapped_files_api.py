@@ -270,7 +270,7 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
                 b"<ComicInfo><Series>Batman</Series><Number>2</Number></ComicInfo>",
             )
         if conversion_method_callback:
-            conversion_method_callback("bsdtar")
+            conversion_method_callback("CBR → CBZ (bsdtar)")
         return staged
 
     monkeypatch.setattr(
@@ -292,7 +292,7 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
     assert payload["converted_from_cbr"] is True
     assert payload["original_cbr_deleted"] is True
     assert payload["xml_action"] == "updated"
-    assert payload["write_method"] == "bsdtar"
+    assert payload["write_method"] == "CBR → CBZ (bsdtar)"
     assert payload["inspection"]["archive_type"] == "cbz"
     assert payload["inspection"]["metadata"]["series"] == "Batman"
     assert not source.exists()
