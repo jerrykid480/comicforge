@@ -12,7 +12,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 - PR #257 is merged. `main` points to merge commit `4700f7e28836b97b4fef3f075300156bfa488668`.
 - The post-merge Application CI run [#51722924571](https://github.com/jerrykid480/comicforge/actions/runs/51722924571) completed successfully. All six jobs passed, Docker image publishing and the Docker Hub description update succeeded, and the PR-only runtime smoke test was skipped on this push event by design.
-- There were no open pull requests or open issues when this work began. CR-001 implementation is underway on branch `fix/cr-001-stream-legacy-migration`.
+- There were no open pull requests or open issues when this work began. CR-001 implementation is underway in [PR #258](https://github.com/jerrykid480/comicforge/pull/258) on branch `fix/cr-001-stream-legacy-migration`.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
 - The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
 
@@ -60,7 +60,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Outstanding review findings
 
-The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). They are review findings, not approved implementation commitments:
+The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 has been approved and is in progress; the remaining findings are not approved implementation commitments:
 
 - CR-001: In progress on `fix/cr-001-stream-legacy-migration`: stream retained archive members in bounded 1 MiB chunks and retain the original for rollback by renaming it, not copying it. Do not mark resolved until the PR is merged and checks pass.
 - CR-002: Preserve existing user Notes when accepting generated ComicForge provenance.
@@ -73,7 +73,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). They are r
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
-No item above is automatically approved for implementation. Confirm scope and priority before turning a finding into development work.
+Only CR-001 is currently approved for implementation. Confirm scope and priority before scheduling the other findings.
 
 ## Verification required when resuming work
 
