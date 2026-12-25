@@ -106,13 +106,13 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
     const fileSummary = successful.slice(0, 8).map((outcome) => {
       const filename = outcome.item.path.split(/[\\/]/).pop() ?? outcome.item.path;
       return `${filename}: ${outcome.value.xmlAction} · ${outcome.value.writeMethod}`;
-    }).join("\\n");
-    const successDetails = [`${succeeded} XML files: ${actionSummary}`, `Methods: ${methodSummary}`, fileSummary].filter(Boolean).join("\\n");
+    }).join("\n");
+    const successDetails = [`${succeeded} XML files: ${actionSummary}`, `Methods: ${methodSummary}`, fileSummary].filter(Boolean).join("\n");
     finishActivity(
       activityId,
       failed.length ? "error" : "success",
       failed.length ? `Bulk Edit finished: ${succeeded} saved, ${failed.length} failed` : `Bulk Edit completed: ${succeeded} comics saved`,
-      [successDetails, failureDetails].filter(Boolean).join("\\n\\n"),
+      [successDetails, failureDetails].filter(Boolean).join("\n\n"),
     );
     setSaving(false);
     setFinished(true);
