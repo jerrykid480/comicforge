@@ -3,16 +3,16 @@
 **Last verified:** 2026-12-24 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `19ea20f2ad2da5e32501ee954c14413f2793a269`  
-**Latest merged PR:** [#265, Document accepted CR-002 behavior](https://github.com/jerrykid480/comicforge/pull/265)
+**Verified application baseline commit:** `77b377072bb7f57a448c97ab27e169ee71f4651d`  
+**Latest merged PR:** [#266, Enforce a universal 500-comic operation limit](https://github.com/jerrykid480/comicforge/pull/266)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- PR #259 implemented the approved CBZ copy-and-patch optimization. PR #265 refreshed the accepted CR-002 decision. The current application baseline is `19ea20f2ad2da5e32501ee954c14413f2793a269`.
-- PR #260 refreshed the project records after the optimization. It changed documentation only. PR #265 later refreshed the accepted CR-002 decision, so the current main baseline is `19ea20f2ad2da5e32501ee954c14413f2793a269`.
-- The post-merge Application CI run [#51731058857](https://github.com/jerrykid480/comicforge/actions/runs/51731058857) for PR #259 completed successfully with all six jobs passing.
+- PR #266 unified the maximum size of bulk comic operations at 500. Its squash merge commit `77b377072bb7f57a448c97ab27e169ee71f4651d` is the current application baseline.
+- PR #260 refreshed the project records after the optimization. It changed documentation only. PR #265 refreshed the accepted CR-002 decision before PR #266.
+- PR #266's Application CI run [#51742742839](https://github.com/jerrykid480/comicforge/actions/runs/51742742839) passed all required checks, including the Docker build and PR runtime smoke test. The post-merge run [#51742976728](https://github.com/jerrykid480/comicforge/actions/runs/51742976728) also passed. Docker publishing and the Docker Hub description update succeeded; the post-merge smoke test was skipped on the push event by design.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
 - The active `Protect Main` ruleset (ID `30473577`) requires all six Application CI checks, requires pull requests, and prevents non-fast-forward updates. It currently requires zero approving reviews and does not require review-thread resolution.
 
@@ -44,7 +44,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #265 recorded the accepted CR-002 Notes behavior. PR #266 implements the universal 500-comic cap, including shared backend validation, frontend selection enforcement, and explicit folder truncation reporting. CI and merge are pending.
+- PR #266 implemented the universal 500-comic cap, including shared backend validation, frontend selection enforcement, explicit folder truncation reporting, and regression tests. The PR and post-merge CI passed, and the Docker image was published.
 - PR #263 added one-pass `bsdtar` CBR-to-CBZ conversion, temporary-CBZ ComicInfo patching, full validation, and the existing `rarfile`/7-Zip fallback. Docker build and smoke test passed in CI. Performance on the user's largest real-world CBR files and RAR3/RAR4 compatibility remain to be benchmarked.
 - PR #262 skips Docker publishing for documentation-only changes while retaining the other validation jobs.
 - PR #260 refreshed the project records to mark the CBZ optimization complete.
@@ -64,11 +64,11 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Outstanding review findings
 
-The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 was resolved by PR #258; the remaining findings are not approved implementation commitments:
+The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 and CR-003 are resolved. The remaining findings are not approved implementation commitments:
 
 - CR-001: Resolved by merged PR #258, which streams retained archive members in bounded 1 MiB chunks and uses rename-based rollback.
 - CR-002: Accepted current behavior. The project owner chose to retain the existing manual-identification Notes proposal behavior, including its replacement of existing Notes when the proposal is accepted. No implementation change is approved.
-- CR-003: Addressed by PR #266. Rename preview and apply share the backend's 500-item validation limit, matching frontend selection enforcement. CI and merge are pending.
+- CR-003: Resolved by merged PR #266. All bulk comic operations use the shared 500-item limit, with frontend enforcement and explicit folder truncation reporting.
 - CR-004: Reduce Auto Run polling and response costs for large jobs, and bound event retrieval/pruning. The 500-comic per-job limit reduces the maximum item list but does not resolve repeated full-item polling or unbounded event responses.
 - CR-005: Make inspection-triggered archive migration and duplicate repair visible and establish an explicit product policy.
 - CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
@@ -77,7 +77,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 was
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
-CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented by PR #259. CR-003 is addressed by PR #266, pending CI and merge. Other findings are not approved implementation commitments.
+CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented by PR #259. CR-003 was resolved by merged PR #266. Other findings are not approved implementation commitments.
 
 ## Verification required when resuming work
 

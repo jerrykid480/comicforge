@@ -1,9 +1,9 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `19ea20f2ad2da5e32501ee954c14413f2793a269`  
-**Reviewed:** 2026-12-24 (America/Phoenix), baseline refresh after PR #265  
+**Review baseline:** `main` commit `77b377072bb7f57a448c97ab27e169ee71f4651d`  
+**Reviewed:** 2026-12-24 (America/Phoenix), baseline refresh after PR #266  
 **Review type:** Static code and architecture review, with current CI results verified  
-**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 is addressed by PR #266, pending CI and merge verification.
+**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 
@@ -14,7 +14,7 @@ The application has meaningful safeguards: mapped-path confinement, archive entr
 The review findings and risks are:
 1. Legacy metadata migration can read very large archive members completely into memory while rebuilding a CBZ.
 2. Manual identification can replace existing user Notes with generated provenance.
-3. CR-003, inconsistent bulk comic operation limits, is addressed by PR #266 and awaits CI/merge verification.
+3. CR-003, inconsistent bulk comic operation limits, was resolved by merged PR #266.
 4. Auto Run polling returns every item for a job and can return an unbounded batch of events.
 5. CBZ inspection can rewrite archives during inspection without a separate confirmation or a clear frontend notice.
 6. Multiple missed Auto Run completions are reduced to one notification.
@@ -61,7 +61,7 @@ The former request schemas limited inspection and rename to 100 paths, while Aut
 
 Rename remains a single complete preview/apply operation. It is not split into batches, preserving whole-selection destination-conflict checks and existing rollback behavior.
 
-**Status:** Implemented in PR #266, pending CI and merge verification. Regression tests cover the 500/501 request boundary and folder truncation.
+**Status:** Resolved by merged PR #266. Regression tests cover the 500/501 request boundary and folder truncation.
 
 ### CR-004: Auto Run polling scales with the entire job size
 
@@ -170,21 +170,21 @@ Notable gaps identified during this review:
 
 ### Frontend
 
-The current frontend Node test suites cover identification-matching parity and product-provenance normalization. The build runs TypeScript compilation and Vite production build. There are no React component interaction tests or browser end-to-end tests in the current frontend test directory. In particular, the Notes proposal overwrite and rename-over-100 selection behavior are not covered by UI tests.
+The current frontend Node test suites cover identification-matching parity and product-provenance normalization. The build runs TypeScript compilation and Vite production build. There are no React component interaction tests or browser end-to-end tests in the current frontend test directory. In particular, the Notes proposal overwrite and React selection-limit interactions are not covered by UI tests. Backend tests cover the 500/501 request boundary and recursive folder truncation.
 
 ### CI verification at refreshed review
 
-- `main` points to `f843d85a2229c7f580cded62dbd6a4f70db49aa6` following merged PR #259.
-- Post-merge Application CI run [#51731058857](https://github.com/jerrykid480/comicforge/actions/runs/51731058857) completed successfully. All six jobs passed, including Repository integrity, Validate Compose configuration, Frontend identification tests and build, Backend tests, Validate branding configuration, and Build Docker image and publish when eligible.
-- Docker publishing and Docker Hub description update succeeded. The Docker runtime smoke-test step was skipped on the push event by design; it runs on pull-request events.
+- `main` points to `77b377072bb7f57a448c97ab27e169ee71f4651d` following merged PR #266.
+- PR Application CI run [#51742742839](https://github.com/jerrykid480/comicforge/actions/runs/51742742839) passed all seven jobs, including the Docker build and runtime smoke test.
+- Post-merge Application CI run [#51742976728](https://github.com/jerrykid480/comicforge/actions/runs/51742976728) completed successfully. Backend, frontend, repository integrity, branding, Compose, and Docker publishing all passed. The Docker runtime smoke-test step was skipped on the push event by design; it passed on the PR event.
 - The active `Protect Main` ruleset requires all six status checks, requires pull requests, and prevents non-fast-forward updates.
-- No open pull requests were found when this optimization branch was created.
+- No open pull requests or issues were found immediately after PR #266 merged.
 
 ## 5. Review boundaries
 
 This is a source review of the application at the stated commit, combined with verification of GitHub workflow and ruleset state. CI tests/builds were run by GitHub Actions and verified. This review did not perform independent production load testing, fuzzing, penetration testing, or a manual browser session against a running container.
 
-The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. Other findings must be discussed and approved before being turned into code changes or roadmap items.
+The baseline audit itself made no application changes. CR-001 was implemented by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. Other findings must be discussed and approved before being turned into code changes or roadmap items.
 
 ## 6. How to maintain this report
 
