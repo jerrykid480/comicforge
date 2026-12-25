@@ -161,12 +161,14 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
                 conversion_method_callback=conversion_methods.append,
             )
             write_method = conversion_methods[0] if conversion_methods else "CBR conversion"
+            write_priority = "Fallback" if "7-Zip fallback" in write_method else "Preferred"
         else:
             if progress_callback:
                 stage_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
             else:
                 stage_cbz_metadata_update(comic_path, staged_path, updates)
             write_method = "CBZ copy-and-patch"
+            write_priority = "Preferred"
         os.chmod(staged_path, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
@@ -229,6 +231,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             "original_cbr_deleted": converting_cbr,
             "xml_action": "updated" if had_comicinfo_xml else "created",
             "write_method": write_method,
+            "write_priority": write_priority,
             "ok": True,
             "inspection": inspection,
         }
@@ -335,6 +338,7 @@ def _delete_comicinfo(
             "original_cbr_deleted": converting_cbr,
             "xml_action": "deleted",
             "write_method": write_method,
+            "write_priority": "Preferred",
             "ok": True,
             "inspection": inspection,
         }

@@ -9,13 +9,13 @@ test("summarizes one automatic legacy metadata migration", () => {
       ok: true,
       inspection: {
         repairs_applied: ["legacy_metadata"],
-        repair_methods: [{ type: "legacy_metadata", method: "Streamed ZIP rebuild" }],
+        repair_methods: [{ type: "legacy_metadata", method: "Streamed ZIP rebuild", priority: "Preferred" }],
       },
     }]),
     {
       count: 1,
       message: "Auto Migration completed for 1 comic(s) during inspection",
-      detail: "Issue 01.cbz: legacy metadata migrated (Streamed ZIP rebuild)",
+      detail: "Issue 01.cbz: legacy metadata migrated (Streamed ZIP rebuild (Preferred))",
     },
   );
 });
@@ -28,8 +28,8 @@ test("summarizes duplicate normalization and multiple migrated comics", () => {
       inspection: {
         repairs_applied: ["legacy_metadata", "duplicate_comicinfo"],
         repair_methods: [
-          { type: "legacy_metadata", method: "Streamed ZIP rebuild" },
-          { type: "duplicate_comicinfo", method: "CBZ copy-and-patch" },
+          { type: "legacy_metadata", method: "Streamed ZIP rebuild", priority: "Preferred" },
+          { type: "duplicate_comicinfo", method: "CBZ copy-and-patch", priority: "Preferred" },
         ],
       },
     },
@@ -38,12 +38,12 @@ test("summarizes duplicate normalization and multiple migrated comics", () => {
       ok: true,
       inspection: {
         repairs_applied: ["duplicate_comicinfo"],
-        repair_methods: [{ type: "duplicate_comicinfo", method: "CBZ copy-and-patch" }],
+        repair_methods: [{ type: "duplicate_comicinfo", method: "CBZ copy-and-patch", priority: "Preferred" }],
       },
     },
   ]);
   assert.equal(summary.count, 2);
-  assert.equal(summary.detail, "A.cbz: legacy metadata migrated (Streamed ZIP rebuild), duplicate ComicInfo entries normalized (CBZ copy-and-patch)\nB.cbz: duplicate ComicInfo entries normalized (CBZ copy-and-patch)");
+  assert.equal(summary.detail, "A.cbz: legacy metadata migrated (Streamed ZIP rebuild (Preferred)), duplicate ComicInfo entries normalized (CBZ copy-and-patch (Preferred))\nB.cbz: duplicate ComicInfo entries normalized (CBZ copy-and-patch (Preferred))");
 });
 
 test("ignores failed inspections and comics without automatic changes", () => {

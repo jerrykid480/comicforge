@@ -16,6 +16,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 - PR #291 merged as `e3de83445b2ad721422d9d0a3479e1a9003493ca`. Previously tagged saved ComicVine series are displayed first in manual choices after failed verification, with cover and reason, and are excluded from automatic selection and ordinary ranked candidates. PR run #1349 and post-merge run #1350 passed all seven jobs.
 - PR #289 merged as `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`. Activity Center XML create/update/delete reporting, affected comic paths, archive write/conversion methods, migration method details, and Bulk Edit method summaries are complete. Post-merge Application CI run #1342 passed all seven jobs.
+- PR #293 separates stable archive method identifiers from priority metadata. Backend responses expose method and priority independently; Activity Center and Bulk Edit compose the Preferred/Fallback display labels. This avoids changing method identifiers when presentation wording changes.
 - PR #288 refreshed project records after PR #287.
 - PR #287 merged as `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`; CR-010 browser regression coverage is complete. Post-merge Application CI run #1322 passed all seven jobs.
 - PR #286 merged as `8d8b62678b536729f02d96f556e4bcefa9935817`; it records the automatic migration Activity Center reporting fix as complete.

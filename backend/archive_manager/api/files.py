@@ -220,6 +220,7 @@ def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
                             if repair_type == "duplicate_comicinfo"
                             else "Streamed ZIP rebuild"
                         ),
+                        "priority": "Preferred",
                     }
                     for repair_type in repairs_applied
                 ]
@@ -337,6 +338,7 @@ def repair_comic_metadata(request: RepairMetadataRequest) -> dict[str, Any]:
                 if repair_type == "duplicate_comicinfo"
                 else "Streamed ZIP rebuild"
             ),
+            "priority": "Preferred",
         }
         for repair_type in repairs
     ]

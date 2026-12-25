@@ -68,6 +68,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
         warning: undefined as string | undefined,
         xmlAction: String(payload.xml_action ?? "updated"),
         writeMethod: String(payload.write_method ?? "Not reported"),
+        writePriority: String(payload.write_priority ?? "Not reported"),
       };
     }, (completed, current) => {
       const latest = current[current.length - 1];
@@ -97,7 +98,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
       return counts;
     }, {});
     const methodCounts = successful.reduce<Record<string, number>>((counts, outcome) => {
-      const method = outcome.value.writeMethod;
+      const method = `${outcome.value.writeMethod} (${outcome.value.writePriority})`;
       counts[method] = (counts[method] ?? 0) + 1;
       return counts;
     }, {});
@@ -105,7 +106,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
     const methodSummary = Object.entries(methodCounts).map(([method, count]) => `${method} (${count})`).join(", ");
     const fileSummary = successful.slice(0, 8).map((outcome) => {
       const filename = outcome.item.path.split(/[\\/]/).pop() ?? outcome.item.path;
-      return `${filename}: ${outcome.value.xmlAction} · ${outcome.value.writeMethod}`;
+      return `${filename}: ${outcome.value.xmlAction} · ${outcome.value.writeMethod} (${outcome.value.writePriority})`;
     }).join("\n");
     const successDetails = [`${succeeded} XML files: ${actionSummary}`, `Methods: ${methodSummary}`, fileSummary].filter(Boolean).join("\n");
     finishActivity(
