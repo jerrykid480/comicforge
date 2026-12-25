@@ -96,7 +96,7 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 - `src/MetadataEditor.tsx`: single-comic metadata and page editing, proposals, save, clear, discard, and ComicInfo deletion.
 - `src/BulkMetadataEditor.tsx`: sequential per-comic bulk metadata updates.
 - `src/AutoRunModal.tsx`: current Auto Run job, polling, live item activity, saved-item updates, and selection removal.
-- `src/activity/ActivityCenter.tsx` and `ActivityContext.tsx`: the Activity Center separates live session operations, recent session-only notifications, and durable Auto Run history. Auto Run summaries are refreshed from the server (up to 100 retained jobs), include per-outcome counts, and load individual comic results from the existing job snapshot endpoint when expanded.
+- `src/activity/ActivityCenter.tsx` and `ActivityContext.tsx`: the Activity Center separates live session operations, recent session-only notifications, and durable Auto Run history. Auto Run summaries are refreshed from the server (up to 100 job records per request), include per-outcome counts, and load individual comic results from the existing job snapshot endpoint when expanded.
 - `src/ConfirmDialog.tsx`: shared accessible confirmation dialog.
 - `src/shared/identificationMatching.ts`: frontend copy of the backend automatic selection rules.
 - `src/shared/comicVineApi.ts`: typed frontend wrappers for ComicVine API routes.
