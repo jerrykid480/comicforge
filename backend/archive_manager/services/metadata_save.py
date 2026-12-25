@@ -290,7 +290,7 @@ def _delete_comicinfo(
         original_stat = comic_path.stat()
         if converting_cbr:
             stage_cbr_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
-            write_method = "CBR → CBZ (7-Zip direct) (Standard deletion path)"
+            write_method = "CBR → CBZ (7-Zip direct) (Preferred)"
         else:
             stage_cbz_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
             write_method = "CBZ copy-and-patch (Preferred)"
