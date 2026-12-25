@@ -4,6 +4,7 @@ This file records user-visible changes verified from merged pull requests. It is
 
 ## 2026-12-25
 
+- **PR #289, Report ComicInfo XML write methods in Activity Center:** Completed results identify ComicInfo.xml creation, update, or deletion, the affected comic, and the archive write/conversion method when known. Automatic/manual migration methods and Bulk Edit method counts are included.
 - **PR #287, Add browser regression coverage for critical React workflows:** Added deterministic Playwright tests for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. Browser tests run in frontend CI with mocked API responses.
 - **PR #285, Report automatic metadata migrations in Activity Center:** Successful automatic metadata migrations during selected-file and folder inspection now create Activity Center results with affected comic names and migration types. No-op and failed inspections are omitted.
 - **PR #283, Harden Auto Run file fingerprints:** Auto Run now checks device, inode, size, modification time, and change time at queue/retry capture, processing start, and before saving, preventing same-size replacement with preserved modification time from silently passing the baseline check.
