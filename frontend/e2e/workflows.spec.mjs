@@ -205,7 +205,8 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   await expect(modal).toBeVisible();
   await expect(modal.getByAltText("Current comic cover")).toBeVisible();
   const imageBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
-  await modal.getByLabel("Choose replacement cover image").setInputFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), modal.getByRole("button", { name: "Browse Image" }).click()]);
+  await chooser.setFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
   await expect(modal.getByAltText("Selected replacement cover")).toBeVisible();
   await modal.getByRole("button", { name: "Close Replace Cover" }).click();
   await expect(modal).not.toBeVisible();
