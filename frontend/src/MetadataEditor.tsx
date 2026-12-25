@@ -263,7 +263,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         activityId,
         "success",
         actionLabel,
-        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"}`,
+        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`,
       );
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
@@ -350,7 +350,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         activityId,
         "success",
         "XML deleted",
-        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"}`,
+        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`,
       );
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
