@@ -229,7 +229,7 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   });
   await expect(reopened.getByText("Selected: pasted.png")).toBeVisible();
   await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
-  await expect(reopened.getByText("No replacement selected")).toBeVisible();
+  await expect(reopened.locator(".modal-footer").getByText("No replacement selected")).toBeVisible();
   await expect(reopened.getByAltText("Selected replacement cover")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(reopened).not.toBeVisible();
