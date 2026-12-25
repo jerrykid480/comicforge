@@ -44,7 +44,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #265 recorded the accepted CR-002 Notes behavior. The universal 500-comic cap is being implemented in the current PR, including shared backend validation, frontend selection enforcement, and explicit folder truncation reporting.
+- PR #265 recorded the accepted CR-002 Notes behavior. The universal 500-comic cap is being implemented in the PR #266, including shared backend validation, frontend selection enforcement, and explicit folder truncation reporting.
 - PR #263 added one-pass `bsdtar` CBR-to-CBZ conversion, temporary-CBZ ComicInfo patching, full validation, and the existing `rarfile`/7-Zip fallback. Docker build and smoke test passed in CI. Performance on the user's largest real-world CBR files and RAR3/RAR4 compatibility remain to be benchmarked.
 - PR #262 skips Docker publishing for documentation-only changes while retaining the other validation jobs.
 - PR #260 refreshed the project records to mark the CBZ optimization complete.
@@ -68,7 +68,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 was
 
 - CR-001: Resolved by merged PR #258, which streams retained archive members in bounded 1 MiB chunks and uses rename-based rollback.
 - CR-002: Accepted current behavior. The project owner chose to retain the existing manual-identification Notes proposal behavior, including its replacement of existing Notes when the proposal is accepted. No implementation change is approved.
-- CR-003: Resolved in the current universal 500-comic cap PR. Rename preview and apply share the backend's 500-item validation limit, matching frontend selection enforcement.
+- CR-003: Resolved in the PR #266. Rename preview and apply share the backend's 500-item validation limit, matching frontend selection enforcement.
 - CR-004: Reduce Auto Run polling and response costs for large jobs, and bound event retrieval/pruning. The 500-comic per-job limit reduces the maximum item list but does not resolve repeated full-item polling or unbounded event responses.
 - CR-005: Make inspection-triggered archive migration and duplicate repair visible and establish an explicit product policy.
 - CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
@@ -77,7 +77,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 was
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
-CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented by PR #259. CR-003 is being resolved by the current approved universal-cap change; other findings are not approved implementation commitments.
+CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented by PR #259. CR-003 is being resolved by the PR #266; other findings are not approved implementation commitments.
 
 ## Verification required when resuming work
 
