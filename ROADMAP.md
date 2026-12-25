@@ -28,7 +28,10 @@ Items should be added only after:
 
 ## Completed work
 
-- PR #270: consistent ComicInfo save and deletion activity display.\n- PR #269: outside-image click closes the cover lightbox.\n- PR #268: incremental Auto Run polling and bounded event responses.\n- PR #266: universal 500-comic limit across inspection, Bulk Edit selection, rename, and Auto Run, with explicit folder truncation reporting and shared frontend/backend validation.
+- PR #270: consistent ComicInfo save and deletion activity display.
+- PR #269: outside-image click closes the cover lightbox.
+- PR #268: incremental Auto Run polling and bounded event responses.
+- PR #266: universal 500-comic limit across inspection, Bulk Edit selection, rename, and Auto Run, with explicit folder truncation reporting and shared frontend/backend validation.
 - PR #263: one-pass `bsdtar` CBR-to-CBZ conversion with temporary-CBZ metadata patching, validation, and the existing 7-Zip fallback. CI Docker build and smoke test passed. Real-world performance benchmarks and RAR3/RAR4 coverage remain follow-up validation.
 - PR #259: CBZ ComicInfo updates, duplicate repair, and deletion use bounded copy-and-patch ZIP record compaction, preserving page payloads without decompression or recompression.
 
