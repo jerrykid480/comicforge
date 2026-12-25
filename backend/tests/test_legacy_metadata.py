@@ -4,6 +4,10 @@ import json
 import zipfile
 from pathlib import Path
 
+import pytest
+
+from archive_manager.services import legacy_metadata
+
 from archive_manager.services.legacy_metadata import (
     migrate_cbz_legacy_metadata,
     parse_acbf,
@@ -167,3 +171,81 @@ def test_migration_retains_metroninfo_after_import(tmp_path: Path) -> None:
         assert archive.read("MetronInfo.xml") == metron_xml
         assert b"<Series>Batman</Series>" in archive.read("ComicInfo.xml")
         assert b"<Summary>Imported summary.</Summary>" in archive.read("ComicInfo.xml")
+
+
+def test_migration_streams_retained_members_without_reading_them_whole(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "large-member.cbz"
+    payload = b"comic-page-data" * 300_000
+    _make_cbz(path, {
+        "pages/large.bin": payload,
+        "legacy.xml": b"<comet><title>Imported title</title></comet>",
+    })
+
+    original_read = zipfile.ZipFile.read
+
+    def reject_full_read(archive: zipfile.ZipFile, name: str | zipfile.ZipInfo, *args: object, **kwargs: object) -> bytes:
+        member_name = name.filename if isinstance(name, zipfile.ZipInfo) else name
+        if member_name == "pages/large.bin":
+            raise AssertionError("retained archive member was read in one allocation")
+        return original_read(archive, name, *args, **kwargs)
+
+    monkeypatch.setattr(zipfile.ZipFile, "read", reject_full_read)
+    result = migrate_cbz_legacy_metadata(path)
+
+    assert result["migrated"] is True
+    with zipfile.ZipFile(path) as archive:
+        with archive.open("pages/large.bin") as member:
+            copied = bytearray()
+            while chunk := member.read(64 * 1024):
+                copied.extend(chunk)
+        assert bytes(copied) == payload
+
+
+def test_migration_renames_original_for_rollback_instead_of_copying(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "rename-rollback.cbz"
+    _make_cbz(path, {
+        "pages/001.jpg": b"page",
+        "legacy.xml": b"<comet><title>Imported title</title></comet>",
+    })
+    original_replace = legacy_metadata.os.replace
+    replacements: list[tuple[Path, Path]] = []
+
+    def record_replace(source: str | Path, destination: str | Path) -> None:
+        replacements.append((Path(source), Path(destination)))
+        original_replace(source, destination)
+
+    monkeypatch.setattr(legacy_metadata.os, "replace", record_replace)
+    result = migrate_cbz_legacy_metadata(path)
+
+    assert result["migrated"] is True
+    assert len(replacements) == 2
+    assert replacements[0][0] == path
+    assert replacements[0][1] != path
+    assert replacements[1][1] == path
+    assert not replacements[0][1].exists()
+
+
+def test_migration_restores_original_if_staged_install_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "restore-original.cbz"
+    original_members = {
+        "pages/001.jpg": b"original page",
+        "legacy.xml": b"<comet><title>Imported title</title></comet>",
+    }
+    _make_cbz(path, original_members)
+    original_archive = path.read_bytes()
+    original_replace = legacy_metadata.os.replace
+    calls = 0
+
+    def fail_staged_install(source: str | Path, destination: str | Path) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise OSError("simulated staged install failure")
+        original_replace(source, destination)
+
+    monkeypatch.setattr(legacy_metadata.os, "replace", fail_staged_install)
+    with pytest.raises(legacy_metadata.LegacyMetadataError, match="simulated staged install failure"):
+        migrate_cbz_legacy_metadata(path)
+
+    assert path.read_bytes() == original_archive
+    assert len(list(tmp_path.glob(".*.legacy-migration-rollback-*.cbz"))) == 0

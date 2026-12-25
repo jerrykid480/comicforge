@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `7cebd37ebd7c82f2ac9c49d507a00398a2db483d`  
-**Reviewed:** 2026-12-24 (America/Phoenix)  
+**Audit baseline:** `main` at `4700f7e28836b97b4fef3f075300156bfa488668`  
+**Reviewed:** 2026-12-24 (America/Phoenix), baseline refreshed after PR #257  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -138,7 +138,7 @@ Recognized legacy sources include ComicBookInfo in the ZIP comment, MetronInfo, 
 
 If multiple ComicInfo.xml entries exist, inspection invokes duplicate repair. The repair keeps the newest entry by ZIP timestamp, with the later archive entry winning a timestamp tie, normalizes the kept entry to the root-level `ComicInfo.xml`, and removes the other copies.
 
-These are automatic behaviors during mapped CBZ inspection, not separate user confirmation steps. Review [CODE_REVIEW.md](CODE_REVIEW.md) for the related memory-use concern and product-transparency note.
+These are automatic behaviors during mapped CBZ inspection, not separate user confirmation steps. Legacy metadata migration streams retained archive members in bounded 1 MiB chunks. Review [CODE_REVIEW.md](CODE_REVIEW.md) for the remaining product-transparency note.
 
 ### ComicInfo XML policy
 
@@ -151,7 +151,7 @@ These are automatic behaviors during mapped CBZ inspection, not separate user co
 ### Write behavior
 
 - Application archive writes are serialized through `archive_write_lock()`.
-- CBZ writes are staged in the same directory, validated, installed atomically, and use a temporary rollback copy during the operation.
+- CBZ writes are staged in the same directory and validated before installation. Legacy metadata migration renames the original archive to a rollback path, then moves the staged archive into place. If installation fails, it attempts to restore the original by rename. No full rollback copy is made.
 - CBR writes stage a new CBZ and verify it before deleting the source CBR.
 - Rename preview checks destination collisions. The apply route rechecks before renaming and attempts rollback if a multi-file operation fails.
 - There is no long-term backup archive retained after a successful metadata save.
