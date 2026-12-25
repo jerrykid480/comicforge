@@ -321,27 +321,3 @@ jobs:
           test -n "$asset_path"
           curl --fail --silent --show-error "$base_url$asset_path" --output /dev/null
           echo "Docker runtime smoke test passed: direct /config storage, required mount, default UID/GID/umask, health API, and frontend assets."
-
-  unraid-template:
-    name: Generate Unraid template
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Generate repository-specific template
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME || github.repository_owner }}
-        run: |
-          python scripts/generate_unraid_template.py \
-            --repository "$GITHUB_REPOSITORY" \
-            --dockerhub-username "$DOCKERHUB_USERNAME" \
-            --output dist/my-template.xml
-      - name: Upload Unraid template
-        uses: actions/upload-artifact@v7
-        with:
-          name: unraid-template
-          path: dist/my-template.xml
-          if-no-files-found: error
-          retention-days: 30
