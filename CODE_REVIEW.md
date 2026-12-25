@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `da3473add6e3485389fc4397db1355c6eb59f3de`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #276  
+**Review baseline:** `main` commit `4fadae625bf55f2f127431be1b8f7d92022e4209`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #277  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266.
 
@@ -88,9 +88,9 @@ Mapped CBZ inspection previously migrated legacy embedded metadata and repaired 
 - Enable Auto Migration turns the setting on for future inspections only. It does not repair the comic that triggered the popup.
 - With Auto Migration On, supported migrations and normalizations run during inspection and are reported in inspection results.
 
-**Implementation:** In progress on branch `fix/cr-005-explicit-inspection-repair`. The branch adds a persistent setting, non-mutating legacy metadata preview, duplicate-aware read-only inspection, explicit repair endpoint, popup actions, and regression tests. CI and review are pending.
+**Implementation:** Completed in merged PR [#277](https://github.com/jerrykid480/comicforge/pull/277), merge commit `4fadae625bf55f2f127431be1b8f7d92022e4209`. The PR added the persistent setting, non-mutating legacy metadata preview, duplicate-aware read-only inspection, explicit migration endpoint and popup actions, and regression tests. All seven required PR CI jobs passed.
 
-**Status:** Approved and in progress. Do not revert to silent repair when Auto Migration is Off.
+**Status:** Resolved by merged PR #277. Do not revert to silent migration when Auto Migration is Off.
  
 ### CR-006: Main ruleset required checks
 
@@ -177,7 +177,7 @@ The current frontend Node test suites cover identification-matching parity and p
 
 ### CI verification at refreshed review
 
-- `main` points to `757481efc086438599ac9e370ed16c06089e982c` following merged PR #275.
+- `main` points to `4fadae625bf55f2f127431be1b8f7d92022e4209` following merged PR #277. PR #277 passed all seven required CI jobs.
 - PR Application CI run [#51742742839](https://github.com/jerrykid480/comicforge/actions/runs/51742742839) passed all seven jobs, including the Docker build and runtime smoke test.
 - Post-merge Application CI run [#51742976728](https://github.com/jerrykid480/comicforge/actions/runs/51742976728) completed successfully. Backend, frontend, repository integrity, branding, Compose, and Docker publishing all passed. The Docker runtime smoke-test step was skipped on the push event by design; it passed on the PR event.
 - The active `Protect Main` ruleset requires all six status checks, requires pull requests, and prevents non-fast-forward updates.
