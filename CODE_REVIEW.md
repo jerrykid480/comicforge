@@ -48,7 +48,7 @@ The frontend already contains a `replaceGeneratedProductNotes` helper in `shared
 
 **Suggested correction:** Build the new provenance record, then use the existing replacement/append behavior against the current Notes value. Cover both successful enrichment and fallback cases with tests that include pre-existing user Notes and an older generated ComicForge record.
 
-**Status:** Open finding. No code change made.
+**Status:** Accepted current behavior by project-owner decision on 2026-12-24. The owner reviewed the tradeoff and chose to retain the existing manual-identification Notes proposal behavior. Do not change it to merge or preserve existing Notes, and do not treat this finding as approved implementation work unless the owner explicitly revisits the decision. No code change is intended.
 
 ### CR-003: Rename UI does not enforce the backend's 100-file limit
 
