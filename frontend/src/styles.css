@@ -1717,3 +1717,17 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     overscroll-behavior: contain;
   }
 }
+
+
+/* Auto Run missed-completion notice: compact summary with a consistent top-right close control. */
+.missed-auto-run-backdrop { z-index: 120; }
+.missed-auto-run-modal { position: relative; width: min(620px, 100%); max-height: min(760px, calc(100dvh - 48px)); }
+.missed-auto-run-modal > .modal-header { padding-right: 58px; }
+.missed-auto-run-modal > .modal-header > .icon-button { position: absolute; top: 18px; right: 18px; }
+.missed-auto-run-modal .missed-auto-run-unmatched { min-height: 0; max-height: min(42dvh, 340px); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 680px) {
+  .missed-auto-run-backdrop { align-items: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+  .missed-auto-run-modal { width: 100%; max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px); }
+  .missed-auto-run-modal > .modal-header > .icon-button { top: 14px; right: 14px; }
+  .missed-auto-run-modal .missed-auto-run-unmatched { max-height: 38dvh; }
+}

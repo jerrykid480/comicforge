@@ -263,6 +263,25 @@ function AppContent() {
   const renameActionsDisabled = bulkActionsDisabled;
   const autoRunDisabled = selectedBulkCount === 0;
   const handleAutoRunRunningChange = useCallback((running: boolean) => setAutoRunRunning(running), []);
+  const closeMissedAutoRun = useCallback(() => {
+    if (!missedAutoRun) return;
+    const key = "comicforge:handled-auto-run-completions";
+    const handled = new Set<string>(JSON.parse(window.localStorage.getItem(key) ?? "[]"));
+    handled.add(String(missedAutoRun.job.id));
+    window.localStorage.setItem(key, JSON.stringify([...handled]));
+    setMissedAutoRun(null);
+  }, [missedAutoRun]);
+  useEffect(() => {
+    if (!missedAutoRun) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMissedAutoRun();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [missedAutoRun, closeMissedAutoRun]);
   useEffect(() => {
     const lastActiveKey = "comicforge:last-active-at";
     const handledKey = "comicforge:handled-auto-run-completions";
@@ -2239,10 +2258,10 @@ function AppContent() {
         </div>
       )}
       {missedAutoRun && (
-        <div className="modal-backdrop missed-auto-run-backdrop" role="presentation">
+        <div className="modal-backdrop missed-auto-run-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeMissedAutoRun(); }}>
           <section className="detail-modal missed-auto-run-modal" role="dialog" aria-modal="true" aria-labelledby="missed-auto-run-title">
             <header className="modal-header"><div><p className="eyebrow">AUTO RUN FINISHED</p><h2 id="missed-auto-run-title">Auto Run completed while you were away</h2><p className="modal-subtitle">{missedAutoRun.job.total_items} comics processed</p></div>
-              <button type="button" className="icon-button" aria-label="Close completion notice" onClick={() => { const key = "comicforge:handled-auto-run-completions"; const handled = new Set<string>(JSON.parse(window.localStorage.getItem(key) ?? "[]")); handled.add(String(missedAutoRun.job.id)); window.localStorage.setItem(key, JSON.stringify([...handled])); setMissedAutoRun(null); }}><X size={19} /></button>
+              <button type="button" className="icon-button" aria-label="Close completion notice" onClick={closeMissedAutoRun}><X size={19} /></button>
             </header>
             <div className="missed-auto-run-counts">
               <div><strong>{missedAutoRun.items.filter((item) => item.status === "saved").length}</strong><span>XML saved</span></div>
@@ -2280,7 +2299,7 @@ function AppContent() {
                 ))}
               </div>
             ) : <p className="muted">All comics were identified or processed successfully.</p>}
-            <footer className="modal-footer"><span>Results are also available in Auto Run History.</span><button type="button" className="primary-button" onClick={() => { const key = "comicforge:handled-auto-run-completions"; const handled = new Set<string>(JSON.parse(window.localStorage.getItem(key) ?? "[]")); handled.add(String(missedAutoRun.job.id)); window.localStorage.setItem(key, JSON.stringify([...handled])); setMissedAutoRun(null); }}>Done</button></footer>
+
           </section>
         </div>
       )}
