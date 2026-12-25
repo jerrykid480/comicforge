@@ -3,12 +3,14 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `e3de83445b2ad721422d9d0a3479e1a9003493ca`  
-**Latest merged PR:** [#291, Show previously tagged series in manual identification](https://github.com/jerrykid480/comicforge/pull/291)
+**Verified application baseline commit:** `986db9b23c0f553c454d3e412bbc9af458170cdc`  
+**Latest merged PR:** [#293, Clarify Activity Center archive method priority](https://github.com/jerrykid480/comicforge/pull/293)
 
 PR #291 is merged. When a saved ComicVine series resolves but fails automatic identity verification, it appears separately at the top of manual series choices, labeled Previously tagged and Failed verification, with its cover, saved IDs, and verification reason. It is excluded from ordinary ranked candidates and automatic selection but remains manually selectable. PR Application CI run [#51776790433](https://github.com/jerrykid480/comicforge/actions/runs/51776790433), run #1349, and post-merge Application CI run [#51777079901](https://github.com/jerrykid480/comicforge/actions/runs/51777079901), run #1350, completed successfully with all seven jobs successful. The post-merge Docker runtime smoke test is skipped on the push event by design; it passed in the PR workflow.
 
 PR #289 is also merged. Completed Activity Center results report whether ComicInfo.xml was created, updated, or deleted, identify the affected comic, and show the archive write or conversion method when known. The reporting covers CBZ copy-and-patch, streamed ZIP rebuilds for legacy migration, CBR-to-CBZ conversion through bsdtar or the 7-Zip fallback, and the direct 7-Zip-backed deletion path. Bulk Edit summarizes XML actions and method counts. Post-merge Application CI run #1342 passed all seven jobs.
+
+PR #293 is merged as `986db9b23c0f553c454d3e412bbc9af458170cdc`. Archive method identifiers remain stable and priority is returned separately; Activity Center and Bulk Edit compose the Preferred/Fallback display labels. Post-merge Application CI run [#51783092033](https://github.com/jerrykid480/comicforge/actions/runs/51783092033), run #1369, completed successfully with all seven jobs successful, including backend tests, frontend identification tests/build, repository integrity, Compose validation, branding validation, and Docker build/publish.
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
@@ -16,7 +18,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 - PR #291 merged as `e3de83445b2ad721422d9d0a3479e1a9003493ca`. Previously tagged saved ComicVine series are displayed first in manual choices after failed verification, with cover and reason, and are excluded from automatic selection and ordinary ranked candidates. PR run #1349 and post-merge run #1350 passed all seven jobs.
 - PR #289 merged as `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`. Activity Center XML create/update/delete reporting, affected comic paths, archive write/conversion methods, migration method details, and Bulk Edit method summaries are complete. Post-merge Application CI run #1342 passed all seven jobs.
-- PR #293 separates stable archive method identifiers from priority metadata. Backend responses expose method and priority independently; Activity Center and Bulk Edit compose the Preferred/Fallback display labels. This avoids changing method identifiers when presentation wording changes.
+- PR #293 merged as `986db9b23c0f553c454d3e412bbc9af458170cdc`. Backend responses expose archive method and priority independently; Activity Center and Bulk Edit compose the Preferred/Fallback display labels. Post-merge Application CI run #1369 passed all seven jobs.
 - PR #288 refreshed project records after PR #287.
 - PR #287 merged as `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`; CR-010 browser regression coverage is complete. Post-merge Application CI run #1322 passed all seven jobs.
 - PR #286 merged as `8d8b62678b536729f02d96f556e4bcefa9935817`; it records the automatic migration Activity Center reporting fix as complete.
@@ -62,6 +64,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
+- PR #293 separated stable archive method identifiers from priority metadata. Activity Center and Bulk Edit compose display labels from the separate fields. Post-merge Application CI run #1369 passed all seven jobs.
 - PR #291 completed the previously tagged manual series candidate behavior. Failed saved IDs remain visible at the top of manual choices with their cover and verification reason, but cannot be auto-selected. PR and post-merge Application CI runs #1349 and #1350 passed all seven jobs.
 - PR #289 completed Activity Center XML write/conversion method reporting. Post-merge Application CI run #1342 passed all seven jobs.
 - PR #287 completed CR-010 with deterministic Playwright coverage for five critical React workflows and CI execution. Post-merge Application CI run #1322 passed all seven jobs.
