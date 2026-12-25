@@ -66,7 +66,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001 was resolved by PR #258; the remaining findings are not approved implementation commitments:
 
 - CR-001: Resolved by merged PR #258, which streams retained archive members in bounded 1 MiB chunks and uses rename-based rollback.
-- CR-002: Preserve existing user Notes when accepting generated ComicForge provenance.
+- CR-002: Accepted current behavior. The project owner chose to retain the existing manual-identification Notes proposal behavior, including its replacement of existing Notes when the proposal is accepted. No implementation change is approved.
 - CR-003: Handle rename selections above the backend's 100-file limit safely.
 - CR-004: Reduce Auto Run polling and response costs for large jobs, and bound event retrieval/pruning. The 500-comic per-job limit reduces the maximum item list but does not resolve repeated full-item polling or unbounded event responses.
 - CR-005: Make inspection-triggered archive migration and duplicate repair visible and establish an explicit product policy.
