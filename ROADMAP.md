@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Fresh baseline established 2026-12-24. The approved CBZ archive-write optimization is complete.
+**Status:** Fresh baseline established 2026-12-24. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit is implemented in the current PR.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -12,7 +12,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-- Improve CBR-to-CBZ conversion with a one-pass `bsdtar` fast path, temporary-CBZ ComicInfo patching, full validation, and the existing 7-Zip-backed fallback. Keep 7-Zip installed. This work is in progress on `performance/cbr-bsdtar-conversion`.
+- No additional approved upcoming work is currently recorded.
 
 The CBZ copy-and-patch optimization was completed in PR #259.
 
@@ -24,10 +24,11 @@ Items should be added only after:
 
 ## Work in progress
 
-No approved work is currently in progress.
+The universal 500-comic operation limit is implemented in the current PR. It unifies backend validation and frontend selection handling, and makes folder inspection truncation explicit.
 
 ## Completed work
 
+- Universal 500-comic limit across inspection, Bulk Edit selection, rename, and Auto Run, with explicit folder truncation reporting. Implemented in the current PR.
 - PR #263: one-pass `bsdtar` CBR-to-CBZ conversion with temporary-CBZ metadata patching, validation, and the existing 7-Zip fallback. CI Docker build and smoke test passed. Real-world performance benchmarks and RAR3/RAR4 coverage remain follow-up validation.
 - PR #259: CBZ ComicInfo updates, duplicate repair, and deletion use bounded copy-and-patch ZIP record compaction, preserving page payloads without decompression or recompression.
 
