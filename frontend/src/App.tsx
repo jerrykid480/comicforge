@@ -1495,8 +1495,8 @@ function AppContent() {
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
       {repairPrompt.length > 0 && (
         <ConfirmDialog
-          title="Embedded metadata migration needed"
-          description={`${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata")) ? "ComicForge found metadata stored in an older embedded format. Migration does not wipe embedded metadata. It moves the existing information from that outdated storage container into the current ComicInfo.xml standard, preserving the metadata." : "ComicForge found multiple embedded ComicInfo.xml files. Repair keeps the newest copy and normalizes it to the root-level ComicInfo.xml standard."}${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata") && item.repair_types.includes("duplicate_comicinfo")) ? " It will also keep the newest ComicInfo.xml copy and normalize its location." : ""} No archive is changed unless you choose the action below.`}
+          title="Embedded metadata needs updating"
+          description={`${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata")) ? "ComicForge found metadata stored in an older embedded format. Migration does not wipe embedded metadata. It moves the existing information from that outdated storage container into the current ComicInfo.xml standard, preserving the metadata." : "ComicForge found multiple embedded ComicInfo.xml files. Normalization keeps the newest copy and places it at the root-level ComicInfo.xml standard."}${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata") && item.repair_types.includes("duplicate_comicinfo")) ? " It will also keep the newest ComicInfo.xml copy and normalize its location." : ""} No archive is changed unless you choose Migrate or Normalize. Enabling Auto Migration only affects future inspections, it does not change this comic.`}
           actions={[
             { label: repairPrompt.some((item) => item.repair_types.includes("legacy_metadata")) && repairPrompt.some((item) => item.repair_types.includes("duplicate_comicinfo")) ? "Migrate and normalize now" : repairPrompt.some((item) => item.repair_types.includes("legacy_metadata")) ? "Migrate now" : "Normalize now", variant: "primary", onClick: repairDetectedComics },
             { label: "Open without changes", variant: "secondary", onClick: () => setRepairPrompt([]) },
@@ -1649,7 +1649,7 @@ function AppContent() {
               <h3>Automatic metadata migration</h3>
               <p className="muted">When enabled, inspection automatically moves metadata from older embedded storage formats into the current ComicInfo.xml standard. Existing embedded metadata is migrated, not wiped.</p>
               <label className="auto-repair-setting">
-                <span><strong>Auto Migration</strong><small>Automatically migrate supported embedded metadata during inspection.</small></span>
+                <span><strong>Auto Migration</strong><small>Automatically migrate legacy embedded metadata and normalize duplicate ComicInfo.xml entries during inspection.</small></span>
                 <input type="checkbox" role="switch" aria-label="Auto Repair" checked={autoRepair} disabled={autoRepairSaving || !renameSettingsLoaded} onChange={(event) => void saveAutoRepairSetting(event.target.checked).catch(() => {})} />
               </label>
               {autoRepairError && <p className="error-message" role="alert">{autoRepairError}</p>}
