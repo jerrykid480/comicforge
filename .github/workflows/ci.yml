@@ -156,7 +156,7 @@ jobs:
 
   frontend:
     name: Frontend identification tests and build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
@@ -167,9 +167,18 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+      - name: Install pinned browser test runner
+        working-directory: frontend
+        run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - name: Install Chromium for browser tests
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
       - name: Run identification regression tests
         working-directory: frontend
         run: npm run test:matching
+      - name: Run browser workflow regression tests
+        working-directory: frontend
+        run: npm run test:e2e
       - name: Build frontend
         working-directory: frontend
         run: npm run build

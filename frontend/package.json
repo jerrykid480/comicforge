@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
-    "test:matching": "tsc src/shared/identificationMatching.ts src/shared/productProvenance.ts --target ES2020 --module commonjs --outDir .test-build --skipLibCheck --strict && tsc src/activity/metadataMigrationActivity.ts --target ES2020 --module commonjs --outDir .test-build --rootDir src/activity --skipLibCheck --strict && node -e \"require('node:fs').writeFileSync('.test-build/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests/identificationMatching.test.cjs tests/productProvenance.test.cjs tests/metadataMigrationActivity.test.cjs"
+    "test:matching": "tsc src/shared/identificationMatching.ts src/shared/productProvenance.ts --target ES2020 --module commonjs --outDir .test-build --skipLibCheck --strict && tsc src/activity/metadataMigrationActivity.ts --target ES2020 --module commonjs --outDir .test-build --rootDir src/activity --skipLibCheck --strict && node -e \"require('node:fs').writeFileSync('.test-build/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests/identificationMatching.test.cjs tests/productProvenance.test.cjs tests/metadataMigrationActivity.test.cjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",

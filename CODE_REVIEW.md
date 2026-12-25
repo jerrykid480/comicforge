@@ -1,9 +1,9 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `e083c72962b4cbdf5c4a557f1b4d440ef6539128`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #281  
+**Review baseline:** `main` commit `8d8b62678b536729f02d96f556e4bcefa9935817`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #286  
 **Review type:** Static code and architecture review, with current CI results verified  
-**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266.
+**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage is implemented in PR #287, pending CI verification and merge.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 
@@ -18,7 +18,7 @@ The review findings and risks are:
 4. Auto Run polling returns every item for a job and can return an unbounded batch of events.
 5. CBZ inspection can rewrite archives during inspection without a separate confirmation or a clear frontend notice.
 6. Startup recovery now checks the single retained finished Auto Run directly (CR-009 resolved by PR #275).
-7. Frontend automated tests do not cover the main React workflows.
+7. Frontend browser-level regression coverage is being added for critical React workflows under CR-010.
 
 Two findings from the supplied review list are already resolved by PR #247: cache disk-size reporting and stale browser cover images. The main ruleset finding is also resolved by the verified `Protect Main` configuration.
 
@@ -140,7 +140,7 @@ The frontend test command currently compiles and runs identification-matching an
 
 **Suggested correction:** Introduce a browser-level test foundation and add focused end-to-end coverage for the highest-risk user workflows. Keep tests deterministic and avoid making the entire suite dependent on external ComicVine services. Wire the tests into CI.
 
-**Status:** Open finding. No code change made.
+**Status:** Implementation in PR [#287](https://github.com/jerrykid480/comicforge/pull/287), pending CI verification and merge. Playwright browser tests cover Auto Migration settings persistence, the unsaved-metadata selection guard, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked, so the tests do not depend on ComicVine or an external comic library.
 
 ### CR-011: Browser cover images could remain stale after archive replacement
 
@@ -173,7 +173,7 @@ Notable gaps identified during this review:
 
 ### Frontend
 
-The current frontend Node test suites cover identification-matching parity and product-provenance normalization. The build runs TypeScript compilation and Vite production build. There are no React component interaction tests or browser end-to-end tests in the current frontend test directory. In particular, the Notes proposal overwrite and React selection-limit interactions are not covered by UI tests. Backend tests cover the 500/501 request boundary and recursive folder truncation.
+The frontend Node test suites cover identification-matching parity, product-provenance normalization, and automatic migration activity summaries. PR #287 adds Playwright browser-level coverage for Auto Migration settings persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview and confirmation, and latest-finished Auto Run startup recovery. The browser suite mocks API responses and does not call ComicVine. The Notes proposal overwrite and the full 500-item selection interaction remain without dedicated browser-level coverage. The CI workflow installs a pinned Playwright version and Chromium, runs the browser suite, then builds the production frontend.
 
 ### CI verification at refreshed review
 
