@@ -46,7 +46,10 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
-- PR #270 aligned XML save and deletion activity displays, with post-merge CI passing.\n- PR #269 fixed outside-image lightbox dismissal.\n- PR #268 completed CR-004 incremental Auto Run polling and bounded event responses.\n- PR #266 implemented the universal 500-comic cap, including shared backend validation, frontend selection enforcement, explicit folder truncation reporting, and regression tests. The PR and post-merge CI passed, and the Docker image was published.
+- PR #270 aligned XML save and deletion activity displays, with post-merge CI passing.
+- PR #269 fixed outside-image lightbox dismissal.
+- PR #268 completed CR-004 incremental Auto Run polling and bounded event responses.
+- PR #266 implemented the universal 500-comic cap, including shared backend validation, frontend selection enforcement, explicit folder truncation reporting, and regression tests. The PR and post-merge CI passed, and the Docker image was published.
 - PR #263 added one-pass `bsdtar` CBR-to-CBZ conversion, temporary-CBZ ComicInfo patching, full validation, and the existing `rarfile`/7-Zip fallback. Docker build and smoke test passed in CI. Performance on the user's largest real-world CBR files and RAR3/RAR4 compatibility remain to be benchmarked.
 - PR #262 skips Docker publishing for documentation-only changes while retaining the other validation jobs.
 - PR #260 refreshed the project records to mark the CBZ optimization complete.
