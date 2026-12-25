@@ -215,7 +215,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
 
   async function startRun() {
     if (running || started || !files.length) return;
-    if (files.length > 10000) return;
+    if (files.length > 500) return;
     setError(null);
     setActivity([]);
     handledSaved.current.clear();
@@ -304,8 +304,8 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
           <section className="auto-run-file-column" aria-label="Selected comics">
             <div className="auto-run-section-heading"><strong>{started ? "Job files" : "Selected files"}</strong><span>{effectiveItems.length}</span></div>
             {!started && <div className="auto-run-start-row">
-              <button className="primary-button" onClick={() => void startRun()} disabled={!files.length || files.length > 10000 || loadingRecent}>Start Auto Run</button>
-              {files.length > 10000 && <p className="error-message" role="status">Reduce the selection to continue.</p>}
+              <button className="primary-button" onClick={() => void startRun()} disabled={!files.length || files.length > 500 || loadingRecent}>Start Auto Run</button>
+              {files.length > 500 && <p className="error-message" role="status">Auto Run supports up to 500 comics per job. Reduce the selection to continue.</p>}
             </div>}
             <div className="auto-run-file-list">
               {effectiveItems.map((item, index) => {

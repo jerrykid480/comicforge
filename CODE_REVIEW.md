@@ -68,7 +68,7 @@ Selecting more than 100 comics and choosing Rename therefore produces a validati
 **Severity:** Medium scalability concern  
 **Area:** `frontend/src/AutoRunModal.tsx:139-191`, `backend/archive_manager/api/jobs.py:125-141`, `backend/archive_manager/services/job_store.py:413-435,437-480`
 
-The Auto Run UI polls every 1.5 seconds. Each job request returns the complete item list, and the event endpoint returns every event after the supplied event ID without a response limit. Jobs can contain up to 10,000 items.
+The Auto Run UI polls every 1.5 seconds. Each job request returns the complete item list, and the event endpoint returns every event after the supplied event ID without a response limit. The approved change in this PR reduces the maximum job size from 10,000 to 500 items. This bounds the worst-case item list and makes unusually large selections require multiple jobs, but it does not remove the repeated full-item polling or unbounded event-response behavior.
 
 The store's 2,000-event cap is applied by periodic cleanup, not while events are appended. Cleanup runs at startup and every 24 hours. A long active run can therefore temporarily accumulate substantially more than 2,000 events, and a reconnecting client can request a large event batch.
 

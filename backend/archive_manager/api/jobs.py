@@ -12,7 +12,7 @@ from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
 from archive_manager.services.metadata_save import archive_write_lock
 
-MAX_AUTO_RUN_ITEMS = 10_000
+MAX_AUTO_RUN_ITEMS = 500
 
 router = APIRouter(prefix="/api/jobs", tags=["background jobs"])
 

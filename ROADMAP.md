@@ -12,7 +12,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-No upcoming feature or engineering item is recorded as approved at this time.
+The Auto Run per-job selection limit is being reduced to 500 comics, as approved by the project owner. The implementation and documentation are in progress in the current pull request.
 
 Items should be added only after:
 - The current behavior and code have been checked.
@@ -22,7 +22,7 @@ Items should be added only after:
 
 ## Work in progress
 
-No active development item is recorded in this baseline. Check GitHub branches and pull requests for live work before relying on this section.
+Reduce the maximum Auto Run job size to 500 comics. In progress in the current pull request.
 
 ## Completed work
 
