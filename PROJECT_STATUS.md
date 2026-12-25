@@ -13,7 +13,8 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 ## Repository state
 
 - PR #287 merged as `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`; CR-010 browser regression coverage is complete. Post-merge Application CI run #1322 passed all seven jobs.
-- PR #286 merged as `8d8b62678b536729f02d96f556e4bcefa9935817`; it records the automatic migration Activity Center reporting fix as complete.\n- PR #285 merged as `c718b7774e289a8dbdde88c1506ae8f54240c257`. Automatic migrations during selected-file and folder inspection now create Activity Center results with affected comic names and migration types. The PR updated the code-review report, decisions register, project status, and roadmap, and all seven PR Application CI jobs passed.
+- PR #286 merged as `8d8b62678b536729f02d96f556e4bcefa9935817`; it records the automatic migration Activity Center reporting fix as complete.
+- PR #285 merged as `c718b7774e289a8dbdde88c1506ae8f54240c257`. Automatic migrations during selected-file and folder inspection now create Activity Center results with affected comic names and migration types. The PR updated the code-review report, decisions register, project status, and roadmap, and all seven PR Application CI jobs passed.
 
 - PR #279 merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation.
 - PR #283 merged as `30a48d28c300b64ce85fdeeb1048894291851d72`. CR-007 is resolved. All seven PR Application CI jobs passed, including backend tests, frontend tests/build, repository integrity, and Docker smoke test.
