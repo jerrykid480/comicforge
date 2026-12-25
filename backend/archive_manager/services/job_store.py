@@ -374,7 +374,15 @@ class JobStore:
         bounded_limit = max(1, min(int(limit), 100))
         with self._lock, self._connect() as connection:
             rows = connection.execute(
-                """SELECT * FROM jobs
+                """SELECT jobs.*,
+                          (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='saved') AS saved_items,
+                          (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='unchanged') AS unchanged_items,
+                          (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='unmatched') AS unmatched_items,
+                          (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='failed') AS failed_items,
+                          (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='skipped') AS skipped_items,
+                          (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='pending') AS pending_items,
+                          (SELECT COUNT(*) FROM job_items WHERE job_id=jobs.id AND status='running') AS running_items
+                   FROM jobs
                    ORDER BY created_at DESC, id DESC LIMIT ?""",
                 (bounded_limit,),
             ).fetchall()
