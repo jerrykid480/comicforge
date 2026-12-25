@@ -3,14 +3,14 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `23d6030800db6dec9458ed8d928f5b340ddf1226`  
-**Latest merged PR:** [#278, Remove redundant close button from Settings modal](https://github.com/jerrykid480/comicforge/pull/278)
+**Verified application baseline commit:** `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`  
+**Latest merged PR:** [#279, Align metadata migration popup actions with mobile navigation](https://github.com/jerrykid480/comicforge/pull/279)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
-- PR #279 is open for the metadata migration popup's equal-width icon-over-label action layout. It is based on current `main` after merged PR #278.
+- PR #279 merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation.
 
 - CR-005 was completed by merged PR #277 (`4fadae625bf55f2f127431be1b8f7d92022e4209`). The Off-by-default Auto Migration setting, read-only inspection previews, explicit migration actions, and migration reporting are on `main`.
 
@@ -47,6 +47,8 @@ Supported archive scope remains CBZ and CBR. CB7 and other archive formats are n
 See [README.md](README.md) for installation and user-facing instructions. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current technical map and [CODE_REVIEW.md](CODE_REVIEW.md) for findings and risks. These project records are intentionally not linked from README.
 
 ## Recent verified development
+
+- PR #279: aligned the metadata migration popup actions as three equal-width icon-over-label buttons (Migrate, Open, Auto Migration). All seven PR Application CI jobs passed, including frontend tests/build and repository integrity. Merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`.
 
 - PR #278: removed the redundant Settings modal footer Close button, retaining the top-right X and existing backdrop/Escape dismissal. Merged as `23d6030800db6dec9458ed8d928f5b340ddf1226`; all seven PR CI jobs passed.
 
