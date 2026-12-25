@@ -9,7 +9,7 @@ import stat
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -405,16 +405,41 @@ def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
         return {"renamed": renamed, "results": preview, "ok": True}
 
 
+def _cover_cache_identity(comic_path: Path) -> tuple[str, str]:
+    """Build a cache key and HTTP validator that change when the archive is replaced or edited."""
+    file_info = comic_path.stat()
+    fingerprint = (
+        f"{comic_path}:{file_info.st_dev}:{file_info.st_ino}:"
+        f"{file_info.st_size}:{file_info.st_mtime_ns}:{file_info.st_ctime_ns}"
+    )
+    digest = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
+    return digest, f'"{digest}"'
+
+
+def _cover_response(content: bytes, request: Request, etag: str) -> Response:
+    headers = {
+        "Cache-Control": "private, no-cache, must-revalidate",
+        "ETag": etag,
+        "X-Content-Type-Options": "nosniff",
+    }
+    supplied = request.headers.get("if-none-match", "")
+    matches = any(
+        candidate.strip() == "*" or candidate.strip().removeprefix("W/") == etag
+        for candidate in supplied.split(",")
+    )
+    if matches:
+        return Response(status_code=304, headers=headers)
+    return Response(content=content, media_type="image/jpeg", headers=headers)
+
+
 @router.get("/comics/cover-preview")
-def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
-    """Serve a bounded JPEG thumbnail from a comic archive without writing to disk."""
+def get_cover_preview(request: Request, path: str = Query(..., min_length=1)) -> Response:
+    """Serve a bounded JPEG thumbnail with revalidation when the archive changes."""
     comic_path = safe_mapped_path(path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
         raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
     try:
-        file_info = comic_path.stat()
-        fingerprint = f"{comic_path}:{file_info.st_size}:{file_info.st_mtime_ns}"
-        cache_key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
+        cache_key, etag = _cover_cache_identity(comic_path)
         preview = cache_store.get_bytes("cover_thumbnail", cache_key)
         if preview is None:
             with comic_path.open("rb") as stream:
@@ -422,22 +447,17 @@ def get_cover_preview(path: str = Query(..., min_length=1)) -> Response:
             cache_store.put_bytes("cover_thumbnail", cache_key, preview)
     except (ArchiveInspectionError, OSError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return Response(content=preview, media_type="image/jpeg", headers={
-        "Cache-Control": "private, max-age=86400",
-        "X-Content-Type-Options": "nosniff",
-    })
+    return _cover_response(preview, request, etag)
 
 
 @router.get("/comics/cover-lightbox")
-def get_cover_lightbox(path: str = Query(..., min_length=1)) -> Response:
-    """Serve a cached, higher-resolution JPEG cover for the editor lightbox."""
+def get_cover_lightbox(request: Request, path: str = Query(..., min_length=1)) -> Response:
+    """Serve a cached, higher-resolution JPEG cover with archive-aware revalidation."""
     comic_path = safe_mapped_path(path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
         raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
     try:
-        file_info = comic_path.stat()
-        fingerprint = f"{comic_path}:{file_info.st_size}:{file_info.st_mtime_ns}"
-        cache_key = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
+        cache_key, etag = _cover_cache_identity(comic_path)
         cover = cache_store.get_bytes("cover_lightbox", cache_key)
         if cover is None:
             with comic_path.open("rb") as stream:
@@ -445,7 +465,4 @@ def get_cover_lightbox(path: str = Query(..., min_length=1)) -> Response:
             cache_store.put_bytes("cover_lightbox", cache_key, cover)
     except (ArchiveInspectionError, OSError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return Response(content=cover, media_type="image/jpeg", headers={
-        "Cache-Control": "private, max-age=86400",
-        "X-Content-Type-Options": "nosniff",
-    })
+    return _cover_response(cover, request, etag)
