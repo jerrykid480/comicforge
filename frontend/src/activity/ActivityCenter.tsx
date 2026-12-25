@@ -32,7 +32,7 @@ export default function ActivityCenter(){
  const toggleJob=(jobId?:string)=>{
   if(!jobId)return;
   if(expandedJob===jobId){setExpandedJob(null);return;}
-  setExpandedJob(jobId);void loadJob(jobId);
+  setExpandedJob(jobId);setJobErrors(v=>({...v,[jobId]:""}));void loadJob(jobId);
  };
  const renderAutoRun=(a:ActivityItem)=>{
   const counts=a.counts;
