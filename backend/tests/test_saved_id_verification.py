@@ -4,6 +4,10 @@ from archive_manager.api import providers
 class FakeComicVineClient:
     def __init__(self, *, saved_volume, saved_issue, search_results):
         self.saved_volume = saved_volume
+        if isinstance(self.saved_volume, dict):
+            self.saved_volume.setdefault("image", {
+                "medium_url": "https://images.example.test/saved-volume-cover.jpg",
+            })
         self.saved_issue = saved_issue
         self.search_results = search_results
         self.search_calls = []
@@ -51,6 +55,7 @@ def test_verified_saved_id_shortcuts_broad_search_and_uses_saved_volume(monkeypa
     ))
 
     assert result["saved_id_verification"]["verified"] is True
+    assert result["previously_tagged_candidate"] is None
     assert result["search_skipped_for_verified_saved_id"] is True
     assert result["saved_issue_resolution"]["issue"]["id"] == 9001
     assert client.search_calls == []
@@ -222,6 +227,11 @@ def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
     ))
 
     assert result["saved_id_verification"]["status"] == "mismatch"
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 100
+    assert result["previously_tagged_candidate"]["saved_issue_id"] == 9001
+    assert result["previously_tagged_candidate"]["saved_volume_id"] == 100
+    assert result["previously_tagged_candidate"]["verification"]["status"] == "mismatch"
+    assert result["previously_tagged_candidate"]["volume"]["image"]["medium_url"].endswith("saved-volume-cover.jpg")
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
@@ -355,6 +365,7 @@ def test_saved_volume_without_issue_cover_cannot_auto_select(monkeypatch):
     assert result["saved_cover_verification"]["status"] == "unavailable"
     assert result["saved_cover_requires_manual_review"] is True
     assert result["saved_id_verification"]["verified"] is False
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 100
     assert result["search_skipped_for_verified_saved_id"] is False
 
 
