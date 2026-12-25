@@ -22,12 +22,10 @@ This is the current register of project decisions that should guide future work.
 | Auto Run history | Do not put Auto Run history or history/review controls on the Auto Run screen. The Activity Center is the place for activity and history. | Current direction |
 | Auto Run completion | Keep the polished missed-completion notice behavior. Do not revert to the old-looking popup. | Current direction |
 | Missed Auto Run results | The notice should report saved, unchanged, unmatched, and failed results. Unmatched comics can be clicked to restore file selection. If a path no longer exists, show it as unavailable rather than restoring a valid selection. | Current direction |
-| Auto Run screen and history | The Auto Run screen is for the current run only. The Activity Center is the place for completed-job history. | Current direction |
 | Auto Run unsaved changes | The unsaved metadata warning must not interfere with Auto Run. | Current direction |
 | Auto Run completion actions | Do not add the previously discussed bottom Close or Review Results buttons to the completion notice. Keep the X close control. | Current direction |
 | ComicInfo deletion activity | Do not display the comic path while deletion is in progress. Avoid a redundant progress message in the activity window. | Current direction |
 | Cover lightbox | Use a separately retrieved and cached high-resolution cover for the lightbox. Do not simply enlarge the editor thumbnail. | Implemented |
-| Auto Run and unsaved drafts | An unsaved metadata draft must not block or trigger a save warning for Auto Run. | Current direction |
 | Inspection/repair proposal | A previously proposed step 3 was explicitly rejected. Do not reintroduce it without recovering the exact proposal and obtaining fresh approval. | Rejected, exact historical scope needs recovery |
 
 ## Current workflow behavior to preserve
