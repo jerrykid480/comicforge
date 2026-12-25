@@ -3,12 +3,16 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`  
-**Latest merged PR:** [#287, Add browser regression coverage for critical React workflows](https://github.com/jerrykid480/comicforge/pull/287)
+**Verified application baseline commit:** `a1dd3f781b77402515525c39e650315b980a1144`  
+**Latest merged PR:** [#288, Refresh project records after PR #287](https://github.com/jerrykid480/comicforge/pull/288)
 
 PR #287 is merged. It adds deterministic Playwright browser regression coverage for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked, so browser tests do not depend on ComicVine or an external comic library. Pinned Playwright and Chromium are installed in frontend CI. Post-merge Application CI run [#51770210438](https://github.com/jerrykid480/comicforge/actions/runs/51770210438), run #1322, completed successfully with all seven jobs successful. The Docker runtime smoke-test step is intentionally skipped on the push event; it passed in the PR workflow.
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
+
+## Work in progress
+
+- Branch `feature/activity-center-xml-write-details` adds Activity Center details for ComicInfo XML creation, update, and deletion. Successful entries identify the affected comic and the archive write/conversion method, including the CBR-to-CBZ primary, fallback, and direct-deletion paths. Single-file and Bulk Edit activity summaries are included. This work is not merged or released yet.
 
 ## Repository state
 
