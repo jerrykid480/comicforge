@@ -24,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-There are no currently approved implementation items in progress. The follow-up validation opportunities in CODE_REVIEW.md are observations, not approved implementation commitments.
+PR #295 is in progress: correct mapped-folder browsing and discovery for directory names containing spaces, improve visible API error reporting, and add regression coverage. The exact production intermediary behavior remains unverified pending CI and field testing. The follow-up validation opportunities in CODE_REVIEW.md remain observations, not approved implementation commitments.
 
 ## Completed work
 
