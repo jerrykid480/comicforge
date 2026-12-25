@@ -452,8 +452,18 @@ class JobStore:
             connection.commit()
 
     def list_events(self, job_id: str, *, after_id: int = 0) -> list[dict[str, Any]]:
-        page = self.list_events_page(job_id, after_id=after_id, limit=MAX_EVENTS_PER_RESPONSE)
-        return page["events"]
+        """Return retained events for internal callers and diagnostics."""
+        with self._lock, self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM job_events WHERE job_id=? AND id>? ORDER BY id",
+                (job_id, after_id),
+            ).fetchall()
+        events = []
+        for row in rows:
+            event = dict(row)
+            event["payload"] = json.loads(event.pop("payload_json"))
+            events.append(event)
+        return events
 
     def list_events_page(self, job_id: str, *, after_id: int = 0,
                          limit: int = MAX_EVENTS_PER_RESPONSE) -> dict[str, Any]:
