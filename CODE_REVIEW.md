@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `f843d85a2229c7f580cded62dbd6a4f70db49aa6`  
-**Reviewed:** 2026-12-24 (America/Phoenix), baseline refresh after PR #259  
+**Review baseline:** `main` commit `19ea20f2ad2da5e32501ee954c14413f2793a269`  
+**Reviewed:** 2026-12-24 (America/Phoenix), baseline refresh after PR #265  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259; other findings remain unchanged.
 
@@ -14,7 +14,7 @@ The application has meaningful safeguards: mapped-path confinement, archive entr
 The remaining open findings are:
 1. Legacy metadata migration can read very large archive members completely into memory while rebuilding a CBZ.
 2. Manual identification can replace existing user Notes with generated provenance.
-3. The rename UI does not handle selections larger than the backend's 100-file request limit.
+3. The backend and frontend previously disagreed on the maximum selection size, causing rename requests above 100 items to fail.
 4. Auto Run polling returns every item for a job and can return an unbounded batch of events.
 5. CBZ inspection can rewrite archives during inspection without a separate confirmation or a clear frontend notice.
 6. Multiple missed Auto Run completions are reduced to one notification.
@@ -50,18 +50,18 @@ The frontend already contains a `replaceGeneratedProductNotes` helper in `shared
 
 **Status:** Accepted current behavior by project-owner decision on 2026-12-24. The owner reviewed the tradeoff and chose to retain the existing manual-identification Notes proposal behavior. Do not change it to merge or preserve existing Notes, and do not treat this finding as approved implementation work unless the owner explicitly revisits the decision. No code change is intended.
 
-### CR-003: Rename UI does not enforce the backend's 100-file limit
+### CR-003: Bulk comic operations need one consistent selection limit
 
 **Severity:** Medium usability defect  
-**Area:** `backend/archive_manager/api/files.py:48-52`, `frontend/src/App.tsx:1301-1309`
+**Area:** `backend/archive_manager/api/files.py`, `backend/archive_manager/api/jobs.py`, `frontend/src/App.tsx`
 
-The rename request model accepts between 1 and 100 paths. The frontend sends the entire current bulk selection to the preview endpoint and does not disable or split a selection larger than 100. The file picker and inspection flow can produce selections larger than that limit.
+The former request schemas limited inspection and rename to 100 paths, while Auto Run independently allowed 500. Folder inspection also stopped at 100. This created inconsistent behavior across bulk workflows and could leave comics uninspected without a clear explanation.
 
-Selecting more than 100 comics and choosing Rename therefore produces a validation failure instead of a useful preflight message.
+**Correction:** A shared backend constant now sets a 500-comic maximum for inspection, rename preview/apply, and Auto Run. The frontend enforces the same maximum for manual selection and Select All. Folder inspection processes at most 500 comics and reports truncation when more are found. Directory browsing remains separately paginated and is not capped at 500.
 
-**Suggested correction:** Either enforce and clearly display the 100-file limit in the UI, or design a safe multi-batch rename flow that still detects destination collisions across the entire selection. Do not blindly split the existing transaction into batches because cross-batch name collisions and rollback semantics need to be preserved.
+Rename remains a single complete preview/apply operation. It is not split into batches, preserving whole-selection destination-conflict checks and existing rollback behavior.
 
-**Status:** Open finding. No code change made.
+**Status:** Implemented in the current universal 500-comic cap PR. Regression tests cover the 500/501 request boundary and folder truncation.
 
 ### CR-004: Auto Run polling scales with the entire job size
 
