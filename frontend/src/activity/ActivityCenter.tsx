@@ -76,7 +76,7 @@ export default function ActivityCenter(){
     {active.length>0&&<><div className="activity-history-heading"><strong>Active operations</strong><span>{active.length} operations</span></div>{active.map(a=><article className="activity-item" key={a.id}>
      <div className="activity-item-heading"><span className="activity-running-icon"><Clock3 size={16}/></span><div><strong>{a.title}</strong>{a.message&&<p>{a.message}</p>}<small>Running for {formatDuration(a.startedAt,Date.now())}</small></div><b>Running</b></div>
      {a.progress!==null&&<><div className="activity-progress-meta"><span>Progress</span><strong>{Math.round(a.progress)}%</strong></div><div className="activity-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.progress}><span style={{width:a.progress+"%"}}/></div></>}
-     {a.detail&&<small>{a.detail}</small>}
+     {a.detail&&<p className="activity-detail">{a.detail}</p>}
     </article>)}</>}
     {autoRunHistory.length>0&&<><div className="activity-history-heading"><strong>Auto Run history</strong><span>Latest finished run</span></div>{autoRunHistory.map(renderAutoRun)}</>}
     {otherCompleted.length>0&&<><div className="activity-history-heading"><strong>Recent results</strong><button className="secondary-button" onClick={clearCompleted}>Clear notifications</button></div>{otherCompleted.map(a=><article className={`activity-item activity-result ${a.status}`} key={a.id}>
