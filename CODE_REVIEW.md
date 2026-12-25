@@ -154,13 +154,15 @@ The frontend test command currently compiles and runs identification-matching an
 ### CR-012: Mapped-folder paths containing spaces fail in the browser
 
 **Severity:** Medium, directory browsing and folder inspection unavailable for affected folders  
-**Area:** `frontend/src/App.tsx` mapped-folder browse and discovery requests; `backend/archive_manager/api/files.py`
+**Area:** `frontend/src/App.tsx` shared `requestInspection` response handling; `backend/archive_manager/api/files.py` mapped-file batch inspection
 
-The reported behavior is that one-word directory names open, while directory names containing spaces fail. The browser previously serialized these query values through `URLSearchParams`, which represents spaces as `+`. This is valid form-style query encoding, and the backend path resolver, directory enumeration, and SQLite snapshots preserve spaces. However, an intermediary that mishandles plus signs can cause the request to reach the application with an altered path or return a non-JSON error response. The JSON parse exception indicates a non-JSON response but does not, by itself, identify which component produced it.
+The reported behavior is that one-word directory names open, while directory names containing spaces fail. The initial investigation found that `URLSearchParams` represents spaces as `+`, while the backend path resolver, directory enumeration, and SQLite snapshots preserve spaces. PR #295 changed browse and discovery queries to `%20`, but the user reported the same JSON parse error after updating the Docker deployment. The directory-open flow discovers paths and then calls the same `POST /api/comics/inspect-mapped` endpoint used for individual-file selection. The shared frontend `requestInspection` helper previously called `response.json()` without checking whether the response was JSON. The backend inspection loop handled known archive and filesystem exceptions but allowed unexpected exceptions to abort the entire batch. The actual production response body and server traceback have not been captured, so the exact triggering archive or upstream failure remains unconfirmed.
 
 **Correction merged:** [PR #295](https://github.com/jerrykid480/comicforge/pull/295) emits spaces as `%20` for browse and discovery requests, replaces raw JSON parsing failures with HTTP-status diagnostics, displays discovery errors inside the picker, and adds a backend regression test for `Y The Last Man`. All seven PR Application CI jobs passed, including the Docker smoke test.
 
-**Status:** Code correction merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. The exact production response and intermediary behavior have not been reproduced. Keep CR-012 open for deployed Docker field verification; do not claim the original runtime issue is confirmed fixed until the user tests a folder containing spaces.
+**Follow-up correction under review:** [PR #297](https://github.com/jerrykid480/comicforge/pull/297) logs and isolates unexpected per-comic inspection exceptions so the rest of a batch can continue. The shared frontend request now validates the response and reports HTTP status, content type, and a short response preview instead of exposing a native JSON parse exception. Regression coverage exercises both behaviors.
+
+**Status:** PR #295's path-encoding correction is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. PR #297 is under review. Keep CR-012 open until CI passes and the deployed Docker folder-open flow is field-tested. The precise production trigger remains unconfirmed.
 
 ## 3. Confirmed design constraints and accepted risks
 

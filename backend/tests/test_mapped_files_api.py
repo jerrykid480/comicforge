@@ -77,6 +77,39 @@ def _use_test_settings(tmp_path: Path, monkeypatch, *, auto_repair: bool = False
         settings_store.write({"auto_repair": True})
 
 
+def test_unexpected_inspection_error_does_not_abort_mapped_batch(tmp_path: Path, monkeypatch, caplog) -> None:
+    from archive_manager.api import files as files_api
+
+    broken = tmp_path / "Broken.cbz"
+    good = tmp_path / "Good.cbz"
+    make_cbz(broken)
+    make_cbz(good)
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_test_settings(tmp_path, monkeypatch)
+
+    original_inspect_cbz = files_api.inspect_cbz
+
+    def inspect_with_one_unexpected_failure(stream, source_name, **kwargs):
+        if source_name == broken.name:
+            raise RuntimeError("simulated unexpected archive inspection failure")
+        return original_inspect_cbz(stream, source_name, **kwargs)
+
+    monkeypatch.setattr(files_api, "inspect_cbz", inspect_with_one_unexpected_failure)
+    response = client.post(
+        "/api/comics/inspect-mapped",
+        json={"paths": [broken.name, good.name]},
+    )
+
+    assert response.status_code == 200
+    results = {item["path"]: item for item in response.json()["results"]}
+    assert results[broken.name]["ok"] is False
+    assert results[broken.name]["error"] == "Unexpected inspection error. Check the server logs for details."
+    assert results[good.name]["ok"] is True
+    assert results[good.name]["inspection"]["metadata"]["series"] == "Batman"
+    assert "Unexpected error inspecting mapped comic Broken.cbz" in caplog.text
+    assert "simulated unexpected archive inspection failure" in caplog.text
+
+
 def test_inspection_prompts_before_legacy_metadata_migration(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "legacy.cbz"
     with ZipFile(source, "w", ZIP_DEFLATED) as archive:

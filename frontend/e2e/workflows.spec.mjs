@@ -96,19 +96,44 @@ async function launchApp(page, options = {}) {
       });
     }
     if (pathname === "/api/files") {
+      const requestedPath = url.searchParams.get("path") ?? ".";
+      const entries = options.directoryInspection
+        ? requestedPath === "."
+          ? [{ name: "Y The Last Man", path: "Y The Last Man", kind: "directory" }]
+          : [{ name: "Issue 001.cbz", path: "Y The Last Man/Issue 001.cbz", kind: "file", size_bytes: 1024 }]
+        : [{ name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 }];
       return json({
-        path: ".",
-        parent: null,
+        path: requestedPath,
+        parent: requestedPath === "." ? null : ".",
         session_id: "browser-test-session",
-        entries: [{ name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 }],
+        entries,
         offset: 0,
         limit: 200,
-        total: 1,
+        total: entries.length,
         has_more: false,
         truncated: false,
       });
     }
+    if (pathname === "/api/comics/discover-folder" && options.directoryInspection) {
+      return json({
+        path: "Y The Last Man",
+        recursive: false,
+        session_id: "browser-discovery-session",
+        offset: 0,
+        limit: 500,
+        total: 1,
+        paths: ["Y The Last Man/Issue 001.cbz"],
+        has_more: false,
+      });
+    }
     if (pathname === "/api/comics/inspect-mapped") {
+      if (options.inspectMappedNonJson) {
+        return route.fulfill({
+          status: 502,
+          contentType: "text/html",
+          body: "<!doctype html><html><body>upstream inspection failure</body></html>",
+        });
+      }
       return json({
         results: (body?.paths ?? []).map((path) => ({ path, ok: true, inspection: structuredClone(inspection) })),
       });
@@ -152,6 +177,29 @@ async function launchApp(page, options = {}) {
   await expect(page.getByText("API connected")).toBeVisible();
   return state;
 }
+
+test("directory inspection reports non-JSON batch responses inside the folder picker", async ({ page }) => {
+  const state = await launchApp(page, {
+    directoryInspection: true,
+    inspectMappedNonJson: true,
+  });
+
+  await page.getByRole("button", { name: "Open dir" }).click();
+  const picker = page.getByRole("dialog", { name: "Open directory" });
+  await picker.getByRole("button", { name: "Y The Last Man", exact: true }).click();
+  await picker.getByRole("button", { name: "Open this directory" }).click();
+
+  await expect(picker.getByRole("alert")).toContainText(
+    "Inspection request returned a non-JSON response (HTTP 502, text/html)",
+  );
+  expect(state.requests.some((request) =>
+    request.pathname === "/api/comics/discover-folder"
+  )).toBe(true);
+  expect(state.requests.some((request) =>
+    request.pathname === "/api/comics/inspect-mapped"
+      && request.body?.paths?.[0] === "Y The Last Man/Issue 001.cbz"
+  )).toBe(true);
+});
 
 test("Auto Migration setting is saved from the Inspection settings section", async ({ page }) => {
   const state = await launchApp(page);
