@@ -10,7 +10,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 ## Repository state
 
-- PR #254 is merged. `main` points to merge commit `d348184639ae5b58ade7524ede4349f3951b5e36`.
+- PR #255 is merged. `main` points to merge commit `8ec7a50b4c006cf9251f832c95397ee43bf5867b`.
 - The repository no longer contains Unraid-specific template generation, scripts, tests, or setup documentation. ComicForge is delivered as a Docker application.
 - PR #256 is open to reduce the Auto Run per-job limit to 500 comics. Its CI and merge status must be checked before treating the change as released.
 - Post-merge Application CI run [#51719688855](https://github.com/jerrykid480/comicforge/actions/runs/51719688855) completed successfully with all six jobs passing.
