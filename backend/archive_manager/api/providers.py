@@ -614,7 +614,13 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # request, even when a separate Volume ID is also saved.
         selected_volume_id = volume_id or saved_issue_volume_id
         needs_volume_lookup = bool(selected_volume_id) and (
-            saved_volume is None or (not issue_id and volume_id is not None)
+            saved_volume is None
+            or (not issue_id and volume_id is not None)
+            or (
+                volume_id is not None
+                and saved_issue_volume_id is not None
+                and volume_id != saved_issue_volume_id
+            )
         )
         if needs_volume_lookup:
             try:
