@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 after PR #278. The redundant Settings modal footer Close button was removed; the metadata migration popup icon-button layout is the next approved UI refinement. CR-005 explicit inspection metadata migration controls are complete. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268. The XML save activity display was aligned with deletion in PR #270, the Activity Center redesign was completed in PR #271, and PR #273 reduced Auto Run history to the single most recent finished run.
+**Status:** Refreshed 2026-12-25 after PR #279. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 explicit inspection metadata migration controls are complete. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268. The XML save activity display was aligned with deletion in PR #270, the Activity Center redesign was completed in PR #271, and PR #273 reduced Auto Run history to the single most recent finished run.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -24,9 +24,11 @@ Items should be added only after:
 
 ## Work in progress
 
-- Metadata migration popup: replace the uneven text-button row with three equal-width icon-over-label actions matching the mobile bottom navigation.
+- No approved implementation item is currently in progress.
 
 ## Completed work
+
+- PR #279: three equal-width icon-over-label actions in the metadata migration popup, matching mobile bottom navigation.
 
 - PR #278: removed the redundant Settings modal footer Close button while retaining the top-right X and existing dismissal behavior.
 
