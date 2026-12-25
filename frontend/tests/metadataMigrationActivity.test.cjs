@@ -29,7 +29,7 @@ test("summarizes duplicate normalization and multiple migrated comics", () => {
         repairs_applied: ["legacy_metadata", "duplicate_comicinfo"],
         repair_methods: [
           { type: "legacy_metadata", method: "Streamed ZIP rebuild (Standard migration path)" },
-          { type: "duplicate_comicinfo", method: "CBZ copy-and-patch (Preferred, optimized)" },
+          { type: "duplicate_comicinfo", method: "CBZ copy-and-patch (Preferred)" },
         ],
       },
     },
@@ -38,12 +38,12 @@ test("summarizes duplicate normalization and multiple migrated comics", () => {
       ok: true,
       inspection: {
         repairs_applied: ["duplicate_comicinfo"],
-        repair_methods: [{ type: "duplicate_comicinfo", method: "CBZ copy-and-patch (Preferred, optimized)" }],
+        repair_methods: [{ type: "duplicate_comicinfo", method: "CBZ copy-and-patch (Preferred)" }],
       },
     },
   ]);
   assert.equal(summary.count, 2);
-  assert.equal(summary.detail, "A.cbz: legacy metadata migrated (Streamed ZIP rebuild (Standard migration path)), duplicate ComicInfo entries normalized (CBZ copy-and-patch (Preferred, optimized))\nB.cbz: duplicate ComicInfo entries normalized (CBZ copy-and-patch (Preferred, optimized))");
+  assert.equal(summary.detail, "A.cbz: legacy metadata migrated (Streamed ZIP rebuild (Standard migration path)), duplicate ComicInfo entries normalized (CBZ copy-and-patch (Preferred))\nB.cbz: duplicate ComicInfo entries normalized (CBZ copy-and-patch (Preferred))");
 });
 
 test("ignores failed inspections and comics without automatic changes", () => {
