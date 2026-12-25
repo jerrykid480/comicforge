@@ -412,6 +412,7 @@ def stage_cbz_cover_replacement(
     replacement_name: str,
     replacement_bytes: bytes,
     progress_callback: Callable[[int, int], None] | None = None,
+    updates: dict[str, object | None] | None = None,
 ) -> Path:
     """Replace one existing cover image while retaining its archive path and page position."""
     from io import BytesIO
@@ -474,6 +475,10 @@ def stage_cbz_cover_replacement(
                     raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
                 from archive_manager.services.comicinfo_xml import read_comicinfo_xml
                 metadata = read_comicinfo_xml(existing_xml)
+                if updates:
+                    from archive_manager.services.comicinfo_xml import update_comicinfo_xml
+                    existing_xml = update_comicinfo_xml(existing_xml, updates)
+                    metadata = read_comicinfo_xml(existing_xml)
                 pages = metadata.get("pages")
                 if isinstance(pages, list):
                     updated_pages = []
@@ -490,7 +495,10 @@ def stage_cbz_cover_replacement(
                     from archive_manager.services.comicinfo_xml import update_comicinfo_xml
                     existing_xml = update_comicinfo_xml(existing_xml, {"pages": updated_pages})
             else:
-                existing_xml = None
+                existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
+                if updates:
+                    from archive_manager.services.comicinfo_xml import update_comicinfo_xml
+                    existing_xml = update_comicinfo_xml(existing_xml, updates)
 
         _stage_cbz_copy_patch(
             source, staged, existing_xml, progress_callback,

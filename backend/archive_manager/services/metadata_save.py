@@ -166,13 +166,20 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             write_method = conversion_methods[0] if conversion_methods else "CBR conversion"
             write_priority = "Fallback" if "7-Zip fallback" in write_method else "Preferred"
         else:
-            if progress_callback:
+            if replace_cover:
+                stage_cbz_cover_replacement(
+                    comic_path, staged_path,
+                    str(source_inspection["cover_entry"]), replacement_cover or b"",
+                    progress_callback=progress_callback,
+                    updates=updates,
+                )
+            elif progress_callback:
                 stage_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
             else:
                 stage_cbz_metadata_update(comic_path, staged_path, updates)
             write_method = "CBZ copy-and-patch"
             write_priority = "Preferred"
-        if replace_cover:
+        if replace_cover and converting_cbr:
             cover_stage_descriptor, cover_stage_name = tempfile.mkstemp(
                 prefix=".archive-manager-cover-", suffix=".cbz", dir=comic_path.parent,
             )
@@ -188,6 +195,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
                 os.replace(cover_stage_path, staged_path)
             finally:
                 cover_stage_path.unlink(missing_ok=True)
+        if replace_cover:
             with staged_path.open("rb") as staged_stream:
                 staged_inspection = inspect_cbz(staged_stream, staged_path.name)
             staged_pages = (staged_inspection.get("metadata") or {}).get("pages")
