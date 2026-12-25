@@ -104,3 +104,30 @@ def test_auto_run_job_request_limit_is_500():
 
     with pytest.raises(ValidationError):
         jobs_api.CreateJobRequest(items=[item] * 501)
+
+
+
+def test_incremental_updates_return_only_changed_items_and_bounded_events(tmp_path: Path):
+    store = JobStore(tmp_path)
+    job_id = store.create_job([{"path": "/one.cbz"}, {"path": "/two.cbz"}])
+    initial = store.get_job_snapshot(job_id)
+    assert initial is not None
+
+    assert store.claim_next_job() == job_id
+    item = store.claim_next_item(job_id)
+    assert item is not None
+    store.append_item_activity(job_id, item["id"], item["path"], "Searching.")
+
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(job_store=store)))
+    result = asyncio.run(jobs_api.get_job_updates(
+        job_id, request, after_id=initial["last_event_id"], limit=10
+    ))
+
+    assert [entry["id"] for entry in result["items"]] == [item["id"]]
+    assert result["items"][0]["status"] == "running"
+    assert [event["event_type"] for event in result["events"]] == [
+        "job_started", "item_started", "item_activity"
+    ]
+    assert result["next_after_id"] == result["events"][-1]["id"]
+    assert result["has_more"] is False
+    assert result["reset_required"] is False

@@ -72,9 +72,11 @@ The Auto Run UI polls every 1.5 seconds. Each job request returns the complete i
 
 The store's 2,000-event cap is applied by periodic cleanup, not while events are appended. Cleanup runs at startup and every 24 hours. A long active run can therefore temporarily accumulate substantially more than 2,000 events, and a reconnecting client can request a large event batch.
 
-**Suggested correction:** Consider incremental item updates or pagination, bounded event batches with a next-event cursor, and enforcing the event cap during writes or at a more frequent maintenance point. Add a load test for a large job.
+**Implementation in progress:** The CR-004 branch adds a consistent full snapshot with an event cursor for initial load/recovery, an incremental updates endpoint that returns only item records referenced by a bounded event page, cursor recovery when retained history no longer covers the client cursor, and event retention enforcement during event writes. Event pages are capped at 200 and each job retains at most 2,000 events. Backend regression coverage exercises the bounded page, stale-cursor recovery, and incremental changed-item response.
 
-**Status:** Open finding. No code change made.
+**Verification:** Pending pull-request CI and review. A dedicated performance/load benchmark remains a follow-up if CI does not provide meaningful large-job coverage.
+
+**Status:** Implementation proposed in PR, not yet resolved.
 
 ### CR-005: CBZ inspection can modify the archive without a separate confirmation
 

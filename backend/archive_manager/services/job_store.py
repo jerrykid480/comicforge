@@ -17,6 +17,7 @@ JOB_SCHEMA_VERSION = 1
 JOB_RETENTION_DAYS = 30
 MAX_FINISHED_JOBS = 20
 MAX_EVENTS_PER_JOB = 2000
+MAX_EVENTS_PER_RESPONSE = 200
 
 
 def _now() -> str:
@@ -25,6 +26,25 @@ def _now() -> str:
 
 class JobStore:
     """Persistent job database, isolated from the disposable metadata cache."""
+
+    @staticmethod
+    def _append_event(connection: sqlite3.Connection, job_id: str, event_type: str,
+                      payload: Mapping[str, Any], created_at: str) -> int:
+        cursor = connection.execute(
+            "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
+            (job_id, event_type, json.dumps(payload, ensure_ascii=False, separators=(",", ":")), created_at),
+        )
+        event_count = connection.execute(
+            "SELECT COUNT(*) AS count FROM job_events WHERE job_id=?", (job_id,)
+        ).fetchone()["count"]
+        if event_count > MAX_EVENTS_PER_JOB:
+            connection.execute(
+                """DELETE FROM job_events WHERE job_id=? AND id NOT IN (
+                       SELECT id FROM job_events WHERE job_id=? ORDER BY id DESC LIMIT ?
+                   )""",
+                (job_id, job_id, MAX_EVENTS_PER_JOB),
+            )
+        return int(cursor.lastrowid)
 
     def __init__(self, data_dir: Path | str | None = None):
         self.storage = StoragePaths(data_dir)
@@ -164,11 +184,8 @@ class JobStore:
                     [(job_id, index, path, snapshot, fingerprint, now, now)
                      for index, (path, snapshot, fingerprint) in enumerate(normalized)],
                 )
-                connection.execute(
-                    "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
-                    (job_id, "job_queued",
-                     json.dumps({"total_items": len(normalized)}, separators=(",", ":")), now),
-                )
+                self._append_event(connection, job_id, "job_queued",
+                                   {"total_items": len(normalized)}, now)
                 connection.commit()
             except Exception:
                 connection.rollback()
@@ -190,11 +207,8 @@ class JobStore:
                     ("Processing was interrupted by an application shutdown. Review before retrying.",
                      now, now, item["id"]),
                 )
-                connection.execute(
-                    "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
-                    (item["job_id"], "item_interrupted",
-                     json.dumps({"item_id": item["id"], "recovery_required": True}), now),
-                )
+                self._append_event(connection, item["job_id"], "item_interrupted",
+                                   {"item_id": item["id"], "recovery_required": True}, now)
             connection.execute(
                 """UPDATE jobs SET status='queued', updated_at=?,
                    completed_items=(
@@ -229,10 +243,7 @@ class JobStore:
                    updated_at=?, error=NULL WHERE id=? AND status='queued'""",
                 (now, now, job_id),
             )
-            connection.execute(
-                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
-                (job_id, "job_started", "{}", now),
-            )
+            self._append_event(connection, job_id, "job_started", {}, now)
             connection.commit()
         return job_id
 
@@ -252,11 +263,8 @@ class JobStore:
                 "UPDATE job_items SET status='running', started_at=?, updated_at=?, error=NULL WHERE id=?",
                 (now, now, row["id"]),
             )
-            connection.execute(
-                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
-                (job_id, "item_started",
-                 json.dumps({"item_id": row["id"], "path": row["path"]}), now),
-            )
+            self._append_event(connection, job_id, "item_started",
+                               {"item_id": row["id"], "path": row["path"]}, now)
             connection.commit()
         return {"id": row["id"], "job_id": job_id, "path": row["path"],
                 "snapshot": json.loads(row["snapshot_json"]),
@@ -291,12 +299,8 @@ class JobStore:
                    ), updated_at=? WHERE id=?""",
                 (row["job_id"], row["job_id"], now, row["job_id"]),
             )
-            connection.execute(
-                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
-                (row["job_id"], "item_completed",
-                 json.dumps({"item_id": item_id, "status": status, "error": error},
-                            ensure_ascii=False), now),
-            )
+            self._append_event(connection, row["job_id"], "item_completed",
+                               {"item_id": item_id, "status": status, "error": error}, now)
             connection.commit()
 
     def finish_job(self, job_id: str) -> str:
@@ -319,10 +323,7 @@ class JobStore:
                 "UPDATE jobs SET status=?, updated_at=?, finished_at=? WHERE id=?",
                 (status, now, now, job_id),
             )
-            connection.execute(
-                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
-                (job_id, "job_completed", json.dumps({"status": status}), now),
-            )
+            self._append_event(connection, job_id, "job_completed", {"status": status}, now)
             connection.commit()
         return status
 
@@ -364,11 +365,8 @@ class JobStore:
                      AND status='failed'), updated_at=? WHERE id=?""",
                 (job_id, job_id, now, job_id),
             )
-            connection.execute(
-                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
-                (job_id, "item_retry_queued",
-                 json.dumps({"item_id": item_id, "refreshed_baseline": True}), now),
-            )
+            self._append_event(connection, job_id, "item_retry_queued",
+                               {"item_id": item_id, "refreshed_baseline": True}, now)
             connection.commit()
 
     def list_jobs(self, *, limit: int = 50) -> list[dict[str, Any]]:
@@ -387,20 +385,16 @@ class JobStore:
             jobs.append(job)
         return jobs
 
-    def get_job(self, job_id: str) -> dict[str, Any] | None:
-        with self._lock, self._connect() as connection:
-            row = connection.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+    @staticmethod
+    def _decode_job(row: sqlite3.Row | None) -> dict[str, Any] | None:
         if row is None:
             return None
         result = dict(row)
         result["options"] = json.loads(result.pop("options_json"))
         return result
 
-    def list_items(self, job_id: str) -> list[dict[str, Any]]:
-        with self._lock, self._connect() as connection:
-            rows = connection.execute(
-                "SELECT * FROM job_items WHERE job_id=? ORDER BY position", (job_id,)
-            ).fetchall()
+    @staticmethod
+    def _decode_items(rows: Iterable[sqlite3.Row]) -> list[dict[str, Any]]:
         items = []
         for row in rows:
             item = dict(row)
@@ -410,18 +404,59 @@ class JobStore:
             items.append(item)
         return items
 
+    def get_job(self, job_id: str) -> dict[str, Any] | None:
+        with self._lock, self._connect() as connection:
+            row = connection.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        return self._decode_job(row)
+
+    def get_job_snapshot(self, job_id: str) -> dict[str, Any] | None:
+        """Read job, its full item snapshot, and event cursor from one SQLite snapshot."""
+        with self._lock, self._connect() as connection:
+            connection.execute("BEGIN")
+            job = self._decode_job(connection.execute(
+                "SELECT * FROM jobs WHERE id=?", (job_id,)
+            ).fetchone())
+            if job is None:
+                connection.rollback()
+                return None
+            items = self._decode_items(connection.execute(
+                "SELECT * FROM job_items WHERE job_id=? ORDER BY position", (job_id,)
+            ).fetchall())
+            last_event_id = connection.execute(
+                "SELECT COALESCE(MAX(id), 0) AS id FROM job_events WHERE job_id=?", (job_id,)
+            ).fetchone()["id"]
+            connection.commit()
+        return {"job": job, "items": items, "last_event_id": int(last_event_id)}
+
+    def list_items(self, job_id: str) -> list[dict[str, Any]]:
+        with self._lock, self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM job_items WHERE job_id=? ORDER BY position", (job_id,)
+            ).fetchall()
+        return self._decode_items(rows)
+
+    def list_items_by_ids(self, job_id: str, item_ids: Iterable[int]) -> list[dict[str, Any]]:
+        ids = list(dict.fromkeys(int(item_id) for item_id in item_ids))
+        if not ids:
+            return []
+        placeholders = ",".join("?" for _ in ids)
+        with self._lock, self._connect() as connection:
+            rows = connection.execute(
+                f"SELECT * FROM job_items WHERE job_id=? AND id IN ({placeholders}) ORDER BY position",
+                (job_id, *ids),
+            ).fetchall()
+        return self._decode_items(rows)
+
     def append_item_activity(self, job_id: str, item_id: int, path: str, message: str) -> None:
         """Persist one live processor message without waiting for item completion."""
         now = _now()
         payload = {"item_id": item_id, "path": path, "message": str(message)[:2000]}
         with self._lock, self._connect() as connection:
-            connection.execute(
-                "INSERT INTO job_events(job_id,event_type,payload_json,created_at) VALUES(?,?,?,?)",
-                (job_id, "item_activity", json.dumps(payload, ensure_ascii=False), now),
-            )
+            self._append_event(connection, job_id, "item_activity", payload, now)
             connection.commit()
 
     def list_events(self, job_id: str, *, after_id: int = 0) -> list[dict[str, Any]]:
+        """Return retained events for internal callers and diagnostics."""
         with self._lock, self._connect() as connection:
             rows = connection.execute(
                 "SELECT * FROM job_events WHERE job_id=? AND id>? ORDER BY id",
@@ -433,6 +468,43 @@ class JobStore:
             event["payload"] = json.loads(event.pop("payload_json"))
             events.append(event)
         return events
+
+    def list_events_page(self, job_id: str, *, after_id: int = 0,
+                         limit: int = MAX_EVENTS_PER_RESPONSE) -> dict[str, Any]:
+        bounded_limit = max(1, min(int(limit), MAX_EVENTS_PER_RESPONSE))
+        with self._lock, self._connect() as connection:
+            bounds = connection.execute(
+                "SELECT COALESCE(MIN(id), 0) AS oldest, COALESCE(MAX(id), 0) AS latest "
+                "FROM job_events WHERE job_id=?", (job_id,)
+            ).fetchone()
+            oldest, latest = int(bounds["oldest"]), int(bounds["latest"])
+            initial_event_retained = connection.execute(
+                "SELECT 1 FROM job_events WHERE job_id=? AND event_type='job_queued' LIMIT 1",
+                (job_id,),
+            ).fetchone() is not None
+            reset_required = bool(not initial_event_retained and oldest and after_id < oldest)
+            if reset_required:
+                rows = []
+            else:
+                rows = connection.execute(
+                    "SELECT * FROM job_events WHERE job_id=? AND id>? ORDER BY id LIMIT ?",
+                    (job_id, after_id, bounded_limit + 1),
+                ).fetchall()
+        has_more = len(rows) > bounded_limit
+        rows = rows[:bounded_limit]
+        events = []
+        for row in rows:
+            event = dict(row)
+            event["payload"] = json.loads(event.pop("payload_json"))
+            events.append(event)
+        next_after_id = int(events[-1]["id"]) if events else after_id
+        return {
+            "events": events,
+            "has_more": has_more,
+            "next_after_id": next_after_id,
+            "latest_event_id": latest,
+            "reset_required": reset_required,
+        }
 
     def cleanup(self, *, now: datetime | None = None) -> dict[str, int]:
         """Prune old job history and cap event logs without touching active jobs.

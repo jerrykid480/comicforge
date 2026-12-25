@@ -64,6 +64,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const onJobCompletedRef = useRef(onJobCompleted);
   onJobCompletedRef.current = onJobCompleted;
   const lastEventId = useRef(0);
+  const pollInFlight = useRef(false);
   const checkedJobsRef = useRef(false);
   const onRestoreFilesRef = useRef(onRestoreFiles);
   const onStatusChangeRef = useRef(onStatusChange);
@@ -75,7 +76,8 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   onRemoveFromSelectionRef.current = onRemoveFromSelection;
 
   const syncJob = useCallback(async (id: string) => {
-    const payload = await requestJson<{ job: any; items: JobItem[] }>(`/api/jobs/${encodeURIComponent(id)}`);
+    const payload = await requestJson<{ job: any; items: JobItem[]; last_event_id: number }>(`/api/jobs/${encodeURIComponent(id)}`);
+    lastEventId.current = payload.last_event_id;
     setJobItems(payload.items);
     try {
       await onRestoreFilesRef.current(payload.items.map((item) => item.path));
@@ -137,19 +139,29 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   useEffect(() => {
     if (!jobId || !started) return;
     let cancelled = false;
+    let timer: number;
     const poll = async () => {
+      if (pollInFlight.current) return;
+      pollInFlight.current = true;
       try {
-        const payload = await requestJson<{ job: any; items: JobItem[] }>(`/api/jobs/${encodeURIComponent(jobId)}`);
+        const payload = await requestJson<{
+          job: any;
+          items: JobItem[];
+          events: Array<{ id: number; event_type: string; payload: { item_id?: number; message?: string } }>;
+          next_after_id: number;
+          has_more: boolean;
+          reset_required: boolean;
+        }>(`/api/jobs/${encodeURIComponent(jobId)}/updates?after_id=${lastEventId.current}&limit=200`);
         if (cancelled) return;
-        const eventPayload = await requestJson<{ events: Array<{ id: number; event_type: string; payload: { item_id?: number; message?: string } }> }>(
-          `/api/jobs/${encodeURIComponent(jobId)}/events?after_id=${lastEventId.current}`
-        );
-        if (cancelled) return;
-        if (eventPayload.events.length) {
+        if (payload.reset_required) {
+          await syncJob(jobId);
+          return;
+        }
+        lastEventId.current = payload.next_after_id;
+        if (payload.events.length) {
           const liveLines: string[] = [];
           let resetActivity = false;
-          for (const event of eventPayload.events) {
-            lastEventId.current = Math.max(lastEventId.current, event.id);
+          for (const event of payload.events) {
             if (event.event_type === "item_started") {
               liveLines.length = 0;
               resetActivity = true;
@@ -159,21 +171,29 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
           if (resetActivity) setActivity(liveLines.slice(-80));
           else if (liveLines.length) setActivity((current) => [...current, ...liveLines].slice(-80));
         }
-        setJobItems(payload.items);
-        const dryRun = Boolean(payload.job.options?.dry_run);
-        const removeCompleted = Boolean(payload.job.options?.remove_completed_from_selection);
-        setMode(dryRun ? "dry-run" : "normal");
-        setRemoveCompletedFromSelection(removeCompleted);
-        for (const item of payload.items) {
-          onStatusChangeRef.current(item.path, displayStatus(item, dryRun));
-          if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
-            handledSaved.current.add(item.id);
-            onSavedRef.current(item.path, item.result.inspection, String(item.result.path ?? item.path));
-          }
-          if (!dryRun && removeCompleted && ["saved", "unchanged"].includes(item.status)
-              && !handledRemoval.current.has(item.id)) {
-            handledRemoval.current.add(item.id);
-            onRemoveFromSelectionRef.current([item.result?.path ?? item.path]);
+        if (payload.items.length) {
+          setJobItems((current) => {
+            const changedByPath = new Map(payload.items.map((item) => [item.path, item]));
+            const merged = current.map((item) => changedByPath.get(item.path) ?? item);
+            const existingPaths = new Set(current.map((item) => item.path));
+            payload.items.forEach((item) => {
+              if (!existingPaths.has(item.path)) merged.push(item);
+            });
+            return merged;
+          });
+          const dryRun = Boolean(payload.job.options?.dry_run);
+          const removeCompleted = Boolean(payload.job.options?.remove_completed_from_selection);
+          for (const item of payload.items) {
+            onStatusChangeRef.current(item.path, displayStatus(item, dryRun));
+            if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
+              handledSaved.current.add(item.id);
+              onSavedRef.current(item.path, item.result.inspection, String(item.result.path ?? item.path));
+            }
+            if (!dryRun && removeCompleted && ["saved", "unchanged"].includes(item.status)
+                && !handledRemoval.current.has(item.id)) {
+              handledRemoval.current.add(item.id);
+              onRemoveFromSelectionRef.current([item.result?.path ?? item.path]);
+            }
           }
         }
         const isActive = ["queued", "running"].includes(payload.job.status);
@@ -183,15 +203,21 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
         }
         setRunning(isActive);
         onRunningChange(isActive);
-        if (!isActive) setError(payload.job.error ?? null);
+        if (!isActive) {
+          setError(payload.job.error ?? null);
+          window.clearInterval(timer);
+        }
+        // A backlog is drained over successive bounded polls, never as one large response.
       } catch (reason) {
         if (!cancelled) setError(reason instanceof Error ? reason.message : "Could not refresh Auto Run progress.");
+      } finally {
+        pollInFlight.current = false;
       }
     };
-    const timer = window.setInterval(() => void poll(), 1500);
+    timer = window.setInterval(() => void poll(), 1500);
     void poll();
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [jobId, started]);
+  }, [jobId, started, syncJob]);
 
   async function retryItem(item: JobItem) {
     if (!jobId || running || item.status !== "failed" || retryingItemId !== null) return;
