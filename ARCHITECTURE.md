@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** \`main\` at \`7cebd37ebd7c82f2ac9c49d507a00398a2db483d\`  
+**Audit baseline:** `main` at `7cebd37ebd7c82f2ac9c49d507a00398a2db483d`  
 **Reviewed:** 2026-12-24 (America/Phoenix)  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
@@ -12,11 +12,11 @@ ComicForge is a single-container, self-hosted web application for inspecting com
 
 - Backend: Python 3.12, FastAPI, Pydantic, SQLite, Pillow, lxml/defusedxml, and rarfile with 7-Zip support for RAR archives.
 - Frontend: React, TypeScript, Vite, and Lucide icons.
-- Production serves the compiled frontend from FastAPI's \`frontend-dist\` directory.
-- The normal browser workflow uses mapped files under \`/comics\`. The browser does not upload the library.
-- Persistent application data lives under \`/config\`.
+- Production serves the compiled frontend from FastAPI's `frontend-dist` directory.
+- The normal browser workflow uses mapped files under `/comics`. The browser does not upload the library.
+- Persistent application data lives under `/config`.
 - The application listens on port 8000 in the container.
-- ComicVine credentials are supplied through the \`COMIC_VINE_API_KEY\` environment variable, not the browser or settings JSON.
+- ComicVine credentials are supplied through the `COMIC_VINE_API_KEY` environment variable, not the browser or settings JSON.
 
 The primary runtime is intentionally simple: one API process, one in-process sequential Auto Run worker, SQLite persistence, and one mapped comic-library directory.
 
@@ -24,7 +24,7 @@ The primary runtime is intentionally simple: one API process, one in-process seq
 
 ### Application startup
 
-\`backend/archive_manager/main.py\` creates the FastAPI application, registers routers, serves the built frontend, and owns the application lifespan.
+`backend/archive_manager/main.py` creates the FastAPI application, registers routers, serves the built frontend, and owns the application lifespan.
 
 At startup it:
 1. Cleans expired/oversized cache entries.
@@ -39,72 +39,72 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 
 | Route | Responsibility |
 |---|---|
-| \`GET /api/health\`, \`GET /api/status\` | Health and product/version/schema information |
-| \`GET /api/files\` | Paginated browsing of the mapped library |
-| \`POST /comics/discover-folder\` | Create or page through a recursive folder-discovery snapshot |
-| \`POST /comics/inspect-mapped\` | Inspect selected mapped CBZ/CBR files |
-| \`POST /comics/inspect-folder\` | Inspect up to 100 comics in a folder |
-| \`POST /comics/save-metadata\` | Validate and save ComicInfo metadata |
-| \`POST /comics/delete-tags\` | Remove embedded ComicInfo metadata |
-| \`POST /comics/rename-preview\`, \`POST /comics/rename\` | Preview and apply collision-checked archive renames |
-| \`GET /comics/cover-preview\`, \`GET /comics/cover-lightbox\` | Separate thumbnail and high-resolution cover endpoints |
-| \`POST /api/providers/comicvine/search\` | Search and rank ComicVine series volumes |
-| \`POST /api/providers/comicvine/issues\` | Load and rank issue records |
-| \`POST /api/providers/comicvine/issue-metadata\` | Retrieve full issue metadata and credits |
-| \`GET /api/providers/comicvine/status\` | Provider configuration and usage information |
-| \`POST /api/jobs\` | Create a durable Auto Run job |
-| \`GET /api/jobs\`, \`GET /api/jobs/{id}\` | List jobs or return one job and its items |
-| \`GET /api/jobs/{id}/events\` | Read persisted progress events after an event ID |
-| \`POST /api/jobs/{id}/items/{item_id}/retry\` | Retry one failed item with a fresh baseline |
-| \`GET /api/cache\`, \`POST /api/cache/cleanup\`, \`DELETE /api/cache/{category}\` | Cache statistics, cleanup, and category clearing |
-| \`GET /api/settings\`, \`PUT /api/settings\` | Persistent application preferences |
+| `GET /api/health`, `GET /api/status` | Health and product/version/schema information |
+| `GET /api/files` | Paginated browsing of the mapped library |
+| `POST /api/comics/discover-folder` | Create or page through a recursive folder-discovery snapshot |
+| `POST /api/comics/inspect-mapped` | Inspect selected mapped CBZ/CBR files |
+| `POST /api/comics/inspect-folder` | Inspect up to 100 comics in a folder |
+| `POST /api/comics/save-metadata` | Validate and save ComicInfo metadata |
+| `POST /api/comics/delete-tags` | Remove embedded ComicInfo metadata |
+| `POST /api/comics/rename-preview`, `POST /api/comics/rename` | Preview and apply collision-checked archive renames |
+| `GET /api/comics/cover-preview`, `GET /api/comics/cover-lightbox` | Separate thumbnail and high-resolution cover endpoints |
+| `POST /api/providers/comicvine/search` | Search and rank ComicVine series volumes |
+| `POST /api/providers/comicvine/issues` | Load and rank issue records |
+| `POST /api/providers/comicvine/issue-metadata` | Retrieve full issue metadata and credits |
+| `GET /api/providers/comicvine/status` | Provider configuration and usage information |
+| `POST /api/jobs` | Create a durable Auto Run job |
+| `GET /api/jobs`, `GET /api/jobs/{id}` | List jobs or return one job and its items |
+| `GET /api/jobs/{id}/events` | Read persisted progress events after an event ID |
+| `POST /api/jobs/{id}/items/{item_id}/retry` | Retry one failed item with a fresh baseline |
+| `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache/{category}` | Cache statistics, cleanup, and category clearing |
+| `GET /api/settings`, `PUT /api/settings` | Persistent application preferences |
 
-The separate \`POST /inspect\` upload endpoint in \`api/comics.py\` is not the primary mapped-library UI flow.
+The separate `POST /inspect` upload endpoint in `api/comics.py` is not the primary mapped-library UI flow.
 
 ### Backend module guide
 
 | Module | Responsibility |
 |---|---|
-| \`api/files.py\` | Library browsing, discovery, inspection, metadata save/delete, rename, and cover HTTP endpoints |
-| \`api/providers.py\` | ComicVine request models, search orchestration, saved-ID verification, candidate evidence, and issue retrieval |
-| \`api/jobs.py\` | Durable job creation, listing, item retry, and progress event endpoints |
-| \`api/cache.py\`, \`api/settings.py\` | Cache and preference endpoints |
-| \`services/mapped_paths.py\` | Resolve relative paths inside the configured comic root and reject traversal/symlinks |
-| \`services/archive_safety.py\` | Validate archive member names, symlinks, entry counts, and declared expansion costs |
-| \`services/archive_inspector.py\` | Read CBZ/CBR metadata, page order, cover candidates, and cover images |
-| \`services/comicinfo_xml.py\`, \`comicinfo_schema.py\` | Parse, normalize, and validate ComicInfo v2.0 XML |
-| \`services/cbz_writer.py\` | Stage CBZ updates, CBR-to-CBZ conversion, duplicate ComicInfo repair, and archive integrity checks |
-| \`services/metadata_save.py\` | Serialize application archive writes, install staged files, verify saved metadata, and handle rollback |
-| \`services/legacy_metadata.py\` | Import supported legacy metadata formats into ComicInfo |
-| \`services/comicvine.py\` | ComicVine HTTP client, request throttling, response limits, retries, request coalescing, and provider cache use |
-| \`services/candidate_ranking.py\` | Explainable series-volume ranking and publisher/format evidence |
-| \`services/identification_matching.py\` | Conservative automatic series and issue selection rules |
-| \`services/cover_hash.py\`, \`cover_matching.py\` | Local/provider cover fingerprints and verification |
-| \`services/filename_parser.py\` | Filename metadata readings and alternate interpretations |
-| \`services/series_grouping.py\` | Group inspected files by likely series |
-| \`services/collection_candidate_evidence.py\`, \`collected_edition_numbering.py\` | Compare collected-edition issue ranges and counts |
-| \`services/comicvine_notes.py\`, \`identification_history.py\` | Read saved ComicVine IDs/provenance and retain confirmed series history |
-| \`services/auto_run_processor.py\` | Backend Auto Run identification, decision, and save pipeline |
-| \`services/job_store.py\`, \`job_worker.py\` | SQLite job persistence, claiming, recovery, sequential processing, and retention |
-| \`services/cache_store.py\`, \`discovery_store.py\` | Persistent provider/cover cache and short-lived directory snapshots |
-| \`services/app_settings.py\`, \`storage_paths.py\` | Preferences and canonical persistent paths |
+| `api/files.py` | Library browsing, discovery, inspection, metadata save/delete, rename, and cover HTTP endpoints |
+| `api/providers.py` | ComicVine request models, search orchestration, saved-ID verification, candidate evidence, and issue retrieval |
+| `api/jobs.py` | Durable job creation, listing, item retry, and progress event endpoints |
+| `api/cache.py`, `api/settings.py` | Cache and preference endpoints |
+| `services/mapped_paths.py` | Resolve relative paths inside the configured comic root and reject traversal/symlinks |
+| `services/archive_safety.py` | Validate archive member names, symlinks, entry counts, and declared expansion costs |
+| `services/archive_inspector.py` | Read CBZ/CBR metadata, page order, cover candidates, and cover images |
+| `services/comicinfo_xml.py`, `comicinfo_schema.py` | Parse, normalize, and validate ComicInfo v2.0 XML |
+| `services/cbz_writer.py` | Stage CBZ updates, CBR-to-CBZ conversion, duplicate ComicInfo repair, and archive integrity checks |
+| `services/metadata_save.py` | Serialize application archive writes, install staged files, verify saved metadata, and handle rollback |
+| `services/legacy_metadata.py` | Import supported legacy metadata formats into ComicInfo |
+| `services/comicvine.py` | ComicVine HTTP client, request throttling, response limits, retries, request coalescing, and provider cache use |
+| `services/candidate_ranking.py` | Explainable series-volume ranking and publisher/format evidence |
+| `services/identification_matching.py` | Conservative automatic series and issue selection rules |
+| `services/cover_hash.py`, `cover_matching.py` | Local/provider cover fingerprints and verification |
+| `services/filename_parser.py` | Filename metadata readings and alternate interpretations |
+| `services/series_grouping.py` | Group inspected files by likely series |
+| `services/collection_candidate_evidence.py`, `collected_edition_numbering.py` | Compare collected-edition issue ranges and counts |
+| `services/comicvine_notes.py`, `identification_history.py` | Read saved ComicVine IDs/provenance and retain confirmed series history |
+| `services/auto_run_processor.py` | Backend Auto Run identification, decision, and save pipeline |
+| `services/job_store.py`, `job_worker.py` | SQLite job persistence, claiming, recovery, sequential processing, and retention |
+| `services/cache_store.py`, `discovery_store.py` | Persistent provider/cover cache and short-lived directory snapshots |
+| `services/app_settings.py`, `storage_paths.py` | Preferences and canonical persistent paths |
 
 ### Frontend module guide
 
-- \`src/main.tsx\`: React entry point.
-- \`src/App.tsx\`: primary application orchestrator. It owns library browsing, selection, editor navigation, identification sessions, settings, rename, pending drafts, missed Auto Run completion detection, and responsive workspace behavior.
-- \`src/MetadataEditor.tsx\`: single-comic metadata and page editing, proposals, save, clear, discard, and ComicInfo deletion.
-- \`src/BulkMetadataEditor.tsx\`: sequential per-comic bulk metadata updates.
-- \`src/AutoRunModal.tsx\`: current Auto Run job, polling, live item activity, saved-item updates, and selection removal.
-- \`src/activity/ActivityCenter.tsx\` and \`ActivityContext.tsx\`: activity display and local activity state, plus restoration of durable Auto Run history.
-- \`src/ConfirmDialog.tsx\`: shared accessible confirmation dialog.
-- \`src/shared/identificationMatching.ts\`: frontend copy of the backend automatic selection rules.
-- \`src/shared/comicVineApi.ts\`: typed frontend wrappers for ComicVine API routes.
-- \`src/shared/inspectionStore.ts\`: browser IndexedDB storage for page-name data.
-- \`src/shared/metadataFields.ts\`, \`comicTypes.ts\`, \`batchProcessing.ts\`, and \`productProvenance.ts\`: shared field definitions, types, sequential batch helper, and provenance formatting.
-- \`src/styles.css\`: global application styling.
+- `src/main.tsx`: React entry point.
+- `src/App.tsx`: primary application orchestrator. It owns library browsing, selection, editor navigation, identification sessions, settings, rename, pending drafts, missed Auto Run completion detection, and responsive workspace behavior.
+- `src/MetadataEditor.tsx`: single-comic metadata and page editing, proposals, save, clear, discard, and ComicInfo deletion.
+- `src/BulkMetadataEditor.tsx`: sequential per-comic bulk metadata updates.
+- `src/AutoRunModal.tsx`: current Auto Run job, polling, live item activity, saved-item updates, and selection removal.
+- `src/activity/ActivityCenter.tsx` and `ActivityContext.tsx`: activity display and local activity state, plus restoration of durable Auto Run history.
+- `src/ConfirmDialog.tsx`: shared accessible confirmation dialog.
+- `src/shared/identificationMatching.ts`: frontend copy of the backend automatic selection rules.
+- `src/shared/comicVineApi.ts`: typed frontend wrappers for ComicVine API routes.
+- `src/shared/inspectionStore.ts`: browser IndexedDB storage for page-name data.
+- `src/shared/metadataFields.ts`, `comicTypes.ts`, `batchProcessing.ts`, and `productProvenance.ts`: shared field definitions, types, sequential batch helper, and provenance formatting.
+- `src/styles.css`: global application styling.
 
-The frontend is intentionally not split into a large component tree yet. \`App.tsx\` is a large stateful orchestrator, so changes to navigation, selection, and pending metadata need careful regression review.
+The frontend is intentionally not split into a large component tree yet. `App.tsx` is a large stateful orchestrator, so changes to navigation, selection, and pending metadata need careful regression review.
 
 ## 3. Archive handling and data integrity
 
@@ -118,7 +118,7 @@ The frontend is intentionally not split into a large component tree yet. \`App.t
 
 ### Archive safety limits
 
-The current default archive limits in \`archive_safety.py\` are:
+The current default archive limits in `archive_safety.py` are:
 
 - 10,000 entries per archive.
 - 2 GiB maximum declared uncompressed size for one member.
@@ -132,11 +132,11 @@ ComicInfo XML is limited to 2 MiB. Cover source members are limited to 32 MiB an
 
 This is important: the mapped-file inspection route is not always read-only.
 
-Before inspecting a CBZ, \`inspect_mapped_comics\` attempts \`migrate_cbz_legacy_metadata\`. When supported legacy metadata is present, it can rewrite the archive to contain normalized ComicInfo v2.0 metadata.
+Before inspecting a CBZ, `inspect_mapped_comics` attempts `migrate_cbz_legacy_metadata`. When supported legacy metadata is present, it can rewrite the archive to contain normalized ComicInfo v2.0 metadata.
 
 Recognized legacy sources include ComicBookInfo in the ZIP comment, MetronInfo, CoMet, and ACBF. Existing ComicInfo values take precedence. Missing values are filled from recognized legacy sources. MetronInfo is retained; other recognized legacy members and the ComicBookInfo ZIP comment are removed after the new ComicInfo file is validated.
 
-If multiple ComicInfo.xml entries exist, inspection invokes duplicate repair. The repair keeps the newest entry by ZIP timestamp, with the later archive entry winning a timestamp tie, normalizes the kept entry to the root-level \`ComicInfo.xml\`, and removes the other copies.
+If multiple ComicInfo.xml entries exist, inspection invokes duplicate repair. The repair keeps the newest entry by ZIP timestamp, with the later archive entry winning a timestamp tie, normalizes the kept entry to the root-level `ComicInfo.xml`, and removes the other copies.
 
 These are automatic behaviors during mapped CBZ inspection, not separate user confirmation steps. Review [CODE_REVIEW.md](CODE_REVIEW.md) for the related memory-use concern and product-transparency note.
 
@@ -150,7 +150,7 @@ These are automatic behaviors during mapped CBZ inspection, not separate user co
 
 ### Write behavior
 
-- Application archive writes are serialized through \`archive_write_lock()\`.
+- Application archive writes are serialized through `archive_write_lock()`.
 - CBZ writes are staged in the same directory, validated, installed atomically, and use a temporary rollback copy during the operation.
 - CBR writes stage a new CBZ and verify it before deleting the source CBR.
 - Rename preview checks destination collisions. The apply route rechecks before renaming and attempts rollback if a multi-file operation fails.
@@ -196,7 +196,7 @@ Auto Run is a durable backend job, not a browser-only loop.
 
 1. The frontend submits selected relative paths, starting metadata snapshots, and options.
 2. The API validates the paths and captures file fingerprints.
-3. The job and items are persisted in \`/config/jobs/jobs.sqlite3\`.
+3. The job and items are persisted in `/config/jobs/jobs.sqlite3`.
 4. One in-process worker claims jobs and processes items sequentially.
 5. Each item uses the same conservative ComicVine matching pipeline.
 6. Dry Run reports proposed changes without writing archives.
@@ -240,14 +240,14 @@ The app records a browser activity heartbeat in localStorage. When the app is re
 
 ## 7. Persistent storage map
 
-All server-side persistent data is rooted under \`/config\`.
+All server-side persistent data is rooted under `/config`.
 
 | Location | Contents | Retention/behavior |
 |---|---|---|
-| \`/config/settings.json\` | Rename template, padding, identification layout | Atomic JSON replacement; retained until changed |
-| \`/config/cache/application.sqlite3\` | Provider/cover cache entries and confirmed ComicVine series history | Cache categories have separate TTLs; cache payload cap is 1 GiB; series history has a 365-day inactivity TTL |
-| \`/config/cache/discovery.sqlite3\` | Browse and recursive-discovery snapshots | 10-minute inactivity TTL; maximum 4 browse sessions and 4 discovery sessions |
-| \`/config/jobs/jobs.sqlite3\` | Durable jobs, job items, snapshots, results, and events | Finished-job retention: 30 days and 20 jobs; active jobs exempt |
+| `/config/settings.json` | Rename template, padding, identification layout | Atomic JSON replacement; retained until changed |
+| `/config/cache/application.sqlite3` | Provider/cover cache entries and confirmed ComicVine series history | Cache categories have separate TTLs; cache payload cap is 1 GiB; series history has a 365-day inactivity TTL |
+| `/config/cache/discovery.sqlite3` | Browse and recursive-discovery snapshots | 10-minute inactivity TTL; maximum 4 browse sessions and 4 discovery sessions |
+| `/config/jobs/jobs.sqlite3` | Durable jobs, job items, snapshots, results, and events | Finished-job retention: 30 days and 20 jobs; active jobs exempt |
 | Browser IndexedDB | Cached page-name data keyed by comic path | Browser-local, not part of the server backup |
 | Browser localStorage | Last-active heartbeat and handled missed-completion IDs | Browser-local |
 
@@ -255,12 +255,12 @@ Cache category defaults:
 
 | Category | TTL |
 |---|---:|
-| \`series_search\` | 7 days |
-| \`series_metadata\` | 365 days |
-| \`issue_metadata\` | 365 days |
-| \`provider_response\` | 30 days |
-| \`cover_thumbnail\` | 30 days |
-| \`cover_lightbox\` | 30 days |
+| `series_search` | 7 days |
+| `series_metadata` | 365 days |
+| `issue_metadata` | 365 days |
+| `provider_response` | 30 days |
+| `cover_thumbnail` | 30 days |
+| `cover_lightbox` | 30 days |
 
 The Settings cache-clearing controls delete cache-entry rows. They do not delete the separate confirmed-series history table, job database, settings file, discovery database, or browser IndexedDB.
 
@@ -270,18 +270,18 @@ Cache cleanup runs at startup and every 6 hours. Job cleanup runs at startup and
 
 ### Container contract
 
-- \`/comics\` is the mapped library mount.
-- \`/config\` is required and must be a mounted persistent directory. The entrypoint verifies the mount.
-- Default container identity is UID 99, GID 100, umask 0002, configurable with \`PUID\`, \`PGID\`, and \`UMASK\`.
+- `/comics` is the mapped library mount.
+- `/config` is required and must be a mounted persistent directory. The entrypoint verifies the mount.
+- Default container identity is UID 99, GID 100, umask 0002, configurable with `PUID`, `PGID`, and `UMASK`.
 - The app needs appropriate write permissions on the comic library for metadata saves, deletes, and renames.
 - The current product direction does not require login for the single-user trusted-LAN deployment. This means anyone who can reach the app port can invoke its write operations. Keep the port on a trusted network or protect it with network controls.
 
 ### Docker tags
 
-The current workflow resolves the application version from the latest reachable Git tag matching \`v*\`.
+The current workflow resolves the application version from the latest reachable Git tag matching `v*`.
 
-- Pushes to \`main\` publish the \`develop\` Docker tag.
-- Manually dispatched workflow runs publish the \`latest\` tag.
+- Pushes to `main` publish the `develop` Docker tag.
+- Manually dispatched workflow runs publish the `latest` tag.
 - Pull-request builds load a local image and run the Docker runtime smoke test.
 - The post-merge push workflow publishes the image but skips that PR-only smoke-test step.
 
@@ -295,7 +295,7 @@ The ComicInfo schema monitor is a separate scheduled workflow. It checks for ups
 
 ### Main branch ruleset
 
-The active \`Protect Main\` ruleset requires pull requests and prevents non-fast-forward updates, but its required status-check list is currently empty. Therefore GitHub does not enforce CI completion as a merge prerequisite. Do not rely on GitHub native Auto-merge to wait for CI until required checks are configured. Continue to inspect the actual PR checks and follow [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md).
+The active `Protect Main` ruleset requires pull requests and prevents non-fast-forward updates, but its required status-check list is currently empty. Therefore GitHub does not enforce CI completion as a merge prerequisite. Do not rely on GitHub native Auto-merge to wait for CI until required checks are configured. Continue to inspect the actual PR checks and follow [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md).
 
 ## 9. Important owner decisions
 
@@ -312,16 +312,16 @@ The active \`Protect Main\` ruleset requires pull requests and prevents non-fast
 
 | Change area | Start with |
 |---|---|
-| Archive inspection or safety | \`archive_inspector.py\`, \`archive_safety.py\`, \`mapped_paths.py\`, related backend tests |
-| ComicInfo serialization/schema | \`comicinfo_xml.py\`, schema files, \`comicinfo_schema.py\`, \`test_comicinfo_xml.py\` |
-| Metadata save/delete/CBR conversion | \`metadata_save.py\`, \`cbz_writer.py\`, \`files.py\`, save/delete/writer tests |
-| ComicVine search/ranking | \`providers.py\`, \`comicvine.py\`, \`candidate_ranking.py\`, \`identification_matching.py\` |
-| Cover verification | \`cover_hash.py\`, \`cover_matching.py\`, archive inspector tests |
-| Auto Run/recovery/history | \`auto_run_processor.py\`, \`job_store.py\`, \`job_worker.py\`, \`api/jobs.py\`, \`AutoRunModal.tsx\` |
-| Activity Center | \`ActivityContext.tsx\`, \`ActivityCenter.tsx\`, \`App.tsx\` |
-| Bulk edit | \`BulkMetadataEditor.tsx\`, \`batchProcessing.ts\`, \`MetadataEditor.tsx\` |
-| Rename | \`App.tsx\`, \`api/files.py\`, rename helpers/tests |
-| Persistent settings/cache | \`app_settings.py\`, \`cache_store.py\`, \`discovery_store.py\`, \`storage_paths.py\` |
-| Product identity | \`branding.json\`, \`product_identity.py\`, identity tests, Unraid generator |
+| Archive inspection or safety | `archive_inspector.py`, `archive_safety.py`, `mapped_paths.py`, related backend tests |
+| ComicInfo serialization/schema | `comicinfo_xml.py`, schema files, `comicinfo_schema.py`, `test_comicinfo_xml.py` |
+| Metadata save/delete/CBR conversion | `metadata_save.py`, `cbz_writer.py`, `files.py`, save/delete/writer tests |
+| ComicVine search/ranking | `providers.py`, `comicvine.py`, `candidate_ranking.py`, `identification_matching.py` |
+| Cover verification | `cover_hash.py`, `cover_matching.py`, archive inspector tests |
+| Auto Run/recovery/history | `auto_run_processor.py`, `job_store.py`, `job_worker.py`, `api/jobs.py`, `AutoRunModal.tsx` |
+| Activity Center | `ActivityContext.tsx`, `ActivityCenter.tsx`, `App.tsx` |
+| Bulk edit | `BulkMetadataEditor.tsx`, `batchProcessing.ts`, `MetadataEditor.tsx` |
+| Rename | `App.tsx`, `api/files.py`, rename helpers/tests |
+| Persistent settings/cache | `app_settings.py`, `cache_store.py`, `discovery_store.py`, `storage_paths.py` |
+| Product identity | `branding.json`, `product_identity.py`, identity tests, Unraid generator |
 
 Before changing behavior, read the relevant tests and [DECISIONS.md](DECISIONS.md). Record new decisions and update the relevant documentation in the same PR as the code change.
