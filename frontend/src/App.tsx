@@ -102,6 +102,7 @@ function AppContent() {
   const [activePageNames, setActivePageNames] = useState<string[]>([]);
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [loadedCoverPath, setLoadedCoverPath] = useState<string | null>(null);
+  const [coverPreviewRevision, setCoverPreviewRevision] = useState(0);
   const [failedCoverPath, setFailedCoverPath] = useState<string | null>(null);
   const [coverLightboxOpen, setCoverLightboxOpen] = useState(false);
   const [inspecting, setInspecting] = useState(false);
@@ -1921,7 +1922,7 @@ function AppContent() {
                         )}
                         <img
                           className="cover-preview large-cover"
-                          src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path)}
+                          src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision}
                           alt={"Cover preview for " + activeResult.path.split("/").pop()}
                           role="button"
                           tabIndex={loadedCoverPath === activeResult.path ? 0 : -1}
@@ -1972,6 +1973,9 @@ function AppContent() {
                         tagsActionRequest={tagsActionRequest}
                         onDraftChange={handleActiveMetadataDraftChange}
                         onSaved={(inspection, savedPath) => {
+                          setLoadedCoverPath(null);
+                          setFailedCoverPath(null);
+                          setCoverPreviewRevision((current) => current + 1);
                           handleMetadataDraftChange(activeResult.path, null);
                           const nextPath = savedPath ?? activeResult.path;
                           void updateStoredInspection(activeResult.path, nextPath, inspection);
@@ -2148,7 +2152,7 @@ function AppContent() {
               <button className={identifyStage === "review" ? "active" : ""} disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>3 <span>Review</span></button>
             </div>
             <div className="identify-context-strip">
-              <img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) : ""} alt="Local comic cover" />
+              <img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision : ""} alt="Local comic cover" />
               <div><span>IDENTIFYING LOCAL COMIC</span><strong>{activeResult?.path.split("/").pop()}</strong><small>{String(activeResult?.inspection?.metadata?.series ?? "Series not tagged")} · #{String(activeResult?.inspection?.metadata?.issue_number ?? issueSearchNumber ?? "?")}</small></div>
               <button className="activity-toggle" onClick={() => setActivityOpen((open) => !open)} aria-expanded={activityOpen}><span className={identifyBusy ? "working-pulse" : "status-dot online"} />{identifyBusy ? "Working" : "Activity"} <small>{identifyLog.length}</small></button>
             </div>
@@ -2220,7 +2224,7 @@ function AppContent() {
               </>}
               {identifyStage === "review" && selectedIssue && selectedVolume && <>
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Review candidate match</h3><span>Compare the local and ComicVine covers before using this match.</span></div></div>
-                <div className="review-cover-pair"><div><span>Your comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) : ""} alt="Local comic cover" /></div><div><span>ComicVine candidate</span><img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt="Selected ComicVine issue cover" /></div></div>
+                <div className="review-cover-pair"><div><span>Your comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision : ""} alt="Local comic cover" /></div><div><span>ComicVine candidate</span><img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt="Selected ComicVine issue cover" /></div></div>
                 <div className="review-match-facts"><strong>{selectedVolume.name} #{selectedIssue.issue_number ?? "?"}</strong><span>{selectedVolume.publisher?.name ?? selectedVolume.publisher ?? "Publisher unknown"} · {selectedIssue.cover_date ?? "Date unknown"}</span><span>Volume ID {selectedVolume.id} · Issue ID {selectedIssue.id}</span></div>
                 <p className="review-safety-note">This adds a proposal to the workspace only. The comic archive is not modified.</p>
               </>}
