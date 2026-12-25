@@ -248,7 +248,8 @@ def test_stages_metadata_update_when_comicinfo_uses_windows_separators(tmp_path:
     stage_cbz_metadata_update(source, staged, {"series": "Batman", "issue_number": "2"})
 
     with ZipFile(staged, "r") as archive:
-        assert b"<Series>Batman</Series>" in archive.read("metadata\\ComicInfo.xml")
+        assert b"<Series>Batman</Series>" in archive.read("ComicInfo.xml")
+        assert "metadata\\ComicInfo.xml" not in archive.namelist()
         assert archive.read("pages\\001.jpg") == b"page bytes"
     result = validate_cbz_integrity(staged)
     assert result["metadata_source"] == "ComicInfo.xml"
