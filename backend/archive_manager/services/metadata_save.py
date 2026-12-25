@@ -125,6 +125,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             )
     except ArchiveInspectionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    had_comicinfo_xml = source_inspection.get("metadata_source") == "ComicInfo.xml"
     complete_updates: dict[str, object | None] = {}
     for field, value in (source_inspection.get("metadata") or {}).items():
         if (
@@ -151,15 +152,21 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
     try:
         original_stat = comic_path.stat()
         if converting_cbr:
-            if progress_callback:
-                stage_cbr_as_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
-            else:
-                stage_cbr_as_cbz_metadata_update(comic_path, staged_path, updates)
+            conversion_methods: list[str] = []
+            stage_cbr_as_cbz_metadata_update(
+                comic_path,
+                staged_path,
+                updates,
+                progress_callback=progress_callback,
+                conversion_method_callback=conversion_methods.append,
+            )
+            write_method = conversion_methods[0] if conversion_methods else "CBR conversion"
         else:
             if progress_callback:
                 stage_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
             else:
                 stage_cbz_metadata_update(comic_path, staged_path, updates)
+            write_method = "CBZ copy-and-patch"
         os.chmod(staged_path, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
@@ -220,6 +227,8 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             "path": relative_saved_path,
             "converted_from_cbr": converting_cbr,
             "original_cbr_deleted": converting_cbr,
+            "xml_action": "updated" if had_comicinfo_xml else "created",
+            "write_method": write_method,
             "ok": True,
             "inspection": inspection,
         }
@@ -281,8 +290,10 @@ def _delete_comicinfo(
         original_stat = comic_path.stat()
         if converting_cbr:
             stage_cbr_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
+            write_method = "CBR → CBZ (7-Zip direct)"
         else:
             stage_cbz_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
+            write_method = "CBZ copy-and-patch"
         os.chmod(staged, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged, original_stat.st_uid, original_stat.st_gid)
@@ -318,7 +329,15 @@ def _delete_comicinfo(
             backup = None
         saved_relative = saved_path.relative_to(configured_root()).as_posix()
         inspection["path"] = saved_relative
-        return {"path": saved_relative, "converted_from_cbr": converting_cbr, "original_cbr_deleted": converting_cbr, "ok": True, "inspection": inspection}
+        return {
+            "path": saved_relative,
+            "converted_from_cbr": converting_cbr,
+            "original_cbr_deleted": converting_cbr,
+            "xml_action": "deleted",
+            "write_method": write_method,
+            "ok": True,
+            "inspection": inspection,
+        }
     except HTTPException:
         staged.unlink(missing_ok=True)
         if installed:

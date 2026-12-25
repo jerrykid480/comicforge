@@ -258,14 +258,20 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         if (done) break;
       }
       if (!payload) throw new Error("The save ended without a completion result.");
-      finishActivity(activityId, "success", payload.path ?? path);
+      const actionLabel = payload.xml_action === "created" ? "XML created" : "XML updated";
+      finishActivity(
+        activityId,
+        "success",
+        actionLabel,
+        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"}`,
+      );
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setActiveTab("Issue");
       setPagesTouched(false);
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.";
-      finishActivity(activityId, "error", "Save failed", message);
+      finishActivity(activityId, "error", "Save failed", `File: ${path} · ${message}`);
       setError(message);
     } finally {
       setSaving(false);
@@ -340,7 +346,12 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         if (done) break;
       }
       if (!payload) throw new Error("The delete operation ended without a completion result.");
-      finishActivity(activityId, "success", payload.path ?? path);
+      finishActivity(
+        activityId,
+        "success",
+        "XML deleted",
+        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"}`,
+      );
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setSelectedProposalFields(new Set());
@@ -348,7 +359,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       setActiveTab("Issue");
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to delete ComicInfo.xml.";
-      finishActivity(activityId, "error", "Delete XML failed", message);
+      finishActivity(activityId, "error", "Delete XML failed", `File: ${path} · ${message}`);
       setError(message);
     } finally {
       setSaving(false);

@@ -127,6 +127,8 @@ def test_delete_comicinfo_updates_cbz_in_place_and_returns_inspection(tmp_path: 
     assert progress[-1][0] == progress[-1][1]
     assert result["ok"] is True
     assert result["path"] == "comic.cbz"
+    assert result["xml_action"] == "deleted"
+    assert result["write_method"] == "CBZ copy-and-patch"
     assert result["converted_from_cbr"] is False
     assert result["inspection"]["metadata_source"] != "ComicInfo.xml"
     with ZipFile(source) as archive:
@@ -151,3 +153,26 @@ def test_delete_comicinfo_does_not_overwrite_existing_cbz_for_cbr(tmp_path: Path
     assert error.value.status_code == 409
     assert source.read_bytes() == b"original cbr"
     assert destination.read_bytes() == b"existing cbz"
+
+
+
+def test_delete_comicinfo_reports_direct_cbr_conversion_method(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "comic.cbr"
+    source.write_bytes(b"original cbr")
+    monkeypatch.setattr(metadata_save, "safe_mapped_path", lambda _relative: source)
+    monkeypatch.setattr(metadata_save, "configured_root", lambda: tmp_path)
+
+    def stage_without_xml(_source: Path, staged: Path, progress_callback=None) -> Path:
+        with ZipFile(staged, "w", ZIP_DEFLATED) as archive:
+            archive.writestr("001.jpg", b"page bytes")
+        return staged
+
+    monkeypatch.setattr(metadata_save, "stage_cbr_without_comicinfo", stage_without_xml)
+
+    result = metadata_save.delete_comicinfo("comic.cbr")
+
+    assert result["xml_action"] == "deleted"
+    assert result["write_method"] == "CBR → CBZ (7-Zip direct)"
+    assert result["path"] == "comic.cbz"
+    assert not source.exists()
+    assert (tmp_path / "comic.cbz").is_file()

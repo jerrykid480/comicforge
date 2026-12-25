@@ -76,6 +76,9 @@ def test_inspection_prompts_before_legacy_metadata_migration(tmp_path: Path, mon
     repaired = client.post("/api/comics/repair-metadata", json={"path": source.name})
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["legacy_metadata"]
+    assert repaired.json()["inspection"]["repair_methods"] == [
+        {"type": "legacy_metadata", "method": "Streamed ZIP rebuild"},
+    ]
     with ZipFile(source) as archive:
         assert "ComicInfo.xml" in archive.namelist()
         assert "CoMet.xml" not in archive.namelist()
@@ -93,6 +96,9 @@ def test_auto_repair_setting_migrates_legacy_metadata_during_inspection(tmp_path
     response = client.post("/api/comics/inspect-mapped", json={"paths": [source.name]})
     inspection = response.json()["results"][0]["inspection"]
     assert inspection["repairs_applied"] == ["legacy_metadata"]
+    assert inspection["repair_methods"] == [
+        {"type": "legacy_metadata", "method": "Streamed ZIP rebuild"},
+    ]
     assert inspection["metadata_source"] == "ComicInfo.xml"
     assert inspection.get("repair_required") is not True
     with ZipFile(source) as archive:
@@ -123,6 +129,9 @@ def test_duplicate_comicinfo_is_inspected_without_rewriting_until_repair(tmp_pat
     repaired = client.post("/api/comics/repair-metadata", json={"path": source.name})
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["duplicate_comicinfo"]
+    assert repaired.json()["inspection"]["repair_methods"] == [
+        {"type": "duplicate_comicinfo", "method": "CBZ copy-and-patch"},
+    ]
     with ZipFile(source) as archive:
         assert [name for name in archive.namelist() if name.lower().endswith("comicinfo.xml")] == ["ComicInfo.xml"]
 
@@ -196,6 +205,8 @@ def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) 
     assert response.json()["inspection"]["metadata"]["series"] == "Detective Comics"
     assert response.json()["inspection"]["metadata"]["issue_number"] == "2"
     assert response.json()["inspection"]["metadata"]["writer"] == "Writer Name"
+    assert response.json()["xml_action"] == "updated"
+    assert response.json()["write_method"] == "CBZ copy-and-patch"
     assert sorted(path.name for path in tmp_path.iterdir()) == ["Batman 001.cbz"]
     with ZipFile(source, "r") as archive:
         assert archive.read("001.jpg") == b"page"
@@ -218,6 +229,8 @@ def test_save_metadata_writes_filename_fields_and_honors_manual_series_override(
     assert b"<Series>Batman (2022)</Series>" in xml
     assert b"<Number>1</Number>" in xml
     assert response.json()["inspection"]["metadata_source"] == "ComicInfo.xml"
+    assert response.json()["xml_action"] == "created"
+    assert response.json()["write_method"] == "CBZ copy-and-patch"
 
 
 def test_invalid_metadata_does_not_modify_original_cbz(tmp_path: Path, monkeypatch) -> None:
@@ -252,18 +265,29 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
     source.write_bytes(b"original CBR bytes")
     monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
-    def stage_conversion(_source: Path, staged: Path, _updates: dict) -> Path:
+    def stage_conversion(
+        _source: Path,
+        staged: Path,
+        _updates: dict,
+        progress_callback=None,
+        conversion_method_callback=None,
+    ) -> Path:
         with ZipFile(staged, "w", ZIP_DEFLATED) as archive:
             archive.writestr("001.jpg", b"unchanged page bytes")
             archive.writestr(
                 "ComicInfo.xml",
                 b"<ComicInfo><Series>Batman</Series><Number>2</Number></ComicInfo>",
             )
+        if conversion_method_callback:
+            conversion_method_callback("CBR → CBZ (bsdtar)")
         return staged
 
     monkeypatch.setattr(
         "archive_manager.services.metadata_save.inspect_cbr",
-        lambda *_args: {"metadata": {"series": "Batman", "issue_number": "1"}},
+        lambda *_args: {
+            "metadata": {"series": "Batman", "issue_number": "1"},
+            "metadata_source": "ComicInfo.xml",
+        },
     )
     monkeypatch.setattr(
         "archive_manager.services.metadata_save.stage_cbr_as_cbz_metadata_update",
@@ -279,6 +303,8 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
     assert payload["path"] == "Batman 001.cbz"
     assert payload["converted_from_cbr"] is True
     assert payload["original_cbr_deleted"] is True
+    assert payload["xml_action"] == "updated"
+    assert payload["write_method"] == "CBR → CBZ (bsdtar)"
     assert payload["inspection"]["archive_type"] == "cbz"
     assert payload["inspection"]["metadata"]["series"] == "Batman"
     assert not source.exists()

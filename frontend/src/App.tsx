@@ -1329,21 +1329,49 @@ function AppContent() {
   async function repairDetectedComics() {
     const pending = repairPrompt;
     const updates = new Map<string, Inspection>();
-    for (const item of pending) {
-      const response = await fetch("/api/comics/repair-metadata", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: item.path }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? ("Unable to repair " + item.path));
-      updates.set(item.path, payload.inspection as Inspection);
+    const completedMigrations: Parameters<typeof summarizeAutomaticMigrations>[0] = [];
+    let currentPath = pending[0]?.path ?? "";
+    const activityId = startActivity("Metadata migration", `Migrating metadata in ${pending.length} comic(s)`);
+    try {
+      for (const item of pending) {
+        currentPath = item.path;
+        const response = await fetch("/api/comics/repair-metadata", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: item.path }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.detail ?? ("Unable to migrate " + item.path));
+        updates.set(item.path, payload.inspection as Inspection);
+        completedMigrations.push({
+          path: item.path,
+          ok: true,
+          inspection: payload.inspection,
+        });
+      }
+      setResults((current) => current.map((item) => {
+        const inspection = updates.get(item.path);
+        return inspection ? { ...item, inspection } : item;
+      }));
+      setRepairPrompt([]);
+      const summary = summarizeAutomaticMigrations(completedMigrations);
+      finishActivity(
+        activityId,
+        "success",
+        `Metadata migration completed for ${summary?.count ?? pending.length} comic(s)`,
+        summary?.detail ?? "No metadata migration changes were required.",
+      );
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Unable to complete metadata migration.";
+      const summary = summarizeAutomaticMigrations(completedMigrations);
+      finishActivity(
+        activityId,
+        "error",
+        "Metadata migration failed",
+        [summary?.detail, currentPath ? `File: ${currentPath} · ${message}` : message].filter(Boolean).join("\n\n"),
+      );
+      throw reason;
     }
-    setResults((current) => current.map((item) => {
-      const inspection = updates.get(item.path);
-      return inspection ? { ...item, inspection } : item;
-    }));
-    setRepairPrompt([]);
   }
 
   async function loadCacheStats() {

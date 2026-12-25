@@ -64,7 +64,11 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
       const savedPath = (payload.path as string | undefined) ?? file.path;
       if (!payload.inspection) throw new Error("Metadata was saved, but the API did not return the updated inspection.");
       onSaved(file.path, payload.inspection as Inspection, savedPath);
-      return { warning: undefined as string | undefined };
+      return {
+        warning: undefined as string | undefined,
+        xmlAction: String(payload.xml_action ?? "updated"),
+        writeMethod: String(payload.write_method ?? "Not reported"),
+      };
     }, (completed, current) => {
       const latest = current[current.length - 1];
       const latestName = latest?.item.path.split(/[\\/]/).pop() ?? "Comic";
@@ -86,11 +90,29 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
     const failed = outcomes.filter((outcome) => !outcome.ok);
     const succeeded = outcomes.length - failed.length;
     const failureDetails = failed.slice(0, 5).map((outcome) => `${outcome.item.path}: ${outcome.error}`).join(" | ");
+    const successful = outcomes.filter((outcome) => outcome.ok);
+    const actionCounts = successful.reduce<Record<string, number>>((counts, outcome) => {
+      const action = outcome.value.xmlAction === "created" ? "created" : "updated";
+      counts[action] = (counts[action] ?? 0) + 1;
+      return counts;
+    }, {});
+    const methodCounts = successful.reduce<Record<string, number>>((counts, outcome) => {
+      const method = outcome.value.writeMethod;
+      counts[method] = (counts[method] ?? 0) + 1;
+      return counts;
+    }, {});
+    const actionSummary = Object.entries(actionCounts).map(([action, count]) => `${count} ${action}`).join(", ");
+    const methodSummary = Object.entries(methodCounts).map(([method, count]) => `${method} (${count})`).join(", ");
+    const fileSummary = successful.slice(0, 8).map((outcome) => {
+      const filename = outcome.item.path.split(/[\\/]/).pop() ?? outcome.item.path;
+      return `${filename}: ${outcome.value.xmlAction} · ${outcome.value.writeMethod}`;
+    }).join("\n");
+    const successDetails = [`${succeeded} XML files: ${actionSummary}`, `Methods: ${methodSummary}`, fileSummary].filter(Boolean).join("\n");
     finishActivity(
       activityId,
       failed.length ? "error" : "success",
       failed.length ? `Bulk Edit finished: ${succeeded} saved, ${failed.length} failed` : `Bulk Edit completed: ${succeeded} comics saved`,
-      failureDetails || `${succeeded} of ${files.length} comics updated successfully`,
+      [successDetails, failureDetails].filter(Boolean).join("\n\n"),
     );
     setSaving(false);
     setFinished(true);
