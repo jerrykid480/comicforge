@@ -3,13 +3,16 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `8d8b62678b536729f02d96f556e4bcefa9935817`  
-**Latest merged PR:** [#286, Record Auto Migration Activity Center fix as complete](https://github.com/jerrykid480/comicforge/pull/286)
+**Verified application baseline commit:** `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`  
+**Latest merged PR:** [#287, Add browser regression coverage for critical React workflows](https://github.com/jerrykid480/comicforge/pull/287)
 
-PR #287 is open to implement CR-010 with Playwright browser-level regression coverage. It adds deterministic tests for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked to avoid external ComicVine or library dependencies. The PR wires pinned Playwright and Chromium into frontend CI.\n\nThis document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
+PR #287 is merged. It adds deterministic Playwright browser regression coverage for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked, so browser tests do not depend on ComicVine or an external comic library. Pinned Playwright and Chromium are installed in frontend CI. Post-merge Application CI run [#51770210438](https://github.com/jerrykid480/comicforge/actions/runs/51770210438), run #1322, completed successfully with all seven jobs successful. The Docker runtime smoke-test step is intentionally skipped on the push event; it passed in the PR workflow.
+
+This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
 
+- PR #287 merged as `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`; CR-010 browser regression coverage is complete. Post-merge Application CI run #1322 passed all seven jobs.
 - PR #286 merged as `8d8b62678b536729f02d96f556e4bcefa9935817`; it records the automatic migration Activity Center reporting fix as complete.\n- PR #285 merged as `c718b7774e289a8dbdde88c1506ae8f54240c257`. Automatic migrations during selected-file and folder inspection now create Activity Center results with affected comic names and migration types. The PR updated the code-review report, decisions register, project status, and roadmap, and all seven PR Application CI jobs passed.
 
 - PR #279 merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation.
@@ -52,6 +55,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Recent verified development
 
+- PR #287 completed CR-010 with deterministic Playwright coverage for five critical React workflows and CI execution. Post-merge Application CI run #1322 passed all seven jobs.
 - PR #285 closed the Auto Migration Activity Center reporting gap for selected-file and folder inspection. Successful changes are summarized with affected comic names and migration types; no-op and failed inspections are omitted. The PR and all seven required PR CI jobs passed.
 
 - PR #283 resolved CR-007: Auto Run uses device/inode/size/mtime/ctime fingerprints at queue, retry, processing-start, and pre-save checks. A regression test covers same-size replacement with preserved modification time. The lightweight checks do not read or hash archive contents.
@@ -99,7 +103,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR
 - CR-005: Resolved by merged PR #277. The owner-approved Auto Migration behavior is implemented, including read-only inspection when Off, explicit migration choices, preservation of legacy metadata information, duplicate normalization, and reporting when automatic migration is On.
 - CR-007: Resolved by merged PR #283. Device/inode/size/mtime/ctime fingerprints protect Auto Run against same-size replacements that preserve modification time; regression coverage verifies rejection before inspection or writing.
 - CR-009: Resolved by merged PR #275. Startup recovery requests the single retained finished Auto Run directly through `GET /api/jobs/latest-finished`; PR and post-merge CI both passed all seven jobs.
-- CR-010: Add browser-level regression coverage for key React workflows.
+- CR-010: Resolved by merged PR #287. Playwright browser tests cover Auto Migration setting persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. The browser suite runs in frontend CI; post-merge run #1322 passed all seven jobs.
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
