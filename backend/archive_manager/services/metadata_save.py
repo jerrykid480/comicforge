@@ -296,7 +296,7 @@ def _delete_comicinfo(
             write_method = "CBR → CBZ (7-Zip direct)"
         else:
             stage_cbz_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
-            write_method = "CBZ copy-and-patch (Preferred)"
+            write_method = "CBZ copy-and-patch"
         os.chmod(staged, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged, original_stat.st_uid, original_stat.st_gid)
