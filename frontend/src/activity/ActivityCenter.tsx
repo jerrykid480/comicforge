@@ -57,7 +57,7 @@ export default function ActivityCenter(){
    {a.detail&&<p className="activity-job-error">{a.detail}</p>}
    {expanded&&<div className="activity-job-details">
     {loadingJobs[a.jobId??""]&&<p className="muted">Loading comic results…</p>}
-    {snapshot&&snapshot.items.length===0&&!loadingJobs[a.jobId??""]&&<p className="muted">Comic results could not be loaded. Try closing and expanding this job again.</p>}
+    {jobErrors[a.jobId??""]&&<p className="activity-job-error">{jobErrors[a.jobId??""]}</p>}
     {snapshot&&snapshot.items.length>0&&snapshot.items.map(item=><div className="activity-job-item" key={item.id}>
       <div><strong>{item.path.split(/[\\/]/).pop()??item.path}</strong><small>{item.path}</small>{item.error&&<small className="activity-job-error">{item.error}</small>}</div>
       <span className={`activity-item-status ${item.status}`}>{outcomeLabel(item.status)}</span>
