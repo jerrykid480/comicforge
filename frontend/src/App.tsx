@@ -1887,9 +1887,9 @@ function AppContent() {
                         : autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
                       {item.ok && <CheckCircle2 size={15} className="file-valid" />}
                     </button>
-                    {!item.ok && <span
+                    {!item.ok && <div
                       className="inspection-error-anchor"
-                      onMouseEnter={() => setInspectionErrorOpenPath(item.path)}
+                      onMouseEnter={() => { setInspectionErrorOpenPath(item.path); setInspectionErrorCopyStatus(""); }}
                       onMouseLeave={() => setInspectionErrorOpenPath((current) => current === item.path ? null : current)}
                       onBlur={(event) => {
                         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -1909,8 +1909,8 @@ function AppContent() {
                         aria-label={`Show inspection error for ${item.path.split("/").pop()}`}
                         aria-haspopup="dialog"
                         aria-expanded={inspectionErrorOpenPath === item.path}
-                        onFocus={() => setInspectionErrorOpenPath(item.path)}
-                        onClick={() => setInspectionErrorOpenPath((current) => current === item.path ? null : item.path)}
+                        onFocus={() => { setInspectionErrorOpenPath(item.path); setInspectionErrorCopyStatus(""); }}
+                        onClick={() => { setInspectionErrorOpenPath(item.path); setInspectionErrorCopyStatus(""); }}
                       >
                         <X size={15} className="file-invalid" />
                       </button>
@@ -1934,7 +1934,7 @@ function AppContent() {
                           <span role="status">{inspectionErrorCopyStatus}</span>
                         </div>
                       </div>}
-                    </span>}
+                    </div>}
                   </div>
                 ))}
               </div>
