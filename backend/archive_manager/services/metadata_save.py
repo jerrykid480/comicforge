@@ -166,7 +166,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
                 stage_cbz_metadata_update(comic_path, staged_path, updates, progress_callback=progress_callback)
             else:
                 stage_cbz_metadata_update(comic_path, staged_path, updates)
-            write_method = "CBZ copy-and-patch"
+            write_method = "CBZ copy-and-patch (Preferred, optimized)"
         os.chmod(staged_path, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged_path, original_stat.st_uid, original_stat.st_gid)
@@ -290,10 +290,10 @@ def _delete_comicinfo(
         original_stat = comic_path.stat()
         if converting_cbr:
             stage_cbr_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
-            write_method = "CBR → CBZ (7-Zip direct)"
+            write_method = "CBR → CBZ (7-Zip direct) (Standard deletion path)"
         else:
             stage_cbz_without_comicinfo(comic_path, staged, progress_callback=progress_callback)
-            write_method = "CBZ copy-and-patch"
+            write_method = "CBZ copy-and-patch (Preferred, optimized)"
         os.chmod(staged, stat.S_IMODE(original_stat.st_mode))
         if hasattr(os, "chown") and os.geteuid() == 0:
             os.chown(staged, original_stat.st_uid, original_stat.st_gid)
