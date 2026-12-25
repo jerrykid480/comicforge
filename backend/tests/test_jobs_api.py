@@ -131,3 +131,42 @@ def test_incremental_updates_return_only_changed_items_and_bounded_events(tmp_pa
     assert result["next_after_id"] == result["events"][-1]["id"]
     assert result["has_more"] is False
     assert result["reset_required"] is False
+
+
+
+def test_job_history_includes_per_outcome_item_counts(tmp_path: Path):
+    store = JobStore(tmp_path)
+    job_id = store.create_job([
+        {"path": "/saved.cbz"},
+        {"path": "/unchanged.cbz"},
+        {"path": "/unmatched.cbz"},
+        {"path": "/failed.cbz"},
+        {"path": "/skipped.cbz"},
+        {"path": "/pending.cbz"},
+    ])
+    assert store.claim_next_job() == job_id
+    items = store.list_items(job_id)
+    statuses = ["saved", "unchanged", "unmatched", "failed", "skipped"]
+    for item, status in zip(items, statuses):
+        claimed = store.claim_next_item(job_id)
+        assert claimed is not None
+        store.complete_item(claimed["id"], status=status, error="example failure" if status == "failed" else None)
+    history = store.list_jobs(limit=10)
+    job = next(entry for entry in history if entry["id"] == job_id)
+    assert {
+        "saved_items": job["saved_items"],
+        "unchanged_items": job["unchanged_items"],
+        "unmatched_items": job["unmatched_items"],
+        "failed_items": job["failed_items"],
+        "skipped_items": job["skipped_items"],
+        "pending_items": job["pending_items"],
+        "running_items": job["running_items"],
+    } == {
+        "saved_items": 1,
+        "unchanged_items": 1,
+        "unmatched_items": 1,
+        "failed_items": 1,
+        "skipped_items": 1,
+        "pending_items": 1,
+        "running_items": 0,
+    }
