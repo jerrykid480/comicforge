@@ -113,6 +113,12 @@ async function launchApp(page, options = {}) {
         results: (body?.paths ?? []).map((path) => ({ path, ok: true, inspection: structuredClone(inspection) })),
       });
     }
+    if (pathname === "/api/providers/comicvine/search") {
+      return json(options.seriesSearchResponse ?? { candidates: [] });
+    }
+    if (pathname === "/api/providers/comicvine/issues") {
+      return json(options.issueSearchResponse ?? { candidates: [] });
+    }
     if (pathname === "/api/comics/rename-preview") {
       return json({
         results: (body?.paths ?? []).map((path) => ({
@@ -243,4 +249,89 @@ test("startup recovery displays the latest finished Auto Run result", async ({ p
 
   await notice.getByRole("button", { name: "Close completion notice" }).click();
   await expect(notice).not.toBeVisible();
+});
+
+
+test("previously tagged unverified series is first in manual choices and excluded from automatic ranking", async ({ page }) => {
+  const savedVolume = {
+    id: 100,
+    name: "Batman",
+    publisher: { name: "DC Comics" },
+    start_year: "2016",
+    count_of_issues: 125,
+    image: { medium_url: "https://images.example.test/batman-saved-cover.jpg" },
+  };
+  const evidence = [
+    { code: "series_title", status: "exact", score: 20, explanation: "Exact series title." },
+    { code: "publisher", status: "exact", score: 10, explanation: "Publisher matches." },
+  ];
+  const state = await launchApp(page, {
+    seriesSearchResponse: {
+      query: "Batman",
+      saved_id_verification: {
+        status: "mismatch",
+        verified: false,
+        reason: "Local cover strongly differs from the saved ComicVine issue cover.",
+      },
+      saved_cover_verification: {
+        status: "mismatch",
+        reason: "Local cover strongly differs from the saved ComicVine issue cover.",
+      },
+      previously_tagged_candidate: {
+        volume: savedVolume,
+        saved_issue_id: 9001,
+        saved_volume_id: 100,
+        verification: {
+          status: "mismatch",
+          verified: false,
+          reason: "Local cover strongly differs from the saved ComicVine issue cover.",
+        },
+      },
+      candidates: [
+        { volume: savedVolume, score: 99, evidence },
+        {
+          volume: {
+            id: 200, name: "Batman (2016)", publisher: { name: "DC Comics" },
+            start_year: "2016", image: { medium_url: "https://images.example.test/batman-2016.jpg" },
+          },
+          score: 88, evidence,
+        },
+        {
+          volume: {
+            id: 300, name: "Batman (2025)", publisher: { name: "DC Comics" },
+            start_year: "2025", image: { medium_url: "https://images.example.test/batman-2025.jpg" },
+          },
+          score: 84, evidence,
+        },
+      ],
+    },
+    issueSearchResponse: { candidates: [] },
+  });
+
+  await openComic(page);
+  await page.getByRole("button", { name: "Identify", exact: true }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Identify comic" });
+  const previouslyTagged = dialog.getByTestId("previously-tagged-series-candidate");
+  await expect(previouslyTagged).toBeVisible();
+  await expect(previouslyTagged).toContainText("Previously tagged");
+  await expect(previouslyTagged).toContainText("Failed verification");
+  await expect(previouslyTagged).toContainText("ComicVine #100");
+  await expect(previouslyTagged).toContainText("Saved issue ID 9001");
+  await expect(previouslyTagged).toContainText("Local cover strongly differs");
+  await expect(previouslyTagged.locator("img")).toHaveAttribute("src", savedVolume.image.medium_url);
+
+  const cards = dialog.locator(".series-result-card");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(1)).toContainText("Batman (2016)");
+  await expect(cards.nth(2)).toContainText("Batman (2025)");
+  await expect(dialog.getByRole("heading", { name: "Choose the correct series" })).toBeVisible();
+  expect(state.requests.some((request) =>
+    request.pathname === "/api/providers/comicvine/search"
+  )).toBe(true);
+
+  await previouslyTagged.click();
+  await expect.poll(() => state.requests.some((request) =>
+    request.pathname === "/api/providers/comicvine/issues" && request.body?.volume_id === 100
+  )).toBe(true);
 });

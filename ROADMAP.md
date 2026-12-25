@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 after PR #289. Activity Center XML write and conversion method reporting is complete and merged. CR-010 browser regression coverage and all previously listed migration, archive-write, bulk-limit, Auto Run, and Activity Center work are complete. Automatic metadata migration is reported in the Activity Center, the inspection completion notice says “Metadata migration completed”, and the migration popup uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 migration controls, the CBZ archive-write optimization, the universal 500-comic operation limit, CR-004 incremental Auto Run polling, Activity Center save/deletion consistency, Activity Center redesign, and single-most-recent-finished Auto Run history are complete.
+**Status:** Refreshed 2026-12-25 after PR #290. The previously tagged saved ComicVine series is being added as a separate first-position manual choice when verification fails, with its cover and failure reason visible and no automatic selection. Activity Center XML write and conversion method reporting is complete and merged. CR-010 browser regression coverage and all previously listed migration, archive-write, bulk-limit, Auto Run, and Activity Center work are complete. Automatic metadata migration is reported in the Activity Center, the inspection completion notice says “Metadata migration completed”, and the migration popup uses three equal-width icon-over-label actions matching mobile navigation. The redundant Settings modal footer Close button was removed in PR #278. CR-005 migration controls, the CBZ archive-write optimization, the universal 500-comic operation limit, CR-004 incremental Auto Run polling, Activity Center save/deletion consistency, Activity Center redesign, and single-most-recent-finished Auto Run history are complete.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -23,6 +23,8 @@ Items should be added only after:
 - Dependencies and acceptance criteria are clear.
 
 ## Work in progress
+
+- Previously tagged manual series candidate, branch `feature/previously-tagged-manual-series-candidate`. Show a failed saved ComicVine ID at the top of manual choices with its cover and verification reason. Keep it out of automatic selection and ordinary ranked candidates. Pending CI and merge verification.
 
 The follow-up validation opportunities in CODE_REVIEW.md are observations, not approved implementation commitments.
 

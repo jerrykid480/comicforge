@@ -4,6 +4,10 @@ from archive_manager.api import providers
 class FakeComicVineClient:
     def __init__(self, *, saved_volume, saved_issue, search_results):
         self.saved_volume = saved_volume
+        if isinstance(self.saved_volume, dict):
+            self.saved_volume.setdefault("image", {
+                "medium_url": "https://images.example.test/saved-volume-cover.jpg",
+            })
         self.saved_issue = saved_issue
         self.search_results = search_results
         self.search_calls = []
@@ -51,6 +55,7 @@ def test_verified_saved_id_shortcuts_broad_search_and_uses_saved_volume(monkeypa
     ))
 
     assert result["saved_id_verification"]["verified"] is True
+    assert result["previously_tagged_candidate"] is None
     assert result["search_skipped_for_verified_saved_id"] is True
     assert result["saved_issue_resolution"]["issue"]["id"] == 9001
     assert client.search_calls == []
@@ -222,6 +227,11 @@ def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
     ))
 
     assert result["saved_id_verification"]["status"] == "mismatch"
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 100
+    assert result["previously_tagged_candidate"]["saved_issue_id"] == 9001
+    assert result["previously_tagged_candidate"]["saved_volume_id"] == 100
+    assert result["previously_tagged_candidate"]["verification"]["status"] == "mismatch"
+    assert result["previously_tagged_candidate"]["volume"]["image"]["medium_url"].endswith("saved-volume-cover.jpg")
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
@@ -232,6 +242,80 @@ def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
         for candidate in result["candidates"]
         for evidence in candidate["evidence"]
     )
+
+
+def test_failed_saved_issue_fetches_volume_cover_details_for_manual_candidate(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    client.saved_volume.pop("image")
+
+    def get_volume_with_cover(volume_id):
+        client.volume_calls.append(volume_id)
+        return {"results": {
+            **client.saved_volume,
+            "image": {"medium_url": "https://images.example.test/refreshed-volume-cover.jpg"},
+        }}
+
+    client.get_volume = get_volume_with_cover
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "mismatch", "reason": "Local cover differs from the saved issue cover.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Iron Man", publisher="Marvel", year="2025", issue_number="1",
+        notes=_notes(), comic_path="Iron Man/Iron-Man-001.cbz",
+    ))
+
+    assert client.volume_calls == [100]
+    assert result["previously_tagged_candidate"]["volume"]["image"]["medium_url"].endswith(
+        "refreshed-volume-cover.jpg"
+    )
+
+
+def test_conflicting_saved_volume_id_is_the_previously_tagged_manual_candidate(monkeypatch):
+    issue_parent = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    explicit_saved_volume = {
+        "id": 200, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+        "image": {"medium_url": "https://images.example.test/explicit-saved-volume.jpg"},
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=issue_parent, saved_issue=saved_issue, search_results=[])
+    def get_explicit_saved_volume(volume_id):
+        client.volume_calls.append(volume_id)
+        assert volume_id == 200
+        return {"results": explicit_saved_volume}
+
+    client.get_volume = get_explicit_saved_volume
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "mismatch", "reason": "Local cover differs from the saved issue cover.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes="Tagged with ComicSmith. [Issue ID 9001] [Volume ID 200]",
+        comic_path="Batman/Batman-001.cbz",
+    ))
+
+    assert client.volume_calls == [200]
+    assert "Saved Volume ID conflicts" in result["previously_tagged_candidate"]["verification"]["reason"]
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 200
+    assert result["previously_tagged_candidate"]["saved_volume_id"] == 200
 
 
 def test_saved_issue_number_mismatch_triggers_broad_search(monkeypatch):
@@ -355,6 +439,7 @@ def test_saved_volume_without_issue_cover_cannot_auto_select(monkeypatch):
     assert result["saved_cover_verification"]["status"] == "unavailable"
     assert result["saved_cover_requires_manual_review"] is True
     assert result["saved_id_verification"]["verified"] is False
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 100
     assert result["search_skipped_for_verified_saved_id"] is False
 
 

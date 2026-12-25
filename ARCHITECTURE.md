@@ -177,7 +177,8 @@ Identification is evidence-based and intentionally conservative. Candidate score
 4. A saved ID is trusted as a shortcut only after verification. A cover mismatch triggers a broader search rather than silently trusting the stored ID.
 5. Search candidate volumes using series/title and available metadata. Filename readings can provide alternate search clues when enabled.
 6. Rank candidates with explicit evidence for title, format, publisher, year, and confirmed history.
-7. Automatic series selection requires supported title evidence, no publisher/year conflict, a score of at least 50, and a lead of at least 15 points over the next candidate. Ambiguous candidates remain for manual selection.
+7. If a saved volume resolves but fails verification, expose it separately as the first manual-review choice, with its cover and failure reason. Keep it out of the ranked candidate list and exclude it from automatic selection.
+8. Automatic series selection requires supported title evidence, no publisher/year conflict, a score of at least 50, and a lead of at least 15 points over the next candidate. Ambiguous candidates remain for manual selection.
 
 The UI's normal automatic selection does not enable composite-title matching by default. Do not weaken the ambiguity rules casually.
 
