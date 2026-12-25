@@ -28,7 +28,7 @@ type IdentifySessionState = {
   sessionId: number; comicPath: string | null; open: boolean; busy: boolean;
   error: string | null; log: string[]; stage: "series" | "issues" | "review";
   resultLayout: "grid" | "list"; activityOpen: boolean; seriesSearchQuery: string;
-  seriesCandidates: any[]; issueCandidates: any[]; selectedVolume: any | null;
+  seriesCandidates: any[]; previouslyTaggedCandidate: any | null; issueCandidates: any[]; selectedVolume: any | null;
   selectedIssue: any | null; savedIssueId: number | null; issueSearchNumber: string;
   collectedRangeHint: boolean;
 };
@@ -37,7 +37,7 @@ function createIdentifySession(sessionId = 0, comicPath: string | null = null): 
   return {
     sessionId, comicPath, open: false, busy: false, error: null, log: [],
     stage: "series", resultLayout: "grid", activityOpen: false, seriesSearchQuery: "",
-    seriesCandidates: [], issueCandidates: [], selectedVolume: null, selectedIssue: null,
+    seriesCandidates: [], previouslyTaggedCandidate: null, issueCandidates: [], selectedVolume: null, selectedIssue: null,
     savedIssueId: null, issueSearchNumber: "", collectedRangeHint: false,
   };
 }
@@ -158,6 +158,7 @@ function AppContent() {
   const activityOpen = identifySession.activityOpen;
   const seriesSearchQuery = identifySession.seriesSearchQuery;
   const seriesCandidates = identifySession.seriesCandidates;
+  const previouslyTaggedCandidate = identifySession.previouslyTaggedCandidate;
   const issueCandidates = identifySession.issueCandidates;
   const selectedVolume = identifySession.selectedVolume;
   const selectedIssue = identifySession.selectedIssue;
@@ -182,6 +183,7 @@ function AppContent() {
   const setActivityOpen = (value: boolean | ((current: boolean) => boolean)) => setIdentifyField("activityOpen", value);
   const setSeriesSearchQuery = (value: string) => setIdentifyField("seriesSearchQuery", value);
   const setSeriesCandidates = (value: any[]) => setIdentifyField("seriesCandidates", value);
+  const setPreviouslyTaggedCandidate = (value: any | null) => setIdentifyField("previouslyTaggedCandidate", value);
   const setIssueCandidates = (value: any[]) => setIdentifyField("issueCandidates", value);
   const setSelectedVolume = (value: any | null) => setIdentifyField("selectedVolume", value);
   const setSelectedIssue = (value: any | null) => setIdentifyField("selectedIssue", value);
@@ -763,6 +765,12 @@ function AppContent() {
       }, controller.signal);
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      const previousTag = payload.previously_tagged_candidate ?? null;
+      const previousVolumeId = Number(previousTag?.volume?.id);
+      const manualCandidates = Number.isFinite(previousVolumeId)
+        ? candidates.filter((candidate: any) => Number(candidate.volume?.id) !== previousVolumeId)
+        : candidates;
+      setPreviouslyTaggedCandidate(previousTag);
       setSeriesSearchQuery(payload.query ?? query);
       if (payload.publisher_context?.source === "confirmed_history" && payload.publisher_context.publisher) {
         addIdentifyLog("No publisher was supplied by the comic. Preferring "
@@ -771,16 +779,17 @@ function AppContent() {
           + " confirmed series record(s). Other publisher results remain available.");
       }
       setSavedIssueId(payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
-      setSeriesCandidates(candidates);
+      setSeriesCandidates(manualCandidates);
       addIdentifyLog(payload.search_skipped_for_verified_saved_id
         ? "Saved ComicVine ID passed identity verification, skipped broad series search."
         : "Saved ComicVine ID was not trusted. Ran a fresh broad series search and ignored the saved ID.");
       if (payload.saved_id_verification?.reason) addIdentifyLog("Saved-ID verification: " + payload.saved_id_verification.reason);
       if (payload.saved_cover_verification?.reason) addIdentifyLog("Saved-cover verification: " + payload.saved_cover_verification.reason);
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
+      if (previousTag) addIdentifyLog("The previously tagged series is shown first for manual comparison because its saved ID did not pass verification.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
-      if (!candidates.length) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else if (!(await tryAutoSelectSeries(candidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
+      if (!manualCandidates.length && !previousTag) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
+      else if (!(await tryAutoSelectSeries(manualCandidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -827,11 +836,17 @@ function AppContent() {
       }, controller.signal);
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
+      const previousTag = payload.previously_tagged_candidate ?? null;
+      const previousVolumeId = Number(previousTag?.volume?.id);
+      const manualCandidates = Number.isFinite(previousVolumeId)
+        ? candidates.filter((candidate: any) => Number(candidate.volume?.id) !== previousVolumeId)
+        : candidates;
+      setPreviouslyTaggedCandidate(previousTag);
       setSavedIssueId(payload.saved_id_verification?.verified && payload.saved_issue_resolution?.issue?.id ? Number(payload.saved_issue_resolution.issue.id) : null);
-      setSeriesCandidates(candidates);
-      addIdentifyLog("Re-search returned " + candidates.length + " ranked series candidate(s).");
+      setSeriesCandidates(manualCandidates);
+      addIdentifyLog("Re-search returned " + manualCandidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
-      if (candidates.length) await tryAutoSelectSeries(candidates, payload, issueSearchNumber, sessionId, controller);
+      if (manualCandidates.length) await tryAutoSelectSeries(manualCandidates, payload, issueSearchNumber, sessionId, controller);
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -2119,9 +2134,24 @@ function AppContent() {
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
                 <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
                 <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
+                  {previouslyTaggedCandidate && <button
+                    type="button"
+                    data-testid="previously-tagged-series-candidate"
+                    className={"series-result-card previously-tagged-series-card" + (selectedVolume?.id === previouslyTaggedCandidate.volume?.id ? " selected" : "")}
+                    onClick={() => void loadIssuesForVolume(previouslyTaggedCandidate.volume)}
+                  >
+                    <img src={previouslyTaggedCandidate.volume?.image?.medium_url ?? previouslyTaggedCandidate.volume?.image?.small_url ?? previouslyTaggedCandidate.volume?.image?.thumb_url ?? ""} alt="" />
+                    <span className="series-result-copy">
+                      <span className="previously-tagged-status"><small className="previously-tagged-label">Previously tagged</small><small className="verification-failed-badge">Failed verification</small></span>
+                      <strong>{previouslyTaggedCandidate.volume?.name}</strong>
+                      <small>{previouslyTaggedCandidate.volume?.start_year ?? "Year unknown"} · {previouslyTaggedCandidate.volume?.publisher?.name ?? previouslyTaggedCandidate.volume?.publisher ?? "Publisher unknown"}</small>
+                      <small>{previouslyTaggedCandidate.volume?.count_of_issues ?? "?"} issues · ComicVine #{previouslyTaggedCandidate.volume?.id}{previouslyTaggedCandidate.saved_issue_id ? " · Saved issue ID " + previouslyTaggedCandidate.saved_issue_id : ""}</small>
+                      <small className="series-evidence">{previouslyTaggedCandidate.verification?.reason ?? "Did not pass automatic identification checks."}</small>
+                    </span>
+                  </button>}
                   {seriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
                 </div>
-                {!seriesCandidates.length && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
+                {!seriesCandidates.length && !previouslyTaggedCandidate && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
               </>}
               {identifyStage === "issues" && <>
                 {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
