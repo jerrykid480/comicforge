@@ -47,6 +47,28 @@ function formatSize(bytes = 0) {
   return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
 }
 
+async function copyTextToClipboard(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // Fall back for local HTTP deployments where the Clipboard API is unavailable.
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = value;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  textarea.remove();
+  return copied;
+}
+
 function buildRenameExample(template: string, issuePadding: string, volumePadding: string) {
   const values = {
     series: "Batman",
@@ -130,6 +152,8 @@ function AppContent() {
   const [confirmDialog, setConfirmDialog] = useState<"clear-cache" | "rename" | null>(null);
   const [repairPrompt, setRepairPrompt] = useState<RepairPromptItem[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [inspectionErrorOpenPath, setInspectionErrorOpenPath] = useState<string | null>(null);
+  const [inspectionErrorCopyStatus, setInspectionErrorCopyStatus] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"cache" | "renaming" | "inspection">("cache");
   const [autoRepair, setAutoRepair] = useState(false);
@@ -1861,8 +1885,56 @@ function AppContent() {
                       {pendingMetadataChanges[item.path]
                         ? <span className="auto-run-file-status changes">Changes</span>
                         : autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
-                      {item.ok ? <CheckCircle2 size={15} className="file-valid" /> : <X size={15} className="file-invalid" />}
+                      {item.ok && <CheckCircle2 size={15} className="file-valid" />}
                     </button>
+                    {!item.ok && <span
+                      className="inspection-error-anchor"
+                      onMouseEnter={() => setInspectionErrorOpenPath(item.path)}
+                      onMouseLeave={() => setInspectionErrorOpenPath((current) => current === item.path ? null : current)}
+                      onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                          setInspectionErrorOpenPath((current) => current === item.path ? null : current);
+                        }
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          setInspectionErrorOpenPath(null);
+                        }
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="inspection-error-trigger"
+                        aria-label={`Show inspection error for ${item.path.split("/").pop()}`}
+                        aria-haspopup="dialog"
+                        aria-expanded={inspectionErrorOpenPath === item.path}
+                        onFocus={() => setInspectionErrorOpenPath(item.path)}
+                        onClick={() => setInspectionErrorOpenPath((current) => current === item.path ? null : item.path)}
+                      >
+                        <X size={15} className="file-invalid" />
+                      </button>
+                      {inspectionErrorOpenPath === item.path && <div
+                        className="inspection-error-popover"
+                        role="dialog"
+                        aria-label={`Inspection error for ${item.path.split("/").pop()}`}
+                      >
+                        <p className="inspection-error-message">{item.error || "No inspection error details were returned."}</p>
+                        <div className="inspection-error-actions">
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={async () => {
+                              const copied = await copyTextToClipboard(item.error || "No inspection error details were returned.");
+                              setInspectionErrorCopyStatus(copied ? "Copied" : "Copy unavailable. Select the error text to copy it.");
+                            }}
+                          >
+                            {inspectionErrorCopyStatus === "Copied" ? "Copied" : "Copy error"}
+                          </button>
+                          <span role="status">{inspectionErrorCopyStatus}</span>
+                        </div>
+                      </div>}
+                    </span>}
                   </div>
                 ))}
               </div>
