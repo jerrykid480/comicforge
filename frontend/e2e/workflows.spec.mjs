@@ -187,7 +187,7 @@ test("bulk edit asks for confirmation before clearing a selected field", async (
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Bulk Edit");
 
-  const editor = page.getByRole("region", { name: "Bulk edit comics" });
+  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
   await expect(editor).toBeVisible();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.getByRole("button", { name: "Apply to selected comics" }).click();
