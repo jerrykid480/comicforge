@@ -47,6 +47,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 ## Recent verified development
 
 - PR #273 limits durable and displayed Auto Run history to the most recent finished run, while retaining all active/queued jobs.
+- Current PR adds a dedicated latest-finished-job lookup so the missed-completion popup requests exactly that one retained run, independent of newer active jobs.
 - PR #270 aligned XML save and deletion activity displays, with post-merge CI passing.
 - PR #269 fixed outside-image lightbox dismissal.
 - PR #268 completed CR-004 incremental Auto Run polling and bounded event responses.
@@ -78,7 +79,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR
 - CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
 - CR-005: Make inspection-triggered archive migration and duplicate repair visible and establish an explicit product policy.
 - CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
-- CR-009: Account for all missed Auto Run completions in startup recovery notifications.
+- CR-009: Use the single retained finished Auto Run job for startup recovery. Implementation is in PR and awaits CI/merge.
 - CR-010: Add browser-level regression coverage for key React workflows.
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
