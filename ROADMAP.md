@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Fresh baseline established 2026-12-24. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268. The XML save activity display was aligned with deletion in PR #270, and the Activity Center redesign was completed in PR #271.
+**Status:** Fresh baseline established 2026-12-24. The approved CBZ archive-write optimization is complete. The universal 500-comic operation limit was completed in merged PR #266. CR-004 incremental Auto Run polling was completed in PR #268. The XML save activity display was aligned with deletion in PR #270, the Activity Center redesign was completed in PR #271, and PR #273 is open to reduce Auto Run history to the single most recent finished run.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -24,7 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-- No implementation work is currently in progress.
+- PR #273 (open): retain/display only the most recent finished Auto Run, keep active/queued jobs visible, and restore the prior Active operations progress display for running Auto Run jobs. Remove the aggregate Running/Completed/Needs attention counters.
 
 ## Completed work
 

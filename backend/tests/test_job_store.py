@@ -247,12 +247,30 @@ def test_worker_records_processor_failures_and_continues(tmp_path: Path):
     asyncio.run(exercise())
 
 
-def test_list_jobs_returns_recent_jobs_with_decoded_options(tmp_path: Path):
+def test_list_jobs_returns_active_jobs_and_only_the_most_recent_finished_job(tmp_path: Path):
+    from datetime import datetime, timedelta, timezone
+
     store = JobStore(tmp_path)
-    first = store.create_job([{"path": "/first.cbz"}], options={"dry_run": True})
-    second = store.create_job([{"path": "/second.cbz"}], options={"dry_run": False})
-    jobs = store.list_jobs(limit=10)
-    assert {job["id"] for job in jobs} == {first, second}
+    older = store.create_job([{"path": "/older.cbz"}], options={"dry_run": True})
+    newest = store.create_job([{"path": "/newest.cbz"}], options={"dry_run": False})
+    active = store.create_job([{"path": "/active.cbz"}])
+    now = datetime.now(timezone.utc)
+    with store._connect() as connection:
+        connection.execute(
+            "UPDATE jobs SET status='completed', finished_at=?, updated_at=? WHERE id=?",
+            ((now - timedelta(seconds=1)).isoformat(), (now - timedelta(seconds=1)).isoformat(), older),
+        )
+        connection.execute(
+            "UPDATE jobs SET status='completed_with_errors', finished_at=?, updated_at=? WHERE id=?",
+            (now.isoformat(), now.isoformat(), newest),
+        )
+        connection.execute(
+            "UPDATE jobs SET status='running', started_at=? WHERE id=?",
+            (now.isoformat(), active),
+        )
+
+    jobs = store.list_jobs(limit=100)
+    assert {job["id"] for job in jobs} == {newest, active}
     assert all(isinstance(job["options"], dict) for job in jobs)
 
 
