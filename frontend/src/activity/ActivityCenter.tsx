@@ -83,7 +83,7 @@ export default function ActivityCenter(){
      {a.progress!==null&&<><div className="activity-progress-meta"><span>Progress</span><strong>{Math.round(a.progress)}%</strong></div><div className="activity-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.progress}><span style={{width:a.progress+"%"}}/></div></>}
      {a.detail&&<small>{a.detail}</small>}
     </article>)}</>}
-    {autoRunHistory.length>0&&<><div className="activity-history-heading"><strong>Auto Run history</strong><span>{autoRunHistory.length} retained jobs</span></div>{autoRunHistory.map(renderAutoRun)}</>}
+    {autoRunHistory.length>0&&<><div className="activity-history-heading"><strong>Auto Run history</strong><span>Most recent completed run</span></div>{autoRunHistory.map(renderAutoRun)}</>}
     {otherCompleted.length>0&&<><div className="activity-history-heading"><strong>Recent results</strong><button className="secondary-button" onClick={clearCompleted}>Clear notifications</button></div>{otherCompleted.map(a=><article className={`activity-item activity-result ${a.status}`} key={a.id}>
      <div className="activity-item-heading">{a.status==="success"?<CheckCircle2 size={17}/>:<CircleAlert size={17}/>}<div><strong>{a.title}</strong><p>{a.message}</p><small>Finished {formatDate(a.finishedAt??a.updatedAt)} · {formatDuration(a.startedAt,a.finishedAt??a.updatedAt)}</small>{a.detail&&<small>{a.detail}</small>}</div><button className="icon-button" aria-label={`Dismiss ${a.title} notification`} onClick={()=>dismissActivity(a.id)}><X size={15}/></button></div>
     </article>)}</>}
