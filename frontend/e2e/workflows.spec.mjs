@@ -135,7 +135,9 @@ async function launchApp(page, options = {}) {
         });
       }
       return json({
-        results: (body?.paths ?? []).map((path) => ({ path, ok: true, inspection: structuredClone(inspection) })),
+        results: (body?.paths ?? []).map((path) => options.inspectionErrors?.[path]
+          ? { path, ok: false, error: options.inspectionErrors[path] }
+          : { path, ok: true, inspection: structuredClone(inspection) }),
       });
     }
     if (pathname === "/api/providers/comicvine/search") {
@@ -177,6 +179,39 @@ async function launchApp(page, options = {}) {
   await expect(page.getByText("API connected")).toBeVisible();
   return state;
 }
+
+test("failed comic inspection exposes a hoverable, copyable error without enabling selection", async ({ page, context }) => {
+  const errorText = "Unexpected inspection error. Check the server logs for details.";
+  const state = await launchApp(page, {
+    inspectionErrors: { [comicPath]: errorText },
+  });
+
+  await page.getByRole("button", { name: "Open files" }).click();
+  await page.getByRole("checkbox", { name: comicPath }).check();
+  await page.getByRole("button", { name: "Open selected files" }).click();
+
+  const fileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await expect(fileRow.locator(".selected-file")).toBeDisabled();
+  const trigger = page.getByRole("button", { name: `Show inspection error for ${comicPath}` });
+  await trigger.hover();
+
+  const popover = page.getByRole("dialog", { name: `Inspection error for ${comicPath}` });
+  await expect(popover).toBeVisible();
+  await expect(popover.getByText(errorText)).toBeVisible();
+  await popover.hover();
+  await expect(popover).toBeVisible();
+
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await popover.getByRole("button", { name: "Copy error" }).click();
+  await expect(popover.getByRole("status")).toHaveText("Copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(errorText);
+
+  await trigger.focus();
+  await expect(popover).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(popover).not.toBeVisible();
+  expect(state.requests.some((request) => request.pathname === "/api/comics/inspect-mapped")).toBe(true);
+});
 
 test("directory inspection reports non-JSON batch responses inside the folder picker", async ({ page }) => {
   const state = await launchApp(page, {
