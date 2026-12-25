@@ -36,7 +36,7 @@ Verified implementation areas include:
 - Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management. Cache payload bytes and actual SQLite disk usage are reported separately.
 - Archive-aware HTTP revalidation for thumbnail and high-resolution cover images.
 - Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 resolved by PR #268), and bounded finished-job history. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
-- Activity Center reporting for active operations, recent session notifications, and durable Auto Run history, including per-outcome counts and expandable per-comic results. Auto Run history displays only the most recent finished run while keeping all active/queued jobs visible. The one-finished-job limit is implemented in PR #273.
+- Activity Center reporting for active operations, recent session notifications, and durable Auto Run history, including per-outcome counts and expandable per-comic results. Running Auto Run jobs remain in Active operations with their live message, elapsed time, and progress percentage/bar. Finished Auto Run history displays only the most recent finished run while keeping all active/queued jobs visible. The one-finished-job limit is implemented in PR #273.
 - Persistent application settings and SQLite-backed cache and job storage.
 - Docker packaging with CI build, runtime smoke testing on pull requests, and image publishing.
 
