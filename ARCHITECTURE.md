@@ -214,7 +214,7 @@ Auto Run is a durable backend job, not a browser-only loop.
 7. A normal run checks the archive fingerprint again before saving. If the file changed after queueing or during identification, the item fails without applying stale changes.
 8. Each successful save returns fresh inspection data. Unmatched and failed items remain distinguishable.
 
-The current fingerprint is file size plus modification time in nanoseconds. It protects against ordinary changes but is not a content hash.
+Auto Run fingerprints include the file's device, inode, size, modification time in nanoseconds, and change time in nanoseconds. Device/inode detects path replacement even when size and modification time are preserved; change time detects ordinary in-place writes whose modification time is restored. This is a lightweight filesystem-identity/change fingerprint, not a cryptographic content hash. Filesystems that do not provide meaningful inode or change-time values offer weaker protection. No full-archive hashing is performed, avoiding an additional read of potentially multi-gigabyte comics.
 
 ### Restart and retry behavior
 
