@@ -11,6 +11,7 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 ## Repository state
 
 - PR #279 merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`. The metadata migration popup now uses three equal-width icon-over-label actions matching mobile navigation.
+- PR #281 updates the inspection completion notice from “Metadata repair completed” to “Metadata migration completed” so the success message uses the approved feature terminology.
 
 - CR-005 was completed by merged PR #277 (`4fadae625bf55f2f127431be1b8f7d92022e4209`). The Off-by-default Auto Migration setting, read-only inspection previews, explicit migration actions, and migration reporting are on `main`.
 
@@ -47,6 +48,8 @@ Supported archive scope remains CBZ and CBR. CB7 and other archive formats are n
 See [README.md](README.md) for installation and user-facing instructions. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current technical map and [CODE_REVIEW.md](CODE_REVIEW.md) for findings and risks. These project records are intentionally not linked from README.
 
 ## Recent verified development
+
+- PR #281: change the inspection success heading to “Metadata migration completed” to align with the approved Auto Migration terminology. CI pending.
 
 - PR #279: aligned the metadata migration popup actions as three equal-width icon-over-label buttons (Migrate, Open, Auto Migration). All seven PR Application CI jobs passed, including frontend tests/build and repository integrity. Merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`.
 
