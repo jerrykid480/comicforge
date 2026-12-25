@@ -41,7 +41,7 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 |---|---|
 | `GET /api/health`, `GET /api/status` | Health and product/version/schema information |
 | `GET /api/files` | Paginated browsing of the mapped library |
-| `POST /api/comics/discover-folder` | Create or page through a recursive folder-discovery snapshot |
+| `GET /api/comics/discover-folder` | Create or page through a recursive folder-discovery snapshot |
 | `POST /api/comics/inspect-mapped` | Inspect selected mapped CBZ/CBR files |
 | `POST /api/comics/inspect-folder` | Inspect up to 100 comics in a folder |
 | `POST /api/comics/save-metadata` | Validate and save ComicInfo metadata |
@@ -56,7 +56,7 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `GET /api/jobs`, `GET /api/jobs/{id}` | List jobs or return one job and its items |
 | `GET /api/jobs/{id}/events` | Read persisted progress events after an event ID |
 | `POST /api/jobs/{id}/items/{item_id}/retry` | Retry one failed item with a fresh baseline |
-| `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache/{category}` | Cache statistics, cleanup, and category clearing |
+| `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache`, `DELETE /api/cache/{category}` | Cache statistics, cleanup, and category clearing |
 | `GET /api/settings`, `PUT /api/settings` | Persistent application preferences |
 
 The separate `POST /inspect` upload endpoint in `api/comics.py` is not the primary mapped-library UI flow.
