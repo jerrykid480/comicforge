@@ -503,7 +503,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
       ) : (
         <div className="metadata-technical">
-          <div className="metadata-cover-action">
+          <div className={replacementCover ? "metadata-cover-action has-replacement" : "metadata-cover-action"}>
             <div><strong>Front cover</strong><span>{replacementCover ? `Replacement selected: ${replacementCover.name}` : "The current cover stays unchanged unless you choose a replacement."}</span></div>
             <button ref={replaceCoverTriggerRef} type="button" className="secondary-button" disabled={saving} onClick={() => setReplaceCoverOpen(true)}><ImagePlus size={15} /> Replace Cover</button>
           </div>
