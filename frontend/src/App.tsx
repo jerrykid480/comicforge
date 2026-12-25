@@ -353,7 +353,7 @@ function AppContent() {
     }
   }, [isDesktop, desktopSection, bulkEditOpen, selectedBulkCount, selectedPendingMetadataCount]);
 
-  const renameSelectionKey = selectedBulkPaths.join("\\n");
+  const renameSelectionKey = selectedBulkPaths.join("\n");
   useEffect(() => {
     // Keep the Rename panel and its preview in sync with every selection change.
     // This also handles adding more comics after the panel has already opened.
@@ -1366,7 +1366,7 @@ function AppContent() {
         activityId,
         "error",
         "Metadata migration failed",
-        [summary?.detail, message].filter(Boolean).join("\\n\\n"),
+        [summary?.detail, message].filter(Boolean).join("\n\n"),
       );
       throw reason;
     }
