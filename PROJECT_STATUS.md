@@ -10,8 +10,8 @@ This document is the current operational snapshot. Refresh it from GitHub and th
 
 ## Repository state
 
-- At the start of the code audit, `main` pointed to the application baseline commit above. PR #252 is merged; the current audit PR adds documentation only and does not change application code.
-- PR #251 and PR #252 are merged.
+- At the start of the code audit, `main` pointed to the application baseline commit above. PR #252 is merged. This audit is being delivered in a documentation-only PR and does not change application code.
+- PR #251 and PR #252 are merged. PR #252's seven PR checks passed, including its Docker runtime smoke test.
 - No other open pull requests or open issues were found at the start of the audit.
 - The post-merge Application CI run [#51717043899](https://github.com/jerrykid480/comicforge/actions/runs/51717043899) completed successfully.
 - All seven jobs completed successfully: repository integrity, branding validation, backend tests, frontend identification tests and build, Compose validation, Unraid template generation, and Docker build/publish.
