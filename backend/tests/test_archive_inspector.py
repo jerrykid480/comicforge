@@ -423,3 +423,24 @@ def test_rejects_duplicate_comicinfo_paths_with_mixed_separators() -> None:
 
     with pytest.raises(ArchiveInspectionError, match="multiple ComicInfo"):
         inspect_cbz(stream)
+
+
+
+def test_inspects_cbr_with_windows_style_member_paths(monkeypatch) -> None:
+    xml = b"<ComicInfo><Series>Batman</Series><Number>1</Number></ComicInfo>"
+    FakeRarFile.entries = [
+        FakeRarInfo("pages\\001.jpg", b"page"),
+        FakeRarInfo("metadata\\ComicInfo.xml", xml),
+    ]
+    FakeRarFile.contents = {
+        "pages\\001.jpg": b"page",
+        "metadata\\ComicInfo.xml": xml,
+    }
+    monkeypatch.setattr(archive_inspector.rarfile, "RarFile", FakeRarFile)
+
+    result = inspect_cbr(BytesIO(b"mock RAR"), "Batman 001.cbr")
+
+    assert result["metadata_source"] == "ComicInfo.xml"
+    assert result["metadata"]["series"] == "Batman"
+    assert result["pages"] == ["pages\\001.jpg"]
+    assert result["cover_entry"] == "pages\\001.jpg"
