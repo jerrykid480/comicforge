@@ -7,12 +7,11 @@ import os
 import shutil
 import tempfile
 import zipfile
-
-from zipremove import ZipFile as RepackingZipFile
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
 import rarfile
+from zipremove import ZipFile as RepackingZipFile
 
 from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
 from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
