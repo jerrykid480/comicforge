@@ -3,8 +3,8 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `4274e6988e0ad95998143b83613bc98a41bd49aa`  
-**Latest merged PR:** [#273, Keep only the latest finished Auto Run in Activity Center](https://github.com/jerrykid480/comicforge/pull/273)
+**Verified application baseline commit:** `757481efc086438599ac9e370ed16c06089e982c`  
+**Latest merged PR:** [#275, Use the single latest finished Auto Run for recovery](https://github.com/jerrykid480/comicforge/pull/275)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
@@ -47,7 +47,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 ## Recent verified development
 
 - PR #273 limits durable and displayed Auto Run history to the most recent finished run, while retaining all active/queued jobs.
-- Current PR adds a dedicated latest-finished-job lookup so the missed-completion popup requests exactly that one retained run, independent of newer active jobs.
+- PR #275 adds a dedicated latest-finished-job lookup so the missed-completion popup requests exactly that one retained run, independent of newer active jobs. PR and post-merge CI passed all seven jobs.
 - PR #270 aligned XML save and deletion activity displays, with post-merge CI passing.
 - PR #269 fixed outside-image lightbox dismissal.
 - PR #268 completed CR-004 incremental Auto Run polling and bounded event responses.
@@ -79,7 +79,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR
 - CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
 - CR-005: Make inspection-triggered archive migration and duplicate repair visible and establish an explicit product policy.
 - CR-007: Consider stronger Auto Run archive fingerprints than size and modification time alone.
-- CR-009: Use the single retained finished Auto Run job for startup recovery. Implementation is in PR and awaits CI/merge.
+- CR-009: Resolved by merged PR #275. Startup recovery requests the single retained finished Auto Run directly through `GET /api/jobs/latest-finished`; PR and post-merge CI both passed all seven jobs.
 - CR-010: Add browser-level regression coverage for key React workflows.
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
