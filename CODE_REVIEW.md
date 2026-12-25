@@ -83,10 +83,10 @@ Mapped CBZ inspection previously migrated legacy embedded metadata and repaired 
 
 - Add an Off-by-default Auto Migration On/Off setting.
 - With Auto Migration Off, inspection does not modify the archive. The popup offers Migrate now, Open without changes, and Enable Auto Migration.
-- Repair moves existing metadata from its outdated embedded storage container into the current ComicInfo.xml standard. The metadata information is preserved, not wiped. For duplicate ComicInfo.xml entries, keep the newest copy and normalize it.
+- Repair moves existing metadata from its outdated embedded storage container into the current ComicInfo.xml standard. The metadata information is preserved, not wiped. For duplicate ComicInfo.xml entries, normalize by keeping the newest copy at the root-level ComicInfo.xml path.
 - Open without changes uses the existing embedded metadata and leaves the archive unchanged.
 - Enable Auto Migration turns the setting on for future inspections only. It does not repair the comic that triggered the popup.
-- With Auto Migration On, supported repairs run during inspection and are reported in inspection results.
+- With Auto Migration On, supported migrations and normalizations run during inspection and are reported in inspection results.
 
 **Implementation:** In progress on branch `fix/cr-005-explicit-inspection-repair`. The branch adds a persistent setting, non-mutating legacy metadata preview, duplicate-aware read-only inspection, explicit repair endpoint, popup actions, and regression tests. CI and review are pending.
 
