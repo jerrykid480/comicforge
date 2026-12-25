@@ -112,7 +112,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
       activityId,
       failed.length ? "error" : "success",
       failed.length ? `Bulk Edit finished: ${succeeded} saved, ${failed.length} failed` : `Bulk Edit completed: ${succeeded} comics saved`,
-      failureDetails || successDetails,
+      [successDetails, failureDetails].filter(Boolean).join("\\n\\n"),
     );
     setSaving(false);
     setFinished(true);
