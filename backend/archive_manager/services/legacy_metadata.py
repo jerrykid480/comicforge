@@ -477,7 +477,7 @@ def _install_staged_archive(staged: Path, source: Path) -> None:
     rollback.unlink(missing_ok=True)
 
 
-def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
+def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> dict[str, Any]:
     """Atomically normalize embedded legacy metadata in a CBZ into ComicInfo v2.0.
 
     Existing ComicInfo values win. Missing values are filled from ComicBookInfo,
@@ -502,8 +502,15 @@ def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
                 info for info in entries
                 if not info.is_dir() and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
             ]
-            if len(comicinfo_entries) > 1:
+            duplicate_comicinfo = len(comicinfo_entries) > 1
+            if duplicate_comicinfo and not dry_run:
                 return {"migrated": False, "reason": "multiple_comicinfo"}
+            if duplicate_comicinfo:
+                newest = max(
+                    enumerate(comicinfo_entries),
+                    key=lambda item: (tuple(item[1].date_time), item[0]),
+                )[1]
+                comicinfo_entries = [newest]
             legacy_members: dict[str, tuple[str, dict[str, Any]]] = {}
             for info in entries:
                 if info.is_dir():
@@ -523,7 +530,11 @@ def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
             has_comicbookinfo = comicbookinfo_data is not None
             has_legacy = bool(has_comicbookinfo or legacy_members)
             if not has_legacy:
-                return {"migrated": False, "reason": "no_legacy_metadata"}
+                return {
+                    "migrated": False,
+                    "reason": "no_legacy_metadata",
+                    "duplicate_comicinfo": duplicate_comicinfo,
+                }
             existing_xml = b"<ComicInfo />"
             if comicinfo_entries:
                 info = comicinfo_entries[0]
@@ -555,6 +566,18 @@ def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
                 name for name, (kind, _) in legacy_members.items()
                 if kind != "metroninfo"
             }
+            removed_formats = sorted(
+                {kind for kind, _ in legacy_members.values() if kind != "metroninfo"}
+                | ({"ComicBookInfo"} if has_comicbookinfo else set())
+            )
+            if dry_run:
+                return {
+                    "migrated": False,
+                    "needs_repair": True,
+                    "duplicate_comicinfo": duplicate_comicinfo,
+                    "removed_formats": removed_formats,
+                    "metadata": merged,
+                }
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 output.comment = b"" if has_comicbookinfo else comment
                 wrote_comicinfo = False
@@ -599,10 +622,7 @@ def migrate_cbz_legacy_metadata(path: str | Path) -> dict[str, Any]:
         _install_staged_archive(temporary, source)
         return {
             "migrated": True,
-            "removed_formats": sorted(
-                {kind for kind, _ in legacy_members.values() if kind != "metroninfo"}
-                | ({"ComicBookInfo"} if has_comicbookinfo else set())
-            ),
+            "removed_formats": removed_formats,
             "metadata": inspection.get("metadata") or {},
         }
     except (OSError, zipfile.BadZipFile, RuntimeError, ComicInfoXmlError, LegacyMetadataError) as exc:
