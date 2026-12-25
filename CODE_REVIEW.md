@@ -161,7 +161,7 @@ The reported behavior is that one-word directory names open, while directory nam
 
 **Correction merged:** [PR #295](https://github.com/jerrykid480/comicforge/pull/295) emits spaces as `%20` for browse and discovery requests, replaces raw JSON parsing failures with HTTP-status diagnostics, displays discovery errors inside the picker, and adds a backend regression test for `Y The Last Man`. All seven PR Application CI jobs passed, including the Docker smoke test.
 
-**Follow-up correction under review:** [PR #297](https://github.com/jerrykid480/comicforge/pull/297) logs and isolates unexpected per-comic inspection exceptions so the rest of a batch can continue. The shared frontend request now validates the response and reports HTTP status, content type, and a short response preview instead of exposing a native JSON parse exception. Regression coverage exercises both behaviors.
+**Follow-up correction merged:** [PR #297](https://github.com/jerrykid480/comicforge/pull/297) logs and isolates unexpected per-comic inspection exceptions so the rest of a batch can continue. The shared frontend request now validates the response and reports HTTP status, content type, and a short response preview instead of exposing a native JSON parse exception. Regression coverage exercises both behaviors.
 
 **Status:** PR #295's path-encoding correction is merged as `f2140e119fcaa78c8397aa225c3cf0d21017b859`. PR #297 is under review. Keep CR-012 open until CI passes and the deployed Docker folder-open flow is field-tested. The precise production trigger remains unconfirmed.
 
