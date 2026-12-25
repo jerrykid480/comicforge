@@ -1080,7 +1080,7 @@ function AppContent() {
       try {
         payload = responseText ? JSON.parse(responseText) : null;
       } catch {
-        const preview = responseText.replace(/\\s+/g, " ").slice(0, 160);
+        const preview = responseText.replace(/\s+/g, " ").slice(0, 160);
         throw new Error(
           `Inspection request returned a non-JSON response (HTTP ${response.status}, ${contentType})`
           + (preview ? `: ${preview}` : "."),
