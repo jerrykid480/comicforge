@@ -20,6 +20,7 @@ from archive_manager.services.archive_inspector import (
     ArchiveInspectionError,
     _natural_key,
     inspect_cbz,
+    inspect_cbr,
 )
 from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
@@ -274,6 +275,14 @@ def stage_cbr_as_cbz_metadata_update(
                 )
             if converted_pages != expected_pages:
                 raise CBZWriteError("bsdtar changed page names or order")
+            with zipfile.ZipFile(temporary, "r") as validation:
+                bad_member = validation.testzip()
+                if bad_member is not None:
+                    raise CBZWriteError(f"bsdtar output failed CRC validation: {bad_member}")
+            with temporary.open("rb") as stream:
+                fast_inspection = inspect_cbz(stream, source.stem + ".cbz")
+            if fast_inspection.get("metadata") is None or fast_inspection.get("pages") != expected_pages:
+                raise CBZWriteError("bsdtar output failed ComicInfo or page-list validation")
             if progress_callback:
                 progress_callback(max(1, len(entries)), max(1, len(entries)))
         except Exception as exc:
