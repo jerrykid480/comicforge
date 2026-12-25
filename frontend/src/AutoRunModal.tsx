@@ -64,6 +64,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const onJobCompletedRef = useRef(onJobCompleted);
   onJobCompletedRef.current = onJobCompleted;
   const lastEventId = useRef(0);
+  const pollInFlight = useRef(false);
   const checkedJobsRef = useRef(false);
   const onRestoreFilesRef = useRef(onRestoreFiles);
   const onStatusChangeRef = useRef(onStatusChange);
@@ -138,7 +139,10 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   useEffect(() => {
     if (!jobId || !started) return;
     let cancelled = false;
+    let timer: number;
     const poll = async () => {
+      if (pollInFlight.current) return;
+      pollInFlight.current = true;
       try {
         const payload = await requestJson<{
           job: any;
@@ -199,13 +203,18 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
         }
         setRunning(isActive);
         onRunningChange(isActive);
-        if (!isActive) setError(payload.job.error ?? null);
+        if (!isActive) {
+          setError(payload.job.error ?? null);
+          window.clearInterval(timer);
+        }
         // A backlog is drained over successive bounded polls, never as one large response.
       } catch (reason) {
         if (!cancelled) setError(reason instanceof Error ? reason.message : "Could not refresh Auto Run progress.");
+      } finally {
+        pollInFlight.current = false;
       }
     };
-    const timer = window.setInterval(() => void poll(), 1500);
+    timer = window.setInterval(() => void poll(), 1500);
     void poll();
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [jobId, started, syncJob]);
