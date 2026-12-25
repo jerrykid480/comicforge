@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, ListChecks, ListX, MoreHorizontal, Pencil, Play, RefreshCw, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
+import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, ListChecks, ListX, MoreHorizontal, Pencil, Play, RefreshCw, Repeat, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
@@ -1497,10 +1497,11 @@ function AppContent() {
         <ConfirmDialog
           title="Embedded metadata needs updating"
           description={`${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata")) ? "ComicForge found metadata stored in an older embedded format. Migration does not wipe embedded metadata. It moves the existing information from that outdated storage container into the current ComicInfo.xml standard, preserving the metadata." : "ComicForge found multiple embedded ComicInfo.xml files. Normalization keeps the newest copy and places it at the root-level ComicInfo.xml standard."}${repairPrompt.some((item) => item.repair_types.includes("legacy_metadata") && item.repair_types.includes("duplicate_comicinfo")) ? " It will also keep the newest ComicInfo.xml copy and normalize its location." : ""} No archive is changed unless you choose Migrate. Enabling Auto Migration only affects future inspections, it does not change this comic.`}
+          actionLayout="icon"
           actions={[
-            { label: "Migrate now", variant: "primary", onClick: repairDetectedComics },
-            { label: "Open without changes", variant: "secondary", onClick: () => setRepairPrompt([]) },
-            { label: autoRepair ? "Auto Migration is On" : "Enable Auto Migration", variant: "secondary", disabled: autoRepair, onClick: async () => { await saveAutoRepairSetting(true); } },
+            { label: "Migrate", icon: ArrowRightLeft, variant: "primary", onClick: repairDetectedComics },
+            { label: "Open", icon: BookOpen, variant: "secondary", onClick: () => setRepairPrompt([]) },
+            { label: autoRepair ? "Auto Migration On" : "Auto Migration", icon: Repeat, variant: "secondary", disabled: autoRepair, onClick: async () => { await saveAutoRepairSetting(true); } },
           ]}
           onClose={() => setRepairPrompt([])}
         />

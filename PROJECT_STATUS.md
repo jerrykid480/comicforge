@@ -3,12 +3,14 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `4fadae625bf55f2f127431be1b8f7d92022e4209`  
-**Latest merged PR:** [#277, Implement explicit inspection metadata repair controls (CR-005)](https://github.com/jerrykid480/comicforge/pull/277)
+**Verified application baseline commit:** `23d6030800db6dec9458ed8d928f5b340ddf1226`  
+**Latest merged PR:** [#278, Remove redundant close button from Settings modal](https://github.com/jerrykid480/comicforge/pull/278)
 
 This document is the current operational snapshot. Refresh it from GitHub and the code whenever project work is resumed or a material change is merged.
 
 ## Repository state
+
+- PR #279 is open for the metadata migration popup's equal-width icon-over-label action layout. It is based on current `main` after merged PR #278.
 
 - CR-005 was completed by merged PR #277 (`4fadae625bf55f2f127431be1b8f7d92022e4209`). The Off-by-default Auto Migration setting, read-only inspection previews, explicit migration actions, and migration reporting are on `main`.
 
@@ -45,6 +47,8 @@ Supported archive scope remains CBZ and CBR. CB7 and other archive formats are n
 See [README.md](README.md) for installation and user-facing instructions. See [ARCHITECTURE.md](ARCHITECTURE.md) for the current technical map and [CODE_REVIEW.md](CODE_REVIEW.md) for findings and risks. These project records are intentionally not linked from README.
 
 ## Recent verified development
+
+- PR #278: removed the redundant Settings modal footer Close button, retaining the top-right X and existing backdrop/Escape dismissal. Merged as `23d6030800db6dec9458ed8d928f5b340ddf1226`; all seven PR CI jobs passed.
 
 - PR #277: explicit inspection metadata migration controls, Off-by-default Auto Migration setting, read-only inspection previews, explicit migration actions, and migration reporting. Merged as `4fadae625bf55f2f127431be1b8f7d92022e4209`; all seven required PR CI jobs passed.
 
