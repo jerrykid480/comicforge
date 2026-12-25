@@ -1030,9 +1030,14 @@ function AppContent() {
   const pickerFiles = useMemo(() => pickerBrowse?.entries.filter((entry) => entry.kind === "file") ?? [], [pickerBrowse]);
 
   function togglePickerFile(filePath: string) {
-    setPickerSelection((current) => current.includes(filePath)
-      ? current.filter((item) => item !== filePath)
-      : [...current, filePath]);
+    setPickerSelection((current) => {
+      if (current.includes(filePath)) return current.filter((item) => item !== filePath);
+      if (current.length >= MAX_BULK_COMIC_ITEMS) {
+        setPickerError(`Select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+        return current;
+      }
+      return [...current, filePath];
+    });
   }
 
   async function requestInspection(paths: string[]): Promise<InspectionResult[]> {
@@ -1072,6 +1077,10 @@ function AppContent() {
 
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
+    if (paths.length > MAX_BULK_COMIC_ITEMS) {
+      setError(`Select no more than ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+      return;
+    }
     if (pendingMetadataCount && !confirmed) {
       // Close the picker before showing the unsaved-changes confirmation.
       // Keeping both overlays mounted can put confirmation buttons above
