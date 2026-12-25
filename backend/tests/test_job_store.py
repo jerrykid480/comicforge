@@ -421,3 +421,31 @@ def test_event_pages_are_bounded_and_report_cursor_recovery(tmp_path: Path):
     assert len(page["events"]) == 25
     assert page["has_more"] is True
     assert page["next_after_id"] == page["events"][-1]["id"]
+
+def test_latest_finished_job_snapshot_ignores_newer_active_jobs(tmp_path: Path):
+    from datetime import datetime, timedelta, timezone
+
+    store = JobStore(tmp_path)
+    older = store.create_job([{"path": "/older.cbz"}])
+    latest = store.create_job([{"path": "/latest.cbz"}])
+    active = store.create_job([{"path": "/active.cbz"}])
+    now = datetime.now(timezone.utc)
+    with store._connect() as connection:
+        connection.execute(
+            "UPDATE jobs SET status='completed', finished_at=?, updated_at=? WHERE id=?",
+            ((now - timedelta(seconds=1)).isoformat(), (now - timedelta(seconds=1)).isoformat(), older),
+        )
+        connection.execute(
+            "UPDATE jobs SET status='completed_with_errors', finished_at=?, updated_at=? WHERE id=?",
+            (now.isoformat(), now.isoformat(), latest),
+        )
+        connection.execute(
+            "UPDATE jobs SET status='running', started_at=? WHERE id=?",
+            ((now + timedelta(seconds=1)).isoformat(), active),
+        )
+
+    snapshot = store.get_latest_finished_job_snapshot()
+    assert snapshot is not None
+    assert snapshot["job"]["id"] == latest
+    assert [item["path"] for item in snapshot["items"]] == ["/latest.cbz"]
+    assert snapshot["last_event_id"] == store.list_events(latest)[-1]["id"]
