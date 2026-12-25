@@ -92,9 +92,9 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 - PR #246 normalized Windows-style archive member paths.
 - PR #245 added repository-integrity checks and CI release gates.
 
-## Outstanding review findings
+## Review findings and accepted decisions
 
-The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR-003, and CR-004 are resolved. The remaining findings are not approved implementation commitments:
+All tracked code-review findings are resolved or have an explicitly accepted owner decision. CR-002 remains accepted current behavior and is not approved for change. The remaining validation opportunities in [CODE_REVIEW.md](CODE_REVIEW.md) are not implementation commitments:
 
 - CR-001: Resolved by merged PR #258, which streams retained archive members in bounded 1 MiB chunks and uses rename-based rollback.
 - CR-002: Accepted current behavior. The project owner chose to retain the existing manual-identification Notes proposal behavior, including its replacement of existing Notes when the proposal is accepted. No implementation change is approved.
@@ -107,7 +107,7 @@ The following items are recorded in [CODE_REVIEW.md](CODE_REVIEW.md). CR-001, CR
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
-CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented by PR #259. CR-003 was resolved by merged PR #266. Other findings are not approved implementation commitments.
+CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented by PR #259. CR-003 was resolved by merged PR #266. CR-010 was resolved by merged PR #287. Remaining validation opportunities are not approved implementation commitments.
 
 ## Verification required when resuming work
 
