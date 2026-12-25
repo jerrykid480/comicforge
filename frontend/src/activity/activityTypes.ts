@@ -1,2 +1,31 @@
 export type ActivityStatus = "running" | "success" | "error";
-export type ActivityItem = { id:string; title:string; message:string; status:ActivityStatus; progress:number|null; startedAt:number; updatedAt:number; detail?:string };
+export type AutoRunCounts = {
+ saved:number;
+ unchanged:number;
+ unmatched:number;
+ failed:number;
+ skipped:number;
+ pending:number;
+ running:number;
+};
+export type AutoRunItem = {
+ id:number;
+ path:string;
+ status:string;
+ error?:string|null;
+ result?:Record<string,unknown>|null;
+};
+export type ActivityItem = {
+ id:string;
+ title:string;
+ message:string;
+ status:ActivityStatus;
+ progress:number|null;
+ startedAt:number;
+ updatedAt:number;
+ finishedAt?:number|null;
+ detail?:string;
+ jobId?:string;
+ totalItems?:number;
+ counts?:AutoRunCounts;
+};
