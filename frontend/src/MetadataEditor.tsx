@@ -81,6 +81,10 @@ function sanitizeSummaryHtml(html: string): string {
 }
 
 const pageTypes = ["FrontCover", "InnerCover", "Roundup", "Story", "Advertisement", "Editorial", "Letters", "Preview", "BackCover", "Other", "Deleted"];
+
+function formatArchiveWriteMethod(payload: { write_method?: string; write_priority?: string }): string {
+  return `Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`;
+}
 export function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
   if (Array.isArray(metadata?.pages)) {
     return metadata.pages.map((page: any) => ({
@@ -263,7 +267,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         activityId,
         "success",
         actionLabel,
-        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`,
+        `File: ${payload.path ?? path} · ${formatArchiveWriteMethod(payload)}`,
       );
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
@@ -350,7 +354,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         activityId,
         "success",
         "XML deleted",
-        `File: ${payload.path ?? path} · Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`,
+        `File: ${payload.path ?? path} · ${formatArchiveWriteMethod(payload)}`,
       );
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined);
