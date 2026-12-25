@@ -190,7 +190,7 @@ def test_validate_cbz_integrity_rejects_corrupted_archive(tmp_path: Path) -> Non
         validate_cbz_integrity(archive_path)
 
 
-def test_repairs_duplicate_comicinfo_by_retaining_newest_entry(tmp_path: Path) -> None:
+def test_repairs_duplicate_comicinfo_by_retaining_newest_entry(tmp_path: Path, monkeypatch) -> None:
     from datetime import datetime
     from zipfile import ZipInfo
     from archive_manager.services.cbz_writer import repair_cbz_multiple_comicinfo
@@ -205,6 +205,10 @@ def test_repairs_duplicate_comicinfo_by_retaining_newest_entry(tmp_path: Path) -
         archive.writestr(middle, b"<ComicInfo><Series>Middle Series</Series></ComicInfo>")
         archive.writestr(newer, b"<ComicInfo><Series>Newest Series</Series></ComicInfo>")
 
+    def reject_crc_scan(self):
+        raise AssertionError("duplicate metadata repair must not scan unchanged page CRCs")
+
+    monkeypatch.setattr(ZipFile, "testzip", reject_crc_scan)
     result = repair_cbz_multiple_comicinfo(source)
 
     assert result["metadata"]["series"] == "Newest Series"
