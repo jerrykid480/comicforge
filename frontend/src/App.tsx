@@ -122,8 +122,8 @@ function InspectionErrorIndicator({ item }: { item: InspectionResult }) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      setOpen(false);
       anchorRef.current?.querySelector("button")?.focus();
+      setOpen(false);
     };
     window.addEventListener("resize", reposition);
     window.addEventListener("scroll", reposition, true);
