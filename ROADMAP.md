@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-26 against `main` at `6479ee9a9c2ddf660b3672589f968beaf026a160`, after merged PR #325. Open Files supports double-click inspection of one file, and the Stage 1 local filter layout is complete. All seven post-merge Application CI jobs passed in run #1499.
+**Status:** Refreshed 2026-12-26 against `main` at `ed555dfc22b36e3c57599e86a20fdba11edec61d`, after merged PR #326. Open Files double-click inspection and Activity Center Auto Run history labels and filters are complete. All seven post-merge Application CI jobs passed in run #1506; the push-event Docker smoke test was skipped by workflow design.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -24,7 +24,6 @@ Items should be added only after:
 
 ## Work in progress
 
-**Activity Center Auto Run history presentation** is in progress: reuse the active Auto Run status-label styling for each comic result, and make the outcome count cards filter the expanded history for that individual run. This uses the existing durable job list and snapshot endpoints; it does not add a new history store or require another Auto Run.
 
 **Stage 1 ComicVine result filtering** is implemented in merged PR #323, with its dedicated left-aligned filter row completed in merged PR #324. The local funnel and expanding filter input remain separate from the ComicVine provider search form. The existing Re-search action continues to contact ComicVine; the funnel control opens a separate local filter popover that filters loaded suggestions live without changing their score order or contacting the provider. The previously tagged failed-verification result remains separate and visible.
 
@@ -33,6 +32,8 @@ Items should be added only after:
 The cover replacement feature is complete, including its dedicated modal, selected-state styling, and preview refresh after a successful save. Merged PR #314 addresses the follow-up usability defect where paste required focus on the drop area, using a modal-scoped document-level listener. The stale pending-metadata warning after a successful XML + cover save was fixed in merged PR #309, with a browser regression that opens a second comic after saving. The three previously failing `Y: The Last Man` volumes remain a separate undiagnosed field issue.
 
 ## Completed work
+
+- PR #326: expanded Auto Run history now uses the active workspace's status labels, and outcome count cards filter the selected run. Dry-run Changes are distinguished from Unchanged. Added Playwright coverage for filtering, clearing filters, and dry-run labels. All seven PR CI jobs and all seven post-merge Application CI jobs passed; the push-event Docker smoke test was skipped by workflow design.
 
 - PR #325: added double-click inspection for one comic in Open Files while preserving checkbox-based multi-file inspection. The Playwright regression and all seven post-merge Application CI jobs passed in run #1499; the push-event Docker smoke test was skipped by workflow design.
 
