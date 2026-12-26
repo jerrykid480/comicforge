@@ -199,13 +199,13 @@ Identification is evidence-based and intentionally conservative. Candidate score
 
 Stage 1 presents two independent search interactions. **Re-search** sends a new request to ComicVine using the editable series query. The adjacent funnel button opens a local result-filter popover; its search field filters the already loaded ordinary candidates live across series name, publisher, year, issue count, ComicVine ID, score, and evidence text. Filtering does not call the provider, reorder candidates, or alter scores. The failed previously tagged candidate remains separate and visible regardless of the filter. Dismissing the popover clears its query.
 
-### Stage One query field preferences
+### Stage One query field preference
 
-The Stage One provider query starts with the editable series query and can independently append ComicInfo Issue title and Year. The SQLite settings keys `comicvine_search_include_title` and `comicvine_search_include_year` default to `true`. The Issue tab exposes each preference as a compact Search switch directly above its field input, separate from the field's pending **Use match** control. Each switch writes only its own setting immediately through `/api/settings`.
+The SQLite setting `comicvine_search_include_title` defaults to `true` and controls only the initial ComicVine search query composition. Manual identification constructs the initial query from Series alone when disabled, or Series plus Issue title when enabled. Auto Run applies the same persisted setting when constructing its initial provider request. The compact magnifying-glass control immediately before Identify exposes this preference without occupying a metadata field.
 
-These preferences change only the string sent to ComicVine for each Stage One search interpretation. The original title and year values remain available to candidate verification and ranking, and neither preference is part of the metadata draft or ComicInfo save payload. Manual Re-search uses the same persisted preferences as initial identification. Year inclusion is independent of Issue title inclusion.
+The preference does not remove Issue title from request metadata or candidate ranking evidence. It does not change the editable Re-search behavior: requests made after the initial search retain the original title-appending behavior. Auto Run uses the setting for its initial search, while retaining title metadata for candidate ranking and later issue matching.
 
-The UI's normal automatic selection does not enable composite-title matching by default. Do not weaken the ambiguity rules casually.
+Year has no independent preference. Its query behavior is restored to the pre-PR #328 implementation: Year is appended only when the request includes an Issue title. The setting is stored in SQLite, saves immediately, and defaults to enabled. It is not part of the metadata draft or ComicInfo save payload.
 
 ### Issue selection
 
