@@ -17,7 +17,6 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "identify_result_layout": "grid",
     "auto_repair": False,
     "comicvine_search_include_title": True,
-    "comicvine_search_include_year": True,
 }
 
 
@@ -50,6 +49,7 @@ class AppSettingsStore:
                         CHECK (is_configured IN (0, 1))
                 )
             """)
+            connection.execute("DELETE FROM app_settings WHERE key = " + repr("comicvine_search_include_year"))
             connection.executemany(
                 "INSERT OR IGNORE INTO app_settings(key, value_json, is_configured) VALUES(?,?,0)",
                 (
