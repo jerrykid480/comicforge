@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
 **Review baseline:** `main` commit `64ae4664e25baf53135e640c55be781d3fb3592f`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #312  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #313  
 **Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
@@ -307,3 +307,17 @@ The picker creates a disk-backed browse snapshot on its first request. The front
 **Regression coverage:** Open the picker, close it, change the mocked root listing, reopen and verify the new listing appears. Then change the listing again, press Refresh, and verify the new listing appears. Assert these explicit requests omit `session_id`. Existing backend snapshot pagination coverage remains in place.
 
 **Status:** Resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`). The frontend now requests a fresh snapshot for explicit open, Refresh, and Comics root navigation, while pagination preserves its snapshot. The Playwright root-directory regression passed in PR Application CI run #1446 (all seven jobs passed). Post-merge Application CI run #1447 is in progress; final post-merge verification remains pending. Nested-folder behavior has not been field-tested.
+
+
+### CR-020: Replace Cover paste depends on focus within the drop area
+
+**Severity:** Medium, primary clipboard workflow is unreliable  
+**Area:** `frontend/src/MetadataEditor.tsx`, `frontend/e2e/workflows.spec.mjs`
+
+The Replace Cover paste handler was attached directly to the drop area. This required the browser's focused element to be that specific target, making paste fail when focus moved elsewhere in the modal. The previous regression test dispatched a synthetic paste event directly on the drop area and therefore did not verify the actual modal-wide interaction.
+
+**Approved correction:** While Replace Cover is open, register a temporary document-level capture-phase paste listener. Accept only clipboard file items whose MIME type is an image, route them through the existing `chooseReplacementCover` function, and remove the listener when the modal closes. Do not intercept text-only paste events or change the Browse Image, drag-and-drop, pending-file, or metadata-save paths. Do not force focus onto a particular paste target.
+
+**Regression coverage:** Open the modal, dispatch an image paste event at the document level without clicking or focusing the drop area, and verify the pending replacement preview appears. Also retain drag-and-drop, Browse Image, removal, and listener-lifecycle coverage.
+
+**Status:** Implementation and CI pending in PR #314.
