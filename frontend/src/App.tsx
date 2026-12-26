@@ -778,6 +778,10 @@ function AppContent() {
       ? inferredSeries + " " + title
       : inferredSeries;
     const query = comicVineSearchIncludeTitle ? originalQuery : inferredSeries;
+    const searchYear = metadata.title ? String(metadata.year ?? "").trim() : "";
+    const providerQuery = /^(?:19|20)\\d{2}$/.test(searchYear) && !query.includes(searchYear)
+      ? query + " " + searchYear
+      : query;
     identifyAbortRef.current?.abort();
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
@@ -796,7 +800,7 @@ function AppContent() {
     try {
       const payload = await searchComicVineSeries({
         query: originalQuery,
-        provider_query: query,
+        provider_query: providerQuery,
         publisher: metadata.publisher ?? null,
         year: metadata.year ?? null,
         series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
