@@ -173,7 +173,7 @@ def test_annual_research_adds_format_qualified_series_query(monkeypatch):
         comic_path="Batman 2026 Annual #001 (2027).cbz",
     ))
 
-    assert [call[0] for call in client.search_calls] == ["Batman", "Batman Annual"]
+    assert [call[0] for call in client.search_calls] == ["Batman 2027", "Batman Annual 2027"]
     assert 200 in [item["volume"]["id"] for item in result["candidates"]]
 
 
@@ -203,7 +203,7 @@ def test_force_search_bypasses_verified_saved_id_shortcut(monkeypatch):
 
     assert result["saved_id_verification"]["verified"] is True
     assert result["search_skipped_for_verified_saved_id"] is False
-    assert client.search_calls == [("Batman", 100, 0)]
+    assert client.search_calls == [("Batman 2025", 100, 0)]
     assert {item["volume"]["id"] for item in result["candidates"]} == {100, 200}
 
 
@@ -291,7 +291,7 @@ def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
-    assert client.search_calls == [("Iron Man", 100, 0)]
+    assert client.search_calls == [("Iron Man 2025", 100, 0)]
     assert client.volume_calls == []
     assert all(
         evidence["code"] != "previous_volume_id"
@@ -398,7 +398,7 @@ def test_saved_issue_number_mismatch_triggers_broad_search(monkeypatch):
     assert result["saved_id_verification"]["verified"] is False
     assert "issue number" in result["saved_id_verification"]["reason"].lower()
     assert result["search_skipped_for_verified_saved_id"] is False
-    assert client.search_calls == [("Batman", 100, 0)]
+    assert client.search_calls == [("Batman 2025", 100, 0)]
     assert client.volume_calls == []
     assert "previous_volume_id" not in {
         evidence["code"]
@@ -439,7 +439,7 @@ def test_saved_cover_mismatch_blocks_verified_fast_path_and_requires_manual_revi
     assert result["saved_cover_requires_manual_review"] is True
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
-    assert client.search_calls == [("Batman", 100, 0)]
+    assert client.search_calls == [("Batman 2025", 100, 0)]
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
     assert result["previously_tagged_candidate"]["cover_verification"]["status"] == "mismatch"
     assert all(candidate["volume"]["id"] != 100 for candidate in result["candidates"])
@@ -532,8 +532,8 @@ def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypa
     assert result["deep_search_triggered"] is True
     assert result["filename_evidence"]["series"] == "Iron Man"
     assert result["filename_evidence"]["issue_number"] == "001"
-    assert result["deep_search_queries"] == ["Batman", "Iron Man"]
-    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
+    assert result["deep_search_queries"] == ["Batman 2025", "Iron Man 2025"]
+    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2025"]
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
 
 
@@ -560,7 +560,7 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
     assert candidate_ids == [200]
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
     assert 100 not in candidate_ids
-    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
+    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2025"]
 
 
 
@@ -596,7 +596,7 @@ def test_persistent_history_adds_volume_without_skipping_broad_search(monkeypatc
     assert result["search_skipped_for_persistent_history"] is False
     assert result["search_skipped_for_verified_saved_id"] is False
     assert [item["volume"]["id"] for item in result["candidates"]] == [4050]
-    assert client.search_calls == ["Absolute Batman"]
+    assert client.search_calls == ["Absolute Batman 2026"]
 
 
 
@@ -693,7 +693,7 @@ def test_saved_id_without_local_cover_path_cannot_use_shortcut(monkeypatch):
     assert result["saved_id_verification"]["verified"] is False
     assert result["saved_cover_verification"]["status"] == "unavailable"
     assert result["search_skipped_for_verified_saved_id"] is False
-    assert client.search_calls == [("Batman", 100, 0)]
+    assert client.search_calls == [("Batman 2025", 100, 0)]
 
 
 
@@ -716,8 +716,8 @@ def test_filename_parser_drives_primary_search_without_comicinfo_series(monkeypa
     ))
 
     assert client.search_calls == [
-        ("Batman", 100, 0),
-        ("Batman - One Bad Day", 100, 0),
+        ("Batman 2025", 100, 0),
+        ("Batman - One Bad Day 2025", 100, 0),
     ]
     assert result["query"] == "Batman"
     assert result["filename_evidence"]["series"] == "Batman"
