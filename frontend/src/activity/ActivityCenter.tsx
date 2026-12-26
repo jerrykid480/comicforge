@@ -12,7 +12,11 @@ const outcomeDetails=(item:AutoRunItem,dryRun:boolean)=>{
 };
 const formatDate=(timestamp:number)=>new Date(timestamp).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
 const formatDuration=(start:number,end:number)=>{const seconds=Math.max(0,Math.floor((end-start)/1000));if(seconds<60)return `${seconds}s`;const minutes=Math.floor(seconds/60);return minutes<60?`${minutes}m ${seconds%60}s`:`${Math.floor(minutes/60)}h ${minutes%60}m`;};
-function Count({label,value,tone,status,active,onClick,disabled=false}:{label:string;value:number;tone?:string;status:string;active:boolean;onClick:()=>void;disabled?:boolean}){return <button type="button" className={`activity-count activity-count-filter ${tone??""}`} onClick={onClick} aria-pressed={active} aria-label={`Filter Auto Run history by ${label} (${value})`} disabled={disabled}><strong>{value}</strong><span className={`auto-run-file-status ${status}`}>{label}</span></button>;}
+function Count({label,value,tone,status,active=false,onClick,disabled=false}:{label:string;value:number;tone?:string;status?:string;active?:boolean;onClick?:()=>void;disabled?:boolean}){
+ const labelNode=status?<span className={`auto-run-file-status ${status}`}>{label}</span>:<span>{label}</span>;
+ if(!onClick)return <div className={`activity-count ${tone??""}`}><strong>{value}</strong>{labelNode}</div>;
+ return <button type="button" className={`activity-count activity-count-filter ${tone??""}`} onClick={onClick} aria-pressed={active} aria-label={`Filter Auto Run history by ${label} (${value})`} disabled={disabled}><strong>{value}</strong>{labelNode}</button>;
+}
 export default function ActivityCenter(){
  const {activities,dismissActivity,clearCompleted,refreshActivities}=useActivity();
  const [open,setOpen]=useState(false);
