@@ -1,9 +1,9 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `27d6b4a58cbe31a4a01472e1baa21d7705416ae1`; Title search preference follow-up  
-**Reviewed:** 2026-12-26 (America/Phoenix), follow-up static implementation review  
-**Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
-**Review type:** Static code and architecture review; follow-up CI pending  
+**Review baseline:** `main` commit `5c2545ac800ae8d50e9417be591ccadf3e55ff31`; Title search preference correction in merged PR #331  
+**Reviewed:** 2026-12-26 (America/Phoenix), final implementation and CI review  
+**Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25. PR #331 merged as `0031f67cac87f2e7a6221d2e1eee4b3127dd9269`; PR CI run #1560 and post-merge CI run #1561 passed all seven jobs.  
+**Review type:** Static code and architecture review, with focused regression and CI verification  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289. Merged PR #326 adds status-label styling and client-side per-run outcome filtering to Activity Center Auto Run history without changing the job API or persistence model.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.

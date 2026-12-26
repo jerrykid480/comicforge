@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-26 against `main` at `b5745e1885cfe740c13d8ee6d08c68abe3f8c1e5`, after merged PR #327. Open Files double-click inspection and Activity Center Auto Run history labels and filters are complete. All seven post-merge Application CI jobs passed in run #1508; the push-event Docker smoke test was skipped by workflow design.
+**Status:** Refreshed 2026-12-26 against `main` at `5c2545ac800ae8d50e9417be591ccadf3e55ff31`, after merged PR #332. ComicVine initial Title query composition and the hover/focus preference popover correction are complete in merged PR #331. All seven PR Application CI jobs passed in run #1560, and all seven post-merge Application CI jobs passed in run #1561. The post-merge workflow published the Docker image; its push-event smoke test was skipped by workflow design.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
