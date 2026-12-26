@@ -201,7 +201,7 @@ Stage 1 presents two independent search interactions. **Re-search** sends a new 
 
 ### Stage One query field preference
 
-The SQLite setting `comicvine_search_include_title` defaults to `true` and controls only the initial ComicVine search query composition. Manual identification constructs the initial query from Series alone when disabled, or Series plus Issue title when enabled. Auto Run applies the same persisted setting when constructing its initial provider request. The compact magnifying-glass control immediately before Identify exposes this preference without occupying a metadata field.
+The SQLite setting `comicvine_search_include_title` defaults to `true` and controls only the initial ComicVine search query composition. Manual identification constructs the initial query from Series alone when disabled, or Series plus Issue title when enabled. Auto Run snapshots the same persisted setting into the durable job options when the job is queued, so every comic in that run uses one consistent preference. The compact magnifying-glass control immediately before Identify exposes this preference without occupying a metadata field.
 
 The preference does not remove Issue title from request metadata or candidate ranking evidence. It does not change the editable Re-search behavior: requests made after the initial search retain the original title-appending behavior. Auto Run uses the setting for its initial search, while retaining title metadata for candidate ranking and later issue matching.
 
