@@ -728,7 +728,10 @@ def move_comics(request: MoveFilesRequest) -> dict[str, Any]:
             )
             if rollback_failed:
                 detail += " One or more rollback operations also failed. Check the library paths."
-            raise HTTPException(status_code=500, detail=detail) from exc
+            status_code = 409 if isinstance(exc, FileExistsError) else 500
+            if not isinstance(exc, FileExistsError):
+                detail += " Check that the mapped filesystem supports hard links and that both folders are writable."
+            raise HTTPException(status_code=status_code, detail=detail) from exc
 
         root = configured_root()
         moved = [
