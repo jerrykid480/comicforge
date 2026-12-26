@@ -14,7 +14,7 @@
 
 # ComicForge Project Status
 
-**Last verified:** 2026-12-25 (America/Phoenix)  
+**Last verified:** 2026-12-25 (America/Phoenix), settings storage follow-up in progress  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
 **Verified application baseline commit:** `2d52af86babd94ea7b8d84094654444320e1079f`  
