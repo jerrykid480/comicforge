@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `8a789a0b96e120f57e35cb0b70aa8baa23c05a03`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #311  
+**Audit baseline:** `main` at `64ae4664e25baf53135e640c55be781d3fb3592f`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #312  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -62,6 +62,10 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `GET /api/settings`, `PUT /api/settings` | Persistent application preferences, including the Auto Migration toggle |
 | `POST /api/comics/repair-metadata` | Explicitly repair one CBZ after the user chooses Repair now |
 
+
+### Replace Cover modal
+
+The Technical & Pages tab opens a dedicated Replace Cover modal. Its drop area is a focusable paste target and accepts drag-and-drop; clicking it only gives it focus so Ctrl+V/Cmd+V can be used without first dismissing a file chooser. The separate Browse Image button is the explicit file-picker action. All three input methods set the same pending `File`, which remains staged for the existing metadata-save transaction. The modal does not write the archive until the user saves metadata.
 
 ### Series-based Move
 

@@ -551,9 +551,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
               </div>
               <input ref={coverFileInputRef} className="replace-cover-file-input" type="file" accept="image/*" disabled={saving} aria-label="Choose replacement cover image" onChange={(event) => { chooseReplacementCover(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }} />
               {coverSelectionError && <p className="error-message" role="alert">{coverSelectionError}</p>}
-              <div ref={coverDropzoneRef} className={coverDragActive ? "replace-cover-dropzone active" : "replace-cover-dropzone"} role="group" tabIndex={0} aria-label="Drop or paste an image here, or browse for an image"
-                onClick={() => coverFileInputRef.current?.click()}
-                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); coverFileInputRef.current?.click(); } }}
+              <div ref={coverDropzoneRef} className={coverDragActive ? "replace-cover-dropzone active" : "replace-cover-dropzone"} role="group" tabIndex={0} aria-label="Drop or paste an image here"
                 onDragEnter={(event) => { event.preventDefault(); setCoverDragActive(true); }}
                 onDragOver={(event) => { event.preventDefault(); setCoverDragActive(true); }}
                 onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCoverDragActive(false); }}
@@ -561,7 +559,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                 onPaste={handleCoverPaste}>
                 <ImagePlus size={24} />
                 <strong>Drop an image here or paste it</strong>
-                <span>Click Browse Image, or focus this area and press Ctrl+V / Cmd+V to paste an image from your clipboard.</span>
+                <span>Click this area to focus it, then press Ctrl+V / Cmd+V to paste an image. Use Browse Image to choose a file.</span>
                 <button type="button" className="secondary-button" disabled={saving} onClick={(event) => { event.stopPropagation(); coverFileInputRef.current?.click(); }}>Browse Image</button>
               </div>
               {replacementCover && <div className="replace-cover-selected"><span>Selected: {replacementCover.name}</span><button type="button" className="secondary-button" disabled={saving} onClick={() => setReplacementCover(null)}>Remove pending replacement</button></div>}

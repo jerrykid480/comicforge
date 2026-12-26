@@ -309,7 +309,10 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   const reopened = page.getByRole("dialog", { name: "Replace Cover" });
   await expect(reopened.getByAltText("Selected replacement cover")).toBeVisible();
   const dropzone = reopened.getByRole("group", { name: /Drop or paste an image here/ });
-  await dropzone.focus();
+  const unexpectedChooser = page.waitForEvent("filechooser", { timeout: 300 }).then(() => true).catch(() => false);
+  await dropzone.click();
+  expect(await unexpectedChooser).toBe(false);
+  await expect(dropzone).toBeFocused();
   await page.evaluate(() => {
     const target = document.querySelector(".replace-cover-dropzone");
     const transfer = new DataTransfer();
