@@ -278,4 +278,18 @@ The initial cover-replacement UI placed previews and a native file input directl
 
 **Regression coverage required:** XML Series differing from filename, missing XML Series with filename fallback, remembered destination lookup, per-row override, destination traversal/symlink/collision rejection, rollback after a later move fails, conflicting same-series destinations, and browser selection/pending-save behavior.
 
-**Status:** In progress on branch `feature/series-based-move`. Do not mark resolved until required CI, repository integrity, PR review, and merge verification pass.
+**Status:** Resolved by merged PR #308 (`461c05a7afcf41654083aad997bbf5ac12b7477f`). PR Application CI run #1438 passed all seven jobs, including backend tests, frontend browser tests/build, repository integrity, Compose/branding validation, and Docker build/smoke test.
+
+
+### CR-018: Successful metadata saves can re-register a stale editor draft
+
+**Severity:** Medium, incorrect unsaved-changes warning after a successful save  
+**Area:** `frontend/src/MetadataEditor.tsx`, `frontend/src/App.tsx`
+
+After a successful ComicInfo.xml save that includes a cover replacement, the editor clears the parent pending-draft entry before the refreshed inspection is installed. The editor's local draft can therefore be registered again, causing the next file-open action to show an unsaved-changes confirmation for changes that were already saved.
+
+**Approved correction:** Suppress draft synchronization for the save-success transition and install the returned inspection into the parent results immediately, before waiting for IndexedDB page-name migration/storage. The editor then resets against the authoritative saved metadata. Do not change the backend archive-save transaction or weaken the unsaved-changes guard for genuinely pending edits.
+
+**Regression coverage:** Save changed metadata together with a replacement cover, then open a second comic and verify no unsaved-metadata confirmation appears. Retain the existing unsaved-change confirmation test to ensure genuine edits remain protected.
+
+**Status:** Fix and regression test are in the current follow-up PR; resolve only after CI and merge verification.
