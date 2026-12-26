@@ -21,7 +21,7 @@ This report records findings and risks. It is not an approved implementation bac
 - Manual initial identification now sends the toggle-selected Series/Title composition as `query`, and initializes the Stage 1 editable search field from that same value. The backend still receives Title as separate metadata for matching evidence.
 - A provider-query override based on the selected query preserves the existing Year handling and prevents the backend from adding Title again when disabled. The selected query remains the input to the existing saved-ID, history, relevance, and ranking code paths; those algorithms are unchanged.
 - The popover is shown by pointer hover or keyboard-visible focus. It no longer has a click-toggled persistent-open state, and moving the pointer away closes it after mouse interaction.
-- Browser regression coverage checks the disabled initial query, persisted setting, and popover dismissal. Backend regression coverage confirms the selected query reaches existing ranking inputs while Title metadata remains available. CI and final diff review are pending.
+- Browser regression coverage checks the initial query with Title both enabled and disabled, the persisted setting, the Stage 1 field value, and popover dismissal. Backend regression coverage confirms the selected query reaches existing ranking inputs while Title metadata remains available. CI and final diff review are pending.
 
 ## 1. Executive summary
 
