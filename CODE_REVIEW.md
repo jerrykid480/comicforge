@@ -11,7 +11,7 @@ This report records findings and risks. It is not an approved implementation bac
 ## PR #330, ComicVine initial Title search preference
 
 - The Title preference remains in the SQLite settings database, defaults to enabled, and saves immediately.
-- Manual initial identification preserves the original Series plus Issue title query as its backend identification and ranking input. A separate `provider_query` contains Series only when disabled, or Series plus Issue title when enabled. The backend uses this override only for the provider request.
+- Manual initial identification preserves the original Series plus Issue title query as its backend identification and ranking input. A separate `provider_query` contains Series only when disabled, or Series plus Issue title when enabled. The backend uses this override only for the provider request. The original combined query remains the input for saved-ID verification, confirmed history, relevance filtering, and every ranking call.
 - Auto Run snapshots the persisted preference into the durable job options when queued, so all items in one run use the same setting. The processor builds a separate provider query, leaving its original Series query and Title ranking metadata unchanged. Older jobs fall back to the current setting.
 - Later manual Re-search omits the initial-search flag and preserves the pre-preference title-appending behavior.
 - The Year setting and API field are removed. The settings store deletes the obsolete Year key, and Year query construction returns to the pre-PR #328 rule, appending Year only when an Issue title is present.
