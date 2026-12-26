@@ -1607,7 +1607,7 @@ function AppContent() {
   ) : (
     <>
       <div className="comicvine-search-preference">
-        <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" aria-haspopup="true" title="ComicVine search options"><Search size={18} /></button>
+        <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" title="ComicVine search options"><Search size={18} /></button>
         <div className="comicvine-search-preference-popover">
           <label>
             <span>Include Title</span>
