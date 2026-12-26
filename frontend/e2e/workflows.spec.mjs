@@ -526,9 +526,10 @@ test("Title search preference is available beside Identify, persists, and change
   const initialSearch = state.requests.find((request) =>
     request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
   );
-  expect(initialSearch.body.query).toBe("Batman");
+  expect(initialSearch.body.query).toBe("Batman Night of the Owls");
+  expect(initialSearch.body.provider_query).toBe("Batman");
   expect(initialSearch.body.title).toBe("Night of the Owls");
-  expect(initialSearch.body.include_title_in_query).toBe(false);
+  expect(initialSearch.body).not.toHaveProperty("include_title_in_query");
 });
 
 test("Auto Migration setting is saved from the Inspection settings section", async ({ page }) => {
