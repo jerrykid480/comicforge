@@ -888,3 +888,53 @@ test("Activity Center styles Auto Run outcomes and filters one run's history", a
   await expect(run.locator(".activity-job-item").filter({ hasText: "Batman 001.cbz" }).locator(".auto-run-file-status")).toHaveClass(/saved/);
   await expect(run.locator(".activity-job-item").filter({ hasText: "Batman 003.cbz" }).locator(".auto-run-file-status")).toHaveClass(/failed/);
 });
+
+
+test("Activity Center separates dry-run Changes from Unchanged outcomes", async ({ page }) => {
+  const startedAt = new Date(Date.now() - 90_000).toISOString();
+  const finishedAt = new Date().toISOString();
+  await launchApp(page, {
+    autoRunHistory: {
+      jobs: [{
+        id: "activity-history-job",
+        status: "completed",
+        started_at: startedAt,
+        finished_at: finishedAt,
+        updated_at: finishedAt,
+        total_items: 2,
+        saved_items: 0,
+        unchanged_items: 2,
+        unmatched_items: 0,
+        failed_item_count: 0,
+        skipped_items: 0,
+        pending_items: 0,
+        running_items: 0,
+        options: { dry_run: true },
+      }],
+      snapshot: {
+        job: { id: "activity-history-job", status: "completed", options: { dry_run: true } },
+        items: [
+          { id: 1, path: "Batman Changes.cbz", status: "unchanged", result: { outcome: "changes" } },
+          { id: 2, path: "Batman Unchanged.cbz", status: "unchanged", result: { outcome: "unchanged" } },
+        ],
+        last_event_id: 0,
+      },
+    },
+  });
+
+  await page.getByRole("button", { name: /Open Activity Center/ }).click();
+  const activity = page.getByRole("dialog", { name: "Activity Center" });
+  const run = activity.locator(".activity-job").filter({ hasText: "Auto Run" });
+  await run.locator(".activity-job-toggle").click();
+
+  const changesCount = run.getByRole("button", { name: "Filter Auto Run history by Changes (1)" });
+  const unchangedCount = run.getByRole("button", { name: "Filter Auto Run history by Unchanged (1)" });
+  await expect(changesCount.locator(".auto-run-file-status")).toHaveClass(/changes/);
+  await expect(unchangedCount.locator(".auto-run-file-status")).toHaveClass(/unchanged/);
+  await expect(run.locator(".activity-job-item").filter({ hasText: "Batman Changes.cbz" }).locator(".auto-run-file-status")).toHaveText("Changes");
+  await expect(run.locator(".activity-job-item").filter({ hasText: "Batman Unchanged.cbz" }).locator(".auto-run-file-status")).toHaveText("Unchanged");
+
+  await changesCount.click();
+  await expect(run.locator(".activity-job-item")).toHaveCount(1);
+  await expect(run.locator(".activity-job-item").first()).toContainText("Batman Changes.cbz");
+});
