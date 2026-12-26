@@ -177,6 +177,7 @@ async function launchApp(page, options = {}) {
         write_priority: "Preferred",
         inspection: structuredClone(inspection),
       };
+      if (options.pendingMetadataJson) return json(result);
       return route.fulfill({
         status: 200,
         contentType: "application/x-ndjson",
@@ -595,7 +596,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
 
 
 test("Move selection uses the existing save-before-select confirmation for pending metadata", async ({ page }) => {
-  const state = await launchApp(page);
+  const state = await launchApp(page, { pendingMetadataJson: true });
   await openComic(page);
 
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman: Revised");
