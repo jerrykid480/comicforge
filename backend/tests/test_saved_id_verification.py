@@ -384,7 +384,9 @@ def test_saved_cover_mismatch_blocks_verified_fast_path_and_requires_manual_revi
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
     assert client.search_calls == [("Batman", 100, 0)]
-    assert result["candidates"][0]["volume"]["id"] == 100
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 100
+    assert result["previously_tagged_candidate"]["cover_verification"]["status"] == "mismatch"
+    assert all(candidate["volume"]["id"] != 100 for candidate in result["candidates"])
     assert all(
         evidence["code"] != "previous_volume_id"
         for candidate in result["candidates"]
