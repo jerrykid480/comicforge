@@ -29,8 +29,7 @@ class AppSettingsStore:
         self.db_path = self.storage.settings_database
         self._lock = threading.RLock()
         self._initialize()
-        # The agreed SQLite defaults replace the former JSON preferences. Do not import it.
-        (self.config_dir / "settings.json").unlink(missing_ok=True)
+        # The former JSON file is intentionally neither read nor modified.
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.db_path, timeout=30)
