@@ -139,6 +139,10 @@ function AppContent() {
   const [autoRepair, setAutoRepair] = useState(false);
   const [autoRepairSaving, setAutoRepairSaving] = useState(false);
   const [autoRepairError, setAutoRepairError] = useState<string | null>(null);
+  const [comicVineSearchIncludeTitle, setComicVineSearchIncludeTitle] = useState(true);
+  const [comicVineSearchIncludeYear, setComicVineSearchIncludeYear] = useState(true);
+  const [comicVineSearchTitleSaving, setComicVineSearchTitleSaving] = useState(false);
+  const [comicVineSearchYearSaving, setComicVineSearchYearSaving] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
   const [renameFormat, setRenameFormat] = useState("{series} #{issue} ({year})");
@@ -1370,6 +1374,8 @@ function AppContent() {
         setVolumePadding(String(settings.volume_padding));
         setIdentifyField("resultLayout", settings.identify_result_layout === "list" ? "list" : "grid");
         setAutoRepair(settings.auto_repair === true);
+        setComicVineSearchIncludeTitle(settings.comicvine_search_include_title !== false);
+        setComicVineSearchIncludeYear(settings.comicvine_search_include_year !== false);
         setRenameSettingsLoaded(true);
         setRenameSettingsStatus("saved");
       } catch (reason) {
@@ -1425,6 +1431,30 @@ function AppContent() {
       throw reason;
     } finally {
       setAutoRepairSaving(false);
+    }
+  }
+
+  async function saveComicVineSearchPreference(field: "title" | "year", enabled: boolean) {
+    const settingKey = field === "title"
+      ? "comicvine_search_include_title"
+      : "comicvine_search_include_year";
+    const setSaving = field === "title" ? setComicVineSearchTitleSaving : setComicVineSearchYearSaving;
+    const setPreference = field === "title" ? setComicVineSearchIncludeTitle : setComicVineSearchIncludeYear;
+    setSaving(true);
+    setRenameError(null);
+    try {
+      const response = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [settingKey]: enabled }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicVine search preference.");
+      setPreference(payload.settings[settingKey] === true);
+    } catch (reason) {
+      setRenameError(reason instanceof Error ? reason.message : "Unable to save ComicVine search preference.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -2042,6 +2072,11 @@ function AppContent() {
                         coverEntry={activeResult.inspection.cover_entry ?? null}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
+                        comicVineSearchIncludeTitle={comicVineSearchIncludeTitle}
+                        comicVineSearchIncludeYear={comicVineSearchIncludeYear}
+                        comicVineSearchTitleSaving={comicVineSearchTitleSaving}
+                        comicVineSearchYearSaving={comicVineSearchYearSaving}
+                        onComicVineSearchPreferenceChange={saveComicVineSearchPreference}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
