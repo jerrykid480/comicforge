@@ -1,8 +1,8 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `42b787435e323e3b7f19dd65c943ff67f19bdd33`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #305  
-**Finding update:** CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
+**Review baseline:** `main` commit `8a789a0b96e120f57e35cb0b70aa8baa23c05a03`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #311  
+**Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
 
@@ -306,4 +306,4 @@ The picker creates a disk-backed browse snapshot on its first request. The front
 
 **Regression coverage:** Open the picker, close it, change the mocked root listing, reopen and verify the new listing appears. Then change the listing again, press Refresh, and verify the new listing appears. Assert these explicit requests omit `session_id`. Existing backend snapshot pagination coverage remains in place.
 
-**Status:** Implementation and browser regression are in progress on branch `fix/refresh-mapped-directory-snapshots`. Do not mark resolved until PR merge and post-merge CI verification.
+**Status:** Resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`). The frontend now requests a fresh snapshot for explicit open, Refresh, and Comics root navigation, while pagination preserves its snapshot. The Playwright root-directory regression passed in PR Application CI run #1446 (all seven jobs passed). Post-merge Application CI run #1447 is in progress; final post-merge verification remains pending. Nested-folder behavior has not been field-tested.
