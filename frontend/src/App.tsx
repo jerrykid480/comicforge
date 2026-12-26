@@ -140,9 +140,8 @@ function AppContent() {
   const [autoRepairSaving, setAutoRepairSaving] = useState(false);
   const [autoRepairError, setAutoRepairError] = useState<string | null>(null);
   const [comicVineSearchIncludeTitle, setComicVineSearchIncludeTitle] = useState(true);
-  const [comicVineSearchIncludeYear, setComicVineSearchIncludeYear] = useState(true);
   const [comicVineSearchTitleSaving, setComicVineSearchTitleSaving] = useState(false);
-  const [comicVineSearchYearSaving, setComicVineSearchYearSaving] = useState(false);
+  const [comicVineSearchPopoverOpen, setComicVineSearchPopoverOpen] = useState(false);
   const [comicVineSearchPreferenceError, setComicVineSearchPreferenceError] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
@@ -775,7 +774,8 @@ function AppContent() {
     const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
     const inferredSeries = String(metadata.series ?? "").trim() || baseName;
     const title = String(metadata.title ?? "").trim();
-    const query = title && !inferredSeries.toLowerCase().includes(title.toLowerCase())
+    const query = comicVineSearchIncludeTitle && title
+      && !inferredSeries.toLowerCase().includes(title.toLowerCase())
       ? inferredSeries + " " + title
       : inferredSeries;
     identifyAbortRef.current?.abort();
@@ -800,6 +800,7 @@ function AppContent() {
         year: metadata.year ?? null,
         series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
         title: metadata.title ?? null,
+        include_title_in_query: comicVineSearchIncludeTitle,
         writer: metadata.writer ?? null,
         format: metadata.format ?? null,
         notes: metadata.notes ?? null,
@@ -1376,7 +1377,6 @@ function AppContent() {
         setIdentifyField("resultLayout", settings.identify_result_layout === "list" ? "list" : "grid");
         setAutoRepair(settings.auto_repair === true);
         setComicVineSearchIncludeTitle(settings.comicvine_search_include_title !== false);
-        setComicVineSearchIncludeYear(settings.comicvine_search_include_year !== false);
         setRenameSettingsLoaded(true);
         setRenameSettingsStatus("saved");
       } catch (reason) {
@@ -1435,30 +1435,25 @@ function AppContent() {
     }
   }
 
-  async function saveComicVineSearchPreference(field: "title" | "year", enabled: boolean) {
-    const settingKey = field === "title"
-      ? "comicvine_search_include_title"
-      : "comicvine_search_include_year";
-    const setSaving = field === "title" ? setComicVineSearchTitleSaving : setComicVineSearchYearSaving;
-    const setPreference = field === "title" ? setComicVineSearchIncludeTitle : setComicVineSearchIncludeYear;
-    const previousValue = field === "title" ? comicVineSearchIncludeTitle : comicVineSearchIncludeYear;
-    setPreference(enabled);
-    setSaving(true);
+  async function saveComicVineSearchPreference(enabled: boolean) {
+    const previousValue = comicVineSearchIncludeTitle;
+    setComicVineSearchIncludeTitle(enabled);
+    setComicVineSearchTitleSaving(true);
     setComicVineSearchPreferenceError(null);
     try {
       const response = await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ [settingKey]: enabled }),
+        body: JSON.stringify({ comicvine_search_include_title: enabled }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicVine search preference.");
-      setPreference(payload.settings[settingKey] === true);
+      setComicVineSearchIncludeTitle(payload.settings.comicvine_search_include_title !== false);
     } catch (reason) {
-      setPreference(previousValue);
+      setComicVineSearchIncludeTitle(previousValue);
       setComicVineSearchPreferenceError(reason instanceof Error ? reason.message : "Unable to save ComicVine search preference.");
     } finally {
-      setSaving(false);
+      setComicVineSearchTitleSaving(false);
     }
   }
 
@@ -1607,6 +1602,16 @@ function AppContent() {
     </>
   ) : (
     <>
+      <div className={"comicvine-search-preference" + (comicVineSearchPopoverOpen ? " open" : "")}>
+        <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" aria-expanded={comicVineSearchPopoverOpen} title="ComicVine search options" onClick={() => setComicVineSearchPopoverOpen((open) => !open)}><Search size={18} /></button>
+        <div className="comicvine-search-preference-popover">
+          <label>
+            <span>Include Title</span>
+            <input type="checkbox" role="switch" aria-label="Include Issue title in ComicVine search" checked={comicVineSearchIncludeTitle} disabled={!renameSettingsLoaded || comicVineSearchTitleSaving} onChange={(event) => { void saveComicVineSearchPreference(event.target.checked); }} />
+          </label>
+          {comicVineSearchPreferenceError && <p role="alert">{comicVineSearchPreferenceError}</p>}
+        </div>
+      </div>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
       <button type="button" onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
       <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
@@ -2076,12 +2081,6 @@ function AppContent() {
                         coverEntry={activeResult.inspection.cover_entry ?? null}
                         proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
                         seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
-                        comicVineSearchIncludeTitle={comicVineSearchIncludeTitle}
-                        comicVineSearchIncludeYear={comicVineSearchIncludeYear}
-                        comicVineSearchTitleSaving={comicVineSearchTitleSaving}
-                        comicVineSearchYearSaving={comicVineSearchYearSaving}
-                        comicVineSearchPreferenceError={comicVineSearchPreferenceError}
-                        onComicVineSearchPreferenceChange={renameSettingsLoaded ? saveComicVineSearchPreference : undefined}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
