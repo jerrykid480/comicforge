@@ -6,13 +6,13 @@
 
 **Regression coverage:** Playwright holds each archive write request open and verifies workspace navigation remains disabled until the request and its completion updates finish. CI verification is pending.
 
-## PR follow-up, remove redundant Identify Cancel action
+## PR #348, remove redundant Identify Cancel action (merged)
 
-The Identify modal already provides a header X, Escape handling, and backdrop dismissal through the same `cancelIdentification` handler. The footer Cancel button duplicated the close action and did not represent a separate workflow transition. Remove only that footer button, retain the stage-specific Back controls and primary actions, and add Playwright assertions that Cancel is absent and the X remains visible and closes the dialog.
+The Identify modal already provided a header X, Escape handling, and backdrop dismissal through the same `cancelIdentification` handler. PR #348 removed only the redundant footer Cancel button, retained stage-specific Back controls and primary actions, and added Playwright regression coverage. All required checks passed, and post-merge Application CI run #52006938641 passed.
 
 # ComicForge Code Review Report
 
-## PR #347, remove redundant Replace Cover Done action (in progress)
+## PR #347, mobile Home navigation and Replace Cover Done action (merged)
 
 The Replace Cover modal already has three dismissal paths: its header close control, Escape, and backdrop click. The footer Done button duplicates those actions without committing anything, because the selected image is only staged for the enclosing metadata save. Remove only the Done button, retain the footer status text, and update Playwright coverage to assert Done is absent and use the header close control while verifying the pending replacement survives reopening. The Home action remains visible in the main mobile Edit navigation, but is omitted from the Tags submenu because that submenu has its own Back action. Playwright coverage verifies Home availability, Tags submenu Back behavior, and return to file selection without changing the active comic or pending metadata. The first CI attempt exposed a test setup issue: the viewport was narrowed before the shared file-picker setup completed. The regression now opens the comic first and then switches to the mobile viewport. CI verification is pending.
 
