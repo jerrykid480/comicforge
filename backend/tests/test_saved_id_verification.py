@@ -384,7 +384,9 @@ def test_saved_cover_mismatch_blocks_verified_fast_path_and_requires_manual_revi
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
     assert client.search_calls == [("Batman", 100, 0)]
-    assert result["candidates"][0]["volume"]["id"] == 100
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 100
+    assert result["previously_tagged_candidate"]["cover_verification"]["status"] == "mismatch"
+    assert all(candidate["volume"]["id"] != 100 for candidate in result["candidates"])
     assert all(
         evidence["code"] != "previous_volume_id"
         for candidate in result["candidates"]
@@ -499,8 +501,9 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
         notes=_notes(), comic_path="Iron Man 001 (2024).cbz",
     ))
     candidate_ids = [item["volume"]["id"] for item in result["candidates"]]
-    assert candidate_ids[0] == 200
-    assert 100 in candidate_ids  # Keep the metadata-based result available as a manual alternative.
+    assert candidate_ids == [200]
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 100
+    assert 100 not in candidate_ids
     assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
 
 
@@ -692,3 +695,52 @@ def test_issue_metadata_mapping_preserves_custom_series_when_other_fields_explai
 
     assert mapped["series"] == "Batman"
     assert mapped["title"] == "Annual"
+
+
+
+def test_failed_saved_cover_sorts_all_suggestions_by_score_not_filename_source(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    filename_candidate = {
+        "id": 200, "name": "Iron Man", "publisher": {"name": "DC Comics"},
+        "start_year": "1980",
+    }
+    higher_scoring_candidate = {
+        "id": 300, "name": "Iron Man - Demon in a Bottle",
+        "publisher": {"name": "Marvel"}, "start_year": "2025",
+    }
+
+    class MultiQueryClient(FakeComicVineClient):
+        def search_volumes(self, query, *, limit, offset):
+            self.search_calls.append((query, limit, offset))
+            results = {
+                "Iron Man": [filename_candidate],
+                "Iron Man - Demon in a Bottle": [higher_scoring_candidate],
+            }.get(query, [])
+            return {"results": results, "number_of_total_results": len(results)}
+
+    client = MultiQueryClient(
+        saved_volume=saved_volume, saved_issue=saved_issue, search_results=[],
+    )
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "mismatch", "reason": "Local cover differs from the saved issue cover.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Iron Man", publisher="Marvel", year="2025", issue_number="1",
+        notes=_notes(), comic_path="Iron Man - Demon in a Bottle 001 (2025).cbz",
+        use_filename_parser=True,
+    ))
+
+    assert result["previously_tagged_candidate"]["volume"]["id"] == 100
+    assert [item["volume"]["id"] for item in result["candidates"]] == [300, 200]
+    scores = {item["volume"]["id"]: item["score"] for item in result["candidates"]}
+    assert scores[300] > scores[200]
+    assert result["filename_candidate_ids"] == [200]

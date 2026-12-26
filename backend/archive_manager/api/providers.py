@@ -910,14 +910,20 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         publication_format=effective_format, title=effective_title, writer=effective_writer,
                     )[0]
 
-        ranked = list(ranked_search_candidates.values())
-        # When the saved cover disproves the existing metadata, filename
-        # matches lead the shortlist. ComicInfo matches remain available
-        # as alternatives but cannot outrank independent filename evidence.
-        ranked.sort(
-            key=lambda item: (int(item.volume.get("id") in filename_candidate_ids), item.score),
-            reverse=True,
+        previously_tagged_volume_id = (
+            int(saved_volume["id"])
+            if saved_volume and not saved_id_verification["verified"]
+            else None
         )
+        ranked = [
+            item for item in ranked_search_candidates.values()
+            if int(item.volume.get("id") or 0) != previously_tagged_volume_id
+        ]
+        # Candidate scores are the displayed ranking points. Keep every
+        # ordinary suggestion in one descending score order, regardless of
+        # which search interpretation discovered it. A failed saved ID is
+        # shown separately for manual review, never duplicated in this list.
+        ranked.sort(key=lambda item: item.score, reverse=True)
         return {
             "provider": "ComicVine",
             "query": effective_series,
