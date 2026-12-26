@@ -77,6 +77,19 @@ async function launchApp(page, options = {}) {
     if (pathname === "/api/jobs/latest-finished") {
       return json(options.finishedRun ?? { job: null, items: [] });
     }
+    if (pathname === "/api/jobs" && method === "POST" && options.autoRunCompleted) {
+      return json({ job_id: "browser-test-job" });
+    }
+    if (pathname === "/api/jobs/browser-test-job/updates" && options.autoRunCompleted) {
+      return json({
+        job: { id: "browser-test-job", status: "completed", options: { dry_run: false, remove_completed_from_selection: false } },
+        items: [{ id: 1, path: comicPath, status: "unmatched" }],
+        events: [],
+        next_after_id: 0,
+        has_more: false,
+        reset_required: false,
+      });
+    }
     if (pathname === "/api/jobs") return json({ jobs: [] });
     if (pathname === "/api/settings" && method === "GET") {
       return json({
@@ -288,6 +301,23 @@ test("Open Files reopens and refreshes the root directory from a fresh snapshot"
   for (const request of browseRequests) {
     expect(new URLSearchParams(request.search).has("session_id")).toBe(false);
   }
+});
+
+test("Auto Run status labels are cleared when leaving its workspace", async ({ page }) => {
+  await launchApp(page, { autoRunCompleted: true });
+  await openComic(page);
+  await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+
+  const autoRun = page.getByRole("dialog", { name: "Auto Run" });
+  await expect(autoRun).toBeVisible();
+  await autoRun.getByRole("button", { name: "Start Auto Run" }).click();
+
+  const fileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await expect(fileRow.locator(".auto-run-file-status")).toHaveText("Unmatched");
+
+  await startWorkspaceAction(page, "Edit");
+  await expect(fileRow.locator(".auto-run-file-status")).toHaveCount(0);
 });
 
 test("Replace Cover accepts modal-wide paste without focus and preserves browse and drag-and-drop", async ({ page }) => {
