@@ -11,7 +11,7 @@ from archive_manager import __version__
 from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
 from archive_manager.api.providers import (
     IssueMetadataRequest, VolumeIssueSearchRequest, VolumeSearchRequest,
-    get_issue_metadata, search_volume_issues, search_volumes,
+    _build_volume_search_query, get_issue_metadata, search_volume_issues, search_volumes,
 )
 from archive_manager.product_identity import PRODUCT_NAME
 from archive_manager.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
@@ -23,6 +23,7 @@ from archive_manager.services.identification_matching import (
 from archive_manager.services.metadata_save import save_comic_metadata, archive_write_lock
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.file_fingerprint import file_fingerprint
+from archive_manager.services.app_settings import settings_store
 
 
 def _filename(path: str) -> str:
@@ -173,8 +174,19 @@ def process_auto_run_item(
     issue_year = str(existing.get("year") or "").strip()
     log(f"Searching ComicVine for series: {query}")
 
+    job_options = job.get("options") or {}
+    include_title_in_query = job_options.get("include_title_in_query")
+    if not isinstance(include_title_in_query, bool):
+        settings, _ = settings_store.read()
+        include_title_in_query = settings.get("comicvine_search_include_title", True) is not False
+    provider_query = _build_volume_search_query(
+        query,
+        existing.get("title") if include_title_in_query else None,
+        existing.get("year") if existing.get("title") else None,
+    )
     search_payload = search_volumes(VolumeSearchRequest(
-        query=query, publisher=existing.get("publisher"), year=existing.get("year"),
+        query=query, provider_query=provider_query,
+        publisher=existing.get("publisher"), year=existing.get("year"),
         series_year=series_year, title=existing.get("title"), writer=existing.get("writer"),
         format=existing.get("format"), notes=existing.get("notes"), comic_path=path,
         issue_number=issue_number or None, force_search=False, use_filename_parser=False,

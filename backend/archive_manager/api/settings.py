@@ -16,7 +16,6 @@ class AppSettingsRequest(BaseModel):
     identify_result_layout: Literal["grid", "list"] | None = None
     auto_repair: bool | None = None
     comicvine_search_include_title: bool | None = None
-    comicvine_search_include_year: bool | None = None
 
     @field_validator("issue_padding", "volume_padding")
     @classmethod

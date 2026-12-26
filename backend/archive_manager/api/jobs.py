@@ -13,6 +13,7 @@ from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comic
 from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
 from archive_manager.services.metadata_save import archive_write_lock
 from archive_manager.services.file_fingerprint import file_fingerprint
+from archive_manager.services.app_settings import settings_store
 
 MAX_AUTO_RUN_ITEMS = MAX_BULK_COMIC_ITEMS
 
@@ -77,7 +78,12 @@ async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, A
     """Validate selected mapped archives and enqueue a durable Auto Run job."""
     normalized = await asyncio.to_thread(_prepare_items, payload.items)
     store = _store(request)
-    job_id = await asyncio.to_thread(store.create_job, normalized, source=payload.source, options=payload.options)
+    settings, _ = await asyncio.to_thread(settings_store.read)
+    options = {
+        **payload.options,
+        "include_title_in_query": settings.get("comicvine_search_include_title", True) is not False,
+    }
+    job_id = await asyncio.to_thread(store.create_job, normalized, source=payload.source, options=options)
     worker = getattr(request.app.state, "job_worker", None)
     if worker is not None:
         worker.notify()

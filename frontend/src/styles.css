@@ -311,6 +311,20 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* ComicVine Auto Identify */
 .menu-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .detail-actions { display:flex; align-items:center; gap:14px; }
+.comicvine-search-preference { position:relative; display:inline-flex; align-items:center; }
+.desktop-edit-action-menu .comicvine-search-preference-trigger { min-width:38px; width:38px; min-height:38px; padding:8px; }
+.comicvine-search-preference-popover { position:absolute; top:100%; left:0; z-index:40; display:flex; min-width:174px; flex-direction:column; gap:6px; padding:10px 12px; border:1px solid #43536d; border-radius:8px; background:#111b2d; box-shadow:0 8px 24px rgba(0,0,0,.35); opacity:0; visibility:hidden; pointer-events:none; transform:translateY(-4px); transition:opacity .12s ease,transform .12s ease,visibility .12s ease; }
+.comicvine-search-preference:hover .comicvine-search-preference-popover,
+.comicvine-search-preference:focus-within .comicvine-search-preference-popover,
+.comicvine-search-preference.open .comicvine-search-preference-popover { opacity:1; visibility:visible; pointer-events:auto; transform:translateY(0); }
+.comicvine-search-preference-popover label { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#dce4ef; font-size:calc(11px * var(--font-scale)); white-space:nowrap; cursor:pointer; }
+.comicvine-search-preference-popover input[type="checkbox"] { appearance:none; position:relative; flex:0 0 30px; width:30px; height:17px; min-height:17px; margin:0; padding:0; border:1px solid #526178; border-radius:999px; background:#344256; cursor:pointer; transition:background-color .15s ease,border-color .15s ease; }
+.comicvine-search-preference-popover input[type="checkbox"]::before { content:""; position:absolute; top:1px; left:1px; width:13px; height:13px; border-radius:50%; background:#f3f6fa; transition:transform .15s ease; }
+.comicvine-search-preference-popover input[type="checkbox"]:checked { border-color:#d97735; background:#d97735; }
+.comicvine-search-preference-popover input[type="checkbox"]:checked::before { transform:translateX(13px); }
+.comicvine-search-preference-popover input[type="checkbox"]:focus-visible { outline:2px solid #f3a56f; outline-offset:3px; }
+.comicvine-search-preference-popover input[type="checkbox"]:disabled { cursor:wait; opacity:.65; }
+.comicvine-search-preference-popover p { max-width:220px; margin:0; color:#f0a0a0; font-size:calc(10px * var(--font-scale)); line-height:1.4; white-space:normal; }
 /* Make the metadata action portal participate in the header's flex alignment. */
 .metadata-top-actions { display:flex; align-items:center; }
 .text-button { border:0; background:transparent; color:#e6a16f; cursor:pointer; font:600 calc(12px * var(--font-scale)) "DM Sans",sans-serif; }
@@ -470,16 +484,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-field-label { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .metadata-proposal-toggle { display:inline-flex; align-items:center; gap:5px; color:#cbd5e1; font-size:calc(10px * var(--font-scale)); font-weight:500; white-space:nowrap; cursor:pointer; }
 .metadata-proposal-toggle input { width:13px; height:13px; margin:0; accent-color:#299d62; cursor:pointer; }
-.metadata-search-preference-error { grid-column:1/-1; margin:0; color:#f0a0a0; font-size:calc(11px * var(--font-scale)); line-height:1.4; }
-.metadata-search-toggle-row { display:flex; justify-content:flex-end; align-items:center; min-height:28px; margin-top:-2px; }
-.metadata-search-toggle { display:inline-flex; align-items:center; justify-content:flex-end; gap:7px; min-height:28px; color:#9ba9bd; font-size:calc(10px * var(--font-scale)); font-weight:500; white-space:nowrap; cursor:pointer; }
-.metadata-search-toggle:has(input:disabled) { cursor:default; opacity:.65; }
-.metadata-editor-field .metadata-search-toggle input.metadata-search-switch { appearance:none; position:relative; flex:0 0 28px; width:28px; height:16px; min-height:16px; margin:0; padding:0; border:1px solid #526178; border-radius:999px; background:#344256; cursor:pointer; transition:background-color .15s ease,border-color .15s ease; }
-.metadata-editor-field .metadata-search-toggle input.metadata-search-switch::before { content:""; position:absolute; top:1px; left:1px; width:12px; height:12px; border-radius:50%; background:#f3f6fa; transition:transform .15s ease; }
-.metadata-editor-field .metadata-search-toggle input.metadata-search-switch:checked { border-color:#d97735; background:#d97735; }
-.metadata-editor-field .metadata-search-toggle input.metadata-search-switch:checked::before { transform:translateX(12px); }
-.metadata-editor-field .metadata-search-toggle input.metadata-search-switch:focus-visible { outline:2px solid #f3a56f; outline-offset:3px; }
-.metadata-editor-field .metadata-search-toggle input.metadata-search-switch:disabled { cursor:wait; }
 .metadata-editor-tabs { display: flex; gap: 5px; margin: 18px 0; padding-bottom: 8px; border-bottom: 1px solid #29364d; overflow-x: auto; }
 .metadata-editor-tabs button { flex: 0 0 auto; padding: 9px 11px; border: 1px solid transparent; border-radius: 7px; color: #9ba9bd; background: transparent; font: 600 calc(11px * var(--font-scale)) "DM Sans",sans-serif; cursor: pointer; }
 .metadata-editor-tabs button.active { border-color: #8b603d; color: #ffd0a9; background: #d9773518; }
@@ -1198,6 +1202,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .mobile-files-footer { display:none!important; }
   .mobile-bottom-nav { position:fixed; z-index:15; right:0; bottom:0; left:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:7px 8px calc(7px + env(safe-area-inset-bottom)); border-top:1px solid #35445d; background:#111b2d; box-shadow:0 -8px 24px #05091455; }
   .mobile-bottom-nav button { display:flex; min-width:0; min-height:48px; flex-direction:column; align-items:center; justify-content:center; gap:4px; border:0; border-radius:8px; color:#91a0b5; background:transparent; font:600 calc(10px * var(--font-scale)) "DM Sans",sans-serif; cursor:pointer; }
+  .mobile-bottom-nav .comicvine-search-preference-trigger { min-width:38px; width:38px; min-height:48px; padding:8px; }
+  .mobile-bottom-nav .comicvine-search-preference-popover { top:auto; bottom:100%; }
   .mobile-bottom-nav button.active { color:#f0b183; background:#d9773518; }
   .mobile-bottom-nav button:disabled { opacity:.35; cursor:not-allowed; }
 }

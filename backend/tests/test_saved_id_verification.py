@@ -158,7 +158,7 @@ def test_annual_research_adds_format_qualified_series_query(monkeypatch):
     class AnnualSearchClient(FakeComicVineClient):
         def search_volumes(self, query, *, limit, offset):
             self.search_calls.append((query, limit, offset))
-            found = [annual_volume] if query == "Batman Annual 2027" else []
+            found = [annual_volume] if query == "Batman Annual" else []
             return {"results": found, "number_of_total_results": len(found)}
 
     client = AnnualSearchClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
@@ -173,7 +173,7 @@ def test_annual_research_adds_format_qualified_series_query(monkeypatch):
         comic_path="Batman 2026 Annual #001 (2027).cbz",
     ))
 
-    assert [call[0] for call in client.search_calls] == ["Batman 2027", "Batman Annual 2027"]
+    assert [call[0] for call in client.search_calls] == ["Batman", "Batman Annual"]
     assert 200 in [item["volume"]["id"] for item in result["candidates"]]
 
 
@@ -203,27 +203,20 @@ def test_force_search_bypasses_verified_saved_id_shortcut(monkeypatch):
 
     assert result["saved_id_verification"]["verified"] is True
     assert result["search_skipped_for_verified_saved_id"] is False
-    assert client.search_calls == [("Batman 2025", 100, 0)]
+    assert client.search_calls == [("Batman", 100, 0)]
     assert {item["volume"]["id"] for item in result["candidates"]} == {100, 200}
 
 
 @pytest.mark.parametrize(
-    ("include_title", "include_year", "expected_query"),
+    ("include_title", "expected_query"),
     [
-        (True, True, "Iron Man Extremis 2025"),
-        (True, False, "Iron Man Extremis"),
-        (False, True, "Iron Man 2025"),
-        (False, False, "Iron Man"),
+        (True, "Iron Man Extremis 2025"),
+        (False, "Iron Man 2025"),
     ],
 )
-def test_search_preferences_only_change_stage_one_query_and_keep_ranking_metadata(
-    monkeypatch, include_title, include_year, expected_query,
+def test_initial_title_preference_changes_only_query_and_preserves_ranking_metadata(
+    monkeypatch, include_title, expected_query,
 ):
-    settings = {
-        "comicvine_search_include_title": include_title,
-        "comicvine_search_include_year": include_year,
-    }
-    monkeypatch.setattr(providers.settings_store, "read", lambda: (settings, True))
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
         "start_year": "2016",
@@ -249,16 +242,43 @@ def test_search_preferences_only_change_stage_one_query_and_keep_ranking_metadat
     monkeypatch.setattr(providers, "rank_volume_candidates", record_ranking)
 
     result = providers.search_volumes(providers.VolumeSearchRequest(
-        query="Iron Man", publisher="Marvel", year="2025", series_year="2018",
+        query="Iron Man Extremis", provider_query=expected_query,
+        publisher="Marvel", year="2025", series_year="2018",
         title="Extremis", issue_number="1", notes=_notes(), force_search=True,
     ))
 
     assert client.search_calls == [(expected_query, 100, 0)]
     assert result["deep_search_queries"] == [expected_query]
-    assert any(
+    assert ranking_calls
+    assert all(call.get("series") == "Iron Man Extremis" for call in ranking_calls)
+    assert all(
         call.get("title") == "Extremis" and call.get("year") == "2018"
         for call in ranking_calls
     )
+
+
+def test_research_without_initial_title_flag_keeps_original_query_behavior(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    iron_man = {
+        "id": 200, "name": "Iron Man", "publisher": {"name": "Marvel"},
+        "start_year": "2018",
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[iron_man])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+
+    providers.search_volumes(providers.VolumeSearchRequest(
+        query="Iron Man", publisher="Marvel", year="2025", series_year="2018",
+        title="Extremis", issue_number="1", notes=_notes(), force_search=True,
+    ))
+
+    assert client.search_calls == [("Iron Man Extremis 2025", 100, 0)]
 
 
 def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
@@ -291,7 +311,7 @@ def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
-    assert client.search_calls == [("Iron Man 2025", 100, 0)]
+    assert client.search_calls == [("Iron Man", 100, 0)]
     assert client.volume_calls == []
     assert all(
         evidence["code"] != "previous_volume_id"
@@ -398,7 +418,7 @@ def test_saved_issue_number_mismatch_triggers_broad_search(monkeypatch):
     assert result["saved_id_verification"]["verified"] is False
     assert "issue number" in result["saved_id_verification"]["reason"].lower()
     assert result["search_skipped_for_verified_saved_id"] is False
-    assert client.search_calls == [("Batman 2025", 100, 0)]
+    assert client.search_calls == [("Batman", 100, 0)]
     assert client.volume_calls == []
     assert "previous_volume_id" not in {
         evidence["code"]
@@ -439,7 +459,7 @@ def test_saved_cover_mismatch_blocks_verified_fast_path_and_requires_manual_revi
     assert result["saved_cover_requires_manual_review"] is True
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
-    assert client.search_calls == [("Batman 2025", 100, 0)]
+    assert client.search_calls == [("Batman", 100, 0)]
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
     assert result["previously_tagged_candidate"]["cover_verification"]["status"] == "mismatch"
     assert all(candidate["volume"]["id"] != 100 for candidate in result["candidates"])
@@ -532,8 +552,8 @@ def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypa
     assert result["deep_search_triggered"] is True
     assert result["filename_evidence"]["series"] == "Iron Man"
     assert result["filename_evidence"]["issue_number"] == "001"
-    assert result["deep_search_queries"] == ["Batman 2025", "Iron Man 2024"]
-    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2024"]
+    assert result["deep_search_queries"] == ["Batman", "Iron Man"]
+    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
 
 
@@ -544,7 +564,7 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
     class QueryClient(FakeComicVineClient):
         def search_volumes(self, query, *, limit, offset):
             self.search_calls.append((query, limit, offset))
-            found = [batman] if query == "Batman 2025" else [iron_man]
+            found = [batman] if query == "Batman" else [iron_man]
             return {"results": found, "number_of_total_results": len(found)}
 
     client = QueryClient(saved_volume=batman, saved_issue={
@@ -560,7 +580,7 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
     assert candidate_ids == [200]
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
     assert 100 not in candidate_ids
-    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2024"]
+    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
 
 
 
@@ -596,7 +616,7 @@ def test_persistent_history_adds_volume_without_skipping_broad_search(monkeypatc
     assert result["search_skipped_for_persistent_history"] is False
     assert result["search_skipped_for_verified_saved_id"] is False
     assert [item["volume"]["id"] for item in result["candidates"]] == [4050]
-    assert client.search_calls == ["Absolute Batman 2026"]
+    assert client.search_calls == ["Absolute Batman"]
 
 
 
@@ -693,7 +713,7 @@ def test_saved_id_without_local_cover_path_cannot_use_shortcut(monkeypatch):
     assert result["saved_id_verification"]["verified"] is False
     assert result["saved_cover_verification"]["status"] == "unavailable"
     assert result["search_skipped_for_verified_saved_id"] is False
-    assert client.search_calls == [("Batman 2025", 100, 0)]
+    assert client.search_calls == [("Batman", 100, 0)]
 
 
 
@@ -716,8 +736,8 @@ def test_filename_parser_drives_primary_search_without_comicinfo_series(monkeypa
     ))
 
     assert client.search_calls == [
-        ("Batman 2025", 100, 0),
-        ("Batman - One Bad Day 2025", 100, 0),
+        ("Batman", 100, 0),
+        ("Batman - One Bad Day", 100, 0),
     ]
     assert result["query"] == "Batman"
     assert result["filename_evidence"]["series"] == "Batman"

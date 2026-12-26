@@ -10,6 +10,30 @@ from pydantic import ValidationError
 import pytest
 
 
+def test_auto_run_submission_snapshots_persistent_title_search_preference(tmp_path: Path, monkeypatch):
+    store = JobStore(tmp_path / "data")
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(
+        job_store=store, job_worker=None
+    )))
+    monkeypatch.setattr(jobs_api, "_prepare_items", lambda items: [
+        {"path": item.path, "snapshot": {}, "file_fingerprint": "fingerprint"}
+        for item in items
+    ])
+    monkeypatch.setattr(jobs_api.settings_store, "read", lambda: ({
+        "comicvine_search_include_title": False,
+    }, True))
+
+    payload = jobs_api.CreateJobRequest(
+        items=[jobs_api.JobItemRequest(path="/mapped/comic.cbz")],
+        options={"dry_run": True},
+    )
+    result = asyncio.run(jobs_api.create_job(payload, request))
+    saved_job = store.get_job(result["job_id"])
+
+    assert saved_job["options"]["dry_run"] is True
+    assert saved_job["options"]["include_title_in_query"] is False
+
+
 def test_retry_endpoint_refreshes_archive_baseline_and_wakes_worker(tmp_path: Path, monkeypatch):
     archive = tmp_path / "retry.cbz"
     archive.write_bytes(b"current archive bytes")

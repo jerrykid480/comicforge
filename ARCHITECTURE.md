@@ -199,13 +199,15 @@ Identification is evidence-based and intentionally conservative. Candidate score
 
 Stage 1 presents two independent search interactions. **Re-search** sends a new request to ComicVine using the editable series query. The adjacent funnel button opens a local result-filter popover; its search field filters the already loaded ordinary candidates live across series name, publisher, year, issue count, ComicVine ID, score, and evidence text. Filtering does not call the provider, reorder candidates, or alter scores. The failed previously tagged candidate remains separate and visible regardless of the filter. Dismissing the popover clears its query.
 
-### Stage One query field preferences
+### Stage One query field preference
 
-The Stage One provider query starts with the editable series query and can independently append ComicInfo Issue title and Year. The SQLite settings keys `comicvine_search_include_title` and `comicvine_search_include_year` default to `true`. The Issue tab exposes each preference as a compact Search switch directly above its field input, separate from the field's pending **Use match** control. Each switch writes only its own setting immediately through `/api/settings`.
+The SQLite setting `comicvine_search_include_title` defaults to `true` and controls only the initial ComicVine provider query string. Manual identification always preserves the original Series plus Issue title query as the backend's identification and ranking input. It sends a separate `provider_query`: Series only when the preference is disabled, or Series plus Issue title when enabled. The original Year rule still appends a valid Year whenever Issue title metadata is present, including when Title inclusion is disabled. The magnifying-glass control immediately before Identify exposes this preference without occupying a metadata field.
 
-These preferences change only the string sent to ComicVine for each Stage One search interpretation. The original title and year values remain available to candidate verification and ranking, and neither preference is part of the metadata draft or ComicInfo save payload. Manual Re-search uses the same persisted preferences as initial identification. Year inclusion is independent of Issue title inclusion.
+The backend uses `provider_query` only for the initial ComicVine provider request. Candidate retrieval, saved-ID verification, confirmed-series history, relevance filtering, scoring and sorting continue to use the original query and metadata. The Title value remains available as separate ranking evidence. Alternate filename and format searches use the established query builder. Manual Re-search does not send a provider-query override and retains its previous query construction.
 
-The UI's normal automatic selection does not enable composite-title matching by default. Do not weaken the ambiguity rules casually.
+Auto Run snapshots the same persisted setting into durable job options when queued, so every comic in that run uses one consistent preference. The processor builds only the provider query from that preference, while keeping the original Series query and Title metadata for the existing identification pipeline. Older queued jobs without a snapshot use the current setting.
+
+Year has no independent preference. Its query behavior is restored to the pre-PR #328 implementation: Year is appended only when the request includes an Issue title. The setting is stored in SQLite, saves immediately, and defaults to enabled. It is not part of the metadata draft or ComicInfo save payload.
 
 ### Issue selection
 

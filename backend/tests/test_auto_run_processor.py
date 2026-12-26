@@ -14,6 +14,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         "issue_number": "1",
         "year": "2024",
         "publisher": "DC Comics",
+        "title": "Night of the Owls",
         "notes": "",
     }
     volume = {
@@ -50,14 +51,24 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     monkeypatch.setattr(processor, "archive_write_lock", tracking_archive_lock)
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
     monkeypatch.setattr(processor, "inspect_mapped_comics", inspect_while_locked)
-    monkeypatch.setattr(processor, "search_volumes", lambda _request: {
-        "candidates": [{
-            "volume": volume,
-            "score": 80,
-            "evidence": [{"code": "series_title", "status": "exact"}],
-        }],
-        "saved_id_verification": {"verified": False},
-    })
+    search_requests = []
+    monkeypatch.setattr(
+        processor.settings_store, "read",
+        lambda: (_ for _ in ()).throw(AssertionError("Queued Auto Run preference should be used")),
+    )
+
+    def fake_search_volumes(request):
+        search_requests.append(request)
+        return {
+            "candidates": [{
+                "volume": volume,
+                "score": 80,
+                "evidence": [{"code": "series_title", "status": "exact"}],
+            }],
+            "saved_id_verification": {"verified": False},
+        }
+
+    monkeypatch.setattr(processor, "search_volumes", fake_search_volumes)
     monkeypatch.setattr(processor, "search_volume_issues", lambda _request: {
         "candidates": [{
             "issue": issue,
@@ -78,7 +89,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
 
     activity_messages = []
     result = processor.process_auto_run_item(
-        {"options": {"dry_run": False}},
+        {"options": {"dry_run": False, "include_title_in_query": False}},
         {
             "path": comic.name,
             "file_fingerprint": fingerprint,
@@ -89,6 +100,10 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
 
     assert activity_messages
     assert activity_messages[0] == "Searching ComicVine for series: Batman"
+    assert len(search_requests) == 1
+    assert search_requests[0].query == "Batman"
+    assert search_requests[0].title == "Night of the Owls"
+    assert search_requests[0].provider_query == "Batman 2024"
     assert activity_messages[-1] == "Metadata saved and archive verification completed."
     assert result["status"] == "saved"
     assert saved["path"] == comic.name
