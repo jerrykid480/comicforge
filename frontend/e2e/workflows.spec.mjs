@@ -527,7 +527,7 @@ test("Title search preference is available beside Identify, persists, and change
     request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
   );
   expect(initialSearch.body.query).toBe("Batman Night of the Owls");
-  expect(initialSearch.body.provider_query).toBe("Batman");
+  expect(initialSearch.body.provider_query).toBe("Batman 2024");
   expect(initialSearch.body.title).toBe("Night of the Owls");
   expect(initialSearch.body).not.toHaveProperty("include_title_in_query");
 });
