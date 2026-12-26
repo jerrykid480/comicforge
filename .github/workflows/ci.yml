@@ -167,12 +167,21 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
-      - name: Install pinned browser test runner
+      - name: Cache Playwright browser binaries
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-1.56.1-chromium
+
+      - name: Install Chromium system dependencies
         working-directory: frontend
-        run: npm install --no-save --package-lock=false @playwright/test@1.56.1
-      - name: Install Chromium for browser tests
+        run: npx playwright install-deps chromium
+
+      - name: Install Chromium browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Run identification regression tests
         working-directory: frontend
         run: npm run test:matching
