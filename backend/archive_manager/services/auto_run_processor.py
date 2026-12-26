@@ -150,17 +150,7 @@ def process_auto_run_item(
     if volume:
         log(f"Selected series {volume.get('name')} using {selection['reason']}.")
     elif issue_number and issue_year:
-        possible = []
-        for candidate in candidates:
-            evidence = candidate.get("evidence") or []
-            title = next((entry for entry in evidence if entry.get("code") == "series_title"), None)
-            publisher_conflict = any(
-                entry.get("code") == "publisher" and entry.get("status") == "conflict"
-                for entry in evidence
-            )
-            if title and title.get("status") in {"exact", "close"} and not publisher_conflict:
-                possible.append(candidate)
-        possible = possible[:20]
+        possible = search_payload.get("cross_volume_candidates") or []
         if possible:
             log(f"Series ranking is ambiguous. Checking issue and cover across {len(possible)} likely series runs.")
             cross_payload = search_volume_issues(VolumeIssueSearchRequest(
