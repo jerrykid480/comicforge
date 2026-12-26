@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `2d52af86babd94ea7b8d84094654444320e1079f`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #315  
+**Audit baseline:** `main` at `481107c7c572d8b50b9c6d94656b3a03ca3d820e`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #318  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
