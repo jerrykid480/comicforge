@@ -1113,16 +1113,19 @@ function AppContent() {
   }
 
   async function updateStoredInspection(path: string, nextPath: string, inspection: Inspection) {
+    // Install the authoritative save response before awaiting IndexedDB. This
+    // lets MetadataEditor reset its local draft against the saved metadata in
+    // the same render that clears the pending-draft entry.
+    setResults((current) => current.map((item) => item.path === path
+      ? { ...item, path: nextPath, inspection: { ...inspection, pages: [] } }
+      : item));
+    if (activeResultPath === path) setActivePageNames(inspection.pages ?? []);
     try {
       if (path !== nextPath) await movePageNames(path, nextPath);
       await storePageNames([{ path: nextPath, pages: inspection.pages ?? [] }]);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to update stored comic page names.");
     }
-    setResults((current) => current.map((item) => item.path === path
-      ? { ...item, path: nextPath, inspection: { ...inspection, pages: [] } }
-      : item));
-    if (activeResultPath === path) setActivePageNames(inspection.pages ?? []);
   }
 
   async function handleMovedComics(
