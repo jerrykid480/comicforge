@@ -56,7 +56,7 @@ async function launchApp(page, options = {}) {
     if (method !== "GET") {
       try { body = request.postDataJSON(); } catch { /* Multipart cover uploads are not JSON. */ }
     }
-    state.requests.push({ method, pathname, body });
+    state.requests.push({ method, pathname, search: url.search, body });
 
     const json = (payload, status = 200) => route.fulfill({
       status,
@@ -114,14 +114,16 @@ async function launchApp(page, options = {}) {
             { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
             ...(options.secondComic ? [{ name: secondComicPath, path: secondComicPath, kind: "file", size_bytes: 1024 }] : []),
           ];
+      const currentEntries = options.directoryEntries?.[requestedPath];
+      const visibleEntries = currentEntries ?? entries;
       return json({
         path: requestedPath,
         parent: requestedPath === "." ? null : ".",
         session_id: "browser-test-session",
-        entries,
-        offset: 0,
+        entries: visibleEntries,
+        offset: Number(url.searchParams.get("offset") ?? 0),
         limit: 200,
-        total: entries.length,
+        total: visibleEntries.length,
         has_more: false,
         truncated: false,
       });
@@ -251,6 +253,40 @@ async function launchApp(page, options = {}) {
   return state;
 }
 
+
+test("Open Files reopens and refreshes the root directory from a fresh snapshot", async ({ page }) => {
+  const options = {
+    directoryEntries: {
+      ".": [{ name: "First.cbz", path: "First.cbz", kind: "file", size_bytes: 10 }],
+    },
+  };
+  const state = await launchApp(page, options);
+
+  await page.getByRole("button", { name: "Open files" }).click();
+  const picker = page.getByRole("dialog", { name: "Open files" });
+  await expect(picker.getByText("First.cbz")).toBeVisible();
+  await picker.getByRole("button", { name: "Close file picker" }).click();
+
+  options.directoryEntries["."] = [
+    { name: "Second.cbz", path: "Second.cbz", kind: "file", size_bytes: 20 },
+  ];
+  await page.getByRole("button", { name: "Open files" }).click();
+  await expect(picker.getByText("Second.cbz")).toBeVisible();
+  await expect(picker.getByText("First.cbz")).toHaveCount(0);
+
+  options.directoryEntries["."] = [
+    { name: "Third.cbz", path: "Third.cbz", kind: "file", size_bytes: 30 },
+  ];
+  await picker.getByRole("button", { name: "Refresh" }).click();
+  await expect(picker.getByText("Third.cbz")).toBeVisible();
+  await expect(picker.getByText("Second.cbz")).toHaveCount(0);
+
+  const browseRequests = state.requests.filter((request) => request.pathname === "/api/files");
+  expect(browseRequests).toHaveLength(3);
+  for (const request of browseRequests) {
+    expect(new URLSearchParams(request.search).has("session_id")).toBe(false);
+  }
+});
 
 test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and persistent selection", async ({ page }) => {
   await launchApp(page);
