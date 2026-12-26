@@ -1567,16 +1567,16 @@ function AppContent() {
 
   const renderEditActionButtons = () => editTagsMenuOpen ? (
     <>
-      <button type="button" onClick={() => setEditTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear All Tags</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
+      <button type="button" disabled={workspaceNavigationLocked} onClick={() => setEditTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear All Tags</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
     </>
   ) : (
     <>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
-      <button type="button" onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
+      <button type="button" disabled={workspaceNavigationLocked} onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
     </>
   );
   
@@ -1606,7 +1606,7 @@ function AppContent() {
       const state = mobileBackStateRef.current;
       if (!state) return;
 
-      if (autoRunRunning) {
+      if (workspaceNavigationLocked) {
         window.history.pushState({ comicForgeMobileBack: true }, "", window.location.href);
         return;
       }
@@ -1644,7 +1644,7 @@ function AppContent() {
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [autoRunRunning]);
+  }, [workspaceNavigationLocked]);
 
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
