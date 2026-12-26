@@ -2,6 +2,8 @@
 
 **Status:** Refreshed 2026-12-26 against `main` at `b0fd05caf0365c118e1d2a5adf7d62a0dfe9c0e5`, after merged PR #347. PR #347 passed all seven pre-merge checks, and post-merge Application CI run #52004506110 passed. The mobile Home navigation and Replace Cover modal cleanup are complete. The Identify modal Cancel action removal is in progress.
 
+**Workspace write-operation navigation lock:** Approved and in progress. Lock workspace tabs, mobile navigation, and file selection while archive-writing operations are active in Metadata Editor, Bulk Edit, Rename, and Move. Include pending-draft saves and deletes, keep previews/setup unlocked, release only after parent path/inspection updates, and clear only the successfully saved comic's Identify proposal.
+
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
 ## Current baseline
