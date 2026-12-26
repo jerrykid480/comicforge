@@ -296,6 +296,18 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
         payload = client.get_issue(request.issue_id)
         issue = payload.get("results")
         has_manual_selection = bool(request.selected_volume and request.selected_issue)
+        if has_manual_selection:
+            selected_issue_id = _comicvine_resource_id(request.selected_issue.get("id"), "4000")
+            selected_volume_id = _comicvine_resource_id(request.selected_volume.get("id"), "4050")
+            selected_issue_volume = request.selected_issue.get("volume")
+            selected_issue_volume_id = _comicvine_resource_id(
+                selected_issue_volume.get("id") if isinstance(selected_issue_volume, dict) else None,
+                "4050",
+            )
+            if selected_issue_id != request.issue_id:
+                raise HTTPException(status_code=422, detail="The selected ComicVine issue does not match the requested issue ID.")
+            if selected_volume_id and selected_issue_volume_id and selected_volume_id != selected_issue_volume_id:
+                raise HTTPException(status_code=422, detail="The selected issue does not belong to the selected ComicVine volume.")
         if not isinstance(issue, dict):
             if not has_manual_selection:
                 raise HTTPException(status_code=404, detail="ComicVine issue was not found.")
