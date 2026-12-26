@@ -1,4 +1,6 @@
-from archive_manager.services.identification_workflow import build_identified_metadata
+from archive_manager.services.identification_workflow import (
+    build_identified_metadata, cross_volume_search_candidates,
+)
 from archive_manager.services.identification_matching import (
     filename_publication_year,
     normalize_issue_number,
@@ -244,3 +246,36 @@ def test_shared_metadata_builder_replaces_all_existing_notes_with_one_provenance
     assert "User's old note" not in proposed["notes"]
     assert "[Volume ID 100] [Issue ID 200]" in proposed["notes"]
     assert len(proposed["notes"].splitlines()) == 1
+
+
+
+def test_cross_volume_candidate_qualification_is_shared_and_bounded():
+    candidates = [
+        {
+            "volume": {"id": index},
+            "evidence": [{"code": "series_title", "status": "exact"}],
+        }
+        for index in range(25)
+    ]
+    candidates.extend([
+        {
+            "volume": {"id": 30},
+            "evidence": [{"code": "series_title", "status": "close"}],
+        },
+        {
+            "volume": {"id": 31},
+            "evidence": [
+                {"code": "series_title", "status": "exact"},
+                {"code": "publisher", "status": "conflict"},
+            ],
+        },
+        {
+            "volume": {"id": 32},
+            "evidence": [{"code": "series_title", "status": "composite"}],
+        },
+    ])
+
+    selected = cross_volume_search_candidates(candidates)
+
+    assert len(selected) == 20
+    assert [item["volume"]["id"] for item in selected] == list(range(20))
