@@ -340,6 +340,9 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         actionLabel,
         `File: ${payload.path ?? path} · ${formatArchiveWriteMethod(payload)}`,
       );
+      // Prevent the old editor draft from being re-registered while the parent
+      // installs the inspection returned by the successful archive save.
+      suppressDraftSyncRef.current = true;
       onDraftChange?.(null);
       onSaved(payload.inspection as Inspection, payload.path as string | undefined, Boolean(payload.cover_replaced));
       setActiveTab("Issue");
