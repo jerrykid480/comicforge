@@ -1935,3 +1935,23 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .replace-cover-selected { align-items:stretch; flex-direction:column; }
   .replace-cover-selected button { width:100%; }
 }
+
+
+/* Series-based Move workspace rows and folder selection. */
+.workspace-move-panel { width:100%; min-width:0; }
+.workspace-move-content { min-height:0; max-height:calc(100vh - 250px); overflow:auto; padding:16px 18px; }
+.move-preview-list { display:grid; gap:9px; }
+.move-preview-row { align-items:flex-start; }
+.move-preview-details { min-width:0; display:grid; gap:6px; flex:1 1 auto; }
+.move-preview-details strong, .move-preview-details span { overflow-wrap:anywhere; }
+.move-preview-details span { color:#aab7ca; font-size:calc(11px * var(--font-scale)); }
+.move-preview-details small { font-size:calc(10px * var(--font-scale)); }
+.move-row-actions { flex:0 0 auto; display:flex; align-items:flex-end; flex-direction:column; gap:7px; }
+.move-row-actions small { font-size:calc(10px * var(--font-scale)); }
+.move-folder-picker-backdrop { z-index:40; }
+@media (max-width:700px) {
+  .workspace-move-content { max-height:none; padding:12px; }
+  .move-preview-row { flex-direction:column; }
+  .move-row-actions { width:100%; align-items:stretch; }
+  .move-row-actions button { width:100%; }
+}
