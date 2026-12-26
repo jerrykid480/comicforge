@@ -1918,7 +1918,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-cover-pair img, .metadata-cover-empty { width:100%; height:260px; object-fit:contain; border:1px solid #29364d; border-radius:8px; background:#0b1424; }
 .metadata-cover-empty { display:grid; place-items:center; padding:12px; color:#8291a7; text-align:center; }
 .replace-cover-file-input { display:none; }
-.replace-cover-dropzone { min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:20px; border:1px dashed #586b87; border-radius:10px; color:#aab7ca; background:#172338; text-align:center; cursor:pointer; }
+.replace-cover-dropzone { min-height:150px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:20px; border:1px dashed #586b87; border-radius:10px; color:#aab7ca; background:#172338; text-align:center; cursor:default; }
 .replace-cover-dropzone:focus-visible { outline:2px solid #d97735; outline-offset:3px; }
 .replace-cover-dropzone.active { border-color:#d97735; background:#2b241e; }
 .replace-cover-dropzone > svg { color:#e7a36d; }
