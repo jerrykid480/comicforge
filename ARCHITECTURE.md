@@ -207,6 +207,8 @@ The preference does not remove Issue title from request metadata or candidate ra
 
 Year has no independent preference. Its query behavior is restored to the pre-PR #328 implementation: Year is appended only when the request includes an Issue title. The setting is stored in SQLite, saves immediately, and defaults to enabled. It is not part of the metadata draft or ComicInfo save payload.
 
+The UI's normal automatic selection does not enable composite-title matching by default. Do not weaken the ambiguity rules casually.
+
 ### Issue selection
 
 - A unique verified saved Issue ID has priority.
