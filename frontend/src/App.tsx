@@ -2076,7 +2076,7 @@ function AppContent() {
                         comicVineSearchIncludeYear={comicVineSearchIncludeYear}
                         comicVineSearchTitleSaving={comicVineSearchTitleSaving}
                         comicVineSearchYearSaving={comicVineSearchYearSaving}
-                        onComicVineSearchPreferenceChange={saveComicVineSearchPreference}
+                        onComicVineSearchPreferenceChange={renameSettingsLoaded ? saveComicVineSearchPreference : undefined}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
