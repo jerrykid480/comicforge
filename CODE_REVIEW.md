@@ -12,7 +12,7 @@ This report records findings and risks. It is not an approved implementation bac
 
 - The Title preference remains in the SQLite settings database, defaults to enabled, and saves immediately.
 - Manual initial identification sends an explicit Title-query preference. When disabled, the initial query is Series only; when enabled, it is Series plus Issue title without duplicate inclusion.
-- Auto Run reads the same persisted preference for its initial provider search. It retains the original Title metadata for candidate ranking.
+- Auto Run snapshots the persisted preference into the durable job options when queued, so all items in one run use the same setting. The processor retains the original Title metadata for candidate ranking and falls back to the current setting for older jobs.
 - Later manual Re-search omits the initial-search flag and preserves the pre-preference title-appending behavior.
 - The Year setting and API field are removed. The settings store deletes the obsolete Year key, and Year query construction returns to the pre-PR #328 rule, appending Year only when an Issue title is present.
 - The UI control is a compact magnifying-glass popover immediately before Identify. Metadata field layout and pending-change controls no longer contain search switches.
