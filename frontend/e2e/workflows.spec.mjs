@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const comicPath = "Batman 001.cbz";
+const secondComicPath = "Batman 002.cbz";
 const inspection = {
   archive_type: "CBZ",
   metadata_source: "ComicInfo.xml",
@@ -17,11 +18,11 @@ const inspection = {
   file_size_bytes: 1024,
 };
 
-async function openComic(page) {
+async function openComic(page, path = comicPath) {
   await page.getByRole("button", { name: "Open files" }).click();
-  await page.getByRole("checkbox", { name: comicPath }).check();
+  await page.getByRole("checkbox", { name: path }).check();
   await page.getByRole("button", { name: "Open selected files" }).click();
-  await expect(page.getByRole("heading", { name: comicPath })).toBeVisible();
+  await expect(page.getByRole("heading", { name: path })).toBeVisible();
 }
 
 async function startWorkspaceAction(page, label) {
@@ -109,7 +110,10 @@ async function launchApp(page, options = {}) {
             { name: "Batman", path: "Batman", kind: "directory" },
             { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
           ]
-          : [{ name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 }];
+          : [
+            { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
+            ...(options.secondComic ? [{ name: secondComicPath, path: secondComicPath, kind: "file", size_bytes: 1024 }] : []),
+          ];
       return json({
         path: requestedPath,
         parent: requestedPath === "." ? null : ".",
@@ -310,10 +314,23 @@ test("failed comic inspection keeps the red X visible without a popup or enablin
   expect(state.requests.some((request) => request.pathname === "/api/comics/inspect-mapped")).toBe(true);
 });
 
-test("saved cover replacement refreshes the workspace cover preview thumbnail", async ({ page }) => {
-  const state = await launchApp(page);
+test("saved cover replacement refreshes the workspace cover preview thumbnail and clears pending metadata", async ({ page }) => {
+  const savedInspection = structuredClone(inspection);
+  savedInspection.metadata.series = "Batman Revised";
+  const state = await launchApp(page, {
+    secondComic: true,
+    saveMetadataWithCoverResult: {
+      path: comicPath,
+      cover_replaced: true,
+      xml_action: "updated",
+      write_method: "CBZ copy-and-patch",
+      write_priority: "Preferred",
+      inspection: savedInspection,
+    },
+  });
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
   await page.getByRole("button", { name: "Technical & Pages" }).click();
 
   const coverPreview = page.locator("img.cover-preview.large-cover");
@@ -335,6 +352,11 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail", 
   await expect.poll(() => coverPreview.getAttribute("src")).not.toBe(originalSrc);
   await expect(coverPreview).toHaveAttribute("src", /&v=1$/);
   await expect.poll(() => coverPreview.evaluate((image) => image.naturalWidth)).toBe(2);
+
+  // A successful XML + cover save must clear the old draft before another
+  // comic is opened, rather than prompting to save/discard already-saved data.
+  await openComic(page, secondComicPath);
+  await expect(page.getByRole("dialog", { name: "Unsaved metadata changes" })).toHaveCount(0);
   expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata-with-cover")).toBe(true);
 });
 
