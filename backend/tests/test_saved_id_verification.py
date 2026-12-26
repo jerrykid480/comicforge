@@ -578,7 +578,7 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
     assert candidate_ids == [200]
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
     assert 100 not in candidate_ids
-    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2024"]
+    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
 
 
 
@@ -711,7 +711,7 @@ def test_saved_id_without_local_cover_path_cannot_use_shortcut(monkeypatch):
     assert result["saved_id_verification"]["verified"] is False
     assert result["saved_cover_verification"]["status"] == "unavailable"
     assert result["search_skipped_for_verified_saved_id"] is False
-    assert client.search_calls == [("Batman 2025", 100, 0)]
+    assert client.search_calls == [("Batman", 100, 0)]
 
 
 
