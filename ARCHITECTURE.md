@@ -201,7 +201,7 @@ Stage 1 presents two independent search interactions. **Re-search** sends a new 
 
 ### Stage One query field preference
 
-The SQLite setting `comicvine_search_include_title` defaults to `true` and controls only the initial ComicVine provider query string. Manual identification always preserves the original Series plus Issue title query as the backend's identification and ranking input. It sends a separate `provider_query`: Series only when the preference is disabled, or Series plus Issue title when enabled. The magnifying-glass control immediately before Identify exposes this preference without occupying a metadata field.
+The SQLite setting `comicvine_search_include_title` defaults to `true` and controls only the initial ComicVine provider query string. Manual identification always preserves the original Series plus Issue title query as the backend's identification and ranking input. It sends a separate `provider_query`: Series only when the preference is disabled, or Series plus Issue title when enabled. The original Year rule still appends a valid Year whenever Issue title metadata is present, including when Title inclusion is disabled. The magnifying-glass control immediately before Identify exposes this preference without occupying a metadata field.
 
 The backend uses `provider_query` only for the initial ComicVine provider request. Candidate retrieval, saved-ID verification, confirmed-series history, relevance filtering, scoring and sorting continue to use the original query and metadata. The Title value remains available as separate ranking evidence. Alternate filename and format searches use the established query builder. Manual Re-search does not send a provider-query override and retains its previous query construction.
 
