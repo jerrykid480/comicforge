@@ -293,3 +293,17 @@ After a successful ComicInfo.xml save that includes a cover replacement, the edi
 **Regression coverage:** Save changed metadata together with a replacement cover, then open a second comic and verify no unsaved-metadata confirmation appears. Retain the existing unsaved-change confirmation test to ensure genuine edits remain protected.
 
 **Status:** Resolved by merged PR #309 (`19bd54a5c7a8716943dcaa47f590168afad9e29a`). PR Application CI run #1440 passed all seven jobs, including backend tests, frontend browser tests/build, repository integrity, Compose/branding validation, and Docker build/smoke test. Post-merge Application CI run #1441 completed successfully. The Docker image built and published successfully; the push-event smoke-test step was skipped by workflow design.
+
+
+### CR-019: Open Files and Refresh can display stale directory snapshots
+
+**Severity:** Medium, stale library listing and misleading refresh action  
+**Area:** `frontend/src/App.tsx`, `frontend/e2e/workflows.spec.mjs`, `backend/archive_manager/api/files.py`, `services/discovery_store.py`
+
+The picker creates a disk-backed browse snapshot on its first request. The frontend then reuses that snapshot whenever the requested path matches the currently displayed path. Reopening Open Files after closing it, and pressing Refresh, both request the same path with the existing `session_id`. The backend correctly serves the stable snapshot rather than rescanning the directory. Consequently the explicit refresh actions can return stale contents. The behavior can affect the root and nested directories; only the root issue has been reported by the owner, and nested-folder behavior has not been field-tested.
+
+**Approved correction:** Explicitly opening the picker, pressing Refresh, or navigating to Comics root must omit the old `session_id` and create a fresh browse snapshot. Pagination within the same listing must continue using the existing `session_id` so pages remain stable and consistent.
+
+**Regression coverage:** Open the picker, close it, change the mocked root listing, reopen and verify the new listing appears. Then change the listing again, press Refresh, and verify the new listing appears. Assert these explicit requests omit `session_id`. Existing backend snapshot pagination coverage remains in place.
+
+**Status:** Implementation and browser regression are in progress on branch `fix/refresh-mapped-directory-snapshots`. Do not mark resolved until PR merge and post-merge CI verification.
