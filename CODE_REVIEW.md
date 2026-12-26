@@ -11,12 +11,12 @@ This report records findings and risks. It is not an approved implementation bac
 ## PR #330, ComicVine initial Title search preference
 
 - The Title preference remains in the SQLite settings database, defaults to enabled, and saves immediately.
-- Manual initial identification sends an explicit Title-query preference. When disabled, the initial query is Series only; when enabled, it is Series plus Issue title without duplicate inclusion.
-- Auto Run snapshots the persisted preference into the durable job options when queued, so all items in one run use the same setting. The processor retains the original Title metadata for candidate ranking and falls back to the current setting for older jobs.
+- Manual initial identification preserves the original Series plus Issue title query as its backend identification and ranking input. A separate `provider_query` contains Series only when disabled, or Series plus Issue title when enabled. The backend uses this override only for the provider request.
+- Auto Run snapshots the persisted preference into the durable job options when queued, so all items in one run use the same setting. The processor builds a separate provider query, leaving its original Series query and Title ranking metadata unchanged. Older jobs fall back to the current setting.
 - Later manual Re-search omits the initial-search flag and preserves the pre-preference title-appending behavior.
 - The Year setting and API field are removed. The settings store deletes the obsolete Year key, and Year query construction returns to the pre-PR #328 rule, appending Year only when an Issue title is present.
 - The UI control is a compact magnifying-glass popover immediately before Identify. Metadata field layout and pending-change controls no longer contain search switches.
-- Regression coverage targets initial query construction, ranking metadata, unchanged Re-search behavior, Auto Run preference propagation, persistence, and Year-setting removal. CI and final diff review are pending.
+- Regression coverage asserts the provider query changes in both states while every ranking call retains the original combined Series plus Title input, and covers unchanged Re-search behavior, Auto Run preference propagation, persistence, and Year-setting removal. CI and final diff review are pending.
 
 ## 1. Executive summary
 
