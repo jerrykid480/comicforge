@@ -593,7 +593,6 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   const moveStarted = new Promise((resolve) => { signalMoveStarted = resolve; });
   const moveGate = new Promise((resolve) => { releaseMove = resolve; });
   await page.route("**/api/comics/move", async (route) => { signalMoveStarted(); await moveGate; await route.fallback(); });
-  await openComic(page);
   await startWorkspaceAction(page, "Move");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   const workspace = page.getByRole("region", { name: "Move selected comics" });
