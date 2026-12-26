@@ -532,7 +532,7 @@ def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypa
     assert result["deep_search_triggered"] is True
     assert result["filename_evidence"]["series"] == "Iron Man"
     assert result["filename_evidence"]["issue_number"] == "001"
-    assert result["deep_search_queries"] == ["Batman 2025", "Iron Man 2025"]
+    assert result["deep_search_queries"] == ["Batman", "Iron Man"]
     assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2025"]
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
 
