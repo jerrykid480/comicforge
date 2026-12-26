@@ -104,7 +104,12 @@ async function launchApp(page, options = {}) {
         ? requestedPath === "."
           ? [{ name: "Y The Last Man", path: "Y The Last Man", kind: "directory" }]
           : [{ name: "Issue 001.cbz", path: "Y The Last Man/Issue 001.cbz", kind: "file", size_bytes: 1024 }]
-        : [{ name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 }];
+        : options.moveFolderPicker && requestedPath === "."
+          ? [
+            { name: "Batman", path: "Batman", kind: "directory" },
+            { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
+          ]
+          : [{ name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 }];
       return json({
         path: requestedPath,
         parent: requestedPath === "." ? null : ".",
@@ -196,6 +201,35 @@ async function launchApp(page, options = {}) {
           old_path: path,
           path: "Batman #001 (2024).cbz",
         })),
+      });
+    }
+    if (pathname === "/api/comics/move-preview") {
+      return json({
+        results: (body?.paths ?? []).map((path) => {
+          const destination = body?.destinations?.[path] ?? null;
+          const filename = path.split("/").pop();
+          return {
+            path,
+            old_name: filename,
+            series: "Batman",
+            remembered_destination: null,
+            destination,
+            new_path: destination ? `${destination}/${filename}` : null,
+            ok: Boolean(destination),
+            unchanged: false,
+            error: destination ? null : "Choose a destination folder.",
+          };
+        }),
+      });
+    }
+    if (pathname === "/api/comics/move") {
+      return json({
+        ok: true,
+        moved: (body?.paths ?? []).map((path) => ({
+          old_path: path,
+          path: `Batman/${path.split("/").pop()}`,
+        })),
+        unchanged: [],
       });
     }
     if (pathname.includes("/cover")) {
@@ -522,5 +556,62 @@ test("previously tagged unverified series is first in manual choices and exclude
   await previouslyTagged.click();
   await expect.poll(() => state.requests.some((request) =>
     request.pathname === "/api/providers/comicvine/issues" && request.body?.volume_id === 100
+  )).toBe(true);
+});
+
+
+
+test("Move previews XML series destinations and supports a per-comic folder override", async ({ page }) => {
+  const state = await launchApp(page, { moveFolderPicker: true });
+  await openComic(page);
+
+  await startWorkspaceAction(page, "Move");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+
+  const workspace = page.getByRole("region", { name: "Move selected comics" });
+  await expect(workspace.getByText("Series: Batman")).toBeVisible();
+  await expect(workspace.getByText("Destination: Choose a destination folder")).toBeVisible();
+  await workspace.getByRole("button", { name: "Choose folder" }).click();
+
+  const picker = page.getByRole("dialog", { name: "Choose destination folder" });
+  await expect(picker).toBeVisible();
+  await picker.getByRole("button", { name: "Batman", exact: true }).click();
+  await picker.getByRole("button", { name: "Use this folder" }).click();
+
+  await expect(workspace.getByText("Destination: Batman")).toBeVisible();
+  const moveButton = workspace.getByRole("button", { name: "Move 1 comic" });
+  await expect(moveButton).toBeEnabled();
+  await moveButton.click();
+
+  const confirmation = page.getByRole("alertdialog", { name: "Move selected comics?" });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole("button", { name: "Move comics" }).click();
+
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/move"
+      && request.body?.destinations?.[comicPath] === "Batman"
+  )).toBe(true);
+});
+
+
+test("Move selection uses the existing save-before-select confirmation for pending metadata", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
+
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman: Revised");
+  await startWorkspaceAction(page, "Move");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Unsaved metadata changes" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Move selection");
+  await dialog.getByRole("button", { name: "Save Changes & Select" }).click();
+
+  await expect(dialog).not.toBeVisible();
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+  )).toBe(true);
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/move-preview"
   )).toBe(true);
 });
