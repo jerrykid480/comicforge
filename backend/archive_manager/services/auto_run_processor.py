@@ -225,7 +225,10 @@ def process_auto_run_item(
     except Exception as exc:
         log("Creator enrichment was unavailable. Continuing with verified issue metadata: " + str(exc))
 
-    proposed = build_identified_metadata(existing, volume, issue, enriched)
+    proposed = (
+        enriched if enriched.get("notes")
+        else build_identified_metadata(existing, volume, issue, enriched)
+    )
     updates, proposed_series_year = _compare_metadata(
         baseline, proposed,
         series_year or volume.get("start_year") or baseline.get("series_year"),
