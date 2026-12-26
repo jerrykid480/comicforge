@@ -395,3 +395,15 @@ The Move workspace remains mounted while the shared selection changes. Its per-c
 The first implementation attempt moved Playwright into a manually edited npm lockfile. CI showed that this lockfile was not consistent with npm's dependency graph: `npm ci` failed because `fsevents@2.3.3` was missing. The attempted CLI installation also exposed incomplete binary metadata. The package manifest and lockfile changes are therefore reverted instead of continuing to hand-edit generated dependency metadata.
 
 The revised approach retains the existing pinned `npm install --no-save --package-lock=false @playwright/test@1.56.1` step and caches the Chromium browser directory using the runner OS and Playwright version. It installs Chromium system dependencies on every runner and downloads the browser only on a cache miss. Full tests, build, repository-integrity checks, Compose/branding validation, PR Docker build/smoke test, and post-merge validation/publishing remain enabled. Verify the cache miss and cache hit paths in CI before claiming a measured speedup.
+
+
+### CR-022: Workspace-operation regression tests asserted before mock completion
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/e2e/workflows.spec.mjs`
+
+Application CI run #1653 exposed three failures in the new workspace-operation Playwright tests. The individual-save test checked the shared mock request log while its higher-priority route handler was deliberately holding the request before calling `route.fallback()`, so the mock log could not contain the request yet. The Bulk Edit test used an accessible-name locator that did not reliably identify the text input inside a label that also contains a checkbox. The Move test moved the only comic, then expected Edit to be enabled even though no comic remained available to edit.
+
+**Correction:** Remove the premature mock-log assertion and use the route-start promise as the synchronization point. Locate the Bulk Edit text control within its field row while excluding the checkbox. Give the Move test a second comic so the post-move Edit-enabled assertion verifies that the operation lock was released while another comic remains available.
+
+**Verification:** Changes committed to PR #349 in `ae2ea3e95a91f11f5301fd0aef0fef2cb01dd169`. A fresh Application CI run for this commit is required; no passing result is claimed yet.
