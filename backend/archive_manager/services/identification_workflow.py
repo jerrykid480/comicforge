@@ -142,7 +142,11 @@ def describe_issue_selection(
         if normalize_issue_number((item.get("issue") or {}).get("issue_number"))
         == normalize_issue_number(requested_number)
     ]
-    if (selected.get("cover_verification") or {}).get("status") == "match" and len(exact) == 1:
+    cover_matches = [
+        item for item in exact
+        if (item.get("cover_verification") or {}).get("status") == "match"
+    ]
+    if (selected in cover_matches and len(cover_matches) == 1):
         return "the unique exact issue-number match and cover"
     if requested_number and len(exact) == 1:
         return "the unique exact issue-number match"
