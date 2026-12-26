@@ -231,11 +231,12 @@ Notable gaps identified during this review:
 
 ### Frontend
 
-The frontend Node test suites cover identification-matching parity, product-provenance normalization, and automatic migration activity summaries. PR #287 adds Playwright browser-level coverage for Auto Migration settings persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview and confirmation, and latest-finished Auto Run startup recovery. The browser suite mocks API responses and does not call ComicVine. The Notes proposal overwrite and the full 500-item selection interaction remain without dedicated browser-level coverage. The CI workflow installs a pinned Playwright version and Chromium, runs the browser suite, then builds the production frontend.
+The frontend Node test suites cover display-only Notes normalization and automatic migration activity summaries. Automatic identification selection is no longer duplicated in TypeScript: backend tests exercise the approved series/issue/cross-volume decision fixtures and provider responses, while backend metadata proposal tests cover complete Notes replacement. PR #287 adds Playwright browser-level coverage for Auto Migration settings persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview and confirmation, and latest-finished Auto Run startup recovery. The browser suite mocks API responses and does not call ComicVine. The Notes proposal acceptance interaction and the full 500-item selection interaction remain without dedicated browser-level coverage. The CI workflow installs a pinned Playwright version and Chromium, runs the browser suite, then builds the production frontend.
 
 ### CI verification at refreshed review
 
-- Verified `main` at merge commit `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe` for PR #289.
+- Verified `main` at `517a9a4e04cad1026d215b80f6c6d84bfebf64d2`, after merged PR #333. Post-merge Application CI run [#51922448586](https://github.com/jerrykid480/comicforge/actions/runs/51922448586), run #1565, completed successfully with all seven jobs.
+- Historical baseline for PR #289: merge commit `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`.
 - Post-merge Application CI run [#51773549552](https://github.com/jerrykid480/comicforge/actions/runs/51773549552), run #1342, completed successfully. All seven jobs passed: frontend identification tests and build, application-change detection, repository integrity, branding validation, backend tests, Compose validation, and Docker build/publish. The Docker runtime smoke-test step was skipped on the push event by design; it passed in the PR workflow.
 - The PR #289 merge commit signature is verified by GitHub.
 - The repository query returned no open pull requests. The `Protect Main` ruleset was verified in the preceding review; this refresh did not re-read its ruleset configuration.
