@@ -292,4 +292,4 @@ After a successful ComicInfo.xml save that includes a cover replacement, the edi
 
 **Regression coverage:** Save changed metadata together with a replacement cover, then open a second comic and verify no unsaved-metadata confirmation appears. Retain the existing unsaved-change confirmation test to ensure genuine edits remain protected.
 
-**Status:** Resolved by merged PR #309 (`19bd54a5c7a8716943dcaa47f590168afad9e29a`). PR Application CI run #1440 passed all seven jobs, including backend tests, frontend browser tests/build, repository integrity, Compose/branding validation, and Docker build/smoke test. Post-merge Application CI run #1441 is being verified.
+**Status:** Resolved by merged PR #309 (`19bd54a5c7a8716943dcaa47f590168afad9e29a`). PR Application CI run #1440 passed all seven jobs, including backend tests, frontend browser tests/build, repository integrity, Compose/branding validation, and Docker build/smoke test. Post-merge Application CI run #1441 completed successfully. The Docker image built and published successfully; the push-event smoke-test step was skipped by workflow design.
