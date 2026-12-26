@@ -2436,8 +2436,10 @@ function AppContent() {
             archiveType: item.inspection!.archive_type,
           }))}
           onClose={() => setBulkEditOpen(false)}
-          onSaved={(originalPath, inspection, savedPath) => {
+          onOperationBusyChange={handleWorkspaceOperationBusyChange}
+          onSaved={async (originalPath, inspection, savedPath) => {
             const nextPath = savedPath ?? originalPath;
+            clearIdentifiedMatchForPath(originalPath);
             setPendingMetadataChanges((current) => {
               if (!(originalPath in current) && !(nextPath in current)) return current;
               const next = { ...current };
@@ -2445,7 +2447,7 @@ function AppContent() {
               delete next[nextPath];
               return next;
             });
-            void updateStoredInspection(originalPath, nextPath, inspection);
+            await updateStoredInspection(originalPath, nextPath, inspection);
             setBulkSelection((current) => {
               const next = new Set(current);
               next.delete(originalPath);
@@ -2483,6 +2485,7 @@ function AppContent() {
             pendingCount={selectedPendingMetadataCount}
             onClose={returnToEditWorkspace}
             onMoved={handleMovedComics}
+            onOperationBusyChange={handleWorkspaceOperationBusyChange}
           />
         </div>
       )}
