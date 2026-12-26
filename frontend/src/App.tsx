@@ -400,7 +400,7 @@ function AppContent() {
   }, [isDesktop, desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
 
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run" | "move") {
-    if (autoRunRunning) return;
+    if (workspaceNavigationLocked) return;
     const action = actionOverride ?? selectedBulkAction;
     if (actionOverride) setSelectedBulkAction(actionOverride);
     if (action === "auto-run") {
@@ -1870,7 +1870,7 @@ function AppContent() {
                     <option value="move">Move selected</option>
                     <option value="auto-run">Auto Run</option>
                   </select>
-                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : selectedBulkAction === "rename" ? renameActionsDisabled : bulkActionsDisabled}>Start</button>
+                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={workspaceNavigationLocked || (selectedBulkAction === "auto-run" ? autoRunDisabled : selectedBulkAction === "rename" ? renameActionsDisabled : bulkActionsDisabled)}>Start</button>
                 </div>
               </div>
             )}
