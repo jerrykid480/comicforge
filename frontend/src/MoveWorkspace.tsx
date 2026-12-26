@@ -26,6 +26,7 @@ type MoveRow = {
   error: string | null;
 };
 type MovedPath = { old_path: string; path: string };
+type CompletedMoveRow = { path: string; old_name: string; series: string | null; destination: string | null; new_path: string | null };
 
 type Props = {
   paths: string[];
@@ -38,6 +39,7 @@ type Props = {
 export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, modal = false }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [rows, setRows] = useState<MoveRow[]>([]);
+  const [completedRows, setCompletedRows] = useState<CompletedMoveRow[]>([]);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [previewBusy, setPreviewBusy] = useState(false);
   const [moveBusy, setMoveBusy] = useState(false);
@@ -175,6 +177,14 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
       }
       const moved = Array.isArray(payload.moved) ? payload.moved as MovedPath[] : [];
       const unchanged = Array.isArray(payload.unchanged) ? payload.unchanged as string[] : [];
+      const movedRows = new Map(rows.map((row) => [row.path, row]));
+      setCompletedRows((current) => [
+        ...moved.flatMap((item) => {
+          const row = movedRows.get(item.old_path);
+          return row ? [{ path: item.path, old_name: row.old_name, series: row.series, destination: row.destination, new_path: item.path }] : [];
+        }),
+        ...current,
+      ]);
       await onMoved(moved, unchanged);
       finishActivity(activityId, "success", `Move completed: ${moved.length} comic(s) moved`, unchanged.length ? `${moved.length} moved, ${unchanged.length} already in the destination folder` : undefined);
       setOverrides({});
@@ -204,14 +214,14 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
         </header>
         {pendingCount > 0 ? (
           <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Save pending changes first</strong><span>Move uses the saved Series value in ComicInfo.xml. Save or reject pending metadata changes before moving these comics.</span></div>
-        ) : paths.length === 0 ? (
+        ) : paths.length === 0 && completedRows.length === 0 ? (
           <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Select comics to move</strong><span>Choose one or more comics in the selection column, then return here.</span></div>
         ) : (
           <>
             <div className="workspace-move-content">
               {error && <p className="error-message" role="alert">{error}</p>}
               {previewBusy && <p className="muted browser-message" role="status">Loading saved series destinations...</p>}
-              <div className="rename-preview-list move-preview-list">
+              {paths.length > 0 && <div className="rename-preview-list move-preview-list">
                 {rows.map((row) => (
                   <div className="rename-preview-row move-preview-row" key={row.path}>
                     <div className="move-preview-details">
@@ -227,13 +237,29 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
                     </div>
                   </div>
                 ))}
-              </div>
+              </div>}
+              {completedRows.length > 0 && <>
+                <h3 className="move-completed-heading">Completed moves</h3>
+                <div className="rename-preview-list move-preview-list move-completed-list" aria-label="Completed moves">
+                  {completedRows.map((row) => (
+                    <div className="rename-preview-row move-preview-row" key={row.path}>
+                      <div className="move-preview-details">
+                        <strong>{row.old_name}</strong>
+                        <span>Series: {row.series || "No saved Series value in ComicInfo.xml"}</span>
+                        <span>Destination: {row.destination || "Unknown"}</span>
+                        <span>Moved to: {row.new_path}</span>
+                      </div>
+                      <div className="move-row-actions"><small className="rename-ready">Moved</small></div>
+                    </div>
+                  ))}
+                </div>
+              </>}
             </div>
-            <footer className="modal-footer">
+            {paths.length > 0 && <footer className="modal-footer">
               <span>{previewBusy ? "Checking destinations..." : `${readyCount} ready to move, ${unchangedCount} already there, ${rows.filter((row) => !row.ok).length} need attention`}</span>
               <button type="button" className="secondary-button" disabled={previewBusy || moveBusy || !paths.length} onClick={() => void refreshPreview()}>Refresh preview</button>
               <button type="button" className="primary-button" disabled={previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0} onClick={() => setConfirmMove(true)}>Move {readyCount || ""} comic{readyCount === 1 ? "" : "s"}</button>
-            </footer>
+            </footer>}
           </>
         )}
       </section>

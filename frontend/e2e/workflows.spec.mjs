@@ -666,6 +666,14 @@ test("Move previews XML series destinations and supports a per-comic folder over
     request.method === "POST" && request.pathname === "/api/comics/move"
       && request.body?.destinations?.[comicPath] === "Batman"
   )).toBe(true);
+
+  await expect(workspace.getByRole("heading", { name: "Completed moves" })).toBeVisible();
+  const completed = workspace.locator(".move-completed-list");
+  await expect(completed).toContainText("Batman 001.cbz");
+  await expect(completed).toContainText("Moved");
+  await expect(completed).toContainText("Moved to: Batman/Batman 001.cbz");
+  await expect(completed.getByRole("button", { name: "Choose folder" })).toHaveCount(0);
+  await expect(workspace.getByRole("button", { name: /^Move/ })).toHaveCount(0);
 });
 
 
