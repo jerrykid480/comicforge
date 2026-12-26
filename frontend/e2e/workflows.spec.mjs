@@ -583,6 +583,12 @@ test("Rename locks workspace navigation until all path updates finish", async ({
 
 test("Move locks workspace navigation until browser path metadata is updated", async ({ page }) => {
   await launchApp(page, { moveRememberedDestination: "Batman", secondComic: true });
+  await page.getByRole("button", { name: "Open files" }).click();
+  const picker = page.getByRole("dialog", { name: "Open files" });
+  await picker.getByRole("checkbox", { name: comicPath }).check();
+  await picker.getByRole("checkbox", { name: secondComicPath }).check();
+  await picker.getByRole("button", { name: "Open selected files" }).click();
+  await expect(page.getByRole("heading", { name: comicPath })).toBeVisible();
   let releaseMove, signalMoveStarted;
   const moveStarted = new Promise((resolve) => { signalMoveStarted = resolve; });
   const moveGate = new Promise((resolve) => { releaseMove = resolve; });
