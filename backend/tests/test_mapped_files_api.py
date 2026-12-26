@@ -74,8 +74,8 @@ def test_inspect_selected_mapped_file_without_upload(tmp_path: Path, monkeypatch
 
 
 def _use_test_settings(tmp_path: Path, monkeypatch, *, auto_repair: bool = False) -> None:
-    monkeypatch.setattr(settings_store, "config_dir", tmp_path)
-    monkeypatch.setattr(settings_store, "path", tmp_path / "settings.json")
+    monkeypatch.setattr(settings_store, "db_path", tmp_path / "settings.sqlite3")
+    settings_store._initialize()
     if auto_repair:
         settings_store.write({"auto_repair": True})
 

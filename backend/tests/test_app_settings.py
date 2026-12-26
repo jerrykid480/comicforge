@@ -9,13 +9,19 @@ from archive_manager.services.app_settings import AppSettingsStore, DEFAULT_SETT
 client = TestClient(app)
 
 
-def test_settings_store_defaults_then_persists_across_instances(tmp_path: Path):
+def test_settings_store_seeds_defaults_then_persists_across_instances(tmp_path: Path):
     first = AppSettingsStore(tmp_path)
     defaults, configured = first.read()
     assert defaults == DEFAULT_SETTINGS
+    assert defaults["rename_format"] == "{series} #{issue} ({year})"
+    assert defaults["issue_padding"] == 3
+    assert defaults["volume_padding"] == 2
     assert defaults["identify_result_layout"] == "grid"
     assert defaults["auto_repair"] is False
     assert configured is False
+    assert first.stored_keys() == set()
+    assert first.db_path.name == "settings.sqlite3"
+    assert first.db_path.is_file()
 
     first.write({"rename_format": "{series} - {issue}", "issue_padding": 4, "volume_padding": 0})
     second = AppSettingsStore(tmp_path)
@@ -24,20 +30,39 @@ def test_settings_store_defaults_then_persists_across_instances(tmp_path: Path):
     assert saved["rename_format"] == "{series} - {issue}"
     assert saved["issue_padding"] == 4
     assert saved["volume_padding"] == 0
+    assert second.stored_keys() == {"rename_format", "issue_padding", "volume_padding"}
+
     first.write({"identify_result_layout": "list", "auto_repair": True})
     saved_again, _ = AppSettingsStore(tmp_path).read()
     assert saved_again["identify_result_layout"] == "list"
     assert saved_again["auto_repair"] is True
 
 
-def test_settings_api_reads_and_updates_persistent_preferences(tmp_path: Path, monkeypatch):
-    monkeypatch.setattr(settings_store, "config_dir", tmp_path)
-    monkeypatch.setattr(settings_store, "path", tmp_path / "settings.json")
+def test_settings_store_ignores_legacy_json_without_modifying_it(tmp_path: Path):
+    legacy = tmp_path / "settings.json"
+    legacy.write_text(
+        '{"rename_format":"legacy value","issue_padding":5,"auto_repair":true}',
+        encoding="utf-8",
+    )
+
+    store = AppSettingsStore(tmp_path)
+    settings, configured = store.read()
+
+    assert settings == DEFAULT_SETTINGS
+    assert configured is False
+    assert store.stored_keys() == set()
+    assert legacy.is_file()
+    assert legacy.read_text(encoding="utf-8").startswith("{\"rename_format\":\"legacy value\"")
+
+
+def test_settings_api_reads_and_updates_sqlite_preferences(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(settings_store, "db_path", tmp_path / "settings.sqlite3")
+    settings_store._initialize()
 
     initial = client.get("/api/settings")
     assert initial.status_code == 200
     assert initial.json()["configured"] is False
-    assert initial.json()["settings"]["auto_repair"] is False
+    assert initial.json()["settings"] == DEFAULT_SETTINGS
 
     saved = client.put("/api/settings", json={
         "rename_format": "{series} #{issue}",
@@ -49,6 +74,7 @@ def test_settings_api_reads_and_updates_persistent_preferences(tmp_path: Path, m
     assert saved.json()["configured"] is True
     assert saved.json()["settings"]["auto_repair"] is True
     assert client.get("/api/settings").json()["settings"]["rename_format"] == "{series} #{issue}"
+
     updated_preferences = client.put("/api/settings", json={
         "identify_result_layout": "list",
         "auto_repair": False,
@@ -57,6 +83,7 @@ def test_settings_api_reads_and_updates_persistent_preferences(tmp_path: Path, m
     persisted = client.get("/api/settings").json()["settings"]
     assert persisted["identify_result_layout"] == "list"
     assert persisted["auto_repair"] is False
+    assert (tmp_path / "settings.sqlite3").is_file()
 
 
 def test_settings_api_rejects_unsupported_padding():
