@@ -702,11 +702,20 @@ def move_comics(request: MoveFilesRequest) -> dict[str, Any]:
             {"old_path": source.relative_to(root).as_posix(), "path": destination.relative_to(root).as_posix()}
             for source, destination, _item in completed
         ]
-        record_move_destinations(
-            (str(item.get("series") or ""), str(item["destination"]))
-            for _source, _destination, item in completed
-            if item.get("series")
-        )
+        if completed:
+            try:
+                # Include unchanged rows when deciding whether one series had
+                # conflicting destinations in this batch. They are part of the
+                # user's complete destination choice, even though no rename ran.
+                record_move_destinations(
+                    (str(item.get("series") or ""), str(item["destination"]))
+                    for item in preview
+                    if item.get("series") and item.get("destination")
+                )
+            except Exception:
+                # The archive move is already committed. A history failure must
+                # not turn a successful filesystem operation into a false error.
+                logger.exception("Unable to update remembered comic move destinations")
         return {
             "moved": moved,
             "unchanged": [item["path"] for item in preview if item["unchanged"]],
