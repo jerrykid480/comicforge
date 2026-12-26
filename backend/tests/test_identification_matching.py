@@ -236,7 +236,7 @@ def test_shared_metadata_builder_replaces_all_existing_notes_with_one_provenance
         "cover_date": "2024-01-01", "deck": "A first issue.",
     }
 
-    proposed = build_identified_metadata(existing, volume, issue, {"writer": "Writer One"})
+    proposed = build_identified_metadata(existing, volume, issue, {"series": "Batman", "writer": "Writer One"})
 
     assert proposed["series"] == "Batman"
     assert proposed["writer"] == "Writer One"
