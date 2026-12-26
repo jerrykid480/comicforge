@@ -199,6 +199,12 @@ Identification is evidence-based and intentionally conservative. Candidate score
 
 Stage 1 presents two independent search interactions. **Re-search** sends a new request to ComicVine using the editable series query. The adjacent funnel button opens a local result-filter popover; its search field filters the already loaded ordinary candidates live across series name, publisher, year, issue count, ComicVine ID, score, and evidence text. Filtering does not call the provider, reorder candidates, or alter scores. The failed previously tagged candidate remains separate and visible regardless of the filter. Dismissing the popover clears its query.
 
+### Stage One query field preferences
+
+The Stage One provider query starts with the editable series query and can independently append ComicInfo Issue title and Year. The SQLite settings keys `comicvine_search_include_title` and `comicvine_search_include_year` default to `true`. The Issue tab exposes each preference as a compact Search switch directly above its field input, separate from the field's pending **Use match** control. Each switch writes only its own setting immediately through `/api/settings`.
+
+These preferences change only the string sent to ComicVine for each Stage One search interpretation. The original title and year values remain available to candidate verification and ranking, and neither preference is part of the metadata draft or ComicInfo save payload. Manual Re-search uses the same persisted preferences as initial identification. Year inclusion is independent of Issue title inclusion.
+
 The UI's normal automatic selection does not enable composite-title matching by default. Do not weaken the ambiguity rules casually.
 
 ### Issue selection
