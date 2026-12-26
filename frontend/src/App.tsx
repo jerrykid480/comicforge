@@ -778,10 +778,11 @@ function AppContent() {
       ? inferredSeries + " " + title
       : inferredSeries;
     const query = comicVineSearchIncludeTitle ? originalQuery : inferredSeries;
+    const providerQueryBase = query.split(/\s+/).filter(Boolean).join(" ");
     const searchYear = metadata.title ? String(metadata.year ?? "").trim() : "";
-    const providerQuery = /^(?:19|20)\d{2}$/.test(searchYear) && !query.includes(searchYear)
-      ? query + " " + searchYear
-      : query;
+    const providerQuery = /^(?:19|20)\d{2}$/.test(searchYear) && !providerQueryBase.includes(searchYear)
+      ? providerQueryBase + " " + searchYear
+      : providerQueryBase;
     identifyAbortRef.current?.abort();
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
@@ -791,7 +792,7 @@ function AppContent() {
     const issueNumber = collectedRange ? "" : rawIssueNumber;
     setIdentifySession({
       ...createIdentifySession(sessionId, activeResult.path), open: true, busy: true,
-      seriesSearchQuery: query, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
+      seriesSearchQuery: originalQuery, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
     });
     addIdentifyLog("Using metadata extracted when the file was opened.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
