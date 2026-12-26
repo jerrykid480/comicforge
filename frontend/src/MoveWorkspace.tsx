@@ -54,11 +54,12 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
   const overridesKey = JSON.stringify(overrides);
 
   async function refreshPreview() {
+    const requestId = ++previewRequest.current;
     if (!paths.length || pendingCount > 0) {
       setRows([]);
+      setPreviewBusy(false);
       return;
     }
-    const requestId = ++previewRequest.current;
     setPreviewBusy(true);
     setError(null);
     try {
@@ -203,7 +204,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
                     </div>
                     <div className="move-row-actions">
                       <button type="button" className="secondary-button" disabled={previewBusy || moveBusy} onClick={() => openFolderPicker(row.path)}>Choose folder</button>
-                      {overrides[row.path] && <button type="button" className="secondary-button" disabled={previewBusy || moveBusy} onClick={() => setOverrides((current) => { const next = { ...current }; delete next[row.path]; return next; })}>Use saved destination</button>}
+                      {overrides[row.path] && <button type="button" className="secondary-button" disabled={previewBusy || moveBusy} onClick={() => setOverrides((current) => { const next = { ...current }; delete next[row.path]; return next; })}>{row.remembered_destination ? "Use saved destination" : "Clear override"}</button>}
                       <small className={row.unchanged ? "rename-unchanged" : row.ok ? "rename-ready" : "rename-conflict"}>{row.unchanged ? "Already there" : row.ok ? "Ready" : "Needs attention"}</small>
                     </div>
                   </div>
@@ -238,7 +239,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
               <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="move-folder-picker-title">Choose destination folder</h2><p className="modal-subtitle">Choose an existing folder inside the mapped /comics directory.</p></div>
               <button type="button" className="icon-button" aria-label="Close destination folder picker" onClick={() => setPickerForPath(null)}><X size={19} /></button>
             </header>
-            <div className="picker-location"><button type="button" onClick={() => void browseTo(".")}>Comics root</button><span>/</span><strong>{browsePath === "." ? " " : browsePath}</strong></div>
+            <div className="picker-location"><button type="button" disabled={browseBusy} onClick={() => void browseTo(".")}>Comics root</button><span>/</span><strong>{browsePath === "." ? " " : browsePath}</strong></div>
             <div className="picker-toolbar">
               <button type="button" className="secondary-button" onClick={() => browseResult?.parent && void browseTo(browseResult.parent)} disabled={!browseResult?.parent || browseBusy}><ChevronLeft size={15} /> Parent</button>
               <button type="button" className="secondary-button" onClick={() => void browseTo(browsePath)} disabled={browseBusy}><RefreshCw size={14} /> Refresh</button>
@@ -248,7 +249,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
               {browseBusy ? <p className="muted browser-message">Loading mapped directory...</p> : directoryEntries.length ? directoryEntries.map((entry) => (
                 <div className="file-row" key={entry.path}>
                   <Folder size={18} className="folder-icon" />
-                  <button type="button" className="entry-name folder-link" onClick={() => void browseTo(entry.path)}>{entry.name}</button>
+                  <button type="button" className="entry-name folder-link" disabled={browseBusy} onClick={() => void browseTo(entry.path)}>{entry.name}</button>
                   <span className="entry-size">Folder</span>
                 </div>
               )) : <p className="muted browser-message">No subfolders found here. You can choose the current folder.</p>}
