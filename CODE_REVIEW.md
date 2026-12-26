@@ -418,3 +418,14 @@ Application CI run #1655 passed 29 browser workflow tests but failed the Move na
 **Correction:** Choose and validate the active comic from the same current result array used by the `setResults` updater. Preserve the current active comic when it remains available; otherwise select the first remaining valid inspection, or clear the active path when no results remain. The existing Move Playwright regression exercises the remaining-comic case.
 
 **Verification:** Awaiting a fresh Application CI run for the correction.
+
+### CR-024: Mobile Bulk Edit and Move modals bypassed the shared operation lock
+
+**Severity:** Medium  
+**Area:** `frontend/src/App.tsx`
+
+Review of the full desktop/mobile diff found that the mobile modal instances of Bulk Edit and Move did not receive the parent operation-busy callback. As a result, the shared navigation lock covered their desktop counterparts but not the mobile archive writes. Mobile Bulk Edit also did not await the parent inspection update or clear the matching Identify proposal after a successful save.
+
+**Correction:** Wire the mobile Bulk Edit and Move instances to the same parent-owned operation-ID set. Make mobile Bulk Edit await the parent inspection update and clear only the saved comic's Identify proposal, matching the desktop path.
+
+**Verification:** Awaiting fresh Application CI for the updated PR head.
