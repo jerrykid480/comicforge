@@ -1117,20 +1117,17 @@ function AppContent() {
     const pageNameResults = await Promise.allSettled(
       [...movedPaths.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)),
     );
-    setResults((current) => {
-      const remaining = current.filter((item) => !movedPaths.has(item.path));
-      const activeStillAvailable = remaining.some((item) =>
-        item.path === activeResultPath && item.ok && item.inspection
-      );
-      if (!activeStillAvailable) {
-        const fallbackIndex = remaining.findIndex((item) => item.ok && item.inspection);
-        const nextIndex = fallbackIndex >= 0 ? fallbackIndex : (remaining.length ? 0 : -1);
-        const nextPath = nextIndex >= 0 ? remaining[nextIndex].path : null;
-        setActiveResultPath(nextPath);
-        setSelectedResultsPage(nextIndex >= 0 ? Math.floor(nextIndex / selectedResultsPageSize) : 0);
-      }
-      return remaining;
-    });
+    const remaining = results.filter((item) => !movedPaths.has(item.path));
+    setResults(remaining);
+    const activeStillAvailable = remaining.some((item) =>
+      item.path === activeResultPath && item.ok && item.inspection
+    );
+    if (!activeStillAvailable) {
+      const fallbackIndex = remaining.findIndex((item) => item.ok && item.inspection);
+      const nextIndex = fallbackIndex >= 0 ? fallbackIndex : (remaining.length ? 0 : -1);
+      setActiveResultPath(nextIndex >= 0 ? remaining[nextIndex].path : null);
+      setSelectedResultsPage(nextIndex >= 0 ? Math.floor(nextIndex / selectedResultsPageSize) : 0);
+    }
     setPendingMetadataChanges((current) => {
       if (![...movedPaths.keys()].some((path) => path in current)) return current;
       const next = { ...current };
