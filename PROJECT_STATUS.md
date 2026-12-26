@@ -182,4 +182,4 @@ The Move workspace now removes successfully moved comics from the active bulk se
 
 ## Move selection list correction
 
-The successful-move lifecycle follow-up is being corrected so a moved comic is removed from the inspected results that populate the Selected Files list, rather than having its row path rewritten to the new location. The Move workspace retains the completed result and final destination. This prevents selecting a stale source-path entry after a move.
+The successful-move lifecycle follow-up now removes a moved comic from the inspected results that populate the Selected Files list, rather than having its row path rewritten to the new location. The Move workspace retains the completed result and final destination. This prevents selecting a stale source-path entry after a move.
