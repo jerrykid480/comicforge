@@ -18,7 +18,7 @@ ComicForge is a single-container, self-hosted web application for inspecting com
 - The application listens on port 8000 in the container.
 - ComicVine credentials are supplied through the `COMIC_VINE_API_KEY` environment variable, not the browser or application preferences.
 
-Application preferences are stored in the dedicated `/config/settings.sqlite3` database. Its `app_settings` table is initialized with the repository defaults and stores user overrides. It is deliberately separate from cache databases, and the application does not read or import the former `/config/settings.json` file.
+Application preferences are stored in the dedicated `/config/settings.sqlite3` database. Its `app_settings` table is initialized with the repository defaults and stores user overrides. It is deliberately separate from cache databases, and the application does not read or import the former `/config/settings.json` file. After successfully initializing the SQLite defaults, it deletes that obsolete JSON file from the config volume.
 
 The primary runtime is intentionally simple: one API process, one in-process sequential Auto Run worker, SQLite persistence, and one mapped comic-library directory.
 
