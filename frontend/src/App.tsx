@@ -690,6 +690,8 @@ function AppContent() {
         payload.deep_search_queries.forEach((query: string) => addIdentifyLog("Deep-search query: " + query));
       }
     }
+    const savedIssue = payload.saved_issue_resolution?.issue;
+    const savedIssueVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
     const selection = payload.automatic_selection ?? { candidate: null, reason: "series candidates remain ambiguous" };
     let chosen: any = selection.candidate;
     const reason = selection.reason;
