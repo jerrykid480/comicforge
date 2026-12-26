@@ -172,7 +172,7 @@ CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented 
 
 ## Current follow-up
 
-- Shared ComicVine identification refactor is in progress on branch `refactor/shared-identification-workflow`: manual and Auto Run now consume the same backend selection rules and metadata proposal builder; the duplicate frontend selector implementation is removed. The PR and CI verification are pending.
+- [PR #334](https://github.com/jerrykid480/comicforge/pull/334) is open for the shared ComicVine identification refactor. Manual and Auto Run now consume the same backend selection rules and metadata proposal builder; the duplicate frontend selector implementation is removed. Required CI and final diff review are pending.
 - The three previously failing `Y: The Last Man` volumes remain undiagnosed. Their archive compatibility issue can be investigated separately if the owner returns to it; no error popup is retained in the file list.
 
 ## Verification required when resuming work
