@@ -774,10 +774,10 @@ function AppContent() {
     const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
     const inferredSeries = String(metadata.series ?? "").trim() || baseName;
     const title = String(metadata.title ?? "").trim();
-    const query = comicVineSearchIncludeTitle && title
-      && !inferredSeries.toLowerCase().includes(title.toLowerCase())
+    const originalQuery = title && !inferredSeries.toLowerCase().includes(title.toLowerCase())
       ? inferredSeries + " " + title
       : inferredSeries;
+    const query = comicVineSearchIncludeTitle ? originalQuery : inferredSeries;
     identifyAbortRef.current?.abort();
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
@@ -795,12 +795,12 @@ function AppContent() {
     addIdentifyLog("Checking saved ComicVine IDs before searching by series/title: " + query);
     try {
       const payload = await searchComicVineSeries({
-        query,
+        query: originalQuery,
+        provider_query: query,
         publisher: metadata.publisher ?? null,
         year: metadata.year ?? null,
         series_year: getIdentifySeriesYear(activeResult) ?? metadata.series_year ?? null,
         title: metadata.title ?? null,
-        include_title_in_query: comicVineSearchIncludeTitle,
         writer: metadata.writer ?? null,
         format: metadata.format ?? null,
         notes: metadata.notes ?? null,
