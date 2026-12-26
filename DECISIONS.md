@@ -59,7 +59,7 @@ This is the current register of project decisions that should guide future work.
 | Topic | Decision | Status |
 |---|---|---|
 | Manual identification Notes proposal (CR-002) | Historical decision from 2026-12-24: manual identification could replace existing Notes when the user accepted the proposal. | Superseded by explicit owner direction on 2026-12-26 |
-| Identification Notes policy | On a successful manual identification save or successful Auto Run save, replace the entire existing Notes value, including user text, scraper provenance, and prior ComicForge records, with exactly one newly generated ComicForge provenance record. Manual review still controls whether the Notes proposal is accepted. Auto Run applies it only when it actually saves an identified match. Failed/unmatched identification and Dry Run do not write Notes. | Approved, implemented in this follow-up |
+| Identification Notes policy | On a successful manual identification save or successful Auto Run save, replace the entire existing Notes value, including user text, scraper provenance, and prior ComicForge records, with exactly one newly generated ComicForge provenance record. Manual review still controls whether the Notes proposal is accepted. Auto Run applies it only when it actually saves an identified match. Failed/unmatched identification and Dry Run do not write Notes. | Approved, implementation in PR #334 |
 
 ## Current workflow behavior to preserve
 
