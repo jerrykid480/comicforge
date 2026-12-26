@@ -202,3 +202,9 @@ The successful-move lifecycle follow-up now removes a moved comic from the inspe
 ## Move activity reporting
 
 Successful Move operations now retain the moved comic names, final paths, and destination folders in their session activity entry. Activity Center displays a collapsed Move row with an expand/collapse arrow, and expanding it lists the moved comics and destinations, following the Auto Run result interaction. This does not add persistent move-history storage.
+
+## CI performance follow-up
+
+The latest verified baseline is `main` at `54bb4796f556c2086126a2582d03c1afe08371a7`, merged PR #328. Post-merge Application CI run [#51908440560](https://github.com/jerrykid480/comicforge/actions/runs/51908440560) completed successfully with all seven jobs successful. The push-event Docker smoke-test step is skipped by design because the image is published on push; the PR workflow retains the Docker smoke test.
+
+The approved CI optimization retains PR and push validation, backend/frontend/browser tests, repository integrity, configuration validation, and Docker checks. It pins Playwright in the frontend lockfile and caches Chromium browser binaries, while reinstalling system dependencies on each fresh runner. No change is made to the main-branch protection model or the post-merge validation trigger.
