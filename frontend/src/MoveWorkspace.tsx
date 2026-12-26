@@ -33,10 +33,11 @@ type Props = {
   pendingCount: number;
   onClose: () => void;
   onMoved: (moved: MovedPath[], unchanged: string[]) => void | Promise<void>;
+  onOperationBusyChange?: (operationId: string, busy: boolean) => void;
   modal?: boolean;
 };
 
-export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, modal = false }: Props) {
+export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, onOperationBusyChange, modal = false }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [rows, setRows] = useState<MoveRow[]>([]);
   const [completedRows, setCompletedRows] = useState<CompletedMoveRow[]>([]);
@@ -156,6 +157,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
   async function applyMove() {
     if (moveBusy || !rows.length || rows.some((row) => !row.ok) || !rows.some((row) => !row.unchanged)) return;
     setMoveBusy(true);
+    onOperationBusyChange?.("move", true);
     setError(null);
     setConfirmMove(false);
     const count = rows.filter((row) => row.ok && !row.unchanged).length;
@@ -198,6 +200,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
       setError(message);
     } finally {
       setMoveBusy(false);
+      onOperationBusyChange?.("move", false);
     }
   }
 
