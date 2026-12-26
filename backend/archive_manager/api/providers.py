@@ -621,10 +621,14 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         )
         cross_volume_selection = None
         if not single_volume and request.selection_volumes:
-            allowed_volumes = [
-                item for item in request.selection_volumes
-                if _comicvine_resource_id((item.get("volume") or {}).get("id"), "4050") in requested_volume_ids
-            ]
+            allowed_volumes = []
+            for item in request.selection_volumes:
+                volume = item.get("volume")
+                if (
+                    isinstance(volume, dict)
+                    and _comicvine_resource_id(volume.get("id"), "4050") in requested_volume_ids
+                ):
+                    allowed_volumes.append(item)
             cross_volume_selection = select_cross_volume_series(
                 allowed_volumes, candidates, request.issue_number or "", request.year,
             )
