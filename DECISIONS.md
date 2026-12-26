@@ -15,7 +15,7 @@ This is the current register of project decisions that should guide future work.
 | Comic library | The canonical comic-library mount is `/comics`. | Implemented |
 | Deployment | The application is delivered as a Docker container. The project does not generate or maintain platform-specific deployment templates. | Current direction |
 | Identification workflow | ComicVine identification is user-directed and requires review. Do not describe it as unattended whole-library automatic tagging. | Current product behavior |
-| Shared ComicVine workflow | Keep manual review and Auto Run as separate execution experiences, but use one backend implementation for series/issue selection and identified metadata proposals. The frontend presents backend decisions and keeps the existing review screens; Auto Run retains its durable queue, snapshots, retries, progress, and history. | Approved, implemented in this follow-up |
+| Shared ComicVine workflow | Keep manual review and Auto Run as separate execution experiences, but use one backend implementation for series/issue selection and identified metadata proposals. The frontend presents backend decisions and keeps the existing review screens; Auto Run retains its durable queue, snapshots, retries, progress, and history. | Approved, implementation in PR #334 |
 
 | Archive formats | CBZ and CBR are supported. CB7 and other archive formats are not currently supported. | Current product scope |
 
