@@ -943,7 +943,7 @@ def test_move_does_not_overwrite_a_destination_created_after_preview(tmp_path: P
         "destinations": {source.name: "Destination"},
     })
 
-    assert response.status_code == 500
+    assert response.status_code == 409
     assert source.exists()
     assert target.read_bytes() == b"created by another process"
 
