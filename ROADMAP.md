@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 against `main` at `3b1f6f8b0b4639e05c2347acb45e121f55a2ac29`, after merged PR #320. Auto Run status labels in Selected Files are cleared when leaving the Auto Run workspace, without changing selection or Activity Center history. The Playwright regression and all seven pre-merge and post-merge CI jobs passed.
+**Status:** Refreshed 2026-12-25 against `main` at `305858bbacc458adf954fe0206ee9812e4e5cdf2`, after merged PR #322. ComicVine series suggestions now sort by displayed score across search interpretations, while failed previously tagged IDs remain separate manual-review results. All seven pre-merge and post-merge Application CI jobs passed.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -24,8 +24,7 @@ Items should be added only after:
 
 ## Work in progress
 
-
-
+**Stage 1 ComicVine result filtering** is implemented in the current pull request. The existing Re-search action continues to contact ComicVine; the funnel control opens a separate local filter popover that filters loaded suggestions live without changing their score order or contacting the provider. The previously tagged failed-verification result remains separate and visible.
 
 **Series-based Move** is complete in merged PR #308. It adds a separate Move work area to the existing selection workflow. Each selected comic displays the saved ComicInfo.xml Series value and its remembered destination, with a per-row folder override. Filename-derived Series values are never used. Missing XML Series requires a manual destination. Pending metadata changes use the existing save-before-selection confirmation. The backend validates all destinations under the mapped library, refuses overwrite conflicts, rolls back a partially completed batch where possible, using same-filesystem no-overwrite moves, and updates persistent destination history only after successful moves. Browser page-name metadata follows the moved archive. The feature does not modify ComicInfo.xml. PR Application CI run #1438 passed all seven jobs. Merged PR #315 clears a comic's manual folder override when it is deselected, so reselecting it restores the destination derived from saved Series and remembered history. The separate Clear override / Use saved destination row action is removed. The regression and pre-merge/post-merge Application CI runs #1460 and #1461 passed. The successful-move follow-up removes moved comics from both the active selection and the underlying Selected Files list, while retaining completed rows labeled Moved with their final paths in the Move workspace. The old source-path row is not rewritten to the destination, preventing a later click from reintroducing a stale path. The manual Choose folder fallback remains available only on active rows.
 
