@@ -26,7 +26,7 @@ from archive_manager.services.metadata_save import delete_comicinfo, save_comic_
 from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
 from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
 from archive_manager.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
-from archive_manager.services.move_history import get_move_destination, record_move_destinations, normalize_move_series
+from archive_manager.services.move_history import get_move_destinations, record_move_destinations, normalize_move_series
 
 logger = logging.getLogger(__name__)
 
@@ -554,8 +554,11 @@ def _build_move_preview(
 ) -> list[dict[str, Any]]:
     """Resolve saved XML series destinations and validate every move target."""
     overrides = destination_overrides or {}
-    preview: list[dict[str, Any]] = []
-    targets: set[str] = set()
+    inspected_items: list[dict[str, Any]] = []
+    series_names: list[str] = []
+
+    # Inspect archives first, then fetch all remembered destinations in one
+    # SQLite query. This keeps a 500-comic preview from opening 500 connections.
     for relative in paths:
         source = safe_mapped_path(relative)
         if not source.is_file() or source.suffix.casefold() not in COMIC_EXTENSIONS:
@@ -567,10 +570,9 @@ def _build_move_preview(
             with source.open("rb") as stream:
                 inspection = inspector(stream, source.name)
         except (ArchiveInspectionError, OSError) as exc:
-            preview.append({
-                "path": relative, "old_name": source.name, "series": None,
-                "remembered_destination": None, "destination": overrides.get(relative),
-                "new_path": None, "ok": False, "unchanged": False, "error": str(exc),
+            inspected_items.append({
+                "path": relative, "source": source, "series": None,
+                "inspection_error": str(exc),
             })
             continue
 
@@ -580,13 +582,35 @@ def _build_move_preview(
         if inspection.get("metadata_source") == "ComicInfo.xml" and "series" not in derived:
             if isinstance(metadata, dict):
                 series = str(metadata.get("series") or "").strip()
+        if series:
+            series_names.append(series)
+        inspected_items.append({
+            "path": relative, "source": source, "series": series or None,
+            "inspection_error": None,
+        })
 
-        remembered = get_move_destination(series) if series else None
+    remembered_by_key = get_move_destinations(series_names)
+    preview: list[dict[str, Any]] = []
+    targets: set[str] = set()
+    for item in inspected_items:
+        relative = item["path"]
+        source = item["source"]
+        series = item["series"]
+        if item["inspection_error"]:
+            preview.append({
+                "path": relative, "old_name": source.name, "series": None,
+                "remembered_destination": None, "destination": overrides.get(relative),
+                "new_path": None, "ok": False, "unchanged": False,
+                "error": item["inspection_error"],
+            })
+            continue
+
+        remembered = remembered_by_key.get(normalize_move_series(series)) if series else None
         remembered_path = remembered.get("destination") if remembered else None
         destination_relative = overrides.get(relative) or remembered_path
         if not destination_relative:
             preview.append({
-                "path": relative, "old_name": source.name, "series": series or None,
+                "path": relative, "old_name": source.name, "series": series,
                 "remembered_destination": remembered_path, "destination": None,
                 "new_path": None, "ok": False, "unchanged": False,
                 "error": "Choose a destination folder. No saved destination exists for this ComicInfo series.",
@@ -602,7 +626,7 @@ def _build_move_preview(
             safe_mapped_path(target_relative, must_exist=False)
         except HTTPException as exc:
             preview.append({
-                "path": relative, "old_name": source.name, "series": series or None,
+                "path": relative, "old_name": source.name, "series": series,
                 "remembered_destination": remembered_path, "destination": destination_relative,
                 "new_path": None, "ok": False, "unchanged": False, "error": str(exc.detail),
             })
@@ -622,7 +646,7 @@ def _build_move_preview(
         preview.append({
             "path": relative,
             "old_name": source.name,
-            "series": series or None,
+            "series": series,
             "remembered_destination": remembered_path,
             "destination": destination_relative,
             "new_path": target_relative,
@@ -631,7 +655,6 @@ def _build_move_preview(
             "error": error,
         })
     return preview
-
 
 @router.post("/comics/move-preview")
 def preview_comic_moves(request: MoveFilesRequest) -> dict[str, Any]:
