@@ -108,6 +108,7 @@ async function launchApp(page, options = {}) {
         : options.moveFolderPicker && requestedPath === "."
           ? [
             { name: "Batman", path: "Batman", kind: "directory" },
+            { name: "Custom", path: "Custom", kind: "directory" },
             { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
           ]
           : [
@@ -671,7 +672,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
 test("deselecting a comic clears its manual Move folder override", async ({ page }) => {
   const state = await launchApp(page, {
     moveFolderPicker: true,
-    moveRememberedDestination: "Saved Batman",
+    moveRememberedDestination: "Batman",
   });
   await openComic(page);
   await startWorkspaceAction(page, "Move");
@@ -679,19 +680,19 @@ test("deselecting a comic clears its manual Move folder override", async ({ page
   await selectedComic.click();
 
   const workspace = page.getByRole("region", { name: "Move selected comics" });
-  await expect(workspace.getByText("Destination: Saved Batman")).toBeVisible();
+  await expect(workspace.getByText("Destination: Batman")).toBeVisible();
   await workspace.getByRole("button", { name: "Choose folder" }).click();
   const picker = page.getByRole("dialog", { name: "Choose destination folder" });
-  await picker.getByRole("button", { name: "Batman", exact: true }).click();
+  await picker.getByRole("button", { name: "Custom", exact: true }).click();
   await picker.getByRole("button", { name: "Use this folder" }).click();
-  await expect(workspace.getByText("Destination: Batman", { exact: true })).toBeVisible();
+  await expect(workspace.getByText("Destination: Custom", { exact: true })).toBeVisible();
 
   await expect(workspace.getByRole("button", { name: /Clear override|Use saved destination/ })).toHaveCount(0);
   await selectedComic.click();
   await expect(workspace.getByText("Select comics to move")).toBeVisible();
 
   await selectedComic.click();
-  await expect(workspace.getByText("Destination: Saved Batman")).toBeVisible();
+  await expect(workspace.getByText("Destination: Batman")).toBeVisible();
   const previews = state.requests.filter((request) =>
     request.method === "POST" && request.pathname === "/api/comics/move-preview"
   );
