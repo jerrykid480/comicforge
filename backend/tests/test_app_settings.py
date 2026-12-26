@@ -18,6 +18,8 @@ def test_settings_store_seeds_defaults_then_persists_across_instances(tmp_path: 
     assert defaults["volume_padding"] == 2
     assert defaults["identify_result_layout"] == "grid"
     assert defaults["auto_repair"] is False
+    assert defaults["comicvine_search_include_title"] is True
+    assert defaults["comicvine_search_include_year"] is True
     assert configured is False
     assert first.stored_keys() == set()
     assert first.db_path.name == "settings.sqlite3"
@@ -69,10 +71,14 @@ def test_settings_api_reads_and_updates_sqlite_preferences(tmp_path: Path, monke
         "issue_padding": 3,
         "volume_padding": 2,
         "auto_repair": True,
+        "comicvine_search_include_title": False,
+        "comicvine_search_include_year": False,
     })
     assert saved.status_code == 200
     assert saved.json()["configured"] is True
     assert saved.json()["settings"]["auto_repair"] is True
+    assert saved.json()["settings"]["comicvine_search_include_title"] is False
+    assert saved.json()["settings"]["comicvine_search_include_year"] is False
     assert client.get("/api/settings").json()["settings"]["rename_format"] == "{series} #{issue}"
 
     updated_preferences = client.put("/api/settings", json={
@@ -83,6 +89,8 @@ def test_settings_api_reads_and_updates_sqlite_preferences(tmp_path: Path, monke
     persisted = client.get("/api/settings").json()["settings"]
     assert persisted["identify_result_layout"] == "list"
     assert persisted["auto_repair"] is False
+    assert persisted["comicvine_search_include_title"] is False
+    assert persisted["comicvine_search_include_year"] is False
     assert (tmp_path / "settings.sqlite3").is_file()
 
 
