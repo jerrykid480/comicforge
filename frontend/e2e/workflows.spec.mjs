@@ -875,6 +875,13 @@ test("Activity Center styles Auto Run outcomes and filters one run's history", a
   await expect(run.locator(".activity-job-item").first().locator(".auto-run-file-status")).toHaveClass(/unmatched/);
   await expect(run.locator(".activity-job-item").filter({ hasText: "Batman 001.cbz" })).toHaveCount(0);
 
+  await unmatchedCount.click();
+  await expect(unmatchedCount).toHaveAttribute("aria-pressed", "false");
+  await expect(run.locator(".activity-job-item")).toHaveCount(3);
+
+  await unmatchedCount.click();
+  await expect(unmatchedCount).toHaveAttribute("aria-pressed", "true");
+  await expect(run.locator(".activity-job-item")).toHaveCount(1);
   await run.getByRole("button", { name: "Show all" }).click();
   await expect(unmatchedCount).toHaveAttribute("aria-pressed", "false");
   await expect(run.locator(".activity-job-item")).toHaveCount(3);
