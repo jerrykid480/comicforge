@@ -526,7 +526,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                     </select>
                   : <input id={`metadata-field-${field}`} className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
             </div>
-          ))}        </div>
+          ))}
+        </div>
       ) : (
         <div className="metadata-technical">
           <div className={replacementCover ? "metadata-cover-action has-replacement" : "metadata-cover-action"}>
