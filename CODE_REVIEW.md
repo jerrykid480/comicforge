@@ -343,3 +343,11 @@ The Move workspace remains mounted while the shared selection changes. Its per-c
 **Regression coverage:** Choose a manual destination, deselect the comic, and reselect it. Verify the remembered destination is restored, the preview request no longer contains the stale override, and no clear-override action is shown.
 
 **Status:** Resolved by merged PR #315 (`2d52af86babd94ea7b8d84094654444320e1079f`). The regression and all seven PR checks passed in Application CI run #1460; all seven post-merge checks passed in run #1461.
+
+## CI performance optimization review
+
+**Baseline:** `main` at `54bb4796f556c2086126a2582d03c1afe08371a7`; post-merge Application CI run #1522 completed successfully.
+
+The measured delay is primarily runner setup rather than test execution. The frontend workflow separately installed the pinned Playwright runner after `npm ci`, then downloaded Chromium and installed its operating-system dependencies. This follow-up pins `@playwright/test@1.56.1` in the package manifest and lockfile, removes the separate non-lockfile npm install, and caches the Chromium browser directory using the runner OS and Playwright version. It still installs Chromium system dependencies on every fresh runner and installs the browser on a cache miss.
+
+The full test suite, browser workflows, frontend build, repository-integrity checks, Compose/branding validation, PR Docker build/smoke test, and post-merge validation/publishing remain enabled. Removing duplicate PR/push validation was deliberately not included because the current ruleset and direct-push guarantees should not be weakened merely to save runner time. Verify npm lockfile installation and cache hit/miss behavior in CI before claiming a measured speedup.
