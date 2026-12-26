@@ -32,9 +32,10 @@ type Props = {
   pendingCount: number;
   onClose: () => void;
   onMoved: (moved: MovedPath[], unchanged: string[]) => void | Promise<void>;
+  modal?: boolean;
 };
 
-export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved }: Props) {
+export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, modal = false }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [rows, setRows] = useState<MoveRow[]>([]);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
@@ -172,7 +173,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved }:
 
   return (
     <div className="workspace-move-panel">
-      <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="move-title">
+      <section className="detail-modal rename-modal workspace-embedded-modal" role={modal ? "dialog" : "region"} aria-modal={modal || undefined} aria-labelledby="move-title">
         <header className="modal-header">
           <div>
             <p className="eyebrow">FILE MANAGEMENT</p>
