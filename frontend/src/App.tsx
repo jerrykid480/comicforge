@@ -1588,7 +1588,7 @@ function AppContent() {
     identifyOpen, coverLightboxOpen, renameFormatEditorOpen, pickerMode,
     settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
     renameOpen, bulkEditOpen, autoRunOpen, activityOpen, mobileActionsOpen,
-    editTagsMenuOpen, mobileNavActive, mobileFilesOpen,
+    editTagsMenuOpen, mobileNavActive, mobileFilesOpen, workspaceNavigationLocked,
     cancelIdentification, returnToEditWorkspace,
     setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
     setSettingsOpen, setPendingSelectionPath, setPendingOpenRequest,
@@ -1606,7 +1606,7 @@ function AppContent() {
       const state = mobileBackStateRef.current;
       if (!state) return;
 
-      if (workspaceNavigationLocked) {
+      if (state.workspaceNavigationLocked) {
         window.history.pushState({ comicForgeMobileBack: true }, "", window.location.href);
         return;
       }
@@ -1644,7 +1644,7 @@ function AppContent() {
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [workspaceNavigationLocked]);
+  }, []);
 
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
