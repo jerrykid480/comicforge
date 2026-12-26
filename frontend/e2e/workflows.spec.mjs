@@ -654,6 +654,25 @@ test("previously tagged unverified series is first in manual choices and exclude
   await expect(cards.nth(1)).toContainText("Batman (2016)");
   await expect(cards.nth(2)).toContainText("Batman (2025)");
   await expect(dialog.getByRole("heading", { name: "Choose the correct series" })).toBeVisible();
+
+  const comicVineSearchCount = state.requests.filter((request) =>
+    request.pathname === "/api/providers/comicvine/search"
+  ).length;
+  await dialog.getByRole("button", { name: "Filter series results" }).click();
+  const resultFilter = dialog.getByRole("textbox", { name: "Filter displayed series results" });
+  await expect(resultFilter).toBeVisible();
+  await resultFilter.fill("2025");
+  await expect(cards).toHaveCount(2);
+  await expect(previouslyTagged).toBeVisible();
+  await expect(cards.filter({ hasText: "Batman (2016)" })).toHaveCount(0);
+  await expect(cards.filter({ hasText: "Batman (2025)" })).toHaveCount(1);
+  expect(state.requests.filter((request) =>
+    request.pathname === "/api/providers/comicvine/search"
+  )).toHaveLength(comicVineSearchCount);
+
+  await dialog.getByRole("button", { name: "Dismiss result filter" }).click();
+  await expect(resultFilter).toHaveCount(0);
+  await expect(cards).toHaveCount(3);
   expect(state.requests.some((request) =>
     request.pathname === "/api/providers/comicvine/search"
   )).toBe(true);
