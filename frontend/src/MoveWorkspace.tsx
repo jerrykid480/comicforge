@@ -93,7 +93,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved }:
       const sessionId = browseResult?.path === nextPath ? browseResult.session_id : null;
       const query = new URLSearchParams({ path: nextPath, offset: String(offset), limit: "200" });
       if (sessionId) query.set("session_id", sessionId);
-      const url = () => "/api/files?" + query.toString().replace(/\\+/g, "%20");
+      const url = () => "/api/files?" + query.toString().replace(/\+/g, "%20");
       let response = await fetch(url());
       if (response.status === 410 && sessionId) {
         query.delete("session_id");
