@@ -1,6 +1,6 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `6cfd6a267b6d065d559446239b9316010d1c1ff0`  
+**Review baseline:** `main` commit `42b787435e323e3b7f19dd65c943ff67f19bdd33`  
 **Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #305  
 **Finding update:** CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
@@ -265,3 +265,17 @@ The initial cover-replacement UI placed previews and a native file input directl
 **Approved correction:** Keep only a **Replace Cover** action in the Technical & Pages tab. Open a dedicated modal in the existing work area with current/replacement previews, browse upload, drag-and-drop, and paste support. Closing the modal preserves the pending image; the explicit Remove pending replacement action clears it. All methods set the same pending File and continue using the existing metadata-save transaction.
 
 **Status:** Resolved by merged PR #306. Browser regression coverage exercises browse, drag-and-drop, paste, removal, close/reopen persistence, and Escape dismissal. The selected Front cover row's green visual state is tracked in the current follow-up.
+
+
+### CR-017: Series-based Move must use saved XML identity and protect archive destinations
+
+**Severity:** Medium, filesystem integrity and destination-selection concern  
+**Area:** `frontend/src/MoveWorkspace.tsx`, `frontend/src/App.tsx`, `backend/archive_manager/api/files.py`, `services/move_history.py`
+
+**Owner-approved behavior:** Move is a separate work area using the shared comic selection workflow. The last successful destination is associated with the exact saved ComicInfo.xml `Series` value after conservative normalization. The inspector's filename fallback must not be used as an identity. Users can override the destination per comic. Pending metadata edits must follow the existing Save Changes & Select guard. Moving does not rewrite ComicInfo.xml and must migrate browser page-name metadata to the new path.
+
+**Implementation safeguards:** Read the archive's saved metadata on the backend, validate every destination inside the mapped library, reject symlinks and filename conflicts, and revalidate under the archive write lock before moving. A failed later filesystem rename triggers reverse-order rollback where possible. Destination history is stored in its own SQLite table, not in expiring cache entries. If one operation selects multiple destinations for the same series, keep the prior remembered mapping.
+
+**Regression coverage required:** XML Series differing from filename, missing XML Series with filename fallback, remembered destination lookup, per-row override, destination traversal/symlink/collision rejection, rollback after a later move fails, conflicting same-series destinations, and browser selection/pending-save behavior.
+
+**Status:** In progress on branch `feature/series-based-move`. Do not mark resolved until required CI, repository integrity, PR review, and merge verification pass.
