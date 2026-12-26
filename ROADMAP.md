@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 against `main` at `8f592d7a6c25c56b3ed542972aec3e563e0af930`, after merged PR #319. Application preferences now use the dedicated SQLite settings database, seeded with the approved defaults. The former runtime JSON file is not imported or modified. Pre-merge Application CI run #1477 passed all seven jobs.
+**Status:** Refreshed 2026-12-25 against `main` at `3b1f6f8b0b4639e05c2347acb45e121f55a2ac29`, after merged PR #320. Auto Run status labels in Selected Files are cleared when leaving the Auto Run workspace, without changing selection or Activity Center history. The Playwright regression and all seven pre-merge and post-merge CI jobs passed.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -31,6 +31,7 @@ The cover replacement feature is complete, including its dedicated modal, select
 
 ## Completed work
 
+- PR #320: clears transient Auto Run status labels from Selected Files when leaving the Auto Run workspace, preserving selection and Activity Center history. The Playwright regression and all seven pre-merge and post-merge CI jobs passed.
 - PR #319: moved application preferences to the dedicated SQLite settings database, preserving the API contract and leaving the former runtime JSON file untouched. Pre-merge Application CI passed all seven jobs.
 
 - PR #311: fixed stale Open Files directory listings by requesting a fresh browse snapshot on picker reopen, Refresh, and Comics root navigation, while retaining the existing snapshot for pagination. Added a Playwright regression for changing root-directory contents. PR Application CI run #1446 passed all seven jobs; post-merge run #1447 was still running at this documentation update.
