@@ -90,6 +90,12 @@ async function launchApp(page, options = {}) {
         reset_required: false,
       });
     }
+    if (pathname === "/api/jobs" && method === "GET" && options.autoRunHistory) {
+      return json({ jobs: options.autoRunHistory.jobs });
+    }
+    if (pathname === "/api/jobs/activity-history-job" && method === "GET" && options.autoRunHistory) {
+      return json(options.autoRunHistory.snapshot);
+    }
     if (pathname === "/api/jobs") return json({ jobs: [] });
     if (pathname === "/api/settings" && method === "GET") {
       return json({
@@ -817,4 +823,61 @@ test("Open Files double-click inspects one comic and closes the picker", async (
     request.method === "POST" && request.pathname === "/api/comics/inspect-mapped"
       && request.body?.paths?.includes(secondComicPath)
   )).toBe(false);
+});
+
+
+test("Activity Center styles Auto Run outcomes and filters one run's history", async ({ page }) => {
+  const startedAt = new Date(Date.now() - 90_000).toISOString();
+  const finishedAt = new Date().toISOString();
+  const items = [
+    { id: 1, path: "Batman 001.cbz", status: "saved" },
+    { id: 2, path: "Batman 002.cbz", status: "unmatched" },
+    { id: 3, path: "Batman 003.cbz", status: "failed", error: "Mock processing failure" },
+  ];
+  await launchApp(page, {
+    autoRunHistory: {
+      jobs: [{
+        id: "activity-history-job",
+        status: "completed_with_errors",
+        started_at: startedAt,
+        finished_at: finishedAt,
+        updated_at: finishedAt,
+        total_items: 3,
+        saved_items: 1,
+        unchanged_items: 0,
+        unmatched_items: 1,
+        failed_item_count: 1,
+        skipped_items: 0,
+        pending_items: 0,
+        running_items: 0,
+        options: { dry_run: false },
+      }],
+      snapshot: {
+        job: { id: "activity-history-job", status: "completed_with_errors", options: { dry_run: false } },
+        items,
+        last_event_id: 0,
+      },
+    },
+  });
+
+  await page.getByRole("button", { name: /Open Activity Center/ }).click();
+  const activity = page.getByRole("dialog", { name: "Activity Center" });
+  const run = activity.locator(".activity-job").filter({ hasText: "Auto Run" });
+  const unmatchedCount = run.getByRole("button", { name: "Filter Auto Run history by Unmatched (1)" });
+  await expect(unmatchedCount.locator(".auto-run-file-status")).toHaveText("Unmatched");
+  await unmatchedCount.click();
+
+  await expect(unmatchedCount).toHaveAttribute("aria-pressed", "true");
+  await expect(run.locator(".activity-job-details")).toBeVisible();
+  await expect(run.locator(".activity-job-item")).toHaveCount(1);
+  await expect(run.locator(".activity-job-item").first()).toContainText("Batman 002.cbz");
+  await expect(run.locator(".activity-job-item").first().locator(".auto-run-file-status")).toHaveText("Unmatched");
+  await expect(run.locator(".activity-job-item").first().locator(".auto-run-file-status")).toHaveClass(/unmatched/);
+  await expect(run.locator(".activity-job-item").filter({ hasText: "Batman 001.cbz" })).toHaveCount(0);
+
+  await run.getByRole("button", { name: "Show all" }).click();
+  await expect(unmatchedCount).toHaveAttribute("aria-pressed", "false");
+  await expect(run.locator(".activity-job-item")).toHaveCount(3);
+  await expect(run.locator(".activity-job-item").filter({ hasText: "Batman 001.cbz" }).locator(".auto-run-file-status")).toHaveClass(/saved/);
+  await expect(run.locator(".activity-job-item").filter({ hasText: "Batman 003.cbz" }).locator(".auto-run-file-status")).toHaveClass(/failed/);
 });
