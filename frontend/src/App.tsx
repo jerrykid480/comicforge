@@ -779,7 +779,7 @@ function AppContent() {
       : inferredSeries;
     const query = comicVineSearchIncludeTitle ? originalQuery : inferredSeries;
     const searchYear = metadata.title ? String(metadata.year ?? "").trim() : "";
-    const providerQuery = /^(?:19|20)\\d{2}$/.test(searchYear) && !query.includes(searchYear)
+    const providerQuery = /^(?:19|20)\d{2}$/.test(searchYear) && !query.includes(searchYear)
       ? query + " " + searchYear
       : query;
     identifyAbortRef.current?.abort();
