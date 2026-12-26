@@ -52,9 +52,10 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
     monkeypatch.setattr(processor, "inspect_mapped_comics", inspect_while_locked)
     search_requests = []
-    monkeypatch.setattr(processor.settings_store, "read", lambda: ({
-        "comicvine_search_include_title": False,
-    }, True))
+    monkeypatch.setattr(
+        processor.settings_store, "read",
+        lambda: (_ for _ in ()).throw(AssertionError("Queued Auto Run preference should be used")),
+    )
 
     def fake_search_volumes(request):
         search_requests.append(request)
@@ -88,7 +89,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
 
     activity_messages = []
     result = processor.process_auto_run_item(
-        {"options": {"dry_run": False}},
+        {"options": {"dry_run": False, "include_title_in_query": False}},
         {
             "path": comic.name,
             "file_fingerprint": fingerprint,
