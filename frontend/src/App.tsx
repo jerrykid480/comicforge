@@ -702,15 +702,10 @@ function AppContent() {
     const issueYear = identifyMetadata.year ?? null;
     if (!chosen && requestedIssueNumber.trim() && issueYear && controller
         && isCurrentIdentifyRequest(sessionId, controller)) {
-      const possibleVolumes = candidates.filter((candidate) => {
-        const title = candidate.evidence?.find((item: any) => item.code === "series_title");
-        const publisherConflict = candidate.evidence?.some((item: any) =>
-          item.code === "publisher" && item.status === "conflict"
-        );
-        return title && ["exact", "close"].includes(title.status) && !publisherConflict;
-      // Search a broader bounded set of qualified runs. The issue number and cover,
-      // not the initial series score, should decide between overlapping series.
-      }).slice(0, 20);
+      // The backend owns qualification and ordering of the bounded cross-volume set.
+      const possibleVolumes = Array.isArray(payload.cross_volume_candidates)
+        ? payload.cross_volume_candidates
+        : [];
       addIdentifyLog("Series ranking is ambiguous. Checking the requested issue and cover across "
         + possibleVolumes.length + " likely series runs.");
       let identified: any = null;
