@@ -559,7 +559,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                 onPaste={handleCoverPaste}>
                 <ImagePlus size={24} />
                 <strong>Drop an image here or paste it</strong>
-                <span>Click this area to focus it, then press Ctrl+V / Cmd+V to paste an image. Use Browse Image to choose a file.</span>
+                <span>Press Ctrl+V / Cmd+V anywhere in this open dialog to paste an image, or drop an image here. Use Browse Image to choose a file.</span>
                 <button type="button" className="secondary-button" disabled={saving} onClick={(event) => { event.stopPropagation(); coverFileInputRef.current?.click(); }}>Browse Image</button>
               </div>
               {replacementCover && <div className="replace-cover-selected"><span>Selected: {replacementCover.name}</span><button type="button" className="secondary-button" disabled={saving} onClick={() => setReplacementCover(null)}>Remove pending replacement</button></div>}
