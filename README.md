@@ -10,6 +10,7 @@ ComicForge is a self-hosted comic archive inspection, identification, and metada
 - Search ComicVine for series and issues, review candidate details, and compare local and provider cover art.
 - Read saved ComicVine identifiers from ComicInfo notes and verify them against provider information.
 - Edit ComicInfo metadata for individual comics or in bulk.
+- Select comics and move them into mapped library folders. Move suggests the last destination used for the saved ComicInfo.xml Series and allows a different folder per comic.
 - Save updated CBZ files with archive validation.
 - Optionally replace the existing front-cover image during the same metadata save, retaining its archive filename and reading-order position.
 - Convert a CBR to CBZ when saving metadata. The source CBR is removed only after the converted archive has been written and validated.
@@ -37,7 +38,8 @@ ComicForge is actively developed. The current workflow is user-directed: you cho
 6. Apply the reviewed match to the workspace.
 7. Edit metadata individually or select multiple comics for bulk editing.
 8. In an individual editor, open Technical & Pages and choose **Replace Cover** to open the cover dialog. Browse for an image, drag and drop one, or focus the drop area and paste an image from the clipboard. Closing the dialog keeps the selected replacement; use Remove pending replacement to clear it.
-9. Save the changes. 
+9. Save the changes.
+10. To move comics, select them in the file list, choose **Move** in the Actions area, review each proposed destination, and use **Choose folder** to override any row. Move uses the saved ComicInfo.xml Series value, so save pending metadata changes when prompted. 
 
 ## Metadata and archive safety
 
@@ -47,6 +49,7 @@ ComicForge reads and writes ComicInfo XML inside comic archives. Metadata change
 - CBR metadata saves create a new CBZ beside the source. The source CBR is deleted only after the new CBZ has passed validation.
 - If a CBZ with the destination name already exists, CBR conversion is stopped and the source is left untouched.
 - Archive paths are constrained to the mapped comics directory. Symbolic links are not followed during browsing and inspection.
+- Move never overwrites an existing archive. Its destination history is remembered by saved ComicInfo.xml Series, and moving a comic does not alter its embedded metadata.
 
 ## ComicVine
 
