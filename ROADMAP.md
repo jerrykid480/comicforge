@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 against `main` at `305858bbacc458adf954fe0206ee9812e4e5cdf2`, after merged PR #322. ComicVine series suggestions now sort by displayed score across search interpretations, while failed previously tagged IDs remain separate manual-review results. All seven pre-merge and post-merge Application CI jobs passed.
+**Status:** Refreshed 2026-12-26 against `main` at `654fa6528af1e0b7057d52beb9ec8bdf57269266`, after merged PR #324. Stage 1 local filtering now has a dedicated left-aligned control row, separate from ComicVine search. All seven PR Application CI jobs passed.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -23,6 +23,8 @@ Items should be added only after:
 - Dependencies and acceptance criteria are clear.
 
 ## Work in progress
+
+**Open Files single-file shortcut** is being added: double-clicking a comic file immediately inspects only that file and closes the picker. Checkbox selection and **Open selected files** remain unchanged for multi-file selection.
 
 **Stage 1 ComicVine result filtering** is implemented in PR #323. Its layout follow-up is in progress: the local funnel and expanding filter input will occupy a dedicated left-aligned row, separate from the ComicVine provider search form. The existing Re-search action continues to contact ComicVine; the funnel control opens a separate local filter popover that filters loaded suggestions live without changing their score order or contacting the provider. The previously tagged failed-verification result remains separate and visible.
 
