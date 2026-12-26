@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Folder, FolderOpen, Home, ListChecks, ListX, MoreHorizontal, Pencil, Play, RefreshCw, Repeat, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
+import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Filter, Folder, FolderOpen, Home, ListChecks, ListX, MoreHorizontal, Pencil, Play, RefreshCw, Repeat, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
@@ -29,6 +29,7 @@ type IdentifySessionState = {
   sessionId: number; comicPath: string | null; open: boolean; busy: boolean;
   error: string | null; log: string[]; stage: "series" | "issues" | "review";
   resultLayout: "grid" | "list"; activityOpen: boolean; seriesSearchQuery: string;
+  seriesFilterOpen: boolean; seriesFilterQuery: string;
   seriesCandidates: any[]; previouslyTaggedCandidate: any | null; issueCandidates: any[]; selectedVolume: any | null;
   selectedIssue: any | null; savedIssueId: number | null; issueSearchNumber: string;
   collectedRangeHint: boolean;
@@ -38,6 +39,7 @@ function createIdentifySession(sessionId = 0, comicPath: string | null = null): 
   return {
     sessionId, comicPath, open: false, busy: false, error: null, log: [],
     stage: "series", resultLayout: "grid", activityOpen: false, seriesSearchQuery: "",
+    seriesFilterOpen: false, seriesFilterQuery: "",
     seriesCandidates: [], previouslyTaggedCandidate: null, issueCandidates: [], selectedVolume: null, selectedIssue: null,
     savedIssueId: null, issueSearchNumber: "", collectedRangeHint: false,
   };
@@ -159,6 +161,8 @@ function AppContent() {
   const resultLayout = identifySession.resultLayout;
   const activityOpen = identifySession.activityOpen;
   const seriesSearchQuery = identifySession.seriesSearchQuery;
+  const seriesFilterOpen = identifySession.seriesFilterOpen;
+  const seriesFilterQuery = identifySession.seriesFilterQuery;
   const seriesCandidates = identifySession.seriesCandidates;
   const previouslyTaggedCandidate = identifySession.previouslyTaggedCandidate;
   const issueCandidates = identifySession.issueCandidates;
@@ -184,6 +188,8 @@ function AppContent() {
   const setResultLayout = (value: IdentifySessionState["resultLayout"]) => setIdentifyField("resultLayout", value);
   const setActivityOpen = (value: boolean | ((current: boolean) => boolean)) => setIdentifyField("activityOpen", value);
   const setSeriesSearchQuery = (value: string) => setIdentifyField("seriesSearchQuery", value);
+  const setSeriesFilterOpen = (value: boolean) => setIdentifyField("seriesFilterOpen", value);
+  const setSeriesFilterQuery = (value: string) => setIdentifyField("seriesFilterQuery", value);
   const setSeriesCandidates = (value: any[]) => setIdentifyField("seriesCandidates", value);
   const setPreviouslyTaggedCandidate = (value: any | null) => setIdentifyField("previouslyTaggedCandidate", value);
   const setIssueCandidates = (value: any[]) => setIdentifyField("issueCandidates", value);
@@ -195,6 +201,27 @@ function AppContent() {
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
+  const normalizedSeriesFilterQuery = seriesFilterQuery.trim().toLocaleLowerCase();
+  const filteredSeriesCandidates = normalizedSeriesFilterQuery
+    ? seriesCandidates.filter((candidate) => {
+      const volume = candidate.volume ?? {};
+      const evidence = Array.isArray(candidate.evidence)
+        ? candidate.evidence.map((item: any) => item.explanation)
+        : [];
+      const searchableText = [
+        volume.name,
+        volume.start_year,
+        volume.publisher?.name ?? volume.publisher,
+        volume.count_of_issues,
+        volume.id,
+        candidate.score,
+        ...evidence,
+      ].filter((value) => value !== null && value !== undefined && value !== "")
+        .join(" ")
+        .toLocaleLowerCase();
+      return searchableText.includes(normalizedSeriesFilterQuery);
+    })
+    : seriesCandidates;
   useEffect(() => {
     let current = true;
     setActivePageNames([]);
@@ -2219,7 +2246,10 @@ function AppContent() {
             <div className="identify-stage-content">
               {identifyStage === "series" && <>
                 <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
-                <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
+                <div className="series-search-controls">
+                  <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button><button type="button" className="icon-button series-filter-toggle" aria-label={seriesFilterOpen ? "Close result filter" : "Filter series results"} aria-expanded={seriesFilterOpen} aria-pressed={seriesFilterOpen} onClick={() => { if (seriesFilterOpen) { setSeriesFilterOpen(false); setSeriesFilterQuery(""); } else { setSeriesFilterOpen(true); } }}><Filter size={16} /></button></form>
+                  {seriesFilterOpen && <div className="series-filter-popover" role="search" data-testid="series-filter-popover"><input type="search" aria-label="Filter displayed series results" value={seriesFilterQuery} onChange={(event) => setSeriesFilterQuery(event.target.value)} placeholder="Filter displayed results..." autoFocus /><button type="button" className="icon-button" aria-label="Dismiss result filter" onClick={() => { setSeriesFilterOpen(false); setSeriesFilterQuery(""); }}><X size={15} /></button></div>}
+                </div>
                 <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
                   {previouslyTaggedCandidate && <button
                     type="button"
@@ -2236,7 +2266,8 @@ function AppContent() {
                       <small className="series-evidence">{previouslyTaggedCandidate.verification?.reason ?? "Did not pass automatic identification checks."}</small>
                     </span>
                   </button>}
-                  {seriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
+                  {filteredSeriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
+                  {normalizedSeriesFilterQuery && seriesCandidates.length > 0 && filteredSeriesCandidates.length === 0 && <p className="muted series-filter-empty" role="status">No series candidates match this filter.</p>}
                 </div>
                 {!seriesCandidates.length && !previouslyTaggedCandidate && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
               </>}
@@ -2284,7 +2315,7 @@ function AppContent() {
               </>}
             </div>
             <footer className="modal-footer identify-footer">
-              <span>{identifyStage === "series" ? seriesCandidates.length + " series candidates" : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : "Ready to propose issue ID " + selectedIssue?.id}</span>
+              <span>{identifyStage === "series" ? (normalizedSeriesFilterQuery ? filteredSeriesCandidates.length + " of " + seriesCandidates.length + " series candidates" : seriesCandidates.length + " series candidates") : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : "Ready to propose issue ID " + selectedIssue?.id}</span>
               <button className="secondary-button" onClick={cancelIdentification}>Cancel</button>
               {identifyStage === "issues" && <button className="secondary-button" onClick={() => setIdentifyStage("series")}>Back to series</button>}
               {identifyStage === "review" && <button className="secondary-button" onClick={() => setIdentifyStage("issues")}>Back to issues</button>}
