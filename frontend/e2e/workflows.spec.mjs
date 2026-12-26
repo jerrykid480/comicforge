@@ -674,6 +674,8 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await expect(completed).toContainText("Moved to: Batman/Batman 001.cbz");
   await expect(completed.getByRole("button", { name: "Choose folder" })).toHaveCount(0);
   await expect(workspace.getByRole("button", { name: /^Move/ })).toHaveCount(0);
+  await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toHaveCount(0);
+  await expect(page.locator(".selected-file-row")).toHaveCount(0);
 });
 
 
