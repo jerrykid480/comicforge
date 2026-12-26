@@ -786,7 +786,7 @@ def test_move_uses_saved_comicinfo_series_and_remembers_destination(tmp_path: Pa
     destination = tmp_path / "Library" / "Batman"
     incoming.mkdir()
     destination.mkdir(parents=True)
-    first = incoming / "Totally Different Filename.cbz"
+    first = incoming / "Superman #001.cbz"
     second = incoming / "Batman Issue 002.cbz"
     _make_series_cbz(first, "Batman")
     _make_series_cbz(second, "Batman")
@@ -794,7 +794,7 @@ def test_move_uses_saved_comicinfo_series_and_remembers_destination(tmp_path: Pa
     _use_move_history(tmp_path, monkeypatch)
 
     preview = client.post("/api/comics/move-preview", json={
-        "paths": ["Incoming/Totally Different Filename.cbz"],
+        "paths": ["Incoming/Superman #001.cbz"],
     })
     row = preview.json()["results"][0]
     assert row["series"] == "Batman"
@@ -803,7 +803,7 @@ def test_move_uses_saved_comicinfo_series_and_remembers_destination(tmp_path: Pa
 
     moved = client.post("/api/comics/move", json={
         "paths": ["Incoming/Totally Different Filename.cbz"],
-        "destinations": {"Incoming/Totally Different Filename.cbz": "Library/Batman"},
+        "destinations": {"Incoming/Superman #001.cbz": "Library/Batman"},
     })
     assert moved.status_code == 200
     assert moved.json()["ok"] is True
@@ -897,17 +897,17 @@ def test_move_rolls_back_completed_files_if_a_later_rename_fails(tmp_path: Path,
     _make_series_cbz(second)
     monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
     _use_move_history(tmp_path, monkeypatch)
-    original_rename = files_api.os.rename
+    original_link = files_api.os.link
     calls = 0
 
-    def fail_second_move(source, target):
+    def fail_second_move(source, target, **kwargs):
         nonlocal calls
         calls += 1
         if calls == 2:
             raise OSError("simulated move failure")
-        return original_rename(source, target)
+        return original_link(source, target, **kwargs)
 
-    monkeypatch.setattr(files_api.os, "rename", fail_second_move)
+    monkeypatch.setattr(files_api.os, "link", fail_second_move)
     response = client.post("/api/comics/move", json={
         "paths": [first.name, second.name],
         "destinations": {first.name: "Destination", second.name: "Destination"},
@@ -917,3 +917,40 @@ def test_move_rolls_back_completed_files_if_a_later_rename_fails(tmp_path: Path,
     assert second.exists()
     assert not (destination / first.name).exists()
     assert not (destination / second.name).exists()
+
+
+def test_move_does_not_overwrite_a_destination_created_after_preview(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Incoming.cbz"
+    destination = tmp_path / "Destination"
+    destination.mkdir()
+    _make_series_cbz(source)
+    target = destination / source.name
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_move_history(tmp_path, monkeypatch)
+    original_link = files_api.os.link
+    created = False
+
+    def create_destination_before_link(src, dst, **kwargs):
+        nonlocal created
+        if not created:
+            target.write_bytes(b"created by another process")
+            created = True
+        return original_link(src, dst, **kwargs)
+
+    monkeypatch.setattr(files_api.os, "link", create_destination_before_link)
+    response = client.post("/api/comics/move", json={
+        "paths": [source.name],
+        "destinations": {source.name: "Destination"},
+    })
+
+    assert response.status_code == 500
+    assert source.exists()
+    assert target.read_bytes() == b"created by another process"
+
+
+def test_move_series_normalization_preserves_words_and_punctuation() -> None:
+    from archive_manager.services.move_history import normalize_move_series
+
+    assert normalize_move_series("  Batman   ") == "batman"
+    assert normalize_move_series("The Batman") != normalize_move_series("Batman")
+    assert normalize_move_series("X-Men") != normalize_move_series("X Men")
