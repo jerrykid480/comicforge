@@ -385,3 +385,9 @@ Removal boundary: remove the multipart route, the optional replace_cover and rep
 ### Move activity results
 
 Successful Move operations attach the moved comic names, final paths, and destination folders to their session activity entry. Activity Center renders that entry as a collapsed disclosure row, matching Auto Run's expand/collapse interaction. The result list is held in the existing session-only activity state and does not introduce a second persisted move-history store.
+
+## CI workflow and browser test setup
+
+The Application CI workflow validates repository integrity, branding, backend tests, frontend identification tests, Playwright browser workflows, frontend build, Compose configuration, and the Docker image. Pull requests build and smoke-test the Docker image; successful pushes to `main` publish the image and update its Docker Hub description. The push workflow remains enabled, so direct main-branch updates still receive validation.
+
+The frontend pins `@playwright/test` in `package.json` and `package-lock.json`, allowing the normal `npm ci` step to install the browser test runner. CI caches `~/.cache/ms-playwright` using the runner OS and Playwright version. Chromium system dependencies are installed on every fresh runner; the browser download is skipped only when the matching browser cache is restored. This avoids relying on cached operating-system packages.
