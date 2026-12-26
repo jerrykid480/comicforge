@@ -7,6 +7,7 @@ This is the current register of project decisions that should guide future work.
 | Topic | Decision | Status |
 |---|---|---|
 | Product identity | The user-facing product identity is configured through root `branding.json`. | Implemented |
+| Open Files selection | In the Open Files picker, double-clicking one comic file immediately inspects that single file and closes the picker. Keep checkbox selection and **Open selected files** for multi-file selection. | Implemented in the current follow-up |
 | Persistent configuration | The canonical container configuration mount is `/config`. | Implemented |
 | Application preferences | Store rename format, issue and volume padding, identification result layout, and Auto Migration toggle in the dedicated `/config/settings.sqlite3` database. Seed the database with the current application defaults. Do not import, read, or modify the former `settings.json` runtime file. Keep preferences separate from cache storage and cleanup. | Approved, implemented in PR #319 |
 | Auto Run selection labels | Per-file Auto Run status labels in the Selected Files list are temporary workspace indicators and are cleared when leaving the Auto Run workspace. Durable run results remain in Activity Center history. | Approved, implemented in PR #320 |
