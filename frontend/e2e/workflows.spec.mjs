@@ -288,7 +288,7 @@ test("Open Files reopens and refreshes the root directory from a fresh snapshot"
   }
 });
 
-test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and persistent selection", async ({ page }) => {
+test("Replace Cover accepts modal-wide paste without focus and preserves browse and drag-and-drop", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
@@ -338,6 +338,12 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   await expect(coverActionRow).not.toHaveClass(/has-replacement/);
   await page.keyboard.press("Escape");
   await expect(reopened).not.toBeVisible();
+  await page.evaluate(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["late paste"], "late.png", { type: "image/png" }));
+    document.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: transfer }));
+  });
+  await expect(coverActionRow).not.toHaveClass(/has-replacement/);
 });
 
 test("failed comic inspection keeps the red X visible without a popup or enabling selection", async ({ page }) => {
