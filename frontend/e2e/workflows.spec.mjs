@@ -492,8 +492,11 @@ test("Title search preference is available beside Identify, persists, and change
   const state = await launchApp(page);
   await openComic(page);
 
-  await page.getByRole("button", { name: "ComicVine search options" }).click();
+  const searchOptions = page.getByRole("button", { name: "ComicVine search options" });
+  await searchOptions.hover();
   const titleSwitch = page.getByRole("switch", { name: "Include Issue title in ComicVine search" });
+  await expect(titleSwitch).toBeVisible();
+  await searchOptions.click();
   await expect(titleSwitch).toBeChecked();
   await expect(page.getByRole("switch", { name: /Year.*ComicVine search/ })).toHaveCount(0);
 
