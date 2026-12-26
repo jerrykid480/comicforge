@@ -76,8 +76,18 @@ export default function ActivityCenter(){
   const snapshot=a.jobId?jobDetails[a.jobId]:undefined;
   const activeFilter=jobFilter?.jobId===a.jobId?jobFilter.status:null;
   const dryRun=Boolean(snapshot?.job?.options?.dry_run);
-  const visibleItems=snapshot?.items.filter(item=>!activeFilter||item.status===activeFilter)??[];
-  const activeFilterLabel=activeFilter?({saved:"Saved",unchanged:"Unchanged",unmatched:"Unmatched",failed:"Failed",skipped:"Skipped"}[activeFilter]??activeFilter):"";
+  const visibleItems=snapshot?.items.filter(item=>{
+   if(!activeFilter)return true;
+   if(activeFilter==="changes")return dryRun&&item.status==="unchanged"&&item.result?.outcome==="changes";
+   if(activeFilter==="unchanged"&&dryRun)return item.status==="unchanged"&&item.result?.outcome!=="changes";
+   return item.status===activeFilter;
+  })??[];
+  const displayCounts=counts?{
+   ...counts,
+   unchanged:dryRun&&snapshot?snapshot.items.filter(item=>item.status==="unchanged"&&item.result?.outcome!=="changes").length:counts.unchanged,
+   changes:dryRun&&snapshot?snapshot.items.filter(item=>item.status==="unchanged"&&item.result?.outcome==="changes").length:0,
+  }:undefined;
+  const activeFilterLabel=activeFilter?({saved:"Saved",changes:"Changes",unchanged:"Unchanged",unmatched:"Unmatched",failed:"Failed",skipped:"Skipped"}[activeFilter]??activeFilter):"";
   const statusLabel=a.status==="running"?"In progress":a.status==="error"?"Needs attention":"Completed";
   return <article className={`activity-item activity-result ${a.status} activity-job`} key={a.id}>
    <button type="button" className="activity-job-toggle" onClick={()=>toggleJob(a.jobId)} aria-expanded={expanded}>
@@ -87,11 +97,11 @@ export default function ActivityCenter(){
     {expanded?<ChevronDown size={17}/>:<ChevronRight size={17}/>}
    </button>
    {counts&&<div className="activity-counts">
-    <Count label="Saved" value={counts.saved} tone="success" status="saved" active={activeFilter==="saved"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"saved")}/>
-    <Count label="Unchanged" value={counts.unchanged} status="unchanged" active={activeFilter==="unchanged"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"unchanged")}/>
-    <Count label="Unmatched" value={counts.unmatched} status="unmatched" active={activeFilter==="unmatched"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"unmatched")}/>
-    <Count label="Failed" value={counts.failed} tone="danger" status="failed" active={activeFilter==="failed"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"failed")}/>
-    {counts.skipped>0&&<Count label="Skipped" value={counts.skipped} status="skipped" active={activeFilter==="skipped"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"skipped")}/>}
+    <Count label="Saved" value={displayCounts?.saved??0} tone="success" status="saved" active={activeFilter==="saved"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"saved")}/>
+    {dryRun&&snapshot&&<Count label="Changes" value={displayCounts?.changes??0} status="changes" active={activeFilter==="changes"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"changes")}/>}\n    <Count label="Unchanged" value={displayCounts?.unchanged??0} status="unchanged" active={activeFilter==="unchanged"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"unchanged")}/>
+    <Count label="Unmatched" value={displayCounts?.unmatched??0} status="unmatched" active={activeFilter==="unmatched"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"unmatched")}/>
+    <Count label="Failed" value={displayCounts?.failed??0} tone="danger" status="failed" active={activeFilter==="failed"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"failed")}/>
+    {(displayCounts?.skipped??0)>0&&<Count label="Skipped" value={displayCounts?.skipped??0} status="skipped" active={activeFilter==="skipped"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"skipped")}/>}
     {a.status==="running"&&<Count label="Remaining" value={counts.pending+counts.running}/>}
    </div>}
    {a.detail&&<p className="activity-job-error">{a.detail}</p>}
