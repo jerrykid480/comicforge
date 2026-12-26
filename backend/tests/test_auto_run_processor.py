@@ -103,7 +103,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     assert len(search_requests) == 1
     assert search_requests[0].query == "Batman"
     assert search_requests[0].title == "Night of the Owls"
-    assert search_requests[0].provider_query == "Batman"
+    assert search_requests[0].provider_query == "Batman 2024"
     assert activity_messages[-1] == "Metadata saved and archive verification completed."
     assert result["status"] == "saved"
     assert saved["path"] == comic.name
