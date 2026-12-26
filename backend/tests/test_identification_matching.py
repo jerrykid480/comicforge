@@ -1,3 +1,4 @@
+from archive_manager.services.identification_workflow import build_identified_metadata
 from archive_manager.services.identification_matching import (
     filename_publication_year,
     normalize_issue_number,
@@ -162,7 +163,7 @@ def test_cross_volume_selection_preserves_ambiguity():
 
 
 
-def test_shared_json_fixtures_match_frontend_decisions():
+def test_approved_json_fixtures_cover_backend_identification_decisions():
     import json
     from pathlib import Path
 
@@ -210,3 +211,36 @@ def test_shared_json_fixtures_match_frontend_decisions():
         )
         actual_id = result.get("volume", {}).get("id") if result else None
         assert actual_id == fixture["expectedVolumeId"], fixture["name"]
+
+
+def test_shared_metadata_builder_replaces_all_existing_notes_with_one_provenance_record():
+    existing = {
+        "series": "Batman",
+        "notes": (
+            "User's old note.\n"
+            "Scraped metadata from ComicVine [CVDB633338]\n"
+            "Tagged with ComicForge 2.0.0 using info from Comic Vine on 2026-12-25 12:00:00. "
+            "[Volume ID 100] [Issue ID 199] [ComicInfo Schema v2.0]\n"
+            "Tagged with ComicForge 2.0.0 using info from Comic Vine on 2026-12-25 12:01:00. "
+            "[Volume ID 100] [Issue ID 198] [ComicInfo Schema v2.0]"
+        ),
+    }
+    volume = {
+        "id": 100, "name": "Batman", "count_of_issues": 50,
+        "publisher": {"name": "DC Comics"},
+    }
+    issue = {
+        "id": 200, "issue_number": "1", "name": "First Issue",
+        "cover_date": "2024-01-01", "deck": "A first issue.",
+    }
+
+    proposed = build_identified_metadata(existing, volume, issue, {"writer": "Writer One"})
+
+    assert proposed["series"] == "Batman"
+    assert proposed["writer"] == "Writer One"
+    assert proposed["count"] == "50"
+    assert proposed["notes"].count("Tagged with ComicForge") == 1
+    assert "Scraped metadata" not in proposed["notes"]
+    assert "User's old note" not in proposed["notes"]
+    assert "[Volume ID 100] [Issue ID 200]" in proposed["notes"]
+    assert "\\n" not in proposed["notes"]
