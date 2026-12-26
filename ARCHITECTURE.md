@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `f035ef5fba1eee45dfd4e395c3b408ee7b53c4a9`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #303  
+**Audit baseline:** `main` at `42b787435e323e3b7f19dd65c943ff67f19bdd33`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #307  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -47,6 +47,7 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `POST /api/comics/save-metadata` | Validate and save ComicInfo metadata |
 | `POST /api/comics/delete-tags` | Remove embedded ComicInfo metadata |
 | `POST /api/comics/rename-preview`, `POST /api/comics/rename` | Preview and apply collision-checked archive renames |
+| `POST /api/comics/move-preview`, `POST /api/comics/move` | Preview and apply collision-checked moves using saved ComicInfo.xml Series destination history |
 | `GET /api/comics/cover-preview`, `GET /api/comics/cover-lightbox` | Separate thumbnail and high-resolution cover endpoints |
 | `POST /api/providers/comicvine/search` | Search and rank ComicVine series volumes |
 | `POST /api/providers/comicvine/issues` | Load and rank issue records |
@@ -60,6 +61,15 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache`, `DELETE /api/cache/{category}` | Cache statistics, cleanup, and category clearing |
 | `GET /api/settings`, `PUT /api/settings` | Persistent application preferences, including the Auto Migration toggle |
 | `POST /api/comics/repair-metadata` | Explicitly repair one CBZ after the user chooses Repair now |
+
+
+### Series-based Move
+
+The Move work area uses the existing selected-comic set. The backend reopens each archive and reads the saved ComicInfo.xml `Series` value. The normal inspector may fill missing fields from filenames for editor convenience, so Move explicitly rejects `series` when it appears in `filename_derived_fields`, and also requires `metadata_source == "ComicInfo.xml"`. It does not infer identity from the filename or the current folder.
+
+Move destination history lives in `series_move_destinations` in the application SQLite database. This table is separate from `cache_entries`, so cache expiry, cleanup, and schema resets do not erase user destination preferences. Lookup uses trim, whitespace collapse, and case-folding while retaining punctuation and words. A selection's remembered destinations are loaded in one SQLite query.
+
+The preview is read-only. Apply rebuilds the preview while holding the existing archive write lock, checks mapped-root confinement, symlinks, existing target names, and duplicate targets, then performs same-filesystem renames. If a later rename fails, completed moves are rolled back in reverse order where possible. Only after the filesystem operation succeeds is destination history updated. If the same normalized Series has conflicting target folders in one operation, its existing history is retained. The archive bytes and ComicInfo.xml are not modified. The frontend moves the corresponding IndexedDB page-name record with `movePageNames`.
 
 The separate `POST /inspect` upload endpoint in `api/comics.py` is not the primary mapped-library UI flow.
 
@@ -94,7 +104,8 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 ### Frontend module guide
 
 - `src/main.tsx`: React entry point.
-- `src/App.tsx`: primary application orchestrator. It owns library browsing, selection, editor navigation, identification sessions, settings, rename, pending drafts, missed Auto Run completion detection, and responsive workspace behavior.
+- `src/App.tsx`: primary application orchestrator. It owns library browsing, selection, editor navigation, identification sessions, settings, rename and Move navigation, pending drafts, missed Auto Run completion detection, and responsive workspace behavior.
+- `src/MoveWorkspace.tsx`: Move preview/apply work area, per-comic destination overrides, and mapped-folder selection.
 - `src/MetadataEditor.tsx`: single-comic metadata and page editing, proposals, save, clear, discard, and ComicInfo deletion.
 - `src/BulkMetadataEditor.tsx`: sequential per-comic bulk metadata updates.
 - `src/AutoRunModal.tsx`: current Auto Run job, polling, live item activity, saved-item updates, and selection removal.
