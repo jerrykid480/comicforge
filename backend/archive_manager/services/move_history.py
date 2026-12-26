@@ -41,7 +41,7 @@ def _connect() -> sqlite3.Connection:
 
 def normalize_move_series(value: object) -> str:
     """Conservative identity normalization, preserving punctuation and words."""
-    return re.sub(r"\\s+", " ", str(value or "").strip()).casefold()
+    return re.sub(r"\s+", " ", str(value or "").strip()).casefold()
 
 
 def get_move_destinations(series_names: Iterable[str]) -> dict[str, dict[str, str]]:
