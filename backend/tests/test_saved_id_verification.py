@@ -158,7 +158,7 @@ def test_annual_research_adds_format_qualified_series_query(monkeypatch):
     class AnnualSearchClient(FakeComicVineClient):
         def search_volumes(self, query, *, limit, offset):
             self.search_calls.append((query, limit, offset))
-            found = [annual_volume] if query == "Batman Annual 2027" else []
+            found = [annual_volume] if query == "Batman Annual" else []
             return {"results": found, "number_of_total_results": len(found)}
 
     client = AnnualSearchClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
@@ -457,7 +457,7 @@ def test_saved_cover_mismatch_blocks_verified_fast_path_and_requires_manual_revi
     assert result["saved_cover_requires_manual_review"] is True
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
-    assert client.search_calls == [("Batman 2025", 100, 0)]
+    assert client.search_calls == [("Batman", 100, 0)]
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
     assert result["previously_tagged_candidate"]["cover_verification"]["status"] == "mismatch"
     assert all(candidate["volume"]["id"] != 100 for candidate in result["candidates"])
@@ -551,7 +551,7 @@ def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypa
     assert result["filename_evidence"]["series"] == "Iron Man"
     assert result["filename_evidence"]["issue_number"] == "001"
     assert result["deep_search_queries"] == ["Batman", "Iron Man"]
-    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2024"]
+    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
 
 
