@@ -8,7 +8,7 @@
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 
-## Current follow-up, ComicVine initial Title search preference
+## PR #330, ComicVine initial Title search preference
 
 - The Title preference remains in the SQLite settings database, defaults to enabled, and saves immediately.
 - Manual initial identification sends an explicit Title-query preference. When disabled, the initial query is Series only; when enabled, it is Series plus Issue title without duplicate inclusion.
