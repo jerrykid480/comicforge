@@ -242,7 +242,7 @@ def test_initial_title_preference_changes_only_query_and_preserves_ranking_metad
     monkeypatch.setattr(providers, "rank_volume_candidates", record_ranking)
 
     result = providers.search_volumes(providers.VolumeSearchRequest(
-        query="Iron Man Extremis", provider_query=expected_query,
+        query="Iron Man", provider_query=expected_query,
         publisher="Marvel", year="2025", series_year="2018",
         title="Extremis", issue_number="1", notes=_notes(), force_search=True,
     ))
@@ -250,7 +250,7 @@ def test_initial_title_preference_changes_only_query_and_preserves_ranking_metad
     assert client.search_calls == [(expected_query, 100, 0)]
     assert result["deep_search_queries"] == [expected_query]
     assert ranking_calls
-    assert all(call.get("series") == "Iron Man Extremis" for call in ranking_calls)
+    assert all(call.get("series") == "Iron Man" for call in ranking_calls)
     assert all(
         call.get("title") == "Extremis" and call.get("year") == "2018"
         for call in ranking_calls
