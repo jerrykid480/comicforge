@@ -15,7 +15,13 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         "year": "2024",
         "publisher": "DC Comics",
         "title": "Night of the Owls",
-        "notes": "",
+        "notes": (
+            "Scraped metadata from ComicVine [CVDB199].\\n"
+            "Tagged with ComicForge 2.0.0 using info from Comic Vine on 2026-12-25 12:00:00. "
+            "[Volume ID 100] [Issue ID 199] [ComicInfo Schema v2.0]\\n"
+            "Tagged with ComicForge 2.0.0 using info from Comic Vine on 2026-12-25 12:01:00. "
+            "[Volume ID 100] [Issue ID 198] [ComicInfo Schema v2.0]"
+        ),
     }
     volume = {
         "id": 100,
@@ -111,6 +117,9 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     assert saved["updates"]["series"] == "Batman"
     assert saved["updates"]["issue_number"] == "1"
     assert saved["updates"]["notes"].startswith("Tagged with ")
+    assert saved["updates"]["notes"].count("Tagged with ComicForge") == 1
+    assert "Scraped metadata" not in saved["updates"]["notes"]
+    assert "[Volume ID 100] [Issue ID 200]" in saved["updates"]["notes"]
     assert result["result"]["inspection"]["metadata"] == saved["updates"]
 
 
