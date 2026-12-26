@@ -45,7 +45,7 @@ class VolumeSearchRequest(BaseModel):
     limit: int = Field(default=100, ge=1, le=100)
     offset: int = Field(default=0, ge=0, le=400)
     force_search: bool = False
-    provider_query: str | None = Field(default=None, min_length=1, max_length=200)
+    provider_query: str | None = Field(default=None, min_length=1, max_length=600)
     use_filename_parser: bool = False
     max_pages: int = Field(default=5, ge=1, le=5)
 
