@@ -1860,8 +1860,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .activity-count-filter:focus-visible{outline:2px solid #d97735;outline-offset:3px}
 .activity-count-filter[aria-pressed="true"]{border-color:#d97735;background:#2b2630}
 .activity-count-filter:disabled{cursor:default;opacity:.7}
-.activity-count-filter>span.auto-run-file-status{align-self:flex-start;max-width:100%}
-.activity-count-filter>span.auto-run-file-status{font-size:calc(8px * var(--font-scale))}
+.activity-count-filter>span.auto-run-file-status{align-self:flex-start;max-width:100%;font-size:calc(8px * var(--font-scale))}
 .activity-filter-state{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;color:#aab7ca;font-size:11px}
 .activity-filter-state .secondary-button{min-height:26px;padding:4px 8px;font-size:10px}
 .activity-count.success strong{color:#78d7a6}.activity-count.danger strong{color:#ff9292}.activity-count.running strong{color:#e9a05f}
