@@ -275,6 +275,13 @@ function AppContent() {
   const renameActionsDisabled = bulkActionsDisabled;
   const autoRunDisabled = selectedBulkCount === 0;
   const handleAutoRunRunningChange = useCallback((running: boolean) => setAutoRunRunning(running), []);
+  const previousDesktopSection = useRef(desktopSection);
+  useEffect(() => {
+    if (previousDesktopSection.current === "auto-run" && desktopSection !== "auto-run") {
+      setAutoRunStatuses({});
+    }
+    previousDesktopSection.current = desktopSection;
+  }, [desktopSection]);
   const closeMissedAutoRun = useCallback(() => {
     if (!missedAutoRun) return;
     const key = "comicforge:handled-auto-run-completions";
