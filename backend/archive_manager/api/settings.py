@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field, field_validator
 from archive_manager.services.app_settings import settings_store
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
+
+
 class AppSettingsRequest(BaseModel):
     rename_format: str | None = Field(default=None, min_length=1, max_length=240)
     issue_padding: int | None = Field(default=None, ge=0, le=5)
