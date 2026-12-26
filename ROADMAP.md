@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-26 against `main` at `ed555dfc22b36e3c57599e86a20fdba11edec61d`, after merged PR #326. Open Files double-click inspection and Activity Center Auto Run history labels and filters are complete. All seven post-merge Application CI jobs passed in run #1506; the push-event Docker smoke test was skipped by workflow design.
+**Status:** Refreshed 2026-12-26 against `main` at `b5745e1885cfe740c13d8ee6d08c68abe3f8c1e5`, after merged PR #327. Open Files double-click inspection and Activity Center Auto Run history labels and filters are complete. All seven post-merge Application CI jobs passed in run #1508; the push-event Docker smoke test was skipped by workflow design.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -24,6 +24,8 @@ Items should be added only after:
 
 ## Work in progress
 
+
+**ComicVine Stage One search field preferences** are implemented in open PR #328. Independent SQLite settings control whether Issue title and Year are appended to each Stage One ComicVine query, both defaulting on. Compact Search switches appear below the corresponding Issue-tab field labels, separately from pending Use match controls. The settings affect only provider query text; original metadata remains available for candidate ranking and is not changed or saved by the switches. Backend coverage exercises all four combinations, and Playwright coverage checks independent persistence without a ComicInfo save. All seven Application CI jobs passed in run [#51907824775](https://github.com/jerrykid480/comicforge/actions/runs/51907824775).
 
 **Stage 1 ComicVine result filtering** is implemented in merged PR #323, with its dedicated left-aligned filter row completed in merged PR #324. The local funnel and expanding filter input remain separate from the ComicVine provider search form. The existing Re-search action continues to contact ComicVine; the funnel control opens a separate local filter popover that filters loaded suggestions live without changing their score order or contacting the provider. The previously tagged failed-verification result remains separate and visible.
 

@@ -38,6 +38,12 @@ type Props = {
   coverEntry?: string | null;
   proposedMetadata?: Record<string, string> | null;
   seriesYear?: string | null;
+  comicVineSearchIncludeTitle?: boolean;
+  comicVineSearchIncludeYear?: boolean;
+  comicVineSearchTitleSaving?: boolean;
+  comicVineSearchYearSaving?: boolean;
+  comicVineSearchPreferenceError?: string | null;
+  onComicVineSearchPreferenceChange?: (field: "title" | "year", enabled: boolean) => void;
   pendingDraft?: PendingMetadataDraft | null;
   saveRequest?: number;
   tagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
@@ -104,7 +110,7 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, onDraftChange, onSaved }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, seriesYear, comicVineSearchIncludeTitle = true, comicVineSearchIncludeYear = true, comicVineSearchTitleSaving = false, comicVineSearchYearSaving = false, comicVineSearchPreferenceError = null, onComicVineSearchPreferenceChange, pendingDraft, saveRequest = 0, tagsActionRequest = null, onDraftChange, onSaved }: Props) {
   const filenameDerivedFields = useMemo(
     () => new Set(filenameDerivedFieldsProp ?? (metadataSource === "Filename" ? Object.keys(metadata ?? {}) : [])),
     [filenameDerivedFieldsProp, metadataSource, metadata],
@@ -476,15 +482,36 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       </nav>
       {activeTab !== "Technical & Pages" ? (
         <div className="metadata-editor-fields">
+          {activeTab === "Issue" && comicVineSearchPreferenceError && <p className="metadata-search-preference-error" role="alert">{comicVineSearchPreferenceError}</p>}
           {groups[activeTab].map(({ field, label, multiline }) => (
-            <label className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
-              <span className="metadata-field-label">{label}{hasProposal(field) && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has(field)} onChange={(event) => toggleProposal(field, event.target.checked)} /> Use match</span>}</span>
+            <div className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
+              <div className="metadata-field-label">
+                <label id={`metadata-label-${field}`} htmlFor={`metadata-field-${field}`}>{label}</label>
+                {hasProposal(field) && <label className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has(field)} onChange={(event) => toggleProposal(field, event.target.checked)} /> Use match</label>}
+              </div>
+              {(field === "title" || field === "year") && (
+                <div className="metadata-search-toggle-row">
+                  <label className="metadata-search-toggle">
+                    <span>Search</span>
+                    <input
+                      className="metadata-search-switch"
+                      type="checkbox"
+                      role="switch"
+                      checked={field === "title" ? comicVineSearchIncludeTitle : comicVineSearchIncludeYear}
+                      disabled={!onComicVineSearchPreferenceChange || (field === "title" ? comicVineSearchTitleSaving : comicVineSearchYearSaving)}
+                      aria-label={`Include ${label} in ComicVine search`}
+                      onChange={(event) => onComicVineSearchPreferenceChange?.(field, event.target.checked)}
+                    />
+                  </label>
+                </div>
+              )}
               {multiline
                 ? field === "summary"
                   ? <div
+                      id={`metadata-field-${field}`}
                       className={`metadata-summary-editor ${valueClass(field)}`}
                       role="textbox"
-                      aria-label="Summary"
+                      aria-labelledby={`metadata-label-${field}`}
                       aria-multiline="true"
                       contentEditable
                       suppressContentEditableWarning
@@ -492,15 +519,15 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                       onInput={(event) => updateField("summary", sanitizeSummaryHtml(event.currentTarget.innerHTML))}
                       style={{ minHeight: 112, padding: "10px 12px", border: "1px solid var(--border-color, #555)", borderRadius: 6, overflowY: "auto", lineHeight: 1.5 }}
                     />
-                  : <textarea className={valueClass(field)} rows={field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />
+                  : <textarea id={`metadata-field-${field}`} className={valueClass(field)} rows={field === "review" || field === "notes" ? 4 : 2} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />
                 : field === "format"
-                  ? <select className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)}>
+                  ? <select id={`metadata-field-${field}`} className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)}>
                       <option value="">Not set</option>
                       {draft.format && !formatOptions.includes(draft.format) && <option value={draft.format}>{draft.format} (existing value)</option>}
                       {formatOptions.map((format) => <option key={format} value={format}>{format}</option>)}
                     </select>
-                  : <input className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
-            </label>
+                  : <input id={`metadata-field-${field}`} className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
+            </div>
           ))}
         </div>
       ) : (

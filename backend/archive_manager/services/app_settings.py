@@ -16,6 +16,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "volume_padding": 2,
     "identify_result_layout": "grid",
     "auto_repair": False,
+    "comicvine_search_include_title": True,
+    "comicvine_search_include_year": True,
 }
 
 
@@ -106,3 +108,6 @@ class AppSettingsStore:
         except (sqlite3.Error, json.JSONDecodeError) as exc:
             raise RuntimeError("Unable to save application settings database") from exc
         return {**DEFAULT_SETTINGS, **saved}
+
+
+settings_store = AppSettingsStore()

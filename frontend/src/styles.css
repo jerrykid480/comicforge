@@ -470,6 +470,16 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-field-label { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .metadata-proposal-toggle { display:inline-flex; align-items:center; gap:5px; color:#cbd5e1; font-size:calc(10px * var(--font-scale)); font-weight:500; white-space:nowrap; cursor:pointer; }
 .metadata-proposal-toggle input { width:13px; height:13px; margin:0; accent-color:#299d62; cursor:pointer; }
+.metadata-search-preference-error { grid-column:1/-1; margin:0; color:#f0a0a0; font-size:calc(11px * var(--font-scale)); line-height:1.4; }
+.metadata-search-toggle-row { display:flex; justify-content:flex-end; align-items:center; min-height:28px; margin-top:-2px; }
+.metadata-search-toggle { display:inline-flex; align-items:center; justify-content:flex-end; gap:7px; min-height:28px; color:#9ba9bd; font-size:calc(10px * var(--font-scale)); font-weight:500; white-space:nowrap; cursor:pointer; }
+.metadata-search-toggle:has(input:disabled) { cursor:default; opacity:.65; }
+.metadata-editor-field .metadata-search-toggle input.metadata-search-switch { appearance:none; position:relative; flex:0 0 28px; width:28px; height:16px; min-height:16px; margin:0; padding:0; border:1px solid #526178; border-radius:999px; background:#344256; cursor:pointer; transition:background-color .15s ease,border-color .15s ease; }
+.metadata-editor-field .metadata-search-toggle input.metadata-search-switch::before { content:""; position:absolute; top:1px; left:1px; width:12px; height:12px; border-radius:50%; background:#f3f6fa; transition:transform .15s ease; }
+.metadata-editor-field .metadata-search-toggle input.metadata-search-switch:checked { border-color:#d97735; background:#d97735; }
+.metadata-editor-field .metadata-search-toggle input.metadata-search-switch:checked::before { transform:translateX(12px); }
+.metadata-editor-field .metadata-search-toggle input.metadata-search-switch:focus-visible { outline:2px solid #f3a56f; outline-offset:3px; }
+.metadata-editor-field .metadata-search-toggle input.metadata-search-switch:disabled { cursor:wait; }
 .metadata-editor-tabs { display: flex; gap: 5px; margin: 18px 0; padding-bottom: 8px; border-bottom: 1px solid #29364d; overflow-x: auto; }
 .metadata-editor-tabs button { flex: 0 0 auto; padding: 9px 11px; border: 1px solid transparent; border-radius: 7px; color: #9ba9bd; background: transparent; font: 600 calc(11px * var(--font-scale)) "DM Sans",sans-serif; cursor: pointer; }
 .metadata-editor-tabs button.active { border-color: #8b603d; color: #ffd0a9; background: #d9773518; }

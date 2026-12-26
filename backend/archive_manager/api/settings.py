@@ -4,10 +4,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from archive_manager.services.app_settings import AppSettingsStore
+from archive_manager.services.app_settings import settings_store
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
-settings_store = AppSettingsStore()
 
 
 class AppSettingsRequest(BaseModel):
@@ -16,6 +15,8 @@ class AppSettingsRequest(BaseModel):
     volume_padding: int | None = Field(default=None, ge=0, le=5)
     identify_result_layout: Literal["grid", "list"] | None = None
     auto_repair: bool | None = None
+    comicvine_search_include_title: bool | None = None
+    comicvine_search_include_year: bool | None = None
 
     @field_validator("issue_padding", "volume_padding")
     @classmethod

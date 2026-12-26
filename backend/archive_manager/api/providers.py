@@ -18,6 +18,7 @@ from archive_manager.services.cover_hash import compute_cover_hash_variant_detai
 from archive_manager.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
+from archive_manager.services.app_settings import settings_store
 from archive_manager.services.filename_parser import parse_comic_filename, parse_comic_filename_candidates
 from archive_manager.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
 from archive_manager.services.collected_edition_numbering import parse_collected_issue_range
@@ -314,20 +315,30 @@ def comicvine_status() -> dict[str, Any]:
     }
 
 
-def _build_volume_search_query(series: str, title: str | None = None, year: str | int | None = None) -> str:
-    """Build a focused ComicVine query from the series plus available title/year."""
+def _build_volume_search_query(
+    series: str,
+    title: str | None = None,
+    year: str | int | None = None,
+    *,
+    include_title: bool = True,
+    include_year: bool = True,
+) -> str:
+    """Build a focused ComicVine query from the enabled title/year fields."""
     parts = [" ".join(str(series or "").split())]
     normalized_series = " ".join(parts[0].casefold().split())
     normalized_title = " ".join(str(title or "").split())
-    if normalized_title and normalized_title.casefold() not in normalized_series:
+    if include_title and normalized_title and normalized_title.casefold() not in normalized_series:
         parts.append(normalized_title)
     normalized_year = str(year or "").strip()
-    if re.fullmatch(r"(?:19|20)\d{2}", normalized_year) and normalized_year not in parts[0]:
+    if include_year and re.fullmatch(r"(?:19|20)\d{2}", normalized_year) and normalized_year not in parts[0]:
         parts.append(normalized_year)
     return " ".join(part for part in parts if part)
 
 
-def _search_relevant_volumes(client, request, previous_volume_id, publication_format=None, series_year=None, title=None, writer=None):
+def _search_relevant_volumes(
+    client, request, previous_volume_id, publication_format=None, series_year=None,
+    title=None, writer=None, include_issue_title=True, include_issue_year=True,
+):
     """Fetch at most five pages, stopping when a page loses title relevance."""
     candidates = []
     total_results = None
@@ -338,7 +349,14 @@ def _search_relevant_volumes(client, request, previous_volume_id, publication_fo
         offset = request.offset + page * page_size
         if offset > 400:
             break
-        payload = client.search_volumes(_build_volume_search_query(request.query, request.title, request.year if request.title else None), limit=page_size, offset=offset)
+        query = _build_volume_search_query(
+            request.query,
+            request.title,
+            request.year,
+            include_title=include_issue_title,
+            include_year=include_issue_year,
+        )
+        payload = client.search_volumes(query, limit=page_size, offset=offset)
         pages_fetched += 1
         if total_results is None:
             total_results = payload.get("number_of_total_results")
@@ -567,6 +585,12 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
 @router.post("/search")
 def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
     try:
+        try:
+            settings, _ = settings_store.read()
+        except RuntimeError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        include_issue_title = settings.get("comicvine_search_include_title", True) is not False
+        include_issue_year = settings.get("comicvine_search_include_year", True) is not False
         client = ComicVineClient(cache=cache_store)
         saved_ids = extract_comicvine_issue_ids(request.notes)
         saved_volume_ids = extract_comicvine_volume_ids(request.notes)
@@ -865,6 +889,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 searched, info = _search_relevant_volumes(
                     client, search_request, None, publication_format=search_format,
                     series_year=search_series_year, title=search_title, writer=effective_writer,
+                    include_issue_title=include_issue_title, include_issue_year=include_issue_year,
                 )
                 search_infos.append(info)
                 if cover_failed and filename_series and search_request.query == filename_series:
@@ -896,7 +921,13 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "offset": request.offset,
                 "pages_fetched": sum(info.get("pages_fetched", 0) for info in search_infos),
                 "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
-                "search_queries": [_build_volume_search_query(item[0].query, item[0].title, item[0].year if item[0].title else None) for item in unique_specs],
+                "search_queries": [
+                    _build_volume_search_query(
+                        item[0].query, item[0].title, item[0].year,
+                        include_title=include_issue_title, include_year=include_issue_year,
+                    )
+                    for item in unique_specs
+                ],
             }
         known_ids = {int(item["id"]) for item in candidates if item.get("id") is not None}
         candidates.extend(item for item in history_matches if int(item["id"]) not in known_ids)
