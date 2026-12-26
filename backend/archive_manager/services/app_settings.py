@@ -1,9 +1,9 @@
-"""Persistent application preferences stored in canonical application storage."""
+"""Persistent application preferences stored in a dedicated SQLite database."""
 from __future__ import annotations
 
 import json
-import os
-import tempfile
+import sqlite3
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -19,51 +19,87 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 
 
 class AppSettingsStore:
-    """Read and atomically update application preferences."""
+    """Thread-safe SQLite store for application preferences."""
 
     def __init__(self, config_dir: Path | str | None = None):
         self.storage = StoragePaths(config_dir)
         self.storage.ensure_directories()
         self.config_dir = self.storage.root
-        self.path = self.storage.settings_file
+        self.db_path = self.storage.settings_database
+        self._lock = threading.RLock()
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(self.db_path, timeout=30)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA busy_timeout=30000")
+        connection.execute("PRAGMA journal_mode=WAL")
+        return connection
+
+    def _initialize(self) -> None:
+        with self._lock, self._connect() as connection:
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS app_settings (
+                    key TEXT PRIMARY KEY,
+                    value_json TEXT NOT NULL,
+                    is_configured INTEGER NOT NULL DEFAULT 0
+                        CHECK (is_configured IN (0, 1))
+                )
+            """)
+            connection.executemany(
+                "INSERT OR IGNORE INTO app_settings(key, value_json, is_configured) VALUES(?,?,0)",
+                (
+                    (key, json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+                    for key, value in DEFAULT_SETTINGS.items()
+                ),
+            )
 
     def read(self) -> tuple[dict[str, Any], bool]:
-        if not self.path.exists():
-            return dict(DEFAULT_SETTINGS), False
         try:
-            stored = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise RuntimeError("Unable to read application settings file") from exc
-        if not isinstance(stored, dict):
-            raise RuntimeError("Application settings file must contain a JSON object")
-        return {**DEFAULT_SETTINGS, **stored}, True
+            with self._lock, self._connect() as connection:
+                rows = connection.execute(
+                    "SELECT key, value_json FROM app_settings"
+                ).fetchall()
+                configured = connection.execute(
+                    "SELECT 1 FROM app_settings WHERE is_configured=1 LIMIT 1"
+                ).fetchone() is not None
+            settings = {row["key"]: json.loads(row["value_json"]) for row in rows}
+        except (sqlite3.Error, json.JSONDecodeError) as exc:
+            raise RuntimeError("Unable to read application settings database") from exc
+        return {**DEFAULT_SETTINGS, **settings}, configured
 
     def stored_keys(self) -> set[str]:
-        if not self.path.exists():
-            return set()
         try:
-            stored = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise RuntimeError("Unable to read application settings file") from exc
-        if not isinstance(stored, dict):
-            raise RuntimeError("Application settings file must contain a JSON object")
-        return set(stored)
+            with self._lock, self._connect() as connection:
+                rows = connection.execute(
+                    "SELECT key FROM app_settings WHERE is_configured=1"
+                ).fetchall()
+        except sqlite3.Error as exc:
+            raise RuntimeError("Unable to read application settings database") from exc
+        return {row["key"] for row in rows}
 
     def write(self, settings: dict[str, Any]) -> dict[str, Any]:
-        current, _ = self.read()
-        updated = {**current, **settings}
-        fd, temporary = tempfile.mkstemp(prefix=".settings-", suffix=".tmp", dir=self.config_dir)
         try:
-            with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                json.dump(updated, stream, indent=2, ensure_ascii=False)
-                stream.write("\n")
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, self.path)
-        except OSError:
-            try:
-                os.unlink(temporary)
-            except OSError:
-                pass
-            raise
-        return updated
+            with self._lock, self._connect() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                connection.executemany(
+                    """
+                    INSERT INTO app_settings(key, value_json, is_configured)
+                    VALUES(?,?,1)
+                    ON CONFLICT(key) DO UPDATE SET
+                        value_json=excluded.value_json,
+                        is_configured=1
+                    """,
+                    (
+                        (key, json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+                        for key, value in settings.items()
+                    ),
+                )
+                rows = connection.execute(
+                    "SELECT key, value_json FROM app_settings"
+                ).fetchall()
+                connection.commit()
+            saved = {row["key"]: json.loads(row["value_json"]) for row in rows}
+        except (sqlite3.Error, json.JSONDecodeError) as exc:
+            raise RuntimeError("Unable to save application settings database") from exc
+        return {**DEFAULT_SETTINGS, **saved}
