@@ -45,7 +45,7 @@ class VolumeSearchRequest(BaseModel):
     limit: int = Field(default=100, ge=1, le=100)
     offset: int = Field(default=0, ge=0, le=400)
     force_search: bool = False
-    include_title_in_query: bool | None = None
+    provider_query: str | None = Field(default=None, min_length=1, max_length=200)
     use_filename_parser: bool = False
     max_pages: int = Field(default=5, ge=1, le=5)
 
@@ -319,14 +319,12 @@ def _build_volume_search_query(
     series: str,
     title: str | None = None,
     year: str | int | None = None,
-    *,
-    include_title: bool = True,
-) -> str:
-    """Build the initial ComicVine query from series, optional title, and year."""
+ ) -> str:
+    """Build a ComicVine provider query from series, optional title, and year."""
     parts = [" ".join(str(series or "").split())]
     normalized_series = " ".join(parts[0].casefold().split())
     normalized_title = " ".join(str(title or "").split())
-    if include_title and normalized_title and normalized_title.casefold() not in normalized_series:
+    if normalized_title and normalized_title.casefold() not in normalized_series:
         parts.append(normalized_title)
     normalized_year = str(year or "").strip()
     if re.fullmatch(r"(?:19|20)\d{2}", normalized_year) and normalized_year not in parts[0]:
@@ -336,7 +334,7 @@ def _build_volume_search_query(
 
 def _search_relevant_volumes(
     client, request, previous_volume_id, publication_format=None, series_year=None,
-    title=None, writer=None, include_issue_title=True,
+    title=None, writer=None,
 ):
     """Fetch at most five pages, stopping when a page loses title relevance."""
     candidates = []
@@ -348,11 +346,8 @@ def _search_relevant_volumes(
         offset = request.offset + page * page_size
         if offset > 400:
             break
-        query = _build_volume_search_query(
-            request.query,
-            request.title,
-            request.year if request.title else None,
-            include_title=include_issue_title,
+        query = request.provider_query or _build_volume_search_query(
+            request.query, request.title, request.year if request.title else None,
         )
         payload = client.search_volumes(query, limit=page_size, offset=offset)
         pages_fetched += 1
@@ -583,10 +578,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
 @router.post("/search")
 def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
     try:
-        # Initial identification supplies its saved preference explicitly.
-        # Re-search requests omit the flag and retain the original query behavior.
-        include_issue_title = request.include_title_in_query is not False
-        client = ComicVineClient(cache=cache_store)
+         client = ComicVineClient(cache=cache_store)
         saved_ids = extract_comicvine_issue_ids(request.notes)
         saved_volume_ids = extract_comicvine_volume_ids(request.notes)
         provenance = parse_comicvine_note_entries(request.notes)
@@ -829,6 +821,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             if normalized_format in {"annual", "one-shot", "special"} and normalized_format not in normalized_query:
                 special_request = request.model_copy(update={
                     "query": f"{effective_series} {effective_format}", "format": None,
+                    "provider_query": None,
                 })
                 search_specs.append((special_request, None, effective_title, effective_series_year))
 
@@ -846,6 +839,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         "series_year": reading.get("series_year"),
                         "title": reading.get("title"),
                         "format": reading.get("format"),
+                        "provider_query": None,
                     })
                     search_specs.append((reading_request, reading.get("format"), reading.get("title"), reading.get("series_year")))
 
@@ -862,6 +856,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         "series_year": filename_metadata.get("series_year"),
                         "title": filename_metadata.get("title"),
                         "format": filename_metadata.get("format"),
+                        "provider_query": None,
                     })
                     search_specs.append((filename_request, filename_metadata.get("format"), filename_metadata.get("title"), filename_metadata.get("series_year")))
 
@@ -874,6 +869,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     str(search_format or "").casefold().strip(),
                     str(search_title or "").casefold().strip(),
                     str(search_series_year or "").strip(),
+                    str(search_request.provider_query or "").strip(),
                 )
                 if key not in seen_specs:
                     seen_specs.add(key)
@@ -884,7 +880,6 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 searched, info = _search_relevant_volumes(
                     client, search_request, None, publication_format=search_format,
                     series_year=search_series_year, title=search_title, writer=effective_writer,
-                    include_issue_title=include_issue_title,
                 )
                 search_infos.append(info)
                 if cover_failed and filename_series and search_request.query == filename_series:
@@ -917,10 +912,9 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "pages_fetched": sum(info.get("pages_fetched", 0) for info in search_infos),
                 "pagination_stopped_for_irrelevance": all(info.get("pagination_stopped_for_irrelevance", False) for info in search_infos),
                 "search_queries": [
-                    _build_volume_search_query(
+                    item[0].provider_query or _build_volume_search_query(
                         item[0].query, item[0].title,
                         item[0].year if item[0].title else None,
-                        include_title=include_issue_title,
                     )
                     for item in unique_specs
                 ],
