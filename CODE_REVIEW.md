@@ -1,6 +1,6 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `5c2545ac800ae8d50e9417be591ccadf3e55ff31`; Title search preference correction in merged PR #331  
+**Review baseline:** `main` commit `517a9a4e04cad1026d215b80f6c6d84bfebf64d2`; Title search preference correction in merged PR #331  
 **Reviewed:** 2026-12-26 (America/Phoenix), final implementation and CI review  
 **Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25. PR #331 merged as `0031f67cac87f2e7a6221d2e1eee4b3127dd9269`; PR CI run #1560 and post-merge CI run #1561 passed all seven jobs.  
 **Review type:** Static code and architecture review, with focused regression and CI verification  
@@ -29,7 +29,7 @@ The application has meaningful safeguards: mapped-path confinement, archive entr
 
 The review findings and risks are:
 1. CR-001, bounded-memory legacy metadata migration, resolved by merged PR #258.
-2. CR-002, manual-identification Notes proposal behavior, accepted by the project owner and not approved for change.
+2. CR-002, Notes replacement and duplicated identification decisions, superseded by explicit owner direction and addressed in the current shared-workflow PR.
 3. CR-003, consistent bulk comic operation limits, resolved by merged PR #266.
 4. CR-004, incremental Auto Run polling and bounded event responses, resolved by merged PR #268.
 5. CR-005, explicit metadata migration controls and Activity Center reporting, resolved by merged PRs #277, #279, #281, and #285.
@@ -57,18 +57,18 @@ The shared archive limits allow a member up to 2 GiB and total uncompressed cont
 
 **Status:** Resolved by merged PR #258. Retained members are streamed in bounded 1 MiB chunks, and the original is retained for rollback by rename rather than a full-size copy.
 
-### CR-002: Manual identification can overwrite existing Notes
+### CR-002: Manual and Auto Run identification rules drifted
 
-**Severity:** Medium, conditional metadata loss  
-**Area:** `frontend/src/App.tsx:972-988`, `frontend/src/MetadataEditor.tsx:193-215`
+**Severity:** Medium, inconsistent metadata and provenance  
+**Area:** `frontend/src/App.tsx`, `frontend/src/shared/identificationMatching.ts`, `backend/archive_manager/services/auto_run_processor.py`, `backend/archive_manager/services/identification_matching.py`
 
-When manual identification prepares the proposed metadata, both the normal metadata-enrichment path and its fallback assign a newly generated ComicForge provenance string directly to `metadata.notes`. If the user accepts the Notes proposal, `MetadataEditor.toggleProposal` copies that proposed string into the draft. Existing user-authored Notes are not merged into it.
+Manual identification made automatic series/issue decisions in a TypeScript copy of the backend Python rules. Auto Run used the Python rules directly. The two paths also constructed proposed metadata separately. This allowed selection behavior and metadata handling to drift. Notes showed the same problem: manual identification generated a fresh provenance string, while Auto Run attempted to replace only recognized ComicForge records and retained scraper or user text.
 
-The frontend already contains a `replaceGeneratedProductNotes` helper in `shared/productProvenance.ts`, but the manual identification path does not use it. The backend Auto Run path has a separate `_replace_generated_notes` helper that preserves unrelated Notes text.
+**Approved correction:** Use the backend selection rules for both manual identification and Auto Run. Provider search responses expose the backend selection results to the manual UI; Auto Run calls the same backend service. Use one metadata proposal builder and one provenance generator. Keep manual review and the durable Auto Run job lifecycle separate.
 
-**Suggested correction:** Build the new provenance record, then use the existing replacement/append behavior against the current Notes value. Cover both successful enrichment and fallback cases with tests that include pre-existing user Notes and an older generated ComicForge record.
+The owner explicitly superseded the 2026-12-24 Notes decision on 2026-12-26. A successful manual identification save (when Notes is accepted) or successful Auto Run save replaces all prior Notes with exactly one fresh ComicForge provenance record. Failed/unmatched identification and Dry Run do not write Notes.
 
-**Status:** Accepted current behavior by project-owner decision on 2026-12-24. The owner reviewed the tradeoff and chose to retain the existing manual-identification Notes proposal behavior. Do not change it to merge or preserve existing Notes, and do not treat this finding as approved implementation work unless the owner explicitly revisits the decision. No code change is intended.
+**Status:** Implemented in the current shared-identification PR branch. Regression coverage verifies the single-note replacement, backend selection results for manual searches, and Auto Run proposal behavior. CI and final diff review remain pending until the PR checks complete.
 
 ### CR-003: Bulk comic operations need one consistent selection limit
 
