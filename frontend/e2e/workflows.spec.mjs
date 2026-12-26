@@ -584,7 +584,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await expect(moveButton).toBeEnabled();
   await moveButton.click();
 
-  const confirmation = page.getByRole("alertdialog", { name: "Move selected comics?" });
+  const confirmation = page.getByRole("dialog", { name: "Move selected comics?" });
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole("button", { name: "Move comics" }).click();
 
