@@ -1,24 +1,20 @@
-"""Backend Auto Run pipeline, kept in parity with the established frontend rules."""
+"""Durable Auto Run execution using the shared backend identification workflow."""
 from __future__ import annotations
 
 import re
-from datetime import datetime
 from typing import Any, Callable
 
 from fastapi import HTTPException
 
-from archive_manager import __version__
 from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
 from archive_manager.api.providers import (
     IssueMetadataRequest, VolumeIssueSearchRequest, VolumeSearchRequest,
     _build_volume_search_query, get_issue_metadata, search_volume_issues, search_volumes,
 )
 from archive_manager.product_identity import PRODUCT_NAME
-from archive_manager.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
 from archive_manager.services.comicinfo_xml import FIELD_TAGS
-from archive_manager.services.identification_matching import (
-    select_issue_candidate, select_series_candidate,
-    select_series_from_cross_volume_issues,
+from archive_manager.services.identification_workflow import (
+    build_identified_metadata, select_cross_volume_series, select_issue, select_series,
 )
 from archive_manager.services.metadata_save import save_comic_metadata, archive_write_lock
 from archive_manager.services.mapped_paths import safe_mapped_path
@@ -47,55 +43,6 @@ def _normalize_notes(notes: Any, product_name: str) -> str:
         re.I,
     )
     return pattern.sub(r"\1<version>\2<timestamp>", str(notes or ""))
-
-
-def _build_notes(issue_id: int, volume_id: int) -> str:
-    timestamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
-    return (
-        f"Tagged with {PRODUCT_NAME} {__version__} using info from Comic Vine on {timestamp}. "
-        f"[Volume ID {volume_id}] [Issue ID {issue_id}] "
-        f"[ComicInfo Schema v{COMICINFO_SCHEMA_VERSION}]"
-    )
-
-
-def _replace_generated_notes(notes: str, provenance: str) -> str:
-    generated = re.compile(
-        rf"Tagged\s+with\s+{re.escape(PRODUCT_NAME)}\s+\S+\s+using\s+info"
-        r"\s+from\s+Comic\s+Vine\s+on\s+\d{4}-\d{2}-\d{2}\s+"
-        r"\d{2}:\d{2}:\d{2}\.\s+\[Volume ID\s+\d+\]\s+"
-        r"\[Issue ID\s+\d+\]\s+\[ComicInfo Schema v[^\]]+\]",
-        re.I,
-    )
-    if generated.search(notes):
-        return generated.sub(provenance, notes).strip()
-    return "\n".join(part for part in (notes.strip(), provenance) if part)
-
-
-def _proposed_metadata(
-    existing: dict[str, Any], volume: dict[str, Any], issue: dict[str, Any],
-    enriched: dict[str, Any],
-) -> dict[str, str]:
-    publisher = volume.get("publisher")
-    if isinstance(publisher, dict):
-        publisher = publisher.get("name")
-    fallback = {
-        "series": volume.get("name") if not str(existing.get("series") or "").strip() else None,
-        "issue_number": issue.get("issue_number"),
-        "title": issue.get("name"),
-        "publisher": publisher,
-        "count": volume.get("count_of_issues"),
-        "year": str(issue.get("cover_date") or "")[:4],
-        "summary": issue.get("deck") or issue.get("description"),
-        "web": issue.get("site_detail_url"),
-    }
-    values: dict[str, str] = {}
-    for source in (fallback, enriched):
-        for key, value in source.items():
-            if value is not None and str(value).strip():
-                values[key] = str(value).strip()
-    provenance = _build_notes(int(issue["id"]), int(volume["id"]))
-    values["notes"] = _replace_generated_notes(str(existing.get("notes") or ""), provenance)
-    return values
 
 
 def _compare_metadata(
@@ -198,31 +145,29 @@ def process_auto_run_item(
     if not candidates:
         return {"status": "unmatched", "result": {"activity": activity + ["No ComicVine series candidates were returned."]}}
 
-    selection = select_series_candidate(candidates, search_payload)
+    selection = select_series(candidates, search_payload)
     volume = (selection.get("candidate") or {}).get("volume")
     if volume:
         log(f"Selected series {volume.get('name')} using {selection['reason']}.")
     elif issue_number and issue_year:
-        possible = []
-        for candidate in candidates:
-            evidence = candidate.get("evidence") or []
-            title = next((entry for entry in evidence if entry.get("code") == "series_title"), None)
-            publisher_conflict = any(
-                entry.get("code") == "publisher" and entry.get("status") == "conflict"
-                for entry in evidence
-            )
-            if title and title.get("status") in {"exact", "close"} and not publisher_conflict:
-                possible.append(candidate)
-        possible = possible[:20]
+        cross_volume_ids = {
+            _numeric_id(value)
+            for value in search_payload.get("cross_volume_candidate_ids") or []
+        }
+        possible = [
+            candidate for candidate in candidates
+            if _numeric_id(candidate.get("volume", {}).get("id")) in cross_volume_ids
+        ]
         if possible:
             log(f"Series ranking is ambiguous. Checking issue and cover across {len(possible)} likely series runs.")
             cross_payload = search_volume_issues(VolumeIssueSearchRequest(
                 volume_ids=[int(candidate["volume"]["id"]) for candidate in possible],
+                selection_volumes=possible,
                 issue_number=issue_number, year=issue_year,
                 collected_issue_range=raw_issue if collected_range else None,
                 comic_path=path, limit=100, max_pages=5,
             ))
-            cross = select_series_from_cross_volume_issues(
+            cross = cross_payload.get("cross_volume_selection") or select_cross_volume_series(
                 possible, cross_payload.get("candidates") or [], issue_number, issue_year,
             )
             if cross:
@@ -247,12 +192,15 @@ def process_auto_run_item(
         volume_id=int(volume["id"]), issue_number=issue_number or None,
         collected_issue_range=raw_issue if collected_range else None,
         comic_path=path, limit=100, max_pages=100,
+        preferred_saved_issue_id=preferred_saved_id,
     ))
     issue_candidates = issue_payload.get("candidates") or []
     if issue_payload.get("pagination_complete") is False:
         log("ComicVine reached its result limit before the full issue list was retrieved.")
     log(f"Loaded {len(issue_candidates)} verified issue record(s).")
-    chosen = select_issue_candidate(issue_candidates, issue_number, preferred_saved_id, collected_range)
+    chosen = issue_payload.get("automatic_selection") or select_issue(
+        issue_candidates, issue_number, preferred_saved_id, collected_range,
+    )
     if not chosen or not chosen.get("issue"):
         log("No single issue has sufficiently strong saved-ID, collection, cover, or issue-number evidence. No changes were made.")
         return {"status": "unmatched", "result": {"activity": activity}}
@@ -264,12 +212,19 @@ def process_auto_run_item(
     try:
         metadata_payload = get_issue_metadata(IssueMetadataRequest(
             issue_id=int(issue["id"]), existing_metadata=existing,
+            selected_volume=volume, selected_issue=issue,
         ))
         enriched = metadata_payload.get("metadata") or {}
+        if metadata_payload.get("enrichment_error"):
+            log("Creator enrichment was unavailable. Continuing with verified issue metadata: "
+                + str(metadata_payload["enrichment_error"]))
     except Exception as exc:
         log("Creator enrichment was unavailable. Continuing with verified issue metadata: " + str(exc))
 
-    proposed = _proposed_metadata(existing, volume, issue, enriched)
+    proposed = (
+        enriched if enriched.get("notes")
+        else build_identified_metadata(existing, volume, issue, enriched)
+    )
     updates, proposed_series_year = _compare_metadata(
         baseline, proposed,
         series_year or volume.get("start_year") or baseline.get("series_year"),

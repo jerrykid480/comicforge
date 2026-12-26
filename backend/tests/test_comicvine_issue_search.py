@@ -482,3 +482,81 @@ def test_volume_search_query_omits_title_already_in_series_and_invalid_year():
     assert providers._build_volume_search_query("Batman The Dark Knight", "The Dark Knight", "Spring 1986") == (
         "Batman The Dark Knight"
     )
+
+
+
+def test_issue_search_returns_shared_backend_selection_for_manual_identification(monkeypatch):
+    client = FakeClient({
+        0: {
+            "number_of_total_results": 2,
+            "results": [issue(101, "1"), issue(102, "1")],
+        }
+    })
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(
+            volume_id=456, issue_number="1", preferred_saved_issue_id=102,
+        )
+    )
+
+    assert result["automatic_selection"]["issue"]["id"] == 102
+    assert result["automatic_selection_reason"] == "the verified saved ComicVine issue ID"
+
+
+def test_cross_volume_search_returns_shared_backend_series_selection(monkeypatch):
+    client = FakeClient({
+        0: {
+            "number_of_total_results": 2,
+            "results": [
+                issue(201, "1", volume_id="4050-100", cover_date="2025-01-01"),
+                issue(202, "1", volume_id="4050-200", cover_date="2024-01-01"),
+            ],
+        }
+    })
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: client)
+    possible_volumes = [
+        {"volume": {"id": 100, "name": "Batman"}},
+        {"volume": {"id": 200, "name": "Batman (2024)"}},
+    ]
+
+    result = providers.search_volume_issues(
+        providers.VolumeIssueSearchRequest(
+            volume_ids=[100, 200], selection_volumes=possible_volumes,
+            issue_number="1", year="2025",
+        )
+    )
+
+    assert result["cross_volume_selection"]["volume"]["id"] == 100
+    assert result["cross_volume_selection"]["issue"]["id"] == 201
+
+
+def test_manual_metadata_proposal_uses_shared_builder_when_enrichment_is_unavailable(monkeypatch):
+    class UnavailableClient:
+        def get_issue(self, issue_id):
+            raise providers.ComicVineError("ComicVine API key is not configured.")
+
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: UnavailableClient())
+    volume = {
+        "id": 100, "name": "Batman", "count_of_issues": 50,
+        "publisher": {"name": "DC Comics"}, "start_year": 2024,
+    }
+    selected_issue = {
+        "id": 200, "issue_number": "1", "name": "First Issue",
+        "cover_date": "2024-01-01", "deck": "A first issue.",
+        "volume": {"id": 100},
+    }
+    result = providers.get_issue_metadata(providers.IssueMetadataRequest(
+        issue_id=200,
+        existing_metadata={"series": "Batman", "notes": "Scraped metadata from ComicVine [CVDB200]"},
+        selected_volume=volume,
+        selected_issue=selected_issue,
+    ))
+
+    notes = result["metadata"]["notes"]
+    assert result["enrichment_error"]
+    assert result["metadata"]["title"] == "First Issue"
+    assert result["metadata"]["count"] == "50"
+    assert notes.count("Tagged with ComicForge") == 1
+    assert "Scraped metadata" not in notes
+    assert "[Volume ID 100] [Issue ID 200]" in notes

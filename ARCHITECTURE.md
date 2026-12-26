@@ -97,6 +97,7 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 | `services/comicvine.py` | ComicVine HTTP client, request throttling, response limits, retries, request coalescing, and provider cache use |
 | `services/candidate_ranking.py` | Explainable series-volume ranking and publisher/format evidence |
 | `services/identification_matching.py` | Conservative automatic series and issue selection rules |
+| `services/identification_workflow.py` | Shared series/issue selection adapters, metadata proposal construction, and single-record provenance generation for manual identification and Auto Run |
 | `services/cover_hash.py`, `cover_matching.py` | Local/provider cover fingerprints and verification |
 | `services/filename_parser.py` | Filename metadata readings and alternate interpretations |
 | `services/series_grouping.py` | Group inspected files by likely series |
@@ -117,10 +118,9 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 - `src/AutoRunModal.tsx`: current Auto Run job, polling, live item activity, saved-item updates, and selection removal.
 - `src/activity/ActivityCenter.tsx` and `ActivityContext.tsx`: the Activity Center separates live session operations, recent session-only notifications, and durable Auto Run history. Auto Run summaries are refreshed from the server (up to 100 records per request), include all active/queued jobs plus only the most recent finished job, include per-outcome counts, and load individual comic results from the existing job snapshot endpoint when expanded. Expanded outcomes reuse the active Auto Run status-label styling, and the count cards filter results within the selected job without another API request after its snapshot is loaded.
 - `src/ConfirmDialog.tsx`: shared accessible confirmation dialog.
-- `src/shared/identificationMatching.ts`: frontend copy of the backend automatic selection rules.
 - `src/shared/comicVineApi.ts`: typed frontend wrappers for ComicVine API routes.
 - `src/shared/inspectionStore.ts`: browser IndexedDB storage for page-name data.
-- `src/shared/metadataFields.ts`, `comicTypes.ts`, `batchProcessing.ts`, and `productProvenance.ts`: shared field definitions, types, sequential batch helper, and provenance formatting.
+- `src/shared/metadataFields.ts`, `comicTypes.ts`, `batchProcessing.ts`, and `productProvenance.ts`: shared field definitions, types, sequential batch helper, and display-only Notes normalization for dirty-state comparison.
 - `src/styles.css`: global application styling.
 
 The expanded cover lightbox closes from its close button, the Escape key, or a click on empty space outside the cover image. Click handling is attached to both the backdrop and the dialog's empty area, while clicks on the image itself do not close the viewer.
@@ -185,6 +185,14 @@ Enable Auto Migration turns on the setting for future inspections and does not r
 ## 4. ComicVine identification model
 
 Identification is evidence-based and intentionally conservative. Candidate scores are ranking points, not probabilities.
+
+### Shared identification and metadata proposal
+
+The backend is the single source of truth for automatic series selection, issue selection, cross-volume resolution, and identified ComicInfo metadata construction. The provider search responses include the backend's automatic-selection result so the manual UI does not repeat those decisions in TypeScript. Auto Run calls the same backend selection service directly. The shared service builds the metadata fallback/enrichment result and one fresh ComicForge provenance record.
+
+Manual identification and Auto Run remain separate execution paths by design: manual identification presents the proposal for user review, while Auto Run retains its durable job lifecycle and applies a successful result without a review step. They must not maintain separate matching thresholds, evidence precedence, metadata fallback rules, or provenance generation. Both save through the same `metadata_save.save_comic_metadata` archive-write service; the manual API endpoint and Auto Run worker are callers of that shared service.
+
+On a successful identification save, the Notes proposal is exactly one new ComicForge provenance record and replaces the complete previous Notes value. This intentionally discards older scraper provenance and user-authored Notes. Manual identification changes Notes only if the user accepts that field proposal; Auto Run writes Notes only as part of a successful metadata save. Unmatched results and Dry Run do not write.
 
 ### Series selection
 

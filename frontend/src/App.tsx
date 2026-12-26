@@ -9,8 +9,6 @@ import AutoRunModal from "./AutoRunModal";
 import { fetchComicVineIssueMetadata, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
 import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
-import { normalizeIssueNumber, selectIssueCandidate, selectSeriesCandidate, selectSeriesFromCrossVolumeIssues } from "./shared/identificationMatching";
-import { buildProductNotes } from "./shared/productProvenance";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
 import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
@@ -694,7 +692,7 @@ function AppContent() {
     }
     const savedIssue = payload.saved_issue_resolution?.issue;
     const savedIssueVolumeId = Number(payload.saved_issue_resolution?.volume?.id ?? savedIssue?.volume?.id);
-    const selection = selectSeriesCandidate(candidates, payload);
+    const selection = payload.automatic_selection ?? { candidate: null, reason: "series candidates remain ambiguous" };
     let chosen: any = selection.candidate;
     const reason = selection.reason;
     // If title/publisher/year evidence cannot distinguish several series runs,
@@ -704,22 +702,21 @@ function AppContent() {
     const issueYear = identifyMetadata.year ?? null;
     if (!chosen && requestedIssueNumber.trim() && issueYear && controller
         && isCurrentIdentifyRequest(sessionId, controller)) {
-      const possibleVolumes = candidates.filter((candidate) => {
-        const title = candidate.evidence?.find((item: any) => item.code === "series_title");
-        const publisherConflict = candidate.evidence?.some((item: any) =>
-          item.code === "publisher" && item.status === "conflict"
-        );
-        return title && ["exact", "close"].includes(title.status) && !publisherConflict;
-      // Search a broader bounded set of qualified runs. The issue number and cover,
-      // not the initial series score, should decide between overlapping series.
-      }).slice(0, 20);
+      // The backend owns qualification and ordering of the bounded cross-volume set.
+      const crossVolumeIds = new Set<number>(
+        (payload.cross_volume_candidate_ids ?? []).map(Number),
+      );
+      const possibleVolumes = candidates.filter((candidate) =>
+        crossVolumeIds.has(Number(candidate.volume?.id))
+      );
       addIdentifyLog("Series ranking is ambiguous. Checking the requested issue and cover across "
         + possibleVolumes.length + " likely series runs.");
-      let identified: ReturnType<typeof selectSeriesFromCrossVolumeIssues> = null;
+      let identified: any = null;
       if (possibleVolumes.length) {
         try {
           const issuePayload = await loadComicVineIssues({
             volume_ids: possibleVolumes.map((candidate) => Number(candidate.volume.id)),
+            selection_volumes: possibleVolumes,
             issue_number: requestedIssueNumber.trim(),
             year: issueYear,
             collected_issue_range: collectedRangeHint ? identifyMetadata.issue_number ?? null : null,
@@ -727,8 +724,7 @@ function AppContent() {
             limit: 100,
             max_pages: 5,
           }, controller.signal);
-          const allCandidates = Array.isArray(issuePayload.candidates) ? issuePayload.candidates : [];
-          identified = selectSeriesFromCrossVolumeIssues(possibleVolumes, allCandidates, requestedIssueNumber, String(issueYear));
+          identified = issuePayload.cross_volume_selection ?? null;
         } catch (reason) {
           if (reason instanceof DOMException && reason.name === "AbortError") return false;
           addIdentifyLog("Cross-series issue search failed: " + (reason instanceof Error ? reason.message : "Unknown error."));
@@ -933,6 +929,7 @@ function AppContent() {
         volume_id: Number(volume.id),
         issue_number: requestedNumber.trim() || null,
         collected_issue_range: collectedRangeHint ? getIdentifyMetadata().issue_number ?? null : null,
+        preferred_saved_issue_id: preferredSavedIssueId,
         comic_path: activeResult?.path ?? null,
         limit: 100,
         max_pages: 100,
@@ -950,52 +947,14 @@ function AppContent() {
       if (payload.excluded_wrong_volume) addIdentifyLog("Excluded " + payload.excluded_wrong_volume + " issue record(s) belonging to a different ComicVine volume.");
       if (payload.excluded_missing_volume) addIdentifyLog("Excluded " + payload.excluded_missing_volume + " issue record(s) with no verifiable parent volume.");
       if (!candidates.length) addIdentifyLog("No verified issue records were returned for this selected series.");
-      else {
-        const savedIdMatches = preferredSavedIssueId
-          ? candidates.filter((candidate: any) => Number(candidate.issue?.id) === Number(preferredSavedIssueId))
-          : [];
-        const exactCandidates = requestedNumber.trim() ? candidates.filter((candidate: any) =>
-          normalizeIssueNumber(candidate.issue?.issue_number) === normalizeIssueNumber(requestedNumber)
-        ) : [];
-        const coverMatches = exactCandidates.filter((candidate: any) =>
-          candidate.cover_verification?.status === "match"
-        );
-        const collectionRangeMatches = collectedRangeHint ? candidates.filter((candidate: any) =>
-          (candidate.evidence ?? []).some((item: any) =>
-            item.code === "contained_issue_range" && item.status === "exact"
-          )
-        ) : [];
-        const collectionCountMatches = collectedRangeHint ? candidates.filter((candidate: any) =>
-          (candidate.evidence ?? []).some((item: any) =>
-            item.code === "contained_issue_count" && item.status === "match"
-          )
-        ) : [];
-        const collectionCoverMatches = collectionRangeMatches.filter((candidate: any) =>
-          candidate.cover_verification?.status === "match"
-        );
-        const collectionCountCoverMatches = collectionCountMatches.filter((candidate: any) =>
-          candidate.cover_verification?.status === "match"
-        );
-        const autoCandidate = selectIssueCandidate(
-          candidates, requestedNumber, preferredSavedIssueId, collectedRangeHint,
-        )
-        if (autoCandidate) {
-          setSelectedIssue(autoCandidate.issue);
-          setIdentifyStage("review");
-          if (savedIdMatches.length === 1) {
-            addIdentifyLog("Auto-selected the exact issue identified by the verified saved ComicVine issue ID.");
-          } else if (collectionCoverMatches.includes(autoCandidate) || collectionCountCoverMatches.includes(autoCandidate)) {
-            addIdentifyLog("Auto-selected the collected edition whose contents and cover match the local archive.");
-          } else if (collectionRangeMatches.includes(autoCandidate)) {
-            addIdentifyLog("Auto-selected the unique ComicVine issue whose collected-issue range exactly matches ComicInfo.");
-          } else {
-            addIdentifyLog(coverMatches.length === 1 ? "Auto-selected the unique exact issue-number candidate whose cover matches the local archive." : "Auto-selected the unique exact issue-number match. Review the covers before accepting it.");
-          }
-        } else if (requestedNumber.trim() || preferredSavedIssueId || collectedRangeHint) {
-          addIdentifyLog("Issue candidates need manual selection because no single candidate has sufficiently strong saved-ID, collection-content, cover, or publication-number evidence.");
-        } else {
-          addIdentifyLog("No issue number was supplied. Choose a publication manually, especially for collected editions.");
-        }
+      else if (payload.automatic_selection) {
+        setSelectedIssue(payload.automatic_selection.issue);
+        setIdentifyStage("review");
+        addIdentifyLog("Auto-selected the issue using " + (payload.automatic_selection_reason || "the shared backend evidence rules") + ". Review the covers before accepting it.");
+      } else if (requestedNumber.trim() || preferredSavedIssueId || collectedRangeHint) {
+        addIdentifyLog("Issue candidates need manual selection because no single candidate has sufficiently strong saved-ID, collection-content, cover, or publication-number evidence.");
+      } else {
+        addIdentifyLog("No issue number was supplied. Choose a publication manually, especially for collected editions.");
       }
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
@@ -1017,50 +976,27 @@ function AppContent() {
     if (!selectedVolume || !selectedIssue) return;
     const targetComicPath = activeResult?.path;
     if (!targetComicPath) return;
-    const fallback: Record<string, string> = {};
     const volume = selectedVolume;
     const issue = selectedIssue;
-    const publisher = volume.publisher?.name ?? volume.publisher;
-    for (const [key, value] of Object.entries({
-      ...(activeResult?.inspection?.metadata?.series ? {} : { series: volume.name }),
-      issue_number: issue.issue_number,
-      title: issue.name,
-      publisher,
-      count: volume.count_of_issues,
-      year: issue.cover_date?.slice(0, 4),
-      summary: issue.deck ?? issue.description,
-      web: issue.site_detail_url,
-    })) {
-      if (value !== null && value !== undefined && String(value).trim()) fallback[key] = String(value).trim();
-    }
     setIdentifyBusy(true);
-    addIdentifyLog("Fetching the selected ComicVine issue's full metadata and creator credits.");
+    addIdentifyLog("Building the shared ComicVine metadata proposal and retrieving creator credits.");
     try {
       const payload = await fetchComicVineIssueMetadata({
         issue_id: Number(issue.id),
         existing_metadata: activeResult?.inspection?.metadata ?? {},
+        selected_volume: volume,
+        selected_issue: issue,
       });
-      const metadata = { ...fallback, ...(payload.metadata ?? {}) };
-      metadata.notes = buildProductNotes(
-        apiStatus?.product_name ?? "Application",
-        Number(issue.id),
-        Number(volume.id),
-        apiStatus?.version ?? "0.1.0",
-        apiStatus?.comicinfo_schema_version ?? "2.0",
-      );
-      setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata });
-    } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "Creator credits could not be retrieved.";
-      fallback.notes = buildProductNotes(
-        apiStatus?.product_name ?? "Application",
-        Number(issue.id),
-        Number(volume.id),
-        apiStatus?.version ?? "0.1.0",
-        apiStatus?.comicinfo_schema_version ?? "2.0",
-      );
-      setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: fallback, enrichmentError: message });
-    } finally {
+      const enrichmentError = payload.enrichment_error as string | undefined;
+      if (enrichmentError) addIdentifyLog("Creator enrichment was unavailable. The shared metadata proposal uses the verified selected issue details.");
+      setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: payload.metadata ?? {}, enrichmentError });
       resetIdentifySession();
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Unable to build the metadata proposal.";
+      setIdentifyError(message);
+      addIdentifyLog("Metadata proposal failed: " + message);
+    } finally {
+      setIdentifyBusy(false);
     }
   }
 

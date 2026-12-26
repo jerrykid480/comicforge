@@ -63,6 +63,8 @@ def test_verified_saved_id_shortcuts_broad_search_and_uses_saved_volume(monkeypa
     assert client.search_calls == []
     assert client.volume_calls == []
     assert [item["volume"]["id"] for item in result["candidates"]] == [100]
+    assert result["automatic_selection"]["candidate"]["volume"]["id"] == 100
+    assert result["automatic_selection"]["reason"] == "verified saved ComicVine ID and cover"
 
 
 

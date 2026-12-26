@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-26 against `main` at `5c2545ac800ae8d50e9417be591ccadf3e55ff31`, after merged PR #332. ComicVine initial Title query composition and the hover/focus preference popover correction are complete in merged PR #331. All seven PR Application CI jobs passed in run #1560, and all seven post-merge Application CI jobs passed in run #1561. The post-merge workflow published the Docker image; its push-event smoke test was skipped by workflow design.
+**Status:** Refreshed 2026-12-26 against `main` at `517a9a4e04cad1026d215b80f6c6d84bfebf64d2`, after merged PR #333. Post-merge Application CI run #1565 passed all seven jobs. ComicVine initial Title query composition and the hover/focus preference popover correction are complete in merged PR #331. All seven PR Application CI jobs passed in run #1560, and all seven post-merge Application CI jobs passed in run #1561. The post-merge workflow published the Docker image; its push-event smoke test was skipped by workflow design.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -23,6 +23,8 @@ Items should be added only after:
 - Dependencies and acceptance criteria are clear.
 
 ## Work in progress
+
+**Shared ComicVine identification and metadata proposal** is in progress. Manual identification and Auto Run will retain their separate user-review and durable-job execution models, but use one backend source of truth for series/issue selection and metadata proposal construction. Manual UI consumes backend selection results instead of maintaining a TypeScript copy. Both workflows generate the same single ComicForge provenance record. A successful save replaces the entire Notes field; unmatched results and Dry Run do not write. Regression tests and project records are updated in [PR #334](https://github.com/jerrykid480/comicforge/pull/334); all seven PR Application CI jobs passed in run [#1586](https://github.com/jerrykid480/comicforge/actions/runs/51927433671); merge and post-merge verification remain.
 
 
 **ComicVine initial Title search preference** is complete in merged PR #330 and follow-up PR #331. Manual initial identification now sends the selected Series/Title composition as `query` and displays it in Stage 1, while retaining Title as separate matching metadata and preserving provider-query Year handling. The popover opens on hover or keyboard-visible focus and closes after the pointer leaves. The Year toggle remains removed, and Auto Run continues to use its queued preference snapshot. PR Application CI run #1560 passed all seven jobs, and post-merge run #1561 passed all seven jobs including Docker image build and publish.
