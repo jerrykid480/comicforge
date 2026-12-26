@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `1df9e352554b57f77d800c95b22b6c1671a3b367`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #314  
+**Review baseline:** `main` commit `2d52af86babd94ea7b8d84094654444320e1079f`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #315  
 **Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
@@ -333,4 +333,4 @@ The Move workspace remains mounted while the shared selection changes. Its per-c
 
 **Regression coverage:** Choose a manual destination, deselect the comic, and reselect it. Verify the remembered destination is restored, the preview request no longer contains the stale override, and no clear-override action is shown.
 
-**Status:** Implementation and CI pending in PR #315.
+**Status:** Resolved by merged PR #315 (`2d52af86babd94ea7b8d84094654444320e1079f`). The regression and all seven PR checks passed in Application CI run #1460; all seven post-merge checks passed in run #1461.
