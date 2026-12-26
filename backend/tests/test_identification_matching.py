@@ -243,4 +243,4 @@ def test_shared_metadata_builder_replaces_all_existing_notes_with_one_provenance
     assert "Scraped metadata" not in proposed["notes"]
     assert "User's old note" not in proposed["notes"]
     assert "[Volume ID 100] [Issue ID 200]" in proposed["notes"]
-    assert "\\n" not in proposed["notes"]
+    assert len(proposed["notes"].splitlines()) == 1
