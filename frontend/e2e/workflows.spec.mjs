@@ -594,7 +594,7 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   const workspace = page.getByRole("region", { name: "Move selected comics" });
   await expect(workspace.getByText("Destination: Batman")).toBeVisible();
   await workspace.getByRole("button", { name: /^Move/ }).click();
-  const confirmation = page.getByRole("alertdialog", { name: "Move selected comics?" });
+  const confirmation = page.getByRole("dialog", { name: "Move selected comics?" });
   if (await confirmation.count()) await confirmation.getByRole("button", { name: "Move comics" }).click();
   await moveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
