@@ -1,8 +1,4 @@
-"""Automatic identification decision helpers shared by background workflows.
-
-These functions intentionally mirror the existing frontend decision rules. Keep
-thresholds and evidence precedence aligned with frontend/src/shared/identificationMatching.ts.
-"""
+"""Conservative backend identification decision rules shared by all workflows."""
 from __future__ import annotations
 
 import math
