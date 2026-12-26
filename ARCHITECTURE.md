@@ -63,6 +63,10 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `POST /api/comics/repair-metadata` | Explicitly repair one CBZ after the user chooses Repair now |
 
 
+### Replace Cover modal
+
+The Technical & Pages tab opens a dedicated Replace Cover modal. Its drop area is a focusable paste target and accepts drag-and-drop; clicking it only gives it focus so Ctrl+V/Cmd+V can be used without first dismissing a file chooser. The separate Browse Image button is the explicit file-picker action. All three input methods set the same pending `File`, which remains staged for the existing metadata-save transaction. The modal does not write the archive until the user saves metadata.
+
 ### Series-based Move
 
 The Move work area uses the existing selected-comic set. The backend reopens each archive and reads the saved ComicInfo.xml `Series` value. The normal inspector may fill missing fields from filenames for editor convenience, so Move explicitly rejects `series` when it appears in `filename_derived_fields`, and also requires `metadata_source == "ComicInfo.xml"`. It does not infer identity from the filename or the current folder.
