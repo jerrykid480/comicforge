@@ -158,7 +158,7 @@ def test_annual_research_adds_format_qualified_series_query(monkeypatch):
     class AnnualSearchClient(FakeComicVineClient):
         def search_volumes(self, query, *, limit, offset):
             self.search_calls.append((query, limit, offset))
-            found = [annual_volume] if query == "Batman Annual" else []
+            found = [annual_volume] if query == "Batman Annual 2027" else []
             return {"results": found, "number_of_total_results": len(found)}
 
     client = AnnualSearchClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
@@ -544,7 +544,7 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
     class QueryClient(FakeComicVineClient):
         def search_volumes(self, query, *, limit, offset):
             self.search_calls.append((query, limit, offset))
-            found = [batman] if query == "Batman" else [iron_man]
+            found = [batman] if query == "Batman 2025" else [iron_man]
             return {"results": found, "number_of_total_results": len(found)}
 
     client = QueryClient(saved_volume=batman, saved_issue={
