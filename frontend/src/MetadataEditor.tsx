@@ -552,8 +552,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
               <input ref={coverFileInputRef} className="replace-cover-file-input" type="file" accept="image/*" disabled={saving} aria-label="Choose replacement cover image" onChange={(event) => { chooseReplacementCover(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }} />
               {coverSelectionError && <p className="error-message" role="alert">{coverSelectionError}</p>}
               <div ref={coverDropzoneRef} className={coverDragActive ? "replace-cover-dropzone active" : "replace-cover-dropzone"} role="group" tabIndex={0} aria-label="Drop or paste an image here, or browse for an image"
-                onClick={() => coverFileInputRef.current?.click()}
-                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); coverFileInputRef.current?.click(); } }}
                 onDragEnter={(event) => { event.preventDefault(); setCoverDragActive(true); }}
                 onDragOver={(event) => { event.preventDefault(); setCoverDragActive(true); }}
                 onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCoverDragActive(false); }}
