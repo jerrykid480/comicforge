@@ -255,13 +255,20 @@ def test_cross_volume_candidate_qualification_is_shared_and_bounded():
             "volume": {"id": index},
             "evidence": [{"code": "series_title", "status": "exact"}],
         }
-        for index in range(25)
+        for index in range(19)
     ]
+    candidates.append({
+        "volume": {"id": 19},
+        "evidence": [{"code": "series_title", "status": "close"}],
+    })
     candidates.extend([
         {
-            "volume": {"id": 30},
-            "evidence": [{"code": "series_title", "status": "close"}],
-        },
+            "volume": {"id": index},
+            "evidence": [{"code": "series_title", "status": "exact"}],
+        }
+        for index in range(20, 25)
+    ])
+    candidates.extend([
         {
             "volume": {"id": 31},
             "evidence": [
