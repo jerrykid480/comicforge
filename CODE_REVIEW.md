@@ -407,3 +407,14 @@ Application CI run #1653 exposed three failures in the new workspace-operation P
 **Correction:** Remove the premature mock-log assertion and use the route-start promise as the synchronization point. Locate the Bulk Edit text control within its field row while excluding the checkbox. Give the Move test a second comic so the post-move Edit-enabled assertion verifies that the operation lock was released while another comic remains available.
 
 **Verification:** Changes committed to PR #349 in `ae2ea3e95a91f11f5301fd0aef0fef2cb01dd169`. A fresh Application CI run for this commit is required; no passing result is claimed yet.
+
+### CR-023: Move left the active comic pointing at a removed result
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/src/App.tsx`, `frontend/e2e/workflows.spec.mjs`
+
+Application CI run #1655 passed 29 browser workflow tests but failed the Move navigation-lock regression after the move request completed. The Move completion handler filtered moved comics from React state, then chose a replacement active comic using the render-time `results` snapshot. This could leave `activeResultPath` referring to a comic that had just been removed, keeping Edit disabled even after the operation lock was released.
+
+**Correction:** Choose and validate the active comic from the same current result array used by the `setResults` updater. Preserve the current active comic when it remains available; otherwise select the first remaining valid inspection, or clear the active path when no results remain. The existing Move Playwright regression exercises the remaining-comic case.
+
+**Verification:** Awaiting a fresh Application CI run for the correction.
