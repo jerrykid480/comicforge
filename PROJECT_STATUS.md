@@ -1,4 +1,8 @@
-**PR #313** is proposed on `fix/replace-cover-paste-focus`: the Replace Cover drop area now acts only as a focusable paste target, while the separate Browse Image button opens the file picker. The Playwright regression verifies clicking the drop area focuses it without opening the file chooser before pasting. Pending PR CI and review.
+**PR #315** is proposed on `fix/move-selection-clears-folder-override`: deselecting a comic clears its manual Move destination override, so reselecting restores the saved-Series/remembered-destination result. The Clear override / Use saved destination row action is removed. A Playwright regression covers the complete deselect/reselect flow. CI and review are pending.
+
+**PR #314** is merged as `1df9e352554b57f77d800c95b22b6c1671a3b367`. Replace Cover image paste now works anywhere in the open modal through a temporary document-level listener.
+
+
 
 **PR #311** is merged as `8a789a0b96e120f57e35cb0b70aa8baa23c05a03`. Open Files now requests a fresh browse snapshot when reopened, when Refresh is pressed, and when Comics root is selected, while pagination retains its current snapshot. The Playwright regression verifies reopen and refresh against changing root-directory contents. PR Application CI run [#51875499150](https://github.com/jerrykid480/comicforge/actions/runs/51875499150), run #1446, passed all seven jobs. Post-merge Application CI run [#51876884430](https://github.com/jerrykid480/comicforge/actions/runs/51876884430), run #1447, is still running at this documentation update; its backend, Compose, repository-integrity, change-detection, and branding jobs have passed, while the frontend job is installing Chromium. Nested-folder behavior follows the same path-independent frontend logic but has not been field-tested.
 
@@ -13,8 +17,8 @@
 **Last verified:** 2026-12-25 (America/Phoenix)  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `0c637abd648ce44ae21b11e3baa2f8b9aa41ecaa`  
-**Latest merged PR:** [#313, Fix Replace Cover paste target focus behavior](https://github.com/jerrykid480/comicforge/pull/313)
+**Verified application baseline commit:** `1df9e352554b57f77d800c95b22b6c1671a3b367`  
+**Latest merged PR:** [#314, Make Replace Cover paste work anywhere in the modal](https://github.com/jerrykid480/comicforge/pull/314)
 
 PR #307 is merged as `42b787435e323e3b7f19dd65c943ff67f19bdd33`. Its green Front cover pending state and successful-save thumbnail refresh are verified by post-merge Application CI run [#51870269694](https://github.com/jerrykid480/comicforge/actions/runs/51870269694), run #1429, with a successful conclusion. PR #305 is merged as `6cfd6a267b6d065d559446239b9316010d1c1ff0`. Optional cover replacement is part of the individual ComicInfo metadata-save transaction. The default metadata-only save path remains unchanged; replacement retains the existing cover member path and natural-sort slot, and is refused for duplicate archive paths or images spread across multiple folders. PR Application CI run [#51863532201](https://github.com/jerrykid480/comicforge/actions/runs/51863532201) and post-merge run [#51864141435](https://github.com/jerrykid480/comicforge/actions/runs/51864141435) completed successfully. PR #306 is merged as `f0efcd0062e9a7f068dbdec5addb74781ace0299`. Its dedicated Replace Cover modal supports browse, drag-and-drop, and paste, preserves the pending image when closed, and uses the existing metadata-save transaction. PR Application CI and post-merge Application CI run [#51865391509](https://github.com/jerrykid480/comicforge/actions/runs/51865391509) completed successfully. The current follow-up shades the Front cover row green while a replacement is pending, matching the green metadata-suggestion cue, and restores its normal styling when the replacement is removed. After a successful save, the workspace cover preview reloads with a revisioned URL so the newly written archive cover is shown instead of a cached image. The browser workflow now waits for the selected-image preview and enabled save action before saving. A subsequent CI failure exposed a test selector issue: the desktop layout intentionally hides the editor footer and provides Save in the detail header action menu. The regression test now clicks that visible desktop Save action.
 
@@ -170,10 +174,4 @@ Update this file in the same PR whenever the verified project status materially 
 
 ## Move feature implementation
 
-The owner approved a Move work area that reuses the existing Auto Run, Bulk Edit, and Rename selection workflow. Implementation is in progress on branch `feature/series-based-move`, based on verified `main` commit `42b787435e323e3b7f19dd65c943ff67f19bdd33`.
-
-The proposed destination is looked up using the saved `Series` element from each comic's embedded ComicInfo.xml. Filename-derived fallback values are explicitly excluded. The Move work area displays one row per selected comic, its saved XML Series, and its proposed destination. Users can choose a different existing mapped folder for each row. Missing or unreadable saved Series metadata never receives an automatic destination.
-
-Move uses the existing unsaved-metadata selection confirmation and save method. The operation is limited to CBZ/CBR archive files, validates destinations inside the mapped library, refuses collisions, rolls back completed no-overwrite filesystem moves when a later move fails, and updates browser page-name storage after success. It does not modify ComicInfo.xml. Remembered destinations are persistent application data, independent of expiring cache entries. If one operation sends the same normalized series to multiple folders, the previous remembered destination is retained rather than choosing one arbitrarily.
-
-This feature is not merged or production-verified. Required CI, diff review, and repository-integrity checks remain the acceptance gate.
+Series-based Move is implemented and merged in PR #308 (`461c05a7afcf41654083aad997bbf5ac12b7477f`). This follow-up changes only the frontend lifecycle of per-comic manual destination overrides: deselection clears an override, re-selection restores the destination derived from saved ComicInfo.xml Series and remembered history, and the redundant row-level clear action is removed. PR #315 contains the regression test and is awaiting CI/review.
