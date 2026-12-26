@@ -802,7 +802,7 @@ def test_move_uses_saved_comicinfo_series_and_remembers_destination(tmp_path: Pa
     assert row["ok"] is False
 
     moved = client.post("/api/comics/move", json={
-        "paths": ["Incoming/Totally Different Filename.cbz"],
+        "paths": ["Incoming/Superman #001.cbz"],
         "destinations": {"Incoming/Superman #001.cbz": "Library/Batman"},
     })
     assert moved.status_code == 200
