@@ -87,4 +87,4 @@ The Move workflow's Activity Center result now follows Auto Run's expandable dis
 
 ## CI execution efficiency
 
-The CI optimization follow-up retains the full test and integrity coverage. It moves the pinned Playwright runner into the normal locked frontend dependencies and caches Chromium browser binaries while continuing to install system dependencies on every fresh runner. PR and post-merge validation remain enabled. Further changes to eliminate duplicate PR/push validation are not approved without proving that branch protection, direct pushes, and Docker publishing remain equally protected.
+The CI optimization retains full test and integrity coverage. It caches Chromium browser binaries while keeping the existing pinned Playwright runner installation and continuing to install system dependencies on every fresh runner. PR and post-merge validation remain enabled. Further changes to eliminate duplicate PR/push validation are not approved without proving that branch protection, direct pushes, and Docker publishing remain equally protected.
