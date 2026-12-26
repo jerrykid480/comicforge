@@ -309,7 +309,7 @@ def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
     assert result["search_skipped_for_verified_saved_id"] is False
     assert result["saved_issue_resolution"] is None
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
-    assert client.search_calls == [("Iron Man 2025", 100, 0)]
+    assert client.search_calls == [("Iron Man", 100, 0)]
     assert client.volume_calls == []
     assert all(
         evidence["code"] != "previous_volume_id"
