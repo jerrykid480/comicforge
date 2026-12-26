@@ -796,3 +796,25 @@ test("Move selection uses the existing save-before-select confirmation for pendi
     request.method === "POST" && request.pathname === "/api/comics/move-preview"
   )).toBe(true);
 });
+
+
+test("Open Files double-click inspects one comic and closes the picker", async ({ page }) => {
+  const state = await launchApp(page, { secondComic: true });
+
+  await page.getByRole("button", { name: "Open files" }).click();
+  const picker = page.getByRole("dialog", { name: "Open files" });
+  await expect(picker).toBeVisible();
+  await picker.locator(".file-row").filter({ hasText: comicPath }).dblclick();
+
+  await expect(picker).not.toBeVisible();
+  await expect(page.getByRole("heading", { name: comicPath })).toBeVisible();
+  const inspectionRequests = state.requests.filter((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/inspect-mapped"
+  );
+  expect(inspectionRequests).toHaveLength(1);
+  expect(inspectionRequests[0].body.paths).toEqual([comicPath]);
+  expect(state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/inspect-mapped"
+      && request.body?.paths?.includes(secondComicPath)
+  )).toBe(false);
+});
