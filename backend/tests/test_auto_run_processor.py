@@ -16,9 +16,9 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         "publisher": "DC Comics",
         "title": "Night of the Owls",
         "notes": (
-            "Scraped metadata from ComicVine [CVDB199].\\n"
+            "Scraped metadata from ComicVine [CVDB199].\n"
             "Tagged with ComicForge 2.0.0 using info from Comic Vine on 2026-12-25 12:00:00. "
-            "[Volume ID 100] [Issue ID 199] [ComicInfo Schema v2.0]\\n"
+            "[Volume ID 100] [Issue ID 199] [ComicInfo Schema v2.0]\n"
             "Tagged with ComicForge 2.0.0 using info from Comic Vine on 2026-12-25 12:01:00. "
             "[Volume ID 100] [Issue ID 198] [ComicInfo Schema v2.0]"
         ),
