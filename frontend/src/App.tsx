@@ -1125,6 +1125,26 @@ function AppContent() {
     if (activeResultPath === path) setActivePageNames(inspection.pages ?? []);
   }
 
+  async function handleMovedComics(
+    moved: Array<{ old_path: string; path: string }>,
+    unchanged: string[],
+  ) {
+    const movedPaths = new Map(moved.map((item) => [item.old_path, item.path]));
+    const pageNameResults = await Promise.allSettled(
+      [...movedPaths.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)),
+    );
+    setResults((current) => current.map((item) => movedPaths.has(item.path)
+      ? { ...item, path: movedPaths.get(item.path) as string }
+      : item));
+    if (activeResultPath && movedPaths.has(activeResultPath)) {
+      setActiveResultPath(movedPaths.get(activeResultPath) as string);
+    }
+    setBulkSelection(new Set([...moved.map((item) => item.path), ...unchanged]));
+    if (pageNameResults.some((result) => result.status === "rejected")) {
+      setError("The comics moved, but some browser page-name data could not be transferred. Reopen those comics to rebuild their page list.");
+    }
+  }
+
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
     if (paths.length > MAX_BULK_COMIC_ITEMS) {
@@ -2128,17 +2148,7 @@ function AppContent() {
           paths={selectedBulkPaths}
           pendingCount={selectedPendingMetadataCount}
           onClose={returnToEditWorkspace}
-          onMoved={async (moved, unchanged) => {
-            const movedPaths = new Map(moved.map((item) => [item.old_path, item.path]));
-            await Promise.all([...movedPaths.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)));
-            setResults((current) => current.map((item) => movedPaths.has(item.path)
-              ? { ...item, path: movedPaths.get(item.path) as string }
-              : item));
-            if (activeResultPath && movedPaths.has(activeResultPath)) {
-              setActiveResultPath(movedPaths.get(activeResultPath) as string);
-            }
-            setBulkSelection(new Set([...moved.map((item) => item.path), ...unchanged]));
-          }}
+          onMoved={handleMovedComics}
         /> : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Move selected comics</strong><span>Review each proposed destination in the Move workspace.</span></div>}</div>}
           </section>
         </section>
@@ -2393,17 +2403,7 @@ function AppContent() {
             paths={selectedBulkPaths}
             pendingCount={selectedPendingMetadataCount}
             onClose={returnToEditWorkspace}
-            onMoved={async (moved, unchanged) => {
-              const movedPaths = new Map(moved.map((item) => [item.old_path, item.path]));
-              await Promise.all([...movedPaths.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)));
-              setResults((current) => current.map((item) => movedPaths.has(item.path)
-                ? { ...item, path: movedPaths.get(item.path) as string }
-                : item));
-              if (activeResultPath && movedPaths.has(activeResultPath)) {
-                setActiveResultPath(movedPaths.get(activeResultPath) as string);
-              }
-              setBulkSelection(new Set([...moved.map((item) => item.path), ...unchanged]));
-            }}
+            onMoved={handleMovedComics}
           />
         </div>
       )}
