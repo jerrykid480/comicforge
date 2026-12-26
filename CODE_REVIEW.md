@@ -10,13 +10,18 @@ This report records findings and risks. It is not an approved implementation bac
 
 ## PR #330, ComicVine initial Title search preference
 
-- The Title preference remains in the SQLite settings database, defaults to enabled, and saves immediately.
-- Manual initial identification preserves the original Series plus Issue title query as its backend identification and ranking input. A separate `provider_query` contains Series only when disabled, or Series plus Issue title when enabled. The backend uses this override only for the provider request. The original combined query remains the input for saved-ID verification, confirmed history, relevance filtering, and every ranking call.
-- Auto Run snapshots the persisted preference into the durable job options when queued, so all items in one run use the same setting. The processor builds a separate provider query, leaving its original Series query and Title ranking metadata unchanged. Older jobs fall back to the current setting.
-- Later manual Re-search omits the initial-search flag and preserves the pre-preference title-appending behavior.
-- The Year setting and API field are removed. The settings store deletes the obsolete Year key, and Year query construction returns to the pre-PR #328 rule, appending Year only when an Issue title is present.
-- The UI control is a compact magnifying-glass popover immediately before Identify. Metadata field layout and pending-change controls no longer contain search switches.
-- Regression coverage asserts the provider query changes in both states while every ranking call retains the original combined Series plus Title input, and covers unchanged Re-search behavior, Auto Run preference propagation, persistence, and Year-setting removal. CI and final diff review are pending.
+- The persistent SQLite preference defaults to enabled and saves immediately. The Year setting and API field were removed, and the original Year query rule was restored.
+- The original implementation applied the toggle only to a separate provider-query override. That kept the Stage 1 query field and downstream `request.query` unchanged, which did not match the intended manual initial-query behavior. This is corrected in follow-up PR #331.
+- Auto Run snapshots the preference into durable job options when queued and applies it to the provider query while preserving its existing Series query and Title metadata inputs.
+- The magnifying-glass control remains immediately before Identify, outside the metadata field layout.
+- PR #330 merged as `ae2436633a569a77c9a6662dbfad60232c5da804`; post-merge Application CI run #1556 passed all seven jobs.
+
+## PR #331, Title query composition and popover behavior
+
+- Manual initial identification now sends the toggle-selected Series/Title composition as `query`, and initializes the Stage 1 editable search field from that same value. The backend still receives Title as separate metadata for matching evidence.
+- A provider-query override based on the selected query preserves the existing Year handling and prevents the backend from adding Title again when disabled. The selected query remains the input to the existing saved-ID, history, relevance, and ranking code paths; those algorithms are unchanged.
+- The popover is shown by pointer hover or keyboard-visible focus. It no longer has a click-toggled persistent-open state, and moving the pointer away closes it after mouse interaction.
+- Browser regression coverage checks the disabled initial query, persisted setting, and popover dismissal. Backend regression coverage confirms the selected query reaches existing ranking inputs while Title metadata remains available. CI and final diff review are pending.
 
 ## 1. Executive summary
 
