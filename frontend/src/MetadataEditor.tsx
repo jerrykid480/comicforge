@@ -42,6 +42,7 @@ type Props = {
   comicVineSearchIncludeYear?: boolean;
   comicVineSearchTitleSaving?: boolean;
   comicVineSearchYearSaving?: boolean;
+  comicVineSearchPreferenceError?: string | null;
   onComicVineSearchPreferenceChange?: (field: "title" | "year", enabled: boolean) => void;
   pendingDraft?: PendingMetadataDraft | null;
   saveRequest?: number;
@@ -109,7 +110,7 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, seriesYear, comicVineSearchIncludeTitle = true, comicVineSearchIncludeYear = true, comicVineSearchTitleSaving = false, comicVineSearchYearSaving = false, onComicVineSearchPreferenceChange, pendingDraft, saveRequest = 0, tagsActionRequest = null, onDraftChange, onSaved }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, seriesYear, comicVineSearchIncludeTitle = true, comicVineSearchIncludeYear = true, comicVineSearchTitleSaving = false, comicVineSearchYearSaving = false, comicVineSearchPreferenceError = null, onComicVineSearchPreferenceChange, pendingDraft, saveRequest = 0, tagsActionRequest = null, onDraftChange, onSaved }: Props) {
   const filenameDerivedFields = useMemo(
     () => new Set(filenameDerivedFieldsProp ?? (metadataSource === "Filename" ? Object.keys(metadata ?? {}) : [])),
     [filenameDerivedFieldsProp, metadataSource, metadata],
@@ -481,6 +482,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       </nav>
       {activeTab !== "Technical & Pages" ? (
         <div className="metadata-editor-fields">
+          {activeTab === "Issue" && comicVineSearchPreferenceError && <p className="metadata-search-preference-error" role="alert">{comicVineSearchPreferenceError}</p>}
           {groups[activeTab].map(({ field, label, multiline }) => (
             <div className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
               <div className="metadata-field-label">
