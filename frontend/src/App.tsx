@@ -283,12 +283,12 @@ function AppContent() {
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
   const selectedBulkCount = selectedBulkPaths.length;
+  const workspaceNavigationLocked = autoRunRunning || activeWorkspaceOperations.size > 0 || savingAllPending;
   const fileSelectionActionsDisabled = workspaceNavigationLocked || (isDesktop ? desktopSection === "edit" : mobileNavActive === "edit");
   const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => Boolean(pendingMetadataChanges[path])).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || selectedPendingMetadataCount > 0;
   const renameActionsDisabled = bulkActionsDisabled;
   const autoRunDisabled = selectedBulkCount === 0;
-  const workspaceNavigationLocked = autoRunRunning || activeWorkspaceOperations.size > 0 || savingAllPending;
   const handleWorkspaceOperationBusyChange = useCallback((operationId: string, busy: boolean) => {
     setActiveWorkspaceOperations((current) => {
       const next = new Set(current);
