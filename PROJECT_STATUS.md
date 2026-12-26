@@ -1,3 +1,5 @@
+**PR #320** is merged as `3b1f6f8b0b4639e05c2347acb45e121f55a2ac29`. Auto Run status labels in Selected Files are cleared when leaving the Auto Run workspace; the selection and Activity Center history are preserved. The Playwright regression and all seven pre-merge and post-merge Application CI jobs passed. Post-merge run [#51892951969](https://github.com/jerrykid480/comicforge/actions/runs/51892951969) passed repository integrity, backend/frontend tests, configuration validation, and Docker build/publish.
+
 **PR #319** is merged as `8f592d7a6c25c56b3ed542972aec3e563e0af930`. Application preferences now use the dedicated `/config/settings.sqlite3` database, seeded with the approved defaults. The former runtime JSON file is neither imported nor modified, and cache cleanup remains independent. Pre-merge Application CI run #1477 passed all seven jobs.
 
 **PR #318** is merged as `481107c7c572d8b50b9c6d94656b3a03ca3d820e`. Successful moves now remove source entries from Selected Files while retaining completed Moved results and expandable session Activity details. Post-merge Application CI run #1471 passed all seven jobs.
@@ -16,11 +18,11 @@
 
 # ComicForge Project Status
 
-**Last verified:** 2026-12-25 (America/Phoenix), Auto Run label cleanup in progress  
+**Last verified:** 2026-12-25 (America/Phoenix), after merged PR #320  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `8f592d7a6c25c56b3ed542972aec3e563e0af930`  
-**Latest merged PR:** [#319, Store application preferences in SQLite](https://github.com/jerrykid480/comicforge/pull/319)
+**Verified application baseline commit:** `3b1f6f8b0b4639e05c2347acb45e121f55a2ac29`  
+**Latest merged PR:** [#320, Clear Auto Run status labels when leaving its workspace](https://github.com/jerrykid480/comicforge/pull/320)
 
 PR #307 is merged as `42b787435e323e3b7f19dd65c943ff67f19bdd33`. Its green Front cover pending state and successful-save thumbnail refresh are verified by post-merge Application CI run [#51870269694](https://github.com/jerrykid480/comicforge/actions/runs/51870269694), run #1429, with a successful conclusion. PR #305 is merged as `6cfd6a267b6d065d559446239b9316010d1c1ff0`. Optional cover replacement is part of the individual ComicInfo metadata-save transaction. The default metadata-only save path remains unchanged; replacement retains the existing cover member path and natural-sort slot, and is refused for duplicate archive paths or images spread across multiple folders. PR Application CI run [#51863532201](https://github.com/jerrykid480/comicforge/actions/runs/51863532201) and post-merge run [#51864141435](https://github.com/jerrykid480/comicforge/actions/runs/51864141435) completed successfully. PR #306 is merged as `f0efcd0062e9a7f068dbdec5addb74781ace0299`. Its dedicated Replace Cover modal supports browse, drag-and-drop, and paste, preserves the pending image when closed, and uses the existing metadata-save transaction. PR Application CI and post-merge Application CI run [#51865391509](https://github.com/jerrykid480/comicforge/actions/runs/51865391509) completed successfully. The current follow-up shades the Front cover row green while a replacement is pending, matching the green metadata-suggestion cue, and restores its normal styling when the replacement is removed. After a successful save, the workspace cover preview reloads with a revisioned URL so the newly written archive cover is shown instead of a cached image. The browser workflow now waits for the selected-image preview and enabled save action before saving. A subsequent CI failure exposed a test selector issue: the desktop layout intentionally hides the editor footer and provides Save in the detail header action menu. The regression test now clicks that visible desktop Save action.
 
@@ -84,7 +86,7 @@ Verified implementation areas include:
 - Validated CBZ metadata saves and CBR-to-CBZ conversion.
 - Persistent provider and cover caching, cache statistics, cleanup, and category-level cache management. Cache payload bytes and actual SQLite disk usage are reported separately.
 - Archive-aware HTTP revalidation for thumbnail and high-resolution cover images.
-- Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 resolved by PR #268), and bounded finished-job history. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
+- Background Auto Run jobs, interrupted-job recovery, per-item retry, incremental event/item polling (CR-004 resolved by PR #268), and bounded finished-job history. Per-file Auto Run status labels in Selected Files are cleared when leaving the Auto Run workspace. All bulk comic operations, including inspection, Bulk Edit, rename, and Auto Run, use a shared maximum of 500 selected comics. Folder inspection reports when more than 500 comics are present. Directory browsing remains separately paginated, with up to 1,000 entries per page.
 - Activity Center reporting for active operations, recent session notifications (including automatic metadata migration results), and durable Auto Run history, including per-outcome counts and expandable per-comic results. Running Auto Run jobs remain in Active operations with their live message, elapsed time, and progress percentage/bar. Finished Auto Run history displays only the most recent finished run while keeping all active/queued jobs visible. The one-finished-job limit is implemented in PR #273.
 - Persistent application preferences are stored in the dedicated SQLite settings database, separate from cache and job data.
 - Docker packaging with CI build, runtime smoke testing on pull requests, and image publishing.
