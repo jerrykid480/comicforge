@@ -223,7 +223,6 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
                     </div>
                     <div className="move-row-actions">
                       <button type="button" className="secondary-button" disabled={previewBusy || moveBusy} onClick={() => openFolderPicker(row.path)}>Choose folder</button>
-                      
                       <small className={row.unchanged ? "rename-unchanged" : row.ok ? "rename-ready" : "rename-conflict"}>{row.unchanged ? "Already there" : row.ok ? "Ready" : "Needs attention"}</small>
                     </div>
                   </div>
