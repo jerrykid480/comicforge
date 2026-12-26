@@ -174,10 +174,14 @@ def process_auto_run_item(
     issue_year = str(existing.get("year") or "").strip()
     log(f"Searching ComicVine for series: {query}")
 
-    settings, _ = settings_store.read()
+    job_options = job.get("options") or {}
+    include_title_in_query = job_options.get("include_title_in_query")
+    if not isinstance(include_title_in_query, bool):
+        settings, _ = settings_store.read()
+        include_title_in_query = settings.get("comicvine_search_include_title", True) is not False
     search_payload = search_volumes(VolumeSearchRequest(
         query=query, publisher=existing.get("publisher"), year=existing.get("year"),
-        include_title_in_query=settings.get("comicvine_search_include_title", True) is not False,
+        include_title_in_query=include_title_in_query,
         series_year=series_year, title=existing.get("title"), writer=existing.get("writer"),
         format=existing.get("format"), notes=existing.get("notes"), comic_path=path,
         issue_number=issue_number or None, force_search=False, use_filename_parser=False,
