@@ -9,7 +9,7 @@ This is the current register of project decisions that should guide future work.
 | Product identity | The user-facing product identity is configured through root `branding.json`. | Implemented |
 | Persistent configuration | The canonical container configuration mount is `/config`. | Implemented |
 | Application preferences | Store rename format, issue and volume padding, identification result layout, and Auto Migration toggle in the dedicated `/config/settings.sqlite3` database. Seed the database with the current application defaults. Do not import, read, or modify the former `settings.json` runtime file. Keep preferences separate from cache storage and cleanup. | Approved, implemented in PR #319 |
-| Auto Run selection labels | Per-file Auto Run status labels in the Selected Files list are temporary workspace indicators and are cleared when leaving the Auto Run workspace. Durable run results remain in Activity Center history. | Approved, implemented in PR follow-up |
+| Auto Run selection labels | Per-file Auto Run status labels in the Selected Files list are temporary workspace indicators and are cleared when leaving the Auto Run workspace. Durable run results remain in Activity Center history. | Approved, implemented in PR #320 |
 | Comic library | The canonical comic-library mount is `/comics`. | Implemented |
 | Deployment | The application is delivered as a Docker container. The project does not generate or maintain platform-specific deployment templates. | Current direction |
 | Identification workflow | ComicVine identification is user-directed and requires review. Do not describe it as unattended whole-library automatic tagging. | Current product behavior |
