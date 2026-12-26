@@ -150,7 +150,14 @@ def process_auto_run_item(
     if volume:
         log(f"Selected series {volume.get('name')} using {selection['reason']}.")
     elif issue_number and issue_year:
-        possible = search_payload.get("cross_volume_candidates") or []
+        cross_volume_ids = {
+            _numeric_id(value)
+            for value in search_payload.get("cross_volume_candidate_ids") or []
+        }
+        possible = [
+            candidate for candidate in candidates
+            if _numeric_id(candidate.get("volume", {}).get("id")) in cross_volume_ids
+        ]
         if possible:
             log(f"Series ranking is ambiguous. Checking issue and cover across {len(possible)} likely series runs.")
             cross_payload = search_volume_issues(VolumeIssueSearchRequest(
