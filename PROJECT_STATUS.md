@@ -237,3 +237,8 @@ Successful Move operations now retain the moved comic names, final paths, and de
 The latest verified baseline is `main` at `fbe81fccf7c519105c83a077cf4c0e277472b010`, merged PR #334. Post-merge Application CI run #51928009934 (#1588) completed successfully with all seven jobs successful; Docker image build and publish succeeded.
 
 The approved CI optimization retains PR and push validation, backend/frontend/browser tests, repository integrity, configuration validation, and Docker checks. It caches Chromium browser binaries while retaining the known-working pinned Playwright runner installation and reinstalling system dependencies on each fresh runner. No change is made to the main-branch protection model or the post-merge validation trigger.
+
+
+## Workspace operation navigation lock verification
+
+Application CI run #1662 confirmed the Move operation still completed its navigation-lock regression with the second comic absent from the inspected result set. The fixture had only added a second file to the picker, while the shared `openComic` helper inspected just the first. The regression now explicitly selects and inspects both comics before moving one, so the post-operation Edit control remains a valid assertion of lock release. Fresh CI verification is pending.
