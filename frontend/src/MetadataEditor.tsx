@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Eraser, ImagePlus, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { metadataFieldGroups as groups, formatOptions } from "./shared/metadataFields";
 import { normalizeProductNotes } from "./shared/productProvenance";
@@ -124,7 +124,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [coverDragActive, setCoverDragActive] = useState(false);
   const [coverSelectionError, setCoverSelectionError] = useState<string | null>(null);
   const coverFileInputRef = useRef<HTMLInputElement>(null);
-  const coverDropzoneRef = useRef<HTMLDivElement>(null);
   const replaceCoverTriggerRef = useRef<HTMLButtonElement>(null);
   const [filenameSuggestionsDismissed, setFilenameSuggestionsDismissed] = useState(false);
   const suppressDraftSyncRef = useRef(false);
@@ -161,7 +160,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   useEffect(() => {
     if (!replaceCoverOpen) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusTimer = window.setTimeout(() => coverDropzoneRef.current?.focus(), 0);
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") { setReplaceCoverOpen(false); return; }
       if (event.key !== "Tab") return;
@@ -174,9 +172,10 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("paste", handleCoverPaste, true);
     return () => {
-      window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("paste", handleCoverPaste, true);
       if (previousFocus?.isConnected) previousFocus.focus();
     };
   }, [replaceCoverOpen]);
@@ -189,8 +188,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setError(null);
   }
 
-  function handleCoverPaste(event: ClipboardEvent<HTMLDivElement>) {
-    const item = Array.from(event.clipboardData.items).find((entry) => entry.kind === "file" && entry.type.startsWith("image/"));
+  function handleCoverPaste(event: ClipboardEvent) {
+    const item = Array.from(event.clipboardData?.items ?? []).find((entry) => entry.kind === "file" && entry.type.startsWith("image/"));
     const file = item?.getAsFile() ?? null;
     if (!file) return;
     event.preventDefault();
@@ -551,12 +550,12 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
               </div>
               <input ref={coverFileInputRef} className="replace-cover-file-input" type="file" accept="image/*" disabled={saving} aria-label="Choose replacement cover image" onChange={(event) => { chooseReplacementCover(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }} />
               {coverSelectionError && <p className="error-message" role="alert">{coverSelectionError}</p>}
-              <div ref={coverDropzoneRef} className={coverDragActive ? "replace-cover-dropzone active" : "replace-cover-dropzone"} role="group" tabIndex={0} aria-label="Drop or paste an image here"
+              <div className={coverDragActive ? "replace-cover-dropzone active" : "replace-cover-dropzone"} role="group" aria-label="Drop an image here"
                 onDragEnter={(event) => { event.preventDefault(); setCoverDragActive(true); }}
                 onDragOver={(event) => { event.preventDefault(); setCoverDragActive(true); }}
                 onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCoverDragActive(false); }}
                 onDrop={(event) => { event.preventDefault(); setCoverDragActive(false); chooseReplacementCover(event.dataTransfer.files?.[0] ?? null); }}
-                onPaste={handleCoverPaste}>
+                >
                 <ImagePlus size={24} />
                 <strong>Drop an image here or paste it</strong>
                 <span>Press Ctrl+V / Cmd+V anywhere in this open dialog to paste an image, or drop an image here. Use Browse Image to choose a file.</span>
