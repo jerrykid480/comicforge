@@ -109,3 +109,6 @@ The Move workflow's Activity Center result now follows Auto Run's expandable dis
 ## CI execution efficiency
 
 The CI optimization retains full test and integrity coverage. It caches Chromium browser binaries while keeping the existing pinned Playwright runner installation and continuing to install system dependencies on every fresh runner. PR and post-merge validation remain enabled. Further changes to eliminate duplicate PR/push validation are not approved without proving that branch protection, direct pushes, and Docker publishing remain equally protected.
+
+
+The workspace-operation navigation lock PR remains in verification. Application CI run #1662 exposed a Move regression fixture that added a second picker entry without inspecting it. The test now inspects both comics before moving one, preserving a valid remaining comic for the unlock assertion. Do not mark this item complete until the corrected CI run passes.
