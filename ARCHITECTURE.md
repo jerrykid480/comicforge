@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `64ae4664e25baf53135e640c55be781d3fb3592f`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #312  
+**Audit baseline:** `main` at `1df9e352554b57f77d800c95b22b6c1671a3b367`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #314  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -73,7 +73,7 @@ The Move work area uses the existing selected-comic set. The backend reopens eac
 
 Move destination history lives in `series_move_destinations` in the application SQLite database. This table is separate from `cache_entries`, so cache expiry, cleanup, and schema resets do not erase user destination preferences. Lookup uses trim, whitespace collapse, and case-folding while retaining punctuation and words. A selection's remembered destinations are loaded in one SQLite query.
 
-The preview is read-only. Apply rebuilds the preview while holding the existing archive write lock, checks mapped-root confinement, symlinks, existing target names, and duplicate targets, then performs same-filesystem no-overwrite hard-link/unlink moves. The destination link is created atomically, so a file that appears after preview is not overwritten. If a later move fails, completed moves are rolled back in reverse order where possible. Both folders must share a filesystem, and the mapped filesystem must support hard links; unsupported filesystems fail safely. Only after the filesystem operation succeeds is destination history updated. If the same normalized Series has conflicting target folders in one operation, its existing history is retained. The archive bytes and ComicInfo.xml are not modified. The frontend moves the corresponding IndexedDB page-name record with `movePageNames`.
+The preview is read-only. Apply rebuilds the preview while holding the existing archive write lock, checks mapped-root confinement, symlinks, existing target names, and duplicate targets, then performs same-filesystem no-overwrite hard-link/unlink moves. The destination link is created atomically, so a file that appears after preview is not overwritten. If a later move fails, completed moves are rolled back in reverse order where possible. Both folders must share a filesystem, and the mapped filesystem must support hard links; unsupported filesystems fail safely. Only after the filesystem operation succeeds is destination history updated. If the same normalized Series has conflicting target folders in one operation, its existing history is retained. The archive bytes and ComicInfo.xml are not modified. The frontend moves the corresponding IndexedDB page-name record with `movePageNames`. A per-comic manual destination override exists only while that comic remains selected: deselecting it removes the override, and reselecting it rebuilds the preview from saved XML Series and remembered destination history. There is no separate clear-override action in the row.
 
 The separate `POST /inspect` upload endpoint in `api/comics.py` is not the primary mapped-library UI flow.
 

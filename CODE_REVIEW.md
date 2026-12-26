@@ -1,7 +1,7 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `64ae4664e25baf53135e640c55be781d3fb3592f`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #313  
+**Review baseline:** `main` commit `1df9e352554b57f77d800c95b22b6c1671a3b367`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #314  
 **Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
@@ -264,7 +264,7 @@ The initial cover-replacement UI placed previews and a native file input directl
 
 **Approved correction:** Keep only a **Replace Cover** action in the Technical & Pages tab. Open a dedicated modal in the existing work area with current/replacement previews, browse upload, drag-and-drop, and paste support. Closing the modal preserves the pending image; the explicit Remove pending replacement action clears it. All methods set the same pending File and continue using the existing metadata-save transaction.
 
-**Status:** The modal was implemented in merged PR #306, with browse, drag-and-drop, paste, removal, close/reopen persistence, and Escape coverage. A follow-up usability defect was found: clicking the focusable paste target also invoked the file picker, forcing the user to cancel before pasting. PR #313 removes that click-to-browse behavior and verifies that clicking only focuses the paste target. The separate Browse Image button remains the sole click action for opening the file picker. Pending PR CI and review.
+**Status:** The modal was implemented in merged PR #306, with browse, drag-and-drop, paste, removal, close/reopen persistence, and Escape coverage. A follow-up usability defect was found: clicking the focusable paste target also invoked the file picker, forcing the user to cancel before pasting. PR #313 removed that click-to-browse behavior, but it did not solve paste when focus was elsewhere. Merged PR #314 supersedes that approach with a temporary document-level image-paste listener active only while the modal is open. The separate Browse Image button remains the explicit file-picker action.
 
 
 ### CR-017: Series-based Move must use saved XML identity and protect archive destinations
@@ -320,4 +320,17 @@ The Replace Cover paste handler was attached directly to the drop area. This req
 
 **Regression coverage:** Open the modal, dispatch an image paste event at the document level without clicking or focusing the drop area, and verify the pending replacement preview appears. Also retain drag-and-drop, Browse Image, removal, and listener-lifecycle coverage.
 
-**Status:** Implementation and CI pending in PR #314.
+**Status:** Resolved by merged PR #314 (`1df9e352554b57f77d800c95b22b6c1671a3b367`). The modal-wide document paste listener accepts image clipboard files without requiring focus on the drop area and is removed when the modal closes.
+
+### CR-021: Move manual destination overrides outlive selection changes
+
+**Severity:** Low, confusing destination-selection behavior  
+**Area:** `frontend/src/MoveWorkspace.tsx`, `frontend/e2e/workflows.spec.mjs`
+
+The Move workspace remains mounted while the shared selection changes. Its per-comic `overrides` state therefore survived deselection, so removing and reselecting a comic did not restore the saved-Series/remembered-destination preview. The row-level Clear override / Use saved destination action duplicated the desired reset behavior and made selection state less predictable.
+
+**Approved correction:** Treat a manual destination override as belonging to the current selection. Filter overrides to currently selected paths for preview and apply requests, prune state when paths leave the selection, and remove the row-level clear action. Reselecting a comic then uses the normal saved XML Series and remembered destination logic. Do not change manual folder selection or backend destination history.
+
+**Regression coverage:** Choose a manual destination, deselect the comic, and reselect it. Verify the remembered destination is restored, the preview request no longer contains the stale override, and no clear-override action is shown.
+
+**Status:** Implementation and CI pending in PR #315.
