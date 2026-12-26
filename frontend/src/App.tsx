@@ -1020,11 +1020,13 @@ function AppContent() {
     }
   }
 
-  async function browseTo(nextPath: string, offset = 0) {
+  async function browseTo(nextPath: string, offset = 0, refresh = false) {
     setPickerLoading(true);
     setPickerError(null);
     try {
-      const sessionId = pickerBrowse?.path === nextPath ? pickerBrowse.session_id : null;
+      // Keep the current snapshot for pagination, but create a new snapshot
+      // whenever the user explicitly opens or refreshes a directory.
+      const sessionId = !refresh && pickerBrowse?.path === nextPath ? pickerBrowse.session_id : null;
       const query = new URLSearchParams({ path: nextPath, offset: String(offset), limit: "200" });
       if (sessionId) query.set("session_id", sessionId);
       // Encode spaces as %20 rather than URLSearchParams' "+" form. Both are
@@ -1056,7 +1058,7 @@ function AppContent() {
     setPickerMode(mode);
     setPickerSelection([]);
     setPickerError(null);
-    void browseTo(".");
+    void browseTo(".", 0, true);
   }
 
   const pickerFiles = useMemo(() => pickerBrowse?.entries.filter((entry) => entry.kind === "file") ?? [], [pickerBrowse]);
@@ -2417,10 +2419,10 @@ function AppContent() {
               <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="picker-title">{pickerMode === "files" ? "Open files" : "Open directory"}</h2><p className="modal-subtitle">Browsing inside the mapped /comics directory. CBZ metadata saves overwrite in place.</p></div>
               <button type="button" className="icon-button" aria-label="Close file picker" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setPickerMode(null); }}><X size={19} /></button>
             </header>
-            <div className="picker-location"><button onClick={() => void browseTo(".")}>Comics root</button><span>/</span><strong>{pickerPath === "." ? " " : pickerPath}</strong></div>
+            <div className="picker-location"><button onClick={() => void browseTo(".", 0, true)}>Comics root</button><span>/</span><strong>{pickerPath === "." ? " " : pickerPath}</strong></div>
             <div className="picker-toolbar">
               <button className="secondary-button" onClick={() => pickerBrowse?.parent && void browseTo(pickerBrowse.parent)} disabled={!pickerBrowse?.parent || pickerLoading}><ChevronLeft size={15} /> Parent</button>
-              <button className="secondary-button" onClick={() => void browseTo(pickerPath)} disabled={pickerLoading}><RefreshCw size={14} /> Refresh</button>
+              <button className="secondary-button" onClick={() => void browseTo(pickerPath, 0, true)} disabled={pickerLoading}><RefreshCw size={14} /> Refresh</button>
             </div>
             {pickerError && <p className="error-message picker-error" role="alert">{pickerError}</p>}
             <div className="picker-list">
