@@ -11,12 +11,13 @@ type Props = {
   files: BulkFile[];
   embedded?: boolean;
   onClose: () => void;
-  onSaved: (originalPath: string, inspection: Inspection, savedPath?: string) => void;
+  onSaved: (originalPath: string, inspection: Inspection, savedPath?: string) => void | Promise<void>;
+  onOperationBusyChange?: (operationId: string, busy: boolean) => void;
 };
 
 
 
-export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved }: Props) {
+export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved, onOperationBusyChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const fieldGroups = metadataContract?.bulk_groups ?? [];
   const { startActivity, updateActivity, finishActivity } = useActivity();
@@ -50,11 +51,13 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
   async function executeChanges() {
     if (!selectedFields.size || saving) return;
     setSaving(true);
+    onOperationBusyChange?.("bulk-edit", true);
     setProgress(0);
     setResults([]);
     setFinished(false);
     const updates = Object.fromEntries([...selectedFields].map((field) => [field, values[field] ?? ""]));
     const activityId = startActivity("Bulk Edit", `Preparing to update ${files.length} comics`);
+    try {
     const outcomes = await runBatch(files, async (file) => {
       const response = await fetch("/api/comics/save-metadata", {
         method: "POST",
@@ -65,7 +68,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save metadata.");
       const savedPath = (payload.path as string | undefined) ?? file.path;
       if (!payload.inspection) throw new Error("Metadata was saved, but the API did not return the updated inspection.");
-      onSaved(file.path, payload.inspection as Inspection, savedPath);
+      await onSaved(file.path, payload.inspection as Inspection, savedPath);
       return {
         warning: undefined as string | undefined,
         xmlAction: String(payload.xml_action ?? "updated"),
@@ -117,8 +120,16 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
       failed.length ? `Bulk Edit finished: ${succeeded} saved, ${failed.length} failed` : `Bulk Edit completed: ${succeeded} comics saved`,
       [successDetails, failureDetails].filter(Boolean).join("\n\n"),
     );
-    setSaving(false);
     setFinished(true);
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Bulk Edit failed.";
+      finishActivity(activityId, "error", "Bulk Edit failed", message);
+      setResults(files.map((file) => ({ path: file.path, ok: false, error: message })));
+      setFinished(true);
+    } finally {
+      setSaving(false);
+      onOperationBusyChange?.("bulk-edit", false);
+    }
   }
 
   const successCount = results.filter((result) => result.ok).length;
