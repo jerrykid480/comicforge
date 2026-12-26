@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from contextlib import closing
 import threading
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -72,7 +72,7 @@ class AppSettingsStore:
 
     def stored_keys(self) -> set[str]:
         try:
-            with self._lock, self._connect() as connection:
+            with self._lock, closing(self._connect()) as connection:
                 rows = connection.execute(
                     "SELECT key FROM app_settings WHERE is_configured=1"
                 ).fetchall()
