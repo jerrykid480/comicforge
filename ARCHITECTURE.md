@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `481107c7c572d8b50b9c6d94656b3a03ca3d820e`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #318  
+**Audit baseline:** `main` at `8f592d7a6c25c56b3ed542972aec3e563e0af930`  
+**Reviewed:** 2026-12-25 (America/Phoenix), baseline refreshed after PR #319  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -249,7 +249,7 @@ Auto Run fingerprints include the file's device, inode, size, modification time 
 - Active and queued jobs are exempt from finished-job cleanup and remain visible alongside the one most recent finished job.
 - The job-list API returns all active/queued jobs plus only the newest finished job, so older runs are not shown even before the daily cleanup physically removes their records.
 - The store retains at most 2,000 events per job, enforcing the cap as each event is appended. Periodic cleanup remains responsible for finished-job age/count retention and database maintenance.
-- The Auto Run UI loads a consistent full item snapshot once, then polls the incremental updates endpoint every 1.5 seconds.
+- The Auto Run UI loads a consistent full item snapshot once, then polls the incremental updates endpoint every 1.5 seconds. Per-file status labels shown in the Selected Files list are transient workspace indicators and are cleared when the user leaves the Auto Run workspace; durable results remain in Activity Center history.
 - Each update response is limited to 200 events and includes only item records referenced by those events. A next-event cursor allows the client to drain backlogs in bounded pages.
 - If a client cursor predates retained event history, the API requests a full snapshot resynchronization rather than silently skipping item changes.
 - Auto Run progress events are persisted in SQLite.
