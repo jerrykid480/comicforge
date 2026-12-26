@@ -38,6 +38,8 @@ async function launchApp(page, options = {}) {
       issue_padding: 3,
       volume_padding: 2,
       identify_result_layout: "grid",
+      comicvine_search_include_title: true,
+      comicvine_search_include_year: true,
     },
     requests: [],
   };
@@ -485,6 +487,37 @@ test("directory inspection reports non-JSON batch responses inside the folder pi
     request.pathname === "/api/comics/inspect-mapped"
       && request.body?.paths?.[0] === "Y The Last Man/Issue 001.cbz"
   )).toBe(true);
+});
+
+test("Issue title and Year search switches save independently without editing ComicInfo", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
+
+  const titleSwitch = page.getByRole("switch", { name: "Include Issue title in ComicVine search" });
+  const yearSwitch = page.getByRole("switch", { name: "Include Year in ComicVine search" });
+  await expect(titleSwitch).toBeChecked();
+  await expect(yearSwitch).toBeChecked();
+
+  await titleSwitch.uncheck();
+  await expect.poll(() => state.settings.comicvine_search_include_title).toBe(false);
+  await expect(yearSwitch).toBeChecked();
+
+  await yearSwitch.uncheck();
+  await expect.poll(() => state.settings.comicvine_search_include_year).toBe(false);
+  await expect(titleSwitch).not.toBeChecked();
+
+  expect(state.requests.filter((request) =>
+    request.method === "PUT" && request.pathname === "/api/settings"
+      && (Object.hasOwn(request.body ?? {}, "comicvine_search_include_title")
+        || Object.hasOwn(request.body ?? {}, "comicvine_search_include_year"))
+  ).map((request) => request.body)).toEqual([
+    { comicvine_search_include_title: false },
+    { comicvine_search_include_year: false },
+  ]);
+  expect(state.requests.some((request) =>
+    request.pathname === "/api/comics/save-metadata"
+    || request.pathname === "/api/comics/save-metadata-with-cover"
+  )).toBe(false);
 });
 
 test("Auto Migration setting is saved from the Inspection settings section", async ({ page }) => {
