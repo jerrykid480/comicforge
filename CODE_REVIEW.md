@@ -429,3 +429,14 @@ Review of the full desktop/mobile diff found that the mobile modal instances of 
 **Correction:** Wire the mobile Bulk Edit and Move instances to the same parent-owned operation-ID set. Make mobile Bulk Edit await the parent inspection update and clear only the saved comic's Identify proposal, matching the desktop path.
 
 **Verification:** Awaiting fresh Application CI for the updated PR head.
+
+### CR-025: Move fallback selection updated state from inside a state updater
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/src/App.tsx`
+
+Application CI run #1659 reproduced the Move regression: 29 browser tests passed, but Edit remained disabled after the Move request completed. The prior correction called `setActiveResultPath` and `setSelectedResultsPage` from inside the `setResults` updater. Scheduling related React state updates from inside another state updater made the completion sequence unreliable for this path.
+
+**Correction:** Calculate the remaining results from the stable render snapshot while workspace navigation is locked, then update the results, active path, and selected page as separate state updates. Preserve the current active path if it remains among the valid results; otherwise select the first remaining valid inspection or clear the active path when none remain.
+
+**Verification:** Awaiting fresh Application CI for the updated PR head.
