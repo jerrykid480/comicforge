@@ -252,7 +252,7 @@ The accepted design is an opt-in cover replacement inside the individual ComicIn
 
 **Regression coverage added in this PR branch:** cover payload replacement and path/order retention, existing ComicInfo Page dimension updates, unchanged page payloads, source-byte preservation, multi-folder refusal, and duplicate-path refusal. CI and review must verify the complete transaction and frontend flow before this finding is marked resolved.
 
-**Status:** The archive transaction is resolved by merged PR #305 (`6cfd6a267b6d065d559446239b9316010d1c1ff0`). The current PR completes the UI follow-up by placing image selection in a dedicated modal with browse, drag-and-drop, paste, and explicit removal. The default metadata-only save remains unchanged.
+**Status:** The archive transaction is resolved by merged PR #305 (`6cfd6a267b6d065d559446239b9316010d1c1ff0`), and the modal UI is resolved by merged PR #306 (`f0efcd0062e9a7f068dbdec5addb74781ace0299`). The current follow-up adds a green-tinted selected state to the Front cover action row while a replacement is pending and refreshes the workspace cover preview after a successful save by changing its cache key. Its first CI run exposed a browser-test synchronization gap: the thumbnail-refresh test closed the modal immediately after setting the file, without waiting for React to render the selected-image preview. The test now waits for that preview and verifies the green pending state. The follow-up CI failure was a selector mismatch: the desktop layout hides the editor footer and exposes Save in the detail header action menu. The test now invokes that visible desktop Save action before verifying the cache-busted thumbnail reload. The default metadata-only save remains unchanged.
 
 
 ### CR-016: Cover replacement selection is crowded into the Technical & Pages form
@@ -264,4 +264,4 @@ The initial cover-replacement UI placed previews and a native file input directl
 
 **Approved correction:** Keep only a **Replace Cover** action in the Technical & Pages tab. Open a dedicated modal in the existing work area with current/replacement previews, browse upload, drag-and-drop, and paste support. Closing the modal preserves the pending image; the explicit Remove pending replacement action clears it. All methods set the same pending File and continue using the existing metadata-save transaction.
 
-**Status:** Implemented in PR #306. Browser regression coverage exercises browse, drag-and-drop, paste, removal, close/reopen persistence, and Escape dismissal.
+**Status:** Resolved by merged PR #306. Browser regression coverage exercises browse, drag-and-drop, paste, removal, close/reopen persistence, and Escape dismissal. The selected Front cover row's green visual state is tracked in the current follow-up.

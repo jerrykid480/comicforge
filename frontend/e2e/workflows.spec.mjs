@@ -51,7 +51,10 @@ async function launchApp(page, options = {}) {
     const url = new URL(request.url());
     const method = request.method();
     const pathname = url.pathname;
-    const body = method === "GET" ? null : request.postDataJSON();
+    let body = null;
+    if (method !== "GET") {
+      try { body = request.postDataJSON(); } catch { /* Multipart cover uploads are not JSON. */ }
+    }
     state.requests.push({ method, pathname, body });
 
     const json = (payload, status = 200) => route.fulfill({
@@ -146,6 +149,21 @@ async function launchApp(page, options = {}) {
     if (pathname === "/api/providers/comicvine/issues") {
       return json(options.issueSearchResponse ?? { candidates: [] });
     }
+    if (pathname === "/api/comics/save-metadata-with-cover" && method === "POST") {
+      const result = options.saveMetadataWithCoverResult ?? {
+        path: comicPath,
+        cover_replaced: true,
+        xml_action: "updated",
+        write_method: "CBZ copy-and-patch",
+        write_priority: "Preferred",
+        inspection: structuredClone(inspection),
+      };
+      return route.fulfill({
+        status: 200,
+        contentType: "application/x-ndjson",
+        body: JSON.stringify({ type: "complete", data: result }) + "\n",
+      });
+    }
     if (pathname === "/api/comics/save-metadata" && method === "POST") {
       const result = options.saveMetadataResult ?? {
         path: comicPath,
@@ -208,6 +226,8 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), modal.getByRole("button", { name: "Browse Image" }).click()]);
   await chooser.setFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
   await expect(modal.getByAltText("Selected replacement cover")).toBeVisible();
+  const coverActionRow = page.locator(".metadata-cover-action");
+  await expect(coverActionRow).toHaveClass(/has-replacement/);
   await modal.getByRole("button", { name: "Close Replace Cover" }).click();
   await expect(modal).not.toBeVisible();
   await page.getByRole("button", { name: "Replace Cover" }).click();
@@ -232,6 +252,7 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
   await expect(reopened.locator(".modal-footer").getByText("No replacement selected")).toBeVisible();
   await expect(reopened.getByAltText("Selected replacement cover")).toHaveCount(0);
+  await expect(coverActionRow).not.toHaveClass(/has-replacement/);
   await page.keyboard.press("Escape");
   await expect(reopened).not.toBeVisible();
 });
@@ -252,6 +273,34 @@ test("failed comic inspection keeps the red X visible without a popup or enablin
   await indicator.hover();
   await expect(page.getByRole("dialog", { name: new RegExp("Inspection error") })).toHaveCount(0);
   expect(state.requests.some((request) => request.pathname === "/api/comics/inspect-mapped")).toBe(true);
+});
+
+test("saved cover replacement refreshes the workspace cover preview thumbnail", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Edit");
+  await page.getByRole("button", { name: "Technical & Pages" }).click();
+
+  const coverPreview = page.locator("img.cover-preview.large-cover");
+  const originalSrc = await coverPreview.getAttribute("src");
+  await page.getByRole("button", { name: "Replace Cover" }).click();
+  const modal = page.getByRole("dialog", { name: "Replace Cover" });
+  const imageBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), modal.getByRole("button", { name: "Browse Image" }).click()]);
+  await chooser.setFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
+  await expect(modal.getByAltText("Selected replacement cover")).toBeVisible();
+  await modal.getByRole("button", { name: "Done" }).click();
+
+  const coverActionRow = page.locator(".metadata-cover-action");
+  await expect(coverActionRow).toHaveClass(/has-replacement/);
+  // Desktop layout exposes Save in the detail header, not in the hidden editor footer.
+  const saveButton = page.locator(".desktop-edit-action-menu-top").getByRole("button", { name: "Save", exact: true });
+  await expect(saveButton).toBeEnabled();
+  await saveButton.click();
+  await expect.poll(() => coverPreview.getAttribute("src")).not.toBe(originalSrc);
+  await expect(coverPreview).toHaveAttribute("src", /&v=1$/);
+  await expect.poll(() => coverPreview.evaluate((image) => image.naturalWidth)).toBe(2);
+  expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata-with-cover")).toBe(true);
 });
 
 test("individual metadata save reports the archive method and priority in Activity Center", async ({ page }) => {
