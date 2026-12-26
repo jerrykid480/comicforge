@@ -25,7 +25,7 @@ Items should be added only after:
 ## Work in progress
 
 
-**ComicVine initial Title search preference** is implemented in merged PR #330. A follow-up on branch `fix/title-search-query-and-popover` corrects the manual request so the selected Series/Title composition is sent as the initial `query` and displayed in Stage 1, while retaining Title as separate matching metadata and preserving the provider-query Year handling. It also removes the persistent click-open behavior from the hover/focus popover. The Year toggle remains removed, and Auto Run continues to use its queued preference snapshot. Regression coverage and CI are pending.
+**ComicVine initial Title search preference** is implemented in merged PR #330. Follow-up PR #331 corrects the manual request so the selected Series/Title composition is sent as the initial `query` and displayed in Stage 1, while retaining Title as separate matching metadata and preserving the provider-query Year handling. It also removes the persistent click-open behavior from the hover/focus popover. The Year toggle remains removed, and Auto Run continues to use its queued preference snapshot. Regression coverage and CI are pending.
 
 **Stage 1 ComicVine result filtering** is implemented in merged PR #323, with its dedicated left-aligned filter row completed in merged PR #324. The local funnel and expanding filter input remain separate from the ComicVine provider search form. The existing Re-search action continues to contact ComicVine; the funnel control opens a separate local filter popover that filters loaded suggestions live without changing their score order or contacting the provider. The previously tagged failed-verification result remains separate and visible.
 
