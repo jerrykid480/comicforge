@@ -578,7 +578,7 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
 @router.post("/search")
 def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
     try:
-         client = ComicVineClient(cache=cache_store)
+        client = ComicVineClient(cache=cache_store)
         saved_ids = extract_comicvine_issue_ids(request.notes)
         saved_volume_ids = extract_comicvine_volume_ids(request.notes)
         provenance = parse_comicvine_note_entries(request.notes)
