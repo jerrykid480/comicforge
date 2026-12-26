@@ -488,6 +488,22 @@ test("directory inspection reports non-JSON batch responses inside the folder pi
   )).toBe(true);
 });
 
+test("Title search preference includes Issue title in the initial query when enabled", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
+
+  await page.getByRole("button", { name: "Identify", exact: true }).click();
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
+  )).toBe(true);
+  const initialSearch = state.requests.find((request) =>
+    request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
+  );
+  expect(initialSearch.body.query).toBe("Batman Night of the Owls");
+  expect(initialSearch.body.provider_query).toBe("Batman Night of the Owls 2024");
+  expect(initialSearch.body.title).toBe("Night of the Owls");
+});
+
 test("Title search preference is available beside Identify, persists, and changes only the initial query", async ({ page }) => {
   const state = await launchApp(page);
   await openComic(page);
