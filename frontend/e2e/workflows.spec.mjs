@@ -496,12 +496,13 @@ test("Title search preference is available beside Identify, persists, and change
   await searchOptions.hover();
   const titleSwitch = page.getByRole("switch", { name: "Include Issue title in ComicVine search" });
   await expect(titleSwitch).toBeVisible();
-  await searchOptions.click();
   await expect(titleSwitch).toBeChecked();
   await expect(page.getByRole("switch", { name: /Year.*ComicVine search/ })).toHaveCount(0);
 
   await titleSwitch.uncheck();
   await expect.poll(() => state.settings.comicvine_search_include_title).toBe(false);
+  await page.mouse.move(0, 0);
+  await expect(titleSwitch).not.toBeVisible();
   expect(state.requests.filter((request) =>
     request.method === "PUT" && request.pathname === "/api/settings"
       && Object.hasOwn(request.body ?? {}, "comicvine_search_include_title")
@@ -515,8 +516,10 @@ test("Title search preference is available beside Identify, persists, and change
 
   await page.reload();
   await openComic(page);
-  await page.getByRole("button", { name: "ComicVine search options" }).click();
+  const persistedOptions = page.getByRole("button", { name: "ComicVine search options" });
+  await persistedOptions.hover();
   const persistedSwitch = page.getByRole("switch", { name: "Include Issue title in ComicVine search" });
+  await expect(persistedSwitch).toBeVisible();
   await expect(persistedSwitch).not.toBeChecked();
 
   await page.getByRole("button", { name: "Identify", exact: true }).click();
@@ -526,7 +529,7 @@ test("Title search preference is available beside Identify, persists, and change
   const initialSearch = state.requests.find((request) =>
     request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
   );
-  expect(initialSearch.body.query).toBe("Batman Night of the Owls");
+  expect(initialSearch.body.query).toBe("Batman");
   expect(initialSearch.body.provider_query).toBe("Batman 2024");
   expect(initialSearch.body.title).toBe("Night of the Owls");
   expect(initialSearch.body).not.toHaveProperty("include_title_in_query");
