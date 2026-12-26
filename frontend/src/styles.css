@@ -313,7 +313,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .detail-actions { display:flex; align-items:center; gap:14px; }
 .comicvine-search-preference { position:relative; display:inline-flex; align-items:center; }
 .desktop-edit-action-menu .comicvine-search-preference-trigger { min-width:38px; width:38px; min-height:38px; padding:8px; }
-.comicvine-search-preference-popover { position:absolute; top:calc(100% + 8px); left:0; z-index:40; display:flex; min-width:174px; flex-direction:column; gap:6px; padding:10px 12px; border:1px solid #43536d; border-radius:8px; background:#111b2d; box-shadow:0 8px 24px rgba(0,0,0,.35); opacity:0; visibility:hidden; pointer-events:none; transform:translateY(-4px); transition:opacity .12s ease,transform .12s ease,visibility .12s ease; }
+.comicvine-search-preference-popover { position:absolute; top:100%; left:0; z-index:40; display:flex; min-width:174px; flex-direction:column; gap:6px; padding:10px 12px; border:1px solid #43536d; border-radius:8px; background:#111b2d; box-shadow:0 8px 24px rgba(0,0,0,.35); opacity:0; visibility:hidden; pointer-events:none; transform:translateY(-4px); transition:opacity .12s ease,transform .12s ease,visibility .12s ease; }
 .comicvine-search-preference:hover .comicvine-search-preference-popover,
 .comicvine-search-preference:focus-within .comicvine-search-preference-popover,
 .comicvine-search-preference.open .comicvine-search-preference-popover { opacity:1; visibility:visible; pointer-events:auto; transform:translateY(0); }
