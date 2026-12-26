@@ -659,7 +659,7 @@ test("previously tagged unverified series is first in manual choices and exclude
     request.pathname === "/api/providers/comicvine/search"
   ).length;
   await dialog.getByRole("button", { name: "Filter series results" }).click();
-  const resultFilter = dialog.getByRole("textbox", { name: "Filter displayed series results" });
+  const resultFilter = dialog.getByRole("searchbox", { name: "Filter displayed series results" });
   await expect(resultFilter).toBeVisible();
   await resultFilter.fill("2025");
   await expect(cards).toHaveCount(2);
