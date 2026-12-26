@@ -1,3 +1,5 @@
+import pytest
+
 from archive_manager.api import providers
 
 
@@ -203,6 +205,60 @@ def test_force_search_bypasses_verified_saved_id_shortcut(monkeypatch):
     assert result["search_skipped_for_verified_saved_id"] is False
     assert client.search_calls == [("Batman", 100, 0)]
     assert {item["volume"]["id"] for item in result["candidates"]} == {100, 200}
+
+
+@pytest.mark.parametrize(
+    ("include_title", "include_year", "expected_query"),
+    [
+        (True, True, "Iron Man Extremis 2025"),
+        (True, False, "Iron Man Extremis"),
+        (False, True, "Iron Man 2025"),
+        (False, False, "Iron Man"),
+    ],
+)
+def test_search_preferences_only_change_stage_one_query_and_keep_ranking_metadata(
+    monkeypatch, include_title, include_year, expected_query,
+):
+    settings = {
+        "comicvine_search_include_title": include_title,
+        "comicvine_search_include_year": include_year,
+    }
+    monkeypatch.setattr(providers.settings_store, "read", lambda: (settings, True))
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    iron_man = {
+        "id": 200, "name": "Iron Man", "publisher": {"name": "Marvel"},
+        "start_year": "2018",
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[iron_man])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+
+    ranking_calls = []
+    original_rank = providers.rank_volume_candidates
+
+    def record_ranking(*args, **kwargs):
+        ranking_calls.append(kwargs.copy())
+        return original_rank(*args, **kwargs)
+
+    monkeypatch.setattr(providers, "rank_volume_candidates", record_ranking)
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Iron Man", publisher="Marvel", year="2025", series_year="2018",
+        title="Extremis", issue_number="1", notes=_notes(), force_search=True,
+    ))
+
+    assert client.search_calls == [(expected_query, 100, 0)]
+    assert result["search_queries"] == [expected_query]
+    assert any(
+        call.get("title") == "Extremis" and call.get("year") == "2018"
+        for call in ranking_calls
+    )
 
 
 def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
