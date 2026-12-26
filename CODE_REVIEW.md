@@ -321,3 +321,16 @@ The Replace Cover paste handler was attached directly to the drop area. This req
 **Regression coverage:** Open the modal, dispatch an image paste event at the document level without clicking or focusing the drop area, and verify the pending replacement preview appears. Also retain drag-and-drop, Browse Image, removal, and listener-lifecycle coverage.
 
 **Status:** Implementation and CI pending in PR #314.
+
+### CR-021: Move manual destination overrides outlive selection changes
+
+**Severity:** Low, confusing destination-selection behavior  
+**Area:** `frontend/src/MoveWorkspace.tsx`, `frontend/e2e/workflows.spec.mjs`
+
+The Move workspace remains mounted while the shared selection changes. Its per-comic `overrides` state therefore survived deselection, so removing and reselecting a comic did not restore the saved-Series/remembered-destination preview. The row-level Clear override / Use saved destination action duplicated the desired reset behavior and made selection state less predictable.
+
+**Approved correction:** Treat a manual destination override as belonging to the current selection. Filter overrides to currently selected paths for preview and apply requests, prune state when paths leave the selection, and remove the row-level clear action. Reselecting a comic then uses the normal saved XML Series and remembered destination logic. Do not change manual folder selection or backend destination history.
+
+**Regression coverage:** Choose a manual destination, deselect the comic, and reselect it. Verify the remembered destination is restored, the preview request no longer contains the stale override, and no clear-override action is shown.
+
+**Status:** Implementation and CI pending in PR #315.
