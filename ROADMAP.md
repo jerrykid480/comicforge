@@ -69,3 +69,6 @@ Other completed work is recorded in [CHANGELOG.md](CHANGELOG.md) and verified ag
 ## Roadmap maintenance
 
 Update this file in the same PR that changes roadmap status or completes a tracked item. Do not silently convert suggestions, bugs noticed during unrelated work, or historical proposals into approved roadmap commitments.
+
+
+The Move workflow's Activity Center result now follows Auto Run's expandable disclosure pattern: a compact Move row expands to show each moved comic and its final destination. Details remain session-only and reuse the existing activity notification lifecycle.

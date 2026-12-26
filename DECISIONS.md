@@ -67,3 +67,8 @@ The project uses the repository-level [AGENTS.md](AGENTS.md) as the implementati
 - Distinguish implemented behavior from desired future behavior.
 - When a decision changes, record the new decision and why the previous one was superseded. Do not erase the historical record.
 - Update this file in the same PR as any code change that materially implements or changes a project decision.
+
+
+### Move results in Activity Center
+
+Accepted: successful Move activity is shown as a compact disclosure row in Activity Center, following Auto Run's expandable result pattern. Expanding the row lists each moved comic and its final destination. The detail payload remains session-only with the existing operation notification lifecycle; no separate persistent move-history system is introduced.

@@ -159,7 +159,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
     setError(null);
     setConfirmMove(false);
     const count = rows.filter((row) => row.ok && !row.unchanged).length;
-    const activityId = startActivity("Move comics", `Preparing to move ${count} comic(s)`);
+    const activityId = startActivity("Move", `Preparing to move ${count} comic(s)`);
     updateActivity(activityId, { message: `Moving ${count} selected comic(s)`, detail: "Applying the validated destination preview" });
     try {
       const response = await fetch("/api/comics/move", {
@@ -178,15 +178,19 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
       const moved = Array.isArray(payload.moved) ? payload.moved as MovedPath[] : [];
       const unchanged = Array.isArray(payload.unchanged) ? payload.unchanged as string[] : [];
       const movedRows = new Map(rows.map((row) => [row.path, row]));
-      setCompletedRows((current) => [
-        ...moved.flatMap((item) => {
-          const row = movedRows.get(item.old_path);
-          return row ? [{ path: item.path, old_name: row.old_name, series: row.series, destination: row.destination, new_path: item.path }] : [];
-        }),
-        ...current,
-      ]);
+      const completedMoves = moved.flatMap((item) => {
+        const row = movedRows.get(item.old_path);
+        return row ? [{ path: item.path, old_name: row.old_name, series: row.series, destination: row.destination, new_path: item.path }] : [];
+      });
+      setCompletedRows((current) => [...completedMoves, ...current]);
       await onMoved(moved, unchanged);
-      finishActivity(activityId, "success", `Move completed: ${moved.length} comic(s) moved`, unchanged.length ? `${moved.length} moved, ${unchanged.length} already in the destination folder` : undefined);
+      finishActivity(
+        activityId,
+        "success",
+        `Move completed: ${moved.length} comic(s) moved`,
+        unchanged.length ? `${moved.length} moved, ${unchanged.length} already in the destination folder` : undefined,
+        completedMoves.map((row) => ({ name: row.old_name, path: row.new_path ?? row.path, destination: row.destination })),
+      );
       setOverrides({});
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Move operation failed.";

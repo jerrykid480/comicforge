@@ -1958,3 +1958,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 .move-modal-backdrop .workspace-move-panel { width:min(900px,calc(100vw - 28px)); max-height:calc(100vh - 28px); }
 .move-modal-backdrop .workspace-move-content { max-height:calc(100vh - 300px); }
+
+/* Expandable Move results in Activity Center reuse the Auto Run disclosure layout. */
+.activity-job.activity-result.success .activity-job-icon{color:#78d7a6}

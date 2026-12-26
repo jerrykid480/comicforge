@@ -183,3 +183,8 @@ The Move workspace now removes successfully moved comics from the active bulk se
 ## Move selection list correction
 
 The successful-move lifecycle follow-up now removes a moved comic from the inspected results that populate the Selected Files list, rather than having its row path rewritten to the new location. The Move workspace retains the completed result and final destination. This prevents selecting a stale source-path entry after a move.
+
+
+## Move activity reporting
+
+Successful Move operations now retain the moved comic names, final paths, and destination folders in their session activity entry. Activity Center displays a collapsed Move row with an expand/collapse arrow, and expanding it lists the moved comics and destinations, following the Auto Run result interaction. This does not add persistent move-history storage.

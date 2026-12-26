@@ -370,3 +370,8 @@ Removal boundary: remove the multipart route, the optional replace_cover and rep
 ## Move workspace completion lifecycle
 
 `MoveWorkspace` keeps successful move results in a local completed-results list, separate from the active preview rows driven by the shared bulk selection. `App.tsx` removes successfully moved source paths from the inspected results that populate the Selected Files list, then retains only backend-reported unchanged paths in `bulkSelection`. It transfers browser page-name storage to each destination path. The Move workspace separately retains the visible Moved result and final path for the current workspace session. Do not rewrite a moved row to the destination path in Selected Files, because that would let a later click reintroduce a comic whose source location no longer exists. Manual destination selection remains on active rows for comics without a saved destination.
+
+
+### Move activity results
+
+Successful Move operations attach the moved comic names, final paths, and destination folders to their session activity entry. Activity Center renders that entry as a collapsed disclosure row, matching Auto Run's expand/collapse interaction. The result list is held in the existing session-only activity state and does not introduce a second persisted move-history store.

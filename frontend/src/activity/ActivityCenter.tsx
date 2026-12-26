@@ -12,6 +12,7 @@ export default function ActivityCenter(){
  const {activities,dismissActivity,clearCompleted,refreshActivities}=useActivity();
  const [open,setOpen]=useState(false);
  const [expandedJob,setExpandedJob]=useState<string|null>(null);
+ const [expandedMove,setExpandedMove]=useState<string|null>(null);
  const [jobDetails,setJobDetails]=useState<Record<string,JobSnapshot>>({});
  const [loadingJobs,setLoadingJobs]=useState<Record<string,boolean>>({});
  const [jobErrors,setJobErrors]=useState<Record<string,string>>({});
@@ -33,6 +34,23 @@ export default function ActivityCenter(){
   if(!jobId)return;
   if(expandedJob===jobId){setExpandedJob(null);return;}
   setExpandedJob(jobId);setJobErrors(v=>({...v,[jobId]:""}));void loadJob(jobId);
+ };
+ const renderMoveActivity=(a:ActivityItem)=>{
+  const expanded=expandedMove===a.id;
+  return <article className="activity-item activity-result success activity-job" key={a.id}>
+   <button type="button" className="activity-job-toggle" onClick={()=>setExpandedMove(expanded?null:a.id)} aria-expanded={expanded}>
+    <span className="activity-job-icon"><CheckCircle2 size={17}/></span>
+    <span className="activity-job-main"><strong>{a.title}</strong><span>{a.message}</span><small>Finished {formatDate(a.finishedAt??a.updatedAt)} · {formatDuration(a.startedAt,a.finishedAt??a.updatedAt)}</small></span>
+    <span className="activity-status-pill">Completed</span>
+    {expanded?<ChevronDown size={17}/>:<ChevronRight size={17}/>}
+   </button>
+   {expanded&&<div className="activity-job-details">
+    {(a.movedItems??[]).map((item,index)=><div className="activity-job-item" key={item.path+"-"+index}>
+     <div><strong>{item.name}</strong><small>{item.path}</small>{item.destination&&<small>Destination: {item.destination}</small>}</div>
+     <span className="activity-item-status saved">Moved</span>
+    </div>)}
+   </div>}
+  </article>;
  };
  const renderAutoRun=(a:ActivityItem)=>{
   const counts=a.counts;
@@ -79,7 +97,7 @@ export default function ActivityCenter(){
      {a.detail&&<p className="activity-detail">{a.detail}</p>}
     </article>)}</>}
     {autoRunHistory.length>0&&<><div className="activity-history-heading"><strong>Auto Run history</strong><span>Latest finished run</span></div>{autoRunHistory.map(renderAutoRun)}</>}
-    {otherCompleted.length>0&&<><div className="activity-history-heading"><strong>Recent results</strong><button className="secondary-button" onClick={clearCompleted}>Clear notifications</button></div>{otherCompleted.map(a=><article className={`activity-item activity-result ${a.status}`} key={a.id}>
+    {otherCompleted.length>0&&<><div className="activity-history-heading"><strong>Recent results</strong><button className="secondary-button" onClick={clearCompleted}>Clear notifications</button></div>{otherCompleted.map(a=>a.movedItems?.length?renderMoveActivity(a):<article className={`activity-item activity-result ${a.status}`} key={a.id}>
      <div className="activity-item-heading">{a.status==="success"?<CheckCircle2 size={17}/>:<CircleAlert size={17}/>}<div><strong>{a.title}</strong><p>{a.message}</p><small>Finished {formatDate(a.finishedAt??a.updatedAt)} · {formatDuration(a.startedAt,a.finishedAt??a.updatedAt)}</small>{a.detail&&<p className="activity-detail">{a.detail}</p>}</div><button className="icon-button" aria-label={`Dismiss ${a.title} notification`} onClick={()=>dismissActivity(a.id)}><X size={15}/></button></div>
     </article>)}</>}
     {activities.length===0&&<p className="muted activity-empty">No recent activity.</p>}
