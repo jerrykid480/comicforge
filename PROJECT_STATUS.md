@@ -1,10 +1,10 @@
 **Workspace write-operation navigation lock:** Implementation in progress in the current PR. Workspace navigation and file selection are disabled while individual metadata save/delete, Save All, Bulk Edit, Rename, or Move is writing and applying its returned path/inspection updates. Auto Run retains its existing lock. Successful metadata saves clear only the matching comic's Identify proposal; failed saves retain it. Returning from a tool workspace preserves the previously active comic when it still exists.
 
-**Identify modal Cancel action:** In progress. Remove the redundant footer Cancel button while retaining the header X, Escape, backdrop dismissal, and stage-specific Back navigation. A Playwright regression verifies the button is absent and the X closes the dialog.
+**PR #348, Identify modal Cancel action:** Completed in merged PR #348 (`37e89e234526822619baeb253337cad8f300677f`). The redundant footer Cancel button was removed; the header X, Escape, backdrop dismissal, and stage-specific Back navigation remain. Post-merge Application CI run #52006938641 passed.
 
-**PR #347, mobile Edit navigation:** In progress. The Home action remains available in the bottom navigation while editing, but not inside the Tags submenu, which already has a Back action. It returns to file selection without discarding the active comic or pending metadata draft; a 390x844 Playwright regression covers the return path.
+**PR #347, mobile Edit navigation:** Completed in merged PR #347 (`b0fd05caf0365c118e1d2a5adf7d62a0dfe9c0e5`). The Home action remains available in the bottom navigation while editing, but not inside the Tags submenu, which already has a Back action. It returns to file selection without discarding the active comic or pending metadata draft; a 390x844 Playwright regression covers the return path.
 
-**PR #347, Remove redundant Replace Cover Done action:** In progress. The Done button is removed while the footer status and existing close controls remain. The regression verifies the button is absent and that closing/reopening preserves the staged replacement.
+**PR #347, Remove redundant Replace Cover Done action:** Completed in merged PR #347 (`b0fd05caf0365c118e1d2a5adf7d62a0dfe9c0e5`). The Done button is removed while the footer status and existing close controls remain. The regression verifies the button is absent and that closing/reopening preserves the staged replacement.
 
 **PR #346, Mobile Activity Center full-screen overlay:** Merged as `5d777406f0707b2e06c0594680c99022ddd0dc3d`. All seven PR checks passed. Post-merge Application CI run [#52001549914](https://github.com/jerrykid480/comicforge/actions/runs/52001549914) is queued.
 
