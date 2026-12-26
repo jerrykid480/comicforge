@@ -1,3 +1,5 @@
+import json
+import sqlite3
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -38,6 +40,36 @@ def test_settings_store_seeds_defaults_then_persists_across_instances(tmp_path: 
     saved_again, _ = AppSettingsStore(tmp_path).read()
     assert saved_again["identify_result_layout"] == "list"
     assert saved_again["auto_repair"] is True
+
+
+def test_existing_settings_database_gets_new_search_defaults_without_losing_saved_values(tmp_path: Path):
+    database = tmp_path / "settings.sqlite3"
+    with sqlite3.connect(database) as connection:
+        connection.execute("""
+            CREATE TABLE app_settings (
+                key TEXT PRIMARY KEY,
+                value_json TEXT NOT NULL,
+                is_configured INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_configured IN (0, 1))
+            )
+        """)
+        connection.executemany(
+            "INSERT INTO app_settings(key, value_json, is_configured) VALUES(?,?,1)",
+            [
+                ("rename_format", json.dumps("{series} - {issue}")),
+                ("issue_padding", json.dumps(4)),
+            ],
+        )
+
+    store = AppSettingsStore(tmp_path)
+    settings, configured = store.read()
+
+    assert configured is True
+    assert settings["rename_format"] == "{series} - {issue}"
+    assert settings["issue_padding"] == 4
+    assert settings["comicvine_search_include_title"] is True
+    assert settings["comicvine_search_include_year"] is True
+    assert store.stored_keys() == {"rename_format", "issue_padding"}
 
 
 def test_settings_store_ignores_legacy_json_without_modifying_it(tmp_path: Path):
