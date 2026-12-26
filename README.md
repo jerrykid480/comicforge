@@ -49,7 +49,7 @@ ComicForge reads and writes ComicInfo XML inside comic archives. Metadata change
 - CBR metadata saves create a new CBZ beside the source. The source CBR is deleted only after the new CBZ has passed validation.
 - If a CBZ with the destination name already exists, CBR conversion is stopped and the source is left untouched.
 - Archive paths are constrained to the mapped comics directory. Symbolic links are not followed during browsing and inspection.
-- Move never overwrites an existing archive. Its destination history is remembered by saved ComicInfo.xml Series, and moving a comic does not alter its embedded metadata.
+- Move never overwrites an existing archive. It uses an atomic no-overwrite hard-link/unlink operation, so source and destination folders must share a filesystem that supports hard links. Its destination history is remembered by saved ComicInfo.xml Series, and moving a comic does not alter its embedded metadata.
 
 ## ComicVine
 
