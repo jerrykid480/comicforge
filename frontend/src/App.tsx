@@ -1144,7 +1144,7 @@ function AppContent() {
     if (activeResultPath && movedPaths.has(activeResultPath)) {
       setActiveResultPath(movedPaths.get(activeResultPath) as string);
     }
-    setBulkSelection(new Set([...moved.map((item) => item.path), ...unchanged]));
+    setBulkSelection(new Set(unchanged));
     if (pageNameResults.some((result) => result.status === "rejected")) {
       setError("The comics moved, but some browser page-name data could not be transferred. Reopen those comics to rebuild their page list.");
     }
