@@ -1114,9 +1114,10 @@ function AppContent() {
     unchanged: string[],
   ) {
     const movedPaths = new Map(moved.map((item) => [item.old_path, item.path]));
-    const pageNameResults = await Promise.allSettled(
-      [...movedPaths.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)),
-    );
+    // Moved comics are removed from the current inspection results. Their page
+    // names are rebuilt by the next inspection at the destination path, so an
+    // IndexedDB cache migration is unnecessary and must not delay unlocking the
+    // workspace after the archive transaction has completed.
     const remaining = results.filter((item) => !movedPaths.has(item.path));
     setResults(remaining);
     const activeStillAvailable = remaining.some((item) =>
@@ -1135,9 +1136,6 @@ function AppContent() {
       return next;
     });
     setBulkSelection(new Set(unchanged));
-    if (pageNameResults.some((result) => result.status === "rejected")) {
-      setError("The comics moved, but some browser page-name data could not be transferred. Reopen those comics to rebuild their page list.");
-    }
   }
 
   async function inspectPaths(paths: string[], confirmed = false) {
