@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-25 against `main` at `2d52af86babd94ea7b8d84094654444320e1079f`, after merged PR #315. PR #314 makes Replace Cover image paste work anywhere in its open modal through a temporary document-level listener. The Series-based Move workflow is complete in PR #308; merged PR #315 removes the redundant per-row override reset action and makes deselect/reselect the supported way to discard a manual destination. Its browser regression, all seven PR CI jobs, and all seven post-merge CI jobs passed. The post-merge Docker image was built and published; the push-event smoke test was skipped by design.
+**Status:** Refreshed 2026-12-25 against `main` at `8f592d7a6c25c56b3ed542972aec3e563e0af930`, after merged PR #319. Application preferences now use the dedicated SQLite settings database, seeded with the approved defaults. The former runtime JSON file is not imported or modified. Pre-merge Application CI run #1477 passed all seven jobs.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -24,14 +24,14 @@ Items should be added only after:
 
 ## Work in progress
 
-**SQLite application preferences (PR #319)** are being moved from `/config/settings.json` to a dedicated `/config/settings.sqlite3` database. The database is seeded with the approved rename template, issue/volume padding, grid identification layout, and Auto Migration Off defaults. No JSON values are imported, and the former runtime JSON file is not modified. No tracked settings JSON file exists in the repository tree. The existing `/api/settings` contract is preserved. Cache cleanup remains independent. CI and review are pending.
-
 
 **Series-based Move** is complete in merged PR #308. It adds a separate Move work area to the existing selection workflow. Each selected comic displays the saved ComicInfo.xml Series value and its remembered destination, with a per-row folder override. Filename-derived Series values are never used. Missing XML Series requires a manual destination. Pending metadata changes use the existing save-before-selection confirmation. The backend validates all destinations under the mapped library, refuses overwrite conflicts, rolls back a partially completed batch where possible, using same-filesystem no-overwrite moves, and updates persistent destination history only after successful moves. Browser page-name metadata follows the moved archive. The feature does not modify ComicInfo.xml. PR Application CI run #1438 passed all seven jobs. Merged PR #315 clears a comic's manual folder override when it is deselected, so reselecting it restores the destination derived from saved Series and remembered history. The separate Clear override / Use saved destination row action is removed. The regression and pre-merge/post-merge Application CI runs #1460 and #1461 passed. The successful-move follow-up removes moved comics from both the active selection and the underlying Selected Files list, while retaining completed rows labeled Moved with their final paths in the Move workspace. The old source-path row is not rewritten to the destination, preventing a later click from reintroducing a stale path. The manual Choose folder fallback remains available only on active rows.
 
 The cover replacement feature is complete, including its dedicated modal, selected-state styling, and preview refresh after a successful save. Merged PR #314 addresses the follow-up usability defect where paste required focus on the drop area, using a modal-scoped document-level listener. The stale pending-metadata warning after a successful XML + cover save was fixed in merged PR #309, with a browser regression that opens a second comic after saving. The three previously failing `Y: The Last Man` volumes remain a separate undiagnosed field issue.
 
 ## Completed work
+
+- PR #319: moved application preferences to the dedicated SQLite settings database, preserving the API contract and leaving the former runtime JSON file untouched. Pre-merge Application CI passed all seven jobs.
 
 - PR #311: fixed stale Open Files directory listings by requesting a fresh browse snapshot on picker reopen, Refresh, and Comics root navigation, while retaining the existing snapshot for pagination. Added a Playwright regression for changing root-directory contents. PR Application CI run #1446 passed all seven jobs; post-merge run #1447 was still running at this documentation update.
 
