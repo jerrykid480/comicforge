@@ -308,11 +308,17 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   await page.getByRole("button", { name: "Replace Cover" }).click();
   const reopened = page.getByRole("dialog", { name: "Replace Cover" });
   await expect(reopened.getByAltText("Selected replacement cover")).toBeVisible();
-  const dropzone = reopened.getByRole("group", { name: /Drop or paste an image here/ });
+  const dropzone = reopened.getByRole("group", { name: /Drop an image here/ });
+  await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
+  await expect(reopened.locator(".modal-footer").getByText("No replacement selected")).toBeVisible();
   const unexpectedChooser = page.waitForEvent("filechooser", { timeout: 300 }).then(() => true).catch(() => false);
-  await dropzone.click();
+  await page.evaluate(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["pasted immediately"], "pasted-immediately.png", { type: "image/png" }));
+    document.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: transfer }));
+  });
   expect(await unexpectedChooser).toBe(false);
-  await expect(dropzone).toBeFocused();
+  await expect(reopened.getByText("Selected: pasted-immediately.png")).toBeVisible();
   await page.evaluate(() => {
     const target = document.querySelector(".replace-cover-dropzone");
     const transfer = new DataTransfer();
@@ -321,10 +327,9 @@ test("Replace Cover opens a focused modal with browse, drag-and-drop, paste, and
   });
   await expect(reopened.getByText("Selected: dragged.png")).toBeVisible();
   await page.evaluate(() => {
-    const target = document.querySelector(".replace-cover-dropzone");
     const transfer = new DataTransfer();
     transfer.items.add(new File(["pasted image"], "pasted.png", { type: "image/png" }));
-    target.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: transfer }));
+    document.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: transfer }));
   });
   await expect(reopened.getByText("Selected: pasted.png")).toBeVisible();
   await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
