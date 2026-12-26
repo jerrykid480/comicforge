@@ -143,6 +143,7 @@ function AppContent() {
   const [comicVineSearchIncludeYear, setComicVineSearchIncludeYear] = useState(true);
   const [comicVineSearchTitleSaving, setComicVineSearchTitleSaving] = useState(false);
   const [comicVineSearchYearSaving, setComicVineSearchYearSaving] = useState(false);
+  const [comicVineSearchPreferenceError, setComicVineSearchPreferenceError] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
   const [renameFormat, setRenameFormat] = useState("{series} #{issue} ({year})");
@@ -1443,7 +1444,7 @@ function AppContent() {
     const previousValue = field === "title" ? comicVineSearchIncludeTitle : comicVineSearchIncludeYear;
     setPreference(enabled);
     setSaving(true);
-    setRenameError(null);
+    setComicVineSearchPreferenceError(null);
     try {
       const response = await fetch("/api/settings", {
         method: "PUT",
@@ -1455,7 +1456,7 @@ function AppContent() {
       setPreference(payload.settings[settingKey] === true);
     } catch (reason) {
       setPreference(previousValue);
-      setRenameError(reason instanceof Error ? reason.message : "Unable to save ComicVine search preference.");
+      setComicVineSearchPreferenceError(reason instanceof Error ? reason.message : "Unable to save ComicVine search preference.");
     } finally {
       setSaving(false);
     }
@@ -2079,6 +2080,7 @@ function AppContent() {
                         comicVineSearchIncludeYear={comicVineSearchIncludeYear}
                         comicVineSearchTitleSaving={comicVineSearchTitleSaving}
                         comicVineSearchYearSaving={comicVineSearchYearSaving}
+                        comicVineSearchPreferenceError={comicVineSearchPreferenceError}
                         onComicVineSearchPreferenceChange={renameSettingsLoaded ? saveComicVineSearchPreference : undefined}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
                         saveRequest={editSaveRequest}
