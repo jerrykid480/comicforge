@@ -2124,7 +2124,7 @@ function AppContent() {
             </div>
           </section>
         </div>
-      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div> : <div className="workspace-tool-content"><MoveWorkspace
+      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div> : <div className="workspace-tool-content">{isDesktop ? <MoveWorkspace<MoveWorkspace
           paths={selectedBulkPaths}
           pendingCount={selectedPendingMetadataCount}
           onClose={returnToEditWorkspace}
@@ -2139,7 +2139,7 @@ function AppContent() {
             }
             setBulkSelection(new Set([...moved.map((item) => item.path), ...unchanged]));
           }}
-        /></div>}
+        /> : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Move selected comics</strong><span>Review each proposed destination in the Move workspace.</span></div>}</div>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
@@ -2384,6 +2384,27 @@ function AppContent() {
             </div>
             <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
           </section>
+        </div>
+      )}
+      {!isDesktop && desktopSection === "move" && (
+        <div className="modal-backdrop move-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) returnToEditWorkspace(); }}>
+          <MoveWorkspace
+            modal
+            paths={selectedBulkPaths}
+            pendingCount={selectedPendingMetadataCount}
+            onClose={returnToEditWorkspace}
+            onMoved={async (moved, unchanged) => {
+              const movedPaths = new Map(moved.map((item) => [item.old_path, item.path]));
+              await Promise.all([...movedPaths.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)));
+              setResults((current) => current.map((item) => movedPaths.has(item.path)
+                ? { ...item, path: movedPaths.get(item.path) as string }
+                : item));
+              if (activeResultPath && movedPaths.has(activeResultPath)) {
+                setActiveResultPath(movedPaths.get(activeResultPath) as string);
+              }
+              setBulkSelection(new Set([...moved.map((item) => item.path), ...unchanged]));
+            }}
+          />
         </div>
       )}
       {pickerMode && (
