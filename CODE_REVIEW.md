@@ -440,3 +440,15 @@ Application CI run #1659 reproduced the Move regression: 29 browser tests passed
 **Correction:** Calculate the remaining results from the stable render snapshot while workspace navigation is locked, then update the results, active path, and selected page as separate state updates. Preserve the current active path if it remains among the valid results; otherwise select the first remaining valid inspection or clear the active path when none remain.
 
 **Verification:** Awaiting fresh Application CI for the updated PR head.
+
+
+### CR-026: Move navigation lock waited on an unnecessary IndexedDB cache migration
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/src/App.tsx`, `frontend/src/shared/inspectionStore.ts`
+
+Application CI run #1661 again passed 29 browser workflow tests and failed only the Move navigation-lock regression. The Move completion callback awaited `movePageNames` for every moved comic before returning to `MoveWorkspace`, whose `finally` block releases the parent navigation lock. These comics are removed from the current inspection results immediately after the move. Their page-name cache is not needed by the active workspace, and a future inspection at the destination path repopulates it from the archive. Making navigation wait for this non-authoritative IndexedDB cache migration unnecessarily coupled workspace availability to browser storage.
+
+**Correction:** Remove the cache migration from the Move completion path. Update the result list, active comic, page, and bulk selection directly after the successful archive move. The next inspection at the new path rebuilds page names using the existing inspection flow. This keeps the lock until the authoritative archive response and parent result-state updates have been applied, without waiting on unrelated browser cache I/O.
+
+**Verification:** Awaiting fresh Application CI for this correction. No passing result is claimed yet.
