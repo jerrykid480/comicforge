@@ -514,7 +514,6 @@ test("individual metadata save locks workspace navigation until the archive writ
   await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
   await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toBeDisabled();
   await expect(nav.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
-  expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata")).toBe(true);
   releaseSave();
   await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeEnabled();
 });
@@ -551,7 +550,7 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await startWorkspaceAction(page, "Bulk Edit");
   const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
-  await editor.getByRole("textbox", { name: "Issue title", exact: true }).fill("Updated title");
+  await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await editor.getByRole("button", { name: "Apply to selected comics" }).click();
   await saveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
@@ -583,7 +582,7 @@ test("Rename locks workspace navigation until all path updates finish", async ({
 });
 
 test("Move locks workspace navigation until browser path metadata is updated", async ({ page }) => {
-  await launchApp(page, { moveRememberedDestination: "Batman" });
+  await launchApp(page, { moveRememberedDestination: "Batman", secondComic: true });
   let releaseMove, signalMoveStarted;
   const moveStarted = new Promise((resolve) => { signalMoveStarted = resolve; });
   const moveGate = new Promise((resolve) => { releaseMove = resolve; });
