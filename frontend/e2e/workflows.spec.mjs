@@ -674,6 +674,18 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await expect(completed).toContainText("Moved to: Batman/Batman 001.cbz");
   await expect(completed.getByRole("button", { name: "Choose folder" })).toHaveCount(0);
   await expect(workspace.getByRole("button", { name: /^Move/ })).toHaveCount(0);
+  await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toHaveCount(0);
+  await expect(page.locator(".selected-file-row")).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Close Move workspace" }).click();
+
+  await page.locator(".activity-summary").click();
+  const activity = page.getByRole("dialog", { name: "Activity Center" });
+  const moveActivity = activity.locator(".activity-job").filter({ hasText: "Move completed: 1 comic(s) moved" });
+  await expect(moveActivity).toBeVisible();
+  await expect(moveActivity.locator(".activity-job-details")).toHaveCount(0);
+  await moveActivity.getByRole("button").click();
+  await expect(moveActivity.locator(".activity-job-details")).toContainText("Batman 001.cbz");
+  await expect(moveActivity.locator(".activity-job-details")).toContainText("Batman/Batman 001.cbz");
 });
 
 

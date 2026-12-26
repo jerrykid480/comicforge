@@ -1138,12 +1138,20 @@ function AppContent() {
     const pageNameResults = await Promise.allSettled(
       [...movedPaths.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)),
     );
-    setResults((current) => current.map((item) => movedPaths.has(item.path)
-      ? { ...item, path: movedPaths.get(item.path) as string }
-      : item));
+    setResults((current) => current.filter((item) => !movedPaths.has(item.path)));
     if (activeResultPath && movedPaths.has(activeResultPath)) {
-      setActiveResultPath(movedPaths.get(activeResultPath) as string);
+      const remaining = results.filter((item) => !movedPaths.has(item.path));
+      const fallbackIndex = remaining.findIndex((item) => item.ok && item.inspection);
+      const nextIndex = fallbackIndex >= 0 ? fallbackIndex : (remaining.length ? 0 : -1);
+      setActiveResultPath(nextIndex >= 0 ? remaining[nextIndex].path : null);
+      setSelectedResultsPage(nextIndex >= 0 ? Math.floor(nextIndex / selectedResultsPageSize) : 0);
     }
+    setPendingMetadataChanges((current) => {
+      if (![...movedPaths.keys()].some((path) => path in current)) return current;
+      const next = { ...current };
+      for (const path of movedPaths.keys()) delete next[path];
+      return next;
+    });
     setBulkSelection(new Set(unchanged));
     if (pageNameResults.some((result) => result.status === "rejected")) {
       setError("The comics moved, but some browser page-name data could not be transferred. Reopen those comics to rebuild their page list.");

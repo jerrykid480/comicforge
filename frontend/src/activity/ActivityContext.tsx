@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { ActivityItem, ActivityStatus, AutoRunCounts } from "./activityTypes";
-type Update = Partial<Pick<ActivityItem,"message"|"status"|"progress"|"detail">>;
-type Value = { activities:ActivityItem[]; refreshActivities:()=>Promise<void>; startActivity:(title:string,message:string)=>string; upsertActivity:(id:string,title:string,update:Update)=>void; updateActivity:(id:string,update:Update)=>void; finishActivity:(id:string,status:Extract<ActivityStatus,"success"|"error">,message?:string,detail?:string)=>void; dismissActivity:(id:string)=>void; clearCompleted:()=>void };
+import type { ActivityItem, ActivityMovedItem, ActivityStatus, AutoRunCounts } from "./activityTypes";
+type Update = Partial<Pick<ActivityItem,"message"|"status"|"progress"|"detail"|"movedItems">>;
+type Value = { activities:ActivityItem[]; refreshActivities:()=>Promise<void>; startActivity:(title:string,message:string)=>string; upsertActivity:(id:string,title:string,update:Update)=>void; updateActivity:(id:string,update:Update)=>void; finishActivity:(id:string,status:Extract<ActivityStatus,"success"|"error">,message?:string,detail?:string,movedItems?:ActivityMovedItem[])=>void; dismissActivity:(id:string)=>void; clearCompleted:()=>void };
 const Context=createContext<Value|null>(null);
 const timestamp=(value?:string|null,fallback=Date.now())=>value?Date.parse(value)||fallback:fallback;
 export function ActivityProvider({children}:{children:ReactNode}) {
@@ -57,7 +57,7 @@ export function ActivityProvider({children}:{children:ReactNode}) {
   return [item,...v.filter(a=>a.id!==id)];
  }),[]);
  const updateActivity=useCallback((id:string,update:Update)=>setActivities(v=>v.map(a=>a.id===id&&a.status==="running"?{...a,...update,updatedAt:Date.now()}:a).sort((a,b)=>b.updatedAt-a.updatedAt)),[]);
- const finishActivity=useCallback((id:string,status:"success"|"error",message?:string,detail?:string)=>setActivities(v=>v.map(a=>a.id===id?{...a,status,progress:status==="success"?100:a.progress,message:message??a.message,detail,updatedAt:Date.now(),finishedAt:Date.now()}:a).sort((a,b)=>b.updatedAt-a.updatedAt)),[]);
+ const finishActivity=useCallback((id:string,status:"success"|"error",message?:string,detail?:string,movedItems?:ActivityMovedItem[])=>setActivities(v=>v.map(a=>a.id===id?{...a,status,progress:status==="success"?100:a.progress,message:message??a.message,detail,movedItems,updatedAt:Date.now(),finishedAt:Date.now()}:a).sort((a,b)=>b.updatedAt-a.updatedAt)),[]);
  const dismissActivity=useCallback((id:string)=>setActivities(v=>v.filter(a=>a.id!==id||a.status==="running"||a.id.startsWith("auto-run-"))),[]);
  const clearCompleted=useCallback(()=>setActivities(v=>v.filter(a=>a.status==="running"||a.id.startsWith("auto-run-"))),[]);
  const value=useMemo(()=>({activities,refreshActivities,startActivity,upsertActivity,updateActivity,finishActivity,dismissActivity,clearCompleted}),[activities,refreshActivities,startActivity,upsertActivity,updateActivity,finishActivity,dismissActivity,clearCompleted]);

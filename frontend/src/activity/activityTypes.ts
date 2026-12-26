@@ -15,6 +15,7 @@ export type AutoRunItem = {
  error?:string|null;
  result?:Record<string,unknown>|null;
 };
+export type ActivityMovedItem = { name:string; path:string; destination:string|null };
 export type ActivityItem = {
  id:string;
  title:string;
@@ -28,4 +29,5 @@ export type ActivityItem = {
  jobId?:string;
  totalItems?:number;
  counts?:AutoRunCounts;
+ movedItems?:ActivityMovedItem[];
 };
