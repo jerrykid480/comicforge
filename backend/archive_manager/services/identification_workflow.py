@@ -78,6 +78,23 @@ def select_issue(
     )
 
 
+def cross_volume_search_candidates(
+    candidates: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Return the bounded, title-qualified series set for cross-volume issue checks."""
+    eligible: list[dict[str, Any]] = []
+    for candidate in candidates:
+        evidence = candidate.get("evidence") or []
+        title = next((item for item in evidence if item.get("code") == "series_title"), None)
+        publisher_conflict = any(
+            item.get("code") == "publisher" and item.get("status") == "conflict"
+            for item in evidence
+        )
+        if title and title.get("status") in {"exact", "close"} and not publisher_conflict:
+            eligible.append(candidate)
+    return eligible[:20]
+
+
 def select_cross_volume_series(
     possible_volumes: list[dict[str, Any]],
     issue_candidates: list[dict[str, Any]],
