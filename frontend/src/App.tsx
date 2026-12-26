@@ -779,8 +779,9 @@ function AppContent() {
       : inferredSeries;
     const query = comicVineSearchIncludeTitle ? originalQuery : inferredSeries;
     const providerQueryBase = query.split(/\s+/).filter(Boolean).join(" ");
+    const originalQueryBase = originalQuery.split(/\s+/).filter(Boolean).join(" ");
     const searchYear = metadata.title ? String(metadata.year ?? "").trim() : "";
-    const providerQuery = /^(?:19|20)\d{2}$/.test(searchYear) && !providerQueryBase.includes(searchYear)
+    const providerQuery = /^(?:19|20)\d{2}$/.test(searchYear) && !originalQueryBase.includes(searchYear)
       ? providerQueryBase + " " + searchYear
       : providerQueryBase;
     identifyAbortRef.current?.abort();
