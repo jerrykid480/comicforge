@@ -987,12 +987,13 @@ function AppContent() {
       const enrichmentError = payload.enrichment_error as string | undefined;
       if (enrichmentError) addIdentifyLog("Creator enrichment was unavailable. The shared metadata proposal uses the verified selected issue details.");
       setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: payload.metadata ?? {}, enrichmentError });
+      resetIdentifySession();
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to build the metadata proposal.";
       setIdentifyError(message);
       addIdentifyLog("Metadata proposal failed: " + message);
     } finally {
-      resetIdentifySession();
+      setIdentifyBusy(false);
     }
   }
 
