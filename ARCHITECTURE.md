@@ -16,7 +16,9 @@ ComicForge is a single-container, self-hosted web application for inspecting com
 - The normal browser workflow uses mapped files under `/comics`. The browser does not upload the library.
 - Persistent application data lives under `/config`.
 - The application listens on port 8000 in the container.
-- ComicVine credentials are supplied through the `COMIC_VINE_API_KEY` environment variable, not the browser or settings JSON.
+- ComicVine credentials are supplied through the `COMIC_VINE_API_KEY` environment variable, not the browser or application preferences.
+
+Application preferences are stored in the dedicated `/config/settings.sqlite3` database. Its `app_settings` table is initialized with the repository defaults and stores user overrides. It is deliberately separate from cache databases, and the application does not read or import the former `/config/settings.json` file.
 
 The primary runtime is intentionally simple: one API process, one in-process sequential Auto Run worker, SQLite persistence, and one mapped comic-library directory.
 
@@ -103,7 +105,7 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 | `services/auto_run_processor.py` | Backend Auto Run identification, decision, and save pipeline |
 | `services/job_store.py`, `job_worker.py` | SQLite job persistence, claiming, recovery, sequential processing, and retention |
 | `services/cache_store.py`, `discovery_store.py` | Persistent provider/cover cache and short-lived directory snapshots |
-| `services/app_settings.py`, `storage_paths.py` | Preferences and canonical persistent paths |
+| `services/app_settings.py`, `storage_paths.py` | SQLite-backed preferences and canonical persistent paths |
 
 ### Frontend module guide
 
@@ -273,7 +275,7 @@ All server-side persistent data is rooted under `/config`.
 
 | Location | Contents | Retention/behavior |
 |---|---|---|
-| `/config/settings.json` | Rename template, padding, identification layout, Auto Migration toggle | Atomic JSON replacement; retained until changed |
+| `/config/settings.sqlite3` | Rename template, padding, identification layout, Auto Migration toggle | Dedicated SQLite `app_settings` table; defaults are inserted on database creation, and explicit user changes are stored independently of cache cleanup |
 | `/config/cache/application.sqlite3` | Provider/cover cache entries and confirmed ComicVine series history | Cache categories have separate TTLs; cache payload cap is 1 GiB; series history has a 365-day inactivity TTL |
 | `/config/cache/discovery.sqlite3` | Browse and recursive-discovery snapshots | 10-minute inactivity TTL; maximum 4 browse sessions and 4 discovery sessions |
 | `/config/jobs/jobs.sqlite3` | Durable jobs, job items, snapshots, results, and events | Finished-job retention: 30 days and one job; active/queued jobs exempt |
