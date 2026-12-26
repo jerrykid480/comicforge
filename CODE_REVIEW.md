@@ -1,3 +1,11 @@
+## Workspace write-operation navigation and stale Identify proposal
+
+**Approved scope:** Lock workspace navigation and file selection while archive-writing operations are active in individual Metadata Editor save/delete, Save All and pending-selection saves, Bulk Edit, Rename, and Move. Previews and setup remain navigable until the write begins. Auto Run keeps its existing lock. Clear the Identify proposal only for the comic whose metadata save succeeded, and retain it on failure. Returning from a tool workspace should preserve the active comic if it remains in the result list.
+
+**Implementation review:** The previous lock covered Auto Run only. Individual metadata save and deletion are owned by `MetadataEditor`; Bulk Edit and Move own their asynchronous write lifecycles; Rename is applied in `App`. Parent-owned operation IDs are used rather than a shared boolean, so completion of one operation cannot unlock navigation while another operation remains active. Each operation releases its ID in `finally`, after the corresponding parent path/inspection updates complete. Save All and pending-selection saves are already represented by `savingAllPending` and are included in the same navigation guard.
+
+**Regression coverage:** Playwright holds each archive write request open and verifies workspace navigation remains disabled until the request and its completion updates finish. CI verification is pending.
+
 ## PR follow-up, remove redundant Identify Cancel action
 
 The Identify modal already provides a header X, Escape handling, and backdrop dismissal through the same `cancelIdentification` handler. The footer Cancel button duplicated the close action and did not represent a separate workflow transition. Remove only that footer button, retain the stage-specific Back controls and primary actions, and add Playwright assertions that Cancel is absent and the X remains visible and closes the dialog.
