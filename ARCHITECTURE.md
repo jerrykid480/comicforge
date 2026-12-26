@@ -260,7 +260,7 @@ The app records a browser activity heartbeat in localStorage. When the app is re
 - Bulk Edit applies only fields selected in the bulk editor. A selected blank value means clear that field and requires confirmation. Unselected fields remain unchanged.
 - Bulk Edit processes comics sequentially, with each comic saved independently. It is not a durable backend job and is not a single all-or-nothing transaction.
 - Rename uses a preview followed by a separate apply request. The backend currently accepts at most 500 paths per request.
-- The folder-inspection endpoint inspects at most 500 comics in one call and reports truncation. Folder discovery and browsing use paginated snapshots.
+- The folder-inspection endpoint inspects at most 500 comics in one call and reports truncation. Folder discovery and browsing use paginated snapshots. The Open Files picker reuses a browse snapshot only for pagination; opening the picker again, pressing Refresh, or returning to Comics root must request a fresh snapshot so newly added, removed, or moved entries appear.
 - Browser page-name data is stored in IndexedDB and is moved when a comic is renamed.
 
 ## 7. Persistent storage map
