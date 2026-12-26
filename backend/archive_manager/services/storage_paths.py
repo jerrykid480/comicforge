@@ -37,8 +37,8 @@ class StoragePaths:
         )
 
     @property
-    def settings_file(self) -> Path:
-        return self.root / "settings.json"
+    def settings_database(self) -> Path:
+        return self.root / "settings.sqlite3"
 
     @property
     def cache_directory(self) -> Path:
