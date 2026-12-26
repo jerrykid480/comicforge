@@ -12,8 +12,6 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-Move application preferences to a dedicated SQLite database seeded with the current defaults. Do not add runtime import behavior for the former JSON file. Keep preferences independent of cache cleanup and preserve the existing `/api/settings` contract.
-
 CR-005 explicit inspection metadata migration controls were completed in merged PR #277.
 
 The CBZ copy-and-patch optimization was completed in PR #259.
@@ -25,6 +23,9 @@ Items should be added only after:
 - Dependencies and acceptance criteria are clear.
 
 ## Work in progress
+
+**SQLite application preferences (PR #319)** are being moved from `/config/settings.json` to a dedicated `/config/settings.sqlite3` database. The database is seeded with the approved rename template, issue/volume padding, grid identification layout, and Auto Migration Off defaults. No JSON values are imported; the obsolete JSON file is deleted after successful SQLite initialization. The existing `/api/settings` contract is preserved. Cache cleanup remains independent. CI and review are pending.
+
 
 **Series-based Move** is complete in merged PR #308. It adds a separate Move work area to the existing selection workflow. Each selected comic displays the saved ComicInfo.xml Series value and its remembered destination, with a per-row folder override. Filename-derived Series values are never used. Missing XML Series requires a manual destination. Pending metadata changes use the existing save-before-selection confirmation. The backend validates all destinations under the mapped library, refuses overwrite conflicts, rolls back a partially completed batch where possible, using same-filesystem no-overwrite moves, and updates persistent destination history only after successful moves. Browser page-name metadata follows the moved archive. The feature does not modify ComicInfo.xml. PR Application CI run #1438 passed all seven jobs. Merged PR #315 clears a comic's manual folder override when it is deselected, so reselecting it restores the destination derived from saved Series and remembered history. The separate Clear override / Use saved destination row action is removed. The regression and pre-merge/post-merge Application CI runs #1460 and #1461 passed. The successful-move follow-up removes moved comics from both the active selection and the underlying Selected Files list, while retaining completed rows labeled Moved with their final paths in the Move workspace. The old source-path row is not rewritten to the destination, preventing a later click from reintroducing a stale path. The manual Choose folder fallback remains available only on active rows.
 
