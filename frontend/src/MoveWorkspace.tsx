@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRightLeft, ChevronLeft, FileArchive, Folder, RefreshCw, X } from "lucide-react";
+import { ChevronLeft, FileArchive, Folder, RefreshCw, X } from "lucide-react";
 import ConfirmDialog from "./ConfirmDialog";
 import { useActivity } from "./activity/ActivityContext";
 
