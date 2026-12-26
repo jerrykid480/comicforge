@@ -1,4 +1,4 @@
-**PR #319** is open: application preferences are being moved to `/config/settings.sqlite3` with the existing defaults. The former JSON file is not imported or modified. No tracked settings JSON file exists in the repository tree. PR CI is running; merge is pending verification.
+**PR #319** is open: application preferences are being moved to `/config/settings.sqlite3` with the existing defaults. The former JSON file is not imported or modified. No tracked settings JSON file exists in the repository tree. The first CI run exposed four mapped-file tests still pointing at the removed JSON store attribute; their shared test setup now initializes the SQLite database. A fresh CI run is pending.
 
 **PR #318** is merged as `481107c7c572d8b50b9c6d94656b3a03ca3d820e`. Successful moves now remove source entries from Selected Files while retaining completed Moved results and expandable session Activity details. Post-merge Application CI run #1471 passed all seven jobs.
 
