@@ -158,7 +158,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 Tracked code-review findings are resolved or have an explicitly accepted owner decision. CR-002's 2026-12-24 Notes decision was explicitly superseded by the owner on 2026-12-26 and is being implemented in the current shared-identification PR. The remaining validation opportunities in [CODE_REVIEW.md](CODE_REVIEW.md) are not implementation commitments:
 
 - CR-001: Resolved by merged PR #258, which streams retained archive members in bounded 1 MiB chunks and uses rename-based rollback.
-- CR-002: The 2026-12-24 decision was superseded on 2026-12-26. Manual and Auto Run now use the same backend selection and metadata proposal rules. On a successful save, the complete Notes value is replaced by one new ComicForge provenance record; unmatched results and Dry Run do not write. The implementation is in the current PR branch, with CI pending.
+- CR-002: The 2026-12-24 decision was superseded on 2026-12-26. Manual and Auto Run now use the same backend selection and metadata proposal rules. On a successful save, the complete Notes value is replaced by one new ComicForge provenance record; unmatched results and Dry Run do not write. The implementation is in PR #334. Application CI run [#51927433671](https://github.com/jerrykid480/comicforge/actions/runs/51927433671), run #1586, passed all seven jobs. The PR is conflict-free and has no unresolved review comments; merge and post-merge verification are pending.
 - CR-003: Resolved by merged PR #266. All bulk comic operations use the shared 500-item limit, with frontend enforcement and explicit folder truncation reporting.
 - CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
 - CR-005: Resolved by merged PR #277. The owner-approved Auto Migration behavior is implemented, including read-only inspection when Off, explicit migration choices, preservation of legacy metadata information, duplicate normalization, and reporting when automatic migration is On.
@@ -172,7 +172,7 @@ CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented 
 
 ## Current follow-up
 
-- [PR #334](https://github.com/jerrykid480/comicforge/pull/334) is open for the shared ComicVine identification refactor. Manual and Auto Run now consume the same backend selection rules and metadata proposal builder; the duplicate frontend selector implementation is removed. Required CI and final diff review are pending.
+- [PR #334](https://github.com/jerrykid480/comicforge/pull/334) is open for the shared ComicVine identification refactor. Manual and Auto Run now consume the same backend selection rules and metadata proposal builder; the duplicate frontend selector implementation is removed. All seven PR CI jobs passed in run #1586, and the final diff review found no unrelated changes or unresolved comments. Merge and post-merge verification are pending.
 - The three previously failing `Y: The Last Man` volumes remain undiagnosed. Their archive compatibility issue can be investigated separately if the owner returns to it; no error popup is retained in the file list.
 
 ## Verification required when resuming work
