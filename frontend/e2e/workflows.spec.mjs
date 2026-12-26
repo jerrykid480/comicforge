@@ -39,7 +39,6 @@ async function launchApp(page, options = {}) {
       volume_padding: 2,
       identify_result_layout: "grid",
       comicvine_search_include_title: true,
-      comicvine_search_include_year: true,
     },
     requests: [],
   };
@@ -489,35 +488,44 @@ test("directory inspection reports non-JSON batch responses inside the folder pi
   )).toBe(true);
 });
 
-test("Issue title and Year search switches save independently without editing ComicInfo", async ({ page }) => {
+test("Title search preference is available beside Identify, persists, and changes only the initial query", async ({ page }) => {
   const state = await launchApp(page);
   await openComic(page);
 
+  await page.getByRole("button", { name: "ComicVine search options" }).click();
   const titleSwitch = page.getByRole("switch", { name: "Include Issue title in ComicVine search" });
-  const yearSwitch = page.getByRole("switch", { name: "Include Year in ComicVine search" });
   await expect(titleSwitch).toBeChecked();
-  await expect(yearSwitch).toBeChecked();
+  await expect(page.getByRole("switch", { name: /Year.*ComicVine search/ })).toHaveCount(0);
 
   await titleSwitch.uncheck();
   await expect.poll(() => state.settings.comicvine_search_include_title).toBe(false);
-  await expect(yearSwitch).toBeChecked();
-
-  await yearSwitch.uncheck();
-  await expect.poll(() => state.settings.comicvine_search_include_year).toBe(false);
-  await expect(titleSwitch).not.toBeChecked();
-
   expect(state.requests.filter((request) =>
     request.method === "PUT" && request.pathname === "/api/settings"
-      && (Object.hasOwn(request.body ?? {}, "comicvine_search_include_title")
-        || Object.hasOwn(request.body ?? {}, "comicvine_search_include_year"))
+      && Object.hasOwn(request.body ?? {}, "comicvine_search_include_title")
   ).map((request) => request.body)).toEqual([
     { comicvine_search_include_title: false },
-    { comicvine_search_include_year: false },
   ]);
   expect(state.requests.some((request) =>
     request.pathname === "/api/comics/save-metadata"
     || request.pathname === "/api/comics/save-metadata-with-cover"
   )).toBe(false);
+
+  await page.reload();
+  await openComic(page);
+  await page.getByRole("button", { name: "ComicVine search options" }).click();
+  const persistedSwitch = page.getByRole("switch", { name: "Include Issue title in ComicVine search" });
+  await expect(persistedSwitch).not.toBeChecked();
+
+  await page.getByRole("button", { name: "Identify", exact: true }).click();
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
+  )).toBe(true);
+  const initialSearch = state.requests.find((request) =>
+    request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
+  );
+  expect(initialSearch.body.query).toBe("Batman");
+  expect(initialSearch.body.title).toBe("Night of the Owls");
+  expect(initialSearch.body.include_title_in_query).toBe(false);
 });
 
 test("Auto Migration setting is saved from the Inspection settings section", async ({ page }) => {
