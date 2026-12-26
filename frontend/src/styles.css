@@ -470,6 +470,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-field-label { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .metadata-proposal-toggle { display:inline-flex; align-items:center; gap:5px; color:#cbd5e1; font-size:calc(10px * var(--font-scale)); font-weight:500; white-space:nowrap; cursor:pointer; }
 .metadata-proposal-toggle input { width:13px; height:13px; margin:0; accent-color:#299d62; cursor:pointer; }
+.metadata-search-preference-error { grid-column:1/-1; margin:0; color:#f0a0a0; font-size:calc(11px * var(--font-scale)); line-height:1.4; }
 .metadata-search-toggle-row { display:flex; justify-content:flex-end; align-items:center; min-height:28px; margin-top:-2px; }
 .metadata-search-toggle { display:inline-flex; align-items:center; justify-content:flex-end; gap:7px; min-height:28px; color:#9ba9bd; font-size:calc(10px * var(--font-scale)); font-weight:500; white-space:nowrap; cursor:pointer; }
 .metadata-search-toggle:has(input:disabled) { cursor:default; opacity:.65; }
