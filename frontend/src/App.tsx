@@ -141,7 +141,6 @@ function AppContent() {
   const [autoRepairError, setAutoRepairError] = useState<string | null>(null);
   const [comicVineSearchIncludeTitle, setComicVineSearchIncludeTitle] = useState(true);
   const [comicVineSearchTitleSaving, setComicVineSearchTitleSaving] = useState(false);
-  const [comicVineSearchPopoverOpen, setComicVineSearchPopoverOpen] = useState(false);
   const [comicVineSearchPreferenceError, setComicVineSearchPreferenceError] = useState<string | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
@@ -779,9 +778,8 @@ function AppContent() {
       : inferredSeries;
     const query = comicVineSearchIncludeTitle ? originalQuery : inferredSeries;
     const providerQueryBase = query.split(/\s+/).filter(Boolean).join(" ");
-    const originalQueryBase = originalQuery.split(/\s+/).filter(Boolean).join(" ");
     const searchYear = metadata.title ? String(metadata.year ?? "").trim() : "";
-    const providerQuery = /^(?:19|20)\d{2}$/.test(searchYear) && !originalQueryBase.includes(searchYear)
+    const providerQuery = /^(?:19|20)\d{2}$/.test(searchYear) && !providerQueryBase.includes(searchYear)
       ? providerQueryBase + " " + searchYear
       : providerQueryBase;
     identifyAbortRef.current?.abort();
@@ -793,7 +791,7 @@ function AppContent() {
     const issueNumber = collectedRange ? "" : rawIssueNumber;
     setIdentifySession({
       ...createIdentifySession(sessionId, activeResult.path), open: true, busy: true,
-      seriesSearchQuery: originalQuery, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
+      seriesSearchQuery: query, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
     });
     addIdentifyLog("Using metadata extracted when the file was opened.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
@@ -801,7 +799,7 @@ function AppContent() {
     addIdentifyLog("Checking saved ComicVine IDs before searching by series/title: " + query);
     try {
       const payload = await searchComicVineSeries({
-        query: originalQuery,
+        query,
         provider_query: providerQuery,
         publisher: metadata.publisher ?? null,
         year: metadata.year ?? null,
@@ -1608,8 +1606,8 @@ function AppContent() {
     </>
   ) : (
     <>
-      <div className={"comicvine-search-preference" + (comicVineSearchPopoverOpen ? " open" : "")}>
-        <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" aria-expanded={comicVineSearchPopoverOpen} title="ComicVine search options" onClick={() => setComicVineSearchPopoverOpen((open) => !open)}><Search size={18} /></button>
+      <div className="comicvine-search-preference">
+        <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" title="ComicVine search options"><Search size={18} /></button>
         <div className="comicvine-search-preference-popover">
           <label>
             <span>Include Title</span>
