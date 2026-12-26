@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from PIL import Image
 import pytest
 
-from archive_manager.api.files import InspectMappedRequest, MoveFilesRequest, RenameFilesRequest
+from archive_manager.api.files import InspectMappedRequest, RenameFilesRequest
 from archive_manager.api import files as files_api
 from archive_manager.services import move_history
 from archive_manager.api.settings import settings_store
