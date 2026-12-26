@@ -89,6 +89,7 @@ function AppContent() {
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [autoRunOpen, setAutoRunOpen] = useState(false);
   const [autoRunRunning, setAutoRunRunning] = useState(false);
+  const [activeWorkspaceOperations, setActiveWorkspaceOperations] = useState<Set<string>>(() => new Set());
   const [missedAutoRun, setMissedAutoRun] = useState<{ job: any; items: any[] } | null>(null);
   const [unavailableAutoRunPaths, setUnavailableAutoRunPaths] = useState<Record<string, string>>({});
   const [restoringAutoRunPaths, setRestoringAutoRunPaths] = useState<Record<string, boolean>>({});
@@ -233,7 +234,7 @@ function AppContent() {
   const selectedFileListRef = useRef<HTMLDivElement | null>(null);
   const mobileSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const handleMobileEditTouchStart = (event: TouchEvent<HTMLElement>) => {
-    if (window.innerWidth > 680 || mobileNavActive !== "edit" || mobileActionsOpen || !event.touches.length) {
+    if (window.innerWidth > 680 || mobileNavActive !== "edit" || mobileActionsOpen || workspaceNavigationLocked || !event.touches.length) {
       mobileSwipeStartRef.current = null;
       return;
     }
@@ -255,7 +256,7 @@ function AppContent() {
   const handleMobileEditTouchEnd = (event: TouchEvent<HTMLElement>) => {
     const start = mobileSwipeStartRef.current;
     mobileSwipeStartRef.current = null;
-    if (!start || !event.changedTouches.length || window.innerWidth > 680 || mobileNavActive !== "edit" || mobileActionsOpen) return;
+    if (!start || !event.changedTouches.length || window.innerWidth > 680 || mobileNavActive !== "edit" || mobileActionsOpen || workspaceNavigationLocked) return;
     const dx = event.changedTouches[0].clientX - start.x;
     const dy = event.changedTouches[0].clientY - start.y;
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
@@ -282,11 +283,20 @@ function AppContent() {
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
   const selectedBulkCount = selectedBulkPaths.length;
-  const fileSelectionActionsDisabled = isDesktop ? desktopSection === "edit" : mobileNavActive === "edit";
+  const workspaceNavigationLocked = autoRunRunning || activeWorkspaceOperations.size > 0 || savingAllPending;
+  const fileSelectionActionsDisabled = workspaceNavigationLocked || (isDesktop ? desktopSection === "edit" : mobileNavActive === "edit");
   const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => Boolean(pendingMetadataChanges[path])).length;
   const bulkActionsDisabled = selectedBulkCount === 0 || selectedPendingMetadataCount > 0;
   const renameActionsDisabled = bulkActionsDisabled;
   const autoRunDisabled = selectedBulkCount === 0;
+  const handleWorkspaceOperationBusyChange = useCallback((operationId: string, busy: boolean) => {
+    setActiveWorkspaceOperations((current) => {
+      const next = new Set(current);
+      if (busy) next.add(operationId);
+      else next.delete(operationId);
+      return next;
+    });
+  }, []);
   const handleAutoRunRunningChange = useCallback((running: boolean) => setAutoRunRunning(running), []);
   const previousDesktopSection = useRef(desktopSection);
   useEffect(() => {
@@ -390,7 +400,7 @@ function AppContent() {
   }, [isDesktop, desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
 
   function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run" | "move") {
-    if (autoRunRunning) return;
+    if (workspaceNavigationLocked) return;
     const action = actionOverride ?? selectedBulkAction;
     if (actionOverride) setSelectedBulkAction(actionOverride);
     if (action === "auto-run") {
@@ -426,21 +436,22 @@ function AppContent() {
   ];
 
   function returnToEditWorkspace() {
-    if (autoRunRunning) return;
+    if (workspaceNavigationLocked) return;
     setDesktopSection("edit");
     setMobileNavActive("edit");
     setMobileActionsOpen(false);
     setMobileFilesOpen(false);
     setEditTagsMenuOpen(false);
     setBulkSelection(new Set());
+    const currentIndex = results.findIndex((item) => item.path === activeResultPath && item.ok && item.inspection);
     const firstIndex = results.findIndex((item) => item.ok && item.inspection);
-    const fallbackIndex = firstIndex >= 0 ? firstIndex : (results.length ? 0 : -1);
+    const fallbackIndex = currentIndex >= 0 ? currentIndex : firstIndex >= 0 ? firstIndex : (results.length ? 0 : -1);
     setActiveResultPath(fallbackIndex >= 0 ? results[fallbackIndex].path : null);
     if (fallbackIndex >= 0) setSelectedResultsPage(Math.floor(fallbackIndex / selectedResultsPageSize));
   }
 
   function handleWorkspaceAction(action: WorkspaceAction) {
-    if (autoRunRunning) return;
+    if (workspaceNavigationLocked) return;
     if (action === "home") {
       setMobileNavActive("home");
       setMobileActionsOpen(false);
@@ -480,6 +491,9 @@ function AppContent() {
   const handleActiveMetadataDraftChange = useCallback((draft: PendingMetadataDraft | null) => {
     if (activeResult?.path) handleMetadataDraftChange(activeResult.path, draft);
   }, [activeResult?.path, handleMetadataDraftChange]);
+  const clearIdentifiedMatchForPath = useCallback((path: string) => {
+    setIdentifiedMatch((current) => current?.comicPath === path ? null : current);
+  }, []);
 
   async function saveAllPendingMetadata() {
     if (savingAllPending || pendingMetadataCount < 1) return false;
@@ -505,6 +519,7 @@ function AppContent() {
           if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
           if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
           const nextPath = String(payload.path ?? path);
+          clearIdentifiedMatchForPath(path);
           await updateStoredInspection(path, nextPath, payload.inspection as Inspection);
           if (nextPath !== path) {
             setBulkSelection((current) => {
@@ -570,6 +585,7 @@ function AppContent() {
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
       if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
       const nextPath = String(payload.path ?? path);
+      clearIdentifiedMatchForPath(path);
       await updateStoredInspection(path, nextPath, payload.inspection as Inspection);
       if (activeResultPath === path) setActiveResultPath(nextPath);
       setPendingMetadataChanges((current) => {
@@ -1098,12 +1114,16 @@ function AppContent() {
     unchanged: string[],
   ) {
     const movedPaths = new Map(moved.map((item) => [item.old_path, item.path]));
-    const pageNameResults = await Promise.allSettled(
-      [...movedPaths.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)),
+    // Moved comics are removed from the current inspection results. Their page
+    // names are rebuilt by the next inspection at the destination path, so an
+    // IndexedDB cache migration is unnecessary and must not delay unlocking the
+    // workspace after the archive transaction has completed.
+    const remaining = results.filter((item) => !movedPaths.has(item.path));
+    setResults(remaining);
+    const activeStillAvailable = remaining.some((item) =>
+      item.path === activeResultPath && item.ok && item.inspection
     );
-    setResults((current) => current.filter((item) => !movedPaths.has(item.path)));
-    if (activeResultPath && movedPaths.has(activeResultPath)) {
-      const remaining = results.filter((item) => !movedPaths.has(item.path));
+    if (!activeStillAvailable) {
       const fallbackIndex = remaining.findIndex((item) => item.ok && item.inspection);
       const nextIndex = fallbackIndex >= 0 ? fallbackIndex : (remaining.length ? 0 : -1);
       setActiveResultPath(nextIndex >= 0 ? remaining[nextIndex].path : null);
@@ -1116,9 +1136,6 @@ function AppContent() {
       return next;
     });
     setBulkSelection(new Set(unchanged));
-    if (pageNameResults.some((result) => result.status === "rejected")) {
-      setError("The comics moved, but some browser page-name data could not be transferred. Reopen those comics to rebuild their page list.");
-    }
   }
 
   async function inspectPaths(paths: string[], confirmed = false) {
@@ -1523,6 +1540,7 @@ function AppContent() {
     if (!paths.length || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)) return;
     const preview = renamePreview;
     setRenameBusy(true); setRenameError(null);
+    handleWorkspaceOperationBusyChange("rename", true);
     const activityId = startActivity("Rename", `Preparing to rename ${preview.filter((item) => item.ok && !item.unchanged).length} comics`);
     updateActivity(activityId, { message: `Renaming ${paths.length} selected comics`, detail: "Applying the validated filename preview" });
     try {
@@ -1542,21 +1560,24 @@ function AppContent() {
       finishActivity(activityId, "error", "Rename failed", message);
       setRenameError(message);
     }
-    finally { setRenameBusy(false); }
+    finally {
+      setRenameBusy(false);
+      handleWorkspaceOperationBusyChange("rename", false);
+    }
   }
 
   const renderEditActionButtons = () => editTagsMenuOpen ? (
     <>
-      <button type="button" onClick={() => setEditTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear All Tags</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
+      <button type="button" disabled={workspaceNavigationLocked} onClick={() => setEditTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear All Tags</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
     </>
   ) : (
     <>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
-      <button type="button" onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
-      <button type="button" disabled={!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
+      <button type="button" disabled={workspaceNavigationLocked} onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
+      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
     </>
   );
   
@@ -1568,7 +1589,7 @@ function AppContent() {
     identifyOpen, coverLightboxOpen, renameFormatEditorOpen, pickerMode,
     settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
     renameOpen, bulkEditOpen, autoRunOpen, activityOpen, mobileActionsOpen,
-    editTagsMenuOpen, mobileNavActive, mobileFilesOpen,
+    editTagsMenuOpen, mobileNavActive, mobileFilesOpen, workspaceNavigationLocked,
     cancelIdentification, returnToEditWorkspace,
     setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
     setSettingsOpen, setPendingSelectionPath, setPendingOpenRequest,
@@ -1586,7 +1607,7 @@ function AppContent() {
       const state = mobileBackStateRef.current;
       if (!state) return;
 
-      if (autoRunRunning) {
+      if (state.workspaceNavigationLocked) {
         window.history.pushState({ comicForgeMobileBack: true }, "", window.location.href);
         return;
       }
@@ -1624,7 +1645,7 @@ function AppContent() {
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [autoRunRunning]);
+  }, []);
 
   return (
     <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (mobileActionsOpen ? " mobile-actions-mode" : "")}>
@@ -1799,26 +1820,26 @@ function AppContent() {
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
           <ActivityCenter />
           <nav className="menu-actions" aria-label="Main menu">
-            <button className="icon-button header-icon-button" aria-label="Settings" title="Settings" disabled={autoRunRunning} onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={18} /></button>
+            <button className="icon-button header-icon-button" aria-label="Settings" title="Settings" disabled={workspaceNavigationLocked} onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={18} /></button>
           </nav>
         </header>
 
           <nav className="desktop-workspace-nav" aria-label="Desktop workspace">
-            <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={autoRunRunning || !activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
-            {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} disabled={autoRunRunning && id !== "auto-run"} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+            <button type="button" className={desktopSection === "edit" ? "active" : ""} aria-current={desktopSection === "edit" ? "page" : undefined} disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
+            {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={desktopSection === id ? "active" : ""} aria-current={desktopSection === id ? "page" : undefined} disabled={workspaceNavigationLocked} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
           </nav>
 
         {error && <p className="error-message" role="alert">{error}</p>}
-        <section className={"workspace-columns" + (autoRunRunning ? " auto-run-locked" : "")}>
-          <aside className="selected-files-panel" style={autoRunRunning ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
+        <section className={"workspace-columns" + (workspaceNavigationLocked ? " auto-run-locked" : "")}>
+          <aside className="selected-files-panel" style={workspaceNavigationLocked ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
                 <div><p className="eyebrow">SELECTION</p><h2>Select files</h2></div>
                 <span className="count-pill">{results.length}</span>
               </div>
               <div className="select-files-actions" aria-label="Choose comics">
-                <button type="button" className="primary-button" disabled={autoRunRunning} onClick={() => openPicker("files")}><FilePlus2 size={15} /> Open files</button>
-                <button type="button" className="primary-button" disabled={autoRunRunning} onClick={() => openPicker("directory")}><FolderOpen size={15} /> Open dir</button>
+                <button type="button" className="primary-button" disabled={workspaceNavigationLocked} onClick={() => openPicker("files")}><FilePlus2 size={15} /> Open files</button>
+                <button type="button" className="primary-button" disabled={workspaceNavigationLocked} onClick={() => openPicker("directory")}><FolderOpen size={15} /> Open dir</button>
               </div>
             </div>
             {results.length > 0 && (
@@ -1850,7 +1871,7 @@ function AppContent() {
                     <option value="move">Move selected</option>
                     <option value="auto-run">Auto Run</option>
                   </select>
-                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : selectedBulkAction === "rename" ? renameActionsDisabled : bulkActionsDisabled}>Start</button>
+                  <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={workspaceNavigationLocked || (selectedBulkAction === "auto-run" ? autoRunDisabled : selectedBulkAction === "rename" ? renameActionsDisabled : bulkActionsDisabled)}>Start</button>
                 </div>
               </div>
             )}
@@ -2037,15 +2058,17 @@ function AppContent() {
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
                         onDraftChange={handleActiveMetadataDraftChange}
-                        onSaved={(inspection, savedPath, coverReplaced) => {
+                        onOperationBusyChange={handleWorkspaceOperationBusyChange}
+                        onSaved={async (inspection, savedPath, coverReplaced) => {
                           if (coverReplaced) {
                             setLoadedCoverPath(null);
                             setFailedCoverPath(null);
                             setCoverPreviewRevision((current) => current + 1);
                           }
+                          clearIdentifiedMatchForPath(activeResult.path);
                           handleMetadataDraftChange(activeResult.path, null);
                           const nextPath = savedPath ?? activeResult.path;
-                          void updateStoredInspection(activeResult.path, nextPath, inspection);
+                          await updateStoredInspection(activeResult.path, nextPath, inspection);
                           setSaveFlash(true);
                           window.setTimeout(() => setSaveFlash(false), 1100);
                           if (savedPath && savedPath !== activeResult.path) {
@@ -2133,6 +2156,7 @@ function AppContent() {
               return next;
             });
             setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
+            clearIdentifiedMatchForPath(originalPath);
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
         /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "All bulk comic actions support up to 500 comics at a time. Reduce the selection to continue." : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
@@ -2143,7 +2167,9 @@ function AppContent() {
             archiveType: item.inspection!.archive_type,
           }))}
           onClose={() => { setBulkEditOpen(false); returnToEditWorkspace(); }}
-          onSaved={(originalPath, inspection, savedPath) => {
+          onOperationBusyChange={handleWorkspaceOperationBusyChange}
+          onSaved={async (originalPath, inspection, savedPath) => {
+            clearIdentifiedMatchForPath(originalPath);
             const nextPath = savedPath ?? originalPath;
             setPendingMetadataChanges((current) => {
               if (!(originalPath in current) && !(nextPath in current)) return current;
@@ -2152,7 +2178,7 @@ function AppContent() {
               delete next[nextPath];
               return next;
             });
-            void updateStoredInspection(originalPath, nextPath, inspection);
+            await updateStoredInspection(originalPath, nextPath, inspection);
             setBulkSelection((current) => {
               const next = new Set(current);
               next.delete(originalPath);
@@ -2187,6 +2213,7 @@ function AppContent() {
           pendingCount={selectedPendingMetadataCount}
           onClose={returnToEditWorkspace}
           onMoved={handleMovedComics}
+          onOperationBusyChange={handleWorkspaceOperationBusyChange}
         /> : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Move selected comics</strong><span>Review each proposed destination in the Move workspace.</span></div>}</div>}
           </section>
         </section>
@@ -2194,20 +2221,20 @@ function AppContent() {
           {!mobileActionsOpen ? (
             mobileNavActive === "edit" ? (
               <>
-                {!editTagsMenuOpen && <button type="button" disabled={autoRunRunning} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>}
+                {!editTagsMenuOpen && <button type="button" disabled={workspaceNavigationLocked} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>}
                 {renderEditActionButtons()}
               </>
             ) : (
               <>
-                <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} disabled={autoRunRunning} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-                <button type="button" disabled={autoRunRunning || !activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
-                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={autoRunRunning || results.length === 0} onClick={() => handleWorkspaceAction("actions")}><MoreHorizontal size={18} /><span>Actions</span></button>
+                <button type="button" className={mobileNavActive === "home" ? "active" : ""} aria-current={mobileNavActive === "home" ? "page" : undefined} disabled={workspaceNavigationLocked} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
+                <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection} onClick={() => handleWorkspaceAction("edit")}><Pencil size={18} /><span>Edit</span></button>
+                <button type="button" className={mobileActionsOpen ? "active" : ""} aria-current={mobileActionsOpen ? "page" : undefined} disabled={workspaceNavigationLocked || results.length === 0} onClick={() => handleWorkspaceAction("actions")}><MoreHorizontal size={18} /><span>Actions</span></button>
               </>
             )
           ) : (
             <>
-              <button type="button" disabled={autoRunRunning} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
-              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={autoRunRunning || (id === "auto-run" ? autoRunDisabled || selectedBulkCount > MAX_BULK_COMIC_ITEMS : id === "rename" ? renameActionsDisabled : bulkActionsDisabled)} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
+              <button type="button" disabled={workspaceNavigationLocked} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>
+              {workspaceActionItems.map(({ id, label, icon: Icon }) => <button key={id} type="button" disabled={workspaceNavigationLocked || (id === "auto-run" ? autoRunDisabled || selectedBulkCount > MAX_BULK_COMIC_ITEMS : id === "rename" ? renameActionsDisabled : bulkActionsDisabled)} onClick={() => handleWorkspaceAction(id)}><Icon size={18} /><span>{label}</span></button>)}
             </>
           )}
         </nav>
@@ -2404,8 +2431,10 @@ function AppContent() {
             archiveType: item.inspection!.archive_type,
           }))}
           onClose={() => setBulkEditOpen(false)}
-          onSaved={(originalPath, inspection, savedPath) => {
+          onOperationBusyChange={handleWorkspaceOperationBusyChange}
+          onSaved={async (originalPath, inspection, savedPath) => {
             const nextPath = savedPath ?? originalPath;
+            clearIdentifiedMatchForPath(originalPath);
             setPendingMetadataChanges((current) => {
               if (!(originalPath in current) && !(nextPath in current)) return current;
               const next = { ...current };
@@ -2413,7 +2442,7 @@ function AppContent() {
               delete next[nextPath];
               return next;
             });
-            void updateStoredInspection(originalPath, nextPath, inspection);
+            await updateStoredInspection(originalPath, nextPath, inspection);
             setBulkSelection((current) => {
               const next = new Set(current);
               next.delete(originalPath);
@@ -2451,6 +2480,7 @@ function AppContent() {
             pendingCount={selectedPendingMetadataCount}
             onClose={returnToEditWorkspace}
             onMoved={handleMovedComics}
+            onOperationBusyChange={handleWorkspaceOperationBusyChange}
           />
         </div>
       )}

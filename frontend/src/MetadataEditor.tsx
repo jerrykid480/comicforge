@@ -43,7 +43,8 @@ type Props = {
   tagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
   issueTitleSearchControl?: ReactNode;
   onDraftChange?: (draft: PendingMetadataDraft | null) => void;
-  onSaved: (inspection: Inspection, savedPath?: string, coverReplaced?: boolean) => void;
+  onSaved: (inspection: Inspection, savedPath?: string, coverReplaced?: boolean) => void | Promise<void>;
+  onOperationBusyChange?: (operationId: string, busy: boolean) => void;
 };
 
 type Tab = string;
@@ -102,7 +103,7 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onDraftChange, onSaved }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onDraftChange, onSaved, onOperationBusyChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const groups = Object.fromEntries((metadataContract?.groups ?? []).map((group) => [group.name, group.fields]));
   const tabs = (metadataContract?.groups ?? []).map((group) => group.name);
@@ -285,6 +286,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   async function saveMetadata() {
     if (!hasChanges || saving) return;
     setSaving(true);
+    onOperationBusyChange?.("metadata-save", true);
     const activityId = startActivity(replacementCover ? "Save ComicInfo.xml + Replace Cover" : "Save ComicInfo.xml", "");
     setError(null);
     let updates: Record<string, unknown> = metadataSource === "Filename"
@@ -391,7 +393,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       // installs the inspection returned by the successful archive save.
       suppressDraftSyncRef.current = true;
       onDraftChange?.(null);
-      onSaved(payload.inspection as Inspection, payload.path as string | undefined, Boolean(payload.cover_replaced));
+      await onSaved(payload.inspection as Inspection, payload.path as string | undefined, Boolean(payload.cover_replaced));
       setActiveTab("Issue");
       setPagesTouched(false);
       setReplacementCover(null);
@@ -401,6 +403,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       setError(message);
     } finally {
       setSaving(false);
+      onOperationBusyChange?.("metadata-save", false);
     }
   }
 
@@ -441,6 +444,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   async function deleteComicInfoXml() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
     setSaving(true);
+    onOperationBusyChange?.("metadata-delete", true);
     const activityId = startActivity("Delete ComicInfo.xml", "");
     setError(null);
     try {
@@ -480,7 +484,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         `File: ${payload.path ?? path} · ${formatArchiveWriteMethod(payload)}`,
       );
       onDraftChange?.(null);
-      onSaved(payload.inspection as Inspection, payload.path as string | undefined);
+      await onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setSelectedProposalFields(new Set());
       setPagesTouched(false);
       setActiveTab("Issue");
@@ -490,6 +494,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       setError(message);
     } finally {
       setSaving(false);
+      onOperationBusyChange?.("metadata-delete", false);
     }
   }
 

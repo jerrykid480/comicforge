@@ -1,6 +1,8 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-26 against `main` at `b0fd05caf0365c118e1d2a5adf7d62a0dfe9c0e5`, after merged PR #347. PR #347 passed all seven pre-merge checks, and post-merge Application CI run #52004506110 passed. The mobile Home navigation and Replace Cover modal cleanup are complete. The Identify modal Cancel action removal is in progress.
+**Status:** Refreshed 2026-12-26 against `main` at `37e89e234526822619baeb253337cad8f300677f`, after merged PR #348. PR #347 and PR #348 are complete. PR #347 passed all seven pre-merge checks and post-merge Application CI run #52004506110 passed. PR #348 passed all required checks and post-merge Application CI run #52006938641 passed.
+
+**Workspace write-operation navigation lock:** Approved and implemented in PR #349, awaiting merge. Application CI run #1664 passed all seven jobs, including the Move navigation-lock regression after correcting its two-comic inspected fixture. The Move completion path does not wait for an unnecessary IndexedDB page-name cache migration; destination inspection rebuilds that cache. Lock workspace tabs, mobile navigation, and file selection during archive-writing operations in Metadata Editor, Bulk Edit, Rename, and Move. Include pending-draft saves and deletes, keep previews/setup unlocked, release only after parent path/inspection updates, and clear only the successfully saved comic's Identify proposal.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -107,3 +109,6 @@ The Move workflow's Activity Center result now follows Auto Run's expandable dis
 ## CI execution efficiency
 
 The CI optimization retains full test and integrity coverage. It caches Chromium browser binaries while keeping the existing pinned Playwright runner installation and continuing to install system dependencies on every fresh runner. PR and post-merge validation remain enabled. Further changes to eliminate duplicate PR/push validation are not approved without proving that branch protection, direct pushes, and Docker publishing remain equally protected.
+
+
+The workspace-operation navigation lock PR remains in verification. Application CI run #1662 exposed a Move regression fixture that added a second picker entry without inspecting it. The test now inspects both comics before moving one, preserving a valid remaining comic for the unlock assertion. Do not mark this item complete until the corrected CI run passes.

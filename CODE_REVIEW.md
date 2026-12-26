@@ -1,10 +1,18 @@
-## PR follow-up, remove redundant Identify Cancel action
+## Workspace write-operation navigation and stale Identify proposal
 
-The Identify modal already provides a header X, Escape handling, and backdrop dismissal through the same `cancelIdentification` handler. The footer Cancel button duplicated the close action and did not represent a separate workflow transition. Remove only that footer button, retain the stage-specific Back controls and primary actions, and add Playwright assertions that Cancel is absent and the X remains visible and closes the dialog.
+**Approved scope:** Lock workspace navigation and file selection while archive-writing operations are active in individual Metadata Editor save/delete, Save All and pending-selection saves, Bulk Edit, Rename, and Move. Previews and setup remain navigable until the write begins. Auto Run keeps its existing lock. Clear the Identify proposal only for the comic whose metadata save succeeded, and retain it on failure. Returning from a tool workspace should preserve the active comic if it remains in the result list.
+
+**Implementation review:** The previous lock covered Auto Run only. Individual metadata save and deletion are owned by `MetadataEditor`; Bulk Edit and Move own their asynchronous write lifecycles; Rename is applied in `App`. Parent-owned operation IDs are used rather than a shared boolean, so completion of one operation cannot unlock navigation while another operation remains active. Each operation releases its ID in `finally`, after the corresponding parent path/inspection updates complete. Save All and pending-selection saves are already represented by `savingAllPending` and are included in the same navigation guard.
+
+**Regression coverage:** Playwright holds each archive write request open and verifies workspace navigation remains disabled until the request and its completion updates finish. CI verification is pending.
+
+## PR #348, remove redundant Identify Cancel action (merged)
+
+The Identify modal already provided a header X, Escape handling, and backdrop dismissal through the same `cancelIdentification` handler. PR #348 removed only the redundant footer Cancel button, retained stage-specific Back controls and primary actions, and added Playwright regression coverage. All required checks passed, and post-merge Application CI run #52006938641 passed.
 
 # ComicForge Code Review Report
 
-## PR #347, remove redundant Replace Cover Done action (in progress)
+## PR #347, mobile Home navigation and Replace Cover Done action (merged)
 
 The Replace Cover modal already has three dismissal paths: its header close control, Escape, and backdrop click. The footer Done button duplicates those actions without committing anything, because the selected image is only staged for the enclosing metadata save. Remove only the Done button, retain the footer status text, and update Playwright coverage to assert Done is absent and use the header close control while verifying the pending replacement survives reopening. The Home action remains visible in the main mobile Edit navigation, but is omitted from the Tags submenu because that submenu has its own Back action. Playwright coverage verifies Home availability, Tags submenu Back behavior, and return to file selection without changing the active comic or pending metadata. The first CI attempt exposed a test setup issue: the viewport was narrowed before the shared file-picker setup completed. The regression now opens the comic first and then switches to the mobile viewport. CI verification is pending.
 
@@ -387,3 +395,72 @@ The Move workspace remains mounted while the shared selection changes. Its per-c
 The first implementation attempt moved Playwright into a manually edited npm lockfile. CI showed that this lockfile was not consistent with npm's dependency graph: `npm ci` failed because `fsevents@2.3.3` was missing. The attempted CLI installation also exposed incomplete binary metadata. The package manifest and lockfile changes are therefore reverted instead of continuing to hand-edit generated dependency metadata.
 
 The revised approach retains the existing pinned `npm install --no-save --package-lock=false @playwright/test@1.56.1` step and caches the Chromium browser directory using the runner OS and Playwright version. It installs Chromium system dependencies on every runner and downloads the browser only on a cache miss. Full tests, build, repository-integrity checks, Compose/branding validation, PR Docker build/smoke test, and post-merge validation/publishing remain enabled. Verify the cache miss and cache hit paths in CI before claiming a measured speedup.
+
+
+### CR-022: Workspace-operation regression tests asserted before mock completion
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/e2e/workflows.spec.mjs`
+
+Application CI run #1653 exposed three failures in the new workspace-operation Playwright tests. The individual-save test checked the shared mock request log while its higher-priority route handler was deliberately holding the request before calling `route.fallback()`, so the mock log could not contain the request yet. The Bulk Edit test used an accessible-name locator that did not reliably identify the text input inside a label that also contains a checkbox. The Move test moved the only comic, then expected Edit to be enabled even though no comic remained available to edit.
+
+**Correction:** Remove the premature mock-log assertion and use the route-start promise as the synchronization point. Locate the Bulk Edit text control within its field row while excluding the checkbox. Give the Move test a second comic so the post-move Edit-enabled assertion verifies that the operation lock was released while another comic remains available.
+
+**Verification:** Changes committed to PR #349 in `ae2ea3e95a91f11f5301fd0aef0fef2cb01dd169`. A fresh Application CI run for this commit is required; no passing result is claimed yet.
+
+### CR-023: Move left the active comic pointing at a removed result
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/src/App.tsx`, `frontend/e2e/workflows.spec.mjs`
+
+Application CI run #1655 passed 29 browser workflow tests but failed the Move navigation-lock regression after the move request completed. The Move completion handler filtered moved comics from React state, then chose a replacement active comic using the render-time `results` snapshot. This could leave `activeResultPath` referring to a comic that had just been removed, keeping Edit disabled even after the operation lock was released.
+
+**Correction:** Choose and validate the active comic from the same current result array used by the `setResults` updater. Preserve the current active comic when it remains available; otherwise select the first remaining valid inspection, or clear the active path when no results remain. The existing Move Playwright regression exercises the remaining-comic case.
+
+**Verification:** Awaiting a fresh Application CI run for the correction.
+
+### CR-024: Mobile Bulk Edit and Move modals bypassed the shared operation lock
+
+**Severity:** Medium  
+**Area:** `frontend/src/App.tsx`
+
+Review of the full desktop/mobile diff found that the mobile modal instances of Bulk Edit and Move did not receive the parent operation-busy callback. As a result, the shared navigation lock covered their desktop counterparts but not the mobile archive writes. Mobile Bulk Edit also did not await the parent inspection update or clear the matching Identify proposal after a successful save.
+
+**Correction:** Wire the mobile Bulk Edit and Move instances to the same parent-owned operation-ID set. Make mobile Bulk Edit await the parent inspection update and clear only the saved comic's Identify proposal, matching the desktop path.
+
+**Verification:** Awaiting fresh Application CI for the updated PR head.
+
+### CR-025: Move fallback selection updated state from inside a state updater
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/src/App.tsx`
+
+Application CI run #1659 reproduced the Move regression: 29 browser tests passed, but Edit remained disabled after the Move request completed. The prior correction called `setActiveResultPath` and `setSelectedResultsPage` from inside the `setResults` updater. Scheduling related React state updates from inside another state updater made the completion sequence unreliable for this path.
+
+**Correction:** Calculate the remaining results from the stable render snapshot while workspace navigation is locked, then update the results, active path, and selected page as separate state updates. Preserve the current active path if it remains among the valid results; otherwise select the first remaining valid inspection or clear the active path when none remain.
+
+**Verification:** Awaiting fresh Application CI for the updated PR head.
+
+
+### CR-026: Move navigation lock waited on an unnecessary IndexedDB cache migration
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/src/App.tsx`, `frontend/src/shared/inspectionStore.ts`
+
+Application CI run #1661 again passed 29 browser workflow tests and failed only the Move navigation-lock regression. The Move completion callback awaited `movePageNames` for every moved comic before returning to `MoveWorkspace`, whose `finally` block releases the parent navigation lock. These comics are removed from the current inspection results immediately after the move. Their page-name cache is not needed by the active workspace, and a future inspection at the destination path repopulates it from the archive. Making navigation wait for this non-authoritative IndexedDB cache migration unnecessarily coupled workspace availability to browser storage.
+
+**Correction:** Remove the cache migration from the Move completion path. Update the result list, active comic, page, and bulk selection directly after the successful archive move. The next inspection at the new path rebuilds page names using the existing inspection flow. This keeps the lock until the authoritative archive response and parent result-state updates have been applied, without waiting on unrelated browser cache I/O.
+
+**Verification:** Awaiting fresh Application CI for this correction. No passing result is claimed yet.
+
+
+### CR-027: Move lock regression fixture inspected only one comic
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/e2e/workflows.spec.mjs`
+
+Application CI run #1662 again failed only the Move navigation-lock test. The prior fixture configured a second comic in the file picker, but `openComic(page)` inspected only the first comic. Moving that only inspected result correctly left no active comic, so the Edit navigation control remained disabled after the operation lock was released. The test was asserting comic availability, not just lock release.
+
+**Correction:** Update the Move regression setup to select and inspect both comics before starting the move. After the first comic is moved, the second inspected comic remains available, allowing the test to distinguish an operation lock that failed to release from the expected no-active-comic state.
+
+**Verification:** Application CI run #1664 (commit `964a6f9ec68e4ff95b33b7a49efa6d4d59233f66`) passed all seven jobs, including the browser workflow regression suite and repository integrity. The corrected two-comic fixture passed.

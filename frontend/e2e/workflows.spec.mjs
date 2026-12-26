@@ -499,6 +499,115 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail an
   expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata-with-cover")).toBe(true);
 });
 
+test("individual metadata save locks workspace navigation until the archive write completes", async ({ page }) => {
+  const state = await launchApp(page);
+  let releaseSave, signalSaveStarted;
+  const saveStarted = new Promise((resolve) => { signalSaveStarted = resolve; });
+  const saveGate = new Promise((resolve) => { releaseSave = resolve; });
+  await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.fallback(); });
+  await openComic(page);
+  await startWorkspaceAction(page, "Edit");
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Saved");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await saveStarted;
+  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
+  releaseSave();
+  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeEnabled();
+});
+
+test("mobile Home navigation stays disabled during an individual metadata save", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await nav.getByRole("button", { name: "Edit", exact: true }).click();
+
+  let releaseSave, signalSaveStarted;
+  const saveStarted = new Promise((resolve) => { signalSaveStarted = resolve; });
+  const saveGate = new Promise((resolve) => { releaseSave = resolve; });
+  await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.fallback(); });
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Mobile Saved");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await saveStarted;
+  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeDisabled();
+  releaseSave();
+  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeEnabled();
+});
+
+test("Bulk Edit locks workspace navigation during its archive writes", async ({ page }) => {
+  await launchApp(page);
+  let releaseSave, signalSaveStarted;
+  const saveStarted = new Promise((resolve) => { signalSaveStarted = resolve; });
+  const saveGate = new Promise((resolve) => { releaseSave = resolve; });
+  await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.fallback(); });
+  await openComic(page);
+  await startWorkspaceAction(page, "Bulk Edit");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await startWorkspaceAction(page, "Bulk Edit");
+  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
+  await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
+  await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
+  await editor.getByRole("button", { name: "Apply to selected comics" }).click();
+  await saveStarted;
+  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
+  releaseSave();
+  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeEnabled();
+});
+
+test("Rename locks workspace navigation until all path updates finish", async ({ page }) => {
+  await launchApp(page);
+  let releaseRename, signalRenameStarted;
+  const renameStarted = new Promise((resolve) => { signalRenameStarted = resolve; });
+  const renameGate = new Promise((resolve) => { releaseRename = resolve; });
+  await page.route("**/api/comics/rename", async (route) => { signalRenameStarted(); await renameGate; await route.fallback(); });
+  await openComic(page);
+  await startWorkspaceAction(page, "Rename");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await startWorkspaceAction(page, "Rename");
+  await page.getByRole("button", { name: "Apply rename" }).click();
+  const confirmation = page.getByRole("alertdialog", { name: "Rename selected comic files?" });
+  await confirmation.getByRole("button", { name: "Rename Files" }).click();
+  await renameStarted;
+  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
+  releaseRename();
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+});
+
+test("Move locks workspace navigation until browser path metadata is updated", async ({ page }) => {
+  await launchApp(page, { moveRememberedDestination: "Batman", secondComic: true });
+  await page.getByRole("button", { name: "Open files" }).click();
+  const picker = page.getByRole("dialog", { name: "Open files" });
+  await picker.getByRole("checkbox", { name: comicPath }).check();
+  await picker.getByRole("checkbox", { name: secondComicPath }).check();
+  await picker.getByRole("button", { name: "Open selected files" }).click();
+  await expect(page.getByRole("heading", { name: comicPath })).toBeVisible();
+  let releaseMove, signalMoveStarted;
+  const moveStarted = new Promise((resolve) => { signalMoveStarted = resolve; });
+  const moveGate = new Promise((resolve) => { releaseMove = resolve; });
+  await page.route("**/api/comics/move", async (route) => { signalMoveStarted(); await moveGate; await route.fallback(); });
+  await startWorkspaceAction(page, "Move");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  const workspace = page.getByRole("region", { name: "Move selected comics" });
+  await expect(workspace.getByText("Destination: Batman")).toBeVisible();
+  await workspace.getByRole("button", { name: /^Move/ }).click();
+  const confirmation = page.getByRole("dialog", { name: "Move selected comics?" });
+  if (await confirmation.count()) await confirmation.getByRole("button", { name: "Move comics" }).click();
+  await moveStarted;
+  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
+  releaseMove();
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+});
+
 test("individual metadata save reports the archive method and priority in Activity Center", async ({ page }) => {
   const state = await launchApp(page);
   await openComic(page);
