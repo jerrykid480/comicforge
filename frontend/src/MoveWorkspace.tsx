@@ -51,7 +51,11 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
   const [browseError, setBrowseError] = useState<string | null>(null);
   const previewRequest = useRef(0);
   const pathsKey = JSON.stringify(paths);
-  const overridesKey = JSON.stringify(overrides);
+  const selectedPaths = new Set(paths);
+  const activeOverrides = Object.fromEntries(
+    Object.entries(overrides).filter(([path]) => selectedPaths.has(path)),
+  );
+  const activeOverridesKey = JSON.stringify(activeOverrides);
 
   async function refreshPreview() {
     const requestId = ++previewRequest.current;
@@ -66,7 +70,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
       const response = await fetch("/api/comics/move-preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paths, destinations: overrides }),
+        body: JSON.stringify({ paths, destinations: activeOverrides }),
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok || !payload || !Array.isArray(payload.results)) {
@@ -84,9 +88,24 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
   }
 
   useEffect(() => {
+    setOverrides((current) => {
+      const selected = new Set(paths);
+      let changed = false;
+      const next = { ...current };
+      for (const path of Object.keys(next)) {
+        if (!selected.has(path)) {
+          delete next[path];
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [pathsKey]);
+
+  useEffect(() => {
     void refreshPreview();
     // JSON keys make the dependencies stable when the parent recreates arrays.
-  }, [pathsKey, overridesKey, pendingCount]);
+  }, [pathsKey, activeOverridesKey, pendingCount]);
 
   async function browseTo(nextPath: string, offset = 0) {
     setBrowseBusy(true);
@@ -144,7 +163,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
       const response = await fetch("/api/comics/move", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paths, destinations: overrides }),
+        body: JSON.stringify({ paths, destinations: activeOverrides }),
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok || !payload || typeof payload !== "object") {
@@ -204,7 +223,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, m
                     </div>
                     <div className="move-row-actions">
                       <button type="button" className="secondary-button" disabled={previewBusy || moveBusy} onClick={() => openFolderPicker(row.path)}>Choose folder</button>
-                      {overrides[row.path] && <button type="button" className="secondary-button" disabled={previewBusy || moveBusy} onClick={() => setOverrides((current) => { const next = { ...current }; delete next[row.path]; return next; })}>{row.remembered_destination ? "Use saved destination" : "Clear override"}</button>}
+                      
                       <small className={row.unchanged ? "rename-unchanged" : row.ok ? "rename-ready" : "rename-conflict"}>{row.unchanged ? "Already there" : row.ok ? "Ready" : "Needs attention"}</small>
                     </div>
                   </div>
