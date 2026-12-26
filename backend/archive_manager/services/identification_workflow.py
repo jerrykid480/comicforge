@@ -8,6 +8,7 @@ from archive_manager import __version__
 from archive_manager.product_identity import PRODUCT_NAME
 from archive_manager.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
 from archive_manager.services.identification_matching import (
+    normalize_issue_number,
     select_issue_candidate,
     select_series_candidate,
     select_series_from_cross_volume_issues,
@@ -121,8 +122,8 @@ def describe_issue_selection(
             return "the collected-issue count and matching cover"
     exact = [
         item for item in candidates
-        if str((item.get("issue") or {}).get("issue_number") or "").strip().lstrip("0")
-        == str(requested_number or "").strip().lstrip("0")
+        if normalize_issue_number((item.get("issue") or {}).get("issue_number"))
+        == normalize_issue_number(requested_number)
     ]
     if (selected.get("cover_verification") or {}).get("status") == "match" and len(exact) == 1:
         return "the unique exact issue-number match and cover"
