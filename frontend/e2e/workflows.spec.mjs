@@ -534,6 +534,7 @@ test("mobile Home navigation stays disabled during an individual metadata save",
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await saveStarted;
   await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeDisabled();
   releaseSave();
   await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeEnabled();
 });
