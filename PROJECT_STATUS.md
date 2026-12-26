@@ -28,11 +28,13 @@
 
 # ComicForge Project Status
 
-**Last verified:** 2026-12-26 (America/Phoenix), after merged PR #327  
+**Last verified:** 2026-12-26 (America/Phoenix), after merged PR #333  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
-**Verified application baseline commit:** `b5745e1885cfe740c13d8ee6d08c68abe3f8c1e5`  
-**Latest merged PR:** [#327, Refresh project records after PR #326](https://github.com/jerrykid480/comicforge/pull/327)
+**Verified application baseline commit:** `517a9a4e04cad1026d215b80f6c6d84bfebf64d2`  
+**Latest merged PR:** [#333, Refresh roadmap and review baseline after Title fix](https://github.com/jerrykid480/comicforge/pull/333)  
+**Latest post-merge Application CI:** run [#1565](https://github.com/jerrykid480/comicforge/actions/runs/51922448586), all seven jobs successful.  
+**Open PRs at baseline verification:** none.
 
 PR #307 is merged as `42b787435e323e3b7f19dd65c943ff67f19bdd33`. Its green Front cover pending state and successful-save thumbnail refresh are verified by post-merge Application CI run [#51870269694](https://github.com/jerrykid480/comicforge/actions/runs/51870269694), run #1429, with a successful conclusion. PR #305 is merged as `6cfd6a267b6d065d559446239b9316010d1c1ff0`. Optional cover replacement is part of the individual ComicInfo metadata-save transaction. The default metadata-only save path remains unchanged; replacement retains the existing cover member path and natural-sort slot, and is refused for duplicate archive paths or images spread across multiple folders. PR Application CI run [#51863532201](https://github.com/jerrykid480/comicforge/actions/runs/51863532201) and post-merge run [#51864141435](https://github.com/jerrykid480/comicforge/actions/runs/51864141435) completed successfully. PR #306 is merged as `f0efcd0062e9a7f068dbdec5addb74781ace0299`. Its dedicated Replace Cover modal supports browse, drag-and-drop, and paste, preserves the pending image when closed, and uses the existing metadata-save transaction. PR Application CI and post-merge Application CI run [#51865391509](https://github.com/jerrykid480/comicforge/actions/runs/51865391509) completed successfully. The current follow-up shades the Front cover row green while a replacement is pending, matching the green metadata-suggestion cue, and restores its normal styling when the replacement is removed. After a successful save, the workspace cover preview reloads with a revisioned URL so the newly written archive cover is shown instead of a cached image. The browser workflow now waits for the selected-image preview and enabled save action before saving. A subsequent CI failure exposed a test selector issue: the desktop layout intentionally hides the editor footer and provides Save in the detail header action menu. The regression test now clicks that visible desktop Save action.
 
@@ -153,10 +155,10 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 ## Review findings and accepted decisions
 
-All tracked code-review findings are resolved or have an explicitly accepted owner decision. CR-002 remains accepted current behavior and is not approved for change. The remaining validation opportunities in [CODE_REVIEW.md](CODE_REVIEW.md) are not implementation commitments:
+Tracked code-review findings are resolved or have an explicitly accepted owner decision. CR-002's 2026-12-24 Notes decision was explicitly superseded by the owner on 2026-12-26 and is being implemented in the current shared-identification PR. The remaining validation opportunities in [CODE_REVIEW.md](CODE_REVIEW.md) are not implementation commitments:
 
 - CR-001: Resolved by merged PR #258, which streams retained archive members in bounded 1 MiB chunks and uses rename-based rollback.
-- CR-002: Accepted current behavior. The project owner chose to retain the existing manual-identification Notes proposal behavior, including its replacement of existing Notes when the proposal is accepted. No implementation change is approved.
+- CR-002: The 2026-12-24 decision was superseded on 2026-12-26. Manual and Auto Run now use the same backend selection and metadata proposal rules. On a successful save, the complete Notes value is replaced by one new ComicForge provenance record; unmatched results and Dry Run do not write. The implementation is in the current PR branch, with CI pending.
 - CR-003: Resolved by merged PR #266. All bulk comic operations use the shared 500-item limit, with frontend enforcement and explicit folder truncation reporting.
 - CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
 - CR-005: Resolved by merged PR #277. The owner-approved Auto Migration behavior is implemented, including read-only inspection when Off, explicit migration choices, preservation of legacy metadata information, duplicate normalization, and reporting when automatic migration is On.
@@ -170,6 +172,7 @@ CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented 
 
 ## Current follow-up
 
+- Shared ComicVine identification refactor is in progress on branch `refactor/shared-identification-workflow`: manual and Auto Run now consume the same backend selection rules and metadata proposal builder; the duplicate frontend selector implementation is removed. The PR and CI verification are pending.
 - The three previously failing `Y: The Last Man` volumes remain undiagnosed. Their archive compatibility issue can be investigated separately if the owner returns to it; no error popup is retained in the file list.
 
 ## Verification required when resuming work
@@ -207,6 +210,6 @@ Successful Move operations now retain the moved comic names, final paths, and de
 
 ## CI performance follow-up
 
-The latest verified baseline is `main` at `54bb4796f556c2086126a2582d03c1afe08371a7`, merged PR #328. Post-merge Application CI run #51908440560 completed successfully with all seven jobs successful.
+The latest verified baseline is `main` at `517a9a4e04cad1026d215b80f6c6d84bfebf64d2`, merged PR #333. Post-merge Application CI run #51922448586 (#1565) completed successfully with all seven jobs successful.
 
 The approved CI optimization retains PR and push validation, backend/frontend/browser tests, repository integrity, configuration validation, and Docker checks. It caches Chromium browser binaries while retaining the known-working pinned Playwright runner installation and reinstalling system dependencies on each fresh runner. No change is made to the main-branch protection model or the post-merge validation trigger.
