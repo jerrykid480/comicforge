@@ -2476,7 +2476,7 @@ function AppContent() {
             {pickerError && <p className="error-message picker-error" role="alert">{pickerError}</p>}
             <div className="picker-list">
               {pickerLoading ? <p className="muted browser-message">Loading mapped directory...</p> : pickerBrowse?.entries.length ? pickerBrowse.entries.map((entry) => (
-                <div className={"file-row" + (entry.kind === "file" && pickerMode === "files" ? " selectable-file-row" + (pickerSelection.includes(entry.path) ? " selected" : "") : "")} key={entry.path} onClick={entry.kind === "file" && pickerMode === "files" ? () => togglePickerFile(entry.path) : undefined}>
+                <div className={"file-row" + (entry.kind === "file" && pickerMode === "files" ? " selectable-file-row" + (pickerSelection.includes(entry.path) ? " selected" : "") : "")} key={entry.path} onClick={entry.kind === "file" && pickerMode === "files" ? () => togglePickerFile(entry.path) : undefined} onDoubleClick={entry.kind === "file" && pickerMode === "files" ? (event) => { event.preventDefault(); event.stopPropagation(); setPickerMode(null); void inspectPaths([entry.path]); } : undefined}>
                   {entry.kind === "directory" ? (
                     <><Folder size={18} className="folder-icon" /><button className="entry-name folder-link" onClick={() => void browseTo(entry.path)}>{entry.name}</button><span className="entry-size">Folder</span></>
                   ) : pickerMode === "files" ? (
