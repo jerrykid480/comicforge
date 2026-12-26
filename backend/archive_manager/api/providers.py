@@ -290,24 +290,29 @@ def _comicvine_resource_id(value: Any, resource_prefix: str) -> int | None:
 
 @router.post("/issue-metadata")
 def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
-    """Fetch full ComicVine issue credits and return mapped ComicInfo fields."""
+    """Fetch issue enrichment and build the shared identified-metadata proposal."""
+    has_manual_selection = bool(request.selected_volume and request.selected_issue)
+    if bool(request.selected_volume) != bool(request.selected_issue):
+        raise HTTPException(status_code=422, detail="Selected volume and issue must be supplied together.")
+    if has_manual_selection:
+        selected_issue_id = _comicvine_resource_id(request.selected_issue.get("id"), "4000")
+        selected_volume_id = _comicvine_resource_id(request.selected_volume.get("id"), "4050")
+        selected_issue_volume = request.selected_issue.get("volume")
+        selected_issue_volume_id = _comicvine_resource_id(
+            selected_issue_volume.get("id") if isinstance(selected_issue_volume, dict) else None,
+            "4050",
+        )
+        if selected_issue_id != request.issue_id:
+            raise HTTPException(status_code=422, detail="The selected ComicVine issue does not match the requested issue ID.")
+        if selected_volume_id is None:
+            raise HTTPException(status_code=422, detail="The selected ComicVine volume must have a valid ID.")
+        if selected_issue_volume_id and selected_volume_id != selected_issue_volume_id:
+            raise HTTPException(status_code=422, detail="The selected issue does not belong to the selected ComicVine volume.")
+
     try:
         client = ComicVineClient(cache=cache_store)
         payload = client.get_issue(request.issue_id)
         issue = payload.get("results")
-        has_manual_selection = bool(request.selected_volume and request.selected_issue)
-        if has_manual_selection:
-            selected_issue_id = _comicvine_resource_id(request.selected_issue.get("id"), "4000")
-            selected_volume_id = _comicvine_resource_id(request.selected_volume.get("id"), "4050")
-            selected_issue_volume = request.selected_issue.get("volume")
-            selected_issue_volume_id = _comicvine_resource_id(
-                selected_issue_volume.get("id") if isinstance(selected_issue_volume, dict) else None,
-                "4050",
-            )
-            if selected_issue_id != request.issue_id:
-                raise HTTPException(status_code=422, detail="The selected ComicVine issue does not match the requested issue ID.")
-            if selected_volume_id and selected_issue_volume_id and selected_volume_id != selected_issue_volume_id:
-                raise HTTPException(status_code=422, detail="The selected issue does not belong to the selected ComicVine volume.")
         if not isinstance(issue, dict):
             if not has_manual_selection:
                 raise HTTPException(status_code=404, detail="ComicVine issue was not found.")
@@ -318,11 +323,12 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
             enriched = _comicvine_issue_to_comicinfo(issue, request.existing_metadata)
             enrichment_error = None
         volume = request.selected_volume or (issue.get("volume") if isinstance(issue.get("volume"), dict) else {})
-        metadata = enriched
-        if has_manual_selection:
-            metadata = build_identified_metadata(
+        metadata = (
+            build_identified_metadata(
                 request.existing_metadata or {}, volume, request.selected_issue, enriched,
             )
+            if has_manual_selection else enriched
+        )
         cover_date = str(issue.get("cover_date") or "")
         result = {
             "provider": "ComicVine",
@@ -336,7 +342,7 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
             result["enrichment_error"] = enrichment_error
         return result
     except ComicVineError as exc:
-        if request.selected_volume and request.selected_issue:
+        if has_manual_selection:
             return {
                 "provider": "ComicVine",
                 "issue_id": request.issue_id,
