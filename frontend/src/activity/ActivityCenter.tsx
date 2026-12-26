@@ -98,7 +98,8 @@ export default function ActivityCenter(){
    </button>
    {counts&&<div className="activity-counts">
     <Count label="Saved" value={displayCounts?.saved??0} tone="success" status="saved" active={activeFilter==="saved"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"saved")}/>
-    {dryRun&&snapshot&&<Count label="Changes" value={displayCounts?.changes??0} status="changes" active={activeFilter==="changes"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"changes")}/>}\n    <Count label="Unchanged" value={displayCounts?.unchanged??0} status="unchanged" active={activeFilter==="unchanged"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"unchanged")}/>
+    {dryRun&&snapshot&&<Count label="Changes" value={displayCounts?.changes??0} status="changes" active={activeFilter==="changes"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"changes")}/>}
+    <Count label="Unchanged" value={displayCounts?.unchanged??0} status="unchanged" active={activeFilter==="unchanged"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"unchanged")}/>
     <Count label="Unmatched" value={displayCounts?.unmatched??0} status="unmatched" active={activeFilter==="unmatched"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"unmatched")}/>
     <Count label="Failed" value={displayCounts?.failed??0} tone="danger" status="failed" active={activeFilter==="failed"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"failed")}/>
     {(displayCounts?.skipped??0)>0&&<Count label="Skipped" value={displayCounts?.skipped??0} status="skipped" active={activeFilter==="skipped"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"skipped")}/>}
