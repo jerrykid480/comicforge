@@ -452,3 +452,15 @@ Application CI run #1661 again passed 29 browser workflow tests and failed only 
 **Correction:** Remove the cache migration from the Move completion path. Update the result list, active comic, page, and bulk selection directly after the successful archive move. The next inspection at the new path rebuilds page names using the existing inspection flow. This keeps the lock until the authoritative archive response and parent result-state updates have been applied, without waiting on unrelated browser cache I/O.
 
 **Verification:** Awaiting fresh Application CI for this correction. No passing result is claimed yet.
+
+
+### CR-027: Move lock regression fixture inspected only one comic
+
+**Severity:** Medium, PR CI blocker  
+**Area:** `frontend/e2e/workflows.spec.mjs`
+
+Application CI run #1662 again failed only the Move navigation-lock test. The prior fixture configured a second comic in the file picker, but `openComic(page)` inspected only the first comic. Moving that only inspected result correctly left no active comic, so the Edit navigation control remained disabled after the operation lock was released. The test was asserting comic availability, not just lock release.
+
+**Correction:** Update the Move regression setup to select and inspect both comics before starting the move. After the first comic is moved, the second inspected comic remains available, allowing the test to distinguish an operation lock that failed to release from the expected no-active-comic state.
+
+**Verification:** A fresh Application CI run is required for this test-fixture correction. No passing result is claimed yet.
