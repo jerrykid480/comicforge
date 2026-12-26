@@ -293,8 +293,8 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail", 
 
   const coverActionRow = page.locator(".metadata-cover-action");
   await expect(coverActionRow).toHaveClass(/has-replacement/);
-  // Mobile layout intentionally hides the editor footer and exposes Save in the bottom navigation.
-  const saveButton = page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Save", exact: true });
+  // Desktop layout exposes Save in the detail header, not in the hidden editor footer.
+  const saveButton = page.locator(".desktop-edit-action-menu-top").getByRole("button", { name: "Save", exact: true });
   await expect(saveButton).toBeEnabled();
   await saveButton.click();
   await expect.poll(() => coverPreview.getAttribute("src")).not.toBe(originalSrc);
