@@ -2,7 +2,7 @@
 
 **Status:** Refreshed 2026-12-26 against `main` at `37e89e234526822619baeb253337cad8f300677f`, after merged PR #348. PR #347 and PR #348 are complete. PR #347 passed all seven pre-merge checks and post-merge Application CI run #52004506110 passed. PR #348 passed all required checks and post-merge Application CI run #52006938641 passed.
 
-**Workspace write-operation navigation lock:** Approved and in progress. Lock workspace tabs, mobile navigation, and file selection while archive-writing operations are active in Metadata Editor, Bulk Edit, Rename, and Move. Include pending-draft saves and deletes, keep previews/setup unlocked, release only after parent path/inspection updates, and clear only the successfully saved comic's Identify proposal.
+**Workspace write-operation navigation lock:** Approved and in progress. The Move completion path no longer waits for an IndexedDB page-name cache migration for comics removed from the current results; destination inspection rebuilds that cache. Fresh CI verification is pending. Lock workspace tabs, mobile navigation, and file selection while archive-writing operations are active in Metadata Editor, Bulk Edit, Rename, and Move. Include pending-draft saves and deletes, keep previews/setup unlocked, release only after parent path/inspection updates, and clear only the successfully saved comic's Identify proposal.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
