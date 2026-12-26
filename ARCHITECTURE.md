@@ -65,7 +65,7 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 
 ### Replace Cover modal
 
-The Technical & Pages tab opens a dedicated Replace Cover modal. Its drop area is a focusable paste target and accepts drag-and-drop; clicking it only gives it focus so Ctrl+V/Cmd+V can be used without first dismissing a file chooser. The separate Browse Image button is the explicit file-picker action. All three input methods set the same pending `File`, which remains staged for the existing metadata-save transaction. The modal does not write the archive until the user saves metadata.
+The Technical & Pages tab opens a dedicated Replace Cover modal. While the modal is open, a temporary document-level paste listener accepts clipboard image files regardless of which element has focus. The drop area accepts drag-and-drop, and the separate Browse Image button opens the file picker. All three input methods set the same pending `File`, which remains staged for the existing metadata-save transaction. The listener is removed when the modal closes, and the modal does not write the archive until the user saves metadata.
 
 ### Series-based Move
 

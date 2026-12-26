@@ -37,7 +37,7 @@ ComicForge is actively developed. The current workflow is user-directed: you cho
 5. Choose the series, select an issue, and compare the provider cover with the local cover.
 6. Apply the reviewed match to the workspace.
 7. Edit metadata individually or select multiple comics for bulk editing.
-8. In an individual editor, open Technical & Pages and choose **Replace Cover** to open the cover dialog. Use **Browse Image** to open the file picker, drag and drop an image, or click the drop area to focus it and paste an image from the clipboard. Clicking the drop area does not open the file picker. Closing the dialog keeps the selected replacement; use Remove pending replacement to clear it.
+8. In an individual editor, open Technical & Pages and choose **Replace Cover** to open the cover dialog. Use **Browse Image** to open the file picker, drag and drop an image, or press Ctrl+V / Cmd+V anywhere in the open Replace Cover dialog to paste an image from the clipboard. No preliminary click or focus action is required. Closing the dialog keeps the selected replacement; use Remove pending replacement to clear it.
 9. Save the changes.
 10. To move comics, select them in the file list, choose **Move** in the Actions area, review each proposed destination, and use **Choose folder** to override any row. Move uses the saved ComicInfo.xml Series value, so save pending metadata changes when prompted. 
 
