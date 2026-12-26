@@ -68,7 +68,7 @@ Manual identification made automatic series/issue decisions in a TypeScript copy
 
 The owner explicitly superseded the 2026-12-24 Notes decision on 2026-12-26. A successful manual identification save (when Notes is accepted) or successful Auto Run save replaces all prior Notes with exactly one fresh ComicForge provenance record. Failed/unmatched identification and Dry Run do not write Notes.
 
-**Status:** Implemented in the current shared-identification PR branch. Regression coverage verifies the single-note replacement, backend selection results for manual searches, and Auto Run proposal behavior. CI and final diff review remain pending until the PR checks complete.
+**Status:** Implemented in PR #334. Regression coverage verifies the single-note replacement, backend selection results for manual searches, and Auto Run proposal behavior. CI and final diff review remain pending until the PR checks complete.
 
 ### CR-003: Bulk comic operations need one consistent selection limit
 
