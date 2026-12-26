@@ -1053,7 +1053,9 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         automatic_selection = select_series(candidate_results, selection_context)
         cross_volume_candidates = cross_volume_search_candidates(candidate_results)
         cross_volume_candidate_ids = [
-            int(candidate["volume"]["id"]) for candidate in cross_volume_candidates
+            volume_id
+            for candidate in cross_volume_candidates
+            if (volume_id := _comicvine_resource_id(candidate.get("volume", {}).get("id"), "4050")) is not None
         ]
         return {
             "provider": "ComicVine",
