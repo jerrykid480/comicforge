@@ -74,7 +74,7 @@ export default function ActivityCenter(){
   const counts=a.counts;
   const expanded=expandedJob===a.jobId;
   const snapshot=a.jobId?jobDetails[a.jobId]:undefined;
-  const activeFilter=jobFilter?.jobId===a.jobId?jobFilter.status:null;
+  const activeFilter=jobFilter&&jobFilter.jobId===a.jobId?jobFilter.status:null;
   const dryRun=Boolean(snapshot?.job?.options?.dry_run);
   const visibleItems=snapshot?.items.filter(item=>{
    if(!activeFilter)return true;
