@@ -27,6 +27,10 @@ from archive_manager.services.collection_candidate_evidence import (
 from archive_manager.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
 )
+from archive_manager.services.identification_workflow import (
+    build_identified_metadata, describe_issue_selection, select_cross_volume_series,
+    select_issue, select_series,
+)
 
 router = APIRouter(prefix="/api/providers/comicvine", tags=["metadata providers"])
 
@@ -53,6 +57,8 @@ class VolumeSearchRequest(BaseModel):
 class IssueMetadataRequest(BaseModel):
     issue_id: int = Field(ge=1, le=2_147_483_647)
     existing_metadata: dict[str, Any] | None = None
+    selected_volume: dict[str, Any] | None = None
+    selected_issue: dict[str, Any] | None = None
 
 
 _COMICINFO_CREDIT_ROLES = {
@@ -186,6 +192,8 @@ class VolumeIssueSearchRequest(BaseModel):
     limit: int = Field(default=100, ge=1, le=100)
     max_pages: int = Field(default=100, ge=1, le=100)
     comic_path: str | None = Field(default=None, max_length=2_000)
+    preferred_saved_issue_id: int | None = Field(default=None, ge=1, le=2_147_483_647)
+    selection_volumes: list[dict[str, Any]] | None = Field(default=None, max_length=20)
 
 
 def _candidate(item: Any) -> bool:
@@ -287,19 +295,50 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
         client = ComicVineClient(cache=cache_store)
         payload = client.get_issue(request.issue_id)
         issue = payload.get("results")
+        has_manual_selection = bool(request.selected_volume and request.selected_issue)
         if not isinstance(issue, dict):
-            raise HTTPException(status_code=404, detail="ComicVine issue was not found.")
-        volume = issue.get("volume") if isinstance(issue.get("volume"), dict) else {}
+            if not has_manual_selection:
+                raise HTTPException(status_code=404, detail="ComicVine issue was not found.")
+            issue = request.selected_issue
+            enriched = {}
+            enrichment_error = "ComicVine did not return the selected issue details."
+        else:
+            enriched = _comicvine_issue_to_comicinfo(issue, request.existing_metadata)
+            enrichment_error = None
+        volume = request.selected_volume or (issue.get("volume") if isinstance(issue.get("volume"), dict) else {})
+        metadata = enriched
+        if has_manual_selection:
+            metadata = build_identified_metadata(
+                request.existing_metadata or {}, volume, request.selected_issue, enriched,
+            )
         cover_date = str(issue.get("cover_date") or "")
-        return {
+        result = {
             "provider": "ComicVine",
             "issue_id": request.issue_id,
             "series_year": str(volume.get("start_year") or "") or None,
             "issue_year": cover_date[:4] if len(cover_date) >= 4 and cover_date[:4].isdigit() else None,
-            "metadata": _comicvine_issue_to_comicinfo(issue, request.existing_metadata),
+            "metadata": metadata,
             "usage": comicvine_usage(),
         }
+        if enrichment_error:
+            result["enrichment_error"] = enrichment_error
+        return result
     except ComicVineError as exc:
+        if request.selected_volume and request.selected_issue:
+            return {
+                "provider": "ComicVine",
+                "issue_id": request.issue_id,
+                "series_year": str(request.selected_volume.get("start_year") or "") or None,
+                "issue_year": str(request.selected_issue.get("cover_date") or "")[:4] or None,
+                "metadata": build_identified_metadata(
+                    request.existing_metadata or {},
+                    request.selected_volume,
+                    request.selected_issue,
+                    {},
+                ),
+                "enrichment_error": str(exc),
+                "usage": comicvine_usage(),
+            }
         if "not configured" in str(exc).casefold():
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -555,6 +594,22 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
         # identification across several possible volumes, retain exact-number
         # filtering so unrelated publications do not overwhelm the comparison.
         candidates = ranked if single_volume or not target else exact_matches
+        automatic_selection = (
+            select_issue(
+                candidates, request.issue_number or "", request.preferred_saved_issue_id,
+                bool(request.collected_issue_range),
+            )
+            if single_volume else None
+        )
+        cross_volume_selection = None
+        if not single_volume and request.selection_volumes:
+            allowed_volumes = [
+                item for item in request.selection_volumes
+                if _comicvine_resource_id((item.get("volume") or {}).get("id"), "4050") in requested_volume_ids
+            ]
+            cross_volume_selection = select_cross_volume_series(
+                allowed_volumes, candidates, request.issue_number or "", request.year,
+            )
         return {
             "provider": "ComicVine",
             "volume_id": requested_volume_ids[0] if len(requested_volume_ids) == 1 else None,
@@ -566,6 +621,12 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
             "excluded_missing_volume": excluded_missing_volume,
             "exact_match_count": len(exact_matches),
             "pagination_stopped_for_unique_match": pagination_stopped_for_unique_match,
+            "automatic_selection": automatic_selection,
+            "automatic_selection_reason": describe_issue_selection(
+                candidates, automatic_selection, request.issue_number or "",
+                request.preferred_saved_issue_id, bool(request.collected_issue_range),
+            ) if single_volume else None,
+            "cross_volume_selection": cross_volume_selection,
             "candidates": candidates, "usage": comicvine_usage(),
             "scores_are_probabilities": False,
         }
@@ -945,8 +1006,32 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # which search interpretation discovered it. A failed saved ID is
         # shown separately for manual review, never duplicated in this list.
         ranked.sort(key=lambda item: item.score, reverse=True)
+        candidate_results = [
+            {
+                "volume": item.volume, "score": item.score,
+                "format": infer_publication_format(item.volume)[0],
+                "evidence": [
+                    e.__dict__ if hasattr(e, "__dict__") else {
+                        "code": e.code, "status": e.status, "score": e.score,
+                        "observed": e.observed, "candidate": e.candidate,
+                        "explanation": e.explanation,
+                    } for e in item.evidence
+                ],
+                "contained_issue_coverage": None, "coverage_status": "unknown",
+            }
+            for item in ranked
+        ]
+        selection_context = {
+            "search_skipped_for_verified_saved_id": bool(saved_id_was_verified and not request.force_search),
+            "saved_id_verification": saved_id_verification,
+            "saved_issue_resolution": resolved_saved if saved_id_was_verified else None,
+            "deep_search_triggered": cover_failed,
+            "filename_candidate_ids": sorted(filename_candidate_ids) if cover_failed and filename_series else [],
+        }
+        automatic_selection = select_series(candidate_results, selection_context)
         return {
             "provider": "ComicVine",
+            "automatic_selection": automatic_selection,
             "query": effective_series,
             "publisher_context": publisher_context,
             "total_results": search_info.get("total_results") if search_info else len(candidates),
@@ -989,21 +1074,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "warnings": warnings,
             "scores_are_probabilities": False,
             "usage": comicvine_usage(),
-            "candidates": [
-                {
-                    "volume": item.volume, "score": item.score,
-                    "format": infer_publication_format(item.volume)[0],
-                    "evidence": [
-                        e.__dict__ if hasattr(e, "__dict__") else {
-                            "code": e.code, "status": e.status, "score": e.score,
-                            "observed": e.observed, "candidate": e.candidate,
-                            "explanation": e.explanation,
-                        } for e in item.evidence
-                    ],
-                    "contained_issue_coverage": None, "coverage_status": "unknown",
-                }
-                for item in ranked
-            ],
+            "candidates": candidate_results,
         }
     except ComicVineError as exc:
         if "not configured" in str(exc).casefold():
