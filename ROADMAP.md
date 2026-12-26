@@ -26,7 +26,7 @@ Items should be added only after:
 
 **Series-based Move** is complete in merged PR #308. It adds a separate Move work area to the existing selection workflow. Each selected comic displays the saved ComicInfo.xml Series value and its remembered destination, with a per-row folder override. Filename-derived Series values are never used. Missing XML Series requires a manual destination. Pending metadata changes use the existing save-before-selection confirmation. The backend validates all destinations under the mapped library, refuses overwrite conflicts, rolls back a partially completed batch where possible, using same-filesystem no-overwrite moves, and updates persistent destination history only after successful moves. Browser page-name metadata follows the moved archive. The feature does not modify ComicInfo.xml. PR Application CI run #1438 passed all seven jobs.
 
-The cover replacement feature is complete, including its dedicated modal, selected-state styling, and preview refresh after a successful save. A follow-up regression fix is in progress for stale pending metadata being re-registered after a successful XML + cover save. The three previously failing `Y: The Last Man` volumes remain a separate undiagnosed field issue.
+The cover replacement feature is complete, including its dedicated modal, selected-state styling, and preview refresh after a successful save. The stale pending-metadata warning after a successful XML + cover save was fixed in merged PR #309, with a browser regression that opens a second comic after saving. The three previously failing `Y: The Last Man` volumes remain a separate undiagnosed field issue.
 
 ## Completed work
 
