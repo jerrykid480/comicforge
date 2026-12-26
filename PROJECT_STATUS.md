@@ -178,3 +178,8 @@ Series-based Move is implemented and merged in PR #308 (`461c05a7afcf41654083aad
 ## Move completion follow-up
 
 The Move workspace now removes successfully moved comics from the active bulk selection while retaining their completed result rows in the workspace with a **Moved** status and final path. Completed rows are informational and do not expose Choose folder or another move action. Choose folder remains available on active rows as the manual destination fallback. Unchanged comics remain selected and continue to be eligible for another action. Regression coverage verifies the successful-move result state.
+
+
+## Move selection list correction
+
+The successful-move lifecycle follow-up is being corrected so a moved comic is removed from the inspected results that populate the Selected Files list, rather than having its row path rewritten to the new location. The Move workspace retains the completed result and final destination. This prevents selecting a stale source-path entry after a move.
