@@ -1052,10 +1052,13 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         }
         automatic_selection = select_series(candidate_results, selection_context)
         cross_volume_candidates = cross_volume_search_candidates(candidate_results)
+        cross_volume_candidate_ids = [
+            int(candidate["volume"]["id"]) for candidate in cross_volume_candidates
+        ]
         return {
             "provider": "ComicVine",
             "automatic_selection": automatic_selection,
-            "cross_volume_candidates": cross_volume_candidates,
+            "cross_volume_candidate_ids": cross_volume_candidate_ids,
             "query": effective_series,
             "publisher_context": publisher_context,
             "total_results": search_info.get("total_results") if search_info else len(candidates),
