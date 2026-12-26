@@ -38,7 +38,7 @@ def test_settings_store_seeds_defaults_then_persists_across_instances(tmp_path: 
     assert saved_again["auto_repair"] is True
 
 
-def test_settings_store_removes_legacy_json_without_importing_it(tmp_path: Path):
+def test_settings_store_ignores_legacy_json_without_modifying_it(tmp_path: Path):
     legacy = tmp_path / "settings.json"
     legacy.write_text(
         '{"rename_format":"legacy value","issue_padding":5,"auto_repair":true}',
@@ -51,7 +51,8 @@ def test_settings_store_removes_legacy_json_without_importing_it(tmp_path: Path)
     assert settings == DEFAULT_SETTINGS
     assert configured is False
     assert store.stored_keys() == set()
-    assert not legacy.exists()
+    assert legacy.is_file()
+    assert legacy.read_text(encoding="utf-8").startswith("{\"rename_format\":\"legacy value\"")
 
 
 def test_settings_api_reads_and_updates_sqlite_preferences(tmp_path: Path, monkeypatch):
