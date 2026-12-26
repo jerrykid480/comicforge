@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 import threading
 from pathlib import Path
 from typing import Any
@@ -33,11 +34,11 @@ class AppSettingsStore:
         connection = sqlite3.connect(self.db_path, timeout=30)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA busy_timeout=30000")
-        connection.execute("PRAGMA journal_mode=WAL")
         return connection
 
     def _initialize(self) -> None:
-        with self._lock, self._connect() as connection:
+        with self._lock, closing(self._connect()) as connection:
+            connection.execute("PRAGMA journal_mode=WAL")
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS app_settings (
                     key TEXT PRIMARY KEY,
@@ -53,10 +54,11 @@ class AppSettingsStore:
                     for key, value in DEFAULT_SETTINGS.items()
                 ),
             )
+            connection.commit()
 
     def read(self) -> tuple[dict[str, Any], bool]:
         try:
-            with self._lock, self._connect() as connection:
+            with self._lock, closing(self._connect()) as connection:
                 rows = connection.execute(
                     "SELECT key, value_json FROM app_settings"
                 ).fetchall()
