@@ -661,6 +661,11 @@ test("previously tagged unverified series is first in manual choices and exclude
   await dialog.getByRole("button", { name: "Filter series results" }).click();
   const resultFilter = dialog.getByRole("searchbox", { name: "Filter displayed series results" });
   await expect(resultFilter).toBeVisible();
+  const filterToggle = dialog.getByRole("button", { name: "Close result filter" });
+  const filterToggleBox = await filterToggle.boundingBox();
+  const filterInputBox = await resultFilter.boundingBox();
+  expect(filterInputBox.x).toBeGreaterThan(filterToggleBox.x + filterToggleBox.width);
+  await expect(dialog.locator(".series-search-form")).toBeVisible();
   await resultFilter.fill("2025");
   await expect(cards).toHaveCount(2);
   await expect(previouslyTagged).toBeVisible();
