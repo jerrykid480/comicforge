@@ -8,6 +8,8 @@ from PIL import Image
 import pytest
 
 from archive_manager.api.files import InspectMappedRequest, RenameFilesRequest
+from archive_manager.api import files as files_api
+from archive_manager.services import move_history
 from archive_manager.api.settings import settings_store
 
 from archive_manager.main import app
@@ -763,3 +765,192 @@ def test_invalid_cover_upload_leaves_original_cbz_unchanged(tmp_path: Path, monk
 
     assert response.status_code == 422
     assert source.read_bytes() == original
+
+
+def _make_series_cbz(path: Path, series: str | None = "Batman") -> None:
+    with ZipFile(path, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+        if series is not None:
+            archive.writestr(
+                "ComicInfo.xml",
+                f"<ComicInfo><Series>{series}</Series></ComicInfo>".encode("utf-8"),
+            )
+
+
+def _use_move_history(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(move_history, "_database_path", lambda: tmp_path / "move-history.sqlite3")
+
+
+def test_move_uses_saved_comicinfo_series_and_remembers_destination(tmp_path: Path, monkeypatch) -> None:
+    incoming = tmp_path / "Incoming"
+    destination = tmp_path / "Library" / "Batman"
+    incoming.mkdir()
+    destination.mkdir(parents=True)
+    first = incoming / "Superman #001.cbz"
+    second = incoming / "Batman Issue 002.cbz"
+    _make_series_cbz(first, "Batman")
+    _make_series_cbz(second, "Batman")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_move_history(tmp_path, monkeypatch)
+
+    preview = client.post("/api/comics/move-preview", json={
+        "paths": ["Incoming/Superman #001.cbz"],
+    })
+    row = preview.json()["results"][0]
+    assert row["series"] == "Batman"
+    assert row["destination"] is None
+    assert row["ok"] is False
+
+    moved = client.post("/api/comics/move", json={
+        "paths": ["Incoming/Superman #001.cbz"],
+        "destinations": {"Incoming/Superman #001.cbz": "Library/Batman"},
+    })
+    assert moved.status_code == 200
+    assert moved.json()["ok"] is True
+    assert (destination / first.name).exists()
+    assert not first.exists()
+
+    next_preview = client.post("/api/comics/move-preview", json={
+        "paths": ["Incoming/Batman Issue 002.cbz"],
+    })
+    next_row = next_preview.json()["results"][0]
+    assert next_row["series"] == "Batman"
+    assert next_row["remembered_destination"] == "Library/Batman"
+    assert next_row["destination"] == "Library/Batman"
+    assert next_row["new_path"] == "Library/Batman/Batman Issue 002.cbz"
+    assert next_row["ok"] is True
+
+
+def test_move_does_not_use_filename_derived_series_when_xml_series_is_missing(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman 001.cbz"
+    _make_series_cbz(source, None)
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_move_history(tmp_path, monkeypatch)
+
+    response = client.post("/api/comics/move-preview", json={"paths": [source.name]})
+    row = response.json()["results"][0]
+    assert row["series"] is None
+    assert row["destination"] is None
+    assert row["ok"] is False
+    assert "Choose a destination folder" in row["error"]
+
+
+def test_move_rejects_existing_destination_without_overwriting(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Incoming.cbz"
+    destination = tmp_path / "Destination"
+    destination.mkdir()
+    _make_series_cbz(source)
+    (destination / source.name).write_bytes(b"keep existing")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_move_history(tmp_path, monkeypatch)
+
+    response = client.post("/api/comics/move-preview", json={
+        "paths": [source.name],
+        "destinations": {source.name: "Destination"},
+    })
+    assert response.status_code == 200
+    assert response.json()["results"][0]["ok"] is False
+    assert "already exists" in response.json()["results"][0]["error"]
+    assert source.exists()
+    assert (destination / source.name).read_bytes() == b"keep existing"
+
+
+def test_move_rejects_traversal_and_symlink_destinations(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Incoming.cbz"
+    outside = tmp_path.parent / (tmp_path.name + "-outside")
+    outside.mkdir()
+    _make_series_cbz(source)
+    (tmp_path / "escape").symlink_to(outside, target_is_directory=True)
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_move_history(tmp_path, monkeypatch)
+
+    traversal = client.post("/api/comics/move-preview", json={
+        "paths": [source.name], "destinations": {source.name: "../outside"},
+    })
+    assert traversal.json()["results"][0]["ok"] is False
+    symlink = client.post("/api/comics/move-preview", json={
+        "paths": [source.name], "destinations": {source.name: "escape"},
+    })
+    assert symlink.json()["results"][0]["ok"] is False
+    assert source.exists()
+
+
+def test_move_same_series_to_different_destinations_keeps_previous_history(tmp_path: Path, monkeypatch) -> None:
+    from archive_manager.services.move_history import get_move_destination, record_move_destinations
+
+    _use_move_history(tmp_path, monkeypatch)
+    assert record_move_destinations([("Batman", "Previously Saved")]) == ["batman"]
+    updated = record_move_destinations([("Batman", "Destination A"), (" batman ", "Destination B")])
+    assert updated == []
+    assert get_move_destination("BATMAN") == {
+        "series_name": "Batman",
+        "destination": "Previously Saved",
+    }
+
+
+def test_move_rolls_back_completed_files_if_a_later_rename_fails(tmp_path: Path, monkeypatch) -> None:
+    first = tmp_path / "First.cbz"
+    second = tmp_path / "Second.cbz"
+    destination = tmp_path / "Destination"
+    destination.mkdir()
+    _make_series_cbz(first)
+    _make_series_cbz(second)
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_move_history(tmp_path, monkeypatch)
+    original_link = files_api.os.link
+    calls = 0
+
+    def fail_second_move(source, target, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise OSError("simulated move failure")
+        return original_link(source, target, **kwargs)
+
+    monkeypatch.setattr(files_api.os, "link", fail_second_move)
+    response = client.post("/api/comics/move", json={
+        "paths": [first.name, second.name],
+        "destinations": {first.name: "Destination", second.name: "Destination"},
+    })
+    assert response.status_code == 500
+    assert first.exists()
+    assert second.exists()
+    assert not (destination / first.name).exists()
+    assert not (destination / second.name).exists()
+
+
+def test_move_does_not_overwrite_a_destination_created_after_preview(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Incoming.cbz"
+    destination = tmp_path / "Destination"
+    destination.mkdir()
+    _make_series_cbz(source)
+    target = destination / source.name
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_move_history(tmp_path, monkeypatch)
+    original_link = files_api.os.link
+    created = False
+
+    def create_destination_before_link(src, dst, **kwargs):
+        nonlocal created
+        if not created:
+            target.write_bytes(b"created by another process")
+            created = True
+        return original_link(src, dst, **kwargs)
+
+    monkeypatch.setattr(files_api.os, "link", create_destination_before_link)
+    response = client.post("/api/comics/move", json={
+        "paths": [source.name],
+        "destinations": {source.name: "Destination"},
+    })
+
+    assert response.status_code == 409
+    assert source.exists()
+    assert target.read_bytes() == b"created by another process"
+
+
+def test_move_series_normalization_preserves_words_and_punctuation() -> None:
+    from archive_manager.services.move_history import normalize_move_series
+
+    assert normalize_move_series("  Batman   ") == "batman"
+    assert normalize_move_series("The Batman") != normalize_move_series("Batman")
+    assert normalize_move_series("X-Men") != normalize_move_series("X Men")

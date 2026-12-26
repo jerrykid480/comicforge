@@ -3,6 +3,7 @@ import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Datab
 import ActivityCenter from "./activity/ActivityCenter";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
+import MoveWorkspace from "./MoveWorkspace";
 import BulkMetadataEditor from "./BulkMetadataEditor";
 import AutoRunModal from "./AutoRunModal";
 import { fetchComicVineIssueMetadata, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
@@ -112,11 +113,11 @@ function AppContent() {
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
   const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
-  const [desktopSection, setDesktopSection] = useState<"edit" | "auto-run" | "bulk-edit" | "rename">("edit");
+  const [desktopSection, setDesktopSection] = useState<"edit" | "auto-run" | "bulk-edit" | "rename" | "move">("edit");
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
-  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "rename" | "auto-run">("bulk-edit");
+  const [selectedBulkAction, setSelectedBulkAction] = useState<"bulk-edit" | "rename" | "auto-run" | "move">("bulk-edit");
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [autoRunOpen, setAutoRunOpen] = useState(false);
   const [autoRunRunning, setAutoRunRunning] = useState(false);
@@ -368,7 +369,7 @@ function AppContent() {
     }
   }, [isDesktop, desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
 
-  function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run") {
+  function startSelectedBulkAction(actionOverride?: "bulk-edit" | "rename" | "auto-run" | "move") {
     if (autoRunRunning) return;
     const action = actionOverride ?? selectedBulkAction;
     if (actionOverride) setSelectedBulkAction(actionOverride);
@@ -381,22 +382,27 @@ function AppContent() {
       setAutoRunOpen(false);
       setRenameOpen(false);
       setBulkEditOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
-    } else {
+    } else if (action === "rename") {
       setAutoRunOpen(false);
       setBulkEditOpen(false);
       setRenameOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
       setRenamePreview([]);
       setRenameError(null);
       if (selectedBulkCount > 0 && selectedPendingMetadataCount === 0) void previewRenames();
+    } else {
+      setAutoRunOpen(false);
+      setBulkEditOpen(false);
+      setRenameOpen(false);
     }
   }
 
-  type WorkspaceAction = "home" | "edit" | "actions" | "auto-run" | "bulk-edit" | "rename";
+  type WorkspaceAction = "home" | "edit" | "actions" | "auto-run" | "bulk-edit" | "rename" | "move";
 
   const workspaceActionItems = [
     { id: "auto-run" as const, label: "Auto Run", icon: Play },
     { id: "bulk-edit" as const, label: "Bulk Edit", icon: Pencil },
     { id: "rename" as const, label: "Rename", icon: FileArchive },
+    { id: "move" as const, label: "Move", icon: ArrowRightLeft },
   ];
 
   function returnToEditWorkspace() {
@@ -1119,6 +1125,26 @@ function AppContent() {
     if (activeResultPath === path) setActivePageNames(inspection.pages ?? []);
   }
 
+  async function handleMovedComics(
+    moved: Array<{ old_path: string; path: string }>,
+    unchanged: string[],
+  ) {
+    const movedPaths = new Map(moved.map((item) => [item.old_path, item.path]));
+    const pageNameResults = await Promise.allSettled(
+      [...movedPaths.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)),
+    );
+    setResults((current) => current.map((item) => movedPaths.has(item.path)
+      ? { ...item, path: movedPaths.get(item.path) as string }
+      : item));
+    if (activeResultPath && movedPaths.has(activeResultPath)) {
+      setActiveResultPath(movedPaths.get(activeResultPath) as string);
+    }
+    setBulkSelection(new Set([...moved.map((item) => item.path), ...unchanged]));
+    if (pageNameResults.some((result) => result.status === "rejected")) {
+      setError("The comics moved, but some browser page-name data could not be transferred. Reopen those comics to rebuild their page list.");
+    }
+  }
+
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
     if (paths.length > MAX_BULK_COMIC_ITEMS) {
@@ -1590,7 +1616,7 @@ function AppContent() {
       {pendingSelectionPath && (
         <ConfirmDialog
           title="Unsaved metadata changes"
-          description="This comic has unsaved metadata changes. Save them before adding it to the Bulk Edit or Rename selection?"
+          description="This comic has unsaved metadata changes. Save them before adding it to the Bulk Edit, Rename, or Move selection?"
           actions={[
             {
               label: "Save Changes & Select",
@@ -1793,6 +1819,7 @@ function AppContent() {
                   <select id="selected-bulk-action" value={selectedBulkAction} onChange={(event) => setSelectedBulkAction(event.target.value as typeof selectedBulkAction)}>
                     <option value="bulk-edit">Bulk edit</option>
                     <option value="rename">Rename selected</option>
+                    <option value="move">Move selected</option>
                     <option value="auto-run">Auto Run</option>
                   </select>
                   <button className="primary-button" onClick={() => startSelectedBulkAction()} disabled={selectedBulkAction === "auto-run" ? autoRunDisabled : selectedBulkAction === "rename" ? renameActionsDisabled : bulkActionsDisabled}>Start</button>
@@ -2099,7 +2126,7 @@ function AppContent() {
             window.setTimeout(() => setSaveFlash(false), 1100);
           }}
         />
-      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : <div className="workspace-tool-content">{renameOpen ? (
+      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
           <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button></header>
@@ -2117,7 +2144,12 @@ function AppContent() {
             </div>
           </section>
         </div>
-      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div>}
+      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div> : <div className="workspace-tool-content">{isDesktop ? <MoveWorkspace
+          paths={selectedBulkPaths}
+          pendingCount={selectedPendingMetadataCount}
+          onClose={returnToEditWorkspace}
+          onMoved={handleMovedComics}
+        /> : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Move selected comics</strong><span>Review each proposed destination in the Move workspace.</span></div>}</div>}
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileActionsOpen ? " actions-open" : ""}${mobileNavActive === "edit" && !mobileActionsOpen ? " edit-open" : ""}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
@@ -2362,6 +2394,17 @@ function AppContent() {
             </div>
             <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
           </section>
+        </div>
+      )}
+      {!isDesktop && desktopSection === "move" && (
+        <div className="modal-backdrop move-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) returnToEditWorkspace(); }}>
+          <MoveWorkspace
+            modal
+            paths={selectedBulkPaths}
+            pendingCount={selectedPendingMetadataCount}
+            onClose={returnToEditWorkspace}
+            onMoved={handleMovedComics}
+          />
         </div>
       )}
       {pickerMode && (
