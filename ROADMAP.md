@@ -12,6 +12,8 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
+Move application preferences to a dedicated SQLite database seeded with the current defaults. Do not add runtime import behavior for the former JSON file. Keep preferences independent of cache cleanup and preserve the existing `/api/settings` contract.
+
 CR-005 explicit inspection metadata migration controls were completed in merged PR #277.
 
 The CBZ copy-and-patch optimization was completed in PR #259.
