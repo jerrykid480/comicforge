@@ -1,4 +1,4 @@
-"""Backend Auto Run pipeline, kept in parity with the established frontend rules."""
+"""Durable Auto Run execution using the shared backend identification workflow."""
 from __future__ import annotations
 
 import re
@@ -6,7 +6,6 @@ from typing import Any, Callable
 
 from fastapi import HTTPException
 
-from archive_manager import __version__
 from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
 from archive_manager.api.providers import (
     IssueMetadataRequest, VolumeIssueSearchRequest, VolumeSearchRequest,
@@ -46,7 +45,7 @@ def _normalize_notes(notes: Any, product_name: str) -> str:
     return pattern.sub(r"\1<version>\2<timestamp>", str(notes or ""))
 
 
-remove duplicated metadata buildersdef _compare_metadata(
+def _compare_metadata(
     baseline: dict[str, Any], proposed: dict[str, str], series_year: Any,
 ) -> tuple[dict[str, Any], str | None]:
     # Build the complete final metadata object that the XML writer will use.
