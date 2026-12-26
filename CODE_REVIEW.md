@@ -1,8 +1,8 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `517a9a4e04cad1026d215b80f6c6d84bfebf64d2`; Title search preference correction in merged PR #331  
+**Review baseline:** `main` commit `fbe81fccf7c519105c83a077cf4c0e277472b010`; shared manual/Auto Run identification workflow in merged PR #334  
 **Reviewed:** 2026-12-26 (America/Phoenix), final implementation and CI review  
-**Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25. PR #331 merged as `0031f67cac87f2e7a6221d2e1eee4b3127dd9269`; PR CI run #1560 and post-merge CI run #1561 passed all seven jobs.  
+**Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25. PR #331 merged as `0031f67cac87f2e7a6221d2e1eee4b3127dd9269`; PR CI run #1560 and post-merge CI run #1561 passed all seven jobs. PR #334 merged as `fbe81fccf7c519105c83a077cf4c0e277472b010`; PR CI run #1586 and post-merge CI run #1588 passed all seven jobs.  
 **Review type:** Static code and architecture review, with focused regression and CI verification  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289. Merged PR #326 adds status-label styling and client-side per-run outcome filtering to Activity Center Auto Run history without changing the job API or persistence model.
 
@@ -29,7 +29,7 @@ The application has meaningful safeguards: mapped-path confinement, archive entr
 
 The review findings and risks are:
 1. CR-001, bounded-memory legacy metadata migration, resolved by merged PR #258.
-2. CR-002, Notes replacement and duplicated identification decisions, superseded by explicit owner direction and addressed in the current shared-workflow PR.
+2. CR-002, Notes replacement and duplicated identification decisions, resolved by merged PR #334.
 3. CR-003, consistent bulk comic operation limits, resolved by merged PR #266.
 4. CR-004, incremental Auto Run polling and bounded event responses, resolved by merged PR #268.
 5. CR-005, explicit metadata migration controls and Activity Center reporting, resolved by merged PRs #277, #279, #281, and #285.
@@ -68,7 +68,7 @@ Manual identification made automatic series/issue decisions in a TypeScript copy
 
 The owner explicitly superseded the 2026-12-24 Notes decision on 2026-12-26. A successful manual identification save (when Notes is accepted) or successful Auto Run save replaces all prior Notes with exactly one fresh ComicForge provenance record. Failed/unmatched identification and Dry Run do not write Notes.
 
-**Status:** Implemented in PR #334. Regression coverage verifies the single-note replacement, backend selection results for manual searches, and Auto Run proposal behavior. All seven Application CI jobs passed in run [#51927433671](https://github.com/jerrykid480/comicforge/actions/runs/51927433671), run #1586. Final diff review found no unrelated changes or unresolved comments; merge and post-merge verification remain pending.
+**Status:** Resolved by merged PR #334. Regression coverage verifies the single-note replacement, backend selection results for manual searches, cross-volume qualification, and Auto Run proposal behavior. All seven pre-merge Application CI jobs passed in run [#51927433671](https://github.com/jerrykid480/comicforge/actions/runs/51927433671), run #1586. All seven post-merge Application CI jobs passed in run [#51928009934](https://github.com/jerrykid480/comicforge/actions/runs/51928009934), run #1588. The Docker image was built and published; the push-event Docker smoke test was skipped by workflow design.
 
 ### CR-003: Bulk comic operations need one consistent selection limit
 
@@ -235,7 +235,8 @@ The frontend Node test suites cover display-only Notes normalization and automat
 
 ### CI verification at refreshed review
 
-- Verified `main` at `517a9a4e04cad1026d215b80f6c6d84bfebf64d2`, after merged PR #333. Post-merge Application CI run [#51922448586](https://github.com/jerrykid480/comicforge/actions/runs/51922448586), run #1565, completed successfully with all seven jobs.
+- Verified `main` at `fbe81fccf7c519105c83a077cf4c0e277472b010`, after merged PR #334. Post-merge Application CI run [#51928009934](https://github.com/jerrykid480/comicforge/actions/runs/51928009934), run #1588, completed successfully with all seven jobs. The Docker image build and publish succeeded; the push-event smoke test was skipped by workflow design.
+- PR Application CI run [#51927433671](https://github.com/jerrykid480/comicforge/actions/runs/51927433671), run #1586, completed successfully with all seven jobs, including the PR Docker runtime smoke test.
 - Historical baseline for PR #289: merge commit `d5e9c949ee8ddcd85b59c5e7890e11efc25942fe`.
 - Post-merge Application CI run [#51773549552](https://github.com/jerrykid480/comicforge/actions/runs/51773549552), run #1342, completed successfully. All seven jobs passed: frontend identification tests and build, application-change detection, repository integrity, branding validation, backend tests, Compose validation, and Docker build/publish. The Docker runtime smoke-test step was skipped on the push event by design; it passed in the PR workflow.
 - The PR #289 merge commit signature is verified by GitHub.
