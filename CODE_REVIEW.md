@@ -1,21 +1,22 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `b5745e1885cfe740c13d8ee6d08c68abe3f8c1e5`; implementation review for PR #328  
-**Reviewed:** 2026-12-26 (America/Phoenix), PR #328 static implementation review  
+**Review baseline:** `main` commit `27d6b4a58cbe31a4a01472e1baa21d7705416ae1`; Title search preference follow-up  
+**Reviewed:** 2026-12-26 (America/Phoenix), follow-up static implementation review  
 **Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
-**Review type:** Static code and architecture review; PR #328 Application CI passed all seven jobs in run #1520  
+**Review type:** Static code and architecture review; follow-up CI pending  
 **Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289. Merged PR #326 adds status-label styling and client-side per-run outcome filtering to Activity Center Auto Run history without changing the job API or persistence model.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 
-## PR #328, ComicVine Stage One search field preferences
+## Current follow-up, ComicVine initial Title search preference
 
-- The two settings are stored in the existing SQLite app-settings table and default to enabled. The settings API accepts each boolean independently.
-- The provider reads the settings once per Stage One request and applies them to all query interpretations. The same enabled-field rules are used in the returned `search_queries` diagnostics.
-- Candidate ranking still receives the unmodified metadata title and series year. The toggles do not change the metadata draft or save payload.
-- The Issue tab uses separate field labels, a dedicated Search row, and a separate Use match label, avoiding nested labels and horizontal competition between the controls.
-- Backend tests cover all four toggle combinations and verify that ranking inputs remain present. The browser regression checks independent persistence and absence of a ComicInfo save request.
-- Static review found no unrelated scope changes. All seven Application CI jobs passed in run [#51907824775](https://github.com/jerrykid480/comicforge/actions/runs/51907824775), including frontend identification tests and build, backend tests, repository integrity, Compose validation, branding validation, application-change detection, and Docker image build. No unresolved review threads or PR comments remain.
+- The Title preference remains in the SQLite settings database, defaults to enabled, and saves immediately.
+- Manual initial identification sends an explicit Title-query preference. When disabled, the initial query is Series only; when enabled, it is Series plus Issue title without duplicate inclusion.
+- Auto Run reads the same persisted preference for its initial provider search. It retains the original Title metadata for candidate ranking.
+- Later manual Re-search omits the initial-search flag and preserves the pre-preference title-appending behavior.
+- The Year setting and API field are removed. The settings store deletes the obsolete Year key, and Year query construction returns to the pre-PR #328 rule, appending Year only when an Issue title is present.
+- The UI control is a compact magnifying-glass popover immediately before Identify. Metadata field layout and pending-change controls no longer contain search switches.
+- Regression coverage targets initial query construction, ranking metadata, unchanged Re-search behavior, Auto Run preference propagation, persistence, and Year-setting removal. CI and final diff review are pending.
 
 ## 1. Executive summary
 
