@@ -343,3 +343,11 @@ The Move workspace remains mounted while the shared selection changes. Its per-c
 **Regression coverage:** Choose a manual destination, deselect the comic, and reselect it. Verify the remembered destination is restored, the preview request no longer contains the stale override, and no clear-override action is shown.
 
 **Status:** Resolved by merged PR #315 (`2d52af86babd94ea7b8d84094654444320e1079f`). The regression and all seven PR checks passed in Application CI run #1460; all seven post-merge checks passed in run #1461.
+
+## CI performance optimization review
+
+**Baseline:** `main` at `54bb4796f556c2086126a2582d03c1afe08371a7`; post-merge Application CI run #1522 completed successfully.
+
+The first implementation attempt moved Playwright into a manually edited npm lockfile. CI showed that this lockfile was not consistent with npm's dependency graph: `npm ci` failed because `fsevents@2.3.3` was missing. The attempted CLI installation also exposed incomplete binary metadata. The package manifest and lockfile changes are therefore reverted instead of continuing to hand-edit generated dependency metadata.
+
+The revised approach retains the existing pinned `npm install --no-save --package-lock=false @playwright/test@1.56.1` step and caches the Chromium browser directory using the runner OS and Playwright version. It installs Chromium system dependencies on every runner and downloads the browser only on a cache miss. Full tests, build, repository-integrity checks, Compose/branding validation, PR Docker build/smoke test, and post-merge validation/publishing remain enabled. Verify the cache miss and cache hit paths in CI before claiming a measured speedup.

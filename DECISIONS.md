@@ -80,3 +80,9 @@ The project uses the repository-level [AGENTS.md](AGENTS.md) as the implementati
 ### Move results in Activity Center
 
 Accepted: successful Move activity is shown as a compact disclosure row in Activity Center, following Auto Run's expandable result pattern. Expanding the row lists each moved comic and its final destination. The detail payload remains session-only with the existing operation notification lifecycle; no separate persistent move-history system is introduced.
+
+## CI performance and coverage
+
+Keep the full backend, frontend identification, Playwright browser, build, repository-integrity, configuration, and Docker validation coverage on pull requests. Keep the post-merge push workflow and Docker publishing gated on the same successful validation jobs; do not remove push validation or assume every main-branch update came through a validated pull request.
+
+Keep the pinned Playwright test runner installation separate from the frontend lockfile until its dependency graph can be generated and verified by npm itself. Cache the Playwright Chromium browser binaries by runner OS and pinned Playwright version. Always install Chromium's operating-system dependencies on fresh runners, even when the browser binary cache hits. A cache miss installs the pinned Chromium browser. Keep browser tests and Docker PR smoke testing enabled.
