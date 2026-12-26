@@ -254,7 +254,7 @@ def test_search_preferences_only_change_stage_one_query_and_keep_ranking_metadat
     ))
 
     assert client.search_calls == [(expected_query, 100, 0)]
-    assert result["search_queries"] == [expected_query]
+    assert result["deep_search_queries"] == [expected_query]
     assert any(
         call.get("title") == "Extremis" and call.get("year") == "2018"
         for call in ranking_calls
@@ -532,8 +532,8 @@ def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypa
     assert result["deep_search_triggered"] is True
     assert result["filename_evidence"]["series"] == "Iron Man"
     assert result["filename_evidence"]["issue_number"] == "001"
-    assert result["deep_search_queries"] == ["Batman", "Iron Man"]
-    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2025"]
+    assert result["deep_search_queries"] == ["Batman 2025", "Iron Man 2024"]
+    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2024"]
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
 
 
@@ -775,10 +775,11 @@ def test_failed_saved_cover_sorts_all_suggestions_by_score_not_filename_source(m
     class MultiQueryClient(FakeComicVineClient):
         def search_volumes(self, query, *, limit, offset):
             self.search_calls.append((query, limit, offset))
-            results = {
-                "Iron Man": [filename_candidate],
-                "Iron Man - Demon in a Bottle": [higher_scoring_candidate],
-            }.get(query, [])
+            results = (
+                [higher_scoring_candidate]
+                if "Demon in a Bottle" in query
+                else [filename_candidate]
+            )
             return {"results": results, "number_of_total_results": len(results)}
 
     client = MultiQueryClient(
