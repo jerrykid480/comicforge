@@ -504,7 +504,7 @@ test("individual metadata save locks workspace navigation until the archive writ
   let releaseSave, signalSaveStarted;
   const saveStarted = new Promise((resolve) => { signalSaveStarted = resolve; });
   const saveGate = new Promise((resolve) => { releaseSave = resolve; });
-  await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.continue(); });
+  await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.fallback(); });
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Saved");
@@ -529,7 +529,7 @@ test("mobile Home navigation stays disabled during an individual metadata save",
   let releaseSave, signalSaveStarted;
   const saveStarted = new Promise((resolve) => { signalSaveStarted = resolve; });
   const saveGate = new Promise((resolve) => { releaseSave = resolve; });
-  await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.continue(); });
+  await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.fallback(); });
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Mobile Saved");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await saveStarted;
@@ -544,7 +544,7 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   let releaseSave, signalSaveStarted;
   const saveStarted = new Promise((resolve) => { signalSaveStarted = resolve; });
   const saveGate = new Promise((resolve) => { releaseSave = resolve; });
-  await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.continue(); });
+  await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.fallback(); });
   await openComic(page);
   await startWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
@@ -566,7 +566,7 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   let releaseRename, signalRenameStarted;
   const renameStarted = new Promise((resolve) => { signalRenameStarted = resolve; });
   const renameGate = new Promise((resolve) => { releaseRename = resolve; });
-  await page.route("**/api/comics/rename", async (route) => { signalRenameStarted(); await renameGate; await route.continue(); });
+  await page.route("**/api/comics/rename", async (route) => { signalRenameStarted(); await renameGate; await route.fallback(); });
   await openComic(page);
   await startWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
@@ -587,7 +587,7 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   let releaseMove, signalMoveStarted;
   const moveStarted = new Promise((resolve) => { signalMoveStarted = resolve; });
   const moveGate = new Promise((resolve) => { releaseMove = resolve; });
-  await page.route("**/api/comics/move", async (route) => { signalMoveStarted(); await moveGate; await route.continue(); });
+  await page.route("**/api/comics/move", async (route) => { signalMoveStarted(); await moveGate; await route.fallback(); });
   await openComic(page);
   await startWorkspaceAction(page, "Move");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
