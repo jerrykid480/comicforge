@@ -319,7 +319,7 @@ def _build_volume_search_query(
     series: str,
     title: str | None = None,
     year: str | int | None = None,
- ) -> str:
+) -> str:
     """Build a ComicVine provider query from series, optional title, and year."""
     parts = [" ".join(str(series or "").split())]
     normalized_series = " ".join(parts[0].casefold().split())
