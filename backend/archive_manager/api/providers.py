@@ -28,8 +28,8 @@ from archive_manager.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
 )
 from archive_manager.services.identification_workflow import (
-    build_identified_metadata, describe_issue_selection, select_cross_volume_series,
-    select_issue, select_series,
+    build_identified_metadata, cross_volume_search_candidates, describe_issue_selection,
+    select_cross_volume_series, select_issue, select_series,
 )
 
 router = APIRouter(prefix="/api/providers/comicvine", tags=["metadata providers"])
@@ -1047,9 +1047,11 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             "filename_candidate_ids": sorted(filename_candidate_ids) if cover_failed and filename_series else [],
         }
         automatic_selection = select_series(candidate_results, selection_context)
+        cross_volume_candidates = cross_volume_search_candidates(candidate_results)
         return {
             "provider": "ComicVine",
             "automatic_selection": automatic_selection,
+            "cross_volume_candidates": cross_volume_candidates,
             "query": effective_series,
             "publisher_context": publisher_context,
             "total_results": search_info.get("total_results") if search_info else len(candidates),
