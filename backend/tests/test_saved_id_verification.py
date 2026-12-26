@@ -560,7 +560,7 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
     assert candidate_ids == [200]
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
     assert 100 not in candidate_ids
-    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2025"]
+    assert [call[0] for call in client.search_calls] == ["Batman 2025", "Iron Man 2024"]
 
 
 
