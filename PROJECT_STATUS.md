@@ -2,8 +2,6 @@
 
 **PR #314** is merged as `1df9e352554b57f77d800c95b22b6c1671a3b367`. Replace Cover image paste now works anywhere in the open modal through a temporary document-level listener.
 
-
-
 **PR #311** is merged as `8a789a0b96e120f57e35cb0b70aa8baa23c05a03`. Open Files now requests a fresh browse snapshot when reopened, when Refresh is pressed, and when Comics root is selected, while pagination retains its current snapshot. The Playwright regression verifies reopen and refresh against changing root-directory contents. PR Application CI run [#51875499150](https://github.com/jerrykid480/comicforge/actions/runs/51875499150), run #1446, passed all seven jobs. Post-merge Application CI run [#51876884430](https://github.com/jerrykid480/comicforge/actions/runs/51876884430), run #1447, is still running at this documentation update; its backend, Compose, repository-integrity, change-detection, and branding jobs have passed, while the frontend job is installing Chromium. Nested-folder behavior follows the same path-independent frontend logic but has not been field-tested.
 
 **PR #310** is merged as `548b2b5f26bde1680e4358858821c19727e2e83f`. It refreshes `PROJECT_STATUS.md`, `CODE_REVIEW.md`, and `ROADMAP.md` after PR #309.
