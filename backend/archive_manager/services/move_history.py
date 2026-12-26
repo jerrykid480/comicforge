@@ -44,16 +44,27 @@ def normalize_move_series(value: object) -> str:
     return re.sub(r"\\s+", " ", str(value or "").strip()).casefold()
 
 
+def get_move_destinations(series_names: Iterable[str]) -> dict[str, dict[str, str]]:
+    """Load all remembered destinations for a selection with one SQLite query."""
+    keys = sorted({normalize_move_series(value) for value in series_names} - {""})
+    if not keys:
+        return {}
+    placeholders = ",".join("?" for _ in keys)
+    with _LOCK, _connect() as connection:
+        rows = connection.execute(
+            "SELECT normalized_series, series_name, destination "
+            f"FROM series_move_destinations WHERE normalized_series IN ({placeholders})",
+            keys,
+        ).fetchall()
+    return {row["normalized_series"]: {
+        "series_name": row["series_name"],
+        "destination": row["destination"],
+    } for row in rows}
+
+
 def get_move_destination(series_name: str) -> dict[str, str] | None:
     key = normalize_move_series(series_name)
-    if not key:
-        return None
-    with _LOCK, _connect() as connection:
-        row = connection.execute(
-            "SELECT series_name, destination FROM series_move_destinations WHERE normalized_series=?",
-            (key,),
-        ).fetchone()
-    return dict(row) if row else None
+    return get_move_destinations([series_name]).get(key)
 
 
 def record_move_destinations(entries: Iterable[tuple[str, str]]) -> list[str]:
