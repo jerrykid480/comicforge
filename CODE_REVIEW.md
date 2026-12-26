@@ -1,10 +1,10 @@
 # ComicForge Code Review Report
 
-**Review baseline:** `main` commit `2d52af86babd94ea7b8d84094654444320e1079f`  
-**Reviewed:** 2026-12-25 (America/Phoenix), baseline refresh after PR #315  
+**Review baseline:** `main` commit `6479ee9a9c2ddf660b3672589f968beaf026a160`  
+**Reviewed:** 2026-12-26 (America/Phoenix), baseline refresh after PR #325  
 **Finding update:** CR-019 resolved by merged PR #311 (`8a789a0b96e120f57e35cb0b70aa8baa23c05a03`); PR Application CI run #1446 passed all seven jobs. CR-012 reviewed against `main` commit `0484b0d474a48c29c241494622723da24c7f9ee6`; CR-013 implemented by merged PR #298 (`8bb42bd4cf860eebe2eee95408b7015dfdbe8f0b`) and verified on 2026-12-25  
 **Review type:** Static code and architecture review, with current CI results verified  
-**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289.
+**Implementation follow-up:** CR-001 was resolved by merged PR #258. The CBZ copy-and-patch optimization was implemented by merged PR #259. CR-003 was resolved by merged PR #266. CR-010 browser regression coverage was completed by merged PR #287. Activity Center XML write/conversion method reporting was completed by merged PR #289. The current follow-up adds status-label styling and client-side per-run outcome filtering to Activity Center Auto Run history without changing the job API or persistence model.
 
 This report records findings and risks. It is not an approved implementation backlog. Do not make behavior changes from this list without confirming scope with the project owner.
 

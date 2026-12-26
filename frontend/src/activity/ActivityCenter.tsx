@@ -3,15 +3,25 @@ import { Activity as ActivityIcon, CheckCircle2, CircleAlert, Clock3, ChevronDow
 import { useActivity } from "./ActivityContext";
 import type { ActivityItem, AutoRunItem } from "./activityTypes";
 
-type JobSnapshot={items:AutoRunItem[]};
-const outcomeLabel=(status:string)=>({saved:"Saved",unchanged:"Unchanged",unmatched:"Unmatched",failed:"Failed",skipped:"Skipped",pending:"Waiting",running:"Processing"}[status]??status);
+type JobSnapshot={job?:{options?:{dry_run?:boolean}};items:AutoRunItem[]};
+const outcomeDetails=(item:AutoRunItem,dryRun:boolean)=>{
+ const changed=item.status==="unchanged"&&dryRun&&item.result?.outcome==="changes";
+ const status=changed?"changes":item.status;
+ const labels:Record<string,string>={saved:"Saved",changes:"Changes",unchanged:"Unchanged",unmatched:"Unmatched",failed:"Failed",skipped:"Skipped",pending:"Queued",running:"Identifying"};
+ return {label:labels[status]??status,className:status==="running"?"identifying":status==="pending"?"queued":status};
+};
 const formatDate=(timestamp:number)=>new Date(timestamp).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
 const formatDuration=(start:number,end:number)=>{const seconds=Math.max(0,Math.floor((end-start)/1000));if(seconds<60)return `${seconds}s`;const minutes=Math.floor(seconds/60);return minutes<60?`${minutes}m ${seconds%60}s`:`${Math.floor(minutes/60)}h ${minutes%60}m`;};
-function Count({label,value,tone}:{label:string;value:number;tone?:string}){return <div className={`activity-count ${tone??""}`}><strong>{value}</strong><span>{label}</span></div>;}
+function Count({label,value,tone,status,active=false,onClick,disabled=false}:{label:string;value:number;tone?:string;status?:string;active?:boolean;onClick?:()=>void;disabled?:boolean}){
+ const labelNode=status?<span className={`auto-run-file-status ${status}`}>{label}</span>:<span>{label}</span>;
+ if(!onClick)return <div className={`activity-count ${tone??""}`}><strong>{value}</strong>{labelNode}</div>;
+ return <button type="button" className={`activity-count activity-count-filter ${tone??""}`} onClick={onClick} aria-pressed={active} aria-label={`Filter Auto Run history by ${label} (${value})`} disabled={disabled}><strong>{value}</strong>{labelNode}</button>;
+}
 export default function ActivityCenter(){
  const {activities,dismissActivity,clearCompleted,refreshActivities}=useActivity();
  const [open,setOpen]=useState(false);
  const [expandedJob,setExpandedJob]=useState<string|null>(null);
+ const [jobFilter,setJobFilter]=useState<{jobId:string;status:string}|null>(null);
  const [expandedMove,setExpandedMove]=useState<string|null>(null);
  const [jobDetails,setJobDetails]=useState<Record<string,JobSnapshot>>({});
  const [loadingJobs,setLoadingJobs]=useState<Record<string,boolean>>({});
@@ -32,8 +42,16 @@ export default function ActivityCenter(){
  };
  const toggleJob=(jobId?:string)=>{
   if(!jobId)return;
-  if(expandedJob===jobId){setExpandedJob(null);return;}
-  setExpandedJob(jobId);setJobErrors(v=>({...v,[jobId]:""}));void loadJob(jobId);
+  if(expandedJob===jobId){setExpandedJob(null);setJobFilter(null);return;}
+  setExpandedJob(jobId);setJobFilter(null);setJobErrors(v=>({...v,[jobId]:""}));void loadJob(jobId);
+ };
+ const filterJob=(jobId:string|undefined,status:string)=>{
+  if(!jobId)return;
+  const same=jobFilter?.jobId===jobId&&jobFilter.status===status;
+  setExpandedJob(jobId);
+  setJobFilter(same?null:{jobId,status});
+  setJobErrors(v=>({...v,[jobId]:""}));
+  void loadJob(jobId);
  };
  const renderMoveActivity=(a:ActivityItem)=>{
   const expanded=expandedMove===a.id;
@@ -56,6 +74,20 @@ export default function ActivityCenter(){
   const counts=a.counts;
   const expanded=expandedJob===a.jobId;
   const snapshot=a.jobId?jobDetails[a.jobId]:undefined;
+  const activeFilter=jobFilter&&jobFilter.jobId===a.jobId?jobFilter.status:null;
+  const dryRun=Boolean(snapshot?.job?.options?.dry_run);
+  const visibleItems=snapshot?.items.filter(item=>{
+   if(!activeFilter)return true;
+   if(activeFilter==="changes")return dryRun&&item.status==="unchanged"&&item.result?.outcome==="changes";
+   if(activeFilter==="unchanged"&&dryRun)return item.status==="unchanged"&&item.result?.outcome!=="changes";
+   return item.status===activeFilter;
+  })??[];
+  const displayCounts=counts?{
+   ...counts,
+   unchanged:dryRun&&snapshot?snapshot.items.filter(item=>item.status==="unchanged"&&item.result?.outcome!=="changes").length:counts.unchanged,
+   changes:dryRun&&snapshot?snapshot.items.filter(item=>item.status==="unchanged"&&item.result?.outcome==="changes").length:0,
+  }:undefined;
+  const activeFilterLabel=activeFilter?({saved:"Saved",changes:"Changes",unchanged:"Unchanged",unmatched:"Unmatched",failed:"Failed",skipped:"Skipped"}[activeFilter]??activeFilter):"";
   const statusLabel=a.status==="running"?"In progress":a.status==="error"?"Needs attention":"Completed";
   return <article className={`activity-item activity-result ${a.status} activity-job`} key={a.id}>
    <button type="button" className="activity-job-toggle" onClick={()=>toggleJob(a.jobId)} aria-expanded={expanded}>
@@ -65,21 +97,24 @@ export default function ActivityCenter(){
     {expanded?<ChevronDown size={17}/>:<ChevronRight size={17}/>}
    </button>
    {counts&&<div className="activity-counts">
-    <Count label="Saved" value={counts.saved} tone="success"/>
-    <Count label="Unchanged" value={counts.unchanged}/>
-    <Count label="Unmatched" value={counts.unmatched}/>
-    <Count label="Failed" value={counts.failed} tone="danger"/>
-    {counts.skipped>0&&<Count label="Skipped" value={counts.skipped}/>}
+    <Count label="Saved" value={displayCounts?.saved??0} tone="success" status="saved" active={activeFilter==="saved"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"saved")}/>
+    {dryRun&&snapshot&&<Count label="Changes" value={displayCounts?.changes??0} status="changes" active={activeFilter==="changes"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"changes")}/>}
+    <Count label="Unchanged" value={displayCounts?.unchanged??0} status="unchanged" active={activeFilter==="unchanged"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"unchanged")}/>
+    <Count label="Unmatched" value={displayCounts?.unmatched??0} status="unmatched" active={activeFilter==="unmatched"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"unmatched")}/>
+    <Count label="Failed" value={displayCounts?.failed??0} tone="danger" status="failed" active={activeFilter==="failed"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"failed")}/>
+    {(displayCounts?.skipped??0)>0&&<Count label="Skipped" value={displayCounts?.skipped??0} status="skipped" active={activeFilter==="skipped"} disabled={!a.jobId} onClick={()=>filterJob(a.jobId,"skipped")}/>}
     {a.status==="running"&&<Count label="Remaining" value={counts.pending+counts.running}/>}
    </div>}
    {a.detail&&<p className="activity-job-error">{a.detail}</p>}
    {expanded&&<div className="activity-job-details">
     {loadingJobs[a.jobId??""]&&<p className="muted">Loading comic results…</p>}
     {jobErrors[a.jobId??""]&&<p className="activity-job-error">{jobErrors[a.jobId??""]}</p>}
-    {snapshot&&snapshot.items.length>0&&snapshot.items.map(item=><div className="activity-job-item" key={item.id}>
+    {activeFilter&&<div className="activity-filter-state"><span>Showing {activeFilterLabel} comics</span><button type="button" className="secondary-button" onClick={()=>setJobFilter(null)}>Show all</button></div>}
+    {snapshot&&visibleItems.length>0&&visibleItems.map(item=>{const outcome=outcomeDetails(item,dryRun);return <div className="activity-job-item" key={item.id}>
       <div><strong>{item.path.split(/[\\/]/).pop()??item.path}</strong><small>{item.path}</small>{item.error&&<small className="activity-job-error">{item.error}</small>}</div>
-      <span className={`activity-item-status ${item.status}`}>{outcomeLabel(item.status)}</span>
-     </div>)}
+      <span className={`auto-run-file-status ${outcome.className}`}>{outcome.label}</span>
+     </div>;})}
+    {snapshot&&visibleItems.length===0&&<p className="muted">{activeFilter?"No comics match this filter.":"No comic results available."}</p>}
    </div>}
   </article>;
  };
