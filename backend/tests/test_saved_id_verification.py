@@ -208,22 +208,15 @@ def test_force_search_bypasses_verified_saved_id_shortcut(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("include_title", "include_year", "expected_query"),
+    ("include_title", "expected_query"),
     [
-        (True, True, "Iron Man Extremis 2025"),
-        (True, False, "Iron Man Extremis"),
-        (False, True, "Iron Man 2025"),
-        (False, False, "Iron Man"),
+        (True, "Iron Man Extremis 2025"),
+        (False, "Iron Man 2025"),
     ],
 )
-def test_search_preferences_only_change_stage_one_query_and_keep_ranking_metadata(
-    monkeypatch, include_title, include_year, expected_query,
+def test_initial_title_preference_changes_only_query_and_preserves_ranking_metadata(
+    monkeypatch, include_title, expected_query,
 ):
-    settings = {
-        "comicvine_search_include_title": include_title,
-        "comicvine_search_include_year": include_year,
-    }
-    monkeypatch.setattr(providers.settings_store, "read", lambda: (settings, True))
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
         "start_year": "2016",
@@ -251,6 +244,7 @@ def test_search_preferences_only_change_stage_one_query_and_keep_ranking_metadat
     result = providers.search_volumes(providers.VolumeSearchRequest(
         query="Iron Man", publisher="Marvel", year="2025", series_year="2018",
         title="Extremis", issue_number="1", notes=_notes(), force_search=True,
+        include_title_in_query=include_title,
     ))
 
     assert client.search_calls == [(expected_query, 100, 0)]
@@ -259,6 +253,30 @@ def test_search_preferences_only_change_stage_one_query_and_keep_ranking_metadat
         call.get("title") == "Extremis" and call.get("year") == "2018"
         for call in ranking_calls
     )
+
+
+def test_research_without_initial_title_flag_keeps_original_query_behavior(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2016",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    iron_man = {
+        "id": 200, "name": "Iron Man", "publisher": {"name": "Marvel"},
+        "start_year": "2018",
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[iron_man])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+
+    providers.search_volumes(providers.VolumeSearchRequest(
+        query="Iron Man", publisher="Marvel", year="2025", series_year="2018",
+        title="Extremis", issue_number="1", notes=_notes(), force_search=True,
+    ))
+
+    assert client.search_calls == [("Iron Man Extremis 2025", 100, 0)]
 
 
 def test_wrong_saved_series_triggers_clean_broad_search(monkeypatch):
