@@ -365,3 +365,8 @@ The optional writer lives in services/cbz_writer.py as stage_cbz_cover_replaceme
 The first implementation refuses duplicate file paths and image sets spread across multiple archive folders. These are explicit safety boundaries, not automatic flattening or path-repair behavior. The frontend keeps the selected File in its pending metadata draft so changing editor sections does not silently discard the replacement.
 
 Removal boundary: remove the multipart route, the optional replace_cover and replacement_cover parameters and branch in metadata_save.py, stage_cbz_cover_replacement and its copy-patch options in cbz_writer.py, the cover UI/state in MetadataEditor.tsx, the coverEntry prop in App.tsx, and the focused tests. The ordinary metadata-save path remains the default and must continue to pass its existing regression tests.
+
+
+## Move workspace completion lifecycle
+
+`MoveWorkspace` keeps successful move results in a local completed-results list, separate from the active preview rows driven by the shared bulk selection. `App.tsx` updates the inspected comic paths and browser page-name storage after a successful filesystem move, then retains only backend-reported unchanged paths in `bulkSelection`. This prevents a moved comic from being previewed again as Already there while preserving its visible Moved result and final path for the current workspace session. Manual destination selection remains on active rows for comics without a saved destination.
