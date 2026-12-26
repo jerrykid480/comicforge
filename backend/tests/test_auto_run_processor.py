@@ -126,7 +126,10 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
 def test_backend_auto_run_dry_run_does_not_write(tmp_path: Path, monkeypatch):
     comic = tmp_path / "Batman 001 (2024).cbz"
     comic.write_bytes(b"archive")
-    baseline = {"series": "Batman", "issue_number": "1", "year": "2024", "notes": ""}
+    baseline = {
+        "series": "Batman", "issue_number": "1", "year": "2024",
+        "notes": "Scraped metadata from ComicVine [CVDB199]",
+    }
     volume = {"id": 100, "name": "Batman", "start_year": 2024}
     issue = {
         "id": 200, "issue_number": "1", "name": "First Issue",
@@ -167,6 +170,9 @@ def test_backend_auto_run_dry_run_does_not_write(tmp_path: Path, monkeypatch):
     assert result["status"] == "unchanged"
     assert result["result"]["outcome"] == "changes"
     assert result["result"]["proposed_updates"]
+    assert result["result"]["proposed_updates"]["notes"].count("Tagged with ComicForge") == 1
+    assert "Scraped metadata" not in result["result"]["proposed_updates"]["notes"]
+    assert baseline["notes"] == "Scraped metadata from ComicVine [CVDB199]"
 
 
 
@@ -243,3 +249,30 @@ def test_queued_fingerprint_rejects_same_size_replacement_with_preserved_mtime(t
     assert result["status"] == "failed"
     assert "changed after Auto Run was queued" in result["error"]
     assert inspection_called is False
+
+
+
+def test_backend_auto_run_unmatched_item_does_not_write_or_replace_notes(tmp_path: Path, monkeypatch):
+    comic = tmp_path / "Batman 001 (2024).cbz"
+    comic.write_bytes(b"archive")
+    baseline = {
+        "series": "Batman", "issue_number": "1",
+        "notes": "Keep this existing note when no match is found.",
+    }
+    monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
+    monkeypatch.setattr(processor, "inspect_mapped_comics", lambda _request: {
+        "results": [{"ok": True, "inspection": {"metadata": baseline}}],
+    })
+    monkeypatch.setattr(processor, "search_volumes", lambda _request: {"candidates": []})
+    monkeypatch.setattr(
+        processor, "save_comic_metadata",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("Unmatched items must not write")),
+    )
+
+    result = processor.process_auto_run_item(
+        {"options": {"dry_run": False}},
+        {"path": comic.name, "snapshot": {"startingMetadata": baseline}},
+    )
+
+    assert result["status"] == "unmatched"
+    assert baseline["notes"] == "Keep this existing note when no match is found."
