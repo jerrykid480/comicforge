@@ -167,6 +167,10 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+      - name: Install pinned browser test runner
+        working-directory: frontend
+        run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+
       - name: Cache Playwright browser binaries
         id: playwright-cache
         uses: actions/cache@v4
