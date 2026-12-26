@@ -173,3 +173,8 @@ Update this file in the same PR whenever the verified project status materially 
 ## Move feature implementation
 
 Series-based Move is implemented and merged in PR #308 (`461c05a7afcf41654083aad997bbf5ac12b7477f`). This follow-up changes only the frontend lifecycle of per-comic manual destination overrides: deselection clears an override, re-selection restores the destination derived from saved ComicInfo.xml Series and remembered history, and the redundant row-level clear action is removed. PR #315 is merged and verified by successful pre-merge and post-merge Application CI runs #1460 and #1461.
+
+
+## Move completion follow-up
+
+The Move workspace now removes successfully moved comics from the active bulk selection while retaining their completed result rows in the workspace with a **Moved** status and final path. Completed rows are informational and do not expose Choose folder or another move action. Choose folder remains available on active rows as the manual destination fallback. Unchanged comics remain selected and continue to be eligible for another action. Regression coverage verifies the successful-move result state.
