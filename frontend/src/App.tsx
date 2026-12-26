@@ -1440,6 +1440,8 @@ function AppContent() {
       : "comicvine_search_include_year";
     const setSaving = field === "title" ? setComicVineSearchTitleSaving : setComicVineSearchYearSaving;
     const setPreference = field === "title" ? setComicVineSearchIncludeTitle : setComicVineSearchIncludeYear;
+    const previousValue = field === "title" ? comicVineSearchIncludeTitle : comicVineSearchIncludeYear;
+    setPreference(enabled);
     setSaving(true);
     setRenameError(null);
     try {
@@ -1452,6 +1454,7 @@ function AppContent() {
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicVine search preference.");
       setPreference(payload.settings[settingKey] === true);
     } catch (reason) {
+      setPreference(previousValue);
       setRenameError(reason instanceof Error ? reason.message : "Unable to save ComicVine search preference.");
     } finally {
       setSaving(false);
