@@ -703,9 +703,12 @@ function AppContent() {
     if (!chosen && requestedIssueNumber.trim() && issueYear && controller
         && isCurrentIdentifyRequest(sessionId, controller)) {
       // The backend owns qualification and ordering of the bounded cross-volume set.
-      const possibleVolumes = Array.isArray(payload.cross_volume_candidates)
-        ? payload.cross_volume_candidates
-        : [];
+      const crossVolumeIds = new Set<number>(
+        (payload.cross_volume_candidate_ids ?? []).map(Number),
+      );
+      const possibleVolumes = candidates.filter((candidate) =>
+        crossVolumeIds.has(Number(candidate.volume?.id))
+      );
       addIdentifyLog("Series ranking is ambiguous. Checking the requested issue and cover across "
         + possibleVolumes.length + " likely series runs.");
       let identified: any = null;
