@@ -621,6 +621,11 @@ def _build_move_preview(
             destination_dir = safe_mapped_path(destination_relative)
             if not destination_dir.is_dir():
                 raise HTTPException(status_code=400, detail="Destination must be an existing folder.")
+            if source.stat().st_dev != destination_dir.stat().st_dev:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Source and destination are on different filesystems. Move requires both folders to share a filesystem.",
+                )
             target = destination_dir / source.name
             target_relative = target.relative_to(configured_root()).as_posix()
             safe_mapped_path(target_relative, must_exist=False)
@@ -662,6 +667,30 @@ def preview_comic_moves(request: MoveFilesRequest) -> dict[str, Any]:
     return {"results": _build_move_preview(request.paths, request.destinations)}
 
 
+def _move_file_without_overwrite(source: Path, destination: Path) -> None:
+    """Move a regular archive without the overwrite race of os.rename.
+
+    Source and destination are validated to be on the same filesystem. Creating
+    the destination hard link is atomic and fails if any path already exists.
+    The source name is removed only after that link succeeds.
+    """
+    os.link(source, destination, follow_symlinks=False)
+    try:
+        os.unlink(source)
+    except OSError:
+        try:
+            os.unlink(destination)
+        except OSError:
+            logger.exception("Unable to remove a staged destination link after source unlink failed")
+        raise
+
+
+def _rollback_move_link(source: Path, destination: Path) -> None:
+    """Restore the original name without overwriting a path created meanwhile."""
+    os.link(destination, source, follow_symlinks=False)
+    os.unlink(destination)
+
+
 @router.post("/comics/move")
 def move_comics(request: MoveFilesRequest) -> dict[str, Any]:
     """Move selected archives as one rollback-protected filesystem operation."""
@@ -682,17 +711,21 @@ def move_comics(request: MoveFilesRequest) -> dict[str, Any]:
         completed: list[tuple[Path, Path, dict[str, Any]]] = []
         try:
             for source, destination, item in operations:
-                os.rename(source, destination)
+                _move_file_without_overwrite(source, destination)
                 completed.append((source, destination, item))
         except OSError as exc:
             rollback_failed = False
             for source, destination, _item in reversed(completed):
                 try:
                     if destination.exists() and not source.exists():
-                        os.rename(destination, source)
+                        _rollback_move_link(source, destination)
                 except OSError:
                     rollback_failed = True
-            detail = "Move failed. Completed changes were rolled back where possible."
+            detail = (
+                "A destination filename appeared during the move. Completed changes were rolled back where possible."
+                if isinstance(exc, FileExistsError)
+                else "Move failed. Completed changes were rolled back where possible."
+            )
             if rollback_failed:
                 detail += " One or more rollback operations also failed. Check the library paths."
             raise HTTPException(status_code=500, detail=detail) from exc
