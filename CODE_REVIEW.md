@@ -463,4 +463,4 @@ Application CI run #1662 again failed only the Move navigation-lock test. The pr
 
 **Correction:** Update the Move regression setup to select and inspect both comics before starting the move. After the first comic is moved, the second inspected comic remains available, allowing the test to distinguish an operation lock that failed to release from the expected no-active-comic state.
 
-**Verification:** A fresh Application CI run is required for this test-fixture correction. No passing result is claimed yet.
+**Verification:** Application CI run #1664 (commit `964a6f9ec68e4ff95b33b7a49efa6d4d59233f66`) passed all seven jobs, including the browser workflow regression suite and repository integrity. The corrected two-comic fixture passed.
