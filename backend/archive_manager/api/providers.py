@@ -585,7 +585,10 @@ def search_volume_issues(request: VolumeIssueSearchRequest) -> dict[str, Any]:
 @router.post("/search")
 def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
     try:
-        settings, _ = settings_store.read()
+        try:
+            settings, _ = settings_store.read()
+        except RuntimeError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
         include_issue_title = settings.get("comicvine_search_include_title", True) is not False
         include_issue_year = settings.get("comicvine_search_include_year", True) is not False
         client = ComicVineClient(cache=cache_store)
