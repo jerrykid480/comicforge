@@ -197,6 +197,8 @@ Identification is evidence-based and intentionally conservative. Candidate score
 7. If a saved volume resolves but fails verification, expose it separately before the ranked suggestions as the first manual-review choice, with its cover and failure reason. Keep it out of the ranked candidate list and exclude it from automatic selection.
 8. Automatic series selection requires supported title evidence, no publisher/year conflict, a score of at least 50, and a lead of at least 15 points over the next candidate. Ambiguous candidates remain for manual selection.
 
+Stage 1 presents two independent search interactions. **Re-search** sends a new request to ComicVine using the editable series query. The adjacent funnel button opens a local result-filter popover; its search field filters the already loaded ordinary candidates live across series name, publisher, year, issue count, ComicVine ID, score, and evidence text. Filtering does not call the provider, reorder candidates, or alter scores. The failed previously tagged candidate remains separate and visible regardless of the filter. Dismissing the popover clears its query.
+
 The UI's normal automatic selection does not enable composite-title matching by default. Do not weaken the ambiguity rules casually.
 
 ### Issue selection
