@@ -288,9 +288,14 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail", 
   const imageBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), modal.getByRole("button", { name: "Browse Image" }).click()]);
   await chooser.setFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
+  await expect(modal.getByAltText("Selected replacement cover")).toBeVisible();
   await modal.getByRole("button", { name: "Done" }).click();
 
-  await page.getByRole("button", { name: "Save metadata" }).click();
+  const coverActionRow = page.locator(".metadata-cover-action");
+  await expect(coverActionRow).toHaveClass(/has-replacement/);
+  const saveButton = page.locator(".metadata-editor-footer button");
+  await expect(saveButton).toBeEnabled();
+  await saveButton.click();
   await expect.poll(() => coverPreview.getAttribute("src")).not.toBe(originalSrc);
   await expect(coverPreview).toHaveAttribute("src", /&v=1$/);
   await expect.poll(() => coverPreview.evaluate((image) => image.naturalWidth)).toBe(2);
