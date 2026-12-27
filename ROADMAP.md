@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Official series search field:** Approved and implemented in PR #354, pending merge. The Series-adjacent editor manages the ComicForge-owned `<OfficialSeries>` XML extension and includes a Copy Series action that fills the official-name input from the current Series value without saving. Manual Identify and Auto Run use it for ComicVine searches when nonblank, otherwise falling back to `Series`, while preserving the preferred `Series` value in identification proposals. The pinned upstream ComicInfo v2.0 XSD remains unchanged; only this recognized extension is removed from the validation copy, and unrelated unknown XML remains unsupported. Application CI run [#52044227499](https://github.com/jerrykid480/comicforge/actions/runs/52044227499) passed all seven jobs on head `bd25c94e42c86897d16b78ca11d479436fed2916`.
+**Official series search field:** Implemented and merged in PR #354. The Series-adjacent editor manages the ComicForge-owned `<OfficialSeries>` XML extension. Its Copy Series action is presented as an icon inside the Official series name input and fills that input from the current Series value without saving. Manual Identify and Auto Run use it for ComicVine searches when nonblank, otherwise falling back to `Series`, while preserving the preferred `Series` value in identification proposals. The pinned upstream ComicInfo v2.0 XSD remains unchanged; only this recognized extension is removed from the validation copy, and unrelated unknown XML remains unsupported. The inline copy-icon refinement is in progress in a separate UI PR. The Official series editor is collapsed by default and does not carry its open state to another comic.
 
 
 **Status:** Refreshed 2026-12-26 against `main` after PR #350 (`791cb518af7d0109454819bee89d206354de8337`). PR #350 post-merge Application CI run #52038031803 completed successfully.
@@ -161,7 +161,6 @@ The workspace-operation navigation lock was merged in PR #349. The corrected two
 ## Documentation-only CI gating
 
 The Application CI workflow always runs repository integrity checks and its change-classification job. When every changed path is a Markdown file or is under `docs/`, backend tests, frontend tests and production build, branding validation, Compose validation, and Docker build/publish are skipped. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
-
 
 ## ComicVine identification reliability
 

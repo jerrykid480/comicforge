@@ -120,7 +120,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
-  const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(() => Boolean(pendingDraft?.draft?.official_series?.trim() || metadata?.official_series?.trim()));
+  const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set(
     selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim()).map(([field]) => field),
   ));
@@ -145,7 +145,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       if (selectedFields.has(field)) initialDraft[field] = value;
     }
     setDraft(initialDraft);
-    setOfficialSeriesEditorOpen(Boolean(initialDraft.official_series?.trim()));
     setSelectedProposalFields(selectedFields);
     setPages(initialPages);
     setPagesTouched(false);
@@ -578,7 +577,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                       {options.map((option) => <option key={option} value={option}>{option}</option>)}
                     </select>
                   : <input id={`metadata-field-${field}`} className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
-              {field === "series" && officialSeriesEditorOpen && <div className="metadata-editor-field metadata-official-series-editor"><div className="metadata-official-series-heading"><label htmlFor="metadata-field-official-series">Official series name</label><button type="button" className="secondary-button metadata-official-series-copy" disabled={!String(draft.series ?? "").trim()} onClick={() => updateField("official_series", draft.series ?? "")}><Copy size={13} /> Copy Series</button></div><input id="metadata-field-official-series" className={valueClass("official_series")} value={draft.official_series ?? ""} placeholder="Leave blank to search using Series" onChange={(event) => updateField("official_series", event.target.value)} /></div>}
+              {field === "series" && officialSeriesEditorOpen && <div className="metadata-editor-field metadata-official-series-editor"><label htmlFor="metadata-field-official-series">Official series name</label><div className="metadata-official-series-input-wrap"><input id="metadata-field-official-series" className={valueClass("official_series")} value={draft.official_series ?? ""} placeholder="Leave blank to search using Series" onChange={(event) => updateField("official_series", event.target.value)} /><button type="button" className="metadata-official-series-copy-icon" aria-label="Copy Series into Official series name" title="Copy Series into Official series name" disabled={!String(draft.series ?? "").trim()} onClick={() => updateField("official_series", draft.series ?? "")}><Copy size={15} /></button></div></div>}
             </div>
           ))}
         </div>

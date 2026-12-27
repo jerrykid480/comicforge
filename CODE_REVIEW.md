@@ -2,11 +2,11 @@
 
 **Root cause:** A user may prefer a short or customized ComicInfo `Series` value such as `TMNT`, while ComicVine indexes the series under its official name. Searching only the preferred value can fail to find the correct volume.
 
-**Chosen design:** Add a dedicated ComicForge-owned `<OfficialSeries>` element, exposed as `official_series`. The Series row's pencil control reveals its editor, including a Copy Series action that copies the current Series input into Official series without saving. Manual Identify and Auto Run prefer this value for ComicVine search construction when populated and otherwise retain the existing `Series` behavior. Identification proposal construction preserves the preferred `Series` value.
+**Chosen design:** Add a dedicated ComicForge-owned `<OfficialSeries>` element, exposed as `official_series`. The Series row's pencil control reveals its editor. The Copy Series action is rendered as a compact icon inside the Official series name input, copying the current Series input into that field without saving. Manual Identify and Auto Run prefer this value for ComicVine search construction when populated and otherwise retain the existing `Series` behavior. Identification proposal construction preserves the preferred `Series` value.
 
 **Compatibility boundary:** The upstream ComicInfo v2.0 XSD remains unchanged. Validation removes only one plain-text `OfficialSeries` element from a parsed validation copy before checking the standard fields against the pinned XSD. Duplicate or nested `OfficialSeries` elements are rejected. Other unknown XML continues to be discarded, and the extension is excluded from Bulk Edit.
 
-**Regression coverage:** Added XML read/write/clear and unknown-element behavior tests, plus an Auto Run regression requiring the official name to be used in the search query. PR CI and frontend verification are pending.
+**Regression coverage:** XML read/write/clear and unknown-element behavior tests, Auto Run search preference, and browser coverage for copying Series into the Official series field and saving only that field. The input-embedded copy icon has a browser assertion verifying it is contained within the input wrapper. The editor defaults to collapsed, including for comics with a saved OfficialSeries value, so the open state cannot carry over when the keyed MetadataEditor switches comics.
 
 ---
 
@@ -533,7 +533,6 @@ Application CI run `52043971814` reported three backend failures because `update
 ## Documentation-only CI gating
 
 The Application CI workflow always runs repository integrity checks and its change-classification job. When every changed path is a Markdown file or is under `docs/`, backend tests, frontend tests and production build, branding validation, Compose validation, and Docker build/publish are skipped. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
-
 
 ### CR-030: ComicVine cover uncertainty incorrectly rejected saved IDs and expanded filename searches
 
