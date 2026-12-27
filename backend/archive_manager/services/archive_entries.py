@@ -9,9 +9,9 @@ import re
 from pathlib import PurePosixPath
 from typing import Iterable
 
-IMAGE_EXTENSIONS = frozenset({
+IMAGE_EXTENSIONS = {
     ".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp",
-})
+}
 
 
 def archive_member_path(name: str) -> PurePosixPath:
