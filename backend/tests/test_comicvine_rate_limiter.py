@@ -33,7 +33,7 @@ def test_ten_requests_are_allowed_then_eleventh_waits_for_burst_window(tmp_path)
 
     assert clock.value == 1_000_000.0
     limiter.acquire("search", "private-key")
-    assert clock.value == 1_010_000.0
+    assert clock.value == 1_000_010.0
 
 
 def test_hourly_budget_is_persistent_across_limiter_instances(tmp_path):
