@@ -22,7 +22,7 @@
 
 
 
-**Expanded ComicVine cover comparison selection:** Completed in merged PR #369 (`e90810d491046e2a97bb743ecfd005bb6d4558fd`). The expanded pass selects the strongest qualifying comparison before aggregate hash distance, preserving all thresholds and existing mismatch/inconclusive behavior. The owner field-tested the TMNT: The Last Ronin: Training Day comic and confirmed it now auto-matches successfully. No feature-matching dependency was introduced.
+**ComicVine cover matching:** The follow-up approved 2026-12-27 narrows comparison to transformations of the ComicInfo-aware front cover against ComicVine's primary issue image. Interior-page hashing and associated gallery-image expansion are removed because the API does not expose issue gallery variants. Original/medium/small URLs remain only as download-failure resolution fallback. Existing thresholds, contrast normalization, and conservative mismatch handling are retained. Implementation and CI verification are tracked in the current PR.
 
 **Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity checks while application tests, configuration validation, and Docker builds are skipped. `.dockerignore` excludes `mockups/` from the build context.
 
