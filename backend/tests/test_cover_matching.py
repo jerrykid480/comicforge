@@ -152,3 +152,43 @@ def test_cover_comparison_keeps_original_thresholds_for_genuinely_different_cove
 
     assert result["status"] in {"mismatch", "inconclusive"}
     assert result["status"] != "match"
+
+
+
+def test_contrast_normalized_provider_image_can_resolve_weak_original_match(monkeypatch):
+    from types import SimpleNamespace
+
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    issue = {
+        "image": {"original_url": "https://comicvine.gamespot.com/primary.png"},
+        "associated_images": [
+            {"original_url": "https://static.comicvine.com/washed.png"},
+        ],
+    }
+    monkeypatch.setattr(
+        cover_matching, "fetch_provider_image",
+        lambda url, _cache: b"washed" if url.endswith("washed.png") else b"unrelated",
+    )
+    monkeypatch.setattr(
+        cover_matching, "compute_cover_hashes",
+        lambda _data: SimpleNamespace(perceptual_hash=30, difference_hash=30, average_hash=30),
+    )
+    monkeypatch.setattr(
+        cover_matching, "compute_contrast_normalized_cover_hashes",
+        lambda data: SimpleNamespace(
+            perceptual_hash=1 if data == b"washed" else 30,
+            difference_hash=1 if data == b"washed" else 30,
+            average_hash=1 if data == b"washed" else 30,
+        ),
+    )
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] == "match"
+    assert result["matched_image_index"] == 1
+    assert result["matched_provider_transformation"] == "contrast_normalized"
