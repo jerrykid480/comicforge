@@ -112,6 +112,18 @@ The Identify modal already provided a header X, Escape handling, and backdrop di
 
 **Performance boundary:** The implementation eliminates extraction and hashing of up to seven interior pages per local comparison and avoids weak-match downloads of additional provider image resolutions. Actual end-to-end latency improvement remains to be measured against the same comic set and cache state.
 
+## Local front-cover fingerprint cache (approved 2026-12-27)
+
+**Purpose:** Avoid reopening the same comic archive and recomputing front-cover transformations/hashes across repeated Identify and saved-issue verification operations. Candidate ranking already computes local hashes once and reuses them across all candidate issues in one search, so this cache primarily benefits later operations on the same unchanged comic.
+
+**Chosen design:** Store only the compact hash variants in the existing bounded SQLite cache, in a separate `local_cover_fingerprint` category with a 30-day TTL. The key is a SHA-256 digest over the normalized resolved path, device/inode, size, modification/change timestamps, and a versioned namespace. Verify the file metadata again after extraction and hashing; skip persistence if it changed during the operation. Malformed or stale cache payloads are ignored and recomputed.
+
+**Tradeoffs and limitations:** This avoids a full-archive content hash, which would add I/O proportional to archive size. Ordinary edits and replacements change the metadata signature. A deliberate rewrite that preserves every signature field can evade invalidation, so this is a performance cache key, not a cryptographic content-integrity guarantee. Old keys from moved or changed files remain bounded by the 30-day TTL and the existing LRU/size cleanup. The cache stores no duplicate image bytes.
+
+**Regression coverage:** Cache hit avoids a second extraction/hash; changed archive metadata produces a new cache entry and recomputes; an archive changed during hashing is not cached. Cache category retention is explicitly tested.
+
+**Status:** Implementation and CI verification are in the current PR.
+
 ---
 
 
