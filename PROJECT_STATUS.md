@@ -339,3 +339,8 @@ Implemented in PR #409. Application CI run #52124627079 passed all 10 jobs, incl
 
 
 CI branch-protection compatibility is preserved: aggregate required checks keep the original `Backend tests` and `Frontend identification tests and build` names and fail if any corresponding matrix leg fails.
+
+
+## Metadata save regression, 2026-12-27
+
+A user-reported CBZ metadata save failed because a retained legacy `<writer>` element was case-insensitively recognized but not rewritten to the schema-required `<Writer>` element. A focused fix and regression test are in progress on branch `fix/comicinfo-case-normalization`. Validation and CI status must be confirmed before this is marked complete.
