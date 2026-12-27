@@ -636,7 +636,9 @@ The Copy Series action was changed from its original button beside the Official 
 
 **Root cause:** The initial correction made the matched volume name authoritative for Series, but the preferred destination can differ by collection and user workflow.
 
-**Correction:** Added the persistent Inspection preference `comicvine_match_to_official_series`, default OFF. OFF proposes the matched volume name in Series. ON removes Series from the proposal, preserving its existing value, and proposes the matched name in OfficialSeries. Manual Identify and Auto Run both apply the same setting through the shared metadata builder and the existing SQLite settings store. Search precedence remains OfficialSeries first, then Series.
+**Correction:** Added the persistent Inspection preference `comicvine_match_to_official_series`, default OFF. OFF proposes the matched volume name in Series. ON removes Series from the proposal, preserving its existing value, and proposes the matched name in OfficialSeries. Manual Identify and Auto Run both apply the same setting through the shared metadata builder and the existing SQLite settings store. Auto Run now always uses the shared builder even when creator enrichment supplies Notes, while retaining the enriched Notes value. Search precedence remains OfficialSeries first, then Series.
+
+**Regression found by CI:** Auto Run previously bypassed the shared builder when enrichment included Notes, which also bypassed the destination preference. The builder is now always applied, and the enriched Notes value is retained separately. Updated the older default-mode regression assertion to match the approved behavior of proposing the matched volume name in Series even when OfficialSeries is already populated.
 
 **Compatibility:** The setting is seeded with OFF for existing and new installations through the existing settings default mechanism. No database migration is required. The setting is exposed under Settings → Inspection and saved through the existing `/api/settings` endpoint.
 
