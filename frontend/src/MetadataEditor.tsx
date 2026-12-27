@@ -120,7 +120,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
-  const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(() => Boolean(pendingDraft?.draft?.official_series?.trim() || metadata?.official_series?.trim()));
+  const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set(
     selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim()).map(([field]) => field),
   ));
@@ -145,7 +145,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       if (selectedFields.has(field)) initialDraft[field] = value;
     }
     setDraft(initialDraft);
-    setOfficialSeriesEditorOpen(Boolean(initialDraft.official_series?.trim()));
     setSelectedProposalFields(selectedFields);
     setPages(initialPages);
     setPagesTouched(false);
