@@ -1,12 +1,51 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-26 against `main` at `a8ff400ccfdc79d13c3bf2c28f0409e0aee2255f`, after merged PR #349. PRs #347, #348, and #349 are complete. PR #349 post-merge Application CI run #52019974908 passed all seven jobs.
+**Status:** Refreshed 2026-12-26 against `main` after PR #350 (`791cb518af7d0109454819bee89d206354de8337`). PR #350 post-merge Application CI run #52038031803 completed successfully.
 
 **Workspace write-operation navigation lock:** Merged in PR #349. Post-merge Application CI run #52019974908 passed all seven jobs. The Move completion path does not wait for an unnecessary IndexedDB page-name cache migration; destination inspection rebuilds that cache. Workspace tabs, mobile navigation, and file selection are locked during archive-writing operations in Metadata Editor, Bulk Edit, Rename, and Move. Pending-draft saves and deletes are included, previews/setup remain unlocked, and the lock releases only after parent path/inspection updates. Successful saves clear only the matching comic's Identify proposal.
 
 **Identify proposals across unsaved comics:** Implemented in PR #350. The initial browser-test selector mismatch was corrected to follow the established helper's partial accessible-name matching. Application CI run #1673 passed all seven jobs, including the identification and browser workflow regressions, frontend build, backend tests, repository integrity, configuration checks, and Docker build/publish. Each proposal and its checked/unchecked Use match field choices is keyed by comic path. Re-identification and cancellation are scoped to the active comic; rename remaps proposal keys, Move clears proposals for removed comics, and a new inspection resets the collection.
 
-This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
+## Code consolidation and architecture review
+
+**Status: Proposed, not yet authorized for implementation.** This records the seven-phase code-review proposal supplied on 2026-12-26 so its scope and constraints are not lost. Recording it does not approve implementation. Each phase requires its own pull request, in the order below. Do not combine phases or change behavior outside the active phase.
+
+### Mandatory execution rules
+
+- Before each phase, refresh the repository state and inspect the relevant implementation, call sites, tests, current project records, and accepted/rejected decisions.
+- Establish and reproduce the failure mechanism where possible. Write the failing regression test first, then implement the smallest robust correction.
+- Preserve existing behavior, public API contracts, stored formats, transaction boundaries, and filesystem safety unless the phase explicitly approves a change.
+- Compare reasonable approaches for correctness, reliability, performance, memory and I/O, compatibility, complexity, and maintainability.
+- Run the relevant backend pytest suite and frontend build, and report the actual command output before calling a phase complete. Existing tests must continue to pass. Do not weaken or delete tests to obtain a pass.
+- Review the complete diff for unintended behavior, unrelated changes, deletions, edge cases, and error handling. Update relevant project records in the same PR.
+- Verify PR CI, repository integrity, merge status, and post-merge workflows before reporting completion. Never merge someone else's PR without explicit authorization. A PR created for this work may be merged only when all project merge conditions are satisfied.
+- If scope, prior decisions, or behavior cannot be verified, stop and ask rather than guessing.
+
+### Phase sequence
+
+1. **Text normalization and matching.** Investigate duplicated title/series and issue-number normalization in candidate ranking, identification history, Move history, identification matching, and provider code. Proposed shared module: `services/text_matching.py`, with Unicode-aware matching keys (NFKC, case-folding, accent handling, ampersand expansion, year/leading-article handling, and Unicode letter/digit tokenization) plus one shared issue-number normalizer. Preserve the existing TMNT expansion. Move history's stored identity is deliberately conservative: preserve trimming, whitespace collapsing, case-folding, punctuation, and words; do not change its stored-key semantics. Add shared parametrized tests for Latin, accented, CJK, Cyrillic, punctuation, articles, and year suffixes, plus ranking/history consistency and non-Latin scoring. **Open owner decision before implementation:** how should a trailing article such as "Batman, The" normalize? The proposal specifies dropping a leading "the" but does not define trailing-article behavior. No assumption is approved.
+
+2. **Archive-entry rules.** Investigate duplicated ComicInfo.xml detection, `__MACOSX` detection, image-page detection, natural page ordering, and archive member path normalization across archive inspection, CBZ writing, metadata save, legacy metadata, and cover replacement. Proposed shared module: `services/archive_entries.py` with focused helpers for member paths, macOS junk, ComicInfo entries, pages, page ordering, and the public natural-sort key. Replace copies only after tracing case sensitivity, ZIP member types, ordering edge cases, and all call sites. Add regression coverage, including a check that the relevant literal rules are centralized.
+
+3. **Database connection setup.** Review connection creation in app settings, cache, discovery, identification history, job, and Move history stores. Consider a shared `services/database.py` connection helper for common pragmas and busy timeout. Preserve each database's path, schema, row factory, transaction boundaries, connection lifetime, WAL/foreign-key/synchronous behavior, locks, and migration semantics. Do not introduce a unified migration runner or alter destructive cache invalidation until separately justified and regression-tested.
+
+4. **Archive install transaction.** Trace repeated stage, rollback preservation, replace, validate, restore, and cleanup flows in metadata save, legacy metadata, CBZ repair, file Move, and cover replacement. Consider a shared `services/archive_transaction.py` abstraction using the existing rollback preservation and archive write lock. Add failure-injection tests for each caller, including final validation failure, byte-for-byte original restoration, temporary-file cleanup, staging and replacement failures, rollback failure reporting, and concurrent operations. Do not claim rollback is guaranteed when restoration itself fails. Remove the currently unused `safe_files.replace_file_atomically` only after confirming all call sites.
+
+5. **Service/API layering.** Trace identification engine functions currently in `api/providers.py` and the service-to-API import in Auto Run. Consider moving the engine to `services/identification_engine.py`, keeping API routes thin. Move rename/move preview and file-operation logic from `api/files.py` into services where appropriate. Replace service-layer `HTTPException` use with domain errors and map them to HTTP responses only at the API boundary. Preserve API responses and behavior; keep relocation separate from behavior changes.
+
+6. **Shared application contract.** Investigate duplicated bulk limits, rename defaults/ranges, job statuses/terminal states, workspace action IDs, and file-fingerprint calculations. Consider a backend-owned `GET /api/app-contract` consumed by the frontend, following the existing metadata contract pattern. Define frontend types once and make the cover-cache identity reuse the existing fingerprint function. OpenAPI-generated TypeScript types are only a proposal and require owner approval before adoption. Preserve startup/loading fallback behavior and existing API contracts.
+
+7. **Data-model design only.** Produce `docs/DATA_MODEL.md` covering unsaved metadata drafts, per-comic identification state, user-owned series/Move history currently held in cache storage, stable comic identity across rename/move/format conversion, IndexedDB page-name staleness, and cache parent-key invalidation. Include a proposed schema, migration plan (including moving durable user data out of cache storage), frontend implications, rollout stages, and open questions. **No schema or application implementation is authorized by this phase.** The design must be reviewed and approved before any implementation.
+
+### Dependencies and risk notes
+
+- Keep the order above and one PR per phase. Phase 7 is design-only. Its findings may inform later architectural work only after the owner reviews and approves them.
+- Phase 1 must not alter Move's conservative stored identity. Its trailing-article behavior remains unresolved until the owner decides.
+- Phase 3 must begin with conservative connection setup, not a wholesale migration rewrite.
+- Phase 4 is high-risk filesystem work and requires failure-injection coverage across every migrated caller.
+- Phase 5 is the broadest layering refactor. Preserve API contracts and execution lifecycles.
+- Phase 6 must follow the established backend-owned metadata-contract pattern without adopting unapproved code generation.
+- Track each phase as Proposed, Approved, In Progress, or Complete. A phase remains Proposed until the owner explicitly authorizes it. Completing one phase does not automatically authorize the next.
 
 ## Current baseline
 
