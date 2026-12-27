@@ -5,6 +5,8 @@ import math
 import re
 from typing import Any
 
+from .text_matching import normalize_issue_number
+
 
 _MISSING = object()
 
