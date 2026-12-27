@@ -1,6 +1,6 @@
 # ComicForge Data Model and Database Ownership
 
-**Status:** Application-database ownership design and implementation completed in merged PR #373. Discovery, Jobs, and cross-database connection consolidation remain unchanged.
+**Status:** Application-database ownership completed in merged PR #373. Shared low-level SQLite connection setup is approved and in progress in PR #375. Database ownership, schemas, and store-specific behavior remain unchanged.
 **Design baseline:** `main` at `c44d26d4d4d32a381ba26e4e161b777ce80ec4c8` after merged PR #373.
 **Deployment verification:** The database ownership redesign was rolled out against a fresh Docker installation with a newly created `/config` volume. The project owner did not require existing user data to be retained, so no migration was needed. All four backend SQLite databases were created and passed SQLite integrity checks.
 
@@ -19,7 +19,7 @@
 | Store | Current path/name | Current contents and behavior |
 |---|---|---|
 | Application database | `/config/settings.sqlite3` | At the pre-implementation baseline, `app_settings` only. PR #373 centralizes the `app_settings`, `comicvine_series`, and `series_move_destinations` schemas here. WAL is enabled during initialization. Connections use a 30-second timeout and busy timeout. |
-| Provider and cover cache | `/config/cache/application.sqlite3` | At the pre-implementation baseline, `cache_entries`, `cache_meta`, and the two durable history tables. PR #373 leaves only `cache_entries` and `cache_meta` in this database. Cache entries have category TTLs, expiry and LRU indexes, incremental auto-vacuum, and a 1 GiB payload cap. |
+| Provider and cover cache | `/config/cache/application.sqlite3` | At the pre-implementation baseline, `cache_entries`, `cache_meta`, and the two durable history tables. PR #373 leaves only `cache_entries` and `cache_meta` in this database. Cache entries have category TTLs, expiry and LRU indexes, and a 1 GiB payload cap. Cache initialization requests incremental auto-vacuum, but the current connection order enables WAL before issuing that PRAGMA, so a fresh database reports effective `PRAGMA auto_vacuum=0` (NONE). This pre-existing behavior is not changed by Phase 3. |
 | Discovery snapshots | `/config/cache/discovery.sqlite3` | Recursive discovery and browse snapshots, foreign-key cascades, WAL, 10-minute inactivity expiry, and a maximum of four sessions per snapshot type. |
 | Auto Run jobs | `/config/jobs/jobs.sqlite3` | Durable jobs, items, snapshots, results, and events. Schema version 1, WAL, foreign keys, `synchronous=FULL`, 30-second busy timeout, interrupted-job recovery, and bounded retention. |
 | Browser inspection cache | IndexedDB `comicforge-inspection-cache` | `pageNames` keyed by comic path. Rename moves the key; inspection reset clears the store. It is browser-local, not a backend SQLite database. |
@@ -88,7 +88,7 @@ The settings database becomes the application database in terms of ownership, al
 ### Provider cache database
 
 - Keep `cache_meta` and `cache_entries` only.
-- Keep category TTLs, indexes, 1 GiB payload cap, expiry cleanup, LRU eviction, and incremental auto-vacuum behavior.
+- Keep category TTLs, indexes, 1 GiB payload cap, expiry cleanup, and LRU eviction. Preserve the current auto-vacuum behavior: initialization requests `INCREMENTAL`, but WAL is enabled first and the effective setting remains `NONE` on a fresh database. Correcting that ordering is a separate change.
 - Cache clear and cache schema reset must affect only disposable provider cache data.
 - Do not create or query durable application-history tables from this database.
 
@@ -126,10 +126,10 @@ Do not homogenize SQLite settings simply because the stores use the same library
 - Preserve WAL where currently enabled and verify the effective journal mode for each store.
 - Preserve `foreign_keys=ON` for jobs and discovery, where relational cascades are used.
 - Preserve `synchronous=FULL` for jobs.
-- Preserve incremental auto-vacuum and cache size/eviction policy for provider cache.
+- Preserve the current provider-cache auto-vacuum behavior and cache size/eviction policy. `CacheStore` currently requests `INCREMENTAL` after its connection has enabled WAL, which leaves the effective auto-vacuum setting at `NONE` on a fresh database. Phase 3 does not change that pre-existing ordering.
 - Preserve row factories, locks, connection lifetimes, transaction scopes, and explicit `BEGIN IMMEDIATE` operations.
 - Do not introduce cross-database transactions. The target keeps writes within each owning database.
-- A shared helper may centralize genuinely identical connection setup, but must support per-database options and must not hide transaction ownership.
+- `services/database.py` centralizes only the identical low-level defaults: `sqlite3.connect(path, timeout=30)`, `sqlite3.Row`, and `PRAGMA busy_timeout=30000`. Each store applies its own additional PRAGMAs after opening the connection. The helper does not choose paths, create directories, initialize schemas, manage locks, begin/commit transactions, or close connections. Store-specific settings and transaction ownership remain in the calling store.
 
 ## 7. Related application and frontend state
 
@@ -144,7 +144,7 @@ This document records data ownership, not a proposal to move all transient front
 
 ## 8. Acceptance tests for implementation
 
-PR #373 adds regression coverage for complete application schema bootstrap, idempotent initialization with settings/history preserved, ComicVine history ownership and cache-clear isolation, cache-only table ownership and schema-reset isolation, and Move destination lookup/normalization/conflict behavior. Application CI run #1789 passed all seven jobs. Backend pytest reported 537 passed with one existing duplicate-ZIP-name warning; frontend identification and browser workflow regressions, frontend build, repository integrity, branding, Compose validation, Docker build, and Docker smoke test all passed.
+PR #373 adds regression coverage for complete application schema bootstrap, idempotent initialization with settings/history preserved, ComicVine history ownership and cache-clear isolation, cache-only table ownership and schema-reset isolation, and Move destination lookup/normalization/conflict behavior. Application CI run #1789 passed all seven jobs. Phase 3 adds focused tests for the shared connection defaults and verifies that cache, Discovery, Jobs, and application databases retain their distinct effective PRAGMAs. Existing store lifecycle and transaction suites remain required.
 
 ### Fresh bootstrap
 
@@ -181,7 +181,7 @@ PR #373 adds regression coverage for complete application schema bootstrap, idem
 3. **In progress in PR #373:** Centralize application table creation and move identification/Move history connections to the application database without DDL in ordinary connection functions.
 4. **Covered by PR #373 tests:** Verify cache clearing and cache table ownership cannot affect application-owned history. Full CI verification is pending.
 5. Keep Discovery and Jobs schemas, initialization, retention, and recovery unchanged in this PR; verify their existing regression suites continue to pass.
-6. Consider connection consolidation across all stores only after ownership is established. Keep it separately reviewable if it materially affects multiple stores.
+6. **In progress in PR #375:** Centralize only the identical SQLite connection defaults in `services/database.py`. Keep each store's database-specific PRAGMAs, initialization, transactions, locks, and connection lifecycle local. Verify effective PRAGMAs and run the existing store regression suites.
 7. Update `ARCHITECTURE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `DECISIONS.md`, and `CODE_REVIEW.md` in the same implementation PR.
 
 ## 10. Open questions
@@ -189,5 +189,5 @@ PR #373 adds regression coverage for complete application schema bootstrap, idem
 - Should the file currently named `settings.sqlite3` eventually be renamed to `application.sqlite3`? This design deliberately defers that cosmetic path change.
 - Should ComicVine identification history ever become non-expiring? Current 365-day inactivity behavior is preserved.
 - Should Move destination history ever have a retention policy? Current indefinite behavior is preserved.
-- Is a common connection helper across all database files justified? PR #373 introduces only an application-database helper because those three tables share one owner; broader connection consolidation remains undecided.
+- **Resolved by the Phase 3 decision, implementation in PR #375:** A small common helper is justified for the identical timeout, row factory, and busy timeout only. Database-specific configuration and transaction behavior remain owned by each store.
 - Is a stable comic identity needed beyond current path-keyed drafts, job snapshots, and browser cache? No such identity is introduced by this proposal.

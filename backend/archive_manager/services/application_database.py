@@ -10,6 +10,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from .database import connect_database
 from .storage_paths import StoragePaths
 
 
@@ -20,10 +21,7 @@ def connect_application_database(
 ) -> sqlite3.Connection:
     """Open the application database without running schema DDL."""
     path = Path(database_path) if database_path is not None else StoragePaths(config_dir).settings_database
-    connection = sqlite3.connect(path, timeout=30)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA busy_timeout=30000")
-    return connection
+    return connect_database(path)
 
 
 def initialize_application_database(
