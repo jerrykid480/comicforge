@@ -9,7 +9,7 @@ This standalone prototype explores a visual refresh while preserving the current
   - Edit view: **Home**, **Identify**, **Tags**, **Save**.
   - Tags submenu: **Back**, **Reject Changes**, **Clear All Tags**, **Delete XML**. Home is not placed inside this submenu.
   - Actions view: **Home**, **Auto Run**, **Bulk Edit**, **Rename**, **Move**.
-- The desktop layout keeps the selected comic list beside the active workspace. Desktop workspace navigation exposes Edit, Auto Run, Bulk Edit, Rename, and Move.
+- The desktop layout keeps the selected comic list beside the active workspace. Desktop workspace navigation exposes Edit, Auto Run, Bulk Edit, Rename, and Move. Settings remains available from the header control, matching the current app rather than adding a new navigation rail.
 - File selection has one primary location in the Home/file-selection workspace. The Actions workflow reuses the existing selection list and exposes Select All and Clear there. No duplicate Select Files buttons are scattered through other screens.
 - Edit preserves the five metadata groups and their fields from the backend metadata contract: **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**.
 - The Technical & Pages group retains front-cover replacement and page-level metadata. The ComicForge-owned Official Series extension remains associated with Series.
