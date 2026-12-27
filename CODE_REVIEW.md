@@ -642,4 +642,4 @@ The Copy Series action was changed from its original button beside the Official 
 
 **Compatibility:** The setting is seeded with OFF for existing and new installations through the existing settings default mechanism. No database migration is required. The setting is exposed under Settings → Inspection and saved through the existing `/api/settings` endpoint.
 
-**Regression coverage:** Backend tests cover both shared-builder modes, Auto Run in ON mode, default OFF on settings initialization, and settings API persistence. The Metadata Editor exposes the OfficialSeries proposal through its existing Use match selection mechanism. CI must validate the frontend build and repository browser tests.
+**Regression coverage:** Backend tests cover both shared-builder modes, Auto Run in ON mode (including the complete save payload retaining the pre-existing Series value), default OFF on settings initialization, and settings API persistence. The Metadata Editor exposes the OfficialSeries proposal through its existing Use match selection mechanism. CI must validate the frontend build and repository browser tests.
