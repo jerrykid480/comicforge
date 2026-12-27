@@ -1,3 +1,17 @@
+## ComicVine persistent request scheduler (in progress)
+
+**Observed cause:** The ComicVine client used one process-wide lock and a fixed one-second gap for every uncached request, regardless of resource. That serialized unrelated endpoints and did not model the separate burst and hourly windows used by ComicTagger for a personal key.
+
+**Chosen approach:** Replace fixed spacing with an atomic SQLite reservation service in the durable application database. Use 10 requests per 10 seconds and 200 per hour for each normalized endpoint/resource and hashed credential identity. Strip item IDs from singular `volume/{id}` and `issue/{id}` endpoints. Commit a reservation before the network attempt, including attempts that later fail. Cache hits and coalesced misses bypass reservation because they do not issue a second HTTP request. Retain the existing provider response cache, retry logic, and exponential/Retry-After backoff.
+
+**Tradeoffs and boundaries:** The 10/10-second burst is observed ComicTagger configuration, not a guaranteed official ComicVine threshold. Persisted usage covers only ComicForge processes using this settings database; other applications sharing the API key remain invisible. The scheduler therefore does not replace provider-throttle handling. Requests may use available burst capacity without a global one-second serialization delay.
+
+**User feedback:** The ComicVine status API reports the active process wait. Manual Identify polls it while an identification request is busy. Auto Run forwards the scheduler wait message through its existing progress callback into durable item activity.
+
+**Regression coverage:** The new limiter tests cover the tenth/eleventh request boundary, hourly limit and restart persistence, resource and credential isolation, item-ID normalization, and concurrent reservation safety. Full backend/frontend CI and complete diff review remain required before merge.
+
+---
+
 ## Manual Rename filename overrides and Official Series copy-control placement (approved 2026-12-27)
 
 **Rename design:** Keep the existing metadata formatter as the default proposal. Allow editing only the filename stem on each preview row, with the source archive extension displayed separately and retained by the backend. Keep edits local to the active preview, carry them through Refresh preview and Apply rename, and do not mutate the saved filename format. The backend validates the override path set, rejects empty names, traversal/separators, control characters, invalid filename characters, trailing dots/spaces, and overlong stems, then performs the existing duplicate-target and existing-file checks. Apply rebuilds the preview under the archive write lock, so it does not trust stale frontend validation.
