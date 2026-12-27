@@ -1,6 +1,7 @@
+# ComicForge Roadmap
+
 **Official series search field:** Approved and under implementation in PR #354. Add a Series-adjacent edit control for the ComicForge-owned `<OfficialSeries>` XML extension. Use it for manual Identify and Auto Run ComicVine search queries when nonblank, fall back to `Series` when blank, and preserve the preferred `Series` value when building identification proposals. Keep the pinned upstream ComicInfo v2.0 XSD unchanged by validating the standard document after removing only this recognized extension. Continue rejecting/discarding unrelated unknown XML. CI and regression verification are pending.
 
-# ComicForge Roadmap
 
 **Status:** Refreshed 2026-12-26 against `main` after PR #350 (`791cb518af7d0109454819bee89d206354de8337`). PR #350 post-merge Application CI run #52038031803 completed successfully.
 
