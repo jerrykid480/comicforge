@@ -217,10 +217,10 @@ const rows=items.map(item=>{
 }).join("");
 const parent=path==="/Comics"?"/":path.substring(0,path.lastIndexOf("/"))||"/";
 const fileCount=state.pickerSelectedFiles.length;
-const footerSummary=state.pickerMode==="folder"?(state.pickerSelected?"Selected folder: "+state.pickerSelected:"Choose a folder to load its comics."):(fileCount+" file(s) selected. You can select files in multiple folders.");
+const footerSummary=state.pickerMode==="folder"?"Current directory: "+path:(fileCount+" file(s) selected. You can select files in multiple folders.");
 const recursiveOption=state.pickerMode==="folder"?'<label class="picker-recursive-option"><input type="checkbox" data-picker-recursive '+(state.pickerRecursive?"checked":"")+'> Include subfolders (recursive)</label>':"";
-const confirmDisabled=state.pickerMode==="folder"?!state.pickerSelected:!fileCount;
-return '<div class="file-picker-overlay" id="filePickerOverlay"><section class="file-picker" role="dialog" aria-modal="true" aria-labelledby="filePickerTitle"><header class="file-picker-head"><div><div class="eyebrow">DEMO COMIC LIBRARY</div><h2 id="filePickerTitle">'+(state.pickerMode==="folder"?"Select a comic folder":"Select comic files")+'</h2><p>'+(state.pickerMode==="folder"?"Choose a folder and optionally include nested folders.":"Select one or more comic archives. Your selection is kept while browsing folders.")+'</p></div><button class="btn" data-picker-close>✕</button></header><div class="file-picker-path">'+breadcrumb+'</div><div class="file-picker-body">'+(path!=="/"&&path!=="/Comics"?'<button class="file-picker-row" data-picker-parent="'+parent+'"><span class="file-icon">↩</span><span><strong>Go to parent folder</strong><small>Navigate up one level</small></span><span class="file-meta"></span></button>':"")+(rows||'<div class="file-picker-empty">No sample items in this folder.</div>')+'</div><footer class="file-picker-footer"><div class="picker-footer-summary"><small>'+footerSummary+'</small>'+recursiveOption+'</div><div class="actions"><button class="btn" data-picker-close>Cancel</button><button class="btn primary" data-picker-confirm '+(confirmDisabled?"disabled":"")+'>'+(state.pickerMode==="folder"?"Open directory":"Open selected files")+'</button></div></footer></section></div>';
+const confirmDisabled=state.pickerMode==="folder"?false:!fileCount;
+return '<div class="file-picker-overlay" id="filePickerOverlay"><section class="file-picker" role="dialog" aria-modal="true" aria-labelledby="filePickerTitle"><header class="file-picker-head"><div><div class="eyebrow">DEMO COMIC LIBRARY</div><h2 id="filePickerTitle">'+(state.pickerMode==="folder"?"Open directory":"Select comic files")+'</h2><p>'+(state.pickerMode==="folder"?"Browse to the directory to open, then optionally include all nested folders.":"Select one or more comic archives. Your selection is kept while browsing folders.")+'</p></div><button class="btn" data-picker-close>✕</button></header><div class="file-picker-path">'+breadcrumb+'</div><div class="file-picker-body">'+(path!=="/"&&path!=="/Comics"?'<button class="file-picker-row" data-picker-parent="'+parent+'"><span class="file-icon">↩</span><span><strong>Go to parent folder</strong><small>Navigate up one level</small></span><span class="file-meta"></span></button>':"")+(rows||'<div class="file-picker-empty">No sample items in this folder.</div>')+'</div><footer class="file-picker-footer"><div class="picker-footer-summary"><small>'+footerSummary+'</small>'+recursiveOption+'</div><div class="actions"><button class="btn" data-picker-close>Cancel</button><button class="btn primary" data-picker-confirm '+(confirmDisabled?"disabled":"")+'>'+(state.pickerMode==="folder"?"Open this directory":"Open selected files")+'</button></div></footer></section></div>';
 }
 function openDemoPicker(mode){
 state.pickerMode=mode;state.pickerOpen=true;state.pickerPath="/Comics";state.pickerSelected="";state.pickerSelectedFiles=[];state.pickerRecursive=false;renderPicker();
@@ -234,7 +234,7 @@ host.querySelectorAll("[data-picker-path]").forEach(b=>b.onclick=()=>{state.pick
 host.querySelectorAll("[data-picker-parent]").forEach(b=>b.onclick=()=>{state.pickerPath=b.dataset.pickerParent;state.pickerSelected="";renderPicker()});
 host.querySelectorAll("[data-picker-item]").forEach(b=>b.onclick=()=>{
  const item=demoLibrary.find(x=>x.path===b.dataset.pickerItem);if(!item)return;
- if(item.type==="folder"&&state.pickerMode==="file"){state.pickerPath=item.path;state.pickerSelected="";renderPicker();return}
+ if(item.type==="folder"){state.pickerPath=item.path;state.pickerSelected="";renderPicker();return}
  if(state.pickerMode==="file"){
   state.pickerSelectedFiles=state.pickerSelectedFiles.includes(item.path)?state.pickerSelectedFiles.filter(path=>path!==item.path):[...state.pickerSelectedFiles,item.path];
  }else state.pickerSelected=item.path;
@@ -245,8 +245,8 @@ host.querySelector("[data-picker-confirm]")?.addEventListener("click",()=>{
  let entries=[];
  if(state.pickerMode==="file") entries=demoLibrary.filter(x=>x.type==="file"&&state.pickerSelectedFiles.includes(x.path));
  if(state.pickerMode==="folder"){
-  const chosen=demoLibrary.find(x=>x.path===state.pickerSelected&&x.type==="folder");if(!chosen)return;
-  entries=demoLibrary.filter(x=>x.type==="file"&&(state.pickerRecursive?x.path.startsWith(chosen.path+"/"):x.path.substring(0,x.path.lastIndexOf("/"))===chosen.path));
+  const directory=state.pickerPath;
+  entries=demoLibrary.filter(x=>x.type==="file"&&(state.pickerRecursive?x.path.startsWith(directory+"/"):x.path.substring(0,x.path.lastIndexOf("/"))===directory));
  }
  if(!entries.length){toast("No sample comic archives in this selection");return}
  let nextId=Math.max(...comics.map(c=>c.id))+1;
