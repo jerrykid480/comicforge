@@ -8,6 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from .application_database import connect_application_database, initialize_application_database
 from .storage_paths import StoragePaths
 
 DEFAULT_SETTINGS: dict[str, Any] = {
@@ -33,22 +34,11 @@ class AppSettingsStore:
         # The former JSON file is intentionally neither read nor modified.
 
     def _connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.db_path, timeout=30)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA busy_timeout=30000")
-        return connection
+        return connect_application_database(self.config_dir)
 
     def _initialize(self) -> None:
+        initialize_application_database(self.config_dir)
         with self._lock, closing(self._connect()) as connection:
-            connection.execute("PRAGMA journal_mode=WAL")
-            connection.execute("""
-                CREATE TABLE IF NOT EXISTS app_settings (
-                    key TEXT PRIMARY KEY,
-                    value_json TEXT NOT NULL,
-                    is_configured INTEGER NOT NULL DEFAULT 0
-                        CHECK (is_configured IN (0, 1))
-                )
-            """)
             connection.execute("DELETE FROM app_settings WHERE key=?", ("comicvine_search_include_year",))
             connection.executemany(
                 "INSERT OR IGNORE INTO app_settings(key, value_json, is_configured) VALUES(?,?,0)",
