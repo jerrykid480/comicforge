@@ -2,7 +2,7 @@
 
 **Status:** Application-database ownership design and implementation completed in merged PR #373. Discovery, Jobs, and cross-database connection consolidation remain unchanged.
 **Design baseline:** `main` at `c44d26d4d4d32a381ba26e4e161b777ce80ec4c8` after merged PR #373.
-**Deployment assumption:** The next database architecture rollout will be tested against a fresh Docker installation with a newly created `/config` volume. The project owner has explicitly said existing user data does not need to be retained. No migration from the previous `/config` contents is required for that rollout.
+**Deployment verification:** The database ownership redesign was rolled out against a fresh Docker installation with a newly created `/config` volume. The project owner did not require existing user data to be retained, so no migration was needed. All four backend SQLite databases were created and passed SQLite integrity checks.
 
 ## 1. Design goals
 
