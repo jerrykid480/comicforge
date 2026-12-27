@@ -724,11 +724,18 @@ test("Identify proposals remain available independently for multiple unsaved com
   };
 
   await identifyAndApply(comicPath, "Batman (2024)", "Batman Match One");
+  const firstComicMatchToggles = page.getByLabel("Use match");
+  await expect(firstComicMatchToggles).toHaveCount(2);
+  await firstComicMatchToggles.nth(1).uncheck();
+  await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
+
   await identifyAndApply(secondComicPath, "Batman (2016)", "Batman Match Two");
 
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Match One");
   await expect(page.getByLabel("Use match").first()).toBeChecked();
+  await expect(page.getByLabel("Use match").nth(1)).not.toBeChecked();
+  await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Match Two");
