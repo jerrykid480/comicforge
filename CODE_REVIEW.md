@@ -533,3 +533,17 @@ Application CI run `52043971814` reported three backend failures because `update
 ## Documentation-only CI gating
 
 The Application CI workflow always runs repository integrity checks and its change-classification job. When every changed path is a Markdown file or is under `docs/`, backend tests, frontend tests and production build, branding validation, Compose validation, and Docker build/publish are skipped. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
+
+
+### CR-030: ComicVine cover uncertainty incorrectly rejected saved IDs and expanded filename searches
+
+**Severity:** High  
+**Area:** `backend/archive_manager/services/cover_hash.py`, `services/cover_matching.py`, `api/providers.py`
+
+**Finding:** The saved-ID verifier treated every cover result other than `match` as a negative identity signal. Consequently, `inconclusive` and `unavailable` comparisons rejected otherwise consistent saved ComicVine IDs and triggered broad searches. The same branch treated every non-match as a cover failure, which enabled deep-search behavior. Separately, filename parser alternatives were added whenever `use_filename_parser` was enabled, even when the request query represented valid XML metadata.
+
+**Correction in progress:** Add contrast-normalized local and provider hash representations while preserving the existing strong/probable thresholds and strong-mismatch classification. Bump the matching algorithm/cache version so old provider hash records cannot be mistaken for the expanded cache format. Only an explicit strong `mismatch` is negative cover evidence and triggers cover-driven deep search. An inconclusive or unavailable cover is neutral when the saved issue exists and the request has a local comic path; a missing saved issue or missing local path remains unverified. Keep valid XML query identity authoritative, use filename-derived series interpretations only when the request query is recognizably the filename fallback, and use filename data to fill missing issue/year/format/title/publisher fields.
+
+**Regression coverage added:** Contrast-normalized hash representation and brightness-washout similarity; preserved different-cover rejection; neutral inconclusive/unavailable saved-cover outcomes; official-series query precedence over unrelated filename readings; filename completion without series replacement.
+
+**Verification:** Pending Application CI and final diff review. No performance claim is made until CI and representative runtime behavior are reviewed.
