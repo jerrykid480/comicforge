@@ -350,7 +350,7 @@ At the PR #372 baseline, durable ComicVine series history (`comicvine_series`) a
 
 The owner has approved implementation using a fresh Docker `/config` and does not need old user data retained. No copy-forward migration is included. PR #373 implements the ownership move without changing retention, normalization, transaction, or API behavior.
 
-Connection pragmas are database-specific. Preserve Jobs WAL, foreign keys, `synchronous=FULL`, and its busy timeout; Discovery WAL, foreign keys, and its timeout; provider-cache WAL, incremental auto-vacuum, TTL and LRU policy; and current application settings behavior. Do not flatten these differences into a helper that hides per-store options or transaction boundaries.
+`services/database.py` centralizes only the common SQLite connection defaults: `sqlite3.connect(path, timeout=30)`, `sqlite3.Row`, and `PRAGMA busy_timeout=30000`. Each owning store retains its own path selection, schema initialization, and additional PRAGMAs. Preserve Jobs WAL, foreign keys, and `synchronous=FULL`; Discovery WAL and foreign keys; provider-cache WAL and incremental auto-vacuum; and application WAL initialization. Locks, connection lifetimes, transaction scopes, and explicit `BEGIN IMMEDIATE` operations remain local to their stores. The helper does not create directories, run DDL, manage transactions, or close connections.
 
 ## 8. Deployment and CI
 
