@@ -840,6 +840,8 @@ test("Official series editor saves the custom XML field without changing Series"
 
   const editOfficialSeries = page.getByRole("button", { name: "Edit official series name" });
   await expect(editOfficialSeries).toBeVisible();
+  await expect(editOfficialSeries).toHaveAttribute("aria-expanded", "false");
+  await editOfficialSeries.click();
   await expect(editOfficialSeries).toHaveAttribute("aria-expanded", "true");
   const officialSeries = page.getByRole("textbox", { name: "Official series name" });
   await expect(officialSeries).toHaveValue("Teenage Mutant Ninja Turtles");
