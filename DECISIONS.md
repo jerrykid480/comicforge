@@ -131,7 +131,7 @@ Consolidate archive member interpretation in `backend/archive_manager/services/a
 
 Preserve the existing behavior exactly: accept either slash style when interpreting member paths; match ComicInfo basename case-insensitively, including nested entries; exclude only the existing root-level, case-sensitive `__MACOSX/` prefix from image pages; retain the existing image extension set; preserve case-folded natural sorting and stable ordering for equal keys; honor explicit `is_file` predicates and both `is_dir`/`isdir` directory protocols when provided. Do not change archive extraction, safety limits, write transactions, duplicate-resolution policy, or filesystem behavior.
 
-This phase is a code consolidation, not a product behavior change. It is one PR and must include regression tests and same-PR updates to ROADMAP, PROJECT_STATUS, CODE_REVIEW, and ARCHITECTURE. Phase 3 remains unauthorized until Phase 2 is merged and verified. Status: In progress on `refactor/archive-entry-rules-phase-2`.
+This phase was a code consolidation, not a product behavior change. It was completed in PR #371 (`112601ceb6f0ed83dc78a516e0e70ddc15ea0927`). PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs. Status: Complete.
 
 
 ## Database ownership proposal (documented 2026-12-27)
