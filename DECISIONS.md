@@ -184,4 +184,4 @@ The runtime matrices must retain the repository's pre-existing required status-c
 
 ## ComicInfo XML element casing during save
 
-Continue accepting known legacy ComicInfo field names case-insensitively when reading. At the save normalization boundary, rewrite retained known top-level elements to their exact canonical v2.0 element names before validating against the pinned XSD. Do not weaken schema validation or discard a recognized field solely because its input tag casing differs. Regression coverage must include an untouched lower-case `writer` field while another metadata field is edited.
+Accept known legacy ComicInfo field and page-attribute names case-insensitively when reading. Saving must rebuild a new XML document from normalized metadata values and canonical field/attribute definitions. Do not reuse source XML elements or attributes. Validate the rebuilt output against the pinned schema and reject ambiguous duplicate recognized fields or page attributes.
