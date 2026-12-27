@@ -155,4 +155,4 @@ The application database continues to enable WAL during its explicit initializer
 
 Rejected alternatives: do not create a configurable universal database framework, connection pool, ORM, unified migration runner, or shared transaction abstraction. Do not merge databases or change paths, schemas, retention, recovery, or API behavior.
 
-Approved by the owner on 2026-12-27. Implementation and regression coverage are in PR #375.
+Approved by the owner on 2026-12-27. Implemented in merged PR #375 (`48075daa1bec0d557bf66ebabd9c67cc83662691`). PR and post-merge Application CI runs #1808 and #1809 passed all seven jobs.
