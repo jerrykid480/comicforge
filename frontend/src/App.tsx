@@ -19,7 +19,7 @@ type Entry = { name: string; path: string; kind: "directory" | "file"; size_byte
 type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type RepairPromptItem = { path: string; repair_types: string[] };
-type IdentifiedMatch = { volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string };
+type IdentifiedMatch = { volume: any; issue: any; metadata: Record<string, string>; selectedFields: string[]; enrichmentError?: string };
 type CacheStats = { total_entries: number; total_bytes: number; database_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
 type PendingOpenRequest = { kind: "files"; paths: string[] } | { kind: "directory" };
@@ -497,6 +497,13 @@ function AppContent() {
       const next = { ...current };
       delete next[path];
       return next;
+    });
+  }, []);
+  const updateIdentifiedMatchSelectionForPath = useCallback((path: string, selectedFields: string[]) => {
+    setIdentifiedMatches((current) => {
+      const match = current[path];
+      if (!match) return current;
+      return { ...current, [path]: { ...match, selectedFields } };
     });
   }, []);
 
@@ -996,7 +1003,13 @@ function AppContent() {
       if (enrichmentError) addIdentifyLog("Creator enrichment was unavailable. The shared metadata proposal uses the verified selected issue details.");
       setIdentifiedMatches((current) => ({
         ...current,
-        [targetComicPath]: { volume, issue, metadata: payload.metadata ?? {}, enrichmentError },
+        [targetComicPath]: {
+          volume,
+          issue,
+          metadata: payload.metadata ?? {},
+          selectedFields: Object.entries(payload.metadata ?? {}).filter(([, value]) => String(value).trim()).map(([field]) => field),
+          enrichmentError,
+        },
       }));
       resetIdentifySession();
     } catch (reason) {
@@ -2069,6 +2082,8 @@ function AppContent() {
                         pageNames={activePageNames}
                         coverEntry={activeResult.inspection.cover_entry ?? null}
                         proposedMetadata={identifiedMatches[activeResult.path]?.metadata ?? null}
+                        selectedProposalFields={identifiedMatches[activeResult.path]?.selectedFields ?? null}
+                        onProposalSelectionChange={(fields) => updateIdentifiedMatchSelectionForPath(activeResult.path, fields)}
                         issueTitleSearchControl={<div ref={comicVineSearchOptionsRef} className={`comicvine-search-preference metadata-title-search-preference${comicVineSearchOptionsOpen ? " is-open" : ""}`}>
                           <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" aria-expanded={comicVineSearchOptionsOpen} aria-controls="comicvine-title-search-options" title="ComicVine search options" onClick={() => { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) setComicVineSearchOptionsOpen((open) => !open); }}><Search size={12} /></button>
                           <div id="comicvine-title-search-options" className="comicvine-search-preference-popover">
