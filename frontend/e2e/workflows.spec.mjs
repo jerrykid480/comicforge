@@ -437,6 +437,10 @@ test("mobile Auto Run opens as a focused modal workspace", async ({ page }) => {
   await expect(autoRun).toHaveAttribute("aria-modal", "true");
   await expect(page.locator(".auto-run-backdrop")).toBeVisible();
   await expect(autoRun.getByRole("button", { name: "Start Auto Run" })).toBeVisible();
+
+  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await expect(autoRun).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Select File for Edit", exact: true })).toBeVisible();
 });
 
 test("Open Files reopens and refreshes the root directory from a fresh snapshot", async ({ page }) => {
