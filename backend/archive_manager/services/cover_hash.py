@@ -113,6 +113,44 @@ def compute_cover_hashes(source: Image.Image | bytes | BinaryIO) -> CoverHashes:
             base.close()
 
 
+
+def compute_contrast_normalized_cover_hashes(source: Image.Image | bytes | BinaryIO) -> CoverHashes:
+    """Compute hashes after stretching grayscale contrast to the available range."""
+    if isinstance(source, Image.Image):
+        image = source.copy()
+    elif isinstance(source, bytes):
+        image = Image.open(BytesIO(source))
+    else:
+        image = Image.open(source)
+
+    base: Image.Image | None = None
+    grayscale: Image.Image | None = None
+    try:
+        image.load()
+        if image.width <= 0 or image.height <= 0 or image.width * image.height > 50_000_000:
+            raise ValueError("Cover image dimensions exceed the hashing safety limit")
+        normalized = ImageOps.exif_transpose(image)
+        if normalized.mode in ("RGBA", "LA") or "transparency" in normalized.info:
+            rgba = normalized.convert("RGBA")
+            background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+            background.alpha_composite(rgba)
+            base = background.convert("RGB")
+            rgba.close()
+            background.close()
+        else:
+            base = normalized.convert("RGB")
+        if normalized is not image:
+            normalized.close()
+        grayscale = ImageOps.autocontrast(base.convert("L"), cutoff=1)
+        return compute_cover_hashes(grayscale)
+    finally:
+        image.close()
+        if base is not None:
+            base.close()
+        if grayscale is not None:
+            grayscale.close()
+
+
 def compute_cover_hash_variant_details(
     source: Image.Image | bytes | BinaryIO,
 ) -> list[tuple[str, CoverHashes]]:
@@ -164,11 +202,14 @@ def compute_cover_hash_variant_details(
             if right.size != base.size:
                 variants.append(("right_spread_crop", right))
 
+        contrast_normalized = ImageOps.autocontrast(base.convert("L"), cutoff=1)
+        variants.append(("contrast_normalized", contrast_normalized))
+
         results: list[tuple[str, CoverHashes]] = []
-        seen: set[tuple[int, int, int]] = set()
+        seen: set[tuple[str, int, int, int]] = set()
         for label, variant in variants:
             result = compute_cover_hashes(variant)
-            key = (result.average_hash, result.difference_hash, result.perceptual_hash)
+            key = (label, result.average_hash, result.difference_hash, result.perceptual_hash)
             if key not in seen:
                 seen.add(key)
                 results.append((label, result))
