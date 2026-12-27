@@ -263,6 +263,10 @@ def test_pinned_xsd_accepts_only_the_official_series_extension() -> None:
     validate_comicinfo_xml(
         b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
     )
+    from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+
+    with pytest.raises(SchemaValidationError):
+        validate_comicinfo_xml(b"<ComicInfo><VendorField>not supported</VendorField></ComicInfo>")
     with pytest.raises(ComicInfoXmlError):
         update_comicinfo_xml(
             b"<ComicInfo><Series>TMNT</Series><VendorField>not supported</VendorField></ComicInfo>",
