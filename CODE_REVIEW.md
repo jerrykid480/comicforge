@@ -1,3 +1,114 @@
+# Post-upgrade engineering review, 2026-12-27
+
+**Status: Research complete. Findings are recorded for owner review. No application code or runtime behavior was changed.**
+
+**Repository baseline:** `main` at `7253463983e5ad625d40c625c31c1fed3fb407b2`. The open pull-request list was empty, including Dependabot PRs. The frontend dependency graph is locked in `frontend/package-lock.json`; the backend has compatible version ranges in `backend/pyproject.toml` and `backend/requirements.txt`, but no committed lock file.
+
+**Verification context:** The last full Application CI run, #52119454600, passed all seven jobs on the PR #406 application changes, including 557 backend tests, frontend identification tests, 33 Playwright workflows, production build, repository integrity, Compose and branding validation, Docker build, and Docker smoke test. The latest main-branch run, #52119923408, was triggered by a documentation-only commit. It passed repository integrity and change detection, while application and Docker jobs were correctly skipped. The current main application code is unchanged from the fully tested PR #406 application changes. The actual image deployed by the owner cannot be established from repository state alone.
+
+## Findings
+
+### 1. Runtime and CI version coverage do not fully align
+
+**Priority: High**
+
+- `backend/pyproject.toml` declares `requires-python = ">=3.11"`.
+- The backend CI job tests Python 3.12.
+- The Docker runtime is based on `python:3.15-slim-trixie`.
+- Frontend CI runs Node 22. The Docker frontend build uses `node:26-alpine`.
+- The Docker smoke test runs the Python 3.15 application and checks startup, health, storage ownership, and frontend assets, but does not run the backend test suite under Python 3.15.
+- The Docker build compiles the frontend under Node 26, but the frontend unit and browser tests run under Node 22.
+
+Python 3.15 is a stable bug-fix release line, and Node 26 is Active LTS. Python 3.12 remains supported in security-fix status, and Node 22 remains in Maintenance LTS. These are supported versions, not inherently inappropriate upgrades. References: [Python version status](https://devguide.python.org/versions/), [Python 3.15 release](https://docs.python.org/3.15/whatsnew/3.15.html), and [Node.js release schedule](https://github.com/nodejs/Release#release-schedule).
+
+**Recommendation:** Add backend test coverage on Python 3.15, while retaining Python 3.12 if it remains a supported target. Decide whether Python 3.11 is genuinely supported: if yes, test it; if not, raise the declared minimum. Run frontend identification and browser tests under Node 26, or explicitly define and test a supported Node matrix. This closes the gap between the production build/runtime and the test environments without assuming that a successful Docker health check proves full compatibility.
+
+### 2. Perceptual-hash calculation repeats expensive cosine evaluations
+
+**Priority: Medium**
+
+In `backend/archive_manager/services/cover_hash.py`, `_dct_low_frequency_hash()` calculates 64 low-frequency coefficients from a 32 by 32 pixel image. The innermost loops call `math.cos()` for each horizontal sample, resulting in 65,536 cosine evaluations per pHash. The cosine basis values depend only on the fixed sample positions and coefficient indices, so they can be precomputed and reused.
+
+**Isolated benchmark:** I reproduced the current calculation with a synthetic 32 by 32 pixel input and compared it with the same summation order using precomputed cosine tables. Median time over 15 samples of five calculations each was approximately 10.7 ms per hash for the current form and 4.6 ms for the precomputed form. The 64 output bits were identical for the benchmark input and 50 additional randomized 32 by 32 inputs.
+
+This is a microbenchmark of the DCT kernel, not a measured ComicForge identification-time improvement. It excludes archive I/O, Pillow decoding, transformations, caching, provider requests, and the rest of the identification workflow.
+
+**Recommendation:** A focused precomputation change is promising and does not require a new dependency. Before implementation, add fixed regression vectors from current production behavior and compare hashes bit-for-bit. Then benchmark complete cover extraction and identification using representative local comics, including cold-cache and warm-cache cases. Do not change existing hash thresholds or identity rules as part of this optimization.
+
+### 3. Cover transformation generation can retain substantial full-resolution image memory
+
+**Priority: Medium**
+
+The cover hash path accepts images up to 50 million pixels. `compute_cover_hash_variant_details()` retains the base image and any border-cropped, spread-cropped, and contrast-normalized variants in a list. Each variant is then passed to `compute_cover_hashes()`, which copies and normalizes the image before reducing it to hash dimensions. At the upper pixel limit, several full-resolution RGB or grayscale buffers can coexist during one identification request.
+
+This is a code-level peak-memory risk, not evidence of a production out-of-memory failure. Typical comic covers are much smaller, and the existing local fingerprint cache avoids repeating the work on unchanged files.
+
+**Recommendation:** Measure peak resident memory for typical covers and near-limit images, including concurrent identification requests. If the results justify a change, create and hash transformations sequentially and release each temporary image as soon as its hash is captured. Preserve the current pixel and byte safety limits and prove the hash outputs remain identical.
+
+### 4. Cache cleanup and LRU updates may create avoidable SQLite write work at scale
+
+**Priority: Medium**
+
+In `CacheStore`, every successful `_put()` calls `cleanup()`. Cleanup deletes expired entries and calculates total payload size with `SUM(length(payload))`; if the size limit is exceeded, it orders entries by last access and evicts as needed. Every cache hit also updates `accessed_at`, so reads perform a SQLite write to maintain exact LRU ordering.
+
+These choices maintain the existing expiry and 1 GiB cache bound. The concern is potential scan and write-lock overhead as entry count and concurrent activity grow. No production bottleneck has been measured.
+
+**Recommendation:** Benchmark cache hits and inserts at representative entry counts and payload sizes, with concurrent readers and writers. If cleanup cost is material, consider a bounded cleanup interval while retaining an explicit size check before or after writes that could exceed the cap. If access timestamp writes dominate, evaluate a safe coalescing strategy without silently weakening LRU semantics. Preserve TTLs, the cache size limit, cache categories, and database ownership.
+
+### 5. Real CBR conversion coverage remains incomplete
+
+**Priority: Medium**
+
+The repository has a genuine RAR5 fixture, but it contains generic binary members and tests archive recognition and entry enumeration only. The real-fixture suite does not exercise image extraction or metadata parsing from that RAR5 file. CBR conversion tests in `test_cbz_writer.py` use mocked RAR readers and mocked `bsdtar` behavior. No genuine RAR3 or RAR4 conversion fixture was found.
+
+The conversion implementation has meaningful safeguards: it validates the source entries, checks page names and order, tests ZIP CRCs, inspects converted ComicInfo, and retains a 7-Zip-backed fallback. Those checks are valuable, but mocks do not prove compatibility with real archive variants or external utility behavior.
+
+The roadmap already identifies real-world CBR performance benchmarks and RAR3/RAR4 coverage as outstanding follow-up work.
+
+**Recommendation:** Add small, legally distributable or synthetic real RAR3, RAR4, and RAR5 fixtures containing image pages and ComicInfo metadata. Exercise the actual `bsdtar` fast path and the actual 7-Zip fallback in container CI, including Unicode filenames, page ordering, and byte/content preservation. Benchmark representative large CBR files before making speed claims.
+
+### 6. Browser tests do not currently exercise the real frontend/backend pair
+
+**Priority: Medium**
+
+The 33 Playwright tests in `frontend/e2e/workflows.spec.mjs` intercept and mock `/api/**` requests. They provide valuable browser-level coverage for navigation, metadata editing, identification proposals, Move, Rename, Activity Center, and mobile behavior. Backend tests separately cover API and service behavior. The Docker smoke test checks health and static frontend assets.
+
+There is not currently a small browser test that starts the real application stack and verifies a complete user workflow across the browser, API, filesystem, and archive.
+
+**Recommendation:** Add one or two focused full-stack smoke tests using the existing synthetic comic fixture. A useful workflow would browse and inspect a comic, save a metadata change, then verify the resulting archive metadata and returned inspection state. Keep the existing mocked Playwright suite for broad, fast UI regression coverage.
+
+### 7. Backend dependency resolution is less reproducible than the frontend
+
+**Priority: Medium**
+
+The frontend commits an npm lockfile with exact resolved versions. Backend dependencies are specified as version ranges in both `pyproject.toml` and `requirements.txt`. CI installs the editable project and development extras from `pyproject.toml`; Docker installs runtime packages from `requirements.txt`. The two runtime dependency lists currently agree, but there is no committed backend lock or constraints file fixing the resolved graph.
+
+As a result, two builds from the same source revision can resolve different compatible backend patch or minor releases at different times.
+
+**Recommendation:** Decide whether reproducible backend builds are a project requirement. If yes, introduce a generated lock or constraints file and make CI and Docker consume the same resolved runtime dependency set. Keep Dependabot able to update that file. Do not hand-pin arbitrary versions without checking Python 3.15 wheel availability and the supported Python matrix.
+
+### 8. One cover-extraction docstring no longer describes identification behavior
+
+**Priority: Low**
+
+The docstring for `extract_cover_image_bytes()` says the first eight archive pages are available for identification's expanded pass. Current ComicVine identification calls it with `page_index=0` and hashes the ComicInfo-aware front cover only, as required by the accepted decision and PR #405. Nonzero page selection remains used by archive preview tests and should not be removed just to correct this wording.
+
+**Recommendation:** Correct the docstring to distinguish general page preview support from ComicVine identification, which uses only the selected front cover. Preserve the preview API behavior.
+
+## Review conclusions
+
+- The dependency upgrades are on supported release lines. No specific dependency-induced production defect was established by this source review.
+- The most important immediate improvement is to test the backend on its Python 3.15 runtime and the frontend browser/unit suites on the Node 26 build runtime.
+- The most promising isolated optimization is precomputing the pHash cosine basis. Its measured kernel improvement must not be presented as an end-to-end ComicForge speedup until a full workflow benchmark confirms it.
+- CBR real-format coverage and complete frontend/backend integration coverage are more valuable than broad code modernization.
+- The current SQLite ownership boundaries, archive write staging/validation, ComicVine rate scheduler, front-cover-only identification policy, and local fingerprint cache should be preserved.
+- `frontend/src/App.tsx` is large, but file size alone is not evidence that a rewrite or component split would improve correctness or performance. No broad refactor is recommended from this review.
+- No changes to cover-match thresholds, series qualification, saved ComicVine identity verification, archive formats, cache retention, or database transaction boundaries are proposed.
+
+**Approval boundary:** This report records research findings only. Each proposed change requires owner approval, a focused PR, regression coverage, full diff review, and corresponding project documentation. No application implementation is authorized by this review.
+
+---
+
 ## ComicVine persistent request scheduler (PR #403, merged)
 
 **Observed cause:** The ComicVine client used one process-wide lock and a fixed one-second gap for every uncached request, regardless of resource. That serialized unrelated endpoints and did not model the separate burst and hourly windows used by ComicTagger for a personal key.
