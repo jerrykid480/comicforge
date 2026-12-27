@@ -19,6 +19,7 @@ from archive_manager.services.cover_matching import LocalCoverVariant, compare_c
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from archive_manager.services.filename_parser import parse_comic_filename, parse_comic_filename_candidates
+from archive_manager.services.text_matching import normalize_issue_number as _normalize_issue_number
 from archive_manager.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
 from archive_manager.services.collected_edition_numbering import parse_collected_issue_range
 from archive_manager.services.collection_candidate_evidence import (
