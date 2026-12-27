@@ -300,7 +300,7 @@ jobs:
               backend/archive_manager/*)
                 return 0
                 ;;
-              frontend/e2e/*|frontend/tests/*|frontend/playwright.config.mjs)
+              frontend/e2e/*|frontend/tests/*|frontend/playwright.config.mjs|frontend/test-results/*|frontend/playwright-report/*|frontend/.test-build/*)
                 return 1
                 ;;
               frontend/*)
@@ -325,6 +325,9 @@ jobs:
           ! is_docker_image_file "frontend/e2e/workflows.spec.mjs"
           ! is_docker_image_file "frontend/tests/productProvenance.test.cjs"
           ! is_docker_image_file "frontend/playwright.config.mjs"
+          ! is_docker_image_file "frontend/test-results/results.json"
+          ! is_docker_image_file "frontend/playwright-report/index.html"
+          ! is_docker_image_file "frontend/.test-build/output.js"
           ! is_docker_image_file "backend/tests/test_health.py"
           ! is_docker_image_file "backend/pyproject.toml"
           ! is_docker_image_file "docker-compose.yml"
