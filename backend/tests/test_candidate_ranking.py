@@ -19,12 +19,12 @@ def test_format_inference_uses_text_and_missing_is_unknown():
     assert infer_publication_format({"name": "Batman Vol. 2"})[0] is None
 
 
-def test_normalizes_leading_the_and_title_punctuation():
+def test_preserves_leading_articles_and_normalizes_title_punctuation():
     from archive_manager.services.candidate_ranking import normalize_title
 
-    assert normalize_title("The Amazing Spider-Man!") == "amazing spider man"
+    assert normalize_title("The Amazing Spider-Man!") == "the amazing spider man"
     assert normalize_title("Amazing Spider Man") == "amazing spider man"
-    assert normalize_title("The Flash: Rebirth") == "flash rebirth"
+    assert normalize_title("The Flash: Rebirth") == "the flash rebirth"
 
 
 
@@ -479,3 +479,35 @@ def test_confirmed_history_preference_suppresses_global_publisher_popularity():
     assert ranked[0].volume["id"] == 60
     assert next(item for item in ranked[0].evidence if item.code == "publisher").score == 24
     assert all(item.code != "publisher_priority" for item in ranked[0].evidence)
+
+
+def test_title_matching_preserves_leading_article_and_repositions_trailing_article():
+    from archive_manager.services.candidate_ranking import normalize_title
+
+    assert normalize_title("Batman, The") == "the batman"
+    assert normalize_title("The Batman") == "the batman"
+    assert normalize_title("Batman") == "batman"
+    assert normalize_title("The Batman") != normalize_title("Batman")
+
+
+def test_title_matching_keeps_unicode_letters_and_folds_accents():
+    from archive_manager.services.candidate_ranking import normalize_title
+
+    assert normalize_title("ドラゴンボール") == "ドラゴンボール"
+    assert normalize_title("Ñandú") == "nandu"
+    assert normalize_title("Человек-Паук") == "человек паук"
+
+
+def test_title_matching_keeps_series_year_variants_consistent():
+    from archive_manager.services.candidate_ranking import normalize_title
+
+    assert normalize_title("Nightwing (2016)") == normalize_title("Nightwing")
+
+
+def test_non_latin_series_title_receives_exact_ranking_evidence():
+    ranked = rank_volume_candidates(
+        [{"id": 901, "name": "ドラゴンボール"}],
+        series="ドラゴンボール",
+    )
+    assert ranked[0].score == 50
+    assert any(item.code == "series_title" and item.status == "exact" for item in ranked[0].evidence)

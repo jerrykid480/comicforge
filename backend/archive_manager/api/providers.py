@@ -19,6 +19,7 @@ from archive_manager.services.cover_matching import LocalCoverVariant, compare_c
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from archive_manager.services.filename_parser import parse_comic_filename, parse_comic_filename_candidates
+from archive_manager.services.text_matching import normalize_issue_number as _normalize_issue_number
 from archive_manager.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
 from archive_manager.services.collected_edition_numbering import parse_collected_issue_range
 from archive_manager.services.collection_candidate_evidence import (
@@ -217,19 +218,6 @@ def _issue_number_sort_key(value: Any) -> tuple[int, Decimal, str]:
     whole, fraction, suffix = match.groups()
     number = Decimal(whole + ("." + fraction if fraction else ""))
     return (0, number, suffix)
-
-
-def _normalize_issue_number(value: Any) -> str:
-    """Compare numeric issue values without treating filename padding as significant."""
-    raw = str(value or "").strip().casefold()
-    match = re.fullmatch(r"0*(\d+)(?:\.(\d+))?([a-z]{0,3})", raw)
-    if not match:
-        return raw
-    whole, fraction, suffix = match.groups()
-    normalized = str(int(whole))
-    if fraction is not None:
-        normalized += "." + fraction
-    return normalized + suffix
 
 
 def _issue_cover_image_urls(issue: dict[str, Any]) -> list[str]:

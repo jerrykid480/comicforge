@@ -6,18 +6,12 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Any
 
+from .text_matching import match_key
+
 
 def normalize_title(value: str | None) -> str:
-    if not value:
-        return ""
-    value = value.casefold().replace("&", " and ")
-    value = re.sub(r"\s*\((?:19|20)\d{2}\)\s*", " ", value)
-    value = re.sub(r"\b(?:19|20)\d{2}\b(?=\s+(?:annual|one[ -]?shot|special)\b)", " ", value)
-    tokens = re.findall(r"[a-z0-9]+", value)
-    # Ignore a leading article when matching series titles.
-    if tokens and tokens[0] == "the":
-        tokens = tokens[1:]
-    return " ".join(tokens)
+    """Return the shared Unicode-aware key used for title matching."""
+    return match_key(value)
 
 
 def composite_series_title_match(
@@ -41,8 +35,7 @@ def composite_series_title_match(
     candidate = normalize_title(candidate_title)
     if not base or not candidate:
         return False
-    # Parenthetical volume years and harmless leading-article differences
-    # normalize away without changing the user's preferred Series value.
+    # Parenthetical volume years normalize away; meaningful title articles remain.
     if base == candidate:
         return True
     base_tokens = base.split()
@@ -90,11 +83,10 @@ def composite_series_title_match(
             token for token in trailing_tokens
             if token in edition_descriptor_tokens
         )
-    # normalize_title intentionally ignores a leading article when comparing
-    # standalone titles. In a composite volume name, that same article may
-    # occur after the base series (for example, "BRZRKR: The Bleeding Tide").
-    # Preserve it as supported suffix evidence when it begins the ComicInfo
-    # Title field, rather than rejecting an otherwise exact composite match.
+    # A leading article in the ComicInfo Title field may appear after the base
+    # series in a composite volume name (for example, "BRZRKR: The Bleeding Tide").
+    # Preserve it as supported suffix evidence rather than rejecting an otherwise
+    # exact composite match.
     if re.match(r"^the\b", raw_title, flags=re.IGNORECASE):
         support.add("the")
     normalized_format = normalize_title(publication_format)

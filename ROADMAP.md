@@ -8,7 +8,7 @@
 
 ## Code consolidation and architecture review
 
-**Status: Proposed, not yet authorized for implementation.** This records the seven-phase code-review proposal supplied on 2026-12-26 so its scope and constraints are not lost. Recording it does not approve implementation. Each phase requires its own pull request, in the order below. Do not combine phases or change behavior outside the active phase.
+**Status: Phase 1 approved and in progress in PR #352. Phases 2-7 remain proposed and are not authorized.** The seven-phase code-review proposal supplied on 2026-12-26 is recorded here with its scope and constraints. Each phase requires its own pull request, in the order below. Do not combine phases or change behavior outside the active phase.
 
 ### Mandatory execution rules
 
@@ -23,7 +23,7 @@
 
 ### Phase sequence
 
-1. **Text normalization and matching.** Investigate duplicated title/series and issue-number normalization in candidate ranking, identification history, Move history, identification matching, and provider code. Proposed shared module: `services/text_matching.py`, with Unicode-aware matching keys (NFKC, case-folding, accent handling, ampersand expansion, year/leading-article handling, and Unicode letter/digit tokenization) plus one shared issue-number normalizer. Preserve the existing TMNT expansion. Move history's stored identity is deliberately conservative: preserve trimming, whitespace collapsing, case-folding, punctuation, and words; do not change its stored-key semantics. Add shared parametrized tests for Latin, accented, CJK, Cyrillic, punctuation, articles, and year suffixes, plus ranking/history consistency and non-Latin scoring. **Open owner decision before implementation:** how should a trailing article such as "Batman, The" normalize? The proposal specifies dropping a leading "the" but does not define trailing-article behavior. No assumption is approved.
+1. **Text normalization and matching. Approved, in progress in PR #352.** Consolidate title/series and issue-number normalization in candidate ranking, identification history, identification matching, and provider code through `services/text_matching.py`. Matching keys use NFKC, case-folding, accent folding, ampersand expansion, year handling, and Unicode letter/digit tokenization. A trailing article such as "Batman, The" is moved to the front and matches "The Batman"; meaningful leading articles remain, so "The Batman" stays distinct from "Batman". Preserve the existing TMNT expansion. Move history's stored identity remains deliberately conservative: trim, collapse whitespace, case-fold, and retain punctuation and words without changing stored-key semantics. Tests cover Latin, accented, CJK, Cyrillic, punctuation, articles, year suffixes, ranking/history consistency, non-Latin scoring, and shared issue-number normalization.
 
 2. **Archive-entry rules.** Investigate duplicated ComicInfo.xml detection, `__MACOSX` detection, image-page detection, natural page ordering, and archive member path normalization across archive inspection, CBZ writing, metadata save, legacy metadata, and cover replacement. Proposed shared module: `services/archive_entries.py` with focused helpers for member paths, macOS junk, ComicInfo entries, pages, page ordering, and the public natural-sort key. Replace copies only after tracing case sensitivity, ZIP member types, ordering edge cases, and all call sites. Add regression coverage, including a check that the relevant literal rules are centralized.
 
@@ -40,7 +40,7 @@
 ### Dependencies and risk notes
 
 - Keep the order above and one PR per phase. Phase 7 is design-only. Its findings may inform later architectural work only after the owner reviews and approves them.
-- Phase 1 must not alter Move's conservative stored identity. Its trailing-article behavior remains unresolved until the owner decides.
+- Phase 1 must not alter Move's conservative stored identity. Trailing articles are repositioned before title matching; meaningful leading articles remain significant.
 - Phase 3 must begin with conservative connection setup, not a wholesale migration rewrite.
 - Phase 4 is high-risk filesystem work and requires failure-injection coverage across every migrated caller.
 - Phase 5 is the broadest layering refactor. Preserve API contracts and execution lifecycles.
