@@ -8,17 +8,11 @@ from __future__ import annotations
 import re
 import sqlite3
 import threading
-from pathlib import Path
 from typing import Iterable
 
 from .application_database import connect_application_database
-from .storage_paths import StoragePaths
 
 _LOCK = threading.RLock()
-
-
-def _database_path() -> Path:
-    return StoragePaths().settings_database
 
 
 def _connect() -> sqlite3.Connection:
