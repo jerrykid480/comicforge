@@ -65,7 +65,7 @@ def test_detail_endpoint_ids_share_one_resource_bucket(tmp_path):
         limiter.acquire("volume/4050-123", "private-key")
 
     limiter.acquire("volume/4050-456", "private-key")
-    assert clock.value == 1_010_000.0
+    assert clock.value == 1_000_010.0
 
 
 def test_concurrent_reservations_never_exceed_burst_budget(tmp_path):
