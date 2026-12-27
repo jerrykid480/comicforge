@@ -1,3 +1,15 @@
+## Phase 1, shared text matching (PR #352, in progress)
+
+**Root cause:** Candidate ranking and identification history each used ASCII-only tokenization, dropping CJK and Cyrillic characters and reducing accented titles incorrectly. They also independently discarded leading articles, which conflated titles such as "The Batman" and "Batman". Provider issue matching and identification selection maintained separate issue-number normalizers.
+
+**Approved matching behavior:** Reposition a trailing article such as "Batman, The" to the front so it matches "The Batman". Preserve leading articles as meaningful words, keeping "The Batman" distinct from "Batman". This is search/matching normalization only. Move history's stored identity remains trim, whitespace collapse, case-folding, and punctuation/word preserving.
+
+**Implementation approach:** Add one shared text-matching module for NFKC/case-folding, accent folding, ampersand expansion, existing year handling, Unicode letter/digit tokens, trailing-article repositioning, and issue-number normalization. Keep the TMNT expansion in identification history. Candidate ranking and history consume the shared title key; identification matching and provider issue search consume the shared issue-number normalizer. No frontend, API contract, stored schema, or Move identity behavior is changed.
+
+**Tests-first baseline:** PR #352 initially added regression tests before implementation. Application CI backend pytest reported 4 expected failures and 469 passes. The failures reproduced trailing-article order, article conflation in history, and loss of CJK text in both ranking and history. Passing implementation results and final CI are pending.
+
+---
+
 ## Identify proposals retained per comic (PR #350)
 
 **Root cause:** `App` stored a single `identifiedMatch` value. Starting Identify for another comic replaced that value, and switching comics through swipe or keyboard navigation also discarded it. `MetadataEditor` kept its field-level Use match selection locally, so unmounting the editor removed that selection when the proposal was no longer supplied by the parent.
