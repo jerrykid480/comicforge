@@ -20,6 +20,7 @@ DEFAULT_TTLS_DAYS = {
     "provider_response": 30,
     "cover_thumbnail": 30,
     "cover_lightbox": 30,
+    "local_cover_fingerprint": 30,
 }
 MAX_CACHE_BYTES = 1024 * 1024 * 1024
 
