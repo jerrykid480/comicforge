@@ -166,3 +166,15 @@ The application database continues to enable WAL during its explicit initializer
 Rejected alternatives: do not create a configurable universal database framework, connection pool, ORM, unified migration runner, or shared transaction abstraction. Do not merge databases or change paths, schemas, retention, recovery, or API behavior.
 
 Approved by the owner on 2026-12-27. Implemented in merged PR #375 (`48075daa1bec0d557bf66ebabd9c67cc83662691`). PR and post-merge Application CI runs #1808 and #1809 passed all seven jobs.
+
+
+## Post-upgrade review implementation decisions, 2026-12-27
+
+| Topic | Decision | Status |
+|---|---|---|
+| Runtime test coverage | Test the backend on Python 3.11 (the declared minimum), Python 3.12 (the existing CI baseline), and the production Python 3.15 runtime. Test the frontend production build, identification tests, and mocked browser suite on Node 22 and production-build Node 26. Run full-stack browser integration on Python 3.15 and Node 26. | Owner-approved, implemented in PR #409 and verified by CI run #52124627079 |
+| Perceptual-hash DCT optimization | Precompute the fixed 32 by 32 DCT cosine basis. Preserve the existing coefficient multiplication and accumulation order and prove exact 64-bit hash equivalence against the previous implementation. Do not alter image selection, transformations, thresholds, or identification decisions as part of this optimization. | Owner-approved, implemented in PR #409 and verified by CI run #52124627079 |
+| Full-stack browser regression | Keep the existing fast API-mocked Playwright suite. Add a separate integration test using the real FastAPI backend, production frontend preview, an isolated synthetic CBZ, and temporary config storage. Verify a metadata edit by re-inspecting the saved archive through the real API. | Owner-approved, implemented in PR #409 and verified by CI run #52124627079 |
+
+
+The runtime matrices must retain the repository's pre-existing required status-check names. Aggregate jobs named `Backend tests` and `Frontend identification tests and build` gate the Python and Node matrix jobs respectively, preserving branch protection without weakening the matrix.

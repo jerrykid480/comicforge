@@ -316,7 +316,7 @@ Owner-approved behavior: selecting a ComicVine match updates the standard Series
 
 Research completed against `main` at `7253463983e5ad625d40c625c31c1fed3fb407b2`, after confirming the open PR list was empty. Detailed findings, evidence, priorities, and recommendations are recorded in [CODE_REVIEW.md](CODE_REVIEW.md).
 
-Key findings awaiting owner review:
+Initial findings (the owner subsequently approved items 1, 2, and 6 for implementation):
 - Test coverage should include the production Python 3.15 runtime and Node 26 frontend test runtime, not only Python 3.12 and Node 22.
 - The pHash DCT kernel has a promising precomputed-cosine optimization, but only an isolated synthetic microbenchmark has been run. End-to-end comic identification performance remains unmeasured.
 - Cover transformation generation and SQLite cache access/cleanup deserve representative memory and concurrency benchmarks.
@@ -325,4 +325,17 @@ Key findings awaiting owner review:
 - Backend dependency resolution uses version ranges without a committed lock or constraints file.
 - One cover extraction docstring still describes the retired multi-page identification pass.
 
-No application code or runtime behavior was changed. These are research findings, not implementation approval. The latest full Application CI run #52119454600 passed all seven jobs on PR #406 application changes. The latest main run #52119923408 was documentation-only, so application test and Docker jobs were skipped by design. The actual deployed image/runtime version cannot be verified from repository state alone.
+At the time of the initial research report, no application code or runtime behavior had been changed. The owner has since approved the selected follow-up work recorded below. The latest full Application CI run #52119454600 passed all seven jobs on PR #406 application changes. The latest main run #52119923408 was documentation-only, so application test and Docker jobs were skipped by design. The actual deployed image/runtime version cannot be verified from repository state alone.
+
+
+## Approved post-upgrade improvements, 2026-12-27
+
+The owner approved three focused changes from the post-upgrade engineering review:
+- CI runtime matrices now include Python 3.11, 3.12, and 3.15, and Node 22 and 26.
+- The pHash DCT cosine basis is precomputed with regression tests that compare hash bits against the prior calculation. Thresholds and identification behavior are unchanged.
+- A real frontend/backend Playwright integration workflow uses a synthetic CBZ in isolated temporary storage, saves metadata, and verifies the persisted archive through the live API.
+
+Implemented in PR #409. Application CI run #52124627079 passed all 10 jobs, including all three Python versions, both Node versions, the full-stack browser integration test, Docker image build, and Docker smoke test. No broad refactor or changes to ComicVine identity rules are included.
+
+
+CI branch-protection compatibility is preserved: aggregate required checks keep the original `Backend tests` and `Frontend identification tests and build` names and fail if any corresponding matrix leg fails.

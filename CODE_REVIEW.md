@@ -807,3 +807,17 @@ The Copy Series action was changed from its original button beside the Official 
 **Compatibility:** The setting is seeded with OFF for existing and new installations through the existing settings default mechanism. No database migration is required. The setting is exposed under Settings → Inspection and saved through the existing `/api/settings` endpoint.
 
 **Regression coverage:** Backend tests cover both shared-builder modes, Auto Run in ON mode (including the complete save payload retaining the pre-existing Series value), default OFF on settings initialization, and settings API persistence. The Metadata Editor exposes the OfficialSeries proposal through its existing Use match selection mechanism. CI must validate the frontend build and repository browser tests.
+
+
+## Approved implementation follow-up, 2026-12-27
+
+The owner approved findings 1, 2, and 6 for focused implementation.
+
+- **Finding 1, runtime coverage:** CI now tests backend dependencies and all backend tests on Python 3.11, 3.12, and 3.15, covering the declared minimum plus the existing and production runtimes. Frontend production builds, identification tests, and mocked Playwright workflows run on Node 22 and 26. The Node 26 job additionally runs the full-stack browser test on Python 3.15.
+- **Finding 2, pHash calculation:** The 32 by 32 DCT cosine basis is precomputed once. Multiplication and accumulation order are retained. The existing ComicTagger-compatible golden hash remains, and new deterministic image cases compare the optimized hash bit-for-bit with the former implementation. No hash thresholds, image inputs, transformations, or identity-selection rules change.
+- **Finding 6, browser integration:** A dedicated Playwright configuration starts the real FastAPI backend and production Vite preview, using a copied synthetic CBZ fixture and isolated temporary config/comics directories. The browser opens the comic through the real mapped-folder API, edits Series, saves ComicInfo.xml, then re-inspects the archive through the real API to verify persisted XML and returned inspection data. Existing API-mocked Playwright tests remain unchanged and continue to cover the broader UI.
+
+**Validation:** Implemented in PR #409. Application CI run #52124627079 passed all 10 jobs, including backend tests on Python 3.11, 3.12, and 3.15; frontend build, identification tests, and mocked browser workflows on Node 22 and 26; the full-stack browser integration test on Python 3.15 and Node 26; repository integrity; configuration validation; Docker image build; and Docker smoke test. The earlier isolated DCT benchmark is not an end-to-end speed claim. No measured full ComicForge identification speedup is claimed until representative archive-level benchmarks are run.
+
+
+**Branch-protection compatibility:** The CI matrix is wrapped by aggregate checks retaining the repository's existing required contexts, `Backend tests` and `Frontend identification tests and build`. Each aggregate fails unless every matrix leg succeeds, so required-check enforcement remains effective.

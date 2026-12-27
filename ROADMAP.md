@@ -28,7 +28,17 @@
 
 ## Post-upgrade engineering review
 
-**Status: Research complete, findings recorded in [CODE_REVIEW.md](CODE_REVIEW.md) on 2026-12-27; owner review and implementation approval pending.** The dependency/runtime PR queue is empty. The review identified a Python/Node test-runtime coverage gap, a measurable pHash kernel optimization candidate, cover-hash memory and cache scalability questions, incomplete real CBR format validation, missing full-stack browser coverage, backend dependency reproducibility concerns, and one stale cover-extraction docstring. This remains a review task, not authorization for broad rewrites or automatic implementation. The last full Application CI run #52119454600 passed all seven jobs on PR #406 application changes. Latest main run #52119923408 was documentation-only, so application jobs were skipped by design.
+**Status: Research complete. The owner approved findings 1, 2, and 6 for focused implementation, recorded in the approved improvements section below. Findings 3, 4, 5, 7, and 8 remain research recommendations, not approved implementation work.** The dependency/runtime PR queue is empty. The review identified a Python/Node test-runtime coverage gap, a measurable pHash kernel optimization candidate, cover-hash memory and cache scalability questions, incomplete real CBR format validation, missing full-stack browser coverage, backend dependency reproducibility concerns, and one stale cover-extraction docstring. This remains a review task, not authorization for broad rewrites or automatic implementation. The last full Application CI run #52119454600 passed all seven jobs on PR #406 application changes. Latest main run #52119923408 was documentation-only, so application jobs were skipped by design.
+
+## Approved post-upgrade improvements, 2026-12-27
+
+**Status: Implemented in PR #409 and verified by Application CI run #52124627079, all 10 jobs passed.** Owner approved three findings from the post-upgrade engineering review:
+
+1. Runtime coverage: backend suite on Python 3.11, 3.12, and 3.15; frontend build, identification tests, and mocked Playwright suite on Node 22 and 26; full-stack browser integration on Python 3.15 and Node 26.
+2. pHash optimization: precompute the fixed DCT cosine basis while preserving the original floating-point multiplication/accumulation order and exact hash bits. Existing thresholds and identification policy remain unchanged.
+3. Full-stack browser coverage: start the real FastAPI backend and production frontend preview, open a synthetic CBZ, save a metadata edit, and verify persisted ComicInfo.xml through the real API. Existing mocked Playwright workflows remain in place.
+
+No dependency versions, ComicVine request behavior, cover-matching thresholds, archive safety limits, cache policy, or saved identity rules are changed by this work.
 
 ### Review scope
 

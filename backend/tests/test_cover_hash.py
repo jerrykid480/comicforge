@@ -1,6 +1,8 @@
 from io import BytesIO
+import math
+from statistics import median
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from archive_manager.services.cover_hash import (
     compute_contrast_normalized_cover_hashes, compute_cover_hashes,
@@ -116,3 +118,63 @@ def test_contrast_normalized_hashes_remain_similar_after_brightness_washout() ->
     assert hamming_distance(local_hashes.perceptual_hash, remote_hashes.perceptual_hash) <= 8
     assert hamming_distance(local_hashes.difference_hash, remote_hashes.difference_hash) <= 14
     assert hamming_distance(local_hashes.average_hash, remote_hashes.average_hash) <= 16
+
+
+
+def _legacy_perceptual_hash(image: Image.Image) -> int:
+    """Reference implementation retaining the pre-optimization cosine calls."""
+    size = 32
+    pixels = list(
+        ImageOps.exif_transpose(image)
+        .convert("L")
+        .resize((size, size), Image.Resampling.LANCZOS)
+        .tobytes()
+    )
+    coefficients = []
+    for v in range(8):
+        for u in range(8):
+            total = 0.0
+            for y in range(size):
+                cy = math.cos((2 * y + 1) * v * math.pi / (2 * size))
+                row_offset = y * size
+                for x in range(size):
+                    total += pixels[row_offset + x] * math.cos(
+                        (2 * x + 1) * u * math.pi / (2 * size)
+                    ) * cy
+            coefficients.append(total)
+    threshold = median(coefficients)
+    value = 0
+    for coefficient in coefficients:
+        value = (value << 1) | int(coefficient > threshold)
+    return value
+
+
+def test_precomputed_dct_basis_preserves_legacy_hash_bits() -> None:
+    for pattern in range(5):
+        image = Image.new("RGB", (47 + pattern * 6, 73 + pattern * 4))
+        pixels = image.load()
+        for y in range(image.height):
+            for x in range(image.width):
+                if pattern == 0:
+                    value = (x * 7 + y * 11) % 256
+                    pixel = (value, value, value)
+                elif pattern == 1:
+                    pixel = (
+                        (x * 3 + y * 5) % 256,
+                        (x * 13 + y * 2) % 256,
+                        (x * 7 + y * 17) % 256,
+                    )
+                elif pattern == 2:
+                    value = 240 if (x // 5 + y // 7) % 2 else 12
+                    pixel = (value, value, value)
+                elif pattern == 3:
+                    pixel = (x * 19 % 256, y * 23 % 256, (x * 5 + y * 9) % 256)
+                else:
+                    value = 128 + ((x * x + y * 3 + x * y) % 120)
+                    pixel = (value, 255 - value, (value * 3) % 256)
+                pixels[x, y] = pixel
+
+        try:
+            assert compute_cover_hashes(image).perceptual_hash == _legacy_perceptual_hash(image)
+        finally:
+            image.close()
