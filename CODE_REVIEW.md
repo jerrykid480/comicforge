@@ -122,7 +122,7 @@ The Identify modal already provided a header X, Escape handling, and backdrop di
 
 **Regression coverage:** Cache hit avoids a second extraction/hash; changed archive metadata produces a new cache entry and recomputes; an archive changed during hashing is not cached. Cache category retention is explicitly tested.
 
-**Status:** Implementation and CI verification are in the current PR.
+**Status:** Implemented and merged in PR #406 (`9a9e0c3493df61c5b15c584c9507b04fbef84b35`). Application CI run [#52119454600](https://github.com/jerrykid480/comicforge/actions/runs/52119454600) passed all seven jobs, including 557 backend tests, frontend identification/browser tests and build, repository integrity, Compose/branding validation, Docker build, and Docker smoke test.
 
 ---
 
