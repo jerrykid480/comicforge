@@ -2042,6 +2042,23 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     background:#111b2d;
   }
 
+  .bulk-edit-embedded {
+    position:fixed;
+    z-index:54;
+    inset:0 0 calc(94px + env(safe-area-inset-bottom));
+    display:flex;
+    align-items:stretch;
+    justify-content:stretch;
+    padding:0;
+    background:#050914c9;
+  }
+  .bulk-edit-embedded .bulk-edit-modal {
+    width:100%;
+    max-width:none;
+    height:100%;
+    max-height:100%;
+    border-radius:0;
+  }
   .bulk-edit-modal .bulk-edit-fields {
     flex:1 1 auto;
     min-height:0;
