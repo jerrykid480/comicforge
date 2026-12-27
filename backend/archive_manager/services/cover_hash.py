@@ -154,7 +154,7 @@ def compute_contrast_normalized_cover_hashes(source: Image.Image | bytes | Binar
 def compute_cover_hash_variant_details(
     source: Image.Image | bytes | BinaryIO,
 ) -> list[tuple[str, CoverHashes]]:
-    """Hash original, border-cropped, and spread-cropped views with labels."""
+    """Hash original, border-cropped, spread-cropped, and contrast-normalized views."""
     if isinstance(source, Image.Image):
         image = source.copy()
     elif isinstance(source, bytes):
