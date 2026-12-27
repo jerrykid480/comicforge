@@ -14,7 +14,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # Run the API and serve the compiled frontend from one container.
-FROM python:3.12-slim-trixie AS runtime
+FROM python:3.15-slim-trixie AS runtime
 ARG APP_BUILD_VERSION=1.1.0-dev
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
