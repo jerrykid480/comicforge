@@ -16,13 +16,14 @@ from urllib.request import Request, urlopen
 
 from archive_manager import __version__
 from archive_manager.product_identity import PRODUCT_NAME
+from .comicvine_rate_limiter import PersistentComicVineRateLimiter, get_comicvine_rate_limiter
+from .storage_paths import StoragePaths
 
 BASE_URL = "https://comicvine.gamespot.com/api"
 VOLUME_FIELDS = "id,name,aliases,start_year,publisher,count_of_issues,first_issue,last_issue,deck,description,image,site_detail_url"
 ISSUE_FIELDS = "id,name,issue_number,cover_date,associated_images,volume,deck,description,image,site_detail_url,person_credits,character_credits,team_credits,location_credits,story_arc,story_arc_credits"
 
 _REQUEST_LOCK = threading.Lock()
-_LAST_REQUEST_AT = 0.0
 _BACKOFF_UNTIL = 0.0
 _INFLIGHT_LOCK = threading.Lock()
 _INFLIGHT: dict[str, dict[str, Any]] = {}
@@ -57,13 +58,19 @@ def _record_request() -> None:
 
 class ComicVineClient:
     def __init__(self, api_key: str | None = None, cache: Any = None, *,
-                 timeout: float = 20.0, min_interval: float = 1.0, opener=urlopen):
+                 timeout: float = 20.0, min_interval: float = 1.0, opener=urlopen,
+                 rate_limiter: PersistentComicVineRateLimiter | None = None):
         self.api_key = (api_key or os.environ.get("COMIC_VINE_API_KEY", "")).strip()
         if not self.api_key:
             raise ComicVineError("ComicVine API key is not configured. Set COMIC_VINE_API_KEY in the container settings.")
         self.cache = cache
         self.timeout = timeout
+        # min_interval=0 remains a supported test hook for isolated client tests.
+        # Production clients use the persistent endpoint-scoped request budget.
         self.min_interval = max(0.0, min_interval)
+        self.rate_limiter = rate_limiter if rate_limiter is not None else (
+            None if self.min_interval == 0 else get_comicvine_rate_limiter(StoragePaths().settings_database)
+        )
         self.opener = opener
 
     @staticmethod
@@ -115,13 +122,12 @@ class ComicVineClient:
             query = dict(params, api_key=self.api_key, format="json")
             url = f"{BASE_URL}/{endpoint.strip('/')}/?{urlencode(query)}"
             for attempt in range(3):
-                global _LAST_REQUEST_AT, _BACKOFF_UNTIL
+                if self.rate_limiter is not None:
+                    self.rate_limiter.acquire(endpoint, self.api_key)
                 with _REQUEST_LOCK:
-                    now = time.monotonic()
-                    wait = max(self.min_interval - (now - _LAST_REQUEST_AT), _BACKOFF_UNTIL - now, 0.0)
-                    if wait > 0:
-                        time.sleep(wait)
-                    _LAST_REQUEST_AT = time.monotonic()
+                    backoff_wait = max(_BACKOFF_UNTIL - time.monotonic(), 0.0)
+                if backoff_wait > 0:
+                    time.sleep(backoff_wait)
                 request = Request(url, headers={
                     "User-Agent": f"{PRODUCT_NAME}/{__version__} (metadata client)",
                     "Accept": "application/json",
