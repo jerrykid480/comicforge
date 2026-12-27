@@ -10,6 +10,7 @@
 
 **Official series search field:** Implemented and merged in PR #354. The Series-adjacent editor manages the ComicForge-owned `<OfficialSeries>` XML extension. Its icon-only copy control sits beside the Official series name label, above the input, and fills that input from the current Series value without saving. Manual Identify and Auto Run use it for ComicVine searches when nonblank, otherwise falling back to `Series`, while preserving the preferred `Series` value in identification proposals. The pinned upstream ComicInfo v2.0 XSD remains unchanged; only this recognized extension is removed from the validation copy, and unrelated unknown XML remains unsupported. The original icon-only control placement was restored in merged PR #370. The Official series editor is collapsed by default and does not carry its open state to another comic.
 
+
 **Status:** Refreshed 2026-12-26 against `main` after PR #350 (`791cb518af7d0109454819bee89d206354de8337`). PR #350 post-merge Application CI run #52038031803 completed successfully.
 
 **Workspace write-operation navigation lock:** Merged in PR #349. Post-merge Application CI run #52019974908 passed all seven jobs. The Move completion path does not wait for an unnecessary IndexedDB page-name cache migration; destination inspection rebuilds that cache. Workspace tabs, mobile navigation, and file selection are locked during archive-writing operations in Metadata Editor, Bulk Edit, Rename, and Move. Pending-draft saves and deletes are included, previews/setup remain unlocked, and the lock releases only after parent path/inspection updates. Successful saves clear only the matching comic's Identify proposal.
@@ -18,7 +19,7 @@
 
 ## Code consolidation and architecture review
 
-**Status: Phases 1 and 2 are complete and merged (PRs #352 and #371). Phases 3-6 remain proposed and unauthorized. Phase 7's data-model design is documented in `docs/DATA_MODEL.md` and awaits owner review; no database or application implementation is authorized.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
+**Status: Phases 1 and 2 are complete and merged (PRs #352 and #371). Phases 3-6 remain proposed and unauthorized. Phase 7's data-model design is documented in `docs/DATA_MODEL.md` and awaits owner review; no database or application implementation is authorized.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
 
 ### Mandatory execution rules
 
@@ -87,6 +88,7 @@ Items should be added only after:
 
 **Mobile Home file-picker visibility correction** completed in merged PR #345 (`1e02866129c616717a5761b302def1c632b2666d`). The fix removes the contradictory mobile CSS hide rule and adds a Playwright regression at 390x844 verifying both controls are visible and open the correct picker. All seven PR checks and post-merge Application CI run #52000327639 passed.
 
+
 **Rename Settings example parity** completed in merged PR #338 (`29780548a272e2a342f83144eb82bd4a330a225a`). Both desktop and mobile Settings examples call the backend formatter used by rename preview and apply, removing duplicate frontend formatting logic. The actual rename operation and filename rules are unchanged. Regression coverage verifies sample output, issue and volume padding, filename cleanup, unsupported tokens, and parity with an archive rename preview. PR CI run [#51986324187](https://github.com/jerrykid480/comicforge/actions/runs/51986324187) and post-merge run [#51986619190](https://github.com/jerrykid480/comicforge/actions/runs/51986619190), run #1607 and #1608, passed all seven jobs. The post-merge workflow built and published the Docker image; its push-event smoke test was skipped by design.
 
 **Backend metadata comparison and cross-volume orchestration** completed in merged PR #336 (`3d2841974d43915b2adaf4b9fcb2dd489ffb1ba4`). Auto Run and the Metadata Editor now use one backend metadata comparison service, with the Editor retaining local immediate feedback and confirming the final write set at save time. Manual identification and Auto Run use the same backend cross-volume qualification, batch search, and selection orchestration while retaining their separate review and job lifecycles. PR Application CI run [#51984192269](https://github.com/jerrykid480/comicforge/actions/runs/51984192269) and post-merge run [#51984484611](https://github.com/jerrykid480/comicforge/actions/runs/51984484611), run #1601 and #1602, passed all seven jobs. The post-merge workflow built and published the Docker image; its push-event smoke test was skipped by design.
@@ -94,6 +96,7 @@ Items should be added only after:
 **Shared ComicVine identification and metadata proposal** completed in merged PR #334. Manual identification and Auto Run use one backend source of truth for series/issue selection, cross-volume qualification, metadata proposal construction, and provenance generation. The duplicate frontend TypeScript selection implementation was removed. Both workflows save through the shared archive metadata-save service while retaining separate manual-review and durable-job execution models. Successful identification saves replace the complete Notes value with exactly one new ComicForge provenance record; unmatched results and Dry Run do not write. All seven PR and post-merge Application CI jobs passed in runs [#1586](https://github.com/jerrykid480/comicforge/actions/runs/51927433671) and [#1588](https://github.com/jerrykid480/comicforge/actions/runs/51928009934).
 
 ## Work in progress
+
 
 **ComicVine initial Title search preference** is complete in merged PR #330 and follow-up PR #331. Manual initial identification now sends the selected Series/Title composition as `query` and displays it in Stage 1, while retaining Title as separate matching metadata and preserving provider-query Year handling. The popover opens on hover or keyboard-visible focus and closes after the pointer leaves. The Year toggle remains removed, and Auto Run continues to use its queued preference snapshot. PR Application CI run #1560 passed all seven jobs, and post-merge run #1561 passed all seven jobs including Docker image build and publish.
 
@@ -113,6 +116,7 @@ The cover replacement feature is complete, including its dedicated modal, select
 - PR #319: moved application preferences to the dedicated SQLite settings database, preserving the API contract and leaving the former runtime JSON file untouched. Pre-merge Application CI passed all seven jobs.
 
 - PR #311: fixed stale Open Files directory listings by requesting a fresh browse snapshot on picker reopen, Refresh, and Comics root navigation, while retaining the existing snapshot for pagination. Added a Playwright regression for changing root-directory contents. PR Application CI run #1446 passed all seven jobs; post-merge run #1447 was still running at this documentation update.
+
 
 - PR #298 initially exposed per-comic inspection errors through a popover. PR #300 removes that popup at the owner's direction. Failed comic rows remain unselectable and display only the red X.
 
@@ -151,13 +155,16 @@ Other completed work is recorded in [CHANGELOG.md](CHANGELOG.md) and verified ag
 
 Update this file in the same PR that changes roadmap status or completes a tracked item. Do not silently convert suggestions, bugs noticed during unrelated work, or historical proposals into approved roadmap commitments.
 
+
 The Move workflow's Activity Center result now follows Auto Run's expandable disclosure pattern: a compact Move row expands to show each moved comic and its final destination. Details remain session-only and reuse the existing activity notification lifecycle.
 
 ## CI execution efficiency
 
 The CI optimization retains full test and integrity coverage. It caches Chromium browser binaries while keeping the existing pinned Playwright runner installation and continuing to install system dependencies on every fresh runner. PR and post-merge validation remain enabled. Further changes to eliminate duplicate PR/push validation are not approved without proving that branch protection, direct pushes, and Docker publishing remain equally protected.
 
+
 The workspace-operation navigation lock was merged in PR #349. The corrected two-comic Move regression passed in Application CI run #1665, and post-merge Application CI run #52019974908 passed all seven jobs.
+
 
 ## Documentation-only CI gating
 
@@ -173,4 +180,4 @@ Implemented in PR #357:
 - Added regression coverage for brightness washout, different covers, saved-ID verification, OfficialSeries precedence, and filename completion.
 
 Application CI run #52050600762 passed all seven jobs, including 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. Merged in PR #357 as `7e0e08fd882fa6665f3bff35dce9717cd014a2b9`; post-merge Application CI run #52051213934 passed all seven jobs.
-**Phase 2, shared archive-entry rules:** Completed and merged in PR #371 (`112601ceb6f0ed83dc78a516e0e70ddc15ea0927`). PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs.
+\n\n**Phase 2, shared archive-entry rules:** Completed and merged in PR #371 (`112601ceb6f0ed83dc78a516e0e70ddc15ea0927`). PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs.\n
