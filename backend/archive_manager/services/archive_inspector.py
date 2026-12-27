@@ -20,6 +20,7 @@ from archive_manager.services.archive_entries import (
     archive_member_path,
     comicinfo_entries,
     image_page_entries,
+    is_archive_regular_file,
     natural_sort_key,
     natural_sorted,
 )
@@ -61,10 +62,7 @@ def _is_password_protected(entry: object) -> bool:
 
 
 def _is_regular_file(entry: object) -> bool:
-    check = getattr(entry, "is_file", None)
-    if callable(check):
-        return bool(check())
-    return not _is_directory(entry)
+    return is_archive_regular_file(entry)
 
 
 def _inspection_result(
