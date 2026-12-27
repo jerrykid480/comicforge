@@ -821,3 +821,8 @@ The owner approved findings 1, 2, and 6 for focused implementation.
 
 
 **Branch-protection compatibility:** The CI matrix is wrapped by aggregate checks retaining the repository's existing required contexts, `Backend tests` and `Frontend identification tests and build`. Each aggregate fails unless every matrix leg succeeds, so required-check enforcement remains effective.
+
+
+## Legacy ComicInfo XML element casing
+
+A reported metadata-save failure showed that legacy lower-case elements such as `<writer>` were accepted by the case-insensitive reader but retained verbatim by the serializer. The pinned ComicInfo v2.0 XSD requires exact element casing (for example, `<Writer>`), so even an edit to a different field could fail before the archive update was staged. The serializer now canonicalizes retained known top-level element names, including the root, before schema validation. A regression test starts with lower-case `comicinfo`, `series`, and `writer`, updates only `title`, and verifies successful canonical output. This does not broaden the accepted field set or relax XSD validation.
