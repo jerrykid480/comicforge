@@ -753,9 +753,18 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         filename_name = (request.comic_path or "").replace("\\", "/").rsplit("/", 1)[-1]
         filename_stem = re.sub(r"\.(?:cbz|cbr)$", "", filename_name, flags=re.IGNORECASE)
         normalized_query = " ".join(request.query.casefold().split())
-        normalized_filename = " ".join(filename_stem.casefold().split())
+        filename_query_candidates = {
+            " ".join(value.casefold().split())
+            for value in (
+                filename_stem,
+                filename_series,
+                f"{filename_series} - {filename_metadata.get('title', '')}".strip(" -"),
+                f"{filename_series} {filename_metadata.get('title', '')}".strip(),
+            )
+            if value
+        }
         filename_is_primary_fallback = bool(
-            request.use_filename_parser and normalized_filename and normalized_query == normalized_filename
+            request.use_filename_parser and normalized_query in filename_query_candidates
         )
         effective_series = filename_series if filename_is_primary_fallback and filename_series else request.query
         effective_format = request.format or filename_metadata.get("format")
