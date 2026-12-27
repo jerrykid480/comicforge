@@ -580,10 +580,10 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
                 output.comment = b"" if has_comicbookinfo else comment
                 wrote_comicinfo = False
                 for info in entries:
-                    name = info.filename
+                    name = archive_member_path(info.filename).as_posix()
                     if name in removed_names:
                         continue
-                    if comicinfo_matches and info is comicinfo_matches[0]
+                    if comicinfo_matches and info is comicinfo_matches[0]:
                         output.writestr(info, comicinfo_xml)
                         wrote_comicinfo = True
                     elif info.is_dir():
