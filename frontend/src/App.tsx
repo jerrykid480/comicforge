@@ -488,6 +488,14 @@ function AppContent() {
       setAutoRunOpen(false);
       setBulkEditOpen(false);
       setRenameOpen(false);
+      setRenameFormatEditorOpen(false);
+      setPickerMode(null);
+      setSettingsOpen(false);
+      setConfirmDialog(null);
+      setCoverLightboxOpen(false);
+      resetIdentifySession();
+      setSelectedBulkAction("bulk-edit");
+      setSelectedResultsPage(0);
       setMobileNavActive("home");
       setMobileActionsOpen(false);
       setMobileFilesOpen(true);
