@@ -70,3 +70,11 @@ The header includes the Activity summary control, with a status indicator. Click
 - Completed Auto Run history displays its status, summary counts, expandable per-comic results, and failed-item retry example.
 - Recent Move, Rename, and Bulk Edit notifications include dismiss controls, while Clear notifications remains available for the recent-results section.
 - The modal retains the production Activity Center's centered desktop dimensions and full-height mobile treatment. All records and actions remain sample-only.
+
+
+### Centered Activity Center header summary
+
+- Moved the compact Activity Center control out of the right-side action group and into the center column of the header, with the ComicForge brand on the left and Settings on the right.
+- Matched the production compact control's rounded rectangular treatment, 42px height, border, spacing, colors, icon, and inline status presentation.
+- Removed the mock-only numeric bubble and restored the production-style Activity / operation label plus status text.
+- Kept the control centered at desktop and mobile widths. The expanded Activity Center behavior is unchanged.
