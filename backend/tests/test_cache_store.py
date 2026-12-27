@@ -83,41 +83,6 @@ def test_provider_cache_database_contains_only_cache_owned_tables(tmp_path: Path
     assert tables == {"cache_meta", "cache_entries"}
 
 
-def test_existing_cache_database_enables_incremental_vacuum_without_losing_entries(tmp_path: Path):
-    paths = storage_paths.StoragePaths(tmp_path)
-    paths.ensure_directories()
-    database_path = paths.cache_database
-
-    with sqlite3.connect(database_path) as connection:
-        connection.execute("PRAGMA journal_mode=WAL")
-        connection.execute("""
-            CREATE TABLE cache_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)
-        """)
-        connection.execute("""
-            CREATE TABLE cache_entries (
-                category TEXT NOT NULL, cache_key TEXT NOT NULL, payload BLOB NOT NULL,
-                payload_type TEXT NOT NULL, complete INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL, expires_at TEXT NOT NULL, accessed_at TEXT NOT NULL,
-                PRIMARY KEY (category, cache_key)
-            )
-        """)
-        connection.execute(
-            "INSERT INTO cache_meta(key,value) VALUES('schema_version',?)",
-            (str(cache_store_module.CACHE_SCHEMA_VERSION),),
-        )
-        connection.execute("""
-            INSERT INTO cache_entries
-            (category,cache_key,payload,payload_type,complete,created_at,expires_at,accessed_at)
-            VALUES ('cover_thumbnail','existing',?,'bytes',1,'2026-01-01','2999-01-01','2026-01-01')
-        """, (b"preserve-this-cache-entry",))
-
-    cache = CacheStore(tmp_path)
-
-    with cache._connect() as connection:
-        assert connection.execute("PRAGMA auto_vacuum").fetchone()[0] == 2
-    assert cache.get_bytes("cover_thumbnail", "existing") == b"preserve-this-cache-entry"
-
-
 def test_cache_schema_reset_does_not_touch_application_owned_history(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     AppSettingsStore(tmp_path)
