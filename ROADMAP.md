@@ -252,3 +252,8 @@ Application CI run #52050600762 passed all seven jobs, including 516 backend tes
 ## ComicVine identification follow-up, 2026-12-27
 
 Completed in merged PR #401 (`1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`). The persistent Inspection setting `Use ComicVine name for Official Series` defaults OFF. OFF proposes the matched volume name in standard Series; ON preserves Series and proposes the matched name in OfficialSeries. OfficialSeries remains the preferred search field when populated. Manual Identify and Auto Run use the shared metadata builder, with regression coverage for both modes, Auto Run, defaults, and persistence.
+
+
+## Mobile workspace footer follow-up, 2026-12-27
+
+PR #413 remains in progress. Application CI run #1981 continued to fail only the mobile Bulk Edit footer placement assertion on Node 22 and Node 26; the other 39 browser workflows and all backend, build, and repository-integrity checks passed. The footer now anchors to the bottom of the already navigation-constrained .bulk-edit-embedded overlay rather than using viewport-fixed positioning. Re-run full Application CI before considering the mobile workspace work complete or merging PR #413.
