@@ -129,7 +129,7 @@ Approved implementation direction, 2026-12-27, revised by owner approval:
 
 Historical note: PRs #357 and #369 implemented contrast-normalized evidence and strongest-tier comparison across the then-expanded candidate set. This revised scope supersedes the multi-page and gallery-image expansion while preserving the threshold and identity-safety decisions.
 
-Status: Front-cover-only matching approved and implemented in merged PR #405 (`9c86ced33044b649f291b682d1eaf85debee9529`). Local fingerprint caching is separately approved for implementation in the current PR, using the bounded SQLite cache and 30-day retention.
+Status: Front-cover-only matching implemented in merged PR #405 (`9c86ced33044b649f291b682d1eaf85debee9529`). Local fingerprint caching implemented in merged PR #406 (`9a9e0c3493df61c5b15c584c9507b04fbef84b35`), using the bounded SQLite cache, metadata-based invalidation, and 30-day retention.
 
 
 **Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity checks while application tests, configuration validation, and Docker builds are skipped. `.dockerignore` excludes `mockups/` from the build context.
