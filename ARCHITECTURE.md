@@ -426,3 +426,12 @@ Successful Move operations attach the moved comic names, final paths, and destin
 The Application CI workflow validates repository integrity, branding, backend tests, frontend identification tests, Playwright browser workflows, frontend build, Compose configuration, and the Docker image. Pull requests build and smoke-test the Docker image; successful pushes to `main` publish the image and update its Docker Hub description. The push workflow remains enabled, so direct main-branch updates still receive validation.
 
 The frontend installs its pinned `@playwright/test` runner separately after `npm ci`, without modifying the frontend package manifest or lockfile. CI caches `~/.cache/ms-playwright` using the runner OS and Playwright version. Chromium system dependencies are installed on every fresh runner; the browser download is skipped only when the matching browser cache is restored.
+
+
+## Shared archive-entry rules
+
+`services/archive_entries.py` is the canonical location for interpreting archive member names and classifying ComicInfo and page-image entries. It provides slash-normalized `PurePosixPath` interpretation, root-level macOS `__MACOSX/` filtering, case-insensitive ComicInfo basename detection, supported image-page filtering for ZIP and RAR entry protocols, and the public natural-sort key.
+
+This module intentionally does not replace `archive_safety.py`. Archive safety rejects unsafe member names, symbolic links, and excessive declared resource use; archive-entry helpers classify entries after the safety check. It also does not own archive extraction, staging, validation, or installation. Those operations remain in the existing inspector, writer, migration, and metadata-save services.
+
+Phase 2 consolidation is in progress. The behavior contract is unchanged: mixed slash interpretation, case-insensitive ComicInfo basename matching, the existing root-level case-sensitive `__MACOSX/` exclusion, the existing image extension set, and the established natural ordering are preserved.
