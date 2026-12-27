@@ -1,16 +1,12 @@
-## Provider cache incremental auto-vacuum initialization (PR #378)
+## Provider cache incremental auto-vacuum initialization and cleanup
 
-**Root cause:** `CacheStore._initialize()` enabled WAL through `_connect()` before requesting `PRAGMA auto_vacuum=INCREMENTAL`. SQLite therefore left a fresh database at `auto_vacuum=NONE`. Existing databases also require `VACUUM` after changing the auto-vacuum setting for the header change to take effect. As a result, later `PRAGMA incremental_vacuum(200)` calls could not reclaim freed pages.
+**Root cause and correction in PR #378:** `CacheStore._initialize()` previously enabled WAL before requesting incremental auto-vacuum, leaving new databases at `auto_vacuum=NONE`. PR #378 configures the setting before WAL and added a one-time `VACUUM` path for existing databases, preserving cache rows. The owner deployed that version and confirmed the existing cache database had reached `PRAGMA auto_vacuum=2`.
 
-**Chosen correction:** Initialize through the common connection helper without first enabling WAL. Read the current auto-vacuum mode, request INCREMENTAL when needed, and run one `VACUUM` only when SQLite has not applied the setting immediately. Enable WAL after that setup and before creating/using cache tables. On an existing WAL database, SQLite supports the one-time rebuild in WAL mode; `VACUUM` preserves existing cache rows and indexes. Normal connections continue to enable WAL through `_connect()`.
+**Follow-up cleanup:** With the only existing installation verified as upgraded, remove the automatic existing-database rebuild path. Initialization now issues `PRAGMA auto_vacuum=INCREMENTAL` before enabling WAL, which configures newly created cache databases. It no longer reads the current mode, conditionally runs `VACUUM`, or attempts to migrate an existing database. Existing cache behavior, TTLs, the 1 GiB payload limit, LRU/expiry cleanup, and application data ownership remain unchanged.
 
-**Behavior boundary:** This changes only the provider cache's effective auto-vacuum mode. It does not change cache keys, schema version, TTLs, 1 GiB payload limit, LRU/expiry cleanup, or application data. The first startup that upgrades an existing cache database performs a potentially expensive one-time `VACUUM` and needs temporary free disk space. Cache data remains disposable, but the migration is deliberately non-destructive.
+**Regression coverage:** Retain the database-store test that verifies a newly initialized cache uses WAL and effective auto-vacuum mode 2. Remove the test whose sole purpose was exercising the now-retired existing-database upgrade path. The cache round-trip, cleanup, retention, schema ownership, and application-history isolation tests remain.
 
-**Tests-first coverage:** PR #378 first changes the effective-PRAGMA assertion to require mode 2 and adds a regression that opens an existing WAL cache database, initializes CacheStore, then verifies both mode 2 and preservation of a pre-existing cached payload. The tests are committed before the implementation.
-
-**Verification:** Pending PR #378 CI. The existing cache, database, and full backend suites remain required, along with repository integrity and the normal application workflow.
-
----
+**Tradeoff:** A future installation restored from an old pre-PR #378 cache database will not be automatically upgraded. This is intentional for the single-user development deployment after the owner verified the sole existing database.
 
 ## Manual Identify confirmation records series history (PR #374)
 
