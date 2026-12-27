@@ -9,8 +9,9 @@ import pytest
 
 from archive_manager.api.files import InspectMappedRequest, RenameFilesRequest
 from archive_manager.api import files as files_api
-from archive_manager.services import move_history
+from archive_manager.services import storage_paths
 from archive_manager.api.settings import settings_store
+from archive_manager.services.app_settings import AppSettingsStore
 
 from archive_manager.main import app
 
@@ -778,7 +779,8 @@ def _make_series_cbz(path: Path, series: str | None = "Batman") -> None:
 
 
 def _use_move_history(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr(move_history, "_database_path", lambda: tmp_path / "move-history.sqlite3")
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
+    AppSettingsStore(tmp_path)
 
 
 def test_move_uses_saved_comicinfo_series_and_remembers_destination(tmp_path: Path, monkeypatch) -> None:
