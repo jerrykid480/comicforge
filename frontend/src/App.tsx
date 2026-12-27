@@ -14,6 +14,7 @@ import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
 import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 
 
+type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
 type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
@@ -145,6 +146,7 @@ function AppContent() {
   const [cacheBusy, setCacheBusy] = useState(false);
   const [cacheError, setCacheError] = useState<string | null>(null);
   const [identifySession, setIdentifySession] = useState<IdentifySessionState>(() => createIdentifySession());
+  const [comicVineRateWait, setComicVineRateWait] = useState<ComicVineRateWait>(null);
   const identifyOpen = identifySession.open;
   const identifyBusy = identifySession.busy;
   const identifyError = identifySession.error;
@@ -163,6 +165,30 @@ function AppContent() {
   const savedIssueId = identifySession.savedIssueId;
   const issueSearchNumber = identifySession.issueSearchNumber;
   const collectedRangeHint = identifySession.collectedRangeHint;
+
+  useEffect(() => {
+    if (!identifyBusy) {
+      setComicVineRateWait(null);
+      return;
+    }
+    let active = true;
+    const refreshRateWait = async () => {
+      try {
+        const response = await fetch("/api/providers/comicvine/status");
+        if (!response.ok) return;
+        const payload = await response.json();
+        if (active) setComicVineRateWait(payload.rate_limit_wait ?? null);
+      } catch {
+        // The active Identify request remains authoritative if status polling fails.
+      }
+    };
+    void refreshRateWait();
+    const interval = window.setInterval(() => { void refreshRateWait(); }, 1000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [identifyBusy]);
   function setIdentifyField<K extends keyof IdentifySessionState>(
     key: K, value: IdentifySessionState[K] | ((current: IdentifySessionState[K]) => IdentifySessionState[K]),
   ) {
@@ -2364,6 +2390,9 @@ function AppContent() {
               <button className={identifyStage === "issues" ? "active" : selectedIssue ? "complete" : ""} disabled={!selectedVolume} onClick={() => setIdentifyStage("issues")}>2 <span>Issues</span></button>
               <button className={identifyStage === "review" ? "active" : ""} disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>3 <span>Review</span></button>
             </div>
+            {comicVineRateWait && <p className="muted" role="status">
+              ComicVine {comicVineRateWait.resource} request limit reached. Pausing for approximately {Math.ceil(comicVineRateWait.wait_seconds)} seconds. Identification will resume automatically.
+            </p>}
             <div className="identify-context-strip">
               <img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision : ""} alt="Local comic cover" />
               <div><span>IDENTIFYING LOCAL COMIC</span><strong>{activeResult?.path.split("/").pop()}</strong><small>{String(activeResult?.inspection?.metadata?.series ?? "Series not tagged")} · #{String(activeResult?.inspection?.metadata?.issue_number ?? issueSearchNumber ?? "?")}</small></div>
