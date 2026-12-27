@@ -19,12 +19,12 @@ def test_format_inference_uses_text_and_missing_is_unknown():
     assert infer_publication_format({"name": "Batman Vol. 2"})[0] is None
 
 
-def test_normalizes_leading_the_and_title_punctuation():
+def test_preserves_leading_articles_and_normalizes_title_punctuation():
     from archive_manager.services.candidate_ranking import normalize_title
 
-    assert normalize_title("The Amazing Spider-Man!") == "amazing spider man"
+    assert normalize_title("The Amazing Spider-Man!") == "the amazing spider man"
     assert normalize_title("Amazing Spider Man") == "amazing spider man"
-    assert normalize_title("The Flash: Rebirth") == "flash rebirth"
+    assert normalize_title("The Flash: Rebirth") == "the flash rebirth"
 
 
 
