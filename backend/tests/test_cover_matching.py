@@ -55,6 +55,21 @@ def test_issue_cover_urls_excludes_associated_gallery_images():
     ]
 
 
+def test_issue_cover_urls_rejects_untrusted_hosts_and_duplicates():
+    issue = {
+        "image": {
+            "original_url": "https://comicvine.gamespot.com/a.png",
+            "medium_url": "https://comicvine.gamespot.com/a.png",
+            "small_url": "http://static.comicvine.com/insecure.png",
+        },
+        "associated_images": [
+            {"original_url": "https://example.com/evil.png"},
+            {"original_url": "https://static.comicvine.com/gallery.png"},
+        ],
+    }
+    assert issue_cover_urls(issue) == ["https://comicvine.gamespot.com/a.png"]
+
+
 def test_cover_match_uses_primary_first_and_reports_front_cover(monkeypatch):
     raw = _image_bytes()
     local = LocalCoverVariant(page_index=0, transformation="original", hashes=compute_cover_hashes(raw))
@@ -79,7 +94,10 @@ def test_weak_primary_compares_local_front_cover_transformations_without_gallery
         LocalCoverVariant(page_index=0, transformation="black_border_crop", hashes=local_hash),
     ]
     issue = {
-        "image": {"original_url": "https://comicvine.gamespot.com/primary.png"},
+        "image": {
+            "original_url": "https://comicvine.gamespot.com/primary.png",
+            "medium_url": "https://comicvine.gamespot.com/medium.png",
+        },
         "associated_images": [{"original_url": "https://static.comicvine.com/variant.png"}],
     }
     fetched = []
