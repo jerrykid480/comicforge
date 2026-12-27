@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Eraser, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Eraser, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { normalizeProductNotes } from "./shared/productProvenance";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
@@ -578,7 +578,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                       {options.map((option) => <option key={option} value={option}>{option}</option>)}
                     </select>
                   : <input id={`metadata-field-${field}`} className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
-              {field === "series" && officialSeriesEditorOpen && <div className="metadata-editor-field metadata-official-series-editor"><label htmlFor="metadata-field-official-series">Official series name</label><input id="metadata-field-official-series" className={valueClass("official_series")} value={draft.official_series ?? ""} placeholder="Leave blank to search using Series" onChange={(event) => updateField("official_series", event.target.value)} /></div>}
+              {field === "series" && officialSeriesEditorOpen && <div className="metadata-editor-field metadata-official-series-editor"><div className="metadata-official-series-heading"><label htmlFor="metadata-field-official-series">Official series name</label><button type="button" className="secondary-button metadata-official-series-copy" disabled={!String(draft.series ?? "").trim()} onClick={() => updateField("official_series", draft.series ?? "")}><Copy size={13} /> Copy Series</button></div><input id="metadata-field-official-series" className={valueClass("official_series")} value={draft.official_series ?? ""} placeholder="Leave blank to search using Series" onChange={(event) => updateField("official_series", event.target.value)} /></div>}
             </div>
           ))}
         </div>
