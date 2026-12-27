@@ -171,4 +171,4 @@ Implemented in PR #357:
 - Preserved XML/OfficialSeries query precedence. Filename-derived alternate searches are used only when the query itself is a filename fallback; filename parsing still fills missing fields.
 - Added regression coverage for brightness washout, different covers, saved-ID verification, OfficialSeries precedence, and filename completion.
 
-Application CI run #52050600762 passed all seven jobs, including 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. Final merge verification remains.
+Application CI run #52050600762 passed all seven jobs, including 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. Merged in PR #357 as `7e0e08fd882fa6665f3bff35dce9717cd014a2b9`; post-merge Application CI run #52051213934 passed all seven jobs.
