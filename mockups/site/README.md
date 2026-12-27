@@ -45,3 +45,10 @@ The header includes the Activity summary control, with a status indicator. Click
 - The Activity Center modal now includes the production modal foundation and matching Activity Center dimensions: centered desktop presentation, 680px maximum width, 78vh/760px maximum height, production header spacing, border, radius, and shadow. The mobile breakpoint retains the production full-height, square-corner modal treatment.
 - Rename now handles an empty or stale action selection without throwing while generating the live example. It presents a clear empty-selection state instead of failing to render.
 - These are prototype-only presentation and interaction fixes. They do not change the production application or perform real file operations.
+
+### Rename workspace corrections
+
+- Fixed the Rename workspace's initial render by defining its selected-file count before the footer uses it. The view now opens with selected files before a preview has been generated.
+- Corrected the format editor's live example to show the archive extension once.
+- Updated the live example and filename-format summary as the format is typed, without requiring the user to close and reopen the editor.
+- The workflow remains a mockup demonstration. Refresh, validation, and confirmation do not rename real archives.
