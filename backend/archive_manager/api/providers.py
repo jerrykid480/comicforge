@@ -946,10 +946,10 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 "query": effective_series,
                 "publisher": effective_publisher,
                 "issue_number": effective_issue_number or None,
-                "year": effective_issue_year or None,
+                "year": request.year,
                 "series_year": effective_series_year or None,
                 "format": effective_format,
-                "title": effective_title,
+                "title": request.title,
                 "provider_query": request.provider_query if not filename_is_primary_fallback else None,
             })
             search_specs = [(primary_search_request, effective_format, effective_title, effective_series_year)]
