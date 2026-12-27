@@ -21,6 +21,21 @@ def test_updates_known_fields_and_discards_unknown_fields() -> None:
     assert b"<Title>New Title</Title>" in updated
 
 
+def test_save_canonicalizes_case_insensitive_legacy_field_names() -> None:
+    # The reader accepts legacy field names case-insensitively. Saving a
+    # different field must also normalize untouched known elements to the
+    # exact case required by the pinned ComicInfo v2.0 schema.
+    original = b"<comicinfo><series>Batman</series><writer>Frank Miller</writer></comicinfo>"
+    updated = update_comicinfo_xml(original, {"title": "The Dark Knight Returns"})
+
+    assert b"<ComicInfo>" in updated
+    assert b"<Series>Batman</Series>" in updated
+    assert b"<Writer>Frank Miller</Writer>" in updated
+    assert b"<Title>The Dark Knight Returns</Title>" in updated
+    assert b"<writer>" not in updated
+    assert b"<series>" not in updated
+
+
 def test_discards_unknown_elements_and_draft_extensions_without_field_updates() -> None:
     original = b'<ComicInfo Vendor="legacy"><Series>Batman</Series><GTIN>123</GTIN><Custom><Nested>data</Nested></Custom><StoryArcNumber>3</StoryArcNumber></ComicInfo>'
     updated = update_comicinfo_xml(original, {"title": "Issue"})
@@ -289,3 +304,49 @@ def test_official_series_extension_rejects_duplicates() -> None:
         validate_comicinfo_xml(
             b"<ComicInfo><OfficialSeries>TMNT</OfficialSeries><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
         )
+
+
+def test_save_rebuilds_all_xml_elements_from_normalized_values() -> None:
+    original = (
+        b'<comicinfo vendor="discard"><series><part>Batman</part></series>'
+        b'<writer>Frank Miller</writer><pages vendor="discard">'
+        b'<page Image="0" Type="FrontCover" VendorAttr="discard"/>'
+        b'</pages></comicinfo>'
+    )
+    updated = update_comicinfo_xml(original, {"title": "Year One"})
+
+    from xml.etree import ElementTree as ET
+    root = ET.fromstring(updated)
+    assert root.tag == "ComicInfo"
+    assert root.attrib == {}
+    assert [child.tag for child in root] == ["Title", "Series", "Writer", "Pages"]
+    assert root.findtext("Series") == "Batman"
+    assert root.findtext("Writer") == "Frank Miller"
+    page = root.find("Pages/Page")
+    assert page is not None
+    assert page.attrib == {"Image": "0", "Type": "FrontCover"}
+    assert all(not list(child) for child in root if child.tag != "Pages")
+
+
+def test_save_rejects_duplicate_legacy_case_insensitive_fields_before_rebuild() -> None:
+    original = b"<ComicInfo><Writer>A</Writer><writer>B</writer></ComicInfo>"
+    with pytest.raises(ComicInfoXmlError, match="duplicate Writer"):
+        update_comicinfo_xml(original, {"title": "Issue"})
+
+
+def test_save_rebuilds_legacy_page_attribute_casing() -> None:
+    original = (
+        b'<ComicInfo><pages><page image="0" type="FrontCover" '
+        b'doublepage="TRUE" imagesize="1234" imagewidth="800" '
+        b'imageheight="1200" key="front" bookmark="Cover" vendor="drop"/>'
+        b'</pages></ComicInfo>'
+    )
+    updated = update_comicinfo_xml(original, {"title": "Issue"})
+    from xml.etree import ElementTree as ET
+    page = ET.fromstring(updated).find("Pages/Page")
+    assert page is not None
+    assert page.attrib == {
+        "Image": "0", "Type": "FrontCover", "DoublePage": "true",
+        "ImageSize": "1234", "ImageWidth": "800", "ImageHeight": "1200",
+        "Key": "front", "Bookmark": "Cover",
+    }

@@ -1,3 +1,5 @@
+**ComicInfo XML clean reconstruction:** PR #410 is being expanded to correct the underlying save architecture. The serializer now parses legacy XML into normalized values, applies updates, and constructs a completely new XML tree from canonical field definitions and normalized page records. Source XML elements, attributes, nested markup, and ordering are not reused. Supported metadata, including the ComicForge-owned OfficialSeries extension and page metadata, remains available; unsupported fields remain discarded. The fresh output is validated against the pinned ComicInfo v2.0 schema. Regression tests cover legacy casing, source-structure removal, page normalization, and duplicate recognized fields. Pending PR CI and review.
+
 **Rename filename editing and Official Series copy control:** Approved for implementation in the current feature branch. Rename preview rows will support per-comic filename-stem edits with the source archive extension retained, backend validation on refresh and apply, and no changes to the saved filename format. The Series-to-Official-Series copy icon will sit beside the edit pencil and remain hidden while the Official Series editor is collapsed.
 
 **Post-upgrade engineering review:** Proposed and scheduled after the current dependency/runtime update PRs are merged and `main` CI is verified green. The planned review covers Python/Pillow and Node/frontend compatibility, application performance and resource use, Playwright/browser regression coverage, and maintainability opportunities. Findings must be evidence-based and prioritized; this review does not authorize a rewrite or implementation without owner approval. See [ROADMAP.md](ROADMAP.md).
@@ -339,3 +341,8 @@ Implemented in PR #409. Application CI run #52124627079 passed all 10 jobs, incl
 
 
 CI branch-protection compatibility is preserved: aggregate required checks keep the original `Backend tests` and `Frontend identification tests and build` names and fail if any corresponding matrix leg fails.
+
+
+## Metadata save regression, 2026-12-27
+
+A user-reported CBZ metadata save failed because a retained legacy `<writer>` element was case-insensitively recognized but not rewritten to the schema-required `<Writer>`. PR #410 now addresses the underlying design issue: the serializer reads normalized values and builds a fresh canonical XML tree, including normalized page elements and attributes. Regression coverage includes legacy field and page-attribute casing, source-only structure removal, and duplicate detection. Pending full CI and review.

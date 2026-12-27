@@ -48,24 +48,32 @@ def _parse_pages(element) -> list[dict[str, object]]:
     for child in element:
         if _local_name(child.tag).casefold() != "page":
             continue
-        attrs = child.attrib
+        attrs: dict[str, str] = {}
+        for raw_name, raw_value in child.attrib.items():
+            name = raw_name.casefold()
+            if name in attrs:
+                raise ComicInfoXmlError(f"ComicInfo Page contains duplicate {raw_name} attributes")
+            attrs[name] = raw_value
         try:
-            image = int(attrs["Image"])
+            image = int(attrs["image"])
         except (KeyError, TypeError, ValueError) as exc:
             raise ComicInfoXmlError("ComicInfo Page requires an integer Image attribute") from exc
         page: dict[str, object] = {"image": image}
-        if "Type" in attrs:
-            page["type"] = attrs["Type"]
-        if "DoublePage" in attrs:
-            page["double_page"] = attrs["DoublePage"].casefold() in {"true", "1"}
-        for attr, key in (("ImageSize", "image_size"), ("ImageWidth", "image_width"),
-                          ("ImageHeight", "image_height")):
+        if "type" in attrs:
+            page["type"] = attrs["type"]
+        if "doublepage" in attrs:
+            raw_boolean = attrs["doublepage"].strip().casefold()
+            if raw_boolean not in {"true", "false", "1", "0"}:
+                raise ComicInfoXmlError("Page DoublePage must be true, false, 1, or 0")
+            page["double_page"] = raw_boolean in {"true", "1"}
+        for attr, key in (("imagesize", "image_size"), ("imagewidth", "image_width"),
+                          ("imageheight", "image_height")):
             if attr in attrs:
                 try:
                     page[key] = int(attrs[attr])
                 except ValueError as exc:
                     raise ComicInfoXmlError(f"ComicInfo Page {attr} must be an integer") from exc
-        for attr, key in (("Key", "key"), ("Bookmark", "bookmark")):
+        for attr, key in (("key", "key"), ("bookmark", "bookmark")):
             if attr in attrs:
                 page[key] = attrs[attr]
         pages.append(page)
@@ -158,148 +166,90 @@ def _validate_pages(value: object) -> list[dict[str, object]]:
     return result
 
 
-def _insert_in_schema_order(root, element, tag_name: str) -> None:
-    order = {tag.casefold(): index for index, tag in enumerate(FIELD_TAGS.values())}
-    order["pages"] = order["agerating"] + 1
-    target = order.get(tag_name.casefold())
-    if target is None:
-        root.append(element)
-        return
-    for index, child in enumerate(list(root)):
-        existing = order.get(_local_name(child.tag).casefold())
-        if existing is not None and existing >= target:
-            root.insert(index, element)
-            return
-    root.append(element)
-
-
 def update_comicinfo_xml(xml_bytes: bytes, updates: dict[str, object | None]) -> bytes:
-    """Update known fields and serialize a clean stable ComicInfo v2.0 document.
+    """Apply updates and build a brand-new canonical ComicInfo v2.0 document.
 
-Recognized fields not included in ``updates`` retain their existing values.
-Unknown elements, root attributes, draft-only extensions, and unsupported
-attributes are discarded as part of the save.
-"""
-    root = _parse(xml_bytes)
-    namespace = root.tag[1:].split("}", 1)[0] if root.tag.startswith("{") else ""
+    Existing XML is parsed into normalized values only. No source XML elements,
+    attributes, namespaces, ordering, or formatting are carried into the output.
+    Recognized values not included in updates are retained.
+    """
+    source_root = _parse(xml_bytes)
     known_fields = dict(FIELD_TAGS)
     known_fields["pages"] = "Pages"
+
+    # Reject ambiguous duplicate supported fields before converting the source
+    # document to a dictionary, where duplicate values would otherwise collapse.
+    recognized_tags = {tag.casefold() for tag in known_fields.values()}
+    seen: set[str] = set()
+    for child in source_root:
+        name = _local_name(child.tag).casefold()
+        if name in recognized_tags:
+            if name in seen:
+                label = next((tag for tag in known_fields.values() if tag.casefold() == name), name)
+                raise ComicInfoXmlError(f"ComicInfo.xml contains duplicate {label} elements")
+            seen.add(name)
+
+    values = read_comicinfo_xml(xml_bytes)
     for field, value in updates.items():
         if field not in known_fields:
             raise ComicInfoXmlError(f"Unsupported ComicInfo field: {field}")
-        tag_name = known_fields[field]
-        qualified_tag = f"{{{namespace}}}{tag_name}" if namespace else tag_name
-        matches = [child for child in list(root)
-                   if _local_name(child.tag).casefold() == tag_name.casefold()]
-        # An explicit null or whitespace-only string means the user cleared
-        # this field. Remove the XML element rather than emitting an empty
-        # element (which is invalid for numeric and enumerated fields).
-        # None means the caller did not provide this field. An explicit
-        # empty string means the user cleared it and should remove its element.
+        # None means no change. Empty text explicitly clears a field.
         if value is None:
             continue
         if isinstance(value, str) and not value.strip():
-            if len(matches) > 1:
-                raise ComicInfoXmlError(f"ComicInfo.xml contains duplicate {tag_name} elements")
-            for match in matches:
-                root.remove(match)
-            continue
-        if len(matches) > 1:
-            raise ComicInfoXmlError(f"ComicInfo.xml contains duplicate {tag_name} elements")
-        element = matches[0] if matches else StdElementTree.Element(qualified_tag)
-        if field == "pages":
-            pages = _validate_pages(value)
-            existing_pages = {}
-            unknown_children = []
-            for child in list(element):
-                if _local_name(child.tag).casefold() == "page":
-                    try:
-                        existing_pages[int(child.attrib.get("Image"))] = child
-                    except (TypeError, ValueError):
-                        unknown_children.append(child)
-                else:
-                    unknown_children.append(child)
-            for child in list(element):
-                element.remove(child)
-            page_tag = f"{{{namespace}}}Page" if namespace else "Page"
-            for page in pages:
-                page_element = existing_pages.get(int(page["image"]))
-                if page_element is None:
-                    page_element = StdElementTree.Element(page_tag)
-                page_element.set("Image", str(page["image"]))
-                if "type" in page:
-                    page_element.set("Type", str(page["type"]))
-                else:
-                    page_element.attrib.pop("Type", None)
-                if "double_page" in page:
-                    page_element.set("DoublePage", "true" if page["double_page"] else "false")
-                else:
-                    page_element.attrib.pop("DoublePage", None)
-                for key, attr in (("image_size", "ImageSize"), ("key", "Key"),
-                                  ("bookmark", "Bookmark"), ("image_width", "ImageWidth"),
-                                  ("image_height", "ImageHeight")):
-                    if key in page:
-                        page_element.set(attr, str(page[key]))
-                    elif attr in page_element.attrib:
-                        del page_element.attrib[attr]
-                element.append(page_element)
-            for child in unknown_children:
-                element.append(child)
+            values.pop(field, None)
         else:
-            text = _validate_scalar(field, value)
-            element.text = text if text else None
-        if not matches:
-            _insert_in_schema_order(root, element, tag_name)
-    # A save is a normalization boundary: retain only stable v2.0 fields.
-    root.attrib.clear()
-    allowed_tags = {tag.casefold() for tag in FIELD_TAGS.values()} | {"pages"}
-    for child in list(root):
-        child_name = _local_name(child.tag).casefold()
-        if child_name not in allowed_tags:
-            root.remove(child)
-            continue
-        if child_name == "pages":
-            for page_element in list(child):
-                if _local_name(page_element.tag).casefold() != "page":
-                    child.remove(page_element)
-                    continue
-                allowed_attributes = {"image", "type", "doublepage", "imagesize",
-                                      "imagewidth", "imageheight", "key", "bookmark"}
-                for attribute in list(page_element.attrib):
-                    if attribute.casefold() not in allowed_attributes:
-                        del page_element.attrib[attribute]
-                # Legacy ComicInfo files may contain Python-style booleans
-                # such as "False". XML Schema boolean values are lowercase
-                # true/false (or 1/0), so normalize retained page attributes
-                # even when the Pages field itself was not edited.
-                for attribute in list(page_element.attrib):
-                    if attribute.casefold() == "doublepage":
-                        raw_value = page_element.attrib[attribute].strip().casefold()
-                        if raw_value in {"true", "1"}:
-                            page_element.set(attribute, "true")
-                        elif raw_value in {"false", "0"}:
-                            page_element.set(attribute, "false")
-                        else:
-                            raise ComicInfoXmlError(
-                                "Page DoublePage must be true, false, 1, or 0"
-                            )
+            values[field] = value
 
-    # Normalize retained fields into the exact sequence required by v2.0.
+    namespace = source_root.tag[1:].split("}", 1)[0] if source_root.tag.startswith("{") else ""
+    def qualified(name: str) -> str:
+        return f"{{{namespace}}}{name}" if namespace else name
+
+    root = StdElementTree.Element(qualified("ComicInfo"))
+
+    # Build every supported scalar field from normalized values, never by
+    # reusing or modifying an Element from the source document.
+    for field, tag_name in FIELD_TAGS.items():
+        value = values.get(field)
+        if value is None:
+            continue
+        element = StdElementTree.Element(qualified(tag_name))
+        text = _validate_scalar(field, value)
+        element.text = text if text else None
+        root.append(element)
+
+    pages_value = values.get("pages")
+    if pages_value is not None:
+        pages = _validate_pages(pages_value)
+        pages_element = StdElementTree.Element(qualified("Pages"))
+        for page in pages:
+            page_element = StdElementTree.Element(qualified("Page"))
+            page_element.set("Image", str(page["image"]))
+            if "type" in page:
+                page_element.set("Type", str(page["type"]))
+            if "double_page" in page:
+                page_element.set("DoublePage", "true" if page["double_page"] else "false")
+            for key, attribute in (
+                ("image_size", "ImageSize"), ("image_width", "ImageWidth"),
+                ("image_height", "ImageHeight"), ("key", "Key"),
+                ("bookmark", "Bookmark"),
+            ):
+                if key in page:
+                    page_element.set(attribute, str(page[key]))
+            pages_element.append(page_element)
+        root.append(pages_element)
+
+    # Pages belongs immediately after AgeRating in the pinned v2.0 sequence.
     order = {tag.casefold(): index for index, tag in enumerate(FIELD_TAGS.values())}
     order["pages"] = order["agerating"] + 0.5
-    seen = set()
-    for child in list(root):
-        name = _local_name(child.tag).casefold()
-        if name in seen:
-            raise ComicInfoXmlError(f"ComicInfo.xml contains duplicate {name} elements")
-        seen.add(name)
     root[:] = sorted(
         list(root),
         key=lambda child: order.get(_local_name(child.tag).casefold(), len(order)),
     )
 
-    result = StdElementTree.tostring(root, encoding="utf-8", xml_declaration=True,
-                                     short_empty_elements=True)
+    result = StdElementTree.tostring(
+        root, encoding="utf-8", xml_declaration=True, short_empty_elements=True
+    )
     _parse(result)
     try:
         validate_comicinfo_xml(result, "2.0")
