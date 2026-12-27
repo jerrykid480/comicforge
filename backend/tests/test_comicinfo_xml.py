@@ -223,7 +223,10 @@ def test_metadata_contract_matches_supported_comicinfo_fields() -> None:
     assert {field["field"] for field in contract["fields"]} == set(FIELD_DEFINITIONS)
     grouped = [field["field"] for group in contract["groups"] for field in group["fields"]]
     assert len(grouped) == len(set(grouped))
-    assert set(grouped) == {name for name, definition in FIELD_DEFINITIONS.items() if definition["editable"]}
+    assert set(grouped) == {
+        name for name, definition in FIELD_DEFINITIONS.items()
+        if definition["editable"] and not definition.get("comicforge_extension")
+    }
     assert all(FIELD_DEFINITIONS[name]["xml_tag"] == tag for name, tag in FIELD_TAGS.items())
     assert FIELD_DEFINITIONS["gtin"]["read_only_extension"] is True
     assert FIELD_DEFINITIONS["story_arc_number"]["read_only_extension"] is True
@@ -271,11 +274,12 @@ def test_pinned_xsd_accepts_only_the_official_series_extension() -> None:
 
     with pytest.raises(SchemaValidationError):
         validate_comicinfo_xml(b"<ComicInfo><VendorField>not supported</VendorField></ComicInfo>")
-    with pytest.raises(ComicInfoXmlError):
-        update_comicinfo_xml(
-            b"<ComicInfo><Series>TMNT</Series><VendorField>not supported</VendorField></ComicInfo>",
-            {"series": "TMNT"},
-        )
+    # Save normalization deliberately discards unsupported legacy elements.
+    normalized = update_comicinfo_xml(
+        b"<ComicInfo><Series>TMNT</Series><VendorField>not supported</VendorField></ComicInfo>",
+        {"series": "TMNT"},
+    )
+    assert b"<VendorField>" not in normalized
 
 
 def test_official_series_extension_rejects_duplicates() -> None:
