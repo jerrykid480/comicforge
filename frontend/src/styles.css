@@ -2042,6 +2042,30 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     background:#111b2d;
   }
 
+  /* The mobile editor renders through .bulk-edit-backdrop, not the desktop embedded wrapper. */
+  .bulk-edit-backdrop {
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:calc(10px + env(safe-area-inset-top)) 10px calc(120px + env(safe-area-inset-bottom));
+  }
+  .bulk-edit-backdrop .bulk-edit-modal {
+    width:100%;
+    height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  .bulk-edit-backdrop .bulk-edit-fields {
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    padding-bottom:16px;
+  }
+  .bulk-edit-backdrop .bulk-edit-modal .modal-footer {
+    position:static;
+    flex:0 0 auto;
+    background:#111b2d;
+  }
+
   .bulk-edit-embedded {
     position:fixed;
     z-index:54;
