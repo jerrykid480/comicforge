@@ -93,6 +93,7 @@ def test_settings_store_ignores_legacy_json_without_modifying_it(tmp_path: Path)
 
 
 def test_settings_api_reads_and_updates_sqlite_preferences(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(settings_store, "config_dir", tmp_path)
     monkeypatch.setattr(settings_store, "db_path", tmp_path / "settings.sqlite3")
     settings_store._initialize()
 
