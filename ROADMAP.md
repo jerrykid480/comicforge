@@ -21,7 +21,7 @@
 
 ## Code consolidation and architecture review
 
-**Status: Phases 1 and 2 are complete and merged (PRs #352 and #371). Phase 3 is approved and in progress in PR #375. Phases 4-6 remain proposed and unauthorized. Phase 7's data-model design and application-database ownership implementation are complete in PR #373.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
+**Status: Phases 1-3 are complete and merged (PRs #352, #371, and #375). Phases 4-6 remain proposed and unauthorized. Phase 7's data-model design and application-database ownership implementation are complete in PR #373.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
 
 ### Mandatory execution rules
 
@@ -40,7 +40,7 @@
 
 2. **Archive-entry rules. Completed and merged in PR #371.** Consolidate duplicated ComicInfo.xml detection, `__MACOSX` detection, image-page detection, natural page ordering, and archive member path normalization across archive inspection, CBZ writing, metadata save, legacy metadata, and cover replacement. The new `services/archive_entries.py` module owns member-path normalization, macOS metadata detection, ComicInfo entry selection, image-page selection, and the public natural-sort key. The implementation preserves existing case sensitivity, root-level `__MACOSX` handling, natural-sort ordering, and slash-normalization behavior. Tests cover helper contracts, ZIP and RAR entry protocols, inspection integration, and a source-level centralization guard. PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs.
 
-3. **Database connection setup. Approved and in progress in PR #375.** Add a small `services/database.py` helper for only the genuinely common setup: `sqlite3.connect(..., timeout=30)`, `sqlite3.Row`, and `PRAGMA busy_timeout=30000`. Application, cache, Discovery, and Jobs stores delegate their common connection setup to it. Keep each database's path, schema, WAL/foreign-key/synchronous/auto-vacuum behavior, locks, connection lifetime, transaction boundaries, and migration semantics in the owning store. Do not introduce a unified migration runner or alter cache invalidation.
+3. **Database connection setup. Complete and merged in PR #375.** `services/database.py` centralizes only the genuinely common setup: `sqlite3.connect(..., timeout=30)`, `sqlite3.Row`, and `PRAGMA busy_timeout=30000`. Application, cache, Discovery, and Jobs stores delegate their common connection setup to it. Each database retains its path, schema, WAL/foreign-key/synchronous/auto-vacuum behavior, locks, connection lifetime, transaction boundaries, and migration semantics. No unified migration runner or cache invalidation change was introduced. PR and post-merge CI both passed all seven jobs.
 
 4. **Archive install transaction.** Trace repeated stage, rollback preservation, replace, validate, restore, and cleanup flows in metadata save, legacy metadata, CBZ repair, file Move, and cover replacement. Consider a shared `services/archive_transaction.py` abstraction using the existing rollback preservation and archive write lock. Add failure-injection tests for each caller, including final validation failure, byte-for-byte original restoration, temporary-file cleanup, staging and replacement failures, rollback failure reporting, and concurrent operations. Do not claim rollback is guaranteed when restoration itself fails. Remove the currently unused `safe_files.replace_file_atomically` only after confirming all call sites.
 
@@ -54,7 +54,7 @@
 
 - Keep the order above and one PR per phase. Phase 7 is design-only. Its findings may inform later architectural work only after the owner reviews and approves them.
 - Phase 1 must not alter Move's conservative stored identity. Trailing articles are repositioned before title matching; meaningful leading articles remain significant.
-- The database ownership redesign in `docs/DATA_MODEL.md` is complete in PR #373. Phase 3 is now separately approved in PR #375 and must preserve those ownership boundaries. Do not add an old-data migration or change database-specific behavior.
+- The database ownership redesign in `docs/DATA_MODEL.md` is complete in PR #373. Phase 3 is complete in PR #375 and preserves those ownership boundaries. Do not add an old-data migration or change database-specific behavior.
 - Phase 4 is high-risk filesystem work and requires failure-injection coverage across every migrated caller.
 - Phase 5 is the broadest layering refactor. Preserve API contracts and execution lifecycles.
 - Phase 6 must follow the established backend-owned metadata-contract pattern without adopting unapproved code generation.
@@ -68,7 +68,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot 
 
 ## Approved upcoming work
 
-**Phase 3, database connection setup:** Approved 2026-12-27, implementation in progress in PR #375. Share only identical low-level SQLite connection defaults. Keep database-specific PRAGMAs, schema initialization, paths, locks, transactions, retention, and recovery behavior unchanged.
+**Phase 3, database connection setup:** Completed in merged PR #375. Share only identical low-level SQLite connection defaults. Database-specific PRAGMAs, schema initialization, paths, locks, transactions, retention, and recovery behavior remain unchanged. PR and post-merge CI passed all seven jobs.
 
 **Database ownership redesign:** Completed in merged PR #373. Application-owned schema bootstrap and moving ComicVine/Move history out of provider cache are complete. No legacy data migration, path rename, ORM, or changes to Jobs/Discovery lifecycle.
 
