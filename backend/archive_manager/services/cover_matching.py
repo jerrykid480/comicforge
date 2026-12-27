@@ -22,6 +22,8 @@ from archive_manager.services.cover_hash import (
 )
 
 COVER_MATCH_ALGORITHM_VERSION = "cover-match-v4"
+# Keep the raw-image cache namespace stable across hash/matcher algorithm changes.
+COVER_IMAGE_CACHE_VERSION = "cover-match-v3"
 MAX_PROVIDER_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_PROVIDER_IMAGE_PIXELS = 50_000_000
 TRUSTED_IMAGE_HOSTS = frozenset({
@@ -81,7 +83,7 @@ def fetch_provider_image(url: str, cache_store) -> bytes:
     """Fetch a validated ComicVine image, reusing the existing bounded SQLite cache."""
     if not _trusted_url(url):
         raise ValueError("Provider image URL is not on the ComicVine allowlist")
-    key = hashlib.sha256(f"{COVER_MATCH_ALGORITHM_VERSION}:{url}".encode("utf-8")).hexdigest()
+    key = hashlib.sha256(f"{COVER_IMAGE_CACHE_VERSION}:{url}".encode("utf-8")).hexdigest()
     cached = cache_store.get_bytes("cover_thumbnail", key)
     if cached is not None:
         try:
