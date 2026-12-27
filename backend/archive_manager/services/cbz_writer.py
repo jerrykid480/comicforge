@@ -20,7 +20,6 @@ from archive_manager.services.archive_entries import (
     comicinfo_entries,
     image_page_entries,
     is_comicinfo_entry,
-    natural_sort_key,
     natural_sorted,
 )
 from archive_manager.services.archive_inspector import (
