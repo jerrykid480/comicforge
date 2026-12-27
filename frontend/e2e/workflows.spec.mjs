@@ -703,8 +703,8 @@ test("Identify proposals remain available independently for multiple unsaved com
   });
 
   await page.getByRole("button", { name: "Open files" }).click();
-  await page.getByRole("checkbox", { name: comicPath, exact: true }).check();
-  await page.getByRole("checkbox", { name: secondComicPath, exact: true }).check();
+  await page.getByRole("checkbox", { name: comicPath }).check();
+  await page.getByRole("checkbox", { name: secondComicPath }).check();
   await page.getByRole("button", { name: "Open selected files" }).click();
   await expect(page.getByRole("heading", { name: comicPath })).toBeVisible();
 
