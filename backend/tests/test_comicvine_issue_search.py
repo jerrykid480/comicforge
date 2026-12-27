@@ -411,6 +411,15 @@ def test_issue_cover_comparison_checks_associated_images(monkeypatch):
             average_hash=1 if data == b"alternate" else 30,
         ),
     )
+    monkeypatch.setattr(
+        cover_matching,
+        "compute_contrast_normalized_cover_hashes",
+        lambda data: SimpleNamespace(
+            perceptual_hash=1 if data == b"alternate" else 30,
+            difference_hash=1 if data == b"alternate" else 30,
+            average_hash=1 if data == b"alternate" else 30,
+        ),
+    )
     monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
 
     result = providers._compare_issue_cover([local_hash], {
