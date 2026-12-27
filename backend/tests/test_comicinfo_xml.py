@@ -332,3 +332,21 @@ def test_save_rejects_duplicate_legacy_case_insensitive_fields_before_rebuild() 
     original = b"<ComicInfo><Writer>A</Writer><writer>B</writer></ComicInfo>"
     with pytest.raises(ComicInfoXmlError, match="duplicate Writer"):
         update_comicinfo_xml(original, {"title": "Issue"})
+
+
+def test_save_rebuilds_legacy_page_attribute_casing() -> None:
+    original = (
+        b'<ComicInfo><pages><page image="0" type="FrontCover" '
+        b'doublepage="TRUE" imagesize="1234" imagewidth="800" '
+        b'imageheight="1200" key="front" bookmark="Cover" vendor="drop"/>'
+        b'</pages></ComicInfo>'
+    )
+    updated = update_comicinfo_xml(original, {"title": "Issue"})
+    from xml.etree import ElementTree as ET
+    page = ET.fromstring(updated).find("Pages/Page")
+    assert page is not None
+    assert page.attrib == {
+        "Image": "0", "Type": "FrontCover", "DoublePage": "true",
+        "ImageSize": "1234", "ImageWidth": "800", "ImageHeight": "1200",
+        "Key": "front", "Bookmark": "Cover",
+    }
