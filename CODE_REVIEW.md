@@ -1,3 +1,15 @@
+## Manual Rename filename overrides and Official Series copy-control placement (approved 2026-12-27)
+
+**Rename design:** Keep the existing metadata formatter as the default proposal. Allow editing only the filename stem on each preview row, with the source archive extension displayed separately and retained by the backend. Keep edits local to the active preview, carry them through Refresh preview and Apply rename, and do not mutate the saved filename format. The backend validates the override path set, rejects empty names, traversal/separators, control characters, invalid filename characters, trailing dots/spaces, and overlong stems, then performs the existing duplicate-target and existing-file checks. Apply rebuilds the preview under the archive write lock, so it does not trust stale frontend validation.
+
+**Series copy control:** Render the Copy Series icon beside the Series edit pencil only when the Official Series editor is expanded. Keep the field collapsed by default and preserve the existing behavior of copying the current Series draft without saving.
+
+**Regression coverage:** Backend tests cover manual override preview and apply, extension preservation, archive-content preservation, existing destination conflicts, duplicate destinations, and invalid names. Playwright covers manual editing, refresh persistence, apply payload, and copy-icon visibility/placement.
+
+**Review boundary:** The override is a filename stem, not a path or extension. The backend remains authoritative for filesystem safety and collision detection. No archive contents, metadata, or saved filename-format preferences are changed by preview editing.
+
+---
+
 ## Provider cache incremental auto-vacuum initialization and cleanup
 
 **Root cause and correction in PR #378:** `CacheStore._initialize()` previously enabled WAL before requesting incremental auto-vacuum, leaving new databases at `auto_vacuum=NONE`. PR #378 configures the setting before WAL and added a one-time `VACUUM` path for existing databases, preserving cache rows. The owner deployed that version and confirmed the existing cache database had reached `PRAGMA auto_vacuum=2`.
@@ -26,11 +38,11 @@
 
 **Root cause:** A user may prefer a short or customized ComicInfo `Series` value such as `TMNT`, while ComicVine indexes the series under its official name. Searching only the preferred value can fail to find the correct volume.
 
-**Chosen design:** Add a dedicated ComicForge-owned `<OfficialSeries>` element, exposed as `official_series`. The Series row's pencil control reveals its editor. The Copy Series action is rendered as a compact icon inside the Official series name input, copying the current Series input into that field without saving. Manual Identify and Auto Run prefer this value for ComicVine search construction when populated and otherwise retain the existing `Series` behavior. Identification proposal construction preserves the preferred `Series` value.
+**Chosen design:** Add a dedicated ComicForge-owned `<OfficialSeries>` element, exposed as `official_series`. The Series row's pencil control reveals its editor. The Copy Series action is a compact icon beside that pencil, shown only while the Official Series editor is expanded. It copies the current Series draft into that field without saving. Manual Identify and Auto Run prefer this value for ComicVine search construction when populated and otherwise retain the existing `Series` behavior. Identification proposal construction preserves the preferred `Series` value.
 
 **Compatibility boundary:** The upstream ComicInfo v2.0 XSD remains unchanged. Validation removes only one plain-text `OfficialSeries` element from a parsed validation copy before checking the standard fields against the pinned XSD. Duplicate or nested `OfficialSeries` elements are rejected. Other unknown XML continues to be discarded, and the extension is excluded from Bulk Edit.
 
-**Regression coverage:** XML read/write/clear and unknown-element behavior tests, Auto Run search preference, and browser coverage for copying Series into the Official series field and saving only that field. The input-embedded copy icon has a browser assertion verifying it is contained within the input wrapper. The editor defaults to collapsed, including for comics with a saved OfficialSeries value, so the open state cannot carry over when the keyed MetadataEditor switches comics.
+**Regression coverage:** XML read/write/clear and unknown-element behavior tests, Auto Run search preference, and browser coverage for copying Series into the Official series field and saving only that field. The original copy control was restored beside the Official series name label in PR #370. The current placement correction moves it beside the Series edit pencil and hides it whenever the Official Series editor is collapsed; browser coverage verifies both visibility states and the placement. The editor defaults to collapsed, including for comics with a saved OfficialSeries value, so the open state cannot carry over when the keyed MetadataEditor switches comics.
 
 ---
 

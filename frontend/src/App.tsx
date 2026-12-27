@@ -137,6 +137,7 @@ function AppContent() {
   const [renameSettingsLoaded, setRenameSettingsLoaded] = useState(false);
   const [renameSettingsStatus, setRenameSettingsStatus] = useState<"loading" | "saving" | "saved" | "error">("loading");
   const [renamePreview, setRenamePreview] = useState<any[]>([]);
+  const [renameFilenameOverrides, setRenameFilenameOverrides] = useState<Record<string, string>>({});
   const [renameBusy, setRenameBusy] = useState(false);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [renameExample, setRenameExample] = useState("Generating example...");
@@ -420,6 +421,7 @@ function AppContent() {
       setBulkEditOpen(false);
       setRenameOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
       setRenamePreview([]);
+      setRenameFilenameOverrides({});
       setRenameError(null);
       if (selectedBulkCount > 0 && selectedPendingMetadataCount === 0) void previewRenames();
     } else {
@@ -1579,7 +1581,7 @@ function AppContent() {
     const requestId = ++renamePreviewRequestRef.current;
     setRenameBusy(true); setRenameError(null);
     try {
-      const response = await fetch("/api/comics/rename-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding) }) });
+      const response = await fetch("/api/comics/rename-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding), filename_overrides: renameFilenameOverrides }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to preview filenames.");
       if (requestId === renamePreviewRequestRef.current) setRenamePreview(payload.results ?? []);
@@ -1618,7 +1620,7 @@ function AppContent() {
       await Promise.all([...renamed.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)));
       setResults((current) => current.map((item) => renamed.has(item.path) ? { ...item, path: renamed.get(item.path) as string } : item));
       if (activeResultPath && renamed.has(activeResultPath)) setActiveResultPath(renamed.get(activeResultPath) as string);
-      setBulkSelection(new Set([...renamed.values(), ...preview.filter((item: any) => item.unchanged).map((item: any) => String(item.path))])); setRenamePreview([]); setRenameOpen(false);
+      setBulkSelection(new Set([...renamed.values(), ...preview.filter((item: any) => item.unchanged).map((item: any) => String(item.path))])); setRenamePreview([]); setRenameFilenameOverrides({}); setRenameOpen(false);
       const unchangedCount = preview.filter((item: any) => item.unchanged).length;
       finishActivity(activityId, "success", `Rename completed: ${renamed.size} comics renamed`, `${renamed.size} renamed, ${unchangedCount} unchanged`);
     } catch (reason) {
@@ -1630,6 +1632,40 @@ function AppContent() {
       setRenameBusy(false);
       handleWorkspaceOperationBusyChange("rename", false);
     }
+  }
+
+  function updateRenameFilename(path: string, value: string, extension: string) {
+    setRenameFilenameOverrides((current) => ({ ...current, [path]: value }));
+    setRenamePreview((current) => current.map((item) => item.path === path
+      ? { ...item, new_name: value + extension, ok: false, unchanged: false, error: "Refresh preview to validate this filename." }
+      : item));
+  }
+
+  function renderRenamePreviewRows() {
+    return renamePreview.length > 0 && (
+      <div className="rename-preview-list">
+        {renamePreview.map((item) => {
+          const generatedName = String(item.new_name ?? item.old_name ?? item.path.split("/").pop() ?? "");
+          const extension = generatedName.slice(generatedName.lastIndexOf("."));
+          const generatedStem = extension ? generatedName.slice(0, -extension.length) : generatedName;
+          const value = renameFilenameOverrides[item.path] ?? generatedStem;
+          const oldName = item.old_name ?? item.path.split("/").pop();
+          return (
+            <div className="rename-preview-row" key={item.path}>
+              <div className="rename-preview-names">
+                <strong>{oldName}</strong>
+                <label className="rename-preview-edit">
+                  <span className="sr-only">New filename for {oldName}</span>
+                  <input aria-label={`New filename for ${oldName}`} value={value} disabled={renameBusy || !item.old_name} onChange={(event) => updateRenameFilename(item.path, event.target.value, extension)} />
+                  <span className="rename-preview-extension">{extension}</span>
+                </label>
+              </div>
+              <small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small>
+            </div>
+          );
+        })}
+      </div>
+    );
   }
 
   const renderEditActionButtons = () => editTagsMenuOpen ? (
@@ -2278,7 +2314,7 @@ function AppContent() {
                 </div>
                 <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
                 {renameError && <p className="error-message" role="alert">{renameError}</p>}
-                {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
+                {renderRenamePreviewRows()}
               </div>
               <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
             </div>
@@ -2636,10 +2672,10 @@ function AppContent() {
               <button className="icon-button" aria-label="Close filename format editor" onClick={() => setRenameFormatEditorOpen(false)}><X size={19} /></button>
             </header>
             <div className="modal-content settings-section">
-              <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); }} /></label>
+              <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }} /></label>
               <div className="rename-padding-grid">
-                <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => { setIssuePadding(event.target.value); setRenamePreview([]); }}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
-                <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => { setVolumePadding(event.target.value); setRenamePreview([]); }}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
+                <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => { setIssuePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
+                <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => { setVolumePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
               </div>
               <div className="rename-field-tokens" aria-label="Insert filename fields">
                 <span>Insert field:</span>

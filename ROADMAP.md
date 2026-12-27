@@ -1,3 +1,5 @@
+**Rename filename editing and Official Series copy control:** Approved 2026-12-27, implementation in the current feature branch. Per-comic filename overrides remain local to the rename preview, preserve the source archive extension, and are revalidated by the backend before apply. The Series copy icon is visible only while the Official Series editor is expanded, beside its edit pencil.
+
 **TypeScript 7 CI compatibility correction:** Verified in merged PR #398. The focused `test:matching` script uses `--ignoreConfig` for file-list compiler invocations, while the production `tsc -b` build remains project-configured. Frontend tests, production build, and post-merge Application CI run #1852 passed.
 
 **Frontend dependency compatibility:** Completed in merged PR #398. React, React DOM, and both React type packages are aligned on major version 19. TypeScript 7 CSS side-effect imports use an ambient declaration, and focused test compilation uses `--ignoreConfig`. PR CI run #1851 and post-merge Application CI run #1852 passed all seven jobs.

@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `c44d26d4d4d32a381ba26e4e161b777ce80ec4c8`  
-**Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #373  
+**Audit baseline:** `main` at `1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`  
+**Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #401  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -30,11 +30,11 @@ The manual Identify modal's Stage 3 **Use this match** action calls `/api/provid
 
 `services/metadata_comparison.py` owns the authoritative construction of final metadata updates, Notes provenance normalization, and change comparison used by Auto Run. It preserves populated baseline values when the proposal is blank, ignores only ComicForge-generated version/timestamp differences in Notes, and separately reports filename-derived values that must still be written. The Metadata Editor keeps local comparisons for immediate visual feedback, then sends the pending field updates to `/api/comics/metadata-comparison` before saving. The backend filters the final write set using the same comparison and filename-derived-field rules as Auto Run, without adding per-keystroke requests.
 
-The Rename Settings live example calls `POST /api/comics/rename-example`, which renders fixed sample metadata through the same `_rename_target` formatter used by rename preview and apply. The browser does not maintain a second copy of token validation, padding, or filename sanitization rules.
+The Rename Settings live example calls `POST /api/comics/rename-example`, which renders fixed sample metadata through the same `_rename_target` formatter used by rename preview and apply. Rename preview and apply accept optional per-source `filename_overrides` containing filename stems only. The backend retains the original archive extension and revalidates every manual stem, duplicate destination, and existing-file conflict during both preview and apply. Overrides are transient to the current preview and do not change the saved filename format.
 
 ## ComicForge-owned OfficialSeries extension
 
-ComicForge supports one explicit non-standard XML element, `<OfficialSeries>`, represented in application metadata as `official_series`. It stores the official series title used for ComicVine searches independently of the standard `Series` value. The Metadata Editor exposes it through the edit control beside Series; it is intentionally excluded from Bulk Edit.
+ComicForge supports one explicit non-standard XML element, `<OfficialSeries>`, represented in application metadata as `official_series`. It stores the official series title used for ComicVine searches independently of the standard `Series` value. The Metadata Editor exposes it through the edit control beside Series; it is intentionally excluded from Bulk Edit. The copy icon sits beside that edit control only while the Official Series editor is expanded, and copies the current Series draft without saving.
 
 The pinned upstream ComicInfo v2.0 XSD is not modified. Validation removes only a single, plain-text `OfficialSeries` child from the parsed validation copy before applying the pinned XSD. Duplicate or nested extension elements are rejected. The original serialized XML retains the extension. All other unknown XML remains subject to the existing discard/reject behavior.
 
