@@ -1,4 +1,4 @@
-**Rename filename editing and Official Series copy control:** Approved 2026-12-27, implementation in the current feature branch. Per-comic filename overrides remain local to the rename preview, preserve the source archive extension, and are revalidated by the backend before apply. The Series copy icon is visible only while the Official Series editor is expanded, beside its edit pencil.
+**Rename filename editing and Official Series copy control:** Completed in merged PR #402. Per-comic filename overrides remain local to the rename preview, preserve the source archive extension, and are revalidated by the backend before apply. The Series copy icon is visible only while the Official Series editor is expanded, beside its edit pencil.
 
 **TypeScript 7 CI compatibility correction:** Verified in merged PR #398. The focused `test:matching` script uses `--ignoreConfig` for file-list compiler invocations, while the production `tsc -b` build remains project-configured. Frontend tests, production build, and post-merge Application CI run #1852 passed.
 
@@ -246,4 +246,4 @@ Application CI run #52050600762 passed all seven jobs, including 516 backend tes
 
 ## ComicVine identification follow-up, 2026-12-27
 
-Approved behavior: add a persistent Inspection setting, `Use ComicVine name for Official Series`, default OFF. OFF proposes the matched volume name in standard Series; ON preserves Series and proposes the matched name in OfficialSeries. OfficialSeries remains the preferred search field when populated. Apply consistently to Manual Identify and Auto Run, with regression tests and same-PR documentation updates.
+Completed in merged PR #401 (`1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`). The persistent Inspection setting `Use ComicVine name for Official Series` defaults OFF. OFF proposes the matched volume name in standard Series; ON preserves Series and proposes the matched name in OfficialSeries. OfficialSeries remains the preferred search field when populated. Manual Identify and Auto Run use the shared metadata builder, with regression coverage for both modes, Auto Run, defaults, and persistence.
