@@ -18,7 +18,6 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
 from archive_manager.services.archive_entries import (
-    IMAGE_EXTENSIONS,
     archive_member_path,
     comicinfo_entries,
     image_page_entries,
@@ -83,7 +82,6 @@ def _inspection_result(
         raise ArchiveInspectionError(str(exc)) from exc
 
     files = [entry for entry in entries if _is_regular_file(entry)]
-    names = [str(getattr(entry, "filename")) for entry in files]
     image_names = natural_sorted(
         str(getattr(entry, "filename")) for entry in image_page_entries(files)
     )
@@ -127,7 +125,7 @@ def _inspection_result(
             filename_metadata["issue_number"] = f"{sign}{int(digits)}{suffix}"
 
     filename_derived_fields: list[str] = []
-    if comicinfo_entries:
+    if comicinfo_matches:
         metadata = metadata or {}
         for field, value in filename_metadata.items():
             current = metadata.get(field)
