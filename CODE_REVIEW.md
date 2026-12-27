@@ -841,3 +841,22 @@ A reported metadata-save failure showed that legacy lower-case elements such as 
 ## Bulk Edit completion control
 
 The completed Bulk Edit view previously replaced its footer actions with a Done button even though the header X already provided the same close action. Removed the duplicate button and retained the X as the sole close control after completion. The X remains disabled during archive writes, preserving the existing protection against closing while saves are in progress. A Playwright regression test exercises a successful save, confirms Done is absent, and closes through the X.
+
+
+## Mobile workspace usability review, 2026-12-27
+
+**Owner-approved scope:** Correct the mobile Home/Actions selection distinction, expose existing per-file filename-stem editing in the mobile Rename preview, keep Bulk Edit and Identify footer actions reachable above fixed bottom navigation, make Home return to the initial file-selection view, and present Auto Run as a focused modal rather than an embedded workspace that leaves the underlying file and metadata panels visible.
+
+**Root causes confirmed in the implementation:**
+- The mobile selection heading was hard-coded, and the Select All/Clear controls were present in the toolbar regardless of whether Actions mode was active.
+- Desktop Rename already used `renderRenamePreviewRows()` with a controlled filename-stem input and separate extension, while the mobile Rename modal rendered a read-only old/new filename summary.
+- Mobile Bulk Edit and Identify modals used the full viewport height while the fixed bottom navigation had a higher stacking order, allowing the footer actions to sit underneath it.
+- The Home action only changed mobile navigation flags. It did not close an open tool workspace, reset the selected action set, or clear the active detail view.
+- The mobile Auto Run caller passed `embedded`, suppressing the modal backdrop and leaving the two-column workspace visible behind the Auto Run content.
+
+**Chosen correction:** Reuse existing selection state and filename override handling; conditionally expose bulk-selection controls by mobile mode; use the existing editable rename-row renderer; reserve the bottom-navigation region in mobile modal layouts and keep action footers sticky; fully reset the mobile workspace view on Home while preserving loaded files and pending metadata drafts; and render mobile Auto Run as a normal modal overlay. Do not change backend rename validation, filename extension handling, identification logic, or desktop presentation.
+
+**Regression coverage:** Playwright tests cover mobile Edit/Actions heading and selection controls, Home reset from Rename, mobile filename editing and extension preservation through preview refresh/apply, Bulk Edit footer placement above navigation, mobile Auto Run modal presentation, and Stage 3 Use this match footer placement above navigation.
+
+**Verification:** Pending Application CI on the implementation PR. No desktop behavior or backend contract changes are intended.
+
