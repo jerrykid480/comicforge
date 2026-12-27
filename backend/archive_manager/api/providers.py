@@ -1,6 +1,8 @@
 """ComicVine search and saved-ID resolution endpoints."""
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 from decimal import Decimal
@@ -14,7 +16,7 @@ from archive_manager.services.candidate_ranking import (
     composite_series_title_match, infer_confirmed_publisher, infer_publication_format, rank_volume_candidates,
 )
 from archive_manager.services.archive_inspector import extract_cover_image_bytes
-from archive_manager.services.cover_hash import compute_cover_hash_variant_details
+from archive_manager.services.cover_hash import CoverHashes, compute_cover_hash_variant_details
 from archive_manager.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_rate_limit_status, comicvine_usage
@@ -242,14 +244,91 @@ def _compare_issue_cover(local_variants, issue: dict[str, Any]) -> dict[str, Any
     return compare_cover_variants(variants, issue, cache_store)
 
 
+LOCAL_COVER_FINGERPRINT_CACHE_VERSION = "local-cover-fingerprint-v1"
+LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY = "local_cover_fingerprint"
+
+
+def _local_cover_file_signature(path) -> tuple[int, int, int, int, int]:
+    """Return cheap filesystem identity/change metadata without reading the archive."""
+    stat = path.stat()
+    return (
+        int(getattr(stat, "st_dev", 0)),
+        int(getattr(stat, "st_ino", 0)),
+        int(stat.st_size),
+        int(stat.st_mtime_ns),
+        int(stat.st_ctime_ns),
+    )
+
+
+def _local_cover_fingerprint_cache_key(path, signature: tuple[int, int, int, int, int]) -> str:
+    identity = os.path.normcase(str(path.resolve()))
+    payload = json.dumps(
+        [LOCAL_COVER_FINGERPRINT_CACHE_VERSION, identity, *signature],
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _restore_local_cover_fingerprint(payload: Any) -> list[LocalCoverVariant] | None:
+    if not isinstance(payload, dict) or payload.get("version") != LOCAL_COVER_FINGERPRINT_CACHE_VERSION:
+        return None
+    raw_variants = payload.get("variants")
+    if not isinstance(raw_variants, list) or not raw_variants:
+        return None
+    variants = []
+    for item in raw_variants:
+        if not isinstance(item, dict):
+            return None
+        page_index = item.get("page_index")
+        transformation = item.get("transformation")
+        raw_hashes = item.get("hashes")
+        if (
+            isinstance(page_index, bool) or not isinstance(page_index, int) or page_index < 0
+            or not isinstance(transformation, str) or not transformation
+            or not isinstance(raw_hashes, dict)
+        ):
+            return None
+        values = [raw_hashes.get(name) for name in ("average_hash", "difference_hash", "perceptual_hash")]
+        if any(isinstance(value, bool) or not isinstance(value, int) or value < 0 or value >= 2**64 for value in values):
+            return None
+        variants.append(LocalCoverVariant(
+            page_index=page_index,
+            transformation=transformation,
+            hashes=CoverHashes(
+                average_hash=values[0],
+                difference_hash=values[1],
+                perceptual_hash=values[2],
+            ),
+        ))
+    return variants
+
+
 def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
-    """Hash only the ComicInfo-aware front cover and its image transformations."""
+    """Return cached front-cover hashes, recomputing when archive identity changes."""
     path = safe_mapped_path(comic_path)
+    signature = _local_cover_file_signature(path)
+    cache_key = _local_cover_fingerprint_cache_key(path, signature)
+
+    try:
+        cached = _restore_local_cover_fingerprint(
+            cache_store.get_json(LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY, cache_key)
+        )
+    except (OSError, ValueError, TypeError):
+        cached = None
+    if cached is not None:
+        try:
+            if signature == _local_cover_file_signature(path):
+                return cached
+        except OSError:
+            pass
+        signature = _local_cover_file_signature(path)
+        cache_key = _local_cover_fingerprint_cache_key(path, signature)
+
     with path.open("rb") as stream:
         archive_page_index, preview = extract_cover_image_bytes(
             stream, path.name, page_index=0, with_page_index=True,
         )
-    return [
+    variants = [
         LocalCoverVariant(
             page_index=archive_page_index,
             transformation=transformation,
@@ -257,6 +336,29 @@ def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
         )
         for transformation, hashes in compute_cover_hash_variant_details(preview)
     ]
+
+    # Do not persist a fingerprint if the archive changed while it was read/hashed.
+    if variants and signature == _local_cover_file_signature(path):
+        cache_store.put_json(
+            LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY,
+            cache_key,
+            {
+                "version": LOCAL_COVER_FINGERPRINT_CACHE_VERSION,
+                "variants": [
+                    {
+                        "page_index": item.page_index,
+                        "transformation": item.transformation,
+                        "hashes": {
+                            "average_hash": item.hashes.average_hash,
+                            "difference_hash": item.hashes.difference_hash,
+                            "perceptual_hash": item.hashes.perceptual_hash,
+                        },
+                    }
+                    for item in variants
+                ],
+            },
+        )
+    return variants
 
 
 def _verify_saved_issue_cover(comic_path: str, saved_issue: dict[str, Any]) -> dict[str, Any]:
