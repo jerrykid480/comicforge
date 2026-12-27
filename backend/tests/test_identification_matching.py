@@ -244,6 +244,16 @@ def test_shared_metadata_builder_replaces_all_existing_notes_with_one_provenance
     )
 
     assert proposed["series"] == "The Amazing Spider-Man (2022)"
+    assert "official_series" not in proposed
+
+    official_proposal = build_identified_metadata(
+        existing, volume, issue,
+        {"series": "Provider's alternate series value", "writer": "Writer One"},
+        match_to_official_series=True,
+    )
+    assert "series" not in official_proposal
+    assert official_proposal["official_series"] == "The Amazing Spider-Man (2022)"
+    assert official_proposal["writer"] == "Writer One"
     assert proposed["writer"] == "Writer One"
     assert proposed["count"] == "50"
     assert proposed["notes"].count("Tagged with ComicForge") == 1
