@@ -86,6 +86,8 @@
 
 # ComicForge Project Status
 
+**In progress:** Persistent ComicVine request scheduling on branch `feature/comicvine-persistent-rate-scheduler`. The implementation stores endpoint-scoped rolling request history in `/config/settings.sqlite3`, applies 10/10-second and 200/hour windows per resource, exposes active waits to Manual Identify, and reports waits through Auto Run activity. CI and full regression review are pending; this is not yet merged or verified in production.
+
 **Last verified:** 2026-12-26 (America/Phoenix), after merged PR #334  
 **Repository:** `jerrykid480/comicforge`  
 **Default branch:** `main`  
