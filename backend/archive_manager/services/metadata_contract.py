@@ -149,13 +149,13 @@ DECIMAL_RULES = {
 
 # XML serialization order is independent of the UI's field grouping.
 XML_FIELD_ORDER = (
-    "title", "series", "official_series", "issue_number", "count", "volume", "alternate_series",
+    "title", "series", "issue_number", "count", "volume", "alternate_series",
     "alternate_number", "alternate_count", "summary", "notes", "year", "month",
     "day", "writer", "penciller", "inker", "colorist", "letterer", "cover_artist",
     "editor", "publisher", "imprint", "genre", "web", "page_count", "language",
     "format", "black_and_white", "manga", "characters", "teams", "locations",
     "scan_information", "story_arc", "series_group", "age_rating",
-    "community_rating", "main_character_or_team", "review",
+    "community_rating", "main_character_or_team", "review", "official_series",
 )
 FIELD_TAGS = {
     field: FIELD_DEFINITIONS[field]["xml_tag"]
