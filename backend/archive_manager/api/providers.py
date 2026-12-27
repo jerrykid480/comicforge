@@ -812,7 +812,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                     "status": "unavailable",
                     "reason": "The local comic path is unavailable, so the saved cover cannot be verified.",
                 }
-            if not isinstance(saved_issue, dict) or saved_cover_verification["status"] == "mismatch":
+            if not isinstance(saved_issue, dict) or not request.comic_path or saved_cover_verification["status"] == "mismatch":
                 verification_reasons.append(saved_cover_verification["reason"])
             elif saved_cover_verification["status"] not in ("match", "inconclusive", "unavailable"):
                 verification_reasons.append(saved_cover_verification["reason"])
