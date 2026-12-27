@@ -21,7 +21,7 @@ test("real browser saves ComicInfo metadata through the live API and archive", a
   });
   await expect(seriesField).toHaveValue("ComicForge Integration Verified");
 
-  const inspectionResponse = await page.request.post("/api/comics/inspect-mapped", {
+  const inspectionResponse = await page.request.post("http://127.0.0.1:4174/api/comics/inspect-mapped", {
     data: { paths: ["comicforge-test.cbz"] },
   });
   expect(inspectionResponse.ok()).toBeTruthy();
