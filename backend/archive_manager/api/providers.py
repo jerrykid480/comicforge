@@ -898,7 +898,11 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # Persistent confirmations survive cache expiry and can recover a previously
         # selected series volume even when this archive has no ComicInfo IDs yet.
         history_records = find_identified_series(effective_series, effective_publisher)
-        effective_publisher_source = "comic_metadata" if effective_publisher else "none"
+        effective_publisher_source = (
+            "comic_metadata" if request.publisher
+            else "filename" if filename_metadata.get("publisher")
+            else "none"
+        )
         inferred_publisher = None
         if not effective_publisher:
             inferred_publisher = infer_confirmed_publisher(history_records)
