@@ -39,9 +39,7 @@ def test_each_store_retains_its_database_specific_connection_pragmas(tmp_path: P
 
     with closing(cache._connect()) as connection:
         assert connection.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
-        # CacheStore currently requests INCREMENTAL after enabling WAL, which
-        # leaves SQLite's effective setting at NONE on a fresh database.
-        assert connection.execute("PRAGMA auto_vacuum").fetchone()[0] == 0
+        assert connection.execute("PRAGMA auto_vacuum").fetchone()[0] == 2
         assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 0
 
     with closing(discovery._connect()) as connection:
@@ -53,6 +51,7 @@ def test_each_store_retains_its_database_specific_connection_pragmas(tmp_path: P
         assert connection.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
         assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
         assert connection.execute("PRAGMA synchronous").fetchone()[0] == 2
+
 
 def test_application_database_uses_shared_defaults_and_keeps_wal_owner_specific(tmp_path: Path):
     store = AppSettingsStore(tmp_path)
