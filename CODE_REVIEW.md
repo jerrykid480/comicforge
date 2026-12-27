@@ -560,3 +560,18 @@ The Copy Series action was changed from its original button beside the Official 
 **Regression coverage:** The browser workflow verifies the icon-only button appears beside the Official series name label, has an accessible name, and that the input-overlay wrapper is absent. The existing copy-and-save assertions continue to verify that only `official_series` is saved.
 
 **Verification:** Pending Application CI.
+
+
+## Phase 2, shared archive-entry rules (in progress)
+
+**Observed duplication:** Archive member path normalization, `ComicInfo.xml` basename matching, image extension checks, root-level `__MACOSX/` exclusion, and natural-sort key construction were repeated across archive inspection, CBZ writing and conversion, cover replacement, legacy metadata migration, and post-save metadata verification. The copies were not all expressed identically, increasing the risk that one workflow would interpret a member differently from another.
+
+**Root-cause review:** The differences are mostly representation duplication rather than evidence of a desired behavior distinction. Existing contracts include both ZIP and RAR entry protocols, case-insensitive ComicInfo basename matching, mixed slash handling, root-only case-sensitive macOS metadata exclusion, and the established case-folded natural sort. These contracts are now captured by focused helper tests before the consumers are fully migrated.
+
+**Chosen approach:** Add a small dependency-free `services/archive_entries.py` module. Keep archive safety validation separate, since it rejects unsafe names and declared resource costs rather than classifying valid entries. Keep archive reading/writing and transactions in their existing owning services. The shared helpers operate on archive directory records and do not extract members or perform writes.
+
+**Rejected alternatives:** Do not merge archive safety validation into the new module, introduce a general archive abstraction, or alter the accepted path/case rules. Those changes would broaden the phase and risk changing security or compatibility behavior without necessity.
+
+**Regression coverage in progress:** Tests exercise slash normalization, ZIP and RAR-style directory protocols, ComicInfo basename matching, image extensions and macOS filtering, natural ordering, an inspection integration case, and a source-level guard against duplicating the relevant literals in consumers. Existing archive inspector, CBZ writer, legacy migration, and archive safety suites remain required.
+
+**Verification status:** Code migration and documentation updates are in progress on `refactor/archive-entry-rules-phase-2`. Backend pytest output, frontend build output, complete diff review, repository integrity, PR CI, and post-merge CI have not yet been verified. Do not mark the phase complete or begin Phase 3 until those checks pass.
