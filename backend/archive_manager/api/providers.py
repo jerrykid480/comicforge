@@ -28,6 +28,7 @@ from archive_manager.services.collection_candidate_evidence import (
 from archive_manager.services.comicvine_notes import (
     extract_comicvine_issue_ids, extract_comicvine_volume_ids, parse_comicvine_note_entries,
 )
+from archive_manager.services.app_settings import settings_store
 from archive_manager.services.identification_workflow import (
     build_identified_metadata, cross_volume_search_candidates, describe_issue_selection,
     resolve_cross_volume_identification, select_cross_volume_series, select_issue, select_series,
@@ -334,6 +335,7 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
         metadata = (
             build_identified_metadata(
                 request.existing_metadata or {}, volume, request.selected_issue, enriched,
+                match_to_official_series=settings_store.read()[0].get("comicvine_match_to_official_series", False) is True,
             )
             if has_manual_selection else enriched
         )
@@ -361,6 +363,7 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
                     request.selected_volume,
                     request.selected_issue,
                     {},
+                    match_to_official_series=settings_store.read()[0].get("comicvine_match_to_official_series", False) is True,
                 ),
                 "enrichment_error": str(exc),
                 "usage": comicvine_usage(),
