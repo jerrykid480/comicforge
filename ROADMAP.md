@@ -1,8 +1,8 @@
-**TypeScript 7 CI compatibility correction:** The focused `test:matching` script now passes `--ignoreConfig` for its file-list compiler invocations. TypeScript 7 rejects specifying source files while implicitly loading the project `tsconfig.json`; these isolated tests intentionally supply their own compiler options. The production `tsc -b` build remains project-configured. Revalidation is pending.
+**TypeScript 7 CI compatibility correction:** Verified in merged PR #398. The focused `test:matching` script uses `--ignoreConfig` for file-list compiler invocations, while the production `tsc -b` build remains project-configured. Frontend tests, production build, and post-merge Application CI run #1852 passed.
 
-**Frontend dependency compatibility:** Coordinated React 19 and TypeScript 7 update in progress. Keep `react`, `react-dom`, `@types/react`, and `@types/react-dom` on matching major versions; preserve the CSS side-effect import through an ambient declaration. Validate with frontend unit/identification tests, Playwright, production build, and Application CI before marking complete.
+**Frontend dependency compatibility:** Completed in merged PR #398. React, React DOM, and both React type packages are aligned on major version 19. TypeScript 7 CSS side-effect imports use an ambient declaration, and focused test compilation uses `--ignoreConfig`. PR CI run #1851 and post-merge Application CI run #1852 passed all seven jobs.
 
-**CI reliability and dependency maintenance:** Approved and in progress. First PR covers weekly Dependabot updates (minor/patch grouped, majors individually reviewable), PR-only cancellation, explicit job timeouts, verified SHA-pinned Actions, locked Playwright, browser tests against the production Vite preview, and trace artifacts on failure. Keep repository-integrity, branding, and Compose checks as separate jobs. Defer Docker build/publish restructuring to a separate PR after measuring its tradeoffs. Update records and verify PR plus post-merge CI before marking complete.
+**CI reliability and dependency maintenance:** Completed in merged PR #384, with the coordinated React 19 and TypeScript 7 dependency correction completed in PR #398. Weekly Dependabot updates, PR-only cancellation, job timeouts, verified SHA-pinned Actions, locked Playwright, production-build browser tests, and failure trace artifacts are in place. Repository-integrity, branding, and Compose checks remain separate. Docker image change classification and test-only build-context exclusions are being implemented in the current follow-up PR.
 
 **ComicInfo schema monitoring:** Removed at the owner's direction. No scheduled upstream schema polling or automated schema-update PRs remain. The approved production XSD, manifest, and runtime validation are retained.
 
@@ -10,7 +10,7 @@
 
 
 
-**Mockups directory CI and Docker exclusion:** Approved and implemented in the current PR. Changes under `mockups/` are classified like documentation-only changes, so repository-integrity checks remain active while application tests, frontend build, Compose validation, and Docker build/publishing are skipped when mockups are the only non-documentation changes. `.dockerignore` excludes `mockups/` from the Docker build context.
+**Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity checks while application tests, configuration validation, and Docker builds are skipped. `.dockerignore` excludes `mockups/` from the build context.
 
 # ComicForge Roadmap
 
@@ -177,7 +177,7 @@ The Move workflow's Activity Center result now follows Auto Run's expandable dis
 
 ## CI execution efficiency
 
-The CI optimization retains full test and integrity coverage. It caches Chromium browser binaries while keeping the existing pinned Playwright runner installation and continuing to install system dependencies on every fresh runner. PR and post-merge validation remain enabled. Further changes to eliminate duplicate PR/push validation are not approved without proving that branch protection, direct pushes, and Docker publishing remain equally protected.
+The CI optimization retains full test and integrity coverage. It caches Chromium browser binaries while keeping the existing pinned Playwright runner installation and continuing to install system dependencies on every fresh runner. PR and post-merge validation remain enabled. Docker image builds are gated separately from application tests: only Dockerfile inputs trigger an image build, while frontend/backend test-only changes still run their relevant test suites. The classifier is covered by executable positive and negative path assertions. The single-build PR smoke-test and main-branch publishing flow is unchanged. Further changes to eliminate duplicate PR/push validation are not approved without proving that branch protection, direct pushes, and Docker publishing remain equally protected.
 
 
 The workspace-operation navigation lock was merged in PR #349. The corrected two-comic Move regression passed in Application CI run #1665, and post-merge Application CI run #52019974908 passed all seven jobs.
