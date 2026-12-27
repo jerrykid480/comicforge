@@ -116,7 +116,7 @@ def test_local_cover_fingerprint_is_not_cached_if_archive_changes_during_hashing
         comic.write_bytes(b"changed while hashing")
         return [(
             "original",
-            SimpleNamespace(average_hash=1, difference_hash=2, perceptual_hash=3),
+            CoverHashes(average_hash=1, difference_hash=2, perceptual_hash=3),
         )]
 
     monkeypatch.setattr(providers, "compute_cover_hash_variant_details", hash_variants)
