@@ -256,4 +256,17 @@ Completed in merged PR #401 (`1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`). The pe
 
 ## Mobile workspace footer follow-up, 2026-12-27
 
-PR #413 remains in progress. Application CI run #1981 continued to fail only the mobile Bulk Edit footer placement assertion on Node 22 and Node 26; the other 39 browser workflows and all backend, build, and repository-integrity checks passed. The footer now anchors to the bottom of the already navigation-constrained .bulk-edit-embedded overlay rather than using viewport-fixed positioning. Re-run full Application CI before considering the mobile workspace work complete or merging PR #413.
+PR #413 remains in progress. Application CI run #1981 failed only the mobile Bulk Edit footer placement assertion on Node 22 and Node 26. The 39 other browser workflows and all backend, build, and repository-integrity checks passed. Investigation found the mobile editor renders `.bulk-edit-backdrop`, while the failed footer rules targeted `.bulk-edit-embedded`. The correction now targets the actual mobile wrapper, constrains the dialog above bottom navigation, and uses a scrollable fields region with a normal-flow footer. Fresh full Application CI verification is required before merge.
+
+## Responsive workspace architecture, owner direction 2026-12-27
+
+**Target:** converge on one responsive application instead of maintaining separate mobile and desktop screen implementations.
+
+- One URL-backed navigation state represents the selected comic and active workspace, for example `/comic/12/identify`.
+- Narrow screens present one route at a time with bottom navigation.
+- Wide screens present a persistent left navigation rail, the comic list in a middle column, and the active comic/workspace in a right pane. The list remains visible, the active comic is highlighted, and an explicit Select a comic placeholder appears when no comic is selected.
+- Shared components adapt through CSS and shared design tokens. Dialogs are centered on wide screens; edit fields use available columns and action footers align to the right.
+- Back/close controls that only exist to compensate for narrow-screen replacement navigation are omitted from the wide presentation.
+- Dark mode is represented through design-token variables. Platform-specific forks are limited to genuine interaction differences such as hover and keyboard shortcuts.
+
+**Implementation approach:** staged migration after the current mobile regression is resolved. First inventory existing navigation and workspace state, then introduce URL synchronization without changing workflow behavior, then make the list/detail shell responsive, then consolidate duplicated tool render paths and dialog behavior, and finally centralize design tokens and remove obsolete mobile/desktop conditionals. Add responsive browser coverage at representative narrow, intermediate, and wide widths at each stage. Do not replace the entire frontend in one pass.
