@@ -197,9 +197,9 @@ const demoLibrary=[
 {path:"/Comics/Image Comics/Saga/Saga 068 (2025).cbz",type:"file",name:"Saga 068 (2025).cbz",comicId:2,size:"36.2 MB",date:"Dec 12, 2025"},
 {path:"/Comics/DC Comics/Batman/Batman 158 (2025).cbz",type:"file",name:"Batman 158 (2025).cbz",comicId:3,size:"51.4 MB",date:"Dec 10, 2025"},
 {path:"/Comics/Marvel/Daredevil/Daredevil 020 (2025).cbz",type:"file",name:"Daredevil 020 (2025).cbz",comicId:4,size:"29.7 MB",date:"Dec 08, 2025"},
-{path:"/Comics/Marvel/The Amazing Spider-Man/The Amazing Spider-Man 043 (2025).cbz",type:"file",name:"The Amazing Spider-Man 043 (2025).cbz",comicId:1,size:"43.1 MB",date:"Dec 22, 2025",alternate:true},
-{path:"/Comics/Image Comics/Saga/Saga 069 (2025).cbz",type:"file",name:"Saga 069 (2025).cbz",comicId:2,size:"37.0 MB",date:"Dec 20, 2025",alternate:true},
-{path:"/Comics/DC Comics/Batman/Batman 159 (2025).cbz",type:"file",name:"Batman 159 (2025).cbz",comicId:3,size:"52.0 MB",date:"Dec 21, 2025",alternate:true}
+{path:"/Comics/Marvel/The Amazing Spider-Man/The Amazing Spider-Man 043 (2025).cbz",type:"file",name:"The Amazing Spider-Man 043 (2025).cbz",comicId:1,issue:"043",size:"43.1 MB",date:"Dec 22, 2025",alternate:true},
+{path:"/Comics/Image Comics/Saga/Saga 069 (2025).cbz",type:"file",name:"Saga 069 (2025).cbz",comicId:2,issue:"069",size:"37.0 MB",date:"Dec 20, 2025",alternate:true},
+{path:"/Comics/DC Comics/Batman/Batman 159 (2025).cbz",type:"file",name:"Batman 159 (2025).cbz",comicId:3,issue:"159",size:"52.0 MB",date:"Dec 21, 2025",alternate:true}
 ];
 function pickerMarkup(){
 if(!state.pickerOpen)return "";
@@ -225,12 +225,20 @@ host.querySelectorAll("[data-picker-parent]").forEach(b=>b.onclick=()=>{state.pi
 host.querySelectorAll("[data-picker-item]").forEach(b=>b.onclick=()=>{const item=demoLibrary.find(x=>x.path===b.dataset.pickerItem);if(item.type==="folder"&&state.pickerMode==="file"){state.pickerPath=item.path;state.pickerSelected="";renderPicker()}else{state.pickerSelected=item.path;renderPicker()}});
 host.querySelector("[data-picker-confirm]")?.addEventListener("click",()=>{
  const chosen=demoLibrary.find(x=>x.path===state.pickerSelected);if(!chosen)return;
- let ids=[];
- if(state.pickerMode==="file"&&chosen.type==="file"){ids=[chosen.comicId]}
- if(state.pickerMode==="folder"&&chosen.type==="folder"){ids=demoLibrary.filter(x=>x.type==="file"&&x.path.startsWith(chosen.path+"/")).map(x=>x.comicId)}
- if(!ids.length){toast("No sample comic archives in this selection");return}
- ids.forEach(id=>{if(!comics.some(c=>c.id===id))return});
- state.selected=ids[0];state.selectedForAction.clear();state.actionMode=false;state.view="edit";state.pickerOpen=false;document.body.classList.add("mobile-details-open");document.body.classList.remove("mobile-files-open","action-mode");render();toast("Loaded "+ids.length+" sample comic"+(ids.length===1?"":"s"));
+ let entries=[];
+ if(state.pickerMode==="file"&&chosen.type==="file"){entries=[chosen]}
+ if(state.pickerMode==="folder"&&chosen.type==="folder"){entries=demoLibrary.filter(x=>x.type==="file"&&x.path.startsWith(chosen.path+"/"))}
+ if(!entries.length){toast("No sample comic archives in this selection");return}
+ let nextId=Math.max(...comics.map(c=>c.id))+1;
+ const loaded=entries.map(entry=>{
+  const base=comics.find(c=>c.id===entry.comicId);
+  if(!base)return null;
+  if(!entry.alternate)return base;
+  const clone={...base,id:nextId++,issue:entry.issue||base.issue,name:base.name};
+  comics.push(clone);return clone;
+ }).filter(Boolean);
+ if(!loaded.length){toast("No sample comic archives could be loaded");return}
+ state.selected=loaded[0].id;state.selectedForAction.clear();state.actionMode=false;state.view="edit";state.pickerOpen=false;document.body.classList.add("mobile-details-open");document.body.classList.remove("mobile-files-open","action-mode");render();toast("Loaded "+loaded.length+" sample comic"+(loaded.length===1?"":"s"));
 });
 }
 
