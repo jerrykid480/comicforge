@@ -181,7 +181,8 @@ host.querySelectorAll("[data-settings-token]").forEach(b=>b.onclick=()=>{const i
 host.querySelector("[data-cache-cleanup]")?.addEventListener("click",()=>toast("Demo: cache cleanup completed"));
 host.querySelector("[data-cache-clear]")?.addEventListener("click",()=>toast("Demo: cache cleared, comic files and settings are unchanged"));
 }
-\nfunction activityCenterMarkup(){
+
+function activityCenterMarkup(){
 const running=state.autoRunStarted&&!state.autoRunComplete;
 const hasRun=state.autoRunStarted&&!state.activityCleared;
 const failed=state.autoRunComplete&&state.autoRunFailed;
