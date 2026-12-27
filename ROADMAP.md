@@ -24,7 +24,7 @@
 
 **Front-cover-only matching: Complete in merged PR #405** (`9c86ced33044b649f291b682d1eaf85debee9529`). Hash only the ComicInfo-aware front cover and compare it with the primary ComicVine issue image. Interior pages and issue-gallery variants are excluded; lower-resolution URLs are used only after download failure. Existing transformations, contrast normalization, thresholds, and saved-ID evidence behavior are preserved.
 
-**Local front-cover fingerprint cache: In progress in the current PR.** Cache the compact hash variants in the existing bounded SQLite cache for 30 days. Key entries by normalized resolved path, device/inode, file size, modification/change timestamps, and a fingerprint algorithm version. Recompute when normal filesystem metadata changes, and do not cache if the file changes during extraction/hashing. Store hash values only, not cover image bytes. Add regression coverage for cache hits, file-change invalidation, and mutation during hashing.
+**Local front-cover fingerprint cache: Complete in merged PR #406** (`9a9e0c3493df61c5b15c584c9507b04fbef84b35`). Compact hash variants are cached in the existing bounded SQLite cache for 30 days. Keys include normalized resolved path, device/inode, file size, modification/change timestamps, and a fingerprint algorithm version. Normal filesystem changes trigger recomputation, and files changed during extraction/hashing are not cached. Only hash values are stored. Regression tests cover cache hits, file-change invalidation, mutation during hashing, and category retention. PR Application CI run [#52119454600](https://github.com/jerrykid480/comicforge/actions/runs/52119454600) passed all seven jobs, including 557 backend tests and Docker smoke test.
 
 ## Post-upgrade engineering review
 
