@@ -151,7 +151,7 @@ Use a small `services/database.py` helper to centralize only the connection setu
 
 Keep path selection, directory creation, schema initialization, WAL, foreign keys, synchronous mode, auto-vacuum, cache policy, locks, connection lifetime, and transaction boundaries in each owning store. The helper must not create directories, run schema DDL, apply database-specific PRAGMAs, or own commits/rollbacks.
 
-The application database continues to enable WAL during its explicit initializer. Provider cache continues to enable WAL and incremental auto-vacuum. Discovery continues to enable WAL and foreign keys. Jobs continues to enable WAL, foreign keys, and `synchronous=FULL`. Existing per-store connection methods and callers retain responsibility for transaction scopes and closing connections.
+The application database continues to enable WAL during its explicit initializer. Provider cache continues to enable WAL and retains its existing auto-vacuum behavior. Its initialization requests `INCREMENTAL` after WAL is enabled, so a fresh database currently reports effective `PRAGMA auto_vacuum=0` (NONE); this pre-existing behavior is not changed here. Discovery continues to enable WAL and foreign keys. Jobs continues to enable WAL, foreign keys, and `synchronous=FULL`. Existing per-store connection methods and callers retain responsibility for transaction scopes and closing connections.
 
 Rejected alternatives: do not create a configurable universal database framework, connection pool, ORM, unified migration runner, or shared transaction abstraction. Do not merge databases or change paths, schemas, retention, recovery, or API behavior.
 
