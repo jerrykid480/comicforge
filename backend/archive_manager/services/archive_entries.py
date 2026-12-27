@@ -61,7 +61,7 @@ def comicinfo_entries(entries: Iterable[object]) -> list[object]:
 
 def is_image_page_entry(entry: object) -> bool:
     """Return whether an entry is a supported comic page image."""
-    if is_archive_directory(entry):
+    if not is_archive_regular_file(entry):
         return False
     name = getattr(entry, "filename", None)
     if name is None:
