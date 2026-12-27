@@ -136,7 +136,7 @@ jobs:
           print("branding.json is valid and has the required format.")
           PY
 
-  backend:
+  backend-matrix:
     name: Backend tests (Python ${{ matrix.python-version }})
     needs: changes
     if: needs.changes.outputs.application_changed == 'true'
@@ -164,7 +164,7 @@ jobs:
       - name: Run backend tests
         run: python -m pytest backend/tests --durations=10
 
-  frontend:
+  frontend-matrix:
     name: Frontend tests (Node ${{ matrix.node-version }})
     needs: changes
     if: needs.changes.outputs.application_changed == 'true'
@@ -237,6 +237,38 @@ jobs:
           path: frontend/test-results
           if-no-files-found: ignore
           retention-days: 7
+
+  backend:
+    name: Backend tests
+    needs: [changes, backend-matrix]
+    if: always() && needs.changes.outputs.application_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all Python matrix jobs to pass
+        env:
+          MATRIX_RESULT: ${{ needs.backend-matrix.result }}
+        run: |
+          if [[ "$MATRIX_RESULT" != "success" ]]; then
+            echo "Backend matrix result: $MATRIX_RESULT"
+            exit 1
+          fi
+
+  frontend:
+    name: Frontend identification tests and build
+    needs: [changes, frontend-matrix]
+    if: always() && needs.changes.outputs.application_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all Node matrix jobs to pass
+        env:
+          MATRIX_RESULT: ${{ needs.frontend-matrix.result }}
+        run: |
+          if [[ "$MATRIX_RESULT" != "success" ]]; then
+            echo "Frontend matrix result: $MATRIX_RESULT"
+            exit 1
+          fi
 
   compose-validation:
     name: Validate Compose configuration
