@@ -61,7 +61,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     search_requests = []
     monkeypatch.setattr(
         processor.settings_store, "read",
-        lambda: (_ for _ in ()).throw(AssertionError("Queued Auto Run preference should be used")),
+        lambda: ({"comicvine_search_include_title": True, "comicvine_match_to_official_series": True}, True),
     )
 
     def fake_search_volumes(request):
@@ -115,7 +115,8 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     assert result["status"] == "saved"
     assert saved["path"] == comic.name
     assert saved["updates"]["title"] == "First Issue"
-    assert saved["updates"]["series"] == "Batman: The Dark Knight Returns"
+    assert "series" not in saved["updates"]
+    assert saved["updates"]["official_series"] == "Batman: The Dark Knight Returns"
     assert saved["updates"]["issue_number"] == "1"
     assert saved["updates"]["notes"].startswith("Tagged with ")
     assert saved["updates"]["notes"].count("Tagged with ComicForge") == 1
