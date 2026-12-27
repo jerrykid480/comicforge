@@ -216,7 +216,7 @@ def _convert_cbr_with_rarfile(
         progress_completed = 0
         with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
             for info in entries:
-                name = str(info.filename)
+                name = archive_member_path(str(info.filename)).as_posix()
                 if info.is_dir() and not name.endswith("/"):
                     name += "/"
                 try:
@@ -577,7 +577,7 @@ def stage_cbr_without_comicinfo(
                 progress_callback(0, progress_total)
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 for info in entries:
-                    name = str(info.filename)
+                    name = archive_member_path(str(info.filename)).as_posix()
                     if any(info is item for item in metadata_entries):
                         continue
                     zi = zipfile.ZipInfo(name, date_time=tuple(getattr(info, "date_time", (1980, 1, 1, 0, 0, 0))))
