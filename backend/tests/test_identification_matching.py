@@ -84,7 +84,7 @@ def test_verified_saved_volume_is_preferred_on_saved_id_fast_path():
         },
     )
     assert result["candidate"]["volume"]["id"] == 14
-    assert result["reason"] == "verified saved ComicVine ID and cover"
+    assert result["reason"] == "verified saved ComicVine ID"
 
 
 def test_issue_selection_prefers_unique_saved_id_and_rejects_duplicates():
@@ -342,3 +342,31 @@ def test_provider_and_identification_share_issue_number_normalization():
 
     for value in ("001", "001.50A", "Special", None, "000"):
         assert _normalize_issue_number(value) == normalize_issue_number(value)
+
+
+
+def test_cover_mismatch_without_filename_candidates_keeps_authoritative_series_results():
+    candidate = series_candidate(40, 90)
+    result = select_series_candidate(
+        [candidate],
+        {
+            "deep_search_triggered": True,
+            "filename_candidate_ids": [],
+        },
+    )
+
+    assert result["candidate"]["volume"]["id"] == 40
+
+
+def test_filename_deep_search_restricts_selection_to_filename_candidates():
+    official_candidate = series_candidate(41, 95)
+    filename_candidate = series_candidate(42, 90)
+    result = select_series_candidate(
+        [official_candidate, filename_candidate],
+        {
+            "deep_search_triggered": True,
+            "filename_candidate_ids": [42],
+        },
+    )
+
+    assert result["candidate"]["volume"]["id"] == 42

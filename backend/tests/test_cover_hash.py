@@ -2,7 +2,10 @@ from io import BytesIO
 
 from PIL import Image
 
-from archive_manager.services.cover_hash import compute_cover_hashes, compute_cover_hash_variants, hamming_distance
+from archive_manager.services.cover_hash import (
+    compute_contrast_normalized_cover_hashes, compute_cover_hashes,
+    compute_cover_hash_variant_details, compute_cover_hash_variants, hamming_distance,
+)
 
 
 def make_image(color: tuple[int, int, int]) -> bytes:
@@ -70,3 +73,46 @@ def test_hashes_match_comictagger_imagehasher_bit_layout() -> None:
     assert hashes.average_hash == 0x000001071F7FFFFF
     assert hashes.difference_hash == 0xFFFFFFFFFFFEFCF3
     assert hashes.perceptual_hash == 0x88234B376B53AD5A
+
+
+
+def test_cover_hash_variants_include_contrast_normalized_representation() -> None:
+    image = Image.new("RGB", (64, 96), "white")
+    pixels = image.load()
+    for y in range(96):
+        for x in range(64):
+            value = 45 + ((x * 3 + y * 2) % 110)
+            pixels[x, y] = (value, value, value)
+    stream = BytesIO()
+    image.save(stream, format="PNG")
+    image.close()
+
+    variants = compute_cover_hash_variant_details(stream.getvalue())
+
+    assert any(label == "contrast_normalized" for label, _ in variants)
+
+
+
+def test_contrast_normalized_hashes_remain_similar_after_brightness_washout() -> None:
+    image = Image.new("RGB", (80, 120), "white")
+    pixels = image.load()
+    for y in range(120):
+        for x in range(80):
+            if (x // 8 + y // 10) % 2:
+                pixels[x, y] = (20 + (x * 2) % 100, 25 + (y * 2) % 110, 30 + ((x + y) % 120))
+            else:
+                pixels[x, y] = (130 + (x % 100), 125 + (y % 110), 120 + ((x + y) % 110))
+    washed = Image.blend(image, Image.new("RGB", image.size, (248, 246, 255)), 0.65)
+    local_output = BytesIO()
+    remote_output = BytesIO()
+    image.save(local_output, format="PNG")
+    washed.save(remote_output, format="JPEG", quality=55)
+    image.close()
+    washed.close()
+
+    local_hashes = compute_contrast_normalized_cover_hashes(local_output.getvalue())
+    remote_hashes = compute_contrast_normalized_cover_hashes(remote_output.getvalue())
+
+    assert hamming_distance(local_hashes.perceptual_hash, remote_hashes.perceptual_hash) <= 8
+    assert hamming_distance(local_hashes.difference_hash, remote_hashes.difference_hash) <= 14
+    assert hamming_distance(local_hashes.average_hash, remote_hashes.average_hash) <= 16

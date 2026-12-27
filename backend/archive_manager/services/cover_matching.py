@@ -17,9 +17,11 @@ from PIL import Image, UnidentifiedImageError
 
 from archive_manager import __version__
 from archive_manager.product_identity import PRODUCT_NAME
-from archive_manager.services.cover_hash import CoverHashes, compute_cover_hashes, hamming_distance
+from archive_manager.services.cover_hash import (
+    CoverHashes, compute_contrast_normalized_cover_hashes, compute_cover_hashes, hamming_distance,
+)
 
-COVER_MATCH_ALGORITHM_VERSION = "cover-match-v2"
+COVER_MATCH_ALGORITHM_VERSION = "cover-match-v3"
 MAX_PROVIDER_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_PROVIDER_IMAGE_PIXELS = 50_000_000
 TRUSTED_IMAGE_HOSTS = frozenset({
@@ -138,35 +140,66 @@ def _distances(local: CoverHashes, remote: CoverHashes) -> tuple[int, int, int]:
     )
 
 
-def _cached_provider_hash(url: str, raw: bytes, cache_store) -> CoverHashes:
-    """Cache provider perceptual hashes separately from image bytes."""
+def _cached_provider_hashes(
+    url: str,
+    raw: bytes,
+    cache_store,
+    *,
+    include_normalized: bool = True,
+) -> tuple[CoverHashes, CoverHashes | None]:
+    """Cache original hashes, computing contrast-normalized hashes only on weak matches."""
     key = hashlib.sha256(
         f"{COVER_MATCH_ALGORITHM_VERSION}:hash:{url}".encode("utf-8")
     ).hexdigest()
+    original = None
+    normalized = None
     try:
         cached = cache_store.get_json("provider_response", key)
         if isinstance(cached, dict):
-            values = (
+            original_values = (
                 cached.get("average_hash"),
                 cached.get("difference_hash"),
                 cached.get("perceptual_hash"),
             )
-            if all(isinstance(value, int) and 0 <= value < 2**64 for value in values):
-                return CoverHashes(
-                    average_hash=values[0],
-                    difference_hash=values[1],
-                    perceptual_hash=values[2],
+            normalized_values = (
+                cached.get("normalized_average_hash"),
+                cached.get("normalized_difference_hash"),
+                cached.get("normalized_perceptual_hash"),
+            )
+            if all(isinstance(value, int) and 0 <= value < 2**64 for value in original_values):
+                original = CoverHashes(
+                    average_hash=original_values[0],
+                    difference_hash=original_values[1],
+                    perceptual_hash=original_values[2],
                 )
+            if all(isinstance(value, int) and 0 <= value < 2**64 for value in normalized_values):
+                normalized = CoverHashes(
+                    average_hash=normalized_values[0],
+                    difference_hash=normalized_values[1],
+                    perceptual_hash=normalized_values[2],
+                )
+            if original is not None and (not include_normalized or normalized is not None):
+                return original, normalized
     except (AttributeError, TypeError, ValueError):
         pass
 
-    hashes = compute_cover_hashes(raw)
-    cache_store.put_json("provider_response", key, {
-        "average_hash": hashes.average_hash,
-        "difference_hash": hashes.difference_hash,
-        "perceptual_hash": hashes.perceptual_hash,
-    })
-    return hashes
+    if original is None:
+        original = compute_cover_hashes(raw)
+    if include_normalized and normalized is None:
+        normalized = compute_contrast_normalized_cover_hashes(raw)
+    cache_value = {
+        "average_hash": original.average_hash,
+        "difference_hash": original.difference_hash,
+        "perceptual_hash": original.perceptual_hash,
+    }
+    if normalized is not None:
+        cache_value.update({
+            "normalized_average_hash": normalized.average_hash,
+            "normalized_difference_hash": normalized.difference_hash,
+            "normalized_perceptual_hash": normalized.perceptual_hash,
+        })
+    cache_store.put_json("provider_response", key, cache_value)
+    return original, normalized
 
 
 def compare_cover_variants(
@@ -186,16 +219,18 @@ def compare_cover_variants(
         (item for item in variants if item.page_index == 0 and item.transformation == "original"),
         variants[0],
     )
-    downloaded: list[tuple[int, str, CoverHashes]] = []
+    downloaded: list[tuple[int, str, CoverHashes, CoverHashes]] = []
     failures = 0
     primary_url = urls[0]
+    primary_raw = None
+    primary_hash = None
     try:
         primary_raw = fetch_provider_image(primary_url, cache_store)
-        primary_hash = _cached_provider_hash(primary_url, primary_raw, cache_store)
-        downloaded.append((0, primary_url, primary_hash))
+        primary_hash, _ = _cached_provider_hashes(
+            primary_url, primary_raw, cache_store, include_normalized=False,
+        )
     except (HTTPError, URLError, OSError, ValueError, TimeoutError, TypeError):
         failures += 1
-        primary_hash = None
 
     first_pass = _distances(canonical.hashes, primary_hash) if primary_hash is not None else None
     strong_primary = bool(
@@ -215,6 +250,7 @@ def compare_cover_variants(
             "matched_local_page_index": canonical.page_index,
             "matched_image_index": 0,
             "matched_transformation": canonical.transformation,
+            "matched_provider_transformation": "original",
             "matching_pass": "primary",
             "confidence_margin": None,
             "local_variants_compared": 1,
@@ -223,11 +259,22 @@ def compare_cover_variants(
             "algorithm_version": COVER_MATCH_ALGORITHM_VERSION,
         }
 
-    # Only a weak or unavailable primary image triggers alternate-image downloads.
+    # Only a weak or unavailable primary image triggers normalized hashes and alternate downloads.
+    if primary_hash is not None and primary_raw is not None:
+        _, primary_normalized_hash = _cached_provider_hashes(
+            primary_url, primary_raw, cache_store, include_normalized=True,
+        )
+        if primary_normalized_hash is not None:
+            downloaded.append((0, primary_url, primary_hash, primary_normalized_hash))
+
     for image_index, url in enumerate(urls[1:], start=1):
         try:
             raw = fetch_provider_image(url, cache_store)
-            downloaded.append((image_index, url, _cached_provider_hash(url, raw, cache_store)))
+            original_hash, normalized_hash = _cached_provider_hashes(
+                url, raw, cache_store, include_normalized=True,
+            )
+            if normalized_hash is not None:
+                downloaded.append((image_index, url, original_hash, normalized_hash))
         except (HTTPError, URLError, OSError, ValueError, TimeoutError, TypeError):
             failures += 1
 
@@ -239,20 +286,25 @@ def compare_cover_variants(
             "provider_images_failed": failures,
         }
 
-    comparisons: list[tuple[int, int, int, int, int, int, str]] = []
-    for image_index, url, remote_hash in downloaded:
+    comparisons: list[tuple[int, int, int, int, int, int, str, str]] = []
+    for image_index, url, remote_hash, normalized_remote_hash in downloaded:
         for local in variants:
-            distances = _distances(local.hashes, remote_hash)
-            comparisons.append((
-                sum(distances), image_index, local.page_index,
-                distances[0], distances[1], distances[2], local.transformation,
-            ))
+            for provider_transformation, comparison_hash in (
+                ("original", remote_hash),
+                ("contrast_normalized", normalized_remote_hash),
+            ):
+                distances = _distances(local.hashes, comparison_hash)
+                comparisons.append((
+                    sum(distances), image_index, local.page_index,
+                    distances[0], distances[1], distances[2],
+                    local.transformation, provider_transformation,
+                ))
 
     comparisons.sort(key=lambda item: item[0])
     best = comparisons[0]
     runner_up = next(
         (item for item in comparisons[1:]
-         if (item[1], item[2], item[6]) != (best[1], best[2], best[6])),
+         if (item[1], item[2], item[6], item[7]) != (best[1], best[2], best[6], best[7])),
         None,
     )
     margin = runner_up[0] - best[0] if runner_up else None
@@ -263,6 +315,7 @@ def compare_cover_variants(
         "matched_local_page_index": best[2],
         "matched_image_index": best[1],
         "matched_transformation": best[6],
+        "matched_provider_transformation": best[7],
         "matching_pass": "expanded",
         "confidence_margin": margin,
         "local_variants_compared": len(variants),

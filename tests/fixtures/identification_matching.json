@@ -258,7 +258,7 @@
       },
       "allowComposite": false,
       "expectedVolumeId": 112,
-      "expectedReason": "verified saved ComicVine ID and cover"
+      "expectedReason": "verified saved ComicVine ID"
     }
   ],
   "issues": [

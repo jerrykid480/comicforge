@@ -264,3 +264,11 @@ The Official series search feature also removes the legacy franchise-specific `T
 ## Documentation-only CI gating
 
 The Application CI workflow always runs repository integrity checks and its change-classification job. When every changed path is a Markdown file or is under `docs/`, backend tests, frontend tests and production build, branding validation, Compose validation, and Docker build/publish are skipped. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
+
+## ComicVine cover matching and filename precedence
+
+Implemented in PR #357 on branch `fix/comicvine-cover-verification`, based on `main` at `6a7507c7a639ff12570444ebb33b293b0d331d5e` after PR #356 merged.
+
+The implementation adds contrast-normalized cover hash evidence, preserves existing match thresholds, and versions the provider hash cache. Saved cover results of `inconclusive` or `unavailable` no longer reject a saved issue identity when the issue and local archive path are available. Strong mismatch remains negative evidence. Valid metadata queries remain authoritative; filename parsing fills missing fields and only adds alternate series interpretations when the request itself is the filename fallback.
+
+Application CI run #52050600762 on head `133efc337f8d37e953511a2e18bad1d0f9790133` passed all seven jobs: 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. PR #356 post-merge Application CI run #52050305333 also passed all seven jobs. PR #357 is ready for final merge verification.

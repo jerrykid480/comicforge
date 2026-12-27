@@ -64,7 +64,7 @@ def test_verified_saved_id_shortcuts_broad_search_and_uses_saved_volume(monkeypa
     assert client.volume_calls == []
     assert [item["volume"]["id"] for item in result["candidates"]] == [100]
     assert result["automatic_selection"]["candidate"]["volume"]["id"] == 100
-    assert result["automatic_selection"]["reason"] == "verified saved ComicVine ID and cover"
+    assert result["automatic_selection"]["reason"] == "verified saved ComicVine ID"
 
 
 
@@ -472,7 +472,7 @@ def test_saved_cover_mismatch_blocks_verified_fast_path_and_requires_manual_revi
     )
 
 
-def test_unavailable_saved_cover_does_not_verify_saved_id(monkeypatch):
+def test_unavailable_saved_cover_is_neutral_when_other_identity_fields_agree(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
         "start_year": "2025",
@@ -492,10 +492,10 @@ def test_unavailable_saved_cover_does_not_verify_saved_id(monkeypatch):
         notes=_notes(), comic_path="Batman/Batman-001.cbz",
     ))
 
-    assert result["saved_id_verification"]["verified"] is False
+    assert result["saved_id_verification"]["verified"] is True
     assert result["saved_cover_verification"]["status"] == "unavailable"
-    assert result["saved_cover_requires_manual_review"] is True
-    assert result["search_skipped_for_verified_saved_id"] is False
+    assert result["saved_cover_requires_manual_review"] is False
+    assert result["search_skipped_for_verified_saved_id"] is True
 
 
 
@@ -524,7 +524,7 @@ def test_saved_volume_without_issue_cover_cannot_auto_select(monkeypatch):
 
 
 
-def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypatch):
+def test_saved_cover_mismatch_does_not_search_unrelated_filename_series(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
         "start_year": "2025",
@@ -554,12 +554,13 @@ def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypa
     assert result["deep_search_triggered"] is True
     assert result["filename_evidence"]["series"] == "Iron Man"
     assert result["filename_evidence"]["issue_number"] == "001"
-    assert result["deep_search_queries"] == ["Batman", "Iron Man"]
-    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
-    assert [item["volume"]["id"] for item in result["candidates"]] == [200]
+    assert result["deep_search_queries"] == ["Batman"]
+    assert [call[0] for call in client.search_calls] == ["Batman"]
+    assert result["filename_candidate_ids"] == []
+    assert result["candidates"] == []
 
 
-def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
+def test_filename_search_does_not_override_authoritative_metadata_series(monkeypatch):
     batman = {"id": 100, "name": "Batman", "publisher": {"name": "DC Comics"}, "start_year": "2025"}
     iron_man = {"id": 200, "name": "Iron Man", "publisher": {"name": "Marvel"}, "start_year": "2024"}
 
@@ -579,10 +580,10 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
         notes=_notes(), comic_path="Iron Man 001 (2024).cbz",
     ))
     candidate_ids = [item["volume"]["id"] for item in result["candidates"]]
-    assert candidate_ids == [200]
+    assert candidate_ids == []
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
-    assert 100 not in candidate_ids
-    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
+    assert result["filename_candidate_ids"] == []
+    assert [call[0] for call in client.search_calls] == ["Batman"]
 
 
 
@@ -819,7 +820,75 @@ def test_failed_saved_cover_sorts_all_suggestions_by_score_not_filename_source(m
     ))
 
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
-    assert [item["volume"]["id"] for item in result["candidates"]] == [300, 200]
-    scores = {item["volume"]["id"]: item["score"] for item in result["candidates"]}
-    assert scores[300] > scores[200]
-    assert result["filename_candidate_ids"] == [200]
+    assert [item["volume"]["id"] for item in result["candidates"]] == [200]
+    assert result["filename_candidate_ids"] == []
+
+
+
+def test_inconclusive_saved_cover_is_neutral_when_other_identity_fields_agree(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "inconclusive", "reason": "Cover similarity is inconclusive.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes=_notes(), comic_path="Batman/Batman-001.cbz",
+    ))
+
+    assert result["saved_id_verification"]["verified"] is True
+    assert result["saved_cover_verification"]["status"] == "inconclusive"
+    assert result["saved_cover_requires_manual_review"] is False
+    assert result["search_skipped_for_verified_saved_id"] is True
+    assert result["previously_tagged_candidate"] is None
+    assert client.search_calls == []
+
+
+def test_valid_metadata_query_prevents_filename_series_override_and_alternate_searches(monkeypatch):
+    official_volume = {
+        "id": 300, "name": "Teenage Mutant Ninja Turtles: The Last Ronin - Training Day",
+        "publisher": {"name": "IDW Publishing"}, "start_year": "2026",
+    }
+    client = FakeComicVineClient(saved_volume=None, saved_issue=None, search_results=[official_volume])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [])
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Teenage Mutant Ninja Turtles: The Last Ronin - Training Day",
+        publisher="IDW Publishing", year="2026", issue_number="1",
+        comic_path="Batman - One Bad Day #1 (2026).cbz",
+        use_filename_parser=True,
+    ))
+
+    assert client.search_calls == [
+        ("Teenage Mutant Ninja Turtles: The Last Ronin - Training Day", 100, 0),
+    ]
+    assert result["query"] == "Teenage Mutant Ninja Turtles: The Last Ronin - Training Day"
+    assert result["candidates"][0]["volume"]["id"] == 300
+
+
+def test_filename_parser_fills_missing_issue_fields_without_replacing_metadata_series(monkeypatch):
+    official_volume = {
+        "id": 300, "name": "The Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2022",
+    }
+    client = FakeComicVineClient(saved_volume=None, saved_issue=None, search_results=[official_volume])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [])
+
+    providers.search_volumes(providers.VolumeSearchRequest(
+        query="The Batman", publisher="DC Comics",
+        comic_path="The Batman 001 (2022).cbz",
+        use_filename_parser=True,
+    ))
+
+    assert client.search_calls == [("The Batman", 100, 0)]

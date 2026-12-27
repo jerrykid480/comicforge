@@ -136,3 +136,59 @@ def test_provider_hashes_are_reused_from_the_existing_cache(monkeypatch):
     assert first["status"] == second["status"] == "match"
     assert len(calls) == 1
     assert len(cached) == 1
+
+
+
+def test_cover_comparison_keeps_original_thresholds_for_genuinely_different_cover(monkeypatch):
+    local_raw = _image_bytes("blue")
+    remote_raw = _image_bytes("red")
+    local = LocalCoverVariant(
+        page_index=0, transformation="original", hashes=compute_cover_hashes(local_raw),
+    )
+    issue = {"image": {"original_url": "https://comicvine.gamespot.com/different.png"}}
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: remote_raw)
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] in {"mismatch", "inconclusive"}
+    assert result["status"] != "match"
+
+
+
+def test_contrast_normalized_provider_image_can_resolve_weak_original_match(monkeypatch):
+    from types import SimpleNamespace
+
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    issue = {
+        "image": {"original_url": "https://comicvine.gamespot.com/primary.png"},
+        "associated_images": [
+            {"original_url": "https://static.comicvine.com/washed.png"},
+        ],
+    }
+    monkeypatch.setattr(
+        cover_matching, "fetch_provider_image",
+        lambda url, _cache: b"washed" if url.endswith("washed.png") else b"unrelated",
+    )
+    monkeypatch.setattr(
+        cover_matching, "compute_cover_hashes",
+        lambda _data: SimpleNamespace(perceptual_hash=30, difference_hash=30, average_hash=30),
+    )
+    monkeypatch.setattr(
+        cover_matching, "compute_contrast_normalized_cover_hashes",
+        lambda data: SimpleNamespace(
+            perceptual_hash=1 if data == b"washed" else 30,
+            difference_hash=1 if data == b"washed" else 30,
+            average_hash=1 if data == b"washed" else 30,
+        ),
+    )
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] == "match"
+    assert result["matched_image_index"] == 1
+    assert result["matched_provider_transformation"] == "contrast_normalized"

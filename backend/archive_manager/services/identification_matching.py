@@ -62,7 +62,7 @@ def select_series_candidate(
         if saved is not None:
             return {
                 "candidate": saved,
-                "reason": "verified saved ComicVine ID and cover",
+                "reason": "verified saved ComicVine ID",
             }
 
     filename_ids = {
@@ -71,8 +71,8 @@ def select_series_candidate(
     eligible: list[dict[str, Any]] = []
     for candidate in candidates:
         volume = candidate.get("volume") or {}
-        if payload.get("deep_search_triggered") and (
-            not filename_ids or _js_number(volume.get("id", _MISSING)) not in filename_ids
+        if payload.get("deep_search_triggered") and filename_ids and (
+            _js_number(volume.get("id", _MISSING)) not in filename_ids
         ):
             continue
         evidence = _evidence(candidate)
