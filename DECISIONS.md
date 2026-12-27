@@ -65,7 +65,7 @@ This is the current register of project decisions that should guide future work.
 | Manual identification Notes proposal (CR-002) | Historical decision from 2026-12-24: manual identification could replace existing Notes when the user accepted the proposal. | Superseded by explicit owner direction on 2026-12-26 |
 | Identification Notes policy | On a successful manual identification save or successful Auto Run save, replace the entire existing Notes value, including user text, scraper provenance, and prior ComicForge records, with exactly one newly generated ComicForge provenance record. Manual review still controls whether the Notes proposal is accepted. Auto Run applies it only when it actually saves an identified match. Failed/unmatched identification and Dry Run do not write Notes. | Implemented and merged in PR #334 |
 
-| Series title article matching | For search/matching, reposition a trailing article such as "Batman, The" to the front so it matches "The Batman". Preserve meaningful leading articles, so "The Batman" remains distinct from "Batman". Apply this only to search/matching keys, not Move's conservative stored identity. | Approved 2026-12-26; implementation in PR #352 |
+| Series title article matching | For search/matching, reposition a trailing article such as "Batman, The" to the front so it matches "The Batman". Preserve meaningful leading articles, so "The Batman" remains distinct from "Batman". Apply this only to search/matching keys, not Move's conservative stored identity. | Approved and implemented in PR #352, merged 2026-12-27 |
 
 ## Current workflow behavior to preserve
 
