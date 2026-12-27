@@ -51,7 +51,7 @@ def match_key(value: Any) -> str:
                 tokens.append(unicodedata.normalize("NFC", "".join(current)))
                 current = []
     if current:
-        tokens.append("".join(current))
+        tokens.append(unicodedata.normalize("NFC", "".join(current)))
     return " ".join(tokens)
 
 
