@@ -177,9 +177,13 @@ def process_auto_run_item(
     except Exception as exc:
         log("Creator enrichment was unavailable. Continuing with verified issue metadata: " + str(exc))
 
+    match_to_official_series = settings_store.read()[0].get("comicvine_match_to_official_series", False) is True
     proposed = (
         enriched if enriched.get("notes")
-        else build_identified_metadata(existing, volume, issue, enriched)
+        else build_identified_metadata(
+            existing, volume, issue, enriched,
+            match_to_official_series=match_to_official_series,
+        )
     )
     updates, proposed_series_year = build_metadata_updates(
         baseline, proposed,
