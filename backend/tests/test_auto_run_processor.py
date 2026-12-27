@@ -11,6 +11,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     fingerprint = file_fingerprint(comic)
     baseline = {
         "series": "Batman",
+        "official_series": "The Batman",
         "issue_number": "1",
         "year": "2024",
         "publisher": "DC Comics",
@@ -105,11 +106,11 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     )
 
     assert activity_messages
-    assert activity_messages[0] == "Searching ComicVine for series: Batman"
+    assert activity_messages[0] == "Searching ComicVine for series: The Batman"
     assert len(search_requests) == 1
-    assert search_requests[0].query == "Batman"
+    assert search_requests[0].query == "The Batman"
     assert search_requests[0].title == "Night of the Owls"
-    assert search_requests[0].provider_query == "Batman 2024"
+    assert search_requests[0].provider_query == "The Batman 2024"
     assert activity_messages[-1] == "Metadata saved and archive verification completed."
     assert result["status"] == "saved"
     assert saved["path"] == comic.name
