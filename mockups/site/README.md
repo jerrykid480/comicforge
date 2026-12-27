@@ -1,6 +1,6 @@
 # ComicForge responsive site mockup
 
-This standalone prototype explores a visual refresh while preserving the current application's workflows. It is a design artifact only. It does not implement real archive access, file selection, ComicVine requests, metadata writes, or file operations.
+This standalone prototype explores a visual refresh while preserving the current application's workflows. It is a design artifact only. File and folder selection use mock data; it does not implement real archive access, operating-system file selection, ComicVine requests, metadata writes, or file operations.
 
 ## Design constraints reflected in this revision
 
@@ -26,7 +26,7 @@ Open [index.html](./index.html) in a browser. Resize the viewport to compare des
 
 ### Demo File Selection
 
-The Home screen's Select File for Edit and Select Folder controls open interactive mock file and folder browsers. The sample library contains comic archive entries grouped by publisher and series. Opening a file loads its sample comic into Edit; opening a series folder loads the first matching sample comic and reports the number of archives in that folder. This is mock data only, with no operating-system file access, upload, or archive reads.
+The Home screen's Select File for Edit and Select Folder controls open interactive mock file and folder browsers. Select File for Edit supports multiple comic archives, including selections across different folders, before opening them together in Edit. Select Folder opens the currently browsed directory, with an option to include all nested subfolders recursively. The sample library contains comic archive entries grouped by publisher and series. This is mock data only, with no operating-system file access, upload, or archive reads.
 
 ### Header and Settings
 
@@ -34,4 +34,4 @@ The header uses the ComicForge app name rather than page-specific breadcrumb tex
 
 ### Header Activity Center
 
-The header includes the Activity summary control, with a status/count indicator. Clicking it opens the full Activity Center panel, which separates active operations, Auto Run history, and recent results. The demo includes expandable Auto Run comic results, failed-item retry, move-result detail, and clear-notifications behavior. All activity data and actions are simulated in the mockup; nothing is sent to the ComicForge server.
+The header includes the Activity summary control, with a status/count indicator. Clicking it opens a centered expanded Activity Center dialog, matching the production interaction. The dialog separates active operations, Auto Run history, and recent results. The demo includes expandable Auto Run comic results, failed-item retry, move-result detail, and clear-notifications behavior. All activity data and actions are simulated in the mockup; nothing is sent to the ComicForge server.
