@@ -28,7 +28,7 @@
 
 ## Post-upgrade engineering review
 
-**Status: Proposed, scheduled after the current dependency/runtime update PRs are merged and the resulting `main` branch CI is green.** This is a targeted compatibility, performance, and maintainability review of the application against the upgraded Python, Node.js, frontend, browser-testing, and image-processing toolchain. It is a review task, not authorization for a broad rewrite or automatic implementation of findings.
+**Status: Research complete, findings recorded in [CODE_REVIEW.md](CODE_REVIEW.md) on 2026-12-27; owner review and implementation approval pending.** The dependency/runtime PR queue is empty. The review identified a Python/Node test-runtime coverage gap, a measurable pHash kernel optimization candidate, cover-hash memory and cache scalability questions, incomplete real CBR format validation, missing full-stack browser coverage, backend dependency reproducibility concerns, and one stale cover-extraction docstring. This remains a review task, not authorization for broad rewrites or automatic implementation. The last full Application CI run #52119454600 passed all seven jobs on PR #406 application changes. Latest main run #52119923408 was documentation-only, so application jobs were skipped by design.
 
 ### Review scope
 
