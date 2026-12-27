@@ -78,7 +78,7 @@ def test_series_history_expires_after_one_year_of_inactivity(tmp_path, monkeypat
     monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     AppSettingsStore(tmp_path)
     record_confirmation(volume_id=300, series_name="Old Series")
-    database_path = tmp_path / "cache" / "application.sqlite3"
+    database_path = tmp_path / "settings.sqlite3"
     with sqlite3.connect(database_path) as connection:
         connection.execute(
             "UPDATE comicvine_series SET last_used_at=datetime('now', '-366 days') WHERE volume_id=300"
@@ -95,7 +95,7 @@ def test_verified_use_refreshes_series_history_inactivity_timestamp(tmp_path, mo
     monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     AppSettingsStore(tmp_path)
     record_confirmation(volume_id=301, series_name="Active Series")
-    database_path = tmp_path / "cache" / "application.sqlite3"
+    database_path = tmp_path / "settings.sqlite3"
     with sqlite3.connect(database_path) as connection:
         connection.execute(
             "UPDATE comicvine_series SET last_used_at=datetime('now', '-300 days') WHERE volume_id=301"
