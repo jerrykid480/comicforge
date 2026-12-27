@@ -40,6 +40,12 @@ The manual Identify modal's Stage 3 **Use this match** action calls `/api/provid
 
 The Rename Settings live example calls `POST /api/comics/rename-example`, which renders fixed sample metadata through the same `_rename_target` formatter used by rename preview and apply. Rename preview and apply accept optional per-source `filename_overrides` containing filename stems only. The backend retains the original archive extension and revalidates every manual stem, duplicate destination, and existing-file conflict during both preview and apply. Overrides are transient to the current preview and do not change the saved filename format.
 
+## ComicVine cover matching
+
+ComicVine cover verification extracts the archive's ComicInfo-aware front cover once through `extract_cover_image_bytes(page_index=0)`. It computes the existing image transformations for that single cover, including border/spread handling and contrast normalization. Interior archive pages are not hashed for ComicVine matching.
+
+The matcher compares those local transformations against the issue's primary `image` entry only. ComicVine issue `associated_images` gallery entries are not used because the issue API does not expose that gallery. The `original_url`, `medium_url`, and `small_url` fields are resolution alternatives for the same primary image: lower resolutions are tried only if downloading the preferred URL fails, not to expand a weak comparison. Strong/probable thresholds, inconclusive and strong-mismatch outcomes, and saved-ID evidence rules remain unchanged. The provider hash cache uses a versioned key so matcher changes do not reuse stale algorithm records.
+
 ## ComicForge-owned OfficialSeries extension
 
 ComicForge supports one explicit non-standard XML element, `<OfficialSeries>`, represented in application metadata as `official_series`. It stores the official series title used for ComicVine searches independently of the standard `Series` value. The Metadata Editor exposes it through the edit control beside Series; it is intentionally excluded from Bulk Edit. The copy icon sits beside that edit control only while the Official Series editor is expanded, and copies the current Series draft without saving.
