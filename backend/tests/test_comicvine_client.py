@@ -191,7 +191,6 @@ def test_list_volume_issues_uses_comictagger_multi_volume_filter():
     assert params["filter"] == ["volume:123|456|789,issue_number:7,cover_date:2025-1-1|2026-12-31"]
 
 
-
 def test_client_reserves_one_slot_for_each_outbound_request_and_not_cache_hits(tmp_path):
     from archive_manager.services.comicvine_rate_limiter import PersistentComicVineRateLimiter
 
