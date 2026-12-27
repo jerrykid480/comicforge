@@ -270,3 +270,49 @@ def test_expanded_pass_selects_a_probable_match_hidden_by_a_lower_hash_sum(monke
         result["difference_distance"],
         result["average_distance"],
     ) == (12, 20, 63)
+
+
+def test_expanded_pass_retains_strong_mismatch_when_no_comparison_qualifies(monkeypatch):
+    from types import SimpleNamespace
+
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    remote = SimpleNamespace(perceptual_hash=22, difference_hash=26, average_hash=40)
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: b"remote")
+    monkeypatch.setattr(
+        cover_matching, "_cached_provider_hashes",
+        lambda *_args, **_kwargs: (remote, remote),
+    )
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
+    issue = {"image": {"original_url": "https://comicvine.gamespot.com/different.png"}}
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] == "mismatch"
+    assert result["confidence"] == "strong_mismatch"
+
+
+def test_expanded_pass_retains_inconclusive_when_no_comparison_qualifies(monkeypatch):
+    from types import SimpleNamespace
+
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    remote = SimpleNamespace(perceptual_hash=15, difference_hash=15, average_hash=1)
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: b"remote")
+    monkeypatch.setattr(
+        cover_matching, "_cached_provider_hashes",
+        lambda *_args, **_kwargs: (remote, remote),
+    )
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
+    issue = {"image": {"original_url": "https://comicvine.gamespot.com/uncertain.png"}}
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] == "inconclusive"
+    assert result["confidence"] == "weak"
