@@ -284,6 +284,19 @@ attributes are discarded as part of the save.
                                 "Page DoublePage must be true, false, 1, or 0"
                             )
 
+    # Normalize retained element names as well as their order. Legacy
+    # ComicInfo files are read case-insensitively, but XML Schema element names
+    # are case-sensitive (for example, <writer> is not the v2.0 <Writer>).
+    # Without this step, an untouched legacy field can make an otherwise valid
+    # metadata edit fail schema validation.
+    canonical_tags = {tag.casefold(): tag for tag in FIELD_TAGS.values()}
+    root.tag = f"{{{namespace}}}ComicInfo" if namespace else "ComicInfo"
+    for child in list(root):
+        name = _local_name(child.tag).casefold()
+        canonical = canonical_tags.get(name)
+        if canonical:
+            child.tag = f"{{{namespace}}}{canonical}" if namespace else canonical
+
     # Normalize retained fields into the exact sequence required by v2.0.
     order = {tag.casefold(): index for index, tag in enumerate(FIELD_TAGS.values())}
     order["pages"] = order["agerating"] + 0.5
