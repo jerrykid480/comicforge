@@ -257,6 +257,8 @@ Confirmed ComicVine volume associations are stored in the shared application cac
 
 The service throttles requests globally, coalesces identical in-flight requests, caches provider responses, bounds response size, and retries transient failures. The API key remains server-side. Provider image hosts and redirects are allowlisted by the cover-matching service.
 
+The expanded cover comparison ranks the strongest qualifying result first: a comparison meeting all three existing strong thresholds takes precedence, followed by one meeting the existing probable thresholds. Combined hash distance ranks candidates only within the selected confidence tier. If neither tier has a qualifying comparison, the lowest-distance result remains the diagnostic basis for the existing strong-mismatch or inconclusive decision.
+
 ## 5. Auto Run lifecycle
 
 Finished-job history retains only the newest terminal run. The Activity Center uses the regular job list, which includes active/queued work plus that one finished run. Startup recovery calls `GET /api/jobs/latest-finished` directly, so it checks exactly the same saved run without paging through job history.

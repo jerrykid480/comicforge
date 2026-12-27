@@ -301,9 +301,29 @@ def compare_cover_variants(
                 ))
 
     comparisons.sort(key=lambda item: item[0])
-    best = comparisons[0]
+    strong_matches = [
+        item for item in comparisons
+        if item[3] <= 8 and item[4] <= 14 and item[5] <= 16
+    ]
+    probable_matches = [
+        item for item in comparisons
+        if item[3] <= 12 and item[4] <= 20
+    ]
+    if strong_matches:
+        qualifying_comparisons = strong_matches
+        confidence = "strong"
+    elif probable_matches:
+        qualifying_comparisons = probable_matches
+        confidence = "probable"
+    else:
+        qualifying_comparisons = comparisons
+        confidence = None
+
+    # A low aggregate distance is useful for ranking, but it must not hide a
+    # different comparison that satisfies the individual match thresholds.
+    best = qualifying_comparisons[0]
     runner_up = next(
-        (item for item in comparisons[1:]
+        (item for item in qualifying_comparisons[1:]
          if (item[1], item[2], item[6], item[7]) != (best[1], best[2], best[6], best[7])),
         None,
     )
@@ -324,11 +344,9 @@ def compare_cover_variants(
         "algorithm_version": COVER_MATCH_ALGORITHM_VERSION,
     }
 
-    strong = best[3] <= 8 and best[4] <= 14 and best[5] <= 16
-    probable = best[3] <= 12 and best[4] <= 20
-    if strong:
+    if confidence == "strong":
         return {"status": "match", "confidence": "strong", "reason": "A local cover variant strongly matches a ComicVine issue image.", **details}
-    if probable:
+    if confidence == "probable":
         return {"status": "match", "confidence": "probable", "reason": "A local page or cover variant matches a ComicVine issue image.", **details}
     if failures == 0 and all(item[3] >= 22 and item[4] >= 26 for item in comparisons):
         return {"status": "mismatch", "confidence": "strong_mismatch", "reason": "All available ComicVine issue images differ from the local comic pages.", **details}

@@ -4,6 +4,8 @@
 
 # ComicForge Roadmap
 
+**Expanded ComicVine cover comparison selection:** In progress in PR #369. Correct the expanded pass so an aggregate hash-distance ranking cannot hide a comparison that satisfies the existing strong or probable thresholds. Preserve all thresholds and the primary-pass, mismatch, and inconclusive behavior. Regression tests cover both confidence tiers. This is a correctness repair, not adoption of SIFT or another feature matcher.
+
 **Official series search field:** Implemented and merged in PR #354. The Series-adjacent editor manages the ComicForge-owned `<OfficialSeries>` XML extension. Its Copy Series action is presented as an icon inside the Official series name input and fills that input from the current Series value without saving. Manual Identify and Auto Run use it for ComicVine searches when nonblank, otherwise falling back to `Series`, while preserving the preferred `Series` value in identification proposals. The pinned upstream ComicInfo v2.0 XSD remains unchanged; only this recognized extension is removed from the validation copy, and unrelated unknown XML remains unsupported. The inline copy-icon refinement is in progress in a separate UI PR. The Official series editor is collapsed by default and does not carry its open state to another comic.
 
 

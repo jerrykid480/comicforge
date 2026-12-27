@@ -192,3 +192,161 @@ def test_contrast_normalized_provider_image_can_resolve_weak_original_match(monk
     assert result["status"] == "match"
     assert result["matched_image_index"] == 1
     assert result["matched_provider_transformation"] == "contrast_normalized"
+
+
+def test_expanded_pass_selects_a_strong_match_hidden_by_a_lower_hash_sum(monkeypatch):
+    from types import SimpleNamespace
+
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    hashes = {
+        "primary": SimpleNamespace(perceptual_hash=13, difference_hash=1, average_hash=1),
+        "alternate": SimpleNamespace(perceptual_hash=8, difference_hash=14, average_hash=16),
+    }
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda url, _cache: url.encode())
+    monkeypatch.setattr(
+        cover_matching,
+        "_cached_provider_hashes",
+        lambda url, *_args, **_kwargs: (
+            hashes["alternate" if "alternate" in url else "primary"],
+            hashes["alternate" if "alternate" in url else "primary"],
+        ),
+    )
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
+    issue = {
+        "image": {"original_url": "https://comicvine.gamespot.com/primary.png"},
+        "associated_images": [{"original_url": "https://static.comicvine.com/alternate.png"}],
+    }
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] == "match"
+    assert result["confidence"] == "strong"
+    assert result["matched_image_index"] == 1
+    assert (
+        result["perceptual_distance"],
+        result["difference_distance"],
+        result["average_distance"],
+    ) == (8, 14, 16)
+
+
+def test_expanded_pass_selects_a_probable_match_hidden_by_a_lower_hash_sum(monkeypatch):
+    from types import SimpleNamespace
+
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    hashes = {
+        "primary": SimpleNamespace(perceptual_hash=13, difference_hash=1, average_hash=1),
+        "alternate": SimpleNamespace(perceptual_hash=12, difference_hash=20, average_hash=63),
+    }
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda url, _cache: url.encode())
+    monkeypatch.setattr(
+        cover_matching,
+        "_cached_provider_hashes",
+        lambda url, *_args, **_kwargs: (
+            hashes["alternate" if "alternate" in url else "primary"],
+            hashes["alternate" if "alternate" in url else "primary"],
+        ),
+    )
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
+    issue = {
+        "image": {"original_url": "https://comicvine.gamespot.com/primary.png"},
+        "associated_images": [{"original_url": "https://static.comicvine.com/alternate.png"}],
+    }
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] == "match"
+    assert result["confidence"] == "probable"
+    assert result["matched_image_index"] == 1
+    assert (
+        result["perceptual_distance"],
+        result["difference_distance"],
+        result["average_distance"],
+    ) == (12, 20, 63)
+
+
+def test_expanded_pass_retains_strong_mismatch_when_no_comparison_qualifies(monkeypatch):
+    from types import SimpleNamespace
+
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    remote = SimpleNamespace(perceptual_hash=22, difference_hash=26, average_hash=40)
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: b"remote")
+    monkeypatch.setattr(
+        cover_matching, "_cached_provider_hashes",
+        lambda *_args, **_kwargs: (remote, remote),
+    )
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
+    issue = {"image": {"original_url": "https://comicvine.gamespot.com/different.png"}}
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] == "mismatch"
+    assert result["confidence"] == "strong_mismatch"
+
+
+def test_expanded_pass_retains_inconclusive_when_no_comparison_qualifies(monkeypatch):
+    from types import SimpleNamespace
+
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    remote = SimpleNamespace(perceptual_hash=15, difference_hash=15, average_hash=1)
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: b"remote")
+    monkeypatch.setattr(
+        cover_matching, "_cached_provider_hashes",
+        lambda *_args, **_kwargs: (remote, remote),
+    )
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
+    issue = {"image": {"original_url": "https://comicvine.gamespot.com/uncertain.png"}}
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] == "inconclusive"
+    assert result["confidence"] == "weak"
+
+
+def test_expanded_pass_prefers_strong_match_over_lower_sum_probable_match(monkeypatch):
+    from types import SimpleNamespace
+
+    local = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    hashes = {
+        "primary": SimpleNamespace(perceptual_hash=12, difference_hash=20, average_hash=1),
+        "alternate": SimpleNamespace(perceptual_hash=8, difference_hash=14, average_hash=16),
+    }
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda url, _cache: url.encode())
+    monkeypatch.setattr(
+        cover_matching,
+        "_cached_provider_hashes",
+        lambda url, *_args, **_kwargs: (
+            hashes["alternate" if "alternate" in url else "primary"],
+            hashes["alternate" if "alternate" in url else "primary"],
+        ),
+    )
+    monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
+    issue = {
+        "image": {"original_url": "https://comicvine.gamespot.com/primary.png"},
+        "associated_images": [{"original_url": "https://static.comicvine.com/alternate.png"}],
+    }
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] == "match"
+    assert result["confidence"] == "strong"
+    assert result["matched_image_index"] == 1
