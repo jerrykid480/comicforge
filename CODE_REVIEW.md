@@ -562,7 +562,7 @@ The Copy Series action was changed from its original button beside the Official 
 **Verification:** Pending Application CI.
 
 
-## Phase 2, shared archive-entry rules (in progress)
+## Phase 2, shared archive-entry rules (complete, PR #371 merged)
 
 **Observed duplication:** Archive member path normalization, `ComicInfo.xml` basename matching, image extension checks, root-level `__MACOSX/` exclusion, and natural-sort key construction were repeated across archive inspection, CBZ writing and conversion, cover replacement, legacy metadata migration, and post-save metadata verification. The copies were not all expressed identically, increasing the risk that one workflow would interpret a member differently from another.
 
@@ -574,4 +574,21 @@ The Copy Series action was changed from its original button beside the Official 
 
 **Regression coverage in progress:** Tests exercise slash normalization, ZIP and RAR-style directory protocols, ComicInfo basename matching, image extensions and macOS filtering, natural ordering, an inspection integration case, and a source-level guard against duplicating the relevant literals in consumers. Existing archive inspector, CBZ writer, legacy migration, and archive safety suites remain required.
 
-**Verification status:** Code migration and documentation updates are in progress on `refactor/archive-entry-rules-phase-2`. Backend pytest output, frontend build output, complete diff review, repository integrity, PR CI, and post-merge CI have not yet been verified. Do not mark the phase complete or begin Phase 3 until those checks pass.
+**Verification:** PR #371 merged as `112601ceb6f0ed83dc78a516e0e70ddc15ea0927`. PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs. The phase is complete.
+
+
+## Database ownership design review (proposed, documentation only)
+
+**Observed ownership mismatch:** `comicvine_series` and `series_move_destinations` are durable application-owned records, but their services currently create and access these tables in `/config/cache/application.sqlite3`, beside expiring provider cache entries. The cache implementation currently resets only `cache_entries` and clears only cache-entry rows, so the history is not presently deleted by those operations. However, durable history still shares the cache file and is initialized from ordinary service connection functions. The ownership boundary is implicit rather than structural.
+
+**Current implementation reviewed:** `storage_paths.py`, `app_settings.py`, `cache_store.py`, `identification_history.py`, `move_history.py`, `discovery_store.py`, `job_store.py`, `main.py`, the cache and jobs APIs, and frontend `inspectionStore.ts`. Current behavior includes a 365-day inactivity TTL for ComicVine series history, no current expiry for Move destination history, a 10-minute discovery snapshot TTL with bounded sessions, and durable Auto Run job recovery/retention.
+
+**Chosen proposal:** Retain four backend database files and browser IndexedDB. Reuse the existing `/config/settings.sqlite3` as the application-owned database for `app_settings`, `comicvine_series`, and `series_move_destinations`. Keep `/config/cache/application.sqlite3` for `cache_meta` and `cache_entries` only. Keep Discovery and Jobs isolated. Keep current paths to avoid cosmetic renaming and operational churn. Full table definitions, initialization expectations, connection settings, frontend state boundaries, and acceptance tests are recorded in `docs/DATA_MODEL.md`.
+
+**Fresh-install constraint:** The owner has confirmed that the next Docker rollout will use a fresh `/config` and does not need existing user data. Therefore, the proposed rollout does not need a data-copy migration from the old cache database. This is not permission to discard data from an already deployed volume without the owner's chosen reset. The fresh-install assumption applies to the owner's planned test rollout.
+
+**Rejected alternatives:** Do not combine all stores into one database; do not merge Jobs with application settings; do not merge Discovery with provider cache; do not add a fifth database; do not rename database paths as part of this work; do not introduce an ORM or universal migration framework without evidence. Do not homogenize SQLite pragmas, transaction scopes, connection lifetimes, or locks.
+
+**Implementation risks and required tests:** Schema creation currently occurs at different lifecycle points, including table DDL inside the identification and Move history connection functions. Implementation should move schema creation into explicit store initialization, then make ordinary connection functions perform connection setup only. Tests must cover empty config bootstrap, idempotent startup, table ownership, cache clear/reset isolation, exact history normalization and expiry, Discovery TTL/session bounds, Jobs recovery/retention, integrity checks, and unchanged API behavior.
+
+**Status:** Design documented only. No schema, service, connection, or application code has been changed. Owner review and explicit implementation authorization are required before code changes.
