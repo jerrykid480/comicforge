@@ -1,3 +1,5 @@
+**Provider cache incremental auto-vacuum correction:** In progress in PR #378. Configure incremental auto-vacuum before WAL on fresh databases and upgrade existing cache databases with a one-time `VACUUM` when needed, preserving cache entries. This does not change TTLs, size limits, or cache ownership.
+
 
 
 **Mockups directory CI and Docker exclusion:** Approved and implemented in the current PR. Changes under `mockups/` are classified like documentation-only changes, so repository-integrity checks remain active while application tests, frontend build, Compose validation, and Docker build/publishing are skipped when mockups are the only non-documentation changes. `.dockerignore` excludes `mockups/` from the Docker build context.
