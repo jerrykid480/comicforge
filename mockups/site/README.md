@@ -61,3 +61,12 @@ The header includes the Activity summary control, with a status indicator. Click
 - Reduced filename settings to a compact summary row. The format, padding, and token controls open only when requested.
 - Kept inline per-file filename editing, validation statuses, progress, results, refresh, and apply actions visible as the primary workflow.
 - The change is limited to the prototype and does not rename real archive files.
+
+
+### Activity Center alignment correction
+
+- Separated active operations from completed Auto Run history, matching the production Activity Center's section hierarchy.
+- Active Auto Run displays its current progress without showing completed-job counts prematurely.
+- Completed Auto Run history displays its status, summary counts, expandable per-comic results, and failed-item retry example.
+- Recent Move, Rename, and Bulk Edit notifications include dismiss controls, while Clear notifications remains available for the recent-results section.
+- The modal retains the production Activity Center's centered desktop dimensions and full-height mobile treatment. All records and actions remain sample-only.
