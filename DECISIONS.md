@@ -178,3 +178,8 @@ Approved by the owner on 2026-12-27. Implemented in merged PR #375 (`48075daa1be
 
 
 The runtime matrices must retain the repository's pre-existing required status-check names. Aggregate jobs named `Backend tests` and `Frontend identification tests and build` gate the Python and Node matrix jobs respectively, preserving branch protection without weakening the matrix.
+
+
+## ComicInfo XML element casing during save
+
+Continue accepting known legacy ComicInfo field names case-insensitively when reading. At the save normalization boundary, rewrite retained known top-level elements to their exact canonical v2.0 element names before validating against the pinned XSD. Do not weaken schema validation or discard a recognized field solely because its input tag casing differs. Regression coverage must include an untouched lower-case `writer` field while another metadata field is edited.
