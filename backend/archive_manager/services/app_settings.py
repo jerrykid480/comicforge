@@ -33,10 +33,10 @@ class AppSettingsStore:
         # The former JSON file is intentionally neither read nor modified.
 
     def _connect(self) -> sqlite3.Connection:
-        return connect_application_database(self.config_dir)
+        return connect_application_database(database_path=self.db_path)
 
     def _initialize(self) -> None:
-        initialize_application_database(self.config_dir)
+        initialize_application_database(self.config_dir, database_path=self.db_path)
         with self._lock, closing(self._connect()) as connection:
             connection.execute("DELETE FROM app_settings WHERE key=?", ("comicvine_search_include_year",))
             connection.executemany(
