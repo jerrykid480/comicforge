@@ -197,9 +197,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
         )}
         <footer className="modal-footer">
           <span>{selectedFields.size} field(s) selected</span>
-          {finished ? (
-            <button className="primary-button" onClick={onClose}>Done</button>
-          ) : (
+          {!finished && (
             <>
               <button className="secondary-button" onClick={onClose} disabled={saving}>Cancel</button>
               <button className="primary-button" onClick={() => void applyChanges()} disabled={!selectedFields.size || saving}>
