@@ -8,7 +8,7 @@
 
 **Tests-first baseline:** PR #374 first added API-level tests for manual confirmation without metadata save and for generic issue lookup without confirmation. The first backend CI run reproduced the defect: 1 new test failed because the history lookup returned no rows, while 538 other tests passed.
 
-**Verification:** Pending final PR CI and diff review.
+**Verification:** PR #374 Application CI run #1796 passed all seven jobs, including backend tests, frontend identification and browser regressions/build, repository integrity, Compose validation, branding validation, Docker build, and Docker smoke test. The final diff was reviewed; GitHub reports the PR mergeable with no unresolved review threads.
  
 ---
 
