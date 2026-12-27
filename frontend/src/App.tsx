@@ -779,7 +779,7 @@ function AppContent() {
     const metadata = getIdentifyMetadata(activeResult);
     const filename = activeResult.path.split("/").pop() ?? "";
     const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
-    const inferredSeries = String(metadata.series ?? "").trim() || baseName;
+    const inferredSeries = String(metadata.official_series ?? "").trim() || String(metadata.series ?? "").trim() || baseName;
     const title = String(metadata.title ?? "").trim();
     const originalQuery = title && !inferredSeries.toLowerCase().includes(title.toLowerCase())
       ? inferredSeries + " " + title
