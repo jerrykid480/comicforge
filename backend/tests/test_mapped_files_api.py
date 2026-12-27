@@ -473,6 +473,25 @@ def test_manual_rename_override_preserves_archive_extension_and_contents(tmp_pat
         assert archive.read("001.jpg") == b"page"
 
 
+def test_manual_rename_override_does_not_require_reading_archive_contents(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "damaged.cbz"
+    source.write_bytes(b"not a readable archive")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename", json={
+        "paths": ["damaged.cbz"],
+        "format": "{series}",
+        "filename_overrides": {"damaged.cbz": "Manually Named"},
+    })
+
+    destination = tmp_path / "Manually Named.cbz"
+    assert response.status_code == 200
+    assert response.json()["ok"] is True
+    assert response.json()["renamed"] == [{"old_path": "damaged.cbz", "path": "Manually Named.cbz"}]
+    assert destination.read_bytes() == b"not a readable archive"
+    assert not source.exists()
+
+
 def test_manual_rename_override_blocks_existing_and_duplicate_destinations(tmp_path: Path, monkeypatch) -> None:
     first = tmp_path / "first.cbz"
     second = tmp_path / "second.cbz"
@@ -508,7 +527,7 @@ def test_manual_rename_override_rejects_empty_and_unsafe_names(tmp_path: Path, m
     make_cbz(source)
     monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
 
-    for invalid_name in ("", "../outside", "nested/name", "trailing."):
+    for invalid_name in ("", "../outside", "nested/name", "trailing.", "\x01bad"):
         response = client.post("/api/comics/rename-preview", json={
             "paths": ["old-name.cbz"],
             "format": "{series}",

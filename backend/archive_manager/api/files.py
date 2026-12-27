@@ -529,7 +529,7 @@ def _manual_rename_target(source: Path, filename_stem: str) -> tuple[str | None,
         or "/" in stem
         or "\\" in stem
         or _INVALID_FILENAME_CHARS.search(stem)
-        or re.search(r"[\\x00-\\x1f]", stem)
+        or any(ord(character) < 32 for character in stem)
         or stem.endswith((".", " "))
     ):
         return None, "Filename contains invalid characters."
@@ -554,13 +554,6 @@ def _build_rename_preview(
         source = safe_mapped_path(relative)
         if not source.is_file() or source.suffix.casefold() not in COMIC_EXTENSIONS:
             raise HTTPException(status_code=400, detail=f"{relative} is not a supported comic archive.")
-        inspector = inspect_cbz if source.suffix.casefold() == ".cbz" else inspect_cbr
-        try:
-            with source.open("rb") as stream:
-                inspection = inspector(stream, source.name)
-        except (ArchiveInspectionError, OSError) as exc:
-            preview.append({"path": relative, "old_name": source.name, "ok": False, "error": str(exc)})
-            continue
         if relative in overrides:
             new_name, validation_error = _manual_rename_target(source, overrides[relative])
             if validation_error:
@@ -575,6 +568,13 @@ def _build_rename_preview(
                 continue
             assert new_name is not None
         else:
+            inspector = inspect_cbz if source.suffix.casefold() == ".cbz" else inspect_cbr
+            try:
+                with source.open("rb") as stream:
+                    inspection = inspector(stream, source.name)
+            except (ArchiveInspectionError, OSError) as exc:
+                preview.append({"path": relative, "old_name": source.name, "ok": False, "error": str(exc)})
+                continue
             new_name = _rename_target(source, template, inspection.get("metadata"), issue_padding, volume_padding)
         destination = source.with_name(new_name)
         target_relative = destination.relative_to(configured_root()).as_posix()
@@ -592,6 +592,7 @@ def _build_rename_preview(
             "error": "A file with this name already exists." if collision else "Multiple selected files would receive this name." if duplicate else None,
         })
     return preview
+
 
 
 @router.post("/comics/rename-preview")
