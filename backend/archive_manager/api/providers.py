@@ -1132,7 +1132,11 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             ],
             "saved_issue_resolution": resolved_saved if saved_id_was_verified else None,
             "saved_cover_verification": saved_cover_verification if (issue_id or volume_id) else None,
-            "saved_cover_requires_manual_review": bool(request.comic_path and (issue_id or volume_id) and (not saved_cover_verification or saved_cover_verification.get("status") != "match")),
+            "saved_cover_requires_manual_review": bool(
+                request.comic_path and (issue_id or volume_id)
+                and not saved_id_verification["verified"]
+                and (not saved_cover_verification or saved_cover_verification.get("status") != "match")
+            ),
             "filename_evidence": filename_metadata,
             "filename_readings": filename_readings if filename_is_primary_fallback else [],
             "deep_search_triggered": cover_failed,
