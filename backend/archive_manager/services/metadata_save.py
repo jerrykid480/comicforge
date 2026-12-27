@@ -58,13 +58,10 @@ def _verify_embedded_metadata(
         raise CBZWriteError("Saved archive does not contain readable embedded ComicInfo.xml metadata")
     try:
         with zipfile.ZipFile(archive_path, "r") as archive:
-            matches = [
-                name for name in archive.namelist()
-                if name.replace("\\", "/").rsplit("/", 1)[-1].casefold() == "comicinfo.xml"
-            ]
+            matches = comicinfo_entries(archive.infolist())
             if len(matches) != 1:
                 raise CBZWriteError("Saved archive must contain exactly one ComicInfo.xml file")
-            info = archive.getinfo(matches[0])
+            info = matches[0]
             if info.file_size > MAX_COMICINFO_BYTES:
                 raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
             with archive.open(info, "r") as member:
