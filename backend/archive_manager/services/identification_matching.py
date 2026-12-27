@@ -62,7 +62,7 @@ def select_series_candidate(
         if saved is not None:
             return {
                 "candidate": saved,
-                "reason": "verified saved ComicVine ID and cover",
+                "reason": "verified saved ComicVine ID",
             }
 
     filename_ids = {
