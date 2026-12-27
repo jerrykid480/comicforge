@@ -24,6 +24,10 @@ This standalone prototype explores a visual refresh while preserving the current
 Open [index.html](./index.html) in a browser. Resize the viewport to compare desktop and mobile navigation.
 
 
+### Demo File Selection
+
+The Home screen's Select File for Edit and Select Folder controls open interactive mock file and folder browsers. The sample library contains comic archive entries grouped by publisher and series. Opening a file loads its sample comic into Edit; opening a series folder loads the first matching sample comic and reports the number of archives in that folder. This is mock data only, with no operating-system file access, upload, or archive reads.
+
 ### Header and Settings
 
 The header uses the ComicForge app name rather than page-specific breadcrumb text. Settings opens a modal matching the production sections: Cache (usage summary, cleanup, and clear-cache actions), File renaming (format, issue and volume padding, field-token insertion, and example), and Inspection (ComicVine Official Series destination and automatic metadata migration preferences). Cache figures and all settings interactions are illustrative only; the mockup does not load or save live server settings.
