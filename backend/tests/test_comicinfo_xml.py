@@ -232,3 +232,26 @@ def test_metadata_contract_matches_supported_comicinfo_fields() -> None:
     assert "FrontCover" in contract["page_types"]
     assert {field["field"] for field in contract["page_fields"]} >= {"image", "type", "double_page", "bookmark"}
     assert "page_count" not in grouped
+
+
+def test_official_series_extension_is_read_written_and_clearable() -> None:
+    original = b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
+    metadata = read_comicinfo_xml(original)
+    assert metadata["series"] == "TMNT"
+    assert metadata["official_series"] == "Teenage Mutant Ninja Turtles"
+
+    updated = update_comicinfo_xml(original, {"official_series": "Teenage Mutant Ninja Turtles"})
+    assert b"<Series>TMNT</Series>" in updated
+    assert b"<OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries>" in updated
+    assert read_comicinfo_xml(updated)["official_series"] == "Teenage Mutant Ninja Turtles"
+
+    cleared = update_comicinfo_xml(updated, {"official_series": ""})
+    assert b"<OfficialSeries>" not in cleared
+    assert read_comicinfo_xml(cleared).get("official_series") is None
+
+
+def test_official_series_extension_does_not_enable_other_unknown_xml() -> None:
+    original = b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries><VendorField>discard me</VendorField></ComicInfo>"
+    updated = update_comicinfo_xml(original, {"series": "TMNT"})
+    assert b"<OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries>" in updated
+    assert b"<VendorField>" not in updated
