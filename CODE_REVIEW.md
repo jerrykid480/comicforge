@@ -6,7 +6,7 @@
 
 **Regression coverage:** Playwright identifies two different comics, applies separate matches, switches back and forth, and verifies each comic retains its own proposed Series value and both checked and unchecked Use match field choices.
 
-**Verification:** PR #350 Application CI pending.
+**CI failure and correction:** Application CI run #1671 passed the new identification unit regression and 30 of 31 browser tests. The new two-comic test failed before inspection because its picker checkbox locator required an exact accessible-name match, unlike the existing shared `openComic` helper. The picker checkbox name includes additional accessible text, so the strict match never resolved. The test now uses the same partial accessible-name matching as the established helper. The corrected browser test and frontend build are awaiting CI rerun.
 
 ---
 
