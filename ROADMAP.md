@@ -22,7 +22,9 @@
 
 ## ComicVine front-cover matching
 
-**Status: In progress in the current PR.** Hash only the ComicInfo-aware front cover, once per comic, and compare it only with the primary ComicVine issue image. Do not hash interior pages or request issue-gallery variants, which the issue API does not expose. Keep original/medium/small URL choices as download-failure resolution fallback only. Preserve the current contrast-normalized representations, confidence thresholds, and saved-ID evidence behavior. Regression tests cover one-page extraction, no gallery expansion, resolution failover, cache reuse, and match/mismatch/inconclusive outcomes.
+**Front-cover-only matching: Complete in merged PR #405** (`9c86ced33044b649f291b682d1eaf85debee9529`). Hash only the ComicInfo-aware front cover and compare it with the primary ComicVine issue image. Interior pages and issue-gallery variants are excluded; lower-resolution URLs are used only after download failure. Existing transformations, contrast normalization, thresholds, and saved-ID evidence behavior are preserved.
+
+**Local front-cover fingerprint cache: In progress in the current PR.** Cache the compact hash variants in the existing bounded SQLite cache for 30 days. Key entries by normalized resolved path, device/inode, file size, modification/change timestamps, and a fingerprint algorithm version. Recompute when normal filesystem metadata changes, and do not cache if the file changes during extraction/hashing. Store hash values only, not cover image bytes. Add regression coverage for cache hits, file-change invalidation, and mutation during hashing.
 
 ## Post-upgrade engineering review
 
