@@ -14,6 +14,29 @@
 
 # ComicForge Roadmap
 
+## Post-upgrade engineering review
+
+**Status: Proposed, scheduled after the current dependency/runtime update PRs are merged and the resulting `main` branch CI is green.** This is a targeted compatibility, performance, and maintainability review of the application against the upgraded Python, Node.js, frontend, browser-testing, and image-processing toolchain. It is a review task, not authorization for a broad rewrite or automatic implementation of findings.
+
+### Review scope
+
+1. **Runtime and dependency compatibility:** Inspect Python backend usage for deprecated APIs, changed standard-library behavior, typing/runtime assumptions, and compatibility with the upgraded Python and Pillow versions. Review Node.js, React, TypeScript, and frontend build/test tooling for supported patterns and avoidable compatibility workarounds.
+2. **Performance and resource use:** Trace representative application workflows and inspect database access, archive operations, image processing, filesystem I/O, network requests, memory use, and frontend rendering for measurable inefficiencies. Prioritize actual bottlenecks over speculative micro-optimizations.
+3. **Browser and regression coverage:** Review Playwright coverage and test reliability against important user workflows. Identify meaningful gaps exposed by the upgraded browser tooling, and add tests only where they protect real behavior.
+4. **Maintainability and modernization:** Identify obsolete APIs, unnecessary compatibility code, duplicated logic, and newer platform/library capabilities that offer a concrete benefit without increasing complexity or changing established behavior.
+5. **Findings and implementation:** Record each finding with affected area, evidence, user impact, proposed correction, risk, and validation approach. Distinguish confirmed defects from optional improvements. Present the findings for owner review; implement only approved, worthwhile changes in focused PRs with regression tests and corresponding documentation updates.
+
+### Review rules
+
+- Begin only after the active dependency/runtime PR set is resolved and the current `main` branch and required CI checks are verified green.
+- Establish the actual deployed/runtime versions before making compatibility claims. CI success alone does not prove production deployment behavior.
+- Establish a baseline and use measurements or reproducible evidence before claiming a performance improvement.
+- Preserve existing API contracts, archive safety, database ownership and transaction boundaries, identification behavior, and documented decisions unless a specific change is approved.
+- Do not rewrite working code solely to use newer language or library features.
+- The review itself does not authorize implementation. Each substantive change requires owner approval, a focused PR, regression coverage, complete diff review, and updated project records.
+- Keep the review separate from the existing seven-phase code-consolidation proposal. It does not change the status or authorization of Phases 4-6.
+
+
 **Database ownership redesign:** Completed in merged PR #373. Durable ComicVine series history and remembered Move destinations live in `/config/settings.sqlite3`; provider cache tables remain in `/config/cache/application.sqlite3`. The owner tested the fresh Docker `/config` rollout; no old-data migration was required. Jobs and Discovery remain separate.
 
 **Manual Identify confirmation history:** Completed in merged PR #374. Stage 3 **Use this match** records the selected ComicVine series independently of ComicInfo.xml save. Unconfirmed candidates and generic issue metadata lookups do not write history.
