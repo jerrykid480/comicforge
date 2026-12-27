@@ -102,7 +102,7 @@ Keep the existing database name, object store, and path-key behavior. A backend 
 
 ## 5. Fresh-install initialization
 
-The next rollout is a clean install. The project owner does not require old user data to be migrated or retained.
+The rollout was tested as a clean install with a newly created /config volume. The project owner did not require old user data to be migrated or retained.
 
 Required startup behavior:
 
