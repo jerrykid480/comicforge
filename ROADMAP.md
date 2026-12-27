@@ -224,4 +224,4 @@ Application CI run #52050600762 passed all seven jobs, including 516 backend tes
 
 ## ComicVine identification follow-up, 2026-12-27
 
-Approved correction: selecting a ComicVine match must propose the matched volume name in the standard ComicInfo Series field, replacing its previous value. OfficialSeries remains a separate search field and retains search precedence when populated. Implement through the shared Manual Identify and Auto Run metadata builder with regression tests and same-PR documentation updates.
+Approved behavior: add a persistent Inspection setting, `Use ComicVine name for Official Series`, default OFF. OFF proposes the matched volume name in standard Series; ON preserves Series and proposes the matched name in OfficialSeries. OfficialSeries remains the preferred search field when populated. Apply consistently to Manual Identify and Auto Run, with regression tests and same-PR documentation updates.
