@@ -110,6 +110,7 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 | `services/legacy_metadata.py` | Import supported legacy metadata formats into ComicInfo |
 | `services/comicvine.py` | ComicVine HTTP client, request throttling, response limits, retries, request coalescing, and provider cache use |
 | `services/candidate_ranking.py` | Explainable series-volume ranking and publisher/format evidence |
+| `services/text_matching.py` | Unicode-aware title/series matching keys and shared issue-number normalization; Move stored identity remains separately conservative |
 | `services/identification_matching.py` | Conservative automatic series and issue selection rules |
 | `services/identification_workflow.py` | Shared series/issue selection adapters, metadata proposal construction, and single-record provenance generation for manual identification and Auto Run |
 | `services/cover_hash.py`, `cover_matching.py` | Local/provider cover fingerprints and verification |
