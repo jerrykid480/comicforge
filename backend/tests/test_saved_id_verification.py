@@ -64,7 +64,7 @@ def test_verified_saved_id_shortcuts_broad_search_and_uses_saved_volume(monkeypa
     assert client.volume_calls == []
     assert [item["volume"]["id"] for item in result["candidates"]] == [100]
     assert result["automatic_selection"]["candidate"]["volume"]["id"] == 100
-    assert result["automatic_selection"]["reason"] == "verified saved ComicVine ID and cover"
+    assert result["automatic_selection"]["reason"] == "verified saved ComicVine ID"
 
 
 
@@ -472,7 +472,7 @@ def test_saved_cover_mismatch_blocks_verified_fast_path_and_requires_manual_revi
     )
 
 
-def test_unavailable_saved_cover_does_not_verify_saved_id(monkeypatch):
+def test_unavailable_saved_cover_is_neutral_when_other_identity_fields_agree(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
         "start_year": "2025",
@@ -494,7 +494,7 @@ def test_unavailable_saved_cover_does_not_verify_saved_id(monkeypatch):
 
     assert result["saved_id_verification"]["verified"] is True
     assert result["saved_cover_verification"]["status"] == "unavailable"
-    assert result["saved_cover_requires_manual_review"] is True
+    assert result["saved_cover_requires_manual_review"] is False
     assert result["search_skipped_for_verified_saved_id"] is True
 
 
@@ -847,7 +847,7 @@ def test_inconclusive_saved_cover_is_neutral_when_other_identity_fields_agree(mo
 
     assert result["saved_id_verification"]["verified"] is True
     assert result["saved_cover_verification"]["status"] == "inconclusive"
-    assert result["saved_cover_requires_manual_review"] is True
+    assert result["saved_cover_requires_manual_review"] is False
     assert result["search_skipped_for_verified_saved_id"] is True
     assert result["previously_tagged_candidate"] is None
     assert client.search_calls == []
