@@ -391,33 +391,30 @@ def test_issue_search_uses_cover_to_distinguish_same_number_and_year_variants(mo
     assert result["candidates"][0]["cover_verification"]["status"] == "match"
     assert result["candidates"][1]["cover_verification"]["status"] == "mismatch"
 
-def test_issue_cover_comparison_checks_associated_images(monkeypatch):
+def test_issue_cover_comparison_ignores_associated_images(monkeypatch):
     from types import SimpleNamespace
     from archive_manager.services import cover_matching
 
     local_hash = SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0)
+    fetched_urls = []
 
-    monkeypatch.setattr(
-        cover_matching,
-        "fetch_provider_image",
-        lambda url, _cache: b"alternate" if "alternate" in url else b"primary",
-    )
+    def fetch_image(url, _cache):
+        fetched_urls.append(url)
+        return b"primary"
+
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", fetch_image)
     monkeypatch.setattr(
         cover_matching,
         "compute_cover_hashes",
-        lambda data: SimpleNamespace(
-            perceptual_hash=1 if data == b"alternate" else 30,
-            difference_hash=1 if data == b"alternate" else 30,
-            average_hash=1 if data == b"alternate" else 30,
+        lambda _data: SimpleNamespace(
+            perceptual_hash=30, difference_hash=30, average_hash=30,
         ),
     )
     monkeypatch.setattr(
         cover_matching,
         "compute_contrast_normalized_cover_hashes",
-        lambda data: SimpleNamespace(
-            perceptual_hash=1 if data == b"alternate" else 30,
-            difference_hash=1 if data == b"alternate" else 30,
-            average_hash=1 if data == b"alternate" else 30,
+        lambda _data: SimpleNamespace(
+            perceptual_hash=30, difference_hash=30, average_hash=30,
         ),
     )
     monkeypatch.setattr(cover_matching, "hamming_distance", lambda left, right: abs(left - right))
@@ -429,16 +426,17 @@ def test_issue_cover_comparison_checks_associated_images(monkeypatch):
         }],
     })
 
-    assert result["status"] == "match"
-    assert result["matched_image_index"] == 1
-    assert result["provider_images_compared"] == 2
+    assert result["status"] == "mismatch"
+    assert result["provider_images_compared"] == 1
+    assert fetched_urls == ["https://comicvine.gamespot.com/primary.jpg"]
 
 
-def test_issue_cover_image_urls_ignore_untrusted_hosts_and_deduplicate():
+def test_issue_cover_image_urls_use_only_trusted_primary_resolutions():
     urls = providers._issue_cover_image_urls({
         "image": {
             "original_url": "https://comicvine.gamespot.com/cover.jpg",
             "medium_url": "https://comicvine.gamespot.com/cover.jpg",
+            "small_url": "https://static.comicvine.com/cover-small.jpg",
         },
         "associated_images": [
             {"original_url": "https://comicvine.gamespot.com/cover.jpg"},
@@ -450,7 +448,7 @@ def test_issue_cover_image_urls_ignore_untrusted_hosts_and_deduplicate():
 
     assert urls == [
         "https://comicvine.gamespot.com/cover.jpg",
-        "https://static.comicvine.com/alternate.jpg",
+        "https://static.comicvine.com/cover-small.jpg",
     ]
 
 def test_batch_issue_search_uses_one_provider_query_for_all_candidate_volumes(monkeypatch):

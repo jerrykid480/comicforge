@@ -225,7 +225,7 @@ def _issue_number_sort_key(value: Any) -> tuple[int, Decimal, str]:
 
 
 def _issue_cover_image_urls(issue: dict[str, Any]) -> list[str]:
-    """Return unique, trusted primary and associated ComicVine image URLs."""
+    """Return unique, trusted resolutions of the primary ComicVine issue image."""
     return issue_cover_urls(issue)
 
 
@@ -243,26 +243,20 @@ def _compare_issue_cover(local_variants, issue: dict[str, Any]) -> dict[str, Any
 
 
 def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
-    """Hash up to eight archive pages, preserving page and transformation evidence."""
+    """Hash only the ComicInfo-aware front cover and its image transformations."""
     path = safe_mapped_path(comic_path)
-    variants: list[LocalCoverVariant] = []
     with path.open("rb") as stream:
-        for page_index in range(8):
-            try:
-                archive_page_index, preview = extract_cover_image_bytes(
-                    stream, path.name, page_index=page_index, with_page_index=True,
-                )
-                for transformation, hashes in compute_cover_hash_variant_details(preview):
-                    variants.append(LocalCoverVariant(
-                        page_index=archive_page_index,
-                        transformation=transformation,
-                        hashes=hashes,
-                    ))
-            except Exception:
-                if page_index == 0:
-                    raise
-                break
-    return variants
+        archive_page_index, preview = extract_cover_image_bytes(
+            stream, path.name, page_index=0, with_page_index=True,
+        )
+    return [
+        LocalCoverVariant(
+            page_index=archive_page_index,
+            transformation=transformation,
+            hashes=hashes,
+        )
+        for transformation, hashes in compute_cover_hash_variant_details(preview)
+    ]
 
 
 def _verify_saved_issue_cover(comic_path: str, saved_issue: dict[str, Any]) -> dict[str, Any]:

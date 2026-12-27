@@ -22,7 +22,7 @@
 
 
 
-**Expanded ComicVine cover comparison selection:** Completed in merged PR #369 (`e90810d491046e2a97bb743ecfd005bb6d4558fd`). The expanded pass selects the strongest qualifying comparison before aggregate hash distance, preserving all thresholds and existing mismatch/inconclusive behavior. The owner field-tested the TMNT: The Last Ronin: Training Day comic and confirmed it now auto-matches successfully. No feature-matching dependency was introduced.
+**ComicVine cover matching:** The follow-up approved 2026-12-27 narrows comparison to transformations of the ComicInfo-aware front cover against ComicVine's primary issue image. Interior-page hashing and associated gallery-image expansion are removed because the API does not expose issue gallery variants. Original/medium/small URLs remain only as download-failure resolution fallback. Existing thresholds, contrast normalization, and conservative mismatch handling are retained. Implementation and CI verification are tracked in the current PR.
 
 **Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity checks while application tests, configuration validation, and Docker builds are skipped. `.dockerignore` excludes `mockups/` from the build context.
 
@@ -85,6 +85,9 @@
 **PR #308** is merged as `461c05a7afcf41654083aad997bbf5ac12b7477f`. Series-based Move is complete: it uses saved ComicInfo.xml Series identity, persistent per-series destination history, per-comic folder overrides, validated no-overwrite archive moves, batch rollback, and page-name metadata migration. PR Application CI run [#51872956337](https://github.com/jerrykid480/comicforge/actions/runs/51872956337), run #1438, passed all seven jobs, including backend tests, frontend identification/browser tests and build, repository integrity, Compose and branding validation, and Docker build/smoke test.
 
 # ComicForge Project Status
+
+**In progress:** ComicVine cover matching is being narrowed to the ComicInfo-aware front cover and ComicVine's primary issue image. Interior-page hashing and issue-gallery expansion are removed; resolution fallback is used only when an image download fails. Existing contrast normalization and confidence thresholds are preserved. Implementation, regression tests, and review are in the current PR branch.
+
 
 **Completed:** Persistent ComicVine request scheduling merged in PR [#403](https://github.com/jerrykid480/comicforge/pull/403), commit `5cf4d20dad6807226c97347c946c2e8b13adab22`. It stores endpoint-scoped rolling request history in `/config/settings.sqlite3`, applies 10/10-second and 200/hour windows per resource, exposes active waits to Manual Identify, and reports waits through Auto Run activity. PR Application CI run #1932 passed all seven jobs, including 554 backend tests, 33 browser tests, frontend identification tests/build, repository integrity, Compose/branding validation, Docker build, and Docker smoke test. Post-merge Application CI run [#52113993517](https://github.com/jerrykid480/comicforge/actions/runs/52113993517), run #1933, passed all seven jobs and built/published the Docker image. The push-event Docker smoke test was skipped by workflow design.
 

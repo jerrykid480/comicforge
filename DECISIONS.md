@@ -118,17 +118,18 @@ Keep the pinned Playwright test runner installation separate from the frontend l
 
 ## ComicVine identification evidence and filename precedence
 
-Approved implementation direction, 2026-12-27:
+Approved implementation direction, 2026-12-27, revised by owner approval:
 
-- Keep the existing cover-match thresholds and three outcomes: match, inconclusive, and strong mismatch. Add contrast-normalized hash representations to improve resilience to brightness/contrast differences, without lowering the existing thresholds. Version the algorithm and provider-hash cache together.
-- In the expanded cover pass, choose the best comparison that qualifies for the strongest available confidence tier (strong before probable). The sum of hash distances may rank comparisons within that tier, but must not override the individual per-hash thresholds or allow a non-qualifying comparison to hide a qualifying one. If no comparison qualifies, retain the existing lowest-sum diagnostic comparison and existing mismatch/inconclusive rules.
-- A strong cover mismatch is negative evidence and may trigger cover-driven investigation. Inconclusive or unavailable cover evidence is neutral when a saved issue and local archive path are available. Other identity checks, including series, publisher, issue number, and year, remain authoritative. A missing saved issue ID or missing local path is not sufficient for the saved-ID fast path.
+- Hash only the ComicInfo-aware local front cover. Do not inspect or hash interior archive pages for ComicVine matching.
+- Compare only against the ComicVine issue's primary cover image. The issue `associated_images` gallery is not available through the API and must not be treated as an alternate-cover source. `original_url`, `medium_url`, and `small_url` are resolutions of that same primary image; try a lower resolution only when downloading the preferred resolution fails, never because the comparison is weak.
+- Preserve the existing original and contrast-normalized hash representations, image transformations of the one local front cover, strong/probable thresholds, and match/inconclusive/strong-mismatch outcomes. A strong mismatch remains negative evidence; inconclusive or unavailable cover evidence remains neutral under the existing saved-ID rules.
+- Keep the existing strongest-qualifying-comparison selection rule within transformations of the single front cover. Aggregate distance must not override per-hash thresholds.
 - Valid ComicInfo XML metadata, including OfficialSeries for the ComicVine query, remains authoritative. Filename parsing fills missing metadata fields. Alternate filename interpretations are searched only when the request query is recognizably derived from the filename because the series metadata is absent.
 - Do not use filename disagreement to override a valid XML series, even when a saved cover comparison is inconclusive or mismatched.
 
-Status: Implemented and merged in PR #357 as `7e0e08fd882fa6665f3bff35dce9717cd014a2b9`. PR Application CI run #52050946480 and post-merge Application CI run #52051213934 both passed all seven jobs.
+Historical note: PRs #357 and #369 implemented contrast-normalized evidence and strongest-tier comparison across the then-expanded candidate set. This revised scope supersedes the multi-page and gallery-image expansion while preserving the threshold and identity-safety decisions.
 
-The expanded-comparison selection correction is tracked separately in PR #369.
+Status: Approved 2026-12-27; implementation and regression coverage in the current front-cover-only PR.
 
 
 **Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity checks while application tests, configuration validation, and Docker builds are skipped. `.dockerignore` excludes `mockups/` from the build context.
