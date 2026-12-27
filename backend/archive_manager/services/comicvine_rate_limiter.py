@@ -36,7 +36,7 @@ class PersistentComicVineRateLimiter:
         self.clock = clock
         self.sleeper = sleeper
         self._status_lock = threading.Lock()
-        self._waiting: dict[str, object] | None = None
+        self._waiting: dict[int, dict[str, object]] = {}
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
@@ -104,11 +104,11 @@ class PersistentComicVineRateLimiter:
                     )
                     connection.commit()
                     with self._status_lock:
-                        self._waiting = None
+                        self._waiting.pop(threading.get_ident(), None)
                     return
                 connection.commit()
             with self._status_lock:
-                self._waiting = {
+                self._waiting[threading.get_ident()] = {
                     "resource": resource,
                     "wait_until": wait_until,
                     "burst_limit": self.BURST_LIMIT,
@@ -126,11 +126,16 @@ class PersistentComicVineRateLimiter:
     def status(self) -> dict[str, object] | None:
         """Return the current process's active wait without exposing the key."""
         with self._status_lock:
-            if self._waiting is None:
+            if not self._waiting:
                 return None
-            waiting = dict(self._waiting)
-            waiting["wait_seconds"] = max(0.0, float(waiting.pop("wait_until")) - self.clock())
-            return waiting
+            now = self.clock()
+            waiting = max(
+                self._waiting.values(),
+                key=lambda item: float(item["wait_until"]) - now,
+            )
+            result = dict(waiting)
+            result["wait_seconds"] = max(0.0, float(result.pop("wait_until")) - now)
+            return result
 
 
 _default_limiter: PersistentComicVineRateLimiter | None = None
