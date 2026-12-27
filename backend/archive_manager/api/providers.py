@@ -219,19 +219,6 @@ def _issue_number_sort_key(value: Any) -> tuple[int, Decimal, str]:
     return (0, number, suffix)
 
 
-def _normalize_issue_number(value: Any) -> str:
-    """Compare numeric issue values without treating filename padding as significant."""
-    raw = str(value or "").strip().casefold()
-    match = re.fullmatch(r"0*(\d+)(?:\.(\d+))?([a-z]{0,3})", raw)
-    if not match:
-        return raw
-    whole, fraction, suffix = match.groups()
-    normalized = str(int(whole))
-    if fraction is not None:
-        normalized += "." + fraction
-    return normalized + suffix
-
-
 def _issue_cover_image_urls(issue: dict[str, Any]) -> list[str]:
     """Return unique, trusted primary and associated ComicVine image URLs."""
     return issue_cover_urls(issue)
