@@ -2004,3 +2004,54 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* Expandable Move results in Activity Center reuse the Auto Run disclosure layout. */
 .activity-job.activity-result.success .activity-job-icon{color:#78d7a6}
+
+
+/* Mobile workspace actions stay above the fixed navigation and keep the active tool in focus. */
+@media (max-width:680px) {
+  .bulk-selection-toolbar:not(.mobile-actions-toolbar) .select-all-files-button,
+  .bulk-selection-toolbar:not(.mobile-actions-toolbar) .clear-file-selection-button {
+    display:none !important;
+  }
+  .bulk-selection-toolbar.mobile-actions-toolbar .select-all-files-button,
+  .bulk-selection-toolbar.mobile-actions-toolbar .clear-file-selection-button {
+    display:inline-flex !important;
+  }
+
+  /* Reserve the bottom navigation area so modal actions cannot be covered by it. */
+  .identify-backdrop,
+  .bulk-edit-backdrop,
+  .modal-backdrop:has(.rename-modal),
+  .auto-run-backdrop {
+    padding-bottom:calc(78px + env(safe-area-inset-bottom));
+  }
+  .identify-modal,
+  .bulk-edit-modal,
+  .rename-modal,
+  .auto-run-modal {
+    max-height:calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+
+  .identify-stage-content {
+    min-height:0;
+  }
+  .identify-footer {
+    position:sticky;
+    bottom:0;
+    z-index:2;
+    border-top:1px solid #35445d;
+    background:#111b2d;
+  }
+
+  .bulk-edit-modal .bulk-edit-fields {
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+  }
+  .bulk-edit-modal .modal-footer,
+  .rename-modal .modal-footer {
+    position:sticky;
+    bottom:0;
+    z-index:2;
+    background:#111b2d;
+  }
+}
