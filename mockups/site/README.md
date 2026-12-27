@@ -35,3 +35,11 @@ The header uses the ComicForge app name rather than page-specific breadcrumb tex
 ### Header Activity Center
 
 The header includes the Activity summary control, with a status indicator. Clicking it opens a centered modal matching the production Activity Center layout, including the same modal header, section hierarchy, operation cards, progress display, status pills, Auto Run counts, expandable comic results, recent operation results, and mobile full-screen presentation. The prototype uses sample data for running/completed Auto Run, failed-item retry, and completed Move, Rename, and Bulk Edit notifications. Clear notifications and expansion are demo interactions; no activity data is loaded from or sent to the ComicForge server.
+
+
+### Follow-up consistency fixes
+
+- Bulk Edit now uses the same five metadata-group tabs and ordering as the Edit workspace: Issue, Credits, Story & Content, Notes & Sources, and Technical & Pages. Only the active group is shown at a time; selected field values remain intact when switching tabs.
+- The Activity Center modal now includes the production modal foundation and matching Activity Center dimensions: centered desktop presentation, 680px maximum width, 78vh/760px maximum height, production header spacing, border, radius, and shadow. The mobile breakpoint retains the production full-height, square-corner modal treatment.
+- Rename now handles an empty or stale action selection without throwing while generating the live example. It presents a clear empty-selection state instead of failing to render.
+- These are prototype-only presentation and interaction fixes. They do not change the production application or perform real file operations.
