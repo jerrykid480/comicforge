@@ -53,3 +53,11 @@ The header includes the Activity summary control, with a status indicator. Click
 - Kept Rename-specific controls: filename tokens, issue and volume padding, per-file editable filename stems, duplicate checks, unchanged-file detection, confirmation, and per-file result statuses.
 - Fixed the selected-file count used by the footer, removed the duplicate archive extension in the format example, and made the example update as the format is typed.
 - The workflow remains a mockup demonstration. Refresh, validation, and confirmation do not rename real archives.
+
+
+### Rename screen focus correction
+
+- Reworked Rename into a single-column workspace so the per-file proposed names occupy the main available width.
+- Reduced filename settings to a compact summary row. The format, padding, and token controls open only when requested.
+- Kept inline per-file filename editing, validation statuses, progress, results, refresh, and apply actions visible as the primary workflow.
+- The change is limited to the prototype and does not rename real archive files.
