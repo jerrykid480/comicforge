@@ -10,18 +10,24 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from pathlib import PurePosixPath
 from typing import BinaryIO, Callable
 
 import rarfile
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
+from archive_manager.services.archive_entries import (
+    archive_member_path,
+    comicinfo_entries,
+    image_page_entries,
+    is_archive_regular_file,
+    natural_sort_key,
+    natural_sorted,
+)
 from archive_manager.services.comicinfo_xml import read_comicinfo_xml, ComicInfoXmlError
 from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
 from archive_manager.services.filename_parser import parse_comic_filename
 
-IMAGE_EXTENSIONS = {".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 MAX_ARCHIVE_ENTRIES = 10_000
 MAX_COMICINFO_BYTES = 2 * 1024 * 1024
 MAX_COVER_SOURCE_BYTES = 32 * 1024 * 1024
@@ -31,18 +37,6 @@ COVER_LIGHTBOX_SIZE = (2400, 2400)
 
 class ArchiveInspectionError(ValueError):
     """Raised when an archive cannot be safely inspected."""
-
-
-def _natural_key(value: str) -> list[tuple[int, object]]:
-    return [
-        (0, int(part)) if part.isdigit() else (1, part.casefold())
-        for part in re.split(r"(\d+)", value)
-    ]
-
-
-def _archive_member_path(name: str) -> PurePosixPath:
-    """Interpret archive member paths consistently, regardless of slash style."""
-    return PurePosixPath(name.replace("\\", "/"))
 
 
 def _local_name(tag: str) -> str:
@@ -57,21 +51,13 @@ def _parse_comicinfo(xml_bytes: bytes) -> dict[str, object]:
         raise ArchiveInspectionError(str(exc)) from exc
 
 
-def _is_directory(entry: object) -> bool:
-    check = getattr(entry, "is_dir", None) or getattr(entry, "isdir", None)
-    return bool(check()) if callable(check) else False
-
-
 def _is_password_protected(entry: object) -> bool:
     check = getattr(entry, "needs_password", None)
     return bool(check()) if callable(check) else False
 
 
 def _is_regular_file(entry: object) -> bool:
-    check = getattr(entry, "is_file", None)
-    if callable(check):
-        return bool(check())
-    return not _is_directory(entry)
+    return is_archive_regular_file(entry)
 
 
 def _inspection_result(
@@ -88,33 +74,24 @@ def _inspection_result(
         raise ArchiveInspectionError(str(exc)) from exc
 
     files = [entry for entry in entries if _is_regular_file(entry)]
-    names = [str(getattr(entry, "filename")) for entry in files]
-    image_names = sorted(
-        (
-            name for name in names
-            if _archive_member_path(name).suffix.casefold() in IMAGE_EXTENSIONS
-            and not _archive_member_path(name).as_posix().startswith("__MACOSX/")
-        ),
-        key=_natural_key,
+    image_names = natural_sorted(
+        str(getattr(entry, "filename")) for entry in image_page_entries(files)
     )
 
-    comicinfo_entries = [
-        entry for entry in files
-        if _archive_member_path(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
-    ]
-    if len(comicinfo_entries) > 1:
+    comicinfo_matches = comicinfo_entries(files)
+    if len(comicinfo_matches) > 1:
         if not allow_duplicate_comicinfo:
             raise ArchiveInspectionError("Archive contains multiple ComicInfo.xml files")
         newest = max(
-            enumerate(comicinfo_entries),
+            enumerate(comicinfo_matches),
             key=lambda item: (tuple(getattr(item[1], "date_time", ())), item[0]),
         )[1]
-        comicinfo_entries = [newest]
+        comicinfo_matches = [newest]
 
     metadata = None
     metadata_schema_valid = None
-    if comicinfo_entries:
-        info = comicinfo_entries[0]
+    if comicinfo_matches:
+        info = comicinfo_matches[0]
         if int(getattr(info, "file_size", 0)) > MAX_COMICINFO_BYTES:
             raise ArchiveInspectionError("ComicInfo.xml exceeds the 2 MiB safety limit")
         if _is_password_protected(info):
@@ -140,7 +117,7 @@ def _inspection_result(
             filename_metadata["issue_number"] = f"{sign}{int(digits)}{suffix}"
 
     filename_derived_fields: list[str] = []
-    if comicinfo_entries:
+    if comicinfo_matches:
         metadata = metadata or {}
         for field, value in filename_metadata.items():
             current = metadata.get(field)
@@ -151,10 +128,10 @@ def _inspection_result(
         metadata = filename_metadata or None
         filename_derived_fields = list(filename_metadata) if metadata else []
 
-    metadata_source = "ComicInfo.xml" if comicinfo_entries else "Filename" if metadata else None
+    metadata_source = "ComicInfo.xml" if comicinfo_matches else "Filename" if metadata else None
 
     return {
-        "filename": _archive_member_path(source_name).name,
+        "filename": archive_member_path(source_name).name,
         "archive_type": archive_type,
         "valid": True,
         "entry_count": len(entries),
@@ -225,7 +202,7 @@ def _cover_member_order(
     names: list[str], metadata: dict[str, object] | None = None,
 ) -> list[str]:
     """Order pages with ComicInfo FrontCover designation ahead of filename fallback."""
-    natural_names = sorted(names, key=_natural_key)
+    natural_names = sorted(names, key=natural_sort_key)
     preferred: list[str] = []
     pages = metadata.get("pages") if isinstance(metadata, dict) else None
     if isinstance(pages, list):
@@ -239,7 +216,7 @@ def _cover_member_order(
             if 0 <= image_index < len(natural_names):
                 preferred.append(natural_names[image_index])
     for name in natural_names:
-        stem = _archive_member_path(name).stem.casefold().replace(" ", "").replace("-", "").replace("_", "")
+        stem = archive_member_path(name).stem.casefold().replace(" ", "").replace("-", "").replace("_", "")
         if stem in {"cover", "frontcover"}:
             preferred.append(name)
             break
@@ -259,11 +236,7 @@ def _cover_member_name(
 
 
 def _archive_cover_metadata(entries: list[object], read_member: Callable[[object], bytes]) -> dict[str, object] | None:
-    comicinfo = [
-        entry for entry in entries
-        if _is_regular_file(entry)
-        and _archive_member_path(str(getattr(entry, "filename"))).name.casefold() == "comicinfo.xml"
-    ]
+    comicinfo = comicinfo_entries(entries)
     if not comicinfo:
         return None
     if len(comicinfo) > 1:
@@ -333,7 +306,7 @@ def extract_cover_image_bytes(
     """
     if page_index < 0 or page_index > 7:
         raise ArchiveInspectionError("Only the first eight archive pages can be previewed for identification")
-    suffix = PurePosixPath(source_name).suffix.casefold()
+    suffix = archive_member_path(source_name).suffix.casefold()
     try:
         file_obj.seek(0)
         if suffix == ".cbz":
@@ -343,12 +316,8 @@ def extract_cover_image_bytes(
                     validate_archive_entries(entries)
                 except UnsafeArchiveError as exc:
                     raise ArchiveInspectionError(str(exc)) from exc
-                image_infos = [
-                    info for info in entries if not info.is_dir()
-                    and _archive_member_path(info.filename).suffix.casefold() in IMAGE_EXTENSIONS
-                    and not _archive_member_path(info.filename).as_posix().startswith("__MACOSX/")
-                ]
-                names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
+                image_infos = image_page_entries(entries)
+                names = natural_sorted(str(info.filename) for info in image_infos)
                 if not names:
                     raise ArchiveInspectionError("Archive does not contain a cover image")
                 metadata = _archive_cover_metadata(entries, lambda info: _read_zip_member(archive, info))
@@ -370,12 +339,8 @@ def extract_cover_image_bytes(
                     validate_archive_entries(entries)
                 except UnsafeArchiveError as exc:
                     raise ArchiveInspectionError(str(exc)) from exc
-                image_infos = [
-                    info for info in entries if _is_regular_file(info)
-                    and _archive_member_path(str(info.filename)).suffix.casefold() in IMAGE_EXTENSIONS
-                    and not _archive_member_path(str(info.filename)).as_posix().startswith("__MACOSX/")
-                ]
-                names = sorted((str(info.filename) for info in image_infos), key=_natural_key)
+                image_infos = image_page_entries(entries)
+                names = natural_sorted(str(info.filename) for info in image_infos)
                 if not names:
                     raise ArchiveInspectionError("Archive does not contain a cover image")
                 metadata = _archive_cover_metadata(entries, lambda info: _read_rar_member(archive, info))

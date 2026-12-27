@@ -9,13 +9,14 @@ import shutil
 import tempfile
 import zipfile
 from datetime import date
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 
 from defusedxml import ElementTree as SafeET
 
 from archive_manager.services.archive_safety import validate_archive_entries
+from archive_manager.services.archive_entries import archive_member_path, comicinfo_entries
 from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
     read_comicinfo_xml,
@@ -434,7 +435,7 @@ def _merge(existing: dict[str, Any], sources: list[dict[str, Any]]) -> dict[str,
 
 
 def _legacy_kind(raw: bytes, name: str) -> tuple[str | None, dict[str, Any]]:
-    suffix = PurePosixPath(name).suffix.casefold()
+    suffix = archive_member_path(name).suffix.casefold()
     if suffix == ".acbf":
         return "acbf", parse_acbf(raw)
     root = _parse_xml(raw)
@@ -498,25 +499,22 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
             entries = original.infolist()
             validate_archive_entries(entries)
             comment = original.comment
-            comicinfo_entries = [
-                info for info in entries
-                if not info.is_dir() and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
-            ]
-            duplicate_comicinfo = len(comicinfo_entries) > 1
+            comicinfo_matches = comicinfo_entries(entries)
+            duplicate_comicinfo = len(comicinfo_matches) > 1
             if duplicate_comicinfo and not dry_run:
                 return {"migrated": False, "reason": "multiple_comicinfo"}
             if duplicate_comicinfo:
                 newest = max(
-                    enumerate(comicinfo_entries),
+                    enumerate(comicinfo_matches),
                     key=lambda item: (tuple(item[1].date_time), item[0]),
                 )[1]
-                comicinfo_entries = [newest]
+                comicinfo_matches = [newest]
             legacy_members: dict[str, tuple[str, dict[str, Any]]] = {}
             for info in entries:
                 if info.is_dir():
                     continue
-                name = info.filename.replace("\\", "/")
-                suffix = PurePosixPath(name).suffix.casefold()
+                name = archive_member_path(info.filename).as_posix()
+                suffix = archive_member_path(name).suffix.casefold()
                 if suffix not in {".xml", ".acbf"}:
                     continue
                 if info.file_size > MAX_LEGACY_METADATA_BYTES:
@@ -536,8 +534,8 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
                     "duplicate_comicinfo": duplicate_comicinfo,
                 }
             existing_xml = b"<ComicInfo />"
-            if comicinfo_entries:
-                info = comicinfo_entries[0]
+            if comicinfo_matches:
+                info = comicinfo_matches[0]
                 if info.file_size > MAX_LEGACY_METADATA_BYTES:
                     raise LegacyMetadataError("ComicInfo.xml exceeds the migration size limit")
                 existing_xml = original.read(info)
@@ -582,10 +580,10 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
                 output.comment = b"" if has_comicbookinfo else comment
                 wrote_comicinfo = False
                 for info in entries:
-                    name = info.filename.replace("\\", "/")
+                    name = archive_member_path(info.filename).as_posix()
                     if name in removed_names:
                         continue
-                    if comicinfo_entries and info is comicinfo_entries[0]:
+                    if comicinfo_matches and info is comicinfo_matches[0]:
                         output.writestr(info, comicinfo_xml)
                         wrote_comicinfo = True
                     elif info.is_dir():
@@ -607,9 +605,9 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
             names = [item.filename.casefold() for item in check.infolist()]
             if any(name in {member.casefold() for member in removed_names} for name in names):
                 raise LegacyMetadataError("Legacy metadata member remains after migration")
-            if sum(PurePosixPath(name).name.casefold() == "comicinfo.xml" for name in names) != 1:
+            if len(comicinfo_entries(check.infolist())) != 1:
                 raise LegacyMetadataError("Migrated archive must contain exactly one ComicInfo.xml")
-            xml = check.read(next(item for item in check.infolist() if PurePosixPath(item.filename).name.casefold() == "comicinfo.xml"))
+            xml = check.read(comicinfo_entries(check.infolist())[0])
             read_comicinfo_xml(xml)
         with temporary.open("rb") as stream:
             inspection = inspect_cbz(stream, source.name)

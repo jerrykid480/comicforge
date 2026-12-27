@@ -9,16 +9,21 @@ import subprocess
 import tempfile
 import zipfile
 from collections.abc import Callable
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 import rarfile
 from zipremove import ZipFile as RepackingZipFile
 
 from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
+from archive_manager.services.archive_entries import (
+    archive_member_path,
+    comicinfo_entries,
+    image_page_entries,
+    is_comicinfo_entry,
+    natural_sorted,
+)
 from archive_manager.services.archive_inspector import (
-    IMAGE_EXTENSIONS,
     ArchiveInspectionError,
-    _natural_key,
     inspect_cbz,
     inspect_cbr,
 )
@@ -40,11 +45,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _comicinfo_entries(infos: list[zipfile.ZipInfo]) -> list[zipfile.ZipInfo]:
-    return [
-        info for info in infos
-        if not info.is_dir()
-        and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
-    ]
+    return [info for info in comicinfo_entries(infos)]
 
 
 def _archive_member_signature(path: Path) -> list[tuple[str, int, int, int]]:
@@ -53,7 +54,7 @@ def _archive_member_signature(path: Path) -> list[tuple[str, int, int, int]]:
             (info.filename, info.CRC, info.file_size, info.compress_size)
             for info in archive.infolist()
             if not info.is_dir()
-            and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() != "comicinfo.xml"
+            and not is_comicinfo_entry(info)
         ]
 
 
@@ -142,14 +143,7 @@ def _read_zip_comment(path: Path) -> bytes:
 
 def _cbr_page_names(entries: list[object]) -> list[str]:
     """Return image member names in the same natural order used by inspection."""
-    names = [
-        str(entry.filename)
-        for entry in entries
-        if not entry.is_dir()
-        and PurePosixPath(str(entry.filename).replace("\\", "/")).suffix.casefold() in IMAGE_EXTENSIONS
-        and not PurePosixPath(str(entry.filename).replace("\\", "/")).as_posix().startswith("__MACOSX/")
-    ]
-    return sorted(names, key=_natural_key)
+    return natural_sorted(str(entry.filename) for entry in image_page_entries(entries))
 
 
 def _run_bsdtar_conversion(source: Path, temporary: Path) -> None:
@@ -203,10 +197,7 @@ def _convert_cbr_with_rarfile(
         entries = original.infolist()
         validate_archive_entries(entries)
         files = [entry for entry in entries if not entry.is_dir()]
-        metadata_entries = [
-            entry for entry in files
-            if PurePosixPath(str(entry.filename).replace("\\", "/")).name.casefold() == "comicinfo.xml"
-        ]
+        metadata_entries = comicinfo_entries(files)
         if len(metadata_entries) > 1:
             raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
         if metadata_entries:
@@ -224,7 +215,7 @@ def _convert_cbr_with_rarfile(
         progress_completed = 0
         with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
             for info in entries:
-                name = str(info.filename).replace("\\", "/")
+                name = archive_member_path(str(info.filename)).as_posix()
                 if info.is_dir() and not name.endswith("/"):
                     name += "/"
                 try:
@@ -294,14 +285,8 @@ def stage_cbr_as_cbz_metadata_update(
             _run_bsdtar_conversion(source, temporary)
             _patch_converted_comicinfo(temporary, updates)
             with zipfile.ZipFile(temporary, "r") as converted_zip:
-                converted_pages = sorted(
-                    (
-                        info.filename for info in converted_zip.infolist()
-                        if not info.is_dir()
-                        and PurePosixPath(info.filename.replace("\\", "/")).suffix.casefold() in IMAGE_EXTENSIONS
-                        and not PurePosixPath(info.filename.replace("\\", "/")).as_posix().startswith("__MACOSX/")
-                    ),
-                    key=_natural_key,
+                converted_pages = natural_sorted(
+                    str(info.filename) for info in image_page_entries(converted_zip.infolist())
                 )
             if converted_pages != expected_pages:
                 raise CBZWriteError("bsdtar changed page names or order")
@@ -444,13 +429,8 @@ def stage_cbz_cover_replacement(
             matches = [info for info in entries if not info.is_dir() and info.filename == replacement_name]
             if len(matches) != 1:
                 raise CBZWriteError("The selected cover filename is missing or ambiguous")
-            image_infos = [
-                info for info in entries
-                if not info.is_dir()
-                and PurePosixPath(info.filename.replace("\\", "/")).suffix.casefold() in IMAGE_EXTENSIONS
-                and not PurePosixPath(info.filename.replace("\\", "/")).as_posix().startswith("__MACOSX/")
-            ]
-            folders = {str(PurePosixPath(info.filename.replace("\\", "/")).parent) for info in image_infos}
+            image_infos = image_page_entries(entries)
+            folders = {str(archive_member_path(info.filename).parent) for info in image_infos}
             if len(folders) > 1:
                 raise CBZWriteError(
                     "Cannot replace the cover. This archive contains comic pages in multiple folders. "
@@ -460,7 +440,7 @@ def stage_cbz_cover_replacement(
                 )
             if matches[0] not in image_infos:
                 raise CBZWriteError("The selected cover entry is not a supported comic image")
-            image_names = sorted((info.filename for info in image_infos), key=_natural_key)
+            image_names = natural_sorted(info.filename for info in image_infos)
             cover_index = image_names.index(replacement_name)
             metadata_entries = _comicinfo_entries(entries)
             if len(metadata_entries) > 1:
@@ -584,7 +564,7 @@ def stage_cbr_without_comicinfo(
             entries = original.infolist()
             validate_archive_entries(entries)
             files = [i for i in entries if not i.is_dir()]
-            metadata_entries = [i for i in files if PurePosixPath(str(i.filename).replace("\\", "/")).name.casefold() == "comicinfo.xml"]
+            metadata_entries = comicinfo_entries(files)
             if not metadata_entries:
                 raise CBZWriteError("This archive does not contain ComicInfo.xml")
             progress_total = sum(
@@ -596,7 +576,7 @@ def stage_cbr_without_comicinfo(
                 progress_callback(0, progress_total)
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 for info in entries:
-                    name = str(info.filename).replace("\\", "/")
+                    name = archive_member_path(str(info.filename)).as_posix()
                     if any(info is item for item in metadata_entries):
                         continue
                     zi = zipfile.ZipInfo(name, date_time=tuple(getattr(info, "date_time", (1980, 1, 1, 0, 0, 0))))
@@ -654,7 +634,7 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
             metadata = [
                 (index, info) for index, info in enumerate(entries)
                 if not info.is_dir()
-                and PurePosixPath(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
+                and is_comicinfo_entry(info)
             ]
             if len(metadata) < 2:
                 raise CBZWriteError("Archive does not contain multiple ComicInfo.xml files")
