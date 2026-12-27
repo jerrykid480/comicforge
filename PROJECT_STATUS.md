@@ -22,7 +22,7 @@
 
 
 
-**ComicVine cover matching:** The follow-up approved 2026-12-27 narrows comparison to transformations of the ComicInfo-aware front cover against ComicVine's primary issue image. Interior-page hashing and associated gallery-image expansion are removed because the API does not expose issue gallery variants. Original/medium/small URLs remain only as download-failure resolution fallback. Existing thresholds, contrast normalization, and conservative mismatch handling are retained. Implementation and CI verification are tracked in the current PR.
+**ComicVine cover matching:** Front-cover-only comparison is implemented and merged in PR #405 (`9c86ced33044b649f291b682d1eaf85debee9529`). Only transformations of the ComicInfo-aware front cover are compared with the primary ComicVine issue image. Interior-page hashing and gallery expansion are removed; lower-resolution URLs are used only after a preferred-image download failure. Existing thresholds, contrast normalization, and conservative mismatch handling are retained. The next optimization, local front-cover fingerprint caching with metadata-based invalidation and a 30-day TTL, is being implemented in the current PR.
 
 **Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity checks while application tests, configuration validation, and Docker builds are skipped. `.dockerignore` excludes `mockups/` from the build context.
 
