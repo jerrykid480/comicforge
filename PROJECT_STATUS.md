@@ -336,3 +336,6 @@ The owner approved three focused changes from the post-upgrade engineering revie
 - A real frontend/backend Playwright integration workflow uses a synthetic CBZ in isolated temporary storage, saves metadata, and verifies the persisted archive through the live API.
 
 Implemented in PR #409. Application CI run #52124627079 passed all 10 jobs, including all three Python versions, both Node versions, the full-stack browser integration test, Docker image build, and Docker smoke test. No broad refactor or changes to ComicVine identity rules are included.
+
+
+CI branch-protection compatibility is preserved: aggregate required checks keep the original `Backend tests` and `Frontend identification tests and build` names and fail if any corresponding matrix leg fails.
