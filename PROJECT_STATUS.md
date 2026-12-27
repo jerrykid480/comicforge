@@ -1,4 +1,4 @@
-**Mobile workspace usability:** Owner-approved changes are implemented in PR #413 (CI rerun pending after two browser-test fixes): mode-specific mobile file-selection controls, manual filename editing in the mobile Rename preview, accessible Bulk Edit and Identify footer actions above bottom navigation, Home reset to the initial file-selection view, and a focused Auto Run modal instead of the underlying two-panel workspace. Desktop behavior and metadata/rename semantics remain unchanged. Regression coverage is being added to the Playwright mobile workflows.
+**Mobile workspace usability:** Owner-approved changes are implemented in PR #413 (final mobile Bulk Edit footer spacing correction in progress after CI run #1979): mode-specific mobile file-selection controls, manual filename editing in the mobile Rename preview, accessible Bulk Edit and Identify footer actions above bottom navigation, Home reset to the initial file-selection view, and a focused Auto Run modal instead of the underlying two-panel workspace. Desktop behavior and metadata/rename semantics remain unchanged. Regression coverage is being added to the Playwright mobile workflows.
 
 **ComicInfo XML clean reconstruction:** Completed in merged PR #410 (`d3b260c53efa343441df50e2e82633d839fb0c66`). Legacy XML is parsed into normalized values, requested changes are applied, and a completely new canonical XML tree is serialized. Source elements, attributes, nested markup, and ordering are not reused. Supported metadata, including ComicForge `OfficialSeries` and page metadata, is retained; unsupported fields are discarded. Output is validated against the pinned ComicInfo v2.0 schema. Regression coverage includes legacy casing, source-structure removal, page normalization, and duplicate recognized fields. The owner confirmed the reported save error is fixed.
 
@@ -239,7 +239,7 @@ CR-001 is resolved. The approved CBZ copy-and-patch optimization is implemented 
 ## Current follow-up
 
 - The shared ComicVine identification refactor is complete in merged PR #334. The main-branch post-merge workflow passed all seven jobs and published the Docker image.
-- The three previously failing `Y: The Last Man` volumes remain undiagnosed. Their archive compatibility issue can be investigated separately if the owner returns to it; no error popup is retained in the file list.
+- **Resolved:** The owner confirms all three previously failing `Y: The Last Man` volumes now work. The outstanding issue is closed. The exact diagnosis and corrective change were not recorded, so this status entry does not attribute a specific technical cause.
 
 ## Verification required when resuming work
 
