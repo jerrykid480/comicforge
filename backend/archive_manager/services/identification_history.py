@@ -11,6 +11,7 @@ import threading
 from pathlib import Path
 
 from .storage_paths import StoragePaths
+from .text_matching import match_key
 from typing import Any
 
 _LOCK = threading.RLock()
