@@ -4,6 +4,7 @@ import sqlite3
 
 from archive_manager.services import storage_paths
 from archive_manager.services.app_settings import AppSettingsStore
+from archive_manager.services.cache_store import CacheStore
 from archive_manager.services.move_history import (
     get_move_destination,
     get_move_destinations,
@@ -15,6 +16,7 @@ from archive_manager.services.move_history import (
 def test_move_history_uses_application_database_and_survives_cache_schema(tmp_path, monkeypatch):
     monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     AppSettingsStore(tmp_path)
+    cache = CacheStore(tmp_path)
 
     assert record_move_destinations([("The Batman", "/comics/Batman")]) == ["the batman"]
     assert get_move_destination("  THE   BATMAN ") == {
@@ -22,7 +24,7 @@ def test_move_history_uses_application_database_and_survives_cache_schema(tmp_pa
         "destination": "/comics/Batman",
     }
 
-    cache_path = tmp_path / "cache" / "application.sqlite3"
+    cache_path = cache.db_path
     with sqlite3.connect(cache_path) as connection:
         tables = {
             row[0] for row in connection.execute(
@@ -30,6 +32,12 @@ def test_move_history_uses_application_database_and_survives_cache_schema(tmp_pa
             )
         }
     assert "series_move_destinations" not in tables
+
+    with sqlite3.connect(tmp_path / "settings.sqlite3") as connection:
+        application_tables = {row[0] for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        )}
+    assert "series_move_destinations" in application_tables
 
 
 def test_move_history_preserves_conservative_normalization():
