@@ -18,7 +18,7 @@
 
 ## ComicVine request scheduling
 
-**Status: In progress in `feature/comicvine-persistent-rate-scheduler`.** Implement a durable per-credential, per-resource rolling request budget based on ComicTagger's custom-key behavior (10 requests per 10 seconds and 200 per hour). The 10/10-second burst is not an official ComicVine guarantee. Persist reservations in the application database, preserve cache/coalescing semantics and existing provider backoff, and show wait states in Manual Identify and Auto Run. Validate concurrency, restart persistence, endpoint normalization, independent credential/resource budgets, and existing identification behavior before merge. This work is separate from cover hashing and Auto Run concurrency optimization.
+**Status: Complete in merged PR #403.** A durable per-credential, per-resource rolling request budget uses the ComicTagger-observed custom-key windows of 10 requests per 10 seconds and 200 per hour. The burst value is not an official ComicVine guarantee. Reservations persist in the application database, cache/coalescing semantics and provider backoff remain intact, and wait states appear in Manual Identify and Auto Run. Regression coverage validates concurrency, restart persistence, endpoint normalization, independent credential/resource budgets, cache behavior, and failed requests. PR and post-merge Application CI passed all seven jobs. This work remains separate from cover hashing and Auto Run concurrency optimization.
 
 ## Post-upgrade engineering review
 
