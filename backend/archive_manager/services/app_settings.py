@@ -18,6 +18,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "identify_result_layout": "grid",
     "auto_repair": False,
     "comicvine_search_include_title": True,
+    "comicvine_match_to_official_series": False,
 }
 
 
