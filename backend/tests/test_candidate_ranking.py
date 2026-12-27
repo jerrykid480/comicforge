@@ -479,3 +479,26 @@ def test_confirmed_history_preference_suppresses_global_publisher_popularity():
     assert ranked[0].volume["id"] == 60
     assert next(item for item in ranked[0].evidence if item.code == "publisher").score == 24
     assert all(item.code != "publisher_priority" for item in ranked[0].evidence)
+
+
+def test_title_matching_preserves_leading_article_and_repositions_trailing_article():
+    from archive_manager.services.candidate_ranking import normalize_title
+
+    assert normalize_title("Batman, The") == "the batman"
+    assert normalize_title("The Batman") == "the batman"
+    assert normalize_title("Batman") == "batman"
+    assert normalize_title("The Batman") != normalize_title("Batman")
+
+
+def test_title_matching_keeps_unicode_letters_and_folds_accents():
+    from archive_manager.services.candidate_ranking import normalize_title
+
+    assert normalize_title("ドラゴンボール") == "ドラゴンボール"
+    assert normalize_title("Ñandú") == "nandu"
+    assert normalize_title("Человек-Паук") == "человек паук"
+
+
+def test_title_matching_keeps_series_year_variants_consistent():
+    from archive_manager.services.candidate_ranking import normalize_title
+
+    assert normalize_title("Nightwing (2016)") == normalize_title("Nightwing")
