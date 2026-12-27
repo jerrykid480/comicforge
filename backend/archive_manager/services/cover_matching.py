@@ -140,11 +140,19 @@ def _distances(local: CoverHashes, remote: CoverHashes) -> tuple[int, int, int]:
     )
 
 
-def _cached_provider_hashes(url: str, raw: bytes, cache_store) -> tuple[CoverHashes, CoverHashes]:
-    """Cache original and contrast-normalized provider hashes together."""
+def _cached_provider_hashes(
+    url: str,
+    raw: bytes,
+    cache_store,
+    *,
+    include_normalized: bool = True,
+) -> tuple[CoverHashes, CoverHashes | None]:
+    """Cache original hashes, computing contrast-normalized hashes only on weak matches."""
     key = hashlib.sha256(
         f"{COVER_MATCH_ALGORITHM_VERSION}:hash:{url}".encode("utf-8")
     ).hexdigest()
+    original = None
+    normalized = None
     try:
         cached = cache_store.get_json("provider_response", key)
         if isinstance(cached, dict):
@@ -158,32 +166,39 @@ def _cached_provider_hashes(url: str, raw: bytes, cache_store) -> tuple[CoverHas
                 cached.get("normalized_difference_hash"),
                 cached.get("normalized_perceptual_hash"),
             )
-            if all(isinstance(value, int) and 0 <= value < 2**64 for value in original_values + normalized_values):
-                return (
-                    CoverHashes(
-                        average_hash=original_values[0],
-                        difference_hash=original_values[1],
-                        perceptual_hash=original_values[2],
-                    ),
-                    CoverHashes(
-                        average_hash=normalized_values[0],
-                        difference_hash=normalized_values[1],
-                        perceptual_hash=normalized_values[2],
-                    ),
+            if all(isinstance(value, int) and 0 <= value < 2**64 for value in original_values):
+                original = CoverHashes(
+                    average_hash=original_values[0],
+                    difference_hash=original_values[1],
+                    perceptual_hash=original_values[2],
                 )
+            if all(isinstance(value, int) and 0 <= value < 2**64 for value in normalized_values):
+                normalized = CoverHashes(
+                    average_hash=normalized_values[0],
+                    difference_hash=normalized_values[1],
+                    perceptual_hash=normalized_values[2],
+                )
+            if original is not None and (not include_normalized or normalized is not None):
+                return original, normalized
     except (AttributeError, TypeError, ValueError):
         pass
 
-    original = compute_cover_hashes(raw)
-    normalized = compute_contrast_normalized_cover_hashes(raw)
-    cache_store.put_json("provider_response", key, {
+    if original is None:
+        original = compute_cover_hashes(raw)
+    if include_normalized and normalized is None:
+        normalized = compute_contrast_normalized_cover_hashes(raw)
+    cache_value = {
         "average_hash": original.average_hash,
         "difference_hash": original.difference_hash,
         "perceptual_hash": original.perceptual_hash,
-        "normalized_average_hash": normalized.average_hash,
-        "normalized_difference_hash": normalized.difference_hash,
-        "normalized_perceptual_hash": normalized.perceptual_hash,
-    })
+    }
+    if normalized is not None:
+        cache_value.update({
+            "normalized_average_hash": normalized.average_hash,
+            "normalized_difference_hash": normalized.difference_hash,
+            "normalized_perceptual_hash": normalized.perceptual_hash,
+        })
+    cache_store.put_json("provider_response", key, cache_value)
     return original, normalized
 
 
@@ -207,13 +222,15 @@ def compare_cover_variants(
     downloaded: list[tuple[int, str, CoverHashes, CoverHashes]] = []
     failures = 0
     primary_url = urls[0]
+    primary_raw = None
+    primary_hash = None
     try:
         primary_raw = fetch_provider_image(primary_url, cache_store)
-        primary_hash, primary_normalized_hash = _cached_provider_hashes(primary_url, primary_raw, cache_store)
-        downloaded.append((0, primary_url, primary_hash, primary_normalized_hash))
+        primary_hash, _ = _cached_provider_hashes(
+            primary_url, primary_raw, cache_store, include_normalized=False,
+        )
     except (HTTPError, URLError, OSError, ValueError, TimeoutError, TypeError):
         failures += 1
-        primary_hash = None
 
     first_pass = _distances(canonical.hashes, primary_hash) if primary_hash is not None else None
     strong_primary = bool(
@@ -233,6 +250,7 @@ def compare_cover_variants(
             "matched_local_page_index": canonical.page_index,
             "matched_image_index": 0,
             "matched_transformation": canonical.transformation,
+            "matched_provider_transformation": "original",
             "matching_pass": "primary",
             "confidence_margin": None,
             "local_variants_compared": 1,
@@ -241,12 +259,22 @@ def compare_cover_variants(
             "algorithm_version": COVER_MATCH_ALGORITHM_VERSION,
         }
 
-    # Only a weak or unavailable primary image triggers alternate-image downloads.
+    # Only a weak or unavailable primary image triggers normalized hashes and alternate downloads.
+    if primary_hash is not None and primary_raw is not None:
+        _, primary_normalized_hash = _cached_provider_hashes(
+            primary_url, primary_raw, cache_store, include_normalized=True,
+        )
+        if primary_normalized_hash is not None:
+            downloaded.append((0, primary_url, primary_hash, primary_normalized_hash))
+
     for image_index, url in enumerate(urls[1:], start=1):
         try:
             raw = fetch_provider_image(url, cache_store)
-            original_hash, normalized_hash = _cached_provider_hashes(url, raw, cache_store)
-            downloaded.append((image_index, url, original_hash, normalized_hash))
+            original_hash, normalized_hash = _cached_provider_hashes(
+                url, raw, cache_store, include_normalized=True,
+            )
+            if normalized_hash is not None:
+                downloaded.append((image_index, url, original_hash, normalized_hash))
         except (HTTPError, URLError, OSError, ValueError, TimeoutError, TypeError):
             failures += 1
 
