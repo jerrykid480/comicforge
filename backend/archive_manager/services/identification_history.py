@@ -8,19 +8,13 @@ from __future__ import annotations
 import re
 import sqlite3
 import threading
-from pathlib import Path
 
 from .application_database import connect_application_database
-from .storage_paths import StoragePaths
 from .text_matching import match_key
 from typing import Any
 
 _LOCK = threading.RLock()
 SERIES_HISTORY_TTL_DAYS = 365
-
-
-def _database_path() -> Path:
-    return StoragePaths().settings_database
 
 
 def _connect() -> sqlite3.Connection:
