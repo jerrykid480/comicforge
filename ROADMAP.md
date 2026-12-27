@@ -1,3 +1,7 @@
+
+
+**Mockups directory CI and Docker exclusion:** Approved and implemented in the current PR. Changes under `mockups/` are classified like documentation-only changes, so repository-integrity checks remain active while application tests, frontend build, Compose validation, and Docker build/publishing are skipped when mockups are the only non-documentation changes. `.dockerignore` excludes `mockups/` from the Docker build context.
+
 # ComicForge Roadmap
 
 **Official series search field:** Implemented and merged in PR #354. The Series-adjacent editor manages the ComicForge-owned `<OfficialSeries>` XML extension. Its Copy Series action is presented as an icon inside the Official series name input and fills that input from the current Series value without saving. Manual Identify and Auto Run use it for ComicVine searches when nonblank, otherwise falling back to `Series`, while preserving the preferred `Series` value in identification proposals. The pinned upstream ComicInfo v2.0 XSD remains unchanged; only this recognized extension is removed from the validation copy, and unrelated unknown XML remains unsupported. The inline copy-icon refinement is in progress in a separate UI PR. The Official series editor is collapsed by default and does not carry its open state to another comic.
