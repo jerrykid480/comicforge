@@ -502,3 +502,15 @@ Application CI run #1662 again failed only the Move navigation-lock test. The pr
 **Correction:** Update the Move regression setup to select and inspect both comics before starting the move. After the first comic is moved, the second inspected comic remains available, allowing the test to distinguish an operation lock that failed to release from the expected no-active-comic state.
 
 **Verification:** Application CI run #1664 (commit `964a6f9ec68e4ff95b33b7a49efa6d4d59233f66`) passed all seven jobs, including the browser workflow regression suite and repository integrity. The corrected two-comic fixture passed.
+
+
+### CR-028: PR #354 regression assertions did not match the existing XML contract and scoped UI
+
+**Severity:** Medium, Application CI blocker  
+**Area:** `backend/tests/test_comicinfo_xml.py`, `frontend/e2e/workflows.spec.mjs`
+
+Application CI run #1706 for PR #354 reported 505 backend tests passing and two failing, plus 32 browser tests passing and one failing. The metadata contract test assumed every editable field must appear in a standard metadata group, but the new ComicForge-owned `OfficialSeries` field is intentionally editable while remaining outside standard groups and Bulk Edit. A second assertion incorrectly expected the save-normalization path to reject unknown legacy XML, although the established contract deliberately discards unsupported elements during save; direct pinned-XSD validation remains responsible for rejecting unsupported XML. The browser regression used an unscoped `.metadata-field-name` locator, so the newly added Series edit button was counted alongside the Issue title search control.
+
+**Correction:** Keep `OfficialSeries` editable and outside standard groups, explicitly exclude ComicForge extensions from the standard-group equality assertion, and assert that save normalization discards unrelated legacy elements. Scope the browser assertion to the Issue title label itself. No production behavior is changed by these test corrections.
+
+**Verification:** Awaiting a fresh Application CI run for the corrected PR head. PR #354 remains unmerged.
