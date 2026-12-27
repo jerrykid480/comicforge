@@ -26,6 +26,7 @@ This is the current register of project decisions that should guide future work.
 
 | Rename formatting example | Keep one backend filename formatter for Settings examples, rename previews, and actual renames. Do not duplicate token validation, number padding, or filename sanitization in the frontend. | Implemented in merged PR #338 |
 | Metadata field contract | Keep one backend-owned definition of supported metadata fields, labels, XML mappings, editor groups, control types, enumerations, and scalar validation. Both metadata editors consume the same API contract; ComicInfo serialization uses the same field mappings and scalar rules. Keep the pinned ComicInfo XSD authoritative for XML structure. Computed PageCount is read-only, and recognized draft extensions remain readable but are not editable or serialized. | Implemented in merged PR #340 |
+| ComicInfo schema updates | Do not run scheduled upstream schema monitoring or automatically open schema-update PRs. Keep the production XSD pinned and require deliberate manual review before changing it. Runtime validation against the pinned schema remains enabled. | Approved by owner 2026-12-27; monitoring automation removed in follow-up PR |
 | Archive formats | CBZ and CBR are supported. CB7 and other archive formats are not currently supported. | Current product scope |
 
 ## Explicit project-owner direction
