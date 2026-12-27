@@ -304,3 +304,31 @@ def test_official_series_extension_rejects_duplicates() -> None:
         validate_comicinfo_xml(
             b"<ComicInfo><OfficialSeries>TMNT</OfficialSeries><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
         )
+
+
+def test_save_rebuilds_all_xml_elements_from_normalized_values() -> None:
+    original = (
+        b'<comicinfo vendor="discard"><series><part>Batman</part></series>'
+        b'<writer>Frank Miller</writer><pages vendor="discard">'
+        b'<page Image="0" Type="FrontCover" VendorAttr="discard"/>'
+        b'</pages></comicinfo>'
+    )
+    updated = update_comicinfo_xml(original, {"title": "Year One"})
+
+    from xml.etree import ElementTree as ET
+    root = ET.fromstring(updated)
+    assert root.tag == "ComicInfo"
+    assert root.attrib == {}
+    assert [child.tag for child in root] == ["Title", "Series", "Writer", "Pages"]
+    assert root.findtext("Series") == "Batman"
+    assert root.findtext("Writer") == "Frank Miller"
+    page = root.find("Pages/Page")
+    assert page is not None
+    assert page.attrib == {"Image": "0", "Type": "FrontCover"}
+    assert all(not list(child) for child in root if child.tag != "Pages")
+
+
+def test_save_rejects_duplicate_legacy_case_insensitive_fields_before_rebuild() -> None:
+    original = b"<ComicInfo><Writer>A</Writer><writer>B</writer></ComicInfo>"
+    with pytest.raises(ComicInfoXmlError, match="duplicate Writer"):
+        update_comicinfo_xml(original, {"title": "Issue"})
