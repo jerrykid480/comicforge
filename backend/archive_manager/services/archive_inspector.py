@@ -10,7 +10,6 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from pathlib import PurePosixPath
 from typing import BinaryIO, Callable
 
 import rarfile
@@ -314,7 +313,7 @@ def extract_cover_image_bytes(
     """
     if page_index < 0 or page_index > 7:
         raise ArchiveInspectionError("Only the first eight archive pages can be previewed for identification")
-    suffix = PurePosixPath(source_name).suffix.casefold()
+    suffix = archive_member_path(source_name).suffix.casefold()
     try:
         file_obj.seek(0)
         if suffix == ".cbz":
