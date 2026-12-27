@@ -336,9 +336,9 @@ test("mobile Home keeps Open files and Open dir actions visible and usable", asy
 
 
 test("mobile file selection controls switch between Edit and Actions modes", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
   await openComic(page);
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const selectionHeading = page.getByRole("heading", { name: "Select File for Edit", exact: true });
   const selectAll = page.getByRole("button", { name: "Select All", exact: true });
@@ -360,9 +360,9 @@ test("mobile file selection controls switch between Edit and Actions modes", asy
 });
 
 test("mobile Home returns from a tool to the initial file-selection view", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
   await openComic(page);
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
   await nav.getByRole("button", { name: "Actions", exact: true }).click();
@@ -379,8 +379,8 @@ test("mobile Home returns from a tool to the initial file-selection view", async
 
 test("mobile Rename exposes the editable filename stem and preserves its extension", async ({ page }) => {
   const state = await launchApp(page);
-  await page.setViewportSize({ width: 390, height: 844 });
   await openComic(page);
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
   await nav.getByRole("button", { name: "Actions", exact: true }).click();
@@ -403,9 +403,9 @@ test("mobile Rename exposes the editable filename stem and preserves its extensi
 });
 
 test("mobile Bulk Edit action stays above the bottom navigation", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
   await openComic(page);
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
   await nav.getByRole("button", { name: "Actions", exact: true }).click();
@@ -423,9 +423,9 @@ test("mobile Bulk Edit action stays above the bottom navigation", async ({ page 
 });
 
 test("mobile Auto Run opens as a focused modal workspace", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
   await openComic(page);
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
   await nav.getByRole("button", { name: "Actions", exact: true }).click();
@@ -1149,7 +1149,6 @@ test("rename previews filenames and requires confirmation before applying", asyn
 
 
 test("mobile Identify keeps the Stage 3 confirmation action visible above navigation", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, {
     seriesSearchResponse: {
       automatic_selection: { candidate: null, reason: "series candidates remain ambiguous" },
