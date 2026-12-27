@@ -114,4 +114,4 @@ Approved implementation direction, 2026-12-27:
 - Valid ComicInfo XML metadata, including OfficialSeries for the ComicVine query, remains authoritative. Filename parsing fills missing metadata fields. Alternate filename interpretations are searched only when the request query is recognizably derived from the filename because the series metadata is absent.
 - Do not use filename disagreement to override a valid XML series, even when a saved cover comparison is inconclusive or mismatched.
 
-Status: Implementation and regression coverage are in progress on `fix/comicvine-cover-verification`. CI and review are pending.
+Status: Implemented in PR #357. Application CI run #52050600762 passed all seven jobs, including 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test.
