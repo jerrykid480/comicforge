@@ -1,3 +1,15 @@
+## Official series name for ComicVine searches (PR #354)
+
+**Root cause:** A user may prefer a short or customized ComicInfo `Series` value such as `TMNT`, while ComicVine indexes the series under its official name. Searching only the preferred value can fail to find the correct volume.
+
+**Chosen design:** Add a dedicated ComicForge-owned `<OfficialSeries>` element, exposed as `official_series`. The Series row's pencil control reveals its editor. Manual Identify and Auto Run prefer this value for ComicVine search construction when populated and otherwise retain the existing `Series` behavior. Identification proposal construction preserves the preferred `Series` value.
+
+**Compatibility boundary:** The upstream ComicInfo v2.0 XSD remains unchanged. Validation removes only one plain-text `OfficialSeries` element from a parsed validation copy before checking the standard fields against the pinned XSD. Duplicate or nested `OfficialSeries` elements are rejected. Other unknown XML continues to be discarded, and the extension is excluded from Bulk Edit.
+
+**Regression coverage:** Added XML read/write/clear and unknown-element behavior tests, plus an Auto Run regression requiring the official name to be used in the search query. PR CI and frontend verification are pending.
+
+---
+
 ## Phase 1, shared text matching (PR #352, merged)
 
 **Root cause:** Candidate ranking and identification history each used ASCII-only tokenization, dropping CJK and Cyrillic characters and reducing accented titles incorrectly. They also independently discarded leading articles, which conflated titles such as "The Batman" and "Batman". Provider issue matching and identification selection maintained separate issue-number normalizers.
