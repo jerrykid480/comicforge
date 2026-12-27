@@ -53,3 +53,20 @@ The header includes the Activity summary control, with a status indicator. Click
 - Kept Rename-specific controls: filename tokens, issue and volume padding, per-file editable filename stems, duplicate checks, unchanged-file detection, confirmation, and per-file result statuses.
 - Fixed the selected-file count used by the footer, removed the duplicate archive extension in the format example, and made the example update as the format is typed.
 - The workflow remains a mockup demonstration. Refresh, validation, and confirmation do not rename real archives.
+
+
+### Rename screen focus correction
+
+- Reworked Rename into a single-column workspace so the per-file proposed names occupy the main available width.
+- Reduced filename settings to a compact summary row. The format, padding, and token controls open only when requested.
+- Kept inline per-file filename editing, validation statuses, progress, results, refresh, and apply actions visible as the primary workflow.
+- The change is limited to the prototype and does not rename real archive files.
+
+
+### Activity Center alignment correction
+
+- Separated active operations from completed Auto Run history, matching the production Activity Center's section hierarchy.
+- Active Auto Run displays its current progress without showing completed-job counts prematurely.
+- Completed Auto Run history displays its status, summary counts, expandable per-comic results, and failed-item retry example.
+- Recent Move, Rename, and Bulk Edit notifications include dismiss controls, while Clear notifications remains available for the recent-results section.
+- The modal retains the production Activity Center's centered desktop dimensions and full-height mobile treatment. All records and actions remain sample-only.
