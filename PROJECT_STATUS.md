@@ -346,3 +346,8 @@ CI branch-protection compatibility is preserved: aggregate required checks keep 
 ## Metadata save regression, 2026-12-27
 
 A user-reported CBZ metadata save failed because a retained legacy `<writer>` element was case-insensitively recognized but not rewritten to the schema-required `<Writer>`. PR #410 now addresses the underlying design issue: the serializer reads normalized values and builds a fresh canonical XML tree, including normalized page elements and attributes. Regression coverage includes legacy field and page-attribute casing, source-only structure removal, and duplicate detection. Pending full CI and review.
+
+
+## Bulk Edit close control, 2026-12-27
+
+The completed Bulk Edit footer no longer shows a redundant Done button. The existing header X remains the single close control after processing completes. A Playwright regression test verifies the completed state and closes the editor through the X.
