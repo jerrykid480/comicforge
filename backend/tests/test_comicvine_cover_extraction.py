@@ -1,5 +1,4 @@
 from pathlib import Path
-from types import SimpleNamespace
 
 from archive_manager.api import providers
 from archive_manager.services.cache_store import CacheStore
@@ -55,7 +54,7 @@ def test_local_cover_fingerprint_cache_reuses_hashes_for_unchanged_archive(tmp_p
         "compute_cover_hash_variant_details",
         lambda _preview: [(
             "original",
-            SimpleNamespace(average_hash=11, difference_hash=22, perceptual_hash=33),
+            CoverHashes(average_hash=11, difference_hash=22, perceptual_hash=33),
         )],
     )
 
@@ -88,7 +87,7 @@ def test_local_cover_fingerprint_cache_invalidates_when_archive_changes(tmp_path
         "compute_cover_hash_variant_details",
         lambda _preview: [(
             "original",
-            SimpleNamespace(average_hash=1, difference_hash=2, perceptual_hash=3),
+            CoverHashes(average_hash=1, difference_hash=2, perceptual_hash=3),
         )],
     )
 
