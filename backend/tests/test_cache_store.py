@@ -5,6 +5,7 @@ import sqlite3
 from archive_manager.services import cache_store as cache_store_module
 from archive_manager.services.cache_store import CacheStore, DEFAULT_TTLS_DAYS, _utc_now
 from archive_manager.services.app_settings import AppSettingsStore
+from archive_manager.services import storage_paths
 from archive_manager.services.identification_history import find_series, record_confirmation
 
 
@@ -85,6 +86,7 @@ def test_provider_cache_database_contains_only_cache_owned_tables(tmp_path: Path
 
 
 def test_cache_schema_reset_does_not_touch_application_owned_history(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     AppSettingsStore(tmp_path)
     cache = CacheStore(tmp_path)
     cache.put_json("series_search", "temporary", {"result": "cached"})
