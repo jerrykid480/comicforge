@@ -256,3 +256,6 @@ PR #354 adds the approved ComicForge-owned `OfficialSeries` field and uses it be
 
 
 The Official series search feature also removes the legacy franchise-specific `TMNT` to `Teenage Mutant Ninja Turtles` alias from identification-history matching. Series names now use the shared normalizer without acronym expansion; users can enter the official name explicitly in `OfficialSeries` when ComicVine requires it. A regression test verifies that `TMNT` no longer matches the full title automatically.
+
+
+**PR #354 CI corrections:** Application CI run `52043971814` exposed a missing `re` import still required by `update_series_start_year` year validation after removal of the TMNT alias, plus an ambiguous browser-test label locator after the Series edit control was added. The fixes restore the standard-library import without restoring any acronym expansion and scope the Issue title geometry assertion to its first label. Backend and browser suites must be rerun, followed by the frontend build.
