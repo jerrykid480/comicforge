@@ -1,5 +1,7 @@
 **Verified repository snapshot:** `main` at `112601ceb6f0ed83dc78a516e0e70ddc15ea0927` (2026-12-27, America/Phoenix). No open pull requests. Post-merge Application CI run #1771 completed successfully with all seven jobs.
 
+
+
 **Expanded ComicVine cover comparison selection:** Completed in merged PR #369 (`e90810d491046e2a97bb743ecfd005bb6d4558fd`). The expanded pass selects the strongest qualifying comparison before aggregate hash distance, preserving all thresholds and existing mismatch/inconclusive behavior. The owner field-tested the TMNT: The Last Ronin: Training Day comic and confirmed it now auto-matches successfully. No feature-matching dependency was introduced.
 
 **Mockups directory CI and Docker exclusion:** Approved and implemented in the current PR. Changes under `mockups/` are classified like documentation-only changes, so repository-integrity checks remain active while application tests, frontend build, Compose validation, and Docker build/publishing are skipped when mockups are the only non-documentation changes. `.dockerignore` excludes `mockups/` from the Docker build context.
@@ -42,7 +44,7 @@
 
 **Activity Center Auto Run history presentation** is complete in merged PR #326 (`ed555dfc22b36e3c57599e86a20fdba11edec61d`). Expanded comic results reuse the active Auto Run status labels, and clickable outcome counts filter the selected run, including separate Changes and Unchanged handling for dry runs. The implementation uses existing durable job history and snapshots, with no backend or persistence changes. All seven PR CI jobs and all seven post-merge Application CI jobs passed; the push-event Docker smoke test was skipped by workflow design.
 
-**PR #323** implements the Stage 1 live local result filter and its browser regression. The existing ComicVine re-search remains independent from the local filter. The layout follow-up is complete in merged PR #324: the funnel and expanding input occupy a dedicated left-aligned row, separate from provider search. All seven PR Application CI jobs passed.**PR #322** is merged as `305858bbacc458adf954fe0206ee9812e4e5cdf2`:  ComicVine suggested series candidates sort strictly by displayed score across search interpretations, while a failed previously tagged ID remains a separate first manual-review result. All seven pre-merge Application CI jobs passed in run [#51895304238](https://github.com/jerrykid480/comicforge/actions/runs/51895304238); all seven post-merge jobs passed in run [#51898132129](https://github.com/jerrykid480/comicforge/actions/runs/51898132129).
+**PR #323** implements the Stage 1 live local result filter and its browser regression. The existing ComicVine re-search remains independent from the local filter. The layout follow-up is complete in merged PR #324: the funnel and expanding input occupy a dedicated left-aligned row, separate from provider search. All seven PR Application CI jobs passed.\n\n**PR #322** is merged as `305858bbacc458adf954fe0206ee9812e4e5cdf2`:  ComicVine suggested series candidates sort strictly by displayed score across search interpretations, while a failed previously tagged ID remains a separate first manual-review result. All seven pre-merge Application CI jobs passed in run [#51895304238](https://github.com/jerrykid480/comicforge/actions/runs/51895304238); all seven post-merge jobs passed in run [#51898132129](https://github.com/jerrykid480/comicforge/actions/runs/51898132129).
 
 **PR #320** is merged as `3b1f6f8b0b4639e05c2347acb45e121f55a2ac29`. Auto Run status labels in Selected Files are cleared when leaving the Auto Run workspace; the selection and Activity Center history are preserved. The Playwright regression and all seven pre-merge and post-merge Application CI jobs passed. Post-merge run [#51892951969](https://github.com/jerrykid480/comicforge/actions/runs/51892951969) passed repository integrity, backend/frontend tests, configuration validation, and Docker build/publish.
 
@@ -157,6 +159,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 
 - PR #283 resolved CR-007: Auto Run uses device/inode/size/mtime/ctime fingerprints at queue, retry, processing-start, and pre-save checks. A regression test covers same-size replacement with preserved modification time. The lightweight checks do not read or hash archive contents.
 
+
 - PR #281: changed the inspection success heading to “Metadata migration completed” to align with the approved Auto Migration terminology. All seven Application CI jobs passed.
 
 - PR #279: aligned the metadata migration popup actions as three equal-width icon-over-label buttons (Migrate, Open, Auto Migration). All seven PR Application CI jobs passed, including frontend tests/build and repository integrity. Merged as `dcb3f591b5ea3ffb814b0e9b97c6fd0fd415551b`.
@@ -222,17 +225,22 @@ Before development:
 
 Update this file in the same PR whenever the verified project status materially changes.
 
+
+
 ## Move feature implementation
 
 Series-based Move is implemented and merged in PR #308 (`461c05a7afcf41654083aad997bbf5ac12b7477f`). This follow-up changes only the frontend lifecycle of per-comic manual destination overrides: deselection clears an override, re-selection restores the destination derived from saved ComicInfo.xml Series and remembered history, and the redundant row-level clear action is removed. PR #315 is merged and verified by successful pre-merge and post-merge Application CI runs #1460 and #1461.
+
 
 ## Move completion follow-up
 
 The Move workspace now removes successfully moved comics from the active bulk selection while retaining their completed result rows in the workspace with a **Moved** status and final path. Completed rows are informational and do not expose Choose folder or another move action. Choose folder remains available on active rows as the manual destination fallback. Unchanged comics remain selected and continue to be eligible for another action. Regression coverage verifies the successful-move result state.
 
+
 ## Move selection list correction
 
 The successful-move lifecycle follow-up now removes a moved comic from the inspected results that populate the Selected Files list, rather than having its row path rewritten to the new location. The Move workspace retains the completed result and final destination. This prevents selecting a stale source-path entry after a move.
+
 
 ## Move activity reporting
 
@@ -244,17 +252,22 @@ The latest verified baseline is `main` at `fbe81fccf7c519105c83a077cf4c0e277472b
 
 The approved CI optimization retains PR and push validation, backend/frontend/browser tests, repository integrity, configuration validation, and Docker checks. It caches Chromium browser binaries while retaining the known-working pinned Playwright runner installation and reinstalling system dependencies on each fresh runner. No change is made to the main-branch protection model or the post-merge validation trigger.
 
+
 ## Workspace operation navigation lock verification
 
 Application CI run #1662 confirmed the Move operation still completed its navigation-lock regression with the second comic absent from the inspected result set. The fixture had only added a second file to the picker, while the shared `openComic` helper inspected just the first. The regression now explicitly selects and inspects both comics before moving one, so the post-operation Edit control remains a valid assertion of lock release. Fresh CI verification is pending.
+
 
 ## Official series search feature, PR #354
 
 PR #354 adds the approved ComicForge-owned `OfficialSeries` field and uses it before the preferred `Series` value for manual and Auto Run ComicVine searches. The popup's Copy Series action copies the current Series draft without saving automatically. The first Application CI run (#1706, commit `a38cabf93e88be3287136b25bf554a39870cdbdd`) failed two backend assertions and one existing browser assertion; repository integrity and the remaining checks passed. The failures were traced to test expectations that did not reflect the established metadata normalization/grouping contracts and to a browser locator that counted controls outside the Issue title label. Those test assertions have been corrected in the PR, with no production behavior change. Fresh CI verification is required before merge. PR #354 remains open and unmerged.
 
+
 The Official series search feature also removes the legacy franchise-specific `TMNT` to `Teenage Mutant Ninja Turtles` alias from identification-history matching. Series names now use the shared normalizer without acronym expansion; users can enter the official name explicitly in `OfficialSeries` when ComicVine requires it. A regression test verifies that `TMNT` no longer matches the full title automatically.
 
+
 **PR #354 CI corrections:** Application CI run `52043971814` exposed a missing `re` import still required by `update_series_start_year` year validation after removal of the TMNT alias, plus an ambiguous browser-test label locator after the Series edit control was added. The fixes restore the standard-library import without restoring any acronym expansion and scope the Issue title geometry assertion to its first label. Backend and browser suites must be rerun, followed by the frontend build.
+
 
 ## Documentation-only CI gating
 
@@ -267,4 +280,4 @@ Implemented in PR #357 on branch `fix/comicvine-cover-verification`, based on `m
 The implementation adds contrast-normalized cover hash evidence, preserves existing match thresholds, and versions the provider hash cache. Saved cover results of `inconclusive` or `unavailable` no longer reject a saved issue identity when the issue and local archive path are available. Strong mismatch remains negative evidence. Valid metadata queries remain authoritative; filename parsing fills missing fields and only adds alternate series interpretations when the request itself is the filename fallback.
 
 Application CI run #52050600762 on head `133efc337f8d37e953511a2e18bad1d0f9790133` passed all seven jobs: 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. PR #356 post-merge Application CI run #52050305333 passed all seven jobs. PR #357 merged as `7e0e08fd882fa6665f3bff35dce9717cd014a2b9`; post-merge Application CI run #52051213934 passed all seven jobs.
-**Phase 2, Archive-entry rules (complete):** The shared `backend/archive_manager/services/archive_entries.py` module centralizes archive member path normalization, `ComicInfo.xml` entry detection, root-level `__MACOSX` filtering, supported image-page detection, and natural-sort keys. Archive inspection, CBZ writing/conversion/cover replacement, legacy metadata migration, and metadata-save verification use these helpers. PR #371 is merged. PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs. The phase is complete; later phases remain unauthorized.
+\n\n**Phase 2, Archive-entry rules (complete):** The shared `backend/archive_manager/services/archive_entries.py` module centralizes archive member path normalization, `ComicInfo.xml` entry detection, root-level `__MACOSX` filtering, supported image-page detection, and natural-sort keys. Archive inspection, CBZ writing/conversion/cover replacement, legacy metadata migration, and metadata-save verification use these helpers. PR #371 is merged. PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs. The phase is complete; later phases remain unauthorized.\n
