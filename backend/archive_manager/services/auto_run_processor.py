@@ -19,6 +19,7 @@ from archive_manager.services.metadata_save import save_comic_metadata, archive_
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.file_fingerprint import file_fingerprint
 from archive_manager.services.app_settings import settings_store
+from archive_manager.services.comicvine import comicvine_progress_callback
 
 
 def _filename(path: str) -> str:
@@ -32,7 +33,7 @@ def _numeric_id(value: Any) -> int | None:
         return None
 
 
-def process_auto_run_item(
+def _process_auto_run_item(
     job: dict[str, Any], item: dict[str, Any],
     progress_callback: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
@@ -221,3 +222,12 @@ def process_auto_run_item(
         "activity": activity, "path": saved.get("path", path),
         "inspection": saved.get("inspection"), "converted_from_cbr": saved.get("converted_from_cbr", False),
     }}
+
+
+def process_auto_run_item(
+    job: dict[str, Any], item: dict[str, Any],
+    progress_callback: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Run one item while forwarding provider quota waits to job activity."""
+    with comicvine_progress_callback(progress_callback):
+        return _process_auto_run_item(job, item, progress_callback)

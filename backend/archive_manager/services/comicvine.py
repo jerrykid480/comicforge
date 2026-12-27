@@ -8,6 +8,8 @@ import random
 import re
 import threading
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -16,16 +18,18 @@ from urllib.request import Request, urlopen
 
 from archive_manager import __version__
 from archive_manager.product_identity import PRODUCT_NAME
+from .comicvine_rate_limiter import PersistentComicVineRateLimiter, get_comicvine_rate_limiter
+from .storage_paths import StoragePaths
 
 BASE_URL = "https://comicvine.gamespot.com/api"
 VOLUME_FIELDS = "id,name,aliases,start_year,publisher,count_of_issues,first_issue,last_issue,deck,description,image,site_detail_url"
 ISSUE_FIELDS = "id,name,issue_number,cover_date,associated_images,volume,deck,description,image,site_detail_url,person_credits,character_credits,team_credits,location_credits,story_arc,story_arc_credits"
 
 _REQUEST_LOCK = threading.Lock()
-_LAST_REQUEST_AT = 0.0
 _BACKOFF_UNTIL = 0.0
 _INFLIGHT_LOCK = threading.Lock()
 _INFLIGHT: dict[str, dict[str, Any]] = {}
+_PROGRESS_CALLBACK: ContextVar[Any] = ContextVar("comicvine_progress_callback", default=None)
 _METRICS_LOCK = threading.Lock()
 _METRICS: dict[str, Any] = {
     "requests": 0, "cache_hits": 0, "coalesced_requests": 0,
@@ -55,15 +59,49 @@ def _record_request() -> None:
         _METRICS["last_request_at"] = datetime.now(timezone.utc).isoformat()
 
 
+@contextmanager
+def comicvine_progress_callback(callback: Any):
+    """Temporarily attach provider wait reporting to the current workflow."""
+    token = _PROGRESS_CALLBACK.set(callback)
+    try:
+        yield
+    finally:
+        _PROGRESS_CALLBACK.reset(token)
+
+
+def _report_rate_limit_wait(details: dict[str, object]) -> None:
+    callback = _PROGRESS_CALLBACK.get()
+    if callback is None:
+        return
+    seconds = max(1, int(float(details.get("wait_seconds", 0)) + 0.999))
+    resource = str(details.get("resource", "resource"))
+    callback(
+        f"ComicVine {resource} request budget reached. Pausing for approximately "
+        f"{seconds} seconds. The workflow will resume automatically."
+    )
+
+
+def comicvine_rate_limit_status() -> dict[str, object] | None:
+    """Return the active in-process quota wait for the status endpoint."""
+    limiter = get_comicvine_rate_limiter(StoragePaths().settings_database)
+    return limiter.status()
+
+
 class ComicVineClient:
     def __init__(self, api_key: str | None = None, cache: Any = None, *,
-                 timeout: float = 20.0, min_interval: float = 1.0, opener=urlopen):
+                 timeout: float = 20.0, min_interval: float = 1.0, opener=urlopen,
+                 rate_limiter: PersistentComicVineRateLimiter | None = None):
         self.api_key = (api_key or os.environ.get("COMIC_VINE_API_KEY", "")).strip()
         if not self.api_key:
             raise ComicVineError("ComicVine API key is not configured. Set COMIC_VINE_API_KEY in the container settings.")
         self.cache = cache
         self.timeout = timeout
+        # min_interval=0 remains a supported test hook for isolated client tests.
+        # Production clients use the persistent endpoint-scoped request budget.
         self.min_interval = max(0.0, min_interval)
+        self.rate_limiter = rate_limiter if rate_limiter is not None else (
+            None if self.min_interval == 0 else get_comicvine_rate_limiter(StoragePaths().settings_database)
+        )
         self.opener = opener
 
     @staticmethod
@@ -80,6 +118,7 @@ class ComicVineClient:
         return cached
 
     def _request(self, endpoint: str, params: dict[str, Any], cache_category: str | None = None) -> Any:
+        global _BACKOFF_UNTIL
         cache_key = self._key([endpoint, params])
         # Keep requests from clients with different credentials isolated.
         flight_key = self._key([cache_key, self.api_key])
@@ -115,13 +154,12 @@ class ComicVineClient:
             query = dict(params, api_key=self.api_key, format="json")
             url = f"{BASE_URL}/{endpoint.strip('/')}/?{urlencode(query)}"
             for attempt in range(3):
-                global _LAST_REQUEST_AT, _BACKOFF_UNTIL
+                if self.rate_limiter is not None:
+                    self.rate_limiter.acquire(endpoint, self.api_key, on_wait=_report_rate_limit_wait)
                 with _REQUEST_LOCK:
-                    now = time.monotonic()
-                    wait = max(self.min_interval - (now - _LAST_REQUEST_AT), _BACKOFF_UNTIL - now, 0.0)
-                    if wait > 0:
-                        time.sleep(wait)
-                    _LAST_REQUEST_AT = time.monotonic()
+                    backoff_wait = max(_BACKOFF_UNTIL - time.monotonic(), 0.0)
+                if backoff_wait > 0:
+                    time.sleep(backoff_wait)
                 request = Request(url, headers={
                     "User-Agent": f"{PRODUCT_NAME}/{__version__} (metadata client)",
                     "Accept": "application/json",

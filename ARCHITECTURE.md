@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`  
-**Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #401  
+**Audit baseline:** `main` at `d4173631222ca344e14c0fe4c036a41083d0fe55`  
+**Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #402  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -18,9 +18,17 @@ ComicForge is a single-container, self-hosted web application for inspecting com
 - The application listens on port 8000 in the container.
 - ComicVine credentials are supplied through the `COMIC_VINE_API_KEY` environment variable, not the browser or application preferences.
 
-Application-owned data is stored in `/config/settings.sqlite3`: preferences (`app_settings`), confirmed ComicVine series history (`comicvine_series`), and remembered Move destinations (`series_move_destinations`). PR #373 centralizes these schemas in `services/application_database.py`; the application database initializer creates the tables and indexes, while ordinary history connections perform no DDL. The provider cache at `/config/cache/application.sqlite3` owns only `cache_meta` and `cache_entries`. The application does not read or import the former `/config/settings.json` file.
+Application-owned data is stored in `/config/settings.sqlite3`: preferences (`app_settings`), confirmed ComicVine series history (`comicvine_series`), remembered Move destinations (`series_move_destinations`), and persistent ComicVine request history (`comicvine_request_history`). PR #373 centralizes these schemas in `services/application_database.py`; the application database initializer creates the tables and indexes, while ordinary history connections perform no DDL. The provider cache at `/config/cache/application.sqlite3` owns only `cache_meta` and `cache_entries`. The application does not read or import the former `/config/settings.json` file.
 
 The primary runtime is intentionally simple: one API process, one in-process sequential Auto Run worker, SQLite persistence, and one mapped comic-library directory.
+
+## ComicVine request scheduling
+
+Uncached outbound requests pass through `services/comicvine_rate_limiter.py`. The scheduler applies the ComicTagger-observed custom-key budgets of 10 requests per 10 seconds and 200 per hour independently to normalized ComicVine resource endpoints (`search`, `issues`, `volume`, and `issue`). The 10/10-second burst setting is a compatibility target observed in ComicTagger, not a published ComicVine guarantee. HTTP 420/429 responses continue to use the existing retry/backoff path.
+
+Reservations are committed atomically to `comicvine_request_history` in `/config/settings.sqlite3` before the HTTP request, so concurrent ComicForge workers and process restarts share the same local budget. The API key is represented only by a SHA-256 credential identity, never stored in plaintext. Failed outbound attempts remain counted because the provider may have received them. Cache hits and coalesced requests do not reserve another slot. The history table is durable application state and is not part of disposable provider-cache cleanup.
+
+The status endpoint exposes the active in-process wait. Manual Identify polls that status while busy, and Auto Run records a wait message through its existing progress/activity callback. ComicForge cannot account for requests made by other applications using the same API key, so provider throttling and retry handling remain necessary.
 
 ## Shared identification and metadata comparison
 

@@ -189,3 +189,48 @@ def test_list_volume_issues_uses_comictagger_multi_volume_filter():
 
     params = parse_qs(urlparse(calls[0]).query)
     assert params["filter"] == ["volume:123|456|789,issue_number:7,cover_date:2025-1-1|2026-12-31"]
+
+
+def test_client_reserves_one_slot_for_each_outbound_request_and_not_cache_hits(tmp_path):
+    from archive_manager.services.comicvine_rate_limiter import PersistentComicVineRateLimiter
+
+    calls = []
+    cache = FakeCache()
+    limiter = PersistentComicVineRateLimiter(tmp_path / "settings.sqlite3")
+
+    def opener(request, timeout):
+        calls.append(request)
+        return FakeResponse({"status_code": 1, "results": []})
+
+    client = ComicVineClient("test-key", cache=cache, opener=opener, rate_limiter=limiter)
+    client.search_volumes("Batman")
+    client.search_volumes("Batman")
+
+    assert len(calls) == 1
+    with limiter._connect() as connection:
+        count = connection.execute(
+            "SELECT COUNT(*) FROM comicvine_request_history"
+        ).fetchone()[0]
+    assert count == 1
+
+
+def test_failed_http_attempts_still_reserve_request_slots(tmp_path):
+    from urllib.error import URLError
+
+    from archive_manager.services.comicvine_rate_limiter import PersistentComicVineRateLimiter
+
+    limiter = PersistentComicVineRateLimiter(tmp_path / "settings.sqlite3")
+    client = ComicVineClient(
+        "test-key",
+        opener=lambda request, timeout: (_ for _ in ()).throw(URLError("offline")),
+        rate_limiter=limiter,
+    )
+
+    with pytest.raises(ComicVineError, match="Unable to contact ComicVine"):
+        client.search_volumes("Batman")
+
+    with limiter._connect() as connection:
+        count = connection.execute(
+            "SELECT COUNT(*) FROM comicvine_request_history"
+        ).fetchone()[0]
+    assert count == 3
