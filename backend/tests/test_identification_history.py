@@ -101,11 +101,12 @@ def test_verified_use_refreshes_series_history_inactivity_timestamp(tmp_path, mo
         ).fetchone()[0] == 1
 
 
-def test_history_matches_leading_article_and_punctuation_variants(tmp_path, monkeypatch):
+def test_history_preserves_leading_article_and_normalizes_punctuation(tmp_path, monkeypatch):
     monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     record_confirmation(volume_id=701, series_name="The Amazing Spider-Man")
-    matches = find_series("Amazing Spider Man!")
+    matches = find_series("The Amazing Spider Man!")
     assert [item["volume_id"] for item in matches] == [701]
+    assert find_series("Amazing Spider Man!") == []
 
 
 def test_series_history_distinguishes_meaningful_leading_article_and_repositions_trailing_article(tmp_path, monkeypatch):
