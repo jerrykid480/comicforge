@@ -16,6 +16,10 @@
 
 # ComicForge Roadmap
 
+## ComicVine request scheduling
+
+**Status: In progress in `feature/comicvine-persistent-rate-scheduler`.** Implement a durable per-credential, per-resource rolling request budget based on ComicTagger's custom-key behavior (10 requests per 10 seconds and 200 per hour). The 10/10-second burst is not an official ComicVine guarantee. Persist reservations in the application database, preserve cache/coalescing semantics and existing provider backoff, and show wait states in Manual Identify and Auto Run. Validate concurrency, restart persistence, endpoint normalization, independent credential/resource budgets, and existing identification behavior before merge. This work is separate from cover hashing and Auto Run concurrency optimization.
+
 ## Post-upgrade engineering review
 
 **Status: Proposed, scheduled after the current dependency/runtime update PRs are merged and the resulting `main` branch CI is green.** This is a targeted compatibility, performance, and maintainability review of the application against the upgraded Python, Node.js, frontend, browser-testing, and image-processing toolchain. It is a review task, not authorization for a broad rewrite or automatic implementation of findings.
