@@ -973,6 +973,25 @@ test("unsaved metadata changes block adding a comic to a bulk action", async ({ 
   await expect(dialog.getByRole("button", { name: "Don't Select" })).toBeVisible();
 });
 
+test("bulk edit uses the header X to close after saving without a Done button", async ({ page }) => {
+  await launchApp(page, { pendingMetadataJson: true });
+  await openComic(page);
+
+  await startWorkspaceAction(page, "Bulk Edit");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await startWorkspaceAction(page, "Bulk Edit");
+
+  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
+  await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
+  await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
+  await editor.getByRole("button", { name: "Apply to selected comics" }).click();
+
+  await expect(editor.getByText("Bulk edit complete")).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
+  await editor.getByRole("button", { name: "Close bulk editor" }).click();
+  await expect(editor).not.toBeVisible();
+});
+
 test("bulk edit asks for confirmation before clearing a selected field", async ({ page }) => {
   const state = await launchApp(page);
   await openComic(page);
