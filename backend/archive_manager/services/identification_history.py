@@ -62,12 +62,14 @@ def _id(value: Any) -> int | None:
 
 
 def normalize_series(value: Any) -> str:
-    text = str(value or "").casefold().replace("&", " and ")
-    text = re.sub(r"\b(tmnt)\b", "teenage mutant ninja turtles", text)
-    tokens = re.sub(r"[^a-z0-9]+", " ", text).split()
-    if tokens and tokens[0] == "the":
-        tokens = tokens[1:]
-    return " ".join(tokens)
+    """Normalize a series search key while retaining TMNT's established expansion."""
+    text = re.sub(
+        r"\b(tmnt)\b",
+        "teenage mutant ninja turtles",
+        str(value or ""),
+        flags=re.IGNORECASE,
+    )
+    return match_key(text)
 
 
 def record_confirmation(
