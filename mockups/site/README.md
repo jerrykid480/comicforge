@@ -22,3 +22,8 @@ This standalone prototype explores a visual refresh while preserving the current
 ## Open the prototype
 
 Open [index.html](./index.html) in a browser. Resize the viewport to compare desktop and mobile navigation.
+
+
+### Header Activity Center
+
+The header includes the Activity summary control, with a status/count indicator. Clicking it opens the full Activity Center panel, which separates active operations, Auto Run history, and recent results. The demo includes expandable Auto Run comic results, failed-item retry, move-result detail, and clear-notifications behavior. All activity data and actions are simulated in the mockup; nothing is sent to the ComicForge server.
