@@ -63,7 +63,10 @@ class PersistentComicVineRateLimiter:
     def _credential_hash(api_key: str) -> str:
         return hashlib.sha256(api_key.encode("utf-8")).hexdigest()
 
-    def acquire(self, endpoint: str, api_key: str) -> None:
+    def acquire(
+        self, endpoint: str, api_key: str, *,
+        on_wait: Callable[[dict[str, object]], None] | None = None,
+    ) -> None:
         """Wait until both rolling windows permit a request, then reserve it."""
         resource = self.normalize_resource(endpoint)
         credential_hash = self._credential_hash(api_key)
@@ -111,6 +114,13 @@ class PersistentComicVineRateLimiter:
                     "burst_limit": self.BURST_LIMIT,
                     "hourly_limit": self.HOURLY_LIMIT,
                 }
+            if on_wait is not None:
+                on_wait({
+                    "resource": resource,
+                    "wait_seconds": wait_seconds,
+                    "burst_limit": self.BURST_LIMIT,
+                    "hourly_limit": self.HOURLY_LIMIT,
+                })
             self.sleeper(wait_seconds)
 
     def status(self) -> dict[str, object] | None:
