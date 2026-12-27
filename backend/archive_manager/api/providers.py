@@ -751,7 +751,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         filename_series = str(filename_metadata.get("series") or "").strip()
         filename_issue_number = str(filename_metadata.get("issue_number") or "").strip()
         filename_name = (request.comic_path or "").replace("\\", "/").rsplit("/", 1)[-1]
-        filename_stem = re.sub(r"\\.(?:cbz|cbr)$", "", filename_name, flags=re.IGNORECASE)
+        filename_stem = re.sub(r"\.(?:cbz|cbr)$", "", filename_name, flags=re.IGNORECASE)
         normalized_query = " ".join(request.query.casefold().split())
         normalized_filename = " ".join(filename_stem.casefold().split())
         filename_is_primary_fallback = bool(
