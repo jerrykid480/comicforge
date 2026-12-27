@@ -750,7 +750,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         filename_readings = parse_comic_filename_candidates(request.comic_path or "")
         filename_series = str(filename_metadata.get("series") or "").strip()
         filename_issue_number = str(filename_metadata.get("issue_number") or "").strip()
-        filename_name = (request.comic_path or "").replace("\\\\", "/").rsplit("/", 1)[-1]
+        filename_name = (request.comic_path or "").replace("\\", "/").rsplit("/", 1)[-1]
         filename_stem = re.sub(r"\\.(?:cbz|cbr)$", "", filename_name, flags=re.IGNORECASE)
         normalized_query = " ".join(request.query.casefold().split())
         normalized_filename = " ".join(filename_stem.casefold().split())
@@ -872,7 +872,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
         # Without force_search, this is the sole candidate and no discovery runs.
         if saved_id_was_verified and saved_volume:
             saved_ranked = rank_volume_candidates(
-                [saved_volume], series=effective_series, publisher=request.publisher,
+                [saved_volume], series=effective_series, publisher=effective_publisher,
                 year=effective_series_year, previous_volume_id=int(saved_volume["id"]),
                 publication_format=effective_format, title=effective_title, writer=effective_writer,
             )[0]
@@ -881,8 +881,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
 
         # Persistent confirmations survive cache expiry and can recover a previously
         # selected series volume even when this archive has no ComicInfo IDs yet.
-        history_records = find_identified_series(effective_series, request.publisher)
-        effective_publisher = effective_publisher
+        history_records = find_identified_series(effective_series, effective_publisher)
         effective_publisher_source = "comic_metadata" if effective_publisher else "none"
         inferred_publisher = None
         if not effective_publisher:
@@ -941,7 +940,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             normalized_query = " ".join(effective_series.casefold().split())
             normalized_format = " ".join(str(effective_format or "").casefold().split())
             if normalized_format in {"annual", "one-shot", "special"} and normalized_format not in normalized_query:
-                special_request = request.model_copy(update={
+                special_request = primary_search_request.model_copy(update={
                     "query": f"{effective_series} {effective_format}", "format": None,
                     "provider_query": None,
                 })
@@ -955,7 +954,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                         continue
                     reading_request = request.model_copy(update={
                         "query": reading_series,
-                        "publisher": reading.get("publisher") or request.publisher,
+                        "publisher": reading.get("publisher") or effective_publisher,
                         "issue_number": reading.get("issue_number") or filename_issue_number or request.issue_number,
                         "year": reading.get("year") or filename_metadata.get("year") or request.year,
                         "series_year": reading.get("series_year"),
@@ -972,7 +971,7 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
                 if normalized_filename and normalized_filename != normalized_query:
                     filename_request = request.model_copy(update={
                         "query": filename_series,
-                        "publisher": filename_metadata.get("publisher"),
+                        "publisher": filename_metadata.get("publisher") or effective_publisher,
                         "issue_number": filename_issue_number or request.issue_number,
                         "year": filename_metadata.get("year"),
                         "series_year": filename_metadata.get("series_year"),
