@@ -6,21 +6,21 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
-    "test:matching": "tsc src/shared/productProvenance.ts --target ES2020 --module commonjs --outDir .test-build --skipLibCheck --strict && tsc src/activity/metadataMigrationActivity.ts --target ES2020 --module commonjs --outDir .test-build --rootDir src/activity --skipLibCheck --strict && node -e \"require('node:fs').writeFileSync('.test-build/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests/productProvenance.test.cjs tests/metadataMigrationActivity.test.cjs",
+    "test:matching": "tsc --ignoreConfig src/shared/productProvenance.ts --target ES2020 --module commonjs --outDir .test-build --skipLibCheck --strict && tsc --ignoreConfig src/activity/metadataMigrationActivity.ts --target ES2020 --module commonjs --outDir .test-build --rootDir src/activity --skipLibCheck --strict && node -e \"require('node:fs').writeFileSync('.test-build/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests/productProvenance.test.cjs tests/metadataMigrationActivity.test.cjs",
     "test:e2e": "playwright test",
     "preview": "vite preview"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",
     "vite": "^6.0.0",
-    "typescript": "~5.7.2",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "typescript": "~7.1.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "lucide-react": "^0.468.0"
   },
   "devDependencies": {
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@playwright/test": "1.56.1"
   }
 }
