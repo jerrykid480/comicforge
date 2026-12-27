@@ -38,7 +38,7 @@ ComicForge supports one explicit non-standard XML element, `<OfficialSeries>`, r
 
 The pinned upstream ComicInfo v2.0 XSD is not modified. Validation removes only a single, plain-text `OfficialSeries` child from the parsed validation copy before applying the pinned XSD. Duplicate or nested extension elements are rejected. The original serialized XML retains the extension. All other unknown XML remains subject to the existing discard/reject behavior.
 
-Manual Identify and Auto Run choose the trimmed `official_series` value first and fall back to `series`. Once a ComicVine match is selected, the shared identification metadata builder proposes the matched volume's name for the standard `series` field, regardless of its previous value or whether `official_series` is populated. The `official_series` value remains a separate field and is not changed by identification. Manual Identify and Auto Run both use this shared builder.
+Manual Identify and Auto Run choose the trimmed `official_series` value first and fall back to `series`. The persistent `comicvine_match_to_official_series` application preference controls where an accepted ComicVine match is proposed: OFF (default) updates standard `series`; ON leaves `series` unchanged and updates `official_series`. The preference is stored in `/config/settings.sqlite3`, exposed under Settings → Inspection, and applied by the shared identification metadata builder for Manual Identify and Auto Run. The default is OFF for existing and new installations.
 
 ## Metadata field contract
 
