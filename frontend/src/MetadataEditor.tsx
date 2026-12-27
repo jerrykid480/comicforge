@@ -37,6 +37,8 @@ type Props = {
   pageNames: string[];
   coverEntry?: string | null;
   proposedMetadata?: Record<string, string> | null;
+  selectedProposalFields?: string[] | null;
+  onProposalSelectionChange?: (fields: string[]) => void;
   seriesYear?: string | null;
   pendingDraft?: PendingMetadataDraft | null;
   saveRequest?: number;
@@ -103,7 +105,7 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
   return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
 }
 
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onDraftChange, onSaved, onOperationBusyChange }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onDraftChange, onSaved, onOperationBusyChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const groups = Object.fromEntries((metadataContract?.groups ?? []).map((group) => [group.name, group.fields]));
   const tabs = (metadataContract?.groups ?? []).map((group) => group.name);
@@ -118,7 +120,9 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
-  const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set());
+  const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set(
+    selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim()).map(([field]) => field),
+  ));
   const [draft, setDraft] = useState<Record<string, string>>(() => pendingDraft?.draft ?? createInitialDraft());
   const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
   const [pagesTouched, setPagesTouched] = useState(() => pendingDraft?.pagesTouched ?? false);
@@ -135,21 +139,33 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (pendingDraft) return;
     const initialDraft = createInitialDraft();
     const proposedEntries = Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim());
-    for (const [field, value] of proposedEntries) initialDraft[field] = value;
+    const selectedFields = new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field));
+    for (const [field, value] of proposedEntries) {
+      if (selectedFields.has(field)) initialDraft[field] = value;
+    }
     setDraft(initialDraft);
-    setSelectedProposalFields(new Set(proposedEntries.map(([field]) => field)));
+    setSelectedProposalFields(selectedFields);
     setPages(initialPages);
     setPagesTouched(false);
     setReplacementCover(null);
     setFilenameSuggestionsDismissed(false);
   }, [path, metadata, initialPages, metadataContract]);
+  const previousProposedMetadataRef = useRef(proposedMetadata);
   useEffect(() => {
-    if (!proposedMetadata) return;
+    if (!proposedMetadata) {
+      previousProposedMetadataRef.current = null;
+      return;
+    }
+    if (previousProposedMetadataRef.current === proposedMetadata) return;
+    previousProposedMetadataRef.current = proposedMetadata;
     const proposedEntries = Object.entries(proposedMetadata).filter(([, value]) => value.trim());
-    setSelectedProposalFields(new Set(proposedEntries.map(([field]) => field)));
+    const selectedFields = new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field));
+    setSelectedProposalFields(selectedFields);
     setDraft((current) => {
       const next = { ...current };
-      for (const [field, value] of proposedEntries) next[field] = value;
+      for (const [field, value] of proposedEntries) {
+        if (selectedFields.has(field)) next[field] = value;
+      }
       return next;
     });
   }, [proposedMetadata]);
@@ -268,12 +284,11 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   };
 
   function toggleProposal(field: string, checked: boolean) {
-    setSelectedProposalFields((current) => {
-      const next = new Set(current);
-      if (checked) next.add(field);
-      else next.delete(field);
-      return next;
-    });
+    const next = new Set(selectedProposalFields);
+    if (checked) next.add(field);
+    else next.delete(field);
+    setSelectedProposalFields(next);
+    onProposalSelectionChange?.([...next]);
     setFilenameSuggestionsDismissed(false);
     setDraft((current) => ({
       ...current,
