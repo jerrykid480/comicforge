@@ -218,7 +218,8 @@ def test_approved_json_fixtures_cover_backend_identification_decisions():
 
 def test_shared_metadata_builder_replaces_all_existing_notes_with_one_provenance_record():
     existing = {
-        "series": "Batman",
+        "series": "Spidey",
+        "official_series": "The Amazing Spider-Man",
         "notes": (
             "User's old note.\n"
             "Scraped metadata from ComicVine [CVDB633338]\n"
@@ -229,7 +230,7 @@ def test_shared_metadata_builder_replaces_all_existing_notes_with_one_provenance
         ),
     }
     volume = {
-        "id": 100, "name": "Batman", "count_of_issues": 50,
+        "id": 100, "name": "The Amazing Spider-Man (2022)", "count_of_issues": 50,
         "publisher": {"name": "DC Comics"},
     }
     issue = {
@@ -237,9 +238,22 @@ def test_shared_metadata_builder_replaces_all_existing_notes_with_one_provenance
         "cover_date": "2024-01-01", "deck": "A first issue.",
     }
 
-    proposed = build_identified_metadata(existing, volume, issue, {"series": "Batman", "writer": "Writer One"})
+    proposed = build_identified_metadata(
+        existing, volume, issue,
+        {"series": "Provider's alternate series value", "writer": "Writer One"},
+    )
 
-    assert proposed["series"] == "Batman"
+    assert proposed["series"] == "The Amazing Spider-Man (2022)"
+    assert "official_series" not in proposed
+
+    official_proposal = build_identified_metadata(
+        existing, volume, issue,
+        {"series": "Provider's alternate series value", "writer": "Writer One"},
+        match_to_official_series=True,
+    )
+    assert "series" not in official_proposal
+    assert official_proposal["official_series"] == "The Amazing Spider-Man (2022)"
+    assert official_proposal["writer"] == "Writer One"
     assert proposed["writer"] == "Writer One"
     assert proposed["count"] == "50"
     assert proposed["notes"].count("Tagged with ComicForge") == 1

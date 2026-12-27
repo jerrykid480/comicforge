@@ -53,7 +53,7 @@ def test_comicvine_issue_metadata_preserves_preferred_series_with_official_serie
     assert metadata["series"] == "TMNT"
 
 
-def test_identified_metadata_keeps_preferred_series_when_official_series_is_set():
+def test_identified_metadata_updates_series_when_official_series_is_set_by_default():
     from archive_manager.services.identification_workflow import build_identified_metadata
 
     result = build_identified_metadata(
@@ -63,4 +63,5 @@ def test_identified_metadata_keeps_preferred_series_when_official_series_is_set(
         {"series": "Teenage Mutant Ninja Turtles", "title": "Example Issue"},
     )
 
-    assert result["series"] == "TMNT"
+    assert result["series"] == "Teenage Mutant Ninja Turtles"
+    assert "official_series" not in result

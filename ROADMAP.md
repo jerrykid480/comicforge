@@ -221,3 +221,7 @@ Implemented in PR #357:
 
 Application CI run #52050600762 passed all seven jobs, including 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. Merged in PR #357 as `7e0e08fd882fa6665f3bff35dce9717cd014a2b9`; post-merge Application CI run #52051213934 passed all seven jobs.
 \n\n**Phase 2, shared archive-entry rules:** Completed and merged in PR #371 (`112601ceb6f0ed83dc78a516e0e70ddc15ea0927`). PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs.\n
+
+## ComicVine identification follow-up, 2026-12-27
+
+Approved behavior: add a persistent Inspection setting, `Use ComicVine name for Official Series`, default OFF. OFF proposes the matched volume name in standard Series; ON preserves Series and proposes the matched name in OfficialSeries. OfficialSeries remains the preferred search field when populated. Apply consistently to Manual Identify and Auto Run, with regression tests and same-PR documentation updates.

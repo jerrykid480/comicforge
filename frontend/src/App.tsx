@@ -108,6 +108,9 @@ function AppContent() {
   const [autoRepairSaving, setAutoRepairSaving] = useState(false);
   const [autoRepairError, setAutoRepairError] = useState<string | null>(null);
   const [comicVineSearchIncludeTitle, setComicVineSearchIncludeTitle] = useState(true);
+  const [comicVineMatchToOfficialSeries, setComicVineMatchToOfficialSeries] = useState(false);
+  const [comicVineMatchDestinationSaving, setComicVineMatchDestinationSaving] = useState(false);
+  const [comicVineMatchDestinationError, setComicVineMatchDestinationError] = useState<string | null>(null);
   const [comicVineSearchTitleSaving, setComicVineSearchTitleSaving] = useState(false);
   const [comicVineSearchPreferenceError, setComicVineSearchPreferenceError] = useState<string | null>(null);
   const [comicVineSearchOptionsOpen, setComicVineSearchOptionsOpen] = useState(false);
@@ -1346,6 +1349,7 @@ function AppContent() {
         setIdentifyField("resultLayout", settings.identify_result_layout === "list" ? "list" : "grid");
         setAutoRepair(settings.auto_repair === true);
         setComicVineSearchIncludeTitle(settings.comicvine_search_include_title !== false);
+        setComicVineMatchToOfficialSeries(settings.comicvine_match_to_official_series === true);
         setRenameSettingsLoaded(true);
         setRenameSettingsStatus("saved");
       } catch (reason) {
@@ -1430,6 +1434,28 @@ function AppContent() {
       throw reason;
     } finally {
       setAutoRepairSaving(false);
+    }
+  }
+
+  async function saveComicVineMatchDestination(enabled: boolean) {
+    const previousValue = comicVineMatchToOfficialSeries;
+    setComicVineMatchToOfficialSeries(enabled);
+    setComicVineMatchDestinationSaving(true);
+    setComicVineMatchDestinationError(null);
+    try {
+      const response = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ comicvine_match_to_official_series: enabled }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicVine match preference.");
+      setComicVineMatchToOfficialSeries(payload.settings.comicvine_match_to_official_series === true);
+    } catch (reason) {
+      setComicVineMatchToOfficialSeries(previousValue);
+      setComicVineMatchDestinationError(reason instanceof Error ? reason.message : "Unable to save ComicVine match preference.");
+    } finally {
+      setComicVineMatchDestinationSaving(false);
     }
   }
 
@@ -1843,6 +1869,15 @@ function AppContent() {
               <p className="cache-location">Live example (sample metadata): <strong>{renameExample}</strong></p>
               <p className="muted">The example uses the same formatting and filename-safety rules as an actual rename. Missing sample metadata fields are left blank.</p>
             </div> : <div className="modal-content settings-section">
+              <h3>ComicVine identification</h3>
+              <p className="muted">Choose which ComicInfo field receives the matched ComicVine volume name after you accept a match.</p>
+              <label className="auto-repair-setting">
+                <span><strong>Use ComicVine name for Official Series</strong><small>When enabled, keep Series unchanged and place the matched ComicVine volume name in OfficialSeries. When disabled, update Series with the matched name.</small></span>
+                <input type="checkbox" role="switch" aria-label="Use ComicVine name for Official Series" checked={comicVineMatchToOfficialSeries} disabled={comicVineMatchDestinationSaving || !renameSettingsLoaded} onChange={(event) => void saveComicVineMatchDestination(event.target.checked)} />
+              </label>
+              {comicVineMatchDestinationError && <p className="error-message" role="alert">{comicVineMatchDestinationError}</p>}
+              <p className="cache-location">Default: Off. This preference applies to Manual Identify and Auto Run.</p>
+              <div className="settings-section-divider" />
               <h3>Automatic metadata migration</h3>
               <p className="muted">When enabled, inspection automatically moves metadata from older embedded storage formats into the current ComicInfo.xml standard. Existing embedded metadata is migrated, not wiped.</p>
               <label className="auto-repair-setting">

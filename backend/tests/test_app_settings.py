@@ -24,6 +24,7 @@ def test_settings_store_seeds_defaults_then_persists_across_instances(tmp_path: 
     assert defaults["identify_result_layout"] == "grid"
     assert defaults["auto_repair"] is False
     assert defaults["comicvine_search_include_title"] is True
+    assert defaults["comicvine_match_to_official_series"] is False
     assert "comicvine_search_include_year" not in defaults
     assert configured is False
     assert first.stored_keys() == set()
@@ -72,6 +73,7 @@ def test_existing_settings_database_gets_new_search_defaults_without_losing_save
     assert settings["rename_format"] == "{series} - {issue}"
     assert settings["issue_padding"] == 4
     assert settings["comicvine_search_include_title"] is True
+    assert settings["comicvine_match_to_official_series"] is False
     assert "comicvine_search_include_year" not in settings
     assert store.stored_keys() == {"rename_format", "issue_padding"}
     with sqlite3.connect(database) as connection:
@@ -111,11 +113,13 @@ def test_settings_api_reads_and_updates_sqlite_preferences(tmp_path: Path, monke
         "volume_padding": 2,
         "auto_repair": True,
         "comicvine_search_include_title": False,
+        "comicvine_match_to_official_series": True,
     })
     assert saved.status_code == 200
     assert saved.json()["configured"] is True
     assert saved.json()["settings"]["auto_repair"] is True
     assert saved.json()["settings"]["comicvine_search_include_title"] is False
+    assert saved.json()["settings"]["comicvine_match_to_official_series"] is True
     assert "comicvine_search_include_year" not in saved.json()["settings"]
     assert client.get("/api/settings").json()["settings"]["rename_format"] == "{series} #{issue}"
 
@@ -128,6 +132,7 @@ def test_settings_api_reads_and_updates_sqlite_preferences(tmp_path: Path, monke
     assert persisted["identify_result_layout"] == "list"
     assert persisted["auto_repair"] is False
     assert persisted["comicvine_search_include_title"] is False
+    assert persisted["comicvine_match_to_official_series"] is True
     assert "comicvine_search_include_year" not in persisted
     assert (tmp_path / "settings.sqlite3").is_file()
 

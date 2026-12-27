@@ -30,18 +30,19 @@ def build_identified_metadata(
     volume: dict[str, Any],
     issue: dict[str, Any],
     enriched: dict[str, Any] | None = None,
+    match_to_official_series: bool = False,
 ) -> dict[str, str]:
     """Build the same proposed ComicInfo fields for manual and Auto Run saves.
 
-    Existing Series is retained in the fallback when populated. Enriched provider
-    metadata may replace it under the same rules as the previous workflows.
-    Notes are deliberately replaced, not merged, after a successful identification.
+    The selected ComicVine volume name is proposed in Series by default. When
+    match_to_official_series is enabled, Series is left untouched and the matched
+    name is proposed in OfficialSeries instead. Notes are replaced, not merged.
     """
     publisher = volume.get("publisher")
     if isinstance(publisher, dict):
         publisher = publisher.get("name")
     fallback = {
-        "series": volume.get("name") if not str(existing.get("series") or "").strip() else None,
+        "series": volume.get("name"),
         "issue_number": issue.get("issue_number"),
         "title": issue.get("name"),
         "publisher": publisher,
@@ -55,8 +56,13 @@ def build_identified_metadata(
         for key, value in source.items():
             if value is not None and str(value).strip():
                 values[key] = str(value).strip()
-    if str(existing.get("official_series") or "").strip() and str(existing.get("series") or "").strip():
-        values["series"] = str(existing["series"]).strip()
+    matched_series = str(volume.get("name") or "").strip()
+    if matched_series:
+        if match_to_official_series:
+            values.pop("series", None)
+            values["official_series"] = matched_series
+        else:
+            values["series"] = matched_series
     values["notes"] = build_provenance_note(int(issue["id"]), int(volume["id"]))
     return values
 

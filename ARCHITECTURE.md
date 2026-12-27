@@ -34,11 +34,11 @@ The Rename Settings live example calls `POST /api/comics/rename-example`, which 
 
 ## ComicForge-owned OfficialSeries extension
 
-ComicForge supports one explicit non-standard XML element, `<OfficialSeries>`, represented in application metadata as `official_series`. It stores the official series title used for ComicVine searches while leaving the user's preferred standard `Series` value intact. The Metadata Editor exposes it through the edit control beside Series; it is intentionally excluded from Bulk Edit.
+ComicForge supports one explicit non-standard XML element, `<OfficialSeries>`, represented in application metadata as `official_series`. It stores the official series title used for ComicVine searches independently of the standard `Series` value. The Metadata Editor exposes it through the edit control beside Series; it is intentionally excluded from Bulk Edit.
 
 The pinned upstream ComicInfo v2.0 XSD is not modified. Validation removes only a single, plain-text `OfficialSeries` child from the parsed validation copy before applying the pinned XSD. Duplicate or nested extension elements are rejected. The original serialized XML retains the extension. All other unknown XML remains subject to the existing discard/reject behavior.
 
-Manual Identify and Auto Run choose the trimmed `official_series` value first and fall back to `series`. Identification metadata mapping preserves an existing preferred `series` when `official_series` is populated.
+Manual Identify and Auto Run choose the trimmed `official_series` value first and fall back to `series`. The persistent `comicvine_match_to_official_series` application preference controls where an accepted ComicVine match is proposed: OFF (default) updates standard `series`; ON leaves `series` unchanged and updates `official_series`. The preference is stored in `/config/settings.sqlite3`, exposed under Settings → Inspection, and applied by the shared identification metadata builder for Manual Identify and Auto Run. The default is OFF for existing and new installations.
 
 ## Metadata field contract
 

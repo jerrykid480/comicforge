@@ -630,3 +630,16 @@ The Copy Series action was changed from its original button beside the Official 
 **Regression coverage:** Add focused tests for common connection defaults and verify that the helper does not enable WAL, foreign keys, or change synchronous mode on its own. Verify effective store-specific settings for application, cache, Discovery, and Jobs. Existing cache, Discovery API, Jobs lifecycle/recovery/retention, application settings, identification-history, and Move-history suites remain required.
 
 **Verification:** PR #375 merged as `48075daa1bec0d557bf66ebabd9c67cc83662691`. Backend pytest reported 543 passed with one existing duplicate-ZIP-name warning. PR Application CI run #1808 and post-merge run #1809 passed all seven jobs, including frontend identification tests, 33 browser workflows, frontend production build, repository integrity, Compose and branding validation, Docker build, and Docker runtime smoke test. The post-merge `main` head was verified to equal the merge commit.
+
+
+## Configurable ComicVine match destination (2026-12-27)
+
+**Root cause:** The initial correction made the matched volume name authoritative for Series, but the preferred destination can differ by collection and user workflow.
+
+**Correction:** Added the persistent Inspection preference `comicvine_match_to_official_series`, default OFF. OFF proposes the matched volume name in Series. ON removes Series from the proposal, preserving its existing value, and proposes the matched name in OfficialSeries. Manual Identify and Auto Run both apply the same setting through the shared metadata builder and the existing SQLite settings store. Auto Run now always uses the shared builder even when creator enrichment supplies Notes, while retaining the enriched Notes value. Search precedence remains OfficialSeries first, then Series.
+
+**Regression found by CI:** Auto Run previously bypassed the shared builder when enrichment included Notes, which also bypassed the destination preference. The builder is now always applied, and the enriched Notes value is retained separately. Updated the older default-mode regression assertion to match the approved behavior of proposing the matched volume name in Series even when OfficialSeries is already populated.
+
+**Compatibility:** The setting is seeded with OFF for existing and new installations through the existing settings default mechanism. No database migration is required. The setting is exposed under Settings → Inspection and saved through the existing `/api/settings` endpoint.
+
+**Regression coverage:** Backend tests cover both shared-builder modes, Auto Run in ON mode (including the complete save payload retaining the pre-existing Series value), default OFF on settings initialization, and settings API persistence. The Metadata Editor exposes the OfficialSeries proposal through its existing Use match selection mechanism. CI must validate the frontend build and repository browser tests.
