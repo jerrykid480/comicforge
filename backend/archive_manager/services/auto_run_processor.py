@@ -224,7 +224,6 @@ def _process_auto_run_item(
     }}
 
 
-
 def process_auto_run_item(
     job: dict[str, Any], item: dict[str, Any],
     progress_callback: Callable[[str], None] | None = None,
