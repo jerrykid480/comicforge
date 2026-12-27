@@ -197,3 +197,19 @@ Use the existing header X as the sole close control for Bulk Edit, including aft
 
 The mobile Home view is the initial file-selection view. Its default selection mode is single-file Edit, with the heading **Select File for Edit** and no Select All/Clear controls. Opening Actions changes the heading to **Select Files for Action** and exposes Select All/Clear for multi-file workflows. Home closes tool workspaces, clears action selection, and returns to file selection without deleting loaded comics or discarding pending metadata drafts. Mobile Rename uses the same editable filename-stem override and extension-preservation contract as desktop. Bulk Edit and Identify actions remain visible above bottom navigation. Mobile Auto Run opens as a modal overlay so the underlying two-panel workspace is not simultaneously presented. Desktop layout and workflow semantics remain unchanged. Implemented in PR #413; CI verification is pending.
 
+
+
+## Responsive workspace architecture (owner direction, 2026-12-27)
+
+Build toward one responsive application, not separate mobile and desktop screen implementations.
+
+- Navigation state should be URL-backed and identify both the selected comic and active workspace (for example `/comic/12/identify`). Browser history, refresh, and deep links must restore that state.
+- Narrow layouts show one active route at a time. Wide layouts show the persistent navigation rail, comic list, and active detail/workspace simultaneously from the same state.
+- The comic list remains visible in the wide layout. Highlight the active comic and show a Select a comic placeholder when no comic is selected.
+- Use one component per concept, with CSS responsive behavior for top navigation, list rows, dialogs/sheets, tabs, and tool workspaces. Do not maintain separate mobile and desktop copies of the same workflow.
+- Wide dialogs are centered, edit fields use multiple columns where space permits, and footer actions align to the right. Narrow layouts retain bottom sheets/navigation and one-route-at-a-time behavior.
+- Shared design tokens own colors, spacing, typography, and dark-mode variable swaps.
+- Keep code forks only for genuine interaction differences such as hover and keyboard shortcuts, not separate screen trees.
+- Migrate incrementally with regression coverage. Preserve workflow semantics, metadata behavior, and archive operations; do not perform a wholesale rewrite or mix this architecture transition into unrelated backend changes.
+
+This is the target architecture for subsequent frontend work. The immediate PR #413 footer regression remains a narrowly scoped prerequisite and must pass CI before the responsive migration begins.
