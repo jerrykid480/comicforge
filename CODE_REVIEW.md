@@ -1,4 +1,4 @@
-## Phase 1, shared text matching (PR #352, in progress)
+## Phase 1, shared text matching (PR #352, merged)
 
 **Root cause:** Candidate ranking and identification history each used ASCII-only tokenization, dropping CJK and Cyrillic characters and reducing accented titles incorrectly. They also independently discarded leading articles, which conflated titles such as "The Batman" and "Batman". Provider issue matching and identification selection maintained separate issue-number normalizers.
 
@@ -8,7 +8,7 @@
 
 **Tests-first baseline:** PR #352 initially added regression tests before implementation. Application CI backend pytest reported 4 expected failures and 469 passes. The failures reproduced trailing-article order, article conflation in history, and loss of CJK text in both ranking and history.
 
-**Final verification:** Application CI run #1689 passed all seven jobs. Backend pytest: 501 passed, 1 existing warning. Frontend identification tests passed, all 31 Playwright browser workflow tests passed, and TypeScript/Vite production build passed (1,592 modules transformed, build completed in 1.55 seconds). Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test all passed.
+**Final verification:** PR Application CI run #1690 and post-merge Application CI run #1691 both passed all seven jobs. Backend pytest: 501 passed, 1 existing warning. Frontend identification tests passed, all 31 Playwright browser workflow tests passed, and TypeScript/Vite production build passed (1,592 modules transformed, build completed in 1.55 seconds). Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test all passed.
 
 ---
 
