@@ -1172,6 +1172,7 @@ test("mobile Identify keeps the Stage 3 confirmation action visible above naviga
     }),
   });
   await openComic(page);
+  await page.setViewportSize({ width: 390, height: 844 });
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
   await nav.getByRole("button", { name: "Edit", exact: true }).click();
   await nav.getByRole("button", { name: "Identify", exact: true }).click();
