@@ -6,7 +6,7 @@
 
 **Compatibility boundary:** The upstream ComicInfo v2.0 XSD remains unchanged. Validation removes only one plain-text `OfficialSeries` element from a parsed validation copy before checking the standard fields against the pinned XSD. Duplicate or nested `OfficialSeries` elements are rejected. Other unknown XML continues to be discarded, and the extension is excluded from Bulk Edit.
 
-**Regression coverage:** XML read/write/clear and unknown-element behavior tests, Auto Run search preference, and browser coverage for copying Series into the Official series field and saving only that field. The input-embedded copy icon has a browser assertion verifying it is contained within the input wrapper.
+**Regression coverage:** XML read/write/clear and unknown-element behavior tests, Auto Run search preference, and browser coverage for copying Series into the Official series field and saving only that field. The input-embedded copy icon has a browser assertion verifying it is contained within the input wrapper. The editor defaults to collapsed, including for comics with a saved OfficialSeries value, so the open state cannot carry over when the keyed MetadataEditor switches comics.
 
 ---
 
