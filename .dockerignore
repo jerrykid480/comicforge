@@ -19,8 +19,11 @@ frontend/dist
 
 # Test-only assets are not consumed by the production Vite build
 frontend/e2e/
+frontend/e2e-integration/
 frontend/tests/
 frontend/playwright.config.mjs
+frontend/playwright.integration.config.mjs
+frontend/vite.integration.config.mjs
 frontend/test-results/
 frontend/playwright-report/
 frontend/.test-build/
