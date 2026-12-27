@@ -513,7 +513,7 @@ Application CI run #1706 for PR #354 reported 505 backend tests passing and two 
 
 **Correction:** Keep `OfficialSeries` editable and outside standard groups, explicitly exclude ComicForge extensions from the standard-group equality assertion, and assert that save normalization discards unrelated legacy elements. Scope the browser assertion to the Issue title label itself. No production behavior is changed by these test corrections.
 
-**Verification:** Awaiting a fresh Application CI run for the corrected PR head. PR #354 remains unmerged.
+**Verification:** Application CI run [#52044227499](https://github.com/jerrykid480/comicforge/actions/runs/52044227499), on head `bd25c94e42c86897d16b78ca11d479436fed2916`, passed all seven jobs. Backend pytest: 507 passed, 1 warning. Frontend matching tests: 6 passed. Playwright browser workflows: 33 passed. TypeScript/Vite production build passed, transforming 1,592 modules. Repository integrity, Compose validation, branding validation, Docker build, and Docker smoke test passed. PR #354 is ready for merge.
 
 
 ### CR-029: Follow-up CI exposed a regex dependency and a non-unique label locator
@@ -526,3 +526,6 @@ Application CI run `52043971814` reported three backend failures because `update
 **Correction:** Restore the `re` import for year validation only. `normalize_series` remains a direct call to the shared `match_key`, so no franchise-specific alias is reintroduced. Narrow the browser assertion to the first label in the Issue title field. These are targeted corrections, with no intended behavior change to series matching or metadata editing.
 
 **Verification:** Awaiting fresh Application CI for the corrected head.
+
+
+**PR #354 final verification:** The successful Application CI run is associated with the exact current PR head. The diff contains only the approved OfficialSeries feature, its targeted TMNT alias removal, regression coverage, and corresponding project documentation. No review threads, reviews, or PR comments are outstanding; the branch is 47 commits ahead and zero behind `main`.
