@@ -22,6 +22,14 @@ Application-owned data is stored in `/config/settings.sqlite3`: preferences (`ap
 
 The primary runtime is intentionally simple: one API process, one in-process sequential Auto Run worker, SQLite persistence, and one mapped comic-library directory.
 
+## ComicVine request scheduling
+
+Uncached outbound requests pass through `services/comicvine_rate_limiter.py`. The scheduler applies the ComicTagger-observed custom-key budgets of 10 requests per 10 seconds and 200 per hour independently to normalized ComicVine resource endpoints (`search`, `issues`, `volume`, and `issue`). The 10/10-second burst setting is a compatibility target observed in ComicTagger, not a published ComicVine guarantee. HTTP 420/429 responses continue to use the existing retry/backoff path.
+
+Reservations are committed atomically to `comicvine_request_history` in `/config/settings.sqlite3` before the HTTP request, so concurrent ComicForge workers and process restarts share the same local budget. The API key is represented only by a SHA-256 credential identity, never stored in plaintext. Failed outbound attempts remain counted because the provider may have received them. Cache hits and coalesced requests do not reserve another slot. The history table is durable application state and is not part of disposable provider-cache cleanup.
+
+The status endpoint exposes the active in-process wait. Manual Identify polls that status while busy, and Auto Run records a wait message through its existing progress/activity callback. ComicForge cannot account for requests made by other applications using the same API key, so provider throttling and retry handling remain necessary.
+
 ## Shared identification and metadata comparison
 
 `services/identification_workflow.py` owns the common series/issue selection and cross-volume identification orchestration. The manual workflow calls `/api/providers/comicvine/cross-volume`; Auto Run calls the same orchestration service directly with its provider-search adapter. Both paths therefore use the same candidate qualification, bounded issue batch, and conservative cross-volume selection. Manual review remains interactive, while Auto Run retains its durable job lifecycle.
