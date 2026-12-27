@@ -502,3 +502,12 @@ def test_title_matching_keeps_series_year_variants_consistent():
     from archive_manager.services.candidate_ranking import normalize_title
 
     assert normalize_title("Nightwing (2016)") == normalize_title("Nightwing")
+
+
+def test_non_latin_series_title_receives_exact_ranking_evidence():
+    ranked = rank_volume_candidates(
+        [{"id": 901, "name": "ドラゴンボール"}],
+        series="ドラゴンボール",
+    )
+    assert ranked[0].score == 50
+    assert any(item.code == "series_title" and item.status == "exact" for item in ranked[0].evidence)
