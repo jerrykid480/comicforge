@@ -104,7 +104,6 @@ const bulkGroups=[
 ];
 const bulkOptions={format:["Annual","Anthology","Crossover","Director's Cut","Graphic Novel","Hard Cover","Manga","One-Shot","Prestige","Series","Trade Paperback","Webcomic"],age_rating:["Unknown","Adults Only 18+","Early Childhood","Everyone","Everyone 10+","G","Kids to Adults","M","MA15+","Mature 17+","PG","R18+","Rating Pending","Teen","X18+"],black_and_white:["Unknown","No","Yes"],manga:["Unknown","No","Yes","YesAndRightToLeft"]};
 const sampleDirs=["/Comics","/Comics/Marvel","/Comics/DC","/Comics/Image","/Comics/Reviewed","/Comics/Unsorted"];
-function actionComics(){return comics.filter(c=>state.selectedForAction.has(c.id))}
 function actionHeader(kicker,title,desc){const count=actionComics().length;return '<div class="action-heading"><div><div class="action-kicker">'+kicker+'</div><h1>'+title+'</h1><p>'+desc+'</p></div><button class="btn ghost" data-nav="actions">Back to Actions</button></div><div class="action-meta-strip"><strong>'+count+' selected comic'+(count===1?"":"s")+'</strong><small>Selection is managed in the file panel.</small><span class="pill">Prototype</span></div>'}
 function actionFooter(note,buttons){return '<div class="action-footer"><small>'+note+'</small>'+buttons+'</div>'}
 function bulkFieldValue(key){return state.bulkValues[key]??""}
