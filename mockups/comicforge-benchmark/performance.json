@@ -1,0 +1,28 @@
+{
+  "comicforge_hash": {
+    "single_image_hash_s": 0.0256,
+    "bytes_per_cached_image": 24,
+    "peak_rss_increase_mb": 13.0664
+  },
+  "SIFT": {
+    "extract_s": 0.1995,
+    "match_s": 0.2925,
+    "verify_s": 0.1287,
+    "bytes_per_cached_image": 2080000,
+    "peak_rss_increase_mb": 238.6133
+  },
+  "ORB": {
+    "extract_s": 0.0262,
+    "match_s": 0.1013,
+    "verify_s": 0.1263,
+    "bytes_per_cached_image": 160000,
+    "peak_rss_increase_mb": 152.3203
+  },
+  "AKAZE": {
+    "extract_s": 0.108,
+    "match_s": 0.1966,
+    "verify_s": 0.1314,
+    "bytes_per_cached_image": 375981,
+    "peak_rss_increase_mb": 165.3633
+  }
+}
