@@ -255,3 +255,25 @@ def test_official_series_extension_does_not_enable_other_unknown_xml() -> None:
     updated = update_comicinfo_xml(original, {"series": "TMNT"})
     assert b"<OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries>" in updated
     assert b"<VendorField>" not in updated
+
+
+def test_pinned_xsd_accepts_only_the_official_series_extension() -> None:
+    from archive_manager.services.comicinfo_schema import validate_comicinfo_xml
+
+    validate_comicinfo_xml(
+        b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
+    )
+    with pytest.raises(ComicInfoXmlError):
+        update_comicinfo_xml(
+            b"<ComicInfo><Series>TMNT</Series><VendorField>not supported</VendorField></ComicInfo>",
+            {"series": "TMNT"},
+        )
+
+
+def test_official_series_extension_rejects_duplicates() -> None:
+    from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+
+    with pytest.raises(SchemaValidationError, match="duplicate OfficialSeries"):
+        validate_comicinfo_xml(
+            b"<ComicInfo><OfficialSeries>TMNT</OfficialSeries><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
+        )
