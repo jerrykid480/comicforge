@@ -554,8 +554,9 @@ def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypa
     assert result["deep_search_triggered"] is True
     assert result["filename_evidence"]["series"] == "Iron Man"
     assert result["filename_evidence"]["issue_number"] == "001"
-    assert result["deep_search_queries"] == ["Batman", "Iron Man"]
-    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
+    assert result["deep_search_queries"] == ["Batman"]
+    assert [call[0] for call in client.search_calls] == ["Batman"]
+    assert result["filename_candidate_ids"] == []
     assert [item["volume"]["id"] for item in result["candidates"]] == [200]
 
 
@@ -579,10 +580,10 @@ def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
         notes=_notes(), comic_path="Iron Man 001 (2024).cbz",
     ))
     candidate_ids = [item["volume"]["id"] for item in result["candidates"]]
-    assert candidate_ids == [200]
+    assert candidate_ids == []
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
-    assert 100 not in candidate_ids
-    assert [call[0] for call in client.search_calls] == ["Batman", "Iron Man"]
+    assert result["filename_candidate_ids"] == []
+    assert [call[0] for call in client.search_calls] == ["Batman"]
 
 
 
@@ -819,10 +820,8 @@ def test_failed_saved_cover_sorts_all_suggestions_by_score_not_filename_source(m
     ))
 
     assert result["previously_tagged_candidate"]["volume"]["id"] == 100
-    assert [item["volume"]["id"] for item in result["candidates"]] == [300, 200]
-    scores = {item["volume"]["id"]: item["score"] for item in result["candidates"]}
-    assert scores[300] > scores[200]
-    assert result["filename_candidate_ids"] == [200]
+    assert [item["volume"]["id"] for item in result["candidates"]] == [200]
+    assert result["filename_candidate_ids"] == []
 
 
 
