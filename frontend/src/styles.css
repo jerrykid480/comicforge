@@ -2064,7 +2064,18 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     min-height:0;
     overflow-y:auto;
   }
-  .bulk-edit-modal .modal-footer,
+  .bulk-edit-embedded .bulk-edit-modal .modal-footer {
+    position:fixed;
+    right:0;
+    bottom:calc(112px + env(safe-area-inset-bottom));
+    left:0;
+    z-index:56;
+    background:#111b2d;
+    box-shadow:0 -8px 18px #080f1d88;
+  }
+  .bulk-edit-embedded .bulk-edit-fields {
+    padding-bottom:84px;
+  }
   .rename-modal .modal-footer {
     position:sticky;
     bottom:0;
