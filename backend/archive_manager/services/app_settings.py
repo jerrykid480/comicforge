@@ -26,6 +26,7 @@ class AppSettingsStore:
 
     def __init__(self, config_dir: Path | str | None = None):
         self.storage = StoragePaths(config_dir)
+        self.storage.ensure_directories()
         self.config_dir = self.storage.root
         self.db_path = self.storage.settings_database
         self._lock = threading.RLock()
