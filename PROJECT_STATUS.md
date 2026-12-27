@@ -356,4 +356,8 @@ The completed Bulk Edit footer no longer shows a redundant Done button. The exis
 
 ## Mobile Bulk Edit footer positioning, 2026-12-27
 
-Application CI run #1981 showed that the attempted viewport-fixed Bulk Edit footer still overlapped mobile navigation, with the same measured geometry as the preceding run. The footer is now positioned absolutely against the .bulk-edit-embedded overlay, whose own bottom edge reserves the navigation and safe-area region. This avoids relying on viewport-fixed positioning from inside the embedded workspace. Validation is pending a fresh full Application CI run.
+Application CI run #1981 showed the attempted footer positioning had no effect: the Apply button still ended at y=750 while mobile navigation began at y=733. The root cause was a selector targeting `.bulk-edit-embedded`, while the mobile `BulkMetadataEditor` instance renders `.bulk-edit-backdrop`. The correction now constrains the actual mobile dialog above navigation, makes the fields region scrollable, and keeps the footer in normal flex layout. Fresh CI verification is pending.
+
+## Responsive workspace direction, 2026-12-27
+
+The owner has set the target direction to one responsive workspace rather than separate mobile and desktop screen implementations. The target uses one URL-backed navigation state, a persistent navigation rail and comic-list column on wide screens, and one active route at a time on narrow screens. Shared components adapt through responsive layout and design tokens. Dialogs become centered on wide screens, edit fields use available columns, and the wide layout retains the selected comic highlight and an empty-state prompt when no comic is selected. Implementation is a staged architecture transition, not an unreviewed rewrite. Details are recorded in DECISIONS.md and ROADMAP.md.
