@@ -524,7 +524,7 @@ def test_saved_volume_without_issue_cover_cannot_auto_select(monkeypatch):
 
 
 
-def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypatch):
+def test_saved_cover_mismatch_does_not_search_unrelated_filename_series(monkeypatch):
     saved_volume = {
         "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
         "start_year": "2025",
@@ -557,10 +557,10 @@ def test_saved_cover_mismatch_searches_filename_series_and_issue_number(monkeypa
     assert result["deep_search_queries"] == ["Batman"]
     assert [call[0] for call in client.search_calls] == ["Batman"]
     assert result["filename_candidate_ids"] == []
-    assert [item["volume"]["id"] for item in result["candidates"]] == [200]
+    assert result["candidates"] == []
 
 
-def test_filename_search_ranks_against_filename_not_stale_metadata(monkeypatch):
+def test_filename_search_does_not_override_authoritative_metadata_series(monkeypatch):
     batman = {"id": 100, "name": "Batman", "publisher": {"name": "DC Comics"}, "start_year": "2025"}
     iron_man = {"id": 200, "name": "Iron Man", "publisher": {"name": "Marvel"}, "start_year": "2024"}
 
