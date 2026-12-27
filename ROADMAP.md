@@ -1,8 +1,10 @@
 # ComicForge Roadmap
 
-**Status:** Refreshed 2026-12-26 against `main` at `37e89e234526822619baeb253337cad8f300677f`, after merged PR #348. PR #347 and PR #348 are complete. PR #347 passed all seven pre-merge checks and post-merge Application CI run #52004506110 passed. PR #348 passed all required checks and post-merge Application CI run #52006938641 passed.
+**Status:** Refreshed 2026-12-26 against `main` at `a8ff400ccfdc79d13c3bf2c28f0409e0aee2255f`, after merged PR #349. PRs #347, #348, and #349 are complete. PR #349 post-merge Application CI run #52019974908 passed all seven jobs.
 
-**Workspace write-operation navigation lock:** Approved and implemented in PR #349, awaiting merge. Application CI run #1664 passed all seven jobs, including the Move navigation-lock regression after correcting its two-comic inspected fixture. The Move completion path does not wait for an unnecessary IndexedDB page-name cache migration; destination inspection rebuilds that cache. Lock workspace tabs, mobile navigation, and file selection during archive-writing operations in Metadata Editor, Bulk Edit, Rename, and Move. Include pending-draft saves and deletes, keep previews/setup unlocked, release only after parent path/inspection updates, and clear only the successfully saved comic's Identify proposal.
+**Workspace write-operation navigation lock:** Merged in PR #349. Post-merge Application CI run #52019974908 passed all seven jobs. The Move completion path does not wait for an unnecessary IndexedDB page-name cache migration; destination inspection rebuilds that cache. Workspace tabs, mobile navigation, and file selection are locked during archive-writing operations in Metadata Editor, Bulk Edit, Rename, and Move. Pending-draft saves and deletes are included, previews/setup remain unlocked, and the lock releases only after parent path/inspection updates. Successful saves clear only the matching comic's Identify proposal.
+
+**Identify proposals across unsaved comics:** Implemented in PR #350, awaiting CI. Keep each proposal keyed by comic path so switching between unsaved comics does not remove the Use match option. Re-identification and cancellation are scoped to the active comic; rename remaps proposal keys, Move clears proposals for removed comics, and a new inspection resets the collection.
 
 This roadmap intentionally does not carry forward the old six-phase audit plan or architecture experiments. Their current scope and relevance have not been verified.
 
@@ -111,4 +113,4 @@ The Move workflow's Activity Center result now follows Auto Run's expandable dis
 The CI optimization retains full test and integrity coverage. It caches Chromium browser binaries while keeping the existing pinned Playwright runner installation and continuing to install system dependencies on every fresh runner. PR and post-merge validation remain enabled. Further changes to eliminate duplicate PR/push validation are not approved without proving that branch protection, direct pushes, and Docker publishing remain equally protected.
 
 
-The workspace-operation navigation lock PR remains in verification. Application CI run #1662 exposed a Move regression fixture that added a second picker entry without inspecting it. The test now inspects both comics before moving one, preserving a valid remaining comic for the unlock assertion. Do not mark this item complete until the corrected CI run passes.
+The workspace-operation navigation lock was merged in PR #349. The corrected two-comic Move regression passed in Application CI run #1665, and post-merge Application CI run #52019974908 passed all seven jobs.
