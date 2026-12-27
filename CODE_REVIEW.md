@@ -632,10 +632,12 @@ The Copy Series action was changed from its original button beside the Official 
 **Verification:** PR #375 merged as `48075daa1bec0d557bf66ebabd9c67cc83662691`. Backend pytest reported 543 passed with one existing duplicate-ZIP-name warning. PR Application CI run #1808 and post-merge run #1809 passed all seven jobs, including frontend identification tests, 33 browser workflows, frontend production build, repository integrity, Compose and branding validation, Docker build, and Docker runtime smoke test. The post-merge `main` head was verified to equal the merge commit.
 
 
-## ComicVine match should update the standard Series field (2026-12-27)
+## Configurable ComicVine match destination (2026-12-27)
 
-**Root cause:** The shared `build_identified_metadata()` helper only supplied the matched volume name when the existing Series value was blank. It also explicitly restored the old Series value whenever OfficialSeries was populated. This contradicted the intended result after a user selected a ComicVine match, even though OfficialSeries correctly controlled the search query.
+**Root cause:** The initial correction made the matched volume name authoritative for Series, but the preferred destination can differ by collection and user workflow.
 
-**Correction:** The shared builder now makes the selected ComicVine volume name authoritative for the proposed standard Series value after all provider enrichment is applied. OfficialSeries remains a separate search-name field and is not rewritten. Because Manual Identify and Auto Run share this builder, the correction applies to both paths without duplicating metadata rules.
+**Correction:** Added the persistent Inspection preference `comicvine_match_to_official_series`, default OFF. OFF proposes the matched volume name in Series. ON removes Series from the proposal, preserving its existing value, and proposes the matched name in OfficialSeries. Manual Identify and Auto Run both apply the same setting through the shared metadata builder and the existing SQLite settings store. Search precedence remains OfficialSeries first, then Series.
 
-**Regression coverage:** Backend tests cover replacing a customized Series value when OfficialSeries is populated, overriding conflicting enriched Series data with the selected volume name, and Auto Run saving the selected ComicVine volume name.
+**Compatibility:** The setting is seeded with OFF for existing and new installations through the existing settings default mechanism. No database migration is required. The setting is exposed under Settings → Inspection and saved through the existing `/api/settings` endpoint.
+
+**Regression coverage:** Backend tests cover both shared-builder modes, Auto Run in ON mode, default OFF on settings initialization, and settings API persistence. CI must also validate the frontend build and repository browser tests.
