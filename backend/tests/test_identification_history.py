@@ -35,8 +35,14 @@ def test_confirmed_series_identity_persists_in_application_database(tmp_path, mo
         tables = {row[0] for row in connection.execute(
             "SELECT name FROM sqlite_master WHERE type='table'"
         )}
-    assert "comicvine_series" not in tables
+    assert "comicvine_series" in tables
     assert "comicvine_issues" not in tables
+
+    with sqlite3.connect(store.db_path) as connection:
+        cache_tables = {row[0] for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        )}
+    assert "comicvine_series" not in cache_tables
 
 
 def test_different_volume_ids_remain_separate_series_runs(tmp_path, monkeypatch):
