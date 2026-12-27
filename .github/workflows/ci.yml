@@ -231,6 +231,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       application_changed: ${{ steps.filter.outputs.application_changed }}
+      docker_image_changed: ${{ steps.filter.outputs.docker_image_changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -248,7 +249,10 @@ jobs:
           set -Eeuo pipefail
 
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            echo "application_changed=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "application_changed=true"
+              echo "docker_image_changed=true"
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -262,7 +266,10 @@ jobs:
 
           # A zero base SHA means there is no comparable prior commit.
           if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]]; then
-            echo "application_changed=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "application_changed=true"
+              echo "docker_image_changed=true"
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -282,22 +289,76 @@ jobs:
           ! is_documentation_file "branding.json"
           ! is_documentation_file "backend/example.py"
 
+          # Match the files consumed by Dockerfile COPY/RUN instructions.
+          # Frontend and backend test assets are intentionally excluded from
+          # the image context and must not trigger an image rebuild.
+          is_docker_image_file() {
+            case "$1" in
+              Dockerfile|.dockerignore|docker-entrypoint.sh|branding.json|backend/requirements.txt)
+                return 0
+                ;;
+              backend/archive_manager/*)
+                return 0
+                ;;
+              frontend/e2e/*|frontend/tests/*|frontend/playwright.config.mjs)
+                return 1
+                ;;
+              frontend/*)
+                return 0
+                ;;
+              *)
+                return 1
+                ;;
+            esac
+          }
+
+          # Executable regression cases protect both sides of the classifier.
+          is_docker_image_file "Dockerfile"
+          is_docker_image_file ".dockerignore"
+          is_docker_image_file "docker-entrypoint.sh"
+          is_docker_image_file "branding.json"
+          is_docker_image_file "backend/requirements.txt"
+          is_docker_image_file "backend/archive_manager/main.py"
+          is_docker_image_file "frontend/package-lock.json"
+          is_docker_image_file "frontend/src/App.tsx"
+          is_docker_image_file "frontend/public/favicon.svg"
+          ! is_docker_image_file "frontend/e2e/workflows.spec.mjs"
+          ! is_docker_image_file "frontend/tests/productProvenance.test.cjs"
+          ! is_docker_image_file "frontend/playwright.config.mjs"
+          ! is_docker_image_file "backend/tests/test_health.py"
+          ! is_docker_image_file "backend/pyproject.toml"
+          ! is_docker_image_file "docker-compose.yml"
+          ! is_docker_image_file ".github/workflows/ci.yml"
+          ! is_docker_image_file "README.md"
+
           changed_files="$(git diff --name-only "$base_sha" "$head_sha")"
           application_changed=false
+          docker_image_changed=false
 
           while IFS= read -r path; do
             [[ -z "$path" ]] && continue
             if ! is_documentation_file "$path"; then
               application_changed=true
-              break
+            fi
+            if is_docker_image_file "$path"; then
+              docker_image_changed=true
             fi
           done <<< "$changed_files"
 
-          echo "application_changed=$application_changed" >> "$GITHUB_OUTPUT"
+          {
+            echo "application_changed=$application_changed"
+            echo "docker_image_changed=$docker_image_changed"
+          } >> "$GITHUB_OUTPUT"
+
           if [[ "$application_changed" == "true" ]]; then
-            echo "Application or build-context files changed; Docker validation/publishing will run."
+            echo "Application files changed; relevant test and configuration jobs will run."
           else
-            echo "Only documentation files changed; application tests, configuration validation, and Docker build/publishing will be skipped."
+            echo "Only documentation files changed; application tests and configuration validation will be skipped."
+          fi
+          if [[ "$docker_image_changed" == "true" ]]; then
+            echo "Docker image inputs changed; image validation/publishing will run."
+          else
+            echo "No Docker image inputs changed; Docker build/publishing will be skipped."
           fi
 
   docker:
@@ -305,7 +366,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     needs: [changes, repository-integrity, branding-validation, backend, frontend, compose-validation]
-    if: needs.changes.outputs.application_changed == 'true'
+    if: needs.changes.outputs.docker_image_changed == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
