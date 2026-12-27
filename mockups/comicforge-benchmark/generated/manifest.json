@@ -1,0 +1,390 @@
+{
+  "seed": 1234,
+  "images": [
+    {
+      "file": "syn_persp_mild.png",
+      "source": "cover-02.jpg",
+      "category": "perspective",
+      "parameters": {
+        "offsets": [
+          [
+            0.03,
+            0.02
+          ],
+          [
+            -0.01,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0.01,
+            -0.01
+          ]
+        ]
+      }
+    },
+    {
+      "file": "syn_persp_medium.png",
+      "source": "cover-02.jpg",
+      "category": "perspective",
+      "parameters": {
+        "offsets": [
+          [
+            0.08,
+            0.03
+          ],
+          [
+            -0.08,
+            0.03
+          ],
+          [
+            0.01,
+            0
+          ],
+          [
+            -0.01,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "file": "syn_persp_strong.png",
+      "source": "cover-02.jpg",
+      "category": "perspective",
+      "parameters": {
+        "offsets": [
+          [
+            0.2,
+            0.08
+          ],
+          [
+            -0.06,
+            -0.02
+          ],
+          [
+            0.02,
+            -0.05
+          ],
+          [
+            0.02,
+            0.02
+          ]
+        ]
+      }
+    },
+    {
+      "file": "syn_rot_3.png",
+      "source": "cover-02.jpg",
+      "category": "rotation",
+      "parameters": {
+        "deg": 3
+      }
+    },
+    {
+      "file": "syn_rot_m7.png",
+      "source": "cover-02.jpg",
+      "category": "rotation",
+      "parameters": {
+        "deg": -7
+      }
+    },
+    {
+      "file": "syn_rot_15.png",
+      "source": "cover-02.jpg",
+      "category": "rotation",
+      "parameters": {
+        "deg": 15
+      }
+    },
+    {
+      "file": "syn_rot_90.png",
+      "source": "cover-02.jpg",
+      "category": "rotation",
+      "parameters": {
+        "deg": 90
+      }
+    },
+    {
+      "file": "syn_rot_180.png",
+      "source": "cover-02.jpg",
+      "category": "rotation",
+      "parameters": {
+        "deg": 180
+      }
+    },
+    {
+      "file": "syn_bright_055.png",
+      "source": "cover-02.jpg",
+      "category": "brightness",
+      "parameters": {
+        "gain": 0.55
+      }
+    },
+    {
+      "file": "syn_bright_145.png",
+      "source": "cover-02.jpg",
+      "category": "brightness",
+      "parameters": {
+        "gain": 1.45
+      }
+    },
+    {
+      "file": "syn_contrast_060.png",
+      "source": "cover-02.jpg",
+      "category": "contrast",
+      "parameters": {
+        "factor": 0.6
+      }
+    },
+    {
+      "file": "syn_contrast_150.png",
+      "source": "cover-02.jpg",
+      "category": "contrast",
+      "parameters": {
+        "factor": 1.5
+      }
+    },
+    {
+      "file": "syn_glare_small.png",
+      "source": "cover-02.jpg",
+      "category": "glare",
+      "parameters": {
+        "spots": [
+          [
+            0.35,
+            0.3,
+            0.14,
+            0.09,
+            0.85
+          ]
+        ]
+      }
+    },
+    {
+      "file": "syn_glare_large.png",
+      "source": "cover-02.jpg",
+      "category": "glare",
+      "parameters": {
+        "spots": [
+          [
+            0.55,
+            0.55,
+            0.34,
+            0.2,
+            0.92
+          ]
+        ]
+      }
+    },
+    {
+      "file": "syn_glare_multi.png",
+      "source": "cover-02.jpg",
+      "category": "glare",
+      "parameters": {
+        "spots": [
+          [
+            0.2,
+            0.15,
+            0.18,
+            0.08,
+            0.95
+          ],
+          [
+            0.7,
+            0.5,
+            0.2,
+            0.12,
+            0.9
+          ],
+          [
+            0.4,
+            0.82,
+            0.25,
+            0.07,
+            0.9
+          ]
+        ]
+      }
+    },
+    {
+      "file": "syn_blur_1p5.png",
+      "source": "cover-02.jpg",
+      "category": "blur",
+      "parameters": {
+        "sigma": 1.5
+      }
+    },
+    {
+      "file": "syn_blur_3.png",
+      "source": "cover-02.jpg",
+      "category": "blur",
+      "parameters": {
+        "sigma": 3.0
+      }
+    },
+    {
+      "file": "syn_resize_050.png",
+      "source": "cover-02.jpg",
+      "category": "resize",
+      "parameters": {
+        "factor": 0.5
+      }
+    },
+    {
+      "file": "syn_resize_025.png",
+      "source": "cover-02.jpg",
+      "category": "resize",
+      "parameters": {
+        "factor": 0.25
+      }
+    },
+    {
+      "file": "syn_resize_015.png",
+      "source": "cover-02.jpg",
+      "category": "resize",
+      "parameters": {
+        "factor": 0.15
+      }
+    },
+    {
+      "file": "syn_crop_3.png",
+      "source": "cover-02.jpg",
+      "category": "cropping",
+      "parameters": {
+        "box": [
+          0.03,
+          0.03,
+          0.03,
+          0.03
+        ]
+      }
+    },
+    {
+      "file": "syn_crop_8.png",
+      "source": "cover-02.jpg",
+      "category": "cropping",
+      "parameters": {
+        "box": [
+          0.08,
+          0.08,
+          0.08,
+          0.08
+        ]
+      }
+    },
+    {
+      "file": "syn_crop_top20.png",
+      "source": "cover-02.jpg",
+      "category": "cropping",
+      "parameters": {
+        "box": [
+          0,
+          0.2,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "file": "syn_crop_30_offcentre.png",
+      "source": "cover-02.jpg",
+      "category": "cropping",
+      "parameters": {
+        "box": [
+          0.25,
+          0.05,
+          0.05,
+          0.25
+        ]
+      }
+    },
+    {
+      "file": "syn_uneven_x.png",
+      "source": "cover-02.jpg",
+      "category": "uneven_lighting",
+      "parameters": {
+        "lo": 0.35,
+        "hi": 1.35,
+        "axis": "x"
+      }
+    },
+    {
+      "file": "syn_uneven_y.png",
+      "source": "cover-02.jpg",
+      "category": "uneven_lighting",
+      "parameters": {
+        "lo": 1.4,
+        "hi": 0.3,
+        "axis": "y"
+      }
+    },
+    {
+      "file": "syn_far_camera.png",
+      "source": "cover-02.jpg",
+      "category": "camera_distance",
+      "parameters": {
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "pad": 0.75
+      }
+    },
+    {
+      "file": "syn_table_margin.png",
+      "source": "cover-02.jpg",
+      "category": "camera_distance",
+      "parameters": {
+        "offsets": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "pad": 0.15
+      }
+    },
+    {
+      "file": "syn_combo_moderate.png",
+      "source": "cover-02.jpg",
+      "category": "combined",
+      "parameters": {}
+    },
+    {
+      "file": "syn_combo_severe.png",
+      "source": "cover-02.jpg",
+      "category": "combined",
+      "parameters": {}
+    }
+  ]
+}
