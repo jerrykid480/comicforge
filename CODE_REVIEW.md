@@ -529,3 +529,7 @@ Application CI run `52043971814` reported three backend failures because `update
 
 
 **PR #354 final verification:** The successful Application CI run is associated with the exact current PR head. The diff contains only the approved OfficialSeries feature, its targeted TMNT alias removal, regression coverage, and corresponding project documentation. No review threads, reviews, or PR comments are outstanding; the branch is 47 commits ahead and zero behind `main`.
+
+## Documentation-only CI gating
+
+The Application CI workflow always runs repository integrity checks and its change-classification job. When every changed path is a Markdown file or is under `docs/`, backend tests, frontend tests and production build, branding validation, Compose validation, and Docker build/publish are skipped. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
