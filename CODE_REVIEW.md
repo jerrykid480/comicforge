@@ -723,7 +723,7 @@ Application CI run `52043971814` reported three backend failures because `update
 
 **Correction:** Restore the `re` import for year validation only. `normalize_series` remains a direct call to the shared `match_key`, so no franchise-specific alias is reintroduced. Narrow the browser assertion to the first label in the Issue title field. These are targeted corrections, with no intended behavior change to series matching or metadata editing.
 
-**Verification:** Awaiting fresh Application CI for the corrected head.
+**Verification:** The corrected PR #354 head passed Application CI run [#52044227499](https://github.com/jerrykid480/comicforge/actions/runs/52044227499), after which PR #354 merged as `4e6bc4f385465a58cb35e66c814b7e7e2d6c220a`.
 
 
 **PR #354 final verification:** The successful Application CI run was associated with the exact PR head. The diff contained only the approved OfficialSeries feature, its targeted TMNT alias removal, regression coverage, and corresponding project documentation. PR #354 merged as `4e6bc4f385465a58cb35e66c814b7e7e2d6c220a`.
