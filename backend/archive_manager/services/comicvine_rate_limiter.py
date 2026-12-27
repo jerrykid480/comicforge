@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from .database import connect_database
+from .application_database import connect_application_database, initialize_application_database
 
 
 class PersistentComicVineRateLimiter:
@@ -40,27 +40,11 @@ class PersistentComicVineRateLimiter:
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
-        return connect_database(self.database_path)
+        return connect_application_database(database_path=self.database_path)
 
     def _initialize(self) -> None:
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
-            connection.execute("PRAGMA journal_mode=WAL")
-            connection.execute(
-                """
-                CREATE TABLE IF NOT EXISTS comicvine_request_history (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    credential_hash TEXT NOT NULL,
-                    resource TEXT NOT NULL,
-                    requested_at REAL NOT NULL
-                )
-                """
-            )
-            connection.execute(
-                "CREATE INDEX IF NOT EXISTS idx_cv_request_history_window "
-                "ON comicvine_request_history(credential_hash, resource, requested_at)"
-            )
-            connection.commit()
+        initialize_application_database(database_path=self.database_path)
 
     @staticmethod
     def normalize_resource(endpoint: str) -> str:
