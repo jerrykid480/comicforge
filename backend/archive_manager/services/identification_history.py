@@ -5,6 +5,7 @@ comic's ComicInfo.xml and are intentionally not duplicated here.
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 import threading
 from pathlib import Path
