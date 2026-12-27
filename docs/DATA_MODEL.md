@@ -142,7 +142,7 @@ This document records data ownership, not a proposal to move all transient front
 
 ## 8. Acceptance tests for implementation
 
-PR #373 adds regression coverage for complete application schema bootstrap, idempotent initialization with settings preserved, ComicVine history ownership and cache-clear isolation, cache-only table ownership, and Move destination lookup/normalization/conflict behavior. Full backend CI remains the verification gate.
+PR #373 adds regression coverage for complete application schema bootstrap, idempotent initialization with settings/history preserved, ComicVine history ownership and cache-clear isolation, cache-only table ownership and schema-reset isolation, and Move destination lookup/normalization/conflict behavior. Application CI run #1789 passed all seven jobs. Backend pytest reported 537 passed with one existing duplicate-ZIP-name warning; frontend identification and browser workflow regressions, frontend build, repository integrity, branding, Compose validation, Docker build, and Docker smoke test all passed.
 
 ### Fresh bootstrap
 
