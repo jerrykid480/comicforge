@@ -32,3 +32,22 @@ def test_comicvine_issue_without_notes_does_not_copy_existing_notes():
     )
 
     assert "notes" not in metadata
+
+
+def test_comicvine_issue_metadata_preserves_preferred_series_with_official_series():
+    issue = {
+        "id": 887002,
+        "name": "Example Issue",
+        "issue_number": "1",
+        "volume": {"id": 123457, "name": "Teenage Mutant Ninja Turtles"},
+    }
+
+    metadata = providers._comicvine_issue_to_comicinfo(
+        issue,
+        existing_metadata={
+            "series": "TMNT",
+            "official_series": "Teenage Mutant Ninja Turtles",
+        },
+    )
+
+    assert metadata["series"] == "TMNT"
