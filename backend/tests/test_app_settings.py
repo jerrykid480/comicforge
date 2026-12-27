@@ -135,3 +135,32 @@ def test_settings_api_rejects_unsupported_padding():
         "volume_padding": 2,
     })
     assert response.status_code == 422
+
+
+
+def test_application_database_bootstraps_all_application_owned_tables_idempotently(tmp_path: Path):
+    first = AppSettingsStore(tmp_path)
+    first.write({"rename_format": "{series} #{issue}"})
+
+    expected_tables = {
+        "app_settings",
+        "comicvine_series",
+        "series_move_destinations",
+    }
+    with sqlite3.connect(first.db_path) as connection:
+        tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+
+    assert expected_tables <= tables
+
+    second = AppSettingsStore(tmp_path)
+    settings, configured = second.read()
+    assert configured is True
+    assert settings["rename_format"] == "{series} #{issue}"
+
+    with sqlite3.connect(second.db_path) as connection:
+        integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+    assert integrity == "ok"
