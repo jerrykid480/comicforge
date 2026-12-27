@@ -140,3 +140,19 @@ This phase was a code consolidation, not a product behavior change. It was compl
 The approved target is recorded in [docs/DATA_MODEL.md](docs/DATA_MODEL.md). Keep four backend SQLite files and browser IndexedDB. Move durable `comicvine_series` and `series_move_destinations` ownership from `/config/cache/application.sqlite3` to `/config/settings.sqlite3`; leave only provider cache tables in the cache database. Keep Jobs and Discovery isolated. Keep current file paths and table behavior.
 
 The owner has explicitly chosen a fresh Docker `/config` for this rollout. Existing data does not need to be copied or migrated. PR #373 implements the application database schema owner and redirects both history services to it. This does not authorize changes to retention, normalization, transaction, or API behavior.
+
+## Phase 3, shared SQLite connection setup (approved 2026-12-27)
+
+Use a small `services/database.py` helper to centralize only the connection setup that is identical across the backend SQLite stores:
+
+- Open the existing database path with `sqlite3.connect(path, timeout=30)`.
+- Set `row_factory` to `sqlite3.Row`.
+- Apply `PRAGMA busy_timeout=30000`.
+
+Keep path selection, directory creation, schema initialization, WAL, foreign keys, synchronous mode, auto-vacuum, cache policy, locks, connection lifetime, and transaction boundaries in each owning store. The helper must not create directories, run schema DDL, apply database-specific PRAGMAs, or own commits/rollbacks.
+
+The application database continues to enable WAL during its explicit initializer. Provider cache continues to enable WAL and incremental auto-vacuum. Discovery continues to enable WAL and foreign keys. Jobs continues to enable WAL, foreign keys, and `synchronous=FULL`. Existing per-store connection methods and callers retain responsibility for transaction scopes and closing connections.
+
+Rejected alternatives: do not create a configurable universal database framework, connection pool, ORM, unified migration runner, or shared transaction abstraction. Do not merge databases or change paths, schemas, retention, recovery, or API behavior.
+
+Approved by the owner on 2026-12-27. Implementation and regression coverage are in PR #375.
