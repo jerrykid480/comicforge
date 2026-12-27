@@ -2065,11 +2065,11 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     overflow-y:auto;
   }
   .bulk-edit-embedded .bulk-edit-modal .modal-footer {
-    position:fixed;
+    position:absolute;
     right:0;
-    bottom:calc(112px + env(safe-area-inset-bottom));
+    bottom:0;
     left:0;
-    z-index:56;
+    z-index:2;
     background:#111b2d;
     box-shadow:0 -8px 18px #080f1d88;
   }
