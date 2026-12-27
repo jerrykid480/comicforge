@@ -553,7 +553,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           {(groups[activeTab] ?? []).map(({ field, label, multiline, control, options = [] }) => (
             <div className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
               <div className="metadata-field-label">
-                <span className="metadata-field-name"><label id={`metadata-label-${field}`} htmlFor={`metadata-field-${field}`}>{label}</label>{field === "title" && issueTitleSearchControl}{field === "series" && <button type="button" className="comicvine-search-preference-trigger" aria-label="Edit official series name" aria-expanded={officialSeriesEditorOpen} title="Edit official series name" onClick={() => setOfficialSeriesEditorOpen((open) => !open)}><Pencil size={12} /></button>}</span>
+                <span className="metadata-field-name"><label id={`metadata-label-${field}`} htmlFor={`metadata-field-${field}`}>{label}</label>{field === "title" && issueTitleSearchControl}{field === "series" && <span className="comicvine-search-preference metadata-title-search-preference"><button type="button" className="comicvine-search-preference-trigger" aria-label="Edit official series name" aria-expanded={officialSeriesEditorOpen} title="Edit official series name" onClick={() => setOfficialSeriesEditorOpen((open) => !open)}><Pencil size={12} /></button></span>}</span>
                 {hasProposal(field) && <label className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has(field)} onChange={(event) => toggleProposal(field, event.target.checked)} /> Use match</label>}
               </div>
               {multiline
