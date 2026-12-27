@@ -21,6 +21,21 @@ def test_updates_known_fields_and_discards_unknown_fields() -> None:
     assert b"<Title>New Title</Title>" in updated
 
 
+def test_save_canonicalizes_case_insensitive_legacy_field_names() -> None:
+    # The reader accepts legacy field names case-insensitively. Saving a
+    # different field must also normalize untouched known elements to the
+    # exact case required by the pinned ComicInfo v2.0 schema.
+    original = b"<comicinfo><series>Batman</series><writer>Frank Miller</writer></comicinfo>"
+    updated = update_comicinfo_xml(original, {"title": "The Dark Knight Returns"})
+
+    assert b"<ComicInfo>" in updated
+    assert b"<Series>Batman</Series>" in updated
+    assert b"<Writer>Frank Miller</Writer>" in updated
+    assert b"<Title>The Dark Knight Returns</Title>" in updated
+    assert b"<writer>" not in updated
+    assert b"<series>" not in updated
+
+
 def test_discards_unknown_elements_and_draft_extensions_without_field_updates() -> None:
     original = b'<ComicInfo Vendor="legacy"><Series>Batman</Series><GTIN>123</GTIN><Custom><Nested>data</Nested></Custom><StoryArcNumber>3</StoryArcNumber></ComicInfo>'
     updated = update_comicinfo_xml(original, {"title": "Issue"})
