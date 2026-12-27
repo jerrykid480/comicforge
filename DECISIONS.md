@@ -191,3 +191,9 @@ Accept known legacy ComicInfo field and page-attribute names case-insensitively 
 ## Bulk Edit completion dismissal
 
 Use the existing header X as the sole close control for Bulk Edit, including after processing completes. Do not show a separate Done button in the footer. Keep the X disabled while archive writes are active.
+
+
+## Mobile workspace navigation and action visibility
+
+The mobile Home view is the initial file-selection view. Its default selection mode is single-file Edit, with the heading **Select File for Edit** and no Select All/Clear controls. Opening Actions changes the heading to **Select Files for Action** and exposes Select All/Clear for multi-file workflows. Home closes tool workspaces, clears action selection, and returns to file selection without deleting loaded comics or discarding pending metadata drafts. Mobile Rename uses the same editable filename-stem override and extension-preservation contract as desktop. Bulk Edit and Identify actions remain visible above bottom navigation. Mobile Auto Run opens as a modal overlay so the underlying two-panel workspace is not simultaneously presented. Desktop layout and workflow semantics remain unchanged.
+
