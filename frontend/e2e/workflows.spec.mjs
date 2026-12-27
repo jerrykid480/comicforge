@@ -1002,7 +1002,7 @@ test("rename previews filenames and requires confirmation before applying", asyn
   await startWorkspaceAction(page, "Rename");
 
   await expect(page.getByRole("heading", { name: "Rename selected comics" })).toBeVisible();
-  const manualFilename = page.getByRole("textbox", { name: "New filename for old-name.cbz" });
+  const manualFilename = page.getByRole("textbox", { name: "New filename for Batman 001.cbz" });
   await expect(manualFilename).toHaveValue("Batman #001 (2024)");
   await manualFilename.fill("Batman Special Edition");
   await page.getByRole("button", { name: "Refresh preview" }).click();
