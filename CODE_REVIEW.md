@@ -2,7 +2,7 @@
 
 **Root cause:** A user may prefer a short or customized ComicInfo `Series` value such as `TMNT`, while ComicVine indexes the series under its official name. Searching only the preferred value can fail to find the correct volume.
 
-**Chosen design:** Add a dedicated ComicForge-owned `<OfficialSeries>` element, exposed as `official_series`. The Series row's pencil control reveals its editor. Manual Identify and Auto Run prefer this value for ComicVine search construction when populated and otherwise retain the existing `Series` behavior. Identification proposal construction preserves the preferred `Series` value.
+**Chosen design:** Add a dedicated ComicForge-owned `<OfficialSeries>` element, exposed as `official_series`. The Series row's pencil control reveals its editor, including a Copy Series action that copies the current Series input into Official series without saving. Manual Identify and Auto Run prefer this value for ComicVine search construction when populated and otherwise retain the existing `Series` behavior. Identification proposal construction preserves the preferred `Series` value.
 
 **Compatibility boundary:** The upstream ComicInfo v2.0 XSD remains unchanged. Validation removes only one plain-text `OfficialSeries` element from a parsed validation copy before checking the standard fields against the pinned XSD. Duplicate or nested `OfficialSeries` elements are rejected. Other unknown XML continues to be discarded, and the extension is excluded from Bulk Edit.
 
