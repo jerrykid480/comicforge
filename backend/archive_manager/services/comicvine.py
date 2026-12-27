@@ -83,9 +83,8 @@ def _report_rate_limit_wait(details: dict[str, object]) -> None:
 
 def comicvine_rate_limit_status() -> dict[str, object] | None:
     """Return the active in-process quota wait for the status endpoint."""
-    with _default_lock:
-        limiter = _default_limiter
-    return limiter.status() if limiter is not None else None
+    limiter = get_comicvine_rate_limiter(StoragePaths().settings_database)
+    return limiter.status()
 
 
 class ComicVineClient:
