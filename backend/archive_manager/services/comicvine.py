@@ -118,6 +118,7 @@ class ComicVineClient:
         return cached
 
     def _request(self, endpoint: str, params: dict[str, Any], cache_category: str | None = None) -> Any:
+        global _BACKOFF_UNTIL
         cache_key = self._key([endpoint, params])
         # Keep requests from clients with different credentials isolated.
         flight_key = self._key([cache_key, self.api_key])
