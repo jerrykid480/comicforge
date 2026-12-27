@@ -334,6 +334,111 @@ test("mobile Home keeps Open files and Open dir actions visible and usable", asy
   await expect(page.getByRole("dialog", { name: "Open directory" })).toBeVisible();
 });
 
+
+test("mobile file selection controls switch between Edit and Actions modes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+
+  const selectionHeading = page.getByRole("heading", { name: "Select File for Edit", exact: true });
+  const selectAll = page.getByRole("button", { name: "Select All", exact: true });
+  const clearSelection = page.getByRole("button", { name: "Clear Selection", exact: true });
+  await expect(selectionHeading).toBeVisible();
+  await expect(selectAll).toBeHidden();
+  await expect(clearSelection).toBeHidden();
+
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await nav.getByRole("button", { name: "Actions", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Select Files for Action", exact: true })).toBeVisible();
+  await expect(selectAll).toBeVisible();
+  await expect(clearSelection).toBeVisible();
+
+  await selectAll.click();
+  await expect(page.locator(".selected-file-row").filter({ hasText: comicPath })).toHaveClass(/selected-for-action/);
+  await clearSelection.click();
+  await expect(page.locator(".selected-file-row").filter({ hasText: comicPath })).not.toHaveClass(/selected-for-action/);
+});
+
+test("mobile Home returns from a tool to the initial file-selection view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await nav.getByRole("button", { name: "Actions", exact: true }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await nav.getByRole("button", { name: "Rename", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Rename selected comics" })).toBeVisible();
+
+  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Rename selected comics" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Select File for Edit", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: comicPath, exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Home", exact: true })).toHaveClass(/active/);
+});
+
+test("mobile Rename exposes the editable filename stem and preserves its extension", async ({ page }) => {
+  const state = await launchApp(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openComic(page);
+
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await nav.getByRole("button", { name: "Actions", exact: true }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await nav.getByRole("button", { name: "Rename", exact: true }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Rename selected comics" });
+  const filename = dialog.getByRole("textbox", { name: "New filename for Batman 001.cbz" });
+  await expect(filename).toHaveValue("Batman #001 (2024)");
+  await expect(dialog.getByText(".cbz", { exact: true })).toBeVisible();
+  await filename.fill("Batman Mobile Edition");
+  await dialog.getByRole("button", { name: "Refresh preview" }).click();
+  await expect(filename).toHaveValue("Batman Mobile Edition");
+  await dialog.getByRole("button", { name: "Apply rename" }).click();
+  await page.getByRole("alertdialog", { name: "Rename selected comic files?" }).getByRole("button", { name: "Rename Files" }).click();
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/rename"
+      && request.body?.filename_overrides?.[comicPath] === "Batman Mobile Edition"
+  )).toBe(true);
+});
+
+test("mobile Bulk Edit action stays above the bottom navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await nav.getByRole("button", { name: "Actions", exact: true }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await nav.getByRole("button", { name: "Bulk Edit", exact: true }).click();
+
+  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
+  const apply = editor.getByRole("button", { name: "Apply to selected comics" });
+  await expect(apply).toBeVisible();
+  const applyBox = await apply.boundingBox();
+  const navBox = await nav.boundingBox();
+  expect(applyBox).not.toBeNull();
+  expect(navBox).not.toBeNull();
+  expect(applyBox.y + applyBox.height).toBeLessThan(navBox.y);
+});
+
+test("mobile Auto Run opens as a focused modal workspace", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await nav.getByRole("button", { name: "Actions", exact: true }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await nav.getByRole("button", { name: "Auto Run", exact: true }).click();
+
+  const autoRun = page.getByRole("dialog", { name: "Auto Run" });
+  await expect(autoRun).toBeVisible();
+  await expect(autoRun).toHaveAttribute("aria-modal", "true");
+  await expect(page.locator(".auto-run-backdrop")).toBeVisible();
+  await expect(autoRun.getByRole("button", { name: "Start Auto Run" })).toBeVisible();
+});
+
 test("Open Files reopens and refreshes the root directory from a fresh snapshot", async ({ page }) => {
   const options = {
     directoryEntries: {
@@ -1036,6 +1141,52 @@ test("rename previews filenames and requires confirmation before applying", asyn
     request.method === "POST" && request.pathname === "/api/comics/rename"
       && request.body?.filename_overrides?.[comicPath] === "Batman Special Edition"
   )).toBe(true);
+});
+
+
+test("mobile Identify keeps the Stage 3 confirmation action visible above navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page, {
+    seriesSearchResponse: {
+      automatic_selection: { candidate: null, reason: "series candidates remain ambiguous" },
+      cross_volume_candidate_ids: [],
+      candidates: [{
+        volume: {
+          id: 100, name: "Batman (2024)", publisher: { name: "DC Comics" },
+          start_year: "2024", count_of_issues: 12,
+        },
+        score: 80,
+        evidence: [],
+      }],
+    },
+    issueSearchResponse: () => ({
+      candidates: [{
+        issue: { id: 101, issue_number: "1", name: "Test Issue", cover_date: "2024-01-01" },
+      }],
+    }),
+    issueMetadataResponse: () => ({
+      metadata: { series: "Batman Match", issue_number: "1", title: "Test Issue", year: "2024", publisher: "DC Comics" },
+    }),
+  });
+  await openComic(page);
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await nav.getByRole("button", { name: "Edit", exact: true }).click();
+  await nav.getByRole("button", { name: "Identify", exact: true }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Identify comic" });
+  await dialog.locator(".series-result-card").filter({ hasText: "Batman (2024)" }).click();
+  const issue = dialog.getByRole("option", { name: /#1/ });
+  await expect(issue).toBeVisible();
+  await issue.click();
+  await dialog.getByRole("button", { name: "Review match", exact: true }).click();
+
+  const useMatch = dialog.getByRole("button", { name: "Use this match", exact: true });
+  await expect(useMatch).toBeVisible();
+  const actionBox = await useMatch.boundingBox();
+  const navBox = await nav.boundingBox();
+  expect(actionBox).not.toBeNull();
+  expect(navBox).not.toBeNull();
+  expect(actionBox.y + actionBox.height).toBeLessThan(navBox.y);
 });
 
 test("startup recovery displays the latest finished Auto Run result", async ({ page }) => {
