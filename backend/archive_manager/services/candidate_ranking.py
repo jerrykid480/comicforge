@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Any
 
+from .text_matching import match_key
+
 
 def normalize_title(value: str | None) -> str:
     """Return the shared Unicode-aware key used for title matching."""
