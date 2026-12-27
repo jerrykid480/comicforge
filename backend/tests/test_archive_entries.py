@@ -9,6 +9,7 @@ from archive_manager.services.archive_entries import (
     archive_member_path,
     comicinfo_entries,
     image_page_entries,
+    is_archive_regular_file,
     is_comicinfo_entry,
     is_macos_metadata_path,
     natural_sort_key,
@@ -63,6 +64,9 @@ def test_entry_helpers_support_rar_style_name_and_isdir_protocol() -> None:
 
     assert image_page_entries([entry, directory]) == [entry]
     assert not is_comicinfo_entry(directory)
+    non_file = SimpleNamespace(filename="pages/004.jpg", isdir=lambda: False, is_file=lambda: False)
+    assert not is_archive_regular_file(non_file)
+    assert image_page_entries([non_file]) == []
 
 
 def test_inspector_uses_shared_page_filter_and_natural_order() -> None:
