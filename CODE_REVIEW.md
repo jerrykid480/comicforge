@@ -1,10 +1,10 @@
 # Post-upgrade engineering review, 2026-12-27
 
-**Status: Research complete. Findings are recorded for owner review. No application code or runtime behavior was changed.**
+**Status: Research complete; owner-approved findings 1, 2, and 6 implemented in PR #409.** Subsequent focused fixes were also reviewed and merged in PRs #401, #402, #410, and #411. Remaining recommendations are not authorization for implementation; see ROADMAP.md.
 
 **Repository baseline:** `main` at `7253463983e5ad625d40c625c31c1fed3fb407b2`. The open pull-request list was empty, including Dependabot PRs. The frontend dependency graph is locked in `frontend/package-lock.json`; the backend has compatible version ranges in `backend/pyproject.toml` and `backend/requirements.txt`, but no committed lock file.
 
-**Verification context:** The last full Application CI run, #52119454600, passed all seven jobs on the PR #406 application changes, including 557 backend tests, frontend identification tests, 33 Playwright workflows, production build, repository integrity, Compose and branding validation, Docker build, and Docker smoke test. The latest main-branch run, #52119923408, was triggered by a documentation-only commit. It passed repository integrity and change detection, while application and Docker jobs were correctly skipped. The current main application code is unchanged from the fully tested PR #406 application changes. The actual image deployed by the owner cannot be established from repository state alone.
+**Current verification context:** `main` is at `94a86543517d8efb99c4cfc143cd5d598b19aafc`. Post-merge Application CI run [#52133929780](https://github.com/jerrykid480/comicforge/actions/runs/52133929780) completed successfully on that exact commit, with all 12 jobs passing. The open PR list was empty when checked on 2026-12-27. The actual image deployed by the owner cannot be established from repository state alone.
 
 ## ComicInfo save reconstruction review, 2026-12-27
 
@@ -711,7 +711,7 @@ Application CI run #1706 for PR #354 reported 505 backend tests passing and two 
 
 **Correction:** Keep `OfficialSeries` editable and outside standard groups, explicitly exclude ComicForge extensions from the standard-group equality assertion, and assert that save normalization discards unrelated legacy elements. Scope the browser assertion to the Issue title label itself. No production behavior is changed by these test corrections.
 
-**Verification:** Application CI run [#52044227499](https://github.com/jerrykid480/comicforge/actions/runs/52044227499), on head `bd25c94e42c86897d16b78ca11d479436fed2916`, passed all seven jobs. Backend pytest: 507 passed, 1 warning. Frontend matching tests: 6 passed. Playwright browser workflows: 33 passed. TypeScript/Vite production build passed, transforming 1,592 modules. Repository integrity, Compose validation, branding validation, Docker build, and Docker smoke test passed. PR #354 is ready for merge.
+**Verification:** Application CI run [#52044227499](https://github.com/jerrykid480/comicforge/actions/runs/52044227499), on head `bd25c94e42c86897d16b78ca11d479436fed2916`, passed all seven jobs. Backend pytest: 507 passed, 1 warning. Frontend matching tests: 6 passed. Playwright browser workflows: 33 passed. TypeScript/Vite production build passed, transforming 1,592 modules. Repository integrity, Compose validation, branding validation, Docker build, and Docker smoke test passed. PR #354 subsequently merged as `4e6bc4f385465a58cb35e66c814b7e7e2d6c220a`.
 
 
 ### CR-029: Follow-up CI exposed a regex dependency and a non-unique label locator
@@ -726,7 +726,7 @@ Application CI run `52043971814` reported three backend failures because `update
 **Verification:** Awaiting fresh Application CI for the corrected head.
 
 
-**PR #354 final verification:** The successful Application CI run is associated with the exact current PR head. The diff contains only the approved OfficialSeries feature, its targeted TMNT alias removal, regression coverage, and corresponding project documentation. No review threads, reviews, or PR comments are outstanding; the branch is 47 commits ahead and zero behind `main`.
+**PR #354 final verification:** The successful Application CI run was associated with the exact PR head. The diff contained only the approved OfficialSeries feature, its targeted TMNT alias removal, regression coverage, and corresponding project documentation. PR #354 merged as `4e6bc4f385465a58cb35e66c814b7e7e2d6c220a`.
 
 ## Documentation-only CI gating
 
@@ -757,7 +757,7 @@ The Copy Series action was changed from its original button beside the Official 
 
 **Regression coverage:** The browser workflow verifies the icon-only button appears beside the Official series name label, has an accessible name, and that the input-overlay wrapper is absent. The existing copy-and-save assertions continue to verify that only `official_series` is saved.
 
-**Verification:** Pending Application CI.
+**Verification:** The copy-control correction was completed in merged PR #370. The later approved placement beside the Series edit pencil, with visibility limited to the expanded Official Series editor, was implemented with browser regression coverage in merged PR #402.
 
 
 ## Phase 2, shared archive-entry rules (complete, PR #371 merged)
@@ -816,7 +816,7 @@ The Copy Series action was changed from its original button beside the Official 
 
 **Compatibility:** The setting is seeded with OFF for existing and new installations through the existing settings default mechanism. No database migration is required. The setting is exposed under Settings → Inspection and saved through the existing `/api/settings` endpoint.
 
-**Regression coverage:** Backend tests cover both shared-builder modes, Auto Run in ON mode (including the complete save payload retaining the pre-existing Series value), default OFF on settings initialization, and settings API persistence. The Metadata Editor exposes the OfficialSeries proposal through its existing Use match selection mechanism. CI must validate the frontend build and repository browser tests.
+**Regression coverage:** Backend tests cover both shared-builder modes, Auto Run in ON mode (including the complete save payload retaining the pre-existing Series value), default OFF on settings initialization, and settings API persistence. The Metadata Editor exposes the OfficialSeries proposal through its existing Use match selection mechanism. Implemented in merged PR #401 (`1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`).
 
 
 ## Approved implementation follow-up, 2026-12-27
