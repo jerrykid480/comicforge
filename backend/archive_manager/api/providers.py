@@ -20,7 +20,7 @@ from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_usage
 from archive_manager.services.filename_parser import parse_comic_filename, parse_comic_filename_candidates
 from archive_manager.services.text_matching import normalize_issue_number as _normalize_issue_number
-from archive_manager.services.identification_history import find_series as find_identified_series, mark_series_used, update_series_start_year
+from archive_manager.services.identification_history import find_series as find_identified_series, mark_series_used, record_confirmation, update_series_start_year
 from archive_manager.services.collected_edition_numbering import parse_collected_issue_range
 from archive_manager.services.collection_candidate_evidence import (
     CollectionCandidate, compare_collection_candidate, extract_collection_issue_count, extract_contained_issue_range,
@@ -328,6 +328,16 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
             )
             if has_manual_selection else enriched
         )
+        if has_manual_selection:
+            selected_publisher = request.selected_volume.get("publisher")
+            if isinstance(selected_publisher, dict):
+                selected_publisher = selected_publisher.get("name")
+            record_confirmation(
+                volume_id=selected_volume_id,
+                series_name=request.selected_volume.get("name"),
+                publisher=selected_publisher,
+                series_start_year=request.selected_volume.get("start_year"),
+            )
         cover_date = str(issue.get("cover_date") or "")
         result = {
             "provider": "ComicVine",
