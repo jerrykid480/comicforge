@@ -1,3 +1,17 @@
+## Provider cache incremental auto-vacuum initialization (PR #378)
+
+**Root cause:** `CacheStore._initialize()` enabled WAL through `_connect()` before requesting `PRAGMA auto_vacuum=INCREMENTAL`. SQLite therefore left a fresh database at `auto_vacuum=NONE`. Existing databases also require `VACUUM` after changing the auto-vacuum setting for the header change to take effect. As a result, later `PRAGMA incremental_vacuum(200)` calls could not reclaim freed pages.
+
+**Chosen correction:** Initialize through the common connection helper without first enabling WAL. Read the current auto-vacuum mode, request INCREMENTAL when needed, and run one `VACUUM` only when SQLite has not applied the setting immediately. Enable WAL after that setup and before creating/using cache tables. On an existing WAL database, SQLite supports the one-time rebuild in WAL mode; `VACUUM` preserves existing cache rows and indexes. Normal connections continue to enable WAL through `_connect()`.
+
+**Behavior boundary:** This changes only the provider cache's effective auto-vacuum mode. It does not change cache keys, schema version, TTLs, 1 GiB payload limit, LRU/expiry cleanup, or application data. The first startup that upgrades an existing cache database performs a potentially expensive one-time `VACUUM` and needs temporary free disk space. Cache data remains disposable, but the migration is deliberately non-destructive.
+
+**Tests-first coverage:** PR #378 first changes the effective-PRAGMA assertion to require mode 2 and adds a regression that opens an existing WAL cache database, initializes CacheStore, then verifies both mode 2 and preservation of a pre-existing cached payload. The tests are committed before the implementation.
+
+**Verification:** Pending PR #378 CI. The existing cache, database, and full backend suites remain required, along with repository integrity and the normal application workflow.
+
+---
+
 ## Manual Identify confirmation records series history (PR #374)
 
 **Root cause:** The manual Identify workflow's Stage 3 **Use this match** action calls `POST /api/providers/comicvine/issue-metadata` and creates a parent-owned metadata proposal. It does not save the comic archive. The only existing `record_confirmation` call was in `metadata_save.py`, after a successful ComicInfo.xml save. Consequently, a user-confirmed series was not remembered unless they separately saved metadata.
