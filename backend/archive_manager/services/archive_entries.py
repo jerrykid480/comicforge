@@ -25,6 +25,14 @@ def is_archive_directory(entry: object) -> bool:
     return bool(check()) if callable(check) else False
 
 
+def is_archive_regular_file(entry: object) -> bool:
+    """Use an entry's explicit file predicate when the archive library exposes one."""
+    check = getattr(entry, "is_file", None)
+    if callable(check):
+        return bool(check())
+    return not is_archive_directory(entry)
+
+
 def is_macos_metadata_path(name: str) -> bool:
     """Identify root-level macOS __MACOSX metadata entries.
 
@@ -36,7 +44,7 @@ def is_macos_metadata_path(name: str) -> bool:
 
 def is_comicinfo_entry(entry: object) -> bool:
     """Return whether a non-directory archive entry is named ComicInfo.xml."""
-    if is_archive_directory(entry):
+    if not is_archive_regular_file(entry):
         return False
     name = getattr(entry, "filename", None)
     if name is None:
