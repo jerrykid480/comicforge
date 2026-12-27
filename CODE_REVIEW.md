@@ -836,3 +836,8 @@ The owner approved findings 1, 2, and 6 for focused implementation.
 ## Legacy ComicInfo XML save reconstruction
 
 A reported metadata-save failure showed that legacy lower-case elements such as `<writer>` were accepted by the case-insensitive reader but retained verbatim by the serializer. A capitalization-only normalization was initially added, then superseded by the approved architectural correction above: the serializer now parses values and constructs an entirely new XML tree. No source element objects, attributes, nested markup, or ordering are reused. Canonical page attributes are rebuilt from normalized page values, including case-insensitive legacy attribute names and validated boolean values. The pinned v2.0 XSD remains mandatory.
+
+
+## Bulk Edit completion control
+
+The completed Bulk Edit view previously replaced its footer actions with a Done button even though the header X already provided the same close action. Removed the duplicate button and retained the X as the sole close control after completion. The X remains disabled during archive writes, preserving the existing protection against closing while saves are in progress. A Playwright regression test exercises a successful save, confirms Done is absent, and closes through the X.
