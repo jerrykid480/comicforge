@@ -757,7 +757,6 @@ def search_volumes(request: VolumeSearchRequest) -> dict[str, Any]:
             " ".join(value.casefold().split())
             for value in (
                 filename_stem,
-                filename_series,
                 f"{filename_series} - {filename_metadata.get('title', '')}".strip(" -"),
                 f"{filename_series} {filename_metadata.get('title', '')}".strip(),
             )
