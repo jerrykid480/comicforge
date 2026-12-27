@@ -1,6 +1,6 @@
 # ComicForge Data Model and Database Ownership
 
-**Status:** Application-database ownership completed in merged PR #373. Shared low-level SQLite connection setup is approved and in progress in PR #375. Database ownership, schemas, and store-specific behavior remain unchanged.
+**Status:** Application-database ownership completed in merged PR #373. Shared low-level SQLite connection setup completed in merged PR #375. Database ownership, schemas, and store-specific behavior remain unchanged.
 **Design baseline:** `main` at `c44d26d4d4d32a381ba26e4e161b777ce80ec4c8` after merged PR #373.
 **Deployment verification:** The database ownership redesign was rolled out against a fresh Docker installation with a newly created `/config` volume. The project owner did not require existing user data to be retained, so no migration was needed. All four backend SQLite databases were created and passed SQLite integrity checks.
 
@@ -181,7 +181,7 @@ PR #373 adds regression coverage for complete application schema bootstrap, idem
 3. **In progress in PR #373:** Centralize application table creation and move identification/Move history connections to the application database without DDL in ordinary connection functions.
 4. **Covered by PR #373 tests:** Verify cache clearing and cache table ownership cannot affect application-owned history. Full CI verification is pending.
 5. Keep Discovery and Jobs schemas, initialization, retention, and recovery unchanged in this PR; verify their existing regression suites continue to pass.
-6. **In progress in PR #375:** Centralize only the identical SQLite connection defaults in `services/database.py`. Keep each store's database-specific PRAGMAs, initialization, transactions, locks, and connection lifecycle local. Verify effective PRAGMAs and run the existing store regression suites.
+6. **Complete in PR #375:** Centralize only the identical SQLite connection defaults in `services/database.py`. Each store retains database-specific PRAGMAs, initialization, transactions, locks, and connection lifecycle. Effective PRAGMAs and existing store regression suites passed.
 7. Update `ARCHITECTURE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `DECISIONS.md`, and `CODE_REVIEW.md` in the same implementation PR.
 
 ## 10. Open questions
