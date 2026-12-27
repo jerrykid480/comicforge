@@ -324,7 +324,7 @@ jobs:
               backend/archive_manager/*)
                 return 0
                 ;;
-              frontend/e2e/*|frontend/tests/*|frontend/playwright.config.mjs|frontend/test-results/*|frontend/playwright-report/*|frontend/.test-build/*)
+              frontend/e2e/*|frontend/e2e-integration/*|frontend/tests/*|frontend/playwright.config.mjs|frontend/playwright.integration.config.mjs|frontend/vite.integration.config.mjs|frontend/test-results/*|frontend/playwright-report/*|frontend/.test-build/*)
                 return 1
                 ;;
               frontend/*)
