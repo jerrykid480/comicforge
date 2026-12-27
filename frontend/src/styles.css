@@ -2045,7 +2045,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .bulk-edit-embedded {
     position:fixed;
     z-index:54;
-    inset:0 0 calc(94px + env(safe-area-inset-bottom));
+    inset:0 0 calc(112px + env(safe-area-inset-bottom));
     display:flex;
     align-items:stretch;
     justify-content:stretch;
