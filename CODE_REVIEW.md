@@ -619,4 +619,4 @@ The Copy Series action was changed from its original button beside the Official 
 
 **Regression coverage:** Add focused tests for common connection defaults and verify that the helper does not enable WAL, foreign keys, or change synchronous mode on its own. Verify effective store-specific settings for application, cache, Discovery, and Jobs. Existing cache, Discovery API, Jobs lifecycle/recovery/retention, application settings, identification-history, and Move-history suites remain required.
 
-**Verification:** Implementation is in PR #375. Final CI results and post-merge verification will be recorded after the PR is complete.
+**Verification:** PR #375 merged as `48075daa1bec0d557bf66ebabd9c67cc83662691`. Backend pytest reported 543 passed with one existing duplicate-ZIP-name warning. PR Application CI run #1808 and post-merge run #1809 passed all seven jobs, including frontend identification tests, 33 browser workflows, frontend production build, repository integrity, Compose and branding validation, Docker build, and Docker runtime smoke test. The post-merge `main` head was verified to equal the merge commit.
