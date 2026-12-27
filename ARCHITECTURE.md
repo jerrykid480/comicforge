@@ -34,11 +34,11 @@ The Rename Settings live example calls `POST /api/comics/rename-example`, which 
 
 ## ComicForge-owned OfficialSeries extension
 
-ComicForge supports one explicit non-standard XML element, `<OfficialSeries>`, represented in application metadata as `official_series`. It stores the official series title used for ComicVine searches while leaving the user's preferred standard `Series` value intact. The Metadata Editor exposes it through the edit control beside Series; it is intentionally excluded from Bulk Edit.
+ComicForge supports one explicit non-standard XML element, `<OfficialSeries>`, represented in application metadata as `official_series`. It stores the official series title used for ComicVine searches independently of the standard `Series` value. The Metadata Editor exposes it through the edit control beside Series; it is intentionally excluded from Bulk Edit.
 
 The pinned upstream ComicInfo v2.0 XSD is not modified. Validation removes only a single, plain-text `OfficialSeries` child from the parsed validation copy before applying the pinned XSD. Duplicate or nested extension elements are rejected. The original serialized XML retains the extension. All other unknown XML remains subject to the existing discard/reject behavior.
 
-Manual Identify and Auto Run choose the trimmed `official_series` value first and fall back to `series`. Identification metadata mapping preserves an existing preferred `series` when `official_series` is populated.
+Manual Identify and Auto Run choose the trimmed `official_series` value first and fall back to `series`. Once a ComicVine match is selected, the shared identification metadata builder proposes the matched volume's name for the standard `series` field, regardless of its previous value or whether `official_series` is populated. The `official_series` value remains a separate field and is not changed by identification. Manual Identify and Auto Run both use this shared builder.
 
 ## Metadata field contract
 
