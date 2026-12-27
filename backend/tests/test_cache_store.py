@@ -1,5 +1,6 @@
 from datetime import timedelta
 from pathlib import Path
+import sqlite3
 
 from archive_manager.services.cache_store import CacheStore, DEFAULT_TTLS_DAYS, _utc_now
 
@@ -63,3 +64,17 @@ def test_stats_report_sqlite_disk_usage_separately_from_payload_bytes(tmp_path: 
     assert stats["total_bytes"] == len(payload)
     assert stats["database_bytes"] >= cache.db_path.stat().st_size
     assert stats["database_bytes"] > stats["total_bytes"]
+
+
+
+def test_provider_cache_database_contains_only_cache_owned_tables(tmp_path: Path):
+    cache = CacheStore(tmp_path)
+
+    with sqlite3.connect(cache.db_path) as connection:
+        tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+
+    assert tables == {"cache_meta", "cache_entries"}
