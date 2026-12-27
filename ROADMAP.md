@@ -164,11 +164,11 @@ The Application CI workflow always runs repository integrity checks and its chan
 
 ## ComicVine identification reliability
 
-In progress on `fix/comicvine-cover-verification`:
+Implemented in PR #357:
 
-- Add a contrast-normalized cover representation while retaining existing matching thresholds and strong-mismatch criteria.
-- Treat inconclusive/unavailable saved-cover comparisons as neutral when the saved issue and local archive path are available. Preserve rejection for actual strong mismatches and other identity conflicts.
-- Preserve XML/OfficialSeries query precedence. Use filename-derived alternate searches only when the query itself is a filename fallback; use filename parsing to fill missing fields.
-- Add regression coverage for brightness washout, different covers, saved-ID verification, OfficialSeries precedence, and filename completion.
+- Added a contrast-normalized cover representation while retaining existing matching thresholds and strong-mismatch criteria.
+- Made inconclusive/unavailable saved-cover comparisons neutral when the saved issue and local archive path are available. Actual strong mismatches and other identity conflicts still trigger investigation.
+- Preserved XML/OfficialSeries query precedence. Filename-derived alternate searches are used only when the query itself is a filename fallback; filename parsing still fills missing fields.
+- Added regression coverage for brightness washout, different covers, saved-ID verification, OfficialSeries precedence, and filename completion.
 
-Not complete until the Application CI run passes and the final PR diff and project records are verified.
+Application CI run #52050600762 passed all seven jobs, including 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. Final merge verification remains.
