@@ -46,8 +46,16 @@ class CacheStore:
         return con
 
     def _initialize(self) -> None:
-        with self._lock, self._connect() as con:
-            con.execute("PRAGMA auto_vacuum=INCREMENTAL")
+        # Auto-vacuum must be configured before WAL on a new database. For an
+        # existing database, SQLite applies the header change only after
+        # VACUUM, which rebuilds the disposable cache while preserving rows.
+        with self._lock, connect_database(self.db_path) as con:
+            current_auto_vacuum = con.execute("PRAGMA auto_vacuum").fetchone()[0]
+            if current_auto_vacuum != 2:
+                con.execute("PRAGMA auto_vacuum=INCREMENTAL")
+                if con.execute("PRAGMA auto_vacuum").fetchone()[0] != 2:
+                    con.execute("VACUUM")
+            con.execute("PRAGMA journal_mode=WAL")
             con.execute("CREATE TABLE IF NOT EXISTS cache_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
             row = con.execute("SELECT value FROM cache_meta WHERE key='schema_version'").fetchone()
             if row and int(row["value"]) != CACHE_SCHEMA_VERSION:
