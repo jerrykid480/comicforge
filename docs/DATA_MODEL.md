@@ -1,6 +1,6 @@
 # ComicForge Data Model and Database Ownership
 
-**Status:** Application-database ownership completed in merged PR #373. Shared low-level SQLite connection setup completed in merged PR #375. Database ownership, schemas, and store-specific behavior remain unchanged.
+**Status:** Application-database ownership completed in merged PR #373. Shared low-level SQLite connection setup completed in merged PR #375. Provider-cache incremental auto-vacuum correction is in progress in PR #378.
 **Design baseline:** `main` at `c44d26d4d4d32a381ba26e4e161b777ce80ec4c8` after merged PR #373.
 **Deployment verification:** The database ownership redesign was rolled out against a fresh Docker installation with a newly created `/config` volume. The project owner did not require existing user data to be retained, so no migration was needed. All four backend SQLite databases were created and passed SQLite integrity checks.
 
@@ -19,7 +19,7 @@
 | Store | Current path/name | Current contents and behavior |
 |---|---|---|
 | Application database | `/config/settings.sqlite3` | At the pre-implementation baseline, `app_settings` only. PR #373 centralizes the `app_settings`, `comicvine_series`, and `series_move_destinations` schemas here. WAL is enabled during initialization. Connections use a 30-second timeout and busy timeout. |
-| Provider and cover cache | `/config/cache/application.sqlite3` | At the pre-implementation baseline, `cache_entries`, `cache_meta`, and the two durable history tables. PR #373 leaves only `cache_entries` and `cache_meta` in this database. Cache entries have category TTLs, expiry and LRU indexes, and a 1 GiB payload cap. Cache initialization requests incremental auto-vacuum, but the current connection order enables WAL before issuing that PRAGMA, so a fresh database reports effective `PRAGMA auto_vacuum=0` (NONE). This pre-existing behavior is not changed by Phase 3. |
+| Provider and cover cache | `/config/cache/application.sqlite3` | At the pre-implementation baseline, `cache_entries`, `cache_meta`, and the two durable history tables. PR #373 leaves only `cache_entries` and `cache_meta` in this database. Cache entries have category TTLs, expiry and LRU indexes, and a 1 GiB payload cap. PR #378 corrects cache initialization so fresh databases configure incremental auto-vacuum before enabling WAL. Existing databases are upgraded with a one-time `VACUUM` when required, preserving cached rows. The effective mode is verified as `PRAGMA auto_vacuum=2`. |
 | Discovery snapshots | `/config/cache/discovery.sqlite3` | Recursive discovery and browse snapshots, foreign-key cascades, WAL, 10-minute inactivity expiry, and a maximum of four sessions per snapshot type. |
 | Auto Run jobs | `/config/jobs/jobs.sqlite3` | Durable jobs, items, snapshots, results, and events. Schema version 1, WAL, foreign keys, `synchronous=FULL`, 30-second busy timeout, interrupted-job recovery, and bounded retention. |
 | Browser inspection cache | IndexedDB `comicforge-inspection-cache` | `pageNames` keyed by comic path. Rename moves the key; inspection reset clears the store. It is browser-local, not a backend SQLite database. |
@@ -88,7 +88,7 @@ The settings database becomes the application database in terms of ownership, al
 ### Provider cache database
 
 - Keep `cache_meta` and `cache_entries` only.
-- Keep category TTLs, indexes, 1 GiB payload cap, expiry cleanup, and LRU eviction. Preserve the current auto-vacuum behavior: initialization requests `INCREMENTAL`, but WAL is enabled first and the effective setting remains `NONE` on a fresh database. Correcting that ordering is a separate change.
+- Keep category TTLs, indexes, 1 GiB payload cap, expiry cleanup, and LRU eviction. Use effective `PRAGMA auto_vacuum=INCREMENTAL` (value 2). Configure it before WAL on a fresh database. When an existing database reports another mode, request INCREMENTAL and run `VACUUM` once so SQLite applies the header change while preserving cache rows. This one-time rebuild may require temporary free disk space. Normal expiry and size cleanup can then reclaim database pages through the existing incremental-vacuum calls.
 - Cache clear and cache schema reset must affect only disposable provider cache data.
 - Do not create or query durable application-history tables from this database.
 
@@ -144,7 +144,7 @@ This document records data ownership, not a proposal to move all transient front
 
 ## 8. Acceptance tests for implementation
 
-PR #373 adds regression coverage for complete application schema bootstrap, idempotent initialization with settings/history preserved, ComicVine history ownership and cache-clear isolation, cache-only table ownership and schema-reset isolation, and Move destination lookup/normalization/conflict behavior. Application CI run #1789 passed all seven jobs. Phase 3 adds focused tests for the shared connection defaults and verifies that cache, Discovery, Jobs, and application databases retain their distinct effective PRAGMAs. Existing store lifecycle and transaction suites remain required.
+PR #373 adds regression coverage for complete application schema bootstrap, idempotent initialization with settings/history preserved, ComicVine history ownership and cache-clear isolation, cache-only table ownership and schema-reset isolation, and Move destination lookup/normalization/conflict behavior. Application CI run #1789 passed all seven jobs. Phase 3 adds focused tests for the shared connection defaults and verifies that cache, Discovery, Jobs, and application databases retain their distinct effective PRAGMAs. PR #378 adds fresh-database and existing-WAL-database coverage for effective incremental auto-vacuum and cached-row preservation. Existing store lifecycle and transaction suites remain required.
 
 ### Fresh bootstrap
 
