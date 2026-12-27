@@ -1,6 +1,6 @@
 # ComicForge Data Model and Database Ownership
 
-**Status:** Application-database ownership completed in merged PR #373. Shared low-level SQLite connection setup completed in merged PR #375. Provider-cache incremental auto-vacuum initialization was corrected in PR #378; the owner deployed it and verified the existing cache database is at `PRAGMA auto_vacuum=2`. The one-time existing-database VACUUM upgrade path is being removed because the only existing database has already been upgraded.
+**Status:** Application-database ownership completed in merged PR #373. Shared low-level SQLite connection setup completed in merged PR #375. Provider-cache incremental auto-vacuum initialization was corrected in PR #378; the owner deployed it and verified the existing cache database is at `PRAGMA auto_vacuum=2`. PR #379 removes the one-time existing-database VACUUM upgrade path because the only existing database has already been upgraded.
 **Design baseline:** `main` at `c44d26d4d4d32a381ba26e4e161b777ce80ec4c8` after merged PR #373.
 **Deployment verification:** The database ownership redesign was rolled out against a fresh Docker installation with a newly created `/config` volume. The project owner did not require existing user data to be retained, so no migration was needed. All four backend SQLite databases were created and passed SQLite integrity checks.
 
