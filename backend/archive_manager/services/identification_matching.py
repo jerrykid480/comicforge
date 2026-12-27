@@ -100,17 +100,6 @@ def select_series_candidate(
     return {"candidate": None, "reason": "series candidates remain ambiguous"}
 
 
-def normalize_issue_number(value: Any) -> str:
-    raw = str(value if value is not None else "").strip().lower()
-    match = re.match(r"^0*(\d+)(?:\.(\d+))?([a-z]{0,3})$", raw, flags=re.IGNORECASE)
-    if not match:
-        return raw
-    integer = str(int(match.group(1)))
-    decimal = f".{match.group(2)}" if match.group(2) is not None else ""
-    suffix = match.group(3).lower()
-    return integer + decimal + suffix
-
-
 def select_issue_candidate(
     candidates: list[dict[str, Any]],
     requested_number: str,
