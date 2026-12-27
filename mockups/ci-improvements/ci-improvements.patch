@@ -1,0 +1,649 @@
+diff --git a/.github/dependabot.yml b/.github/dependabot.yml
+new file mode 100644
+index 0000000..b04ba26
+--- /dev/null
++++ b/.github/dependabot.yml
+@@ -0,0 +1,22 @@
++version: 2
++updates:
++  - package-ecosystem: github-actions
++    directory: /
++    schedule: { interval: weekly }
++    groups:
++      actions: { patterns: ["*"] }
++  - package-ecosystem: pip
++    directory: /backend
++    schedule: { interval: weekly }
++    open-pull-requests-limit: 5
++    groups:
++      python-minor-and-patch: { update-types: [minor, patch] }
++  - package-ecosystem: npm
++    directory: /frontend
++    schedule: { interval: weekly }
++    open-pull-requests-limit: 5
++    groups:
++      npm-minor-and-patch: { update-types: [minor, patch] }
++  - package-ecosystem: docker
++    directory: /
++    schedule: { interval: weekly }
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 510127f..e34437d 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -1,8 +1,10 @@
+ name: Application CI
+ 
++# Newer pushes cancel superseded pull-request runs, but a run on main is never
++# cancelled part-way through, so a publish cannot be interrupted.
+ concurrency:
+   group: comicforge-ci-${{ github.ref }}
+-  cancel-in-progress: true
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ 
+ on:
+   push:
+@@ -14,13 +16,111 @@ permissions:
+   contents: read
+ 
+ jobs:
+-  repository-integrity:
+-    name: Repository integrity
++  changes:
++    name: Detect application changes
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    outputs:
++      application_changed: ${{ steps.filter.outputs.application_changed }}
++      version: ${{ steps.version.outputs.value }}
++    steps:
++      - uses: actions/checkout@v7
++        with:
++          fetch-depth: 0
++      - name: Check whether non-documentation files changed
++        id: filter
++        env:
++          EVENT_NAME: ${{ github.event_name }}
++          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
++          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
++          PUSH_BEFORE_SHA: ${{ github.event.before }}
++          PUSH_HEAD_SHA: ${{ github.sha }}
++        shell: bash
++        run: |
++          set -Eeuo pipefail
++
++          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
++            echo "application_changed=true" >> "$GITHUB_OUTPUT"
++            exit 0
++          fi
++
++          if [[ "$EVENT_NAME" == "pull_request" ]]; then
++            base_sha="$PR_BASE_SHA"
++            head_sha="$PR_HEAD_SHA"
++          else
++            base_sha="$PUSH_BEFORE_SHA"
++            head_sha="$PUSH_HEAD_SHA"
++          fi
++
++          # A zero base SHA means there is no comparable prior commit.
++          if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]]; then
++            echo "application_changed=true" >> "$GITHUB_OUTPUT"
++            exit 0
++          fi
++
++          is_documentation_file() {
++            case "$1" in
++              *.md|docs/*|mockups/*) return 0 ;;
++              *) return 1 ;;
++            esac
++          }
++
++          # Keep the classifier's safety boundary executable and explicit:
++          # workflow/configuration and application files must trigger full CI.
++          is_documentation_file "README.md"
++          is_documentation_file "docs/guide.md"
++          is_documentation_file "mockups/cover-lightbox.jpg"
++          ! is_documentation_file ".github/workflows/ci.yml"
++          ! is_documentation_file "branding.json"
++          ! is_documentation_file "backend/example.py"
++
++          changed_files="$(git diff --name-only "$base_sha" "$head_sha")"
++          application_changed=false
++
++          while IFS= read -r path; do
++            [[ -z "$path" ]] && continue
++            if ! is_documentation_file "$path"; then
++              application_changed=true
++              break
++            fi
++          done <<< "$changed_files"
++
++          echo "application_changed=$application_changed" >> "$GITHUB_OUTPUT"
++          if [[ "$application_changed" == "true" ]]; then
++            echo "Application or build-context files changed; Docker validation/publishing will run."
++          else
++            echo "Only documentation files changed; application tests, configuration validation, and Docker build/publishing will be skipped."
++          fi
++      - name: Resolve application version from Git release tag
++        id: version
++        if: steps.filter.outputs.application_changed == 'true'
++        shell: bash
++        run: |
++          tag="$(git describe --tags --match 'v*' --abbrev=0)"
++          version="${tag#v}"
++          version="${version#.}"
++          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
++            echo "Latest reachable Git tag is not a valid application version: $tag" >&2
++            exit 1
++          fi
++          echo "Using application version $version from Git tag $tag"
++          echo "value=$version" >> "$GITHUB_OUTPUT"
++
++  # One job replaces three (integrity, branding, compose). Integrity always runs;
++  # the other checks run only when application files changed.
++  repo-checks:
++    name: Repository checks
++    needs: changes
+     runs-on: ubuntu-latest
++    timeout-minutes: 10
+     steps:
+       - uses: actions/checkout@v7
+         with:
+           fetch-depth: 0
++      - uses: actions/setup-python@v7
++        if: needs.changes.outputs.application_changed == 'true'
++        with:
++          python-version: "3.12"
+       - name: Verify required repository structure
+         shell: bash
+         run: |
+@@ -80,18 +180,8 @@ jobs:
+           fi
+ 
+           echo "Pull request deletion count is within the safety threshold."
+-
+-  branding-validation:
+-    name: Validate branding configuration
+-    needs: changes
+-    if: needs.changes.outputs.application_changed == 'true'
+-    runs-on: ubuntu-latest
+-    steps:
+-      - uses: actions/checkout@v7
+-      - uses: actions/setup-python@v7
+-        with:
+-          python-version: "3.12"
+       - name: Validate branding.json
++        if: needs.changes.outputs.application_changed == 'true'
+         run: |
+           python - <<'PY'
+           import json
+@@ -132,12 +222,16 @@ jobs:
+ 
+           print("branding.json is valid and has the required format.")
+           PY
++      - name: Validate Compose configuration
++        if: needs.changes.outputs.application_changed == 'true'
++        run: docker compose config -q
+ 
+   backend:
+     name: Backend tests
+     needs: changes
+     if: needs.changes.outputs.application_changed == 'true'
+     runs-on: ubuntu-latest
++    timeout-minutes: 15
+     steps:
+       - uses: actions/checkout@v7
+       - uses: actions/setup-python@v7
+@@ -163,6 +257,7 @@ jobs:
+     needs: changes
+     if: needs.changes.outputs.application_changed == 'true'
+     runs-on: ubuntu-24.04
++    timeout-minutes: 20
+     steps:
+       - uses: actions/checkout@v7
+       - uses: actions/setup-node@v4
+@@ -170,19 +265,22 @@ jobs:
+           node-version: "22"
+           cache: npm
+           cache-dependency-path: frontend/package-lock.json
++      # @playwright/test is now a locked devDependency, so npm ci installs it.
+       - name: Install frontend dependencies
+         working-directory: frontend
+         run: npm ci
+-      - name: Install pinned browser test runner
++
++      - name: Resolve Playwright version
++        id: playwright
+         working-directory: frontend
+-        run: npm install --no-save --package-lock=false @playwright/test@1.56.1
++        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+ 
+       - name: Cache Playwright browser binaries
+         id: playwright-cache
+         uses: actions/cache@v4
+         with:
+           path: ~/.cache/ms-playwright
+-          key: ${{ runner.os }}-playwright-1.56.1-chromium
++          key: ${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}-chromium
+ 
+       - name: Install Chromium system dependencies
+         working-directory: frontend
+@@ -192,173 +290,59 @@ jobs:
+         if: steps.playwright-cache.outputs.cache-hit != 'true'
+         working-directory: frontend
+         run: npx playwright install chromium
++
++      # Build first: the browser tests run against this production bundle
++      # (vite preview), so the build is not repeated and the shipped code is tested.
++      - name: Build frontend
++        working-directory: frontend
++        run: npm run build
+       - name: Run identification regression tests
+         working-directory: frontend
+         run: npm run test:matching
+       - name: Run browser workflow regression tests
+         working-directory: frontend
+         run: npm run test:e2e
+-      - name: Build frontend
+-        working-directory: frontend
+-        run: npm run build
+-
+-  compose-validation:
+-    name: Validate Compose configuration
+-    needs: changes
+-    if: needs.changes.outputs.application_changed == 'true'
+-    runs-on: ubuntu-latest
+-    steps:
+-      - uses: actions/checkout@v7
+-      - name: Validate Compose configuration
+-        run: docker compose config -q
+-
+-  changes:
+-    name: Detect application changes
+-    runs-on: ubuntu-latest
+-    outputs:
+-      application_changed: ${{ steps.filter.outputs.application_changed }}
+-    steps:
+-      - uses: actions/checkout@v7
++      - name: Upload Playwright traces
++        if: failure()
++        uses: actions/upload-artifact@v4
+         with:
+-          fetch-depth: 0
+-      - name: Check whether non-documentation files changed
+-        id: filter
+-        env:
+-          EVENT_NAME: ${{ github.event_name }}
+-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+-          PUSH_BEFORE_SHA: ${{ github.event.before }}
+-          PUSH_HEAD_SHA: ${{ github.sha }}
+-        shell: bash
+-        run: |
+-          set -Eeuo pipefail
+-
+-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+-            echo "application_changed=true" >> "$GITHUB_OUTPUT"
+-            exit 0
+-          fi
+-
+-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+-            base_sha="$PR_BASE_SHA"
+-            head_sha="$PR_HEAD_SHA"
+-          else
+-            base_sha="$PUSH_BEFORE_SHA"
+-            head_sha="$PUSH_HEAD_SHA"
+-          fi
+-
+-          # A zero base SHA means there is no comparable prior commit.
+-          if [[ -z "$base_sha" || "$base_sha" =~ ^0+$ ]]; then
+-            echo "application_changed=true" >> "$GITHUB_OUTPUT"
+-            exit 0
+-          fi
+-
+-          is_documentation_file() {
+-            case "$1" in
+-              *.md|docs/*|mockups/*) return 0 ;;
+-              *) return 1 ;;
+-            esac
+-          }
+-
+-          # Keep the classifier's safety boundary executable and explicit:
+-          # workflow/configuration and application files must trigger full CI.
+-          is_documentation_file "README.md"
+-          is_documentation_file "docs/guide.md"
+-          is_documentation_file "mockups/cover-lightbox.jpg"
+-          ! is_documentation_file ".github/workflows/ci.yml"
+-          ! is_documentation_file "branding.json"
+-          ! is_documentation_file "backend/example.py"
+-
+-          changed_files="$(git diff --name-only "$base_sha" "$head_sha")"
+-          application_changed=false
+-
+-          while IFS= read -r path; do
+-            [[ -z "$path" ]] && continue
+-            if ! is_documentation_file "$path"; then
+-              application_changed=true
+-              break
+-            fi
+-          done <<< "$changed_files"
+-
+-          echo "application_changed=$application_changed" >> "$GITHUB_OUTPUT"
+-          if [[ "$application_changed" == "true" ]]; then
+-            echo "Application or build-context files changed; Docker validation/publishing will run."
+-          else
+-            echo "Only documentation files changed; application tests, configuration validation, and Docker build/publishing will be skipped."
+-          fi
+-
+-  docker:
+-    name: Build Docker image and publish when eligible
+-    runs-on: ubuntu-latest
+-    needs: [changes, repository-integrity, branding-validation, backend, frontend, compose-validation]
++          name: playwright-traces
++          path: frontend/test-results
++          if-no-files-found: ignore
++          retention-days: 7
++
++  # Builds and smoke-tests the image while the test jobs run, and warms the
++  # layer cache. Publishing waits for the tests and reuses that cache.
++  docker-validate:
++    name: Build and smoke-test Docker image
++    needs: [changes]
+     if: needs.changes.outputs.application_changed == 'true'
++    runs-on: ubuntu-latest
++    timeout-minutes: 25
++    env:
++      IMAGE_NAMESPACE: ${{ secrets.DOCKERHUB_USERNAME || 'local' }}
+     steps:
+       - uses: actions/checkout@v7
+-        with:
+-          fetch-depth: 0
+-
+-      - name: Set up Docker Buildx
+-        uses: docker/setup-buildx-action@v4
+-
+-      - name: Resolve application version from Git release tag
+-        id: version
+-        shell: bash
+-        run: |
+-          tag="$(git describe --tags --match 'v*' --abbrev=0)"
+-          version="${tag#v}"
+-          version="${version#.}"
+-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+-            echo "Latest reachable Git tag is not a valid application version: $tag" >&2
+-            exit 1
+-          fi
+-          echo "Using application version $version from Git tag $tag"
+-          echo "value=$version" >> "$GITHUB_OUTPUT"
+-
+-      - name: Set image tags
++      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
++      - name: Set image tag
+         id: tag
+         shell: bash
+         run: |
+-          {
+-            echo "tags<<EOF"
+-            if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+-              echo "${{ secrets.DOCKERHUB_USERNAME || 'local' }}/${{ github.event.repository.name }}:latest"
+-            else
+-              echo "${{ secrets.DOCKERHUB_USERNAME || 'local' }}/${{ github.event.repository.name }}:develop"
+-            fi
+-            echo "EOF"
+-          } >> "$GITHUB_OUTPUT"
+-
+-      - name: Log in to Docker Hub
+-        if: github.event_name != 'pull_request'
+-        uses: docker/login-action@v4
+-        with:
+-          username: ${{ secrets.DOCKERHUB_USERNAME }}
+-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+-
+-      - name: Build and publish
+-        uses: docker/build-push-action@v7
++          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then suffix=latest; else suffix=develop; fi
++          echo "tags=${IMAGE_NAMESPACE}/${{ github.event.repository.name }}:${suffix}" >> "$GITHUB_OUTPUT"
++      - name: Build image
++        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+         with:
+           context: .
+           file: ./Dockerfile
+-          push: ${{ github.event_name != 'pull_request' }}
++          push: false
++          load: true
+           tags: ${{ steps.tag.outputs.tags }}
+           build-args: |
+-            APP_BUILD_VERSION=${{ steps.version.outputs.value }}
++            APP_BUILD_VERSION=${{ needs.changes.outputs.version }}
+           cache-from: type=gha
+           cache-to: type=gha,mode=max
+-          load: ${{ github.event_name == 'pull_request' }}
+-
+-      - name: Update Docker Hub description
+-        if: github.event_name != 'pull_request'
+-        uses: peter-evans/dockerhub-description@v4
+-        with:
+-          username: ${{ secrets.DOCKERHUB_USERNAME }}
+-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+-          repository: ${{ secrets.DOCKERHUB_USERNAME }}/comicforge
+-          readme-filepath: ./DOCKERHUB_DESCRIPTION.md
+-          short-description: "Web-based comic archive identification and metadata management"
+-
+       - name: Smoke-test Docker image
+-        if: github.event_name == 'pull_request'
+         env:
+           IMAGE: ${{ steps.tag.outputs.tags }}
+         run: |
+@@ -426,3 +410,45 @@ jobs:
+           test -n "$asset_path"
+           curl --fail --silent --show-error "$base_url$asset_path" --output /dev/null
+           echo "Docker runtime smoke test passed: direct /config storage, required mount, default UID/GID/umask, health API, and frontend assets."
++
++  docker-publish:
++    name: Publish Docker image
++    needs: [changes, repo-checks, docker-validate, backend, frontend]
++    if: github.event_name != 'pull_request' && needs.changes.outputs.application_changed == 'true'
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    env:
++      IMAGE_NAMESPACE: ${{ secrets.DOCKERHUB_USERNAME || 'local' }}
++    steps:
++      - uses: actions/checkout@v7
++      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
++      - name: Set image tag
++        id: tag
++        shell: bash
++        run: |
++          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then suffix=latest; else suffix=develop; fi
++          echo "tags=${IMAGE_NAMESPACE}/${{ github.event.repository.name }}:${suffix}" >> "$GITHUB_OUTPUT"
++      - name: Log in to Docker Hub
++        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
++        with:
++          username: ${{ secrets.DOCKERHUB_USERNAME }}
++          password: ${{ secrets.DOCKERHUB_TOKEN }}
++      # Same inputs as docker-validate, so nearly every layer is a cache hit.
++      - name: Build and publish
++        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
++        with:
++          context: .
++          file: ./Dockerfile
++          push: true
++          tags: ${{ steps.tag.outputs.tags }}
++          build-args: |
++            APP_BUILD_VERSION=${{ needs.changes.outputs.version }}
++          cache-from: type=gha
++      - name: Update Docker Hub description
++        uses: peter-evans/dockerhub-description@432a30c9e07499fd01da9f8a49f0faf9e0ca5b77 # v4
++        with:
++          username: ${{ secrets.DOCKERHUB_USERNAME }}
++          password: ${{ secrets.DOCKERHUB_TOKEN }}
++          repository: ${{ secrets.DOCKERHUB_USERNAME }}/comicforge
++          readme-filepath: ./DOCKERHUB_DESCRIPTION.md
++          short-description: "Web-based comic archive identification and metadata management"
+diff --git a/.github/workflows/comicinfo-schema-monitor.yml b/.github/workflows/comicinfo-schema-monitor.yml
+index 7b175e2..e156e0c 100644
+--- a/.github/workflows/comicinfo-schema-monitor.yml
++++ b/.github/workflows/comicinfo-schema-monitor.yml
+@@ -17,6 +17,7 @@ jobs:
+   monitor:
+     name: Check upstream ComicInfo schemas
+     runs-on: ubuntu-latest
++    timeout-minutes: 10
+     steps:
+       - name: Check out repository
+         uses: actions/checkout@v7
+@@ -25,8 +26,6 @@ jobs:
+         uses: actions/setup-python@v7
+         with:
+           python-version: "3.12"
+-          cache: pip
+-          cache-dependency-path: backend/requirements.txt
+ 
+       # The monitor only needs lxml for secure XSD parsing. The application
+       # test dependencies and full test suite already run in Application CI.
+@@ -37,7 +36,7 @@ jobs:
+         run: python scripts/monitor_comicinfo_schema.py
+ 
+       - name: Open or update schema review pull request
+-        uses: peter-evans/create-pull-request@v8
++        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+         with:
+           token: ${{ secrets.GITHUB_TOKEN }}
+           branch: automation/comicinfo-schema-updates
+diff --git a/.gitignore b/.gitignore
+index f4a33a4..2f2c77a 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -24,3 +24,7 @@ build/
+ 
+ # Local copyrighted comic archives used for manual/integration regression testing.
+ test-data/real-comics/
++
++# Playwright output
++frontend/test-results/
++frontend/playwright-report/
+diff --git a/frontend/package-lock.json b/frontend/package-lock.json
+index 6560fe3..d9c5e6c 100644
+--- a/frontend/package-lock.json
++++ b/frontend/package-lock.json
+@@ -16,6 +16,7 @@
+         "vite": "^6.0.0"
+       },
+       "devDependencies": {
++        "@playwright/test": "1.56.1",
+         "@types/react": "^18.3.18",
+         "@types/react-dom": "^18.3.5"
+       }
+@@ -744,6 +745,22 @@
+         "@jridgewell/sourcemap-codec": "^1.4.14"
+       }
+     },
++    "node_modules/@playwright/test": {
++      "version": "1.56.1",
++      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.56.1.tgz",
++      "integrity": "sha512-vSMYtL/zOcFpvJCW71Q/OEGQb7KYBPAdKh35WNSkaZA75JlAO8ED8UN6GUNTm3drWomcbcqRPFqQbLae8yBTdg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright": "1.56.1"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/@rolldown/pluginutils": {
+       "version": "1.0.0-beta.27",
+       "resolved": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.0.0-beta.27.tgz",
+@@ -1485,6 +1502,53 @@
+         "url": "https://github.com/sponsors/jonschlinkert"
+       }
+     },
++    "node_modules/playwright": {
++      "version": "1.56.1",
++      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.56.1.tgz",
++      "integrity": "sha512-aFi5B0WovBHTEvpM3DzXTUaeN6eN0qWnTkKx4NQaH4Wvcmc153PdaY2UBdSYKaGYw+UyWXSVyxDUg5DoPEttjw==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright-core": "1.56.1"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=18"
++      },
++      "optionalDependencies": {
++        "fsevents": "2.3.2"
++      }
++    },
++    "node_modules/playwright-core": {
++      "version": "1.56.1",
++      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.56.1.tgz",
++      "integrity": "sha512-hutraynyn31F+Bifme+Ps9Vq59hKuUCz7H1kDOcBs+2oGguKkWTU50bBWrtz34OUWmIwpBTWDxaRPXrIXkgvmQ==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "bin": {
++        "playwright-core": "cli.js"
++      },
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/playwright/node_modules/fsevents": {
++      "version": "2.3.2",
++      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.2.tgz",
++      "integrity": "sha512-xiqMQR4xAeHTuB9uWm+fFRcIOgKBMiOBP+eXiyT7jsgVCq1bkVygt00oASowB7EdtpOHaaPgKt812P9ab+DDKA==",
++      "dev": true,
++      "hasInstallScript": true,
++      "license": "MIT",
++      "optional": true,
++      "os": [
++        "darwin"
++      ],
++      "engines": {
++        "node": "^8.16.0 || ^10.6.0 || >=11.0.0"
++      }
++    },
+     "node_modules/postcss": {
+       "version": "8.5.35",
+       "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.35.tgz",
+diff --git a/frontend/package.json b/frontend/package.json
+index ea3a2df..7d5f3ab 100644
+--- a/frontend/package.json
++++ b/frontend/package.json
+@@ -6,6 +6,7 @@
+   "scripts": {
+     "dev": "vite --host 0.0.0.0",
+     "build": "tsc -b && vite build",
++    "preview": "vite preview",
+     "test:matching": "tsc src/shared/productProvenance.ts --target ES2020 --module commonjs --outDir .test-build --skipLibCheck --strict && tsc src/activity/metadataMigrationActivity.ts --target ES2020 --module commonjs --outDir .test-build --rootDir src/activity --skipLibCheck --strict && node -e \"require('node:fs').writeFileSync('.test-build/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests/productProvenance.test.cjs tests/metadataMigrationActivity.test.cjs",
+     "test:e2e": "playwright test"
+   },
+@@ -18,6 +19,7 @@
+     "lucide-react": "^0.468.0"
+   },
+   "devDependencies": {
++    "@playwright/test": "1.56.1",
+     "@types/react": "^18.3.18",
+     "@types/react-dom": "^18.3.5"
+   }
+diff --git a/frontend/playwright.config.mjs b/frontend/playwright.config.mjs
+index 6d1a5a9..30291e9 100644
+--- a/frontend/playwright.config.mjs
++++ b/frontend/playwright.config.mjs
+@@ -14,7 +14,11 @@ export default defineConfig({
+     trace: "retain-on-failure",
+   },
+   webServer: {
+-    command: "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
++    // CI tests the production bundle that "npm run build" just produced;
++    // local runs keep the hot-reloading dev server.
++    command: process.env.CI
++      ? "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort"
++      : "npm run dev -- --host 127.0.0.1 --port 4173 --strictPort",
+     url: "http://127.0.0.1:4173",
+     reuseExistingServer: !process.env.CI,
+     timeout: 30_000,
