@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -52,12 +51,9 @@ class PersistentComicVineRateLimiter:
         parts = [part for part in endpoint.strip("/").split("/") if part]
         if not parts:
             raise ValueError("A ComicVine resource endpoint is required")
-        resource = parts[0].casefold()
-        if resource in {"volume", "issue"}:
-            return resource
-        if resource in {"search", "issues", "volumes"}:
-            return resource
-        return resource
+        # The first path component identifies the resource; item IDs are
+        # deliberately excluded so all detail requests share one bucket.
+        return parts[0].casefold()
 
     @staticmethod
     def _credential_hash(api_key: str) -> str:
