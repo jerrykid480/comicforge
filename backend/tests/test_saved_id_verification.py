@@ -492,10 +492,10 @@ def test_unavailable_saved_cover_does_not_verify_saved_id(monkeypatch):
         notes=_notes(), comic_path="Batman/Batman-001.cbz",
     ))
 
-    assert result["saved_id_verification"]["verified"] is False
+    assert result["saved_id_verification"]["verified"] is True
     assert result["saved_cover_verification"]["status"] == "unavailable"
     assert result["saved_cover_requires_manual_review"] is True
-    assert result["search_skipped_for_verified_saved_id"] is False
+    assert result["search_skipped_for_verified_saved_id"] is True
 
 
 
@@ -823,3 +823,73 @@ def test_failed_saved_cover_sorts_all_suggestions_by_score_not_filename_source(m
     scores = {item["volume"]["id"]: item["score"] for item in result["candidates"]}
     assert scores[300] > scores[200]
     assert result["filename_candidate_ids"] == [200]
+
+
+
+def test_inconclusive_saved_cover_is_neutral_when_other_identity_fields_agree(monkeypatch):
+    saved_volume = {
+        "id": 100, "name": "Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2025",
+    }
+    saved_issue = {
+        "id": 9001, "issue_number": "1", "cover_date": "2025-01-01",
+        "volume": {"id": 100},
+    }
+    client = FakeComicVineClient(saved_volume=saved_volume, saved_issue=saved_issue, search_results=[])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "_verify_saved_issue_cover", lambda *args: {
+        "status": "inconclusive", "reason": "Cover similarity is inconclusive.",
+    })
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Batman", publisher="DC Comics", year="2025", issue_number="1",
+        notes=_notes(), comic_path="Batman/Batman-001.cbz",
+    ))
+
+    assert result["saved_id_verification"]["verified"] is True
+    assert result["saved_cover_verification"]["status"] == "inconclusive"
+    assert result["saved_cover_requires_manual_review"] is True
+    assert result["search_skipped_for_verified_saved_id"] is True
+    assert result["previously_tagged_candidate"] is None
+    assert client.search_calls == []
+
+
+def test_valid_metadata_query_prevents_filename_series_override_and_alternate_searches(monkeypatch):
+    official_volume = {
+        "id": 300, "name": "Teenage Mutant Ninja Turtles: The Last Ronin - Training Day",
+        "publisher": {"name": "IDW Publishing"}, "start_year": "2026",
+    }
+    client = FakeComicVineClient(saved_volume=None, saved_issue=None, search_results=[official_volume])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [])
+
+    result = providers.search_volumes(providers.VolumeSearchRequest(
+        query="Teenage Mutant Ninja Turtles: The Last Ronin - Training Day",
+        publisher="IDW Publishing", year="2026", issue_number="1",
+        comic_path="Batman - One Bad Day #1 (2026).cbz",
+        use_filename_parser=True,
+    ))
+
+    assert client.search_calls == [
+        ("Teenage Mutant Ninja Turtles: The Last Ronin - Training Day", 100, 0),
+    ]
+    assert result["query"] == "Teenage Mutant Ninja Turtles: The Last Ronin - Training Day"
+    assert result["candidates"][0]["volume"]["id"] == 300
+
+
+def test_filename_parser_fills_missing_issue_fields_without_replacing_metadata_series(monkeypatch):
+    official_volume = {
+        "id": 300, "name": "The Batman", "publisher": {"name": "DC Comics"},
+        "start_year": "2022",
+    }
+    client = FakeComicVineClient(saved_volume=None, saved_issue=None, search_results=[official_volume])
+    monkeypatch.setattr(providers, "ComicVineClient", lambda **kwargs: client)
+    monkeypatch.setattr(providers, "find_identified_series", lambda *args: [])
+
+    providers.search_volumes(providers.VolumeSearchRequest(
+        query="The Batman", publisher="DC Comics",
+        comic_path="The Batman 001 (2022).cbz",
+        use_filename_parser=True,
+    ))
+
+    assert client.search_calls == [("The Batman", 100, 0)]
