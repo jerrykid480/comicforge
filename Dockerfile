@@ -2,7 +2,7 @@
 
 # Build the React application. Keep dependency installation separate from
 # application source so source changes do not invalidate the npm layer.
-FROM node:22-alpine AS frontend-build
+FROM node:26-alpine AS frontend-build
 WORKDIR /frontend
 
 # Use the same committed dependency graph and install strategy as CI.
