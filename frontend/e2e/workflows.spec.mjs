@@ -770,7 +770,7 @@ test("Title search preference sits beside the Issue title label, persists, and c
   const searchOptions = page.getByRole("button", { name: "ComicVine search options" });
   const issueTitle = page.getByLabel("Issue title", { exact: true });
   const issueTitleLabel = page.locator('.metadata-field-name:has(label[for="metadata-field-title"])');
-  const issueTitleText = issueTitleLabel.locator("label");
+  const issueTitleText = issueTitleLabel.locator("label").first();
   await expect(issueTitle).toBeVisible();
   await expect(searchOptions).toBeVisible();
   expect(await issueTitleLabel.locator("button").count()).toBe(1);
