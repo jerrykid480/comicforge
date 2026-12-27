@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `112601ceb6f0ed83dc78a516e0e70ddc15ea0927`  
+**Audit baseline:** `main` at `513106ef6df91e47ea3b6438181155518249feef`  
 **Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #371  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
@@ -18,7 +18,7 @@ ComicForge is a single-container, self-hosted web application for inspecting com
 - The application listens on port 8000 in the container.
 - ComicVine credentials are supplied through the `COMIC_VINE_API_KEY` environment variable, not the browser or application preferences.
 
-Application preferences are stored in the dedicated `/config/settings.sqlite3` database. Its `app_settings` table is initialized with the repository defaults and stores user overrides. It is deliberately separate from cache databases, and the application does not read or import the former `/config/settings.json` file. The former JSON file is not read, imported, or modified by the application.
+Application-owned data is stored in `/config/settings.sqlite3`: preferences (`app_settings`), confirmed ComicVine series history (`comicvine_series`), and remembered Move destinations (`series_move_destinations`). PR #373 centralizes these schemas in `services/application_database.py`; the application database initializer creates the tables and indexes, while ordinary history connections perform no DDL. The provider cache at `/config/cache/application.sqlite3` owns only `cache_meta` and `cache_entries`. The application does not read or import the former `/config/settings.json` file.
 
 The primary runtime is intentionally simple: one API process, one in-process sequential Auto Run worker, SQLite persistence, and one mapped comic-library directory.
 
@@ -94,7 +94,7 @@ The Technical & Pages tab opens a dedicated Replace Cover modal. While the modal
 
 The Move work area uses the existing selected-comic set. The backend reopens each archive and reads the saved ComicInfo.xml `Series` value. The normal inspector may fill missing fields from filenames for editor convenience, so Move explicitly rejects `series` when it appears in `filename_derived_fields`, and also requires `metadata_source == "ComicInfo.xml"`. It does not infer identity from the filename or the current folder.
 
-Move destination history lives in `series_move_destinations` in the application SQLite database. This table is separate from `cache_entries`, so cache expiry, cleanup, and schema resets do not erase user destination preferences. Lookup uses trim, whitespace collapse, and case-folding while retaining punctuation and words. A selection's remembered destinations are loaded in one SQLite query.
+Move destination history lives in `series_move_destinations` in `/config/settings.sqlite3`. It is separate from provider cache entries, so cache expiry, cleanup, and schema resets do not erase remembered destinations. Lookup uses trim, whitespace collapse, and case-folding while retaining punctuation and words. A selection's remembered destinations are loaded in one SQLite query.
 
 The preview is read-only. Apply rebuilds the preview while holding the existing archive write lock, checks mapped-root confinement, symlinks, existing target names, and duplicate targets, then performs same-filesystem no-overwrite hard-link/unlink moves. The destination link is created atomically, so a file that appears after preview is not overwritten. If a later move fails, completed moves are rolled back in reverse order where possible. Both folders must share a filesystem, and the mapped filesystem must support hard links; unsupported filesystems fail safely. Only after the filesystem operation succeeds is destination history updated. If the same normalized Series has conflicting target folders in one operation, its existing history is retained. The archive bytes and ComicInfo.xml are not modified. The frontend moves the corresponding IndexedDB page-name record with `movePageNames`. A per-comic manual destination override exists only while that comic remains selected: deselecting it removes the override, and reselecting it rebuilds the preview from saved XML Series and remembered destination history. There is no separate clear-override action in the row.
 
@@ -251,7 +251,7 @@ Year has no independent preference. Its query behavior is restored to the pre-PR
 
 ### Confirmed series history
 
-Confirmed ComicVine volume associations are stored in the shared application cache database for up to 365 days of inactivity. When the comic has no publisher value, a consistent publisher across confirmed history can act as a ranking preference. Conflicting history is treated as ambiguous. History is a preference, not a filter that removes alternate publishers.
+Confirmed ComicVine volume associations are stored in the application database for up to 365 days of inactivity. When the comic has no publisher value, a consistent publisher across confirmed history can act as a ranking preference. Conflicting history is treated as ambiguous. History is a preference, not a filter that removes alternate publishers.
 
 ### ComicVine client behavior
 
@@ -319,7 +319,7 @@ All server-side persistent data is rooted under `/config`.
 | Location | Contents | Retention/behavior |
 |---|---|---|
 | `/config/settings.sqlite3` | Application preferences and proposed durable application-owned history | Currently contains `app_settings`. Proposed target also places `comicvine_series` and `series_move_destinations` here so durable user/application state is separate from disposable provider cache. |
-| `/config/cache/application.sqlite3` | Provider/cover cache | Currently contains `cache_entries`, `cache_meta`, `comicvine_series`, and `series_move_destinations`. Proposed target keeps only `cache_entries` and `cache_meta`; durable history moves to the application database. |
+| `/config/cache/application.sqlite3` | Provider/cover cache | Contains only `cache_entries` and `cache_meta`. Durable ComicVine and Move history belongs to `/config/settings.sqlite3`. PR #373 implements this ownership correction. |
 | `/config/cache/discovery.sqlite3` | Browse and recursive-discovery snapshots | 10-minute inactivity TTL; maximum 4 browse sessions and 4 discovery sessions |
 | `/config/jobs/jobs.sqlite3` | Durable jobs, job items, snapshots, results, and events | Finished-job retention: 30 days and one job; active/queued jobs exempt |
 | Browser IndexedDB | Cached page-name data keyed by comic path | Browser-local, not part of the server backup |
@@ -336,7 +336,7 @@ Cache category defaults:
 | `cover_thumbnail` | 30 days |
 | `cover_lightbox` | 30 days |
 
-The Settings cache-clearing controls delete cache-entry rows. They do not delete the confirmed-series history table, Move destination history, job database, settings file, discovery database, or browser IndexedDB. The proposed ownership change makes this separation structural by moving both durable history tables out of the cache database.
+The Settings cache-clearing controls delete cache-entry rows. They do not delete confirmed-series history, Move destination history, application preferences, job data, discovery snapshots, or browser IndexedDB. The two durable history tables now live in the application database, structurally separate from provider cache eviction.
 
 Cache cleanup runs at startup and every 6 hours. Job cleanup runs at startup and every 24 hours. Discovery snapshots are purged as discovery/browse operations access the store.
 
@@ -344,7 +344,7 @@ Cache cleanup runs at startup and every 6 hours. Job cleanup runs at startup and
 
 The current implementation has four backend SQLite files and one browser IndexedDB database. Their paths and initialization behavior are described in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
 
-The current ownership mismatch is that durable ComicVine series history (`comicvine_series`) and remembered Move destinations (`series_move_destinations`) are stored beside disposable provider cache entries in `/config/cache/application.sqlite3`. The proposed target keeps the existing file paths but moves both history tables to `/config/settings.sqlite3`, alongside `app_settings`. The provider cache then owns only `cache_meta` and `cache_entries`. Jobs and Discovery remain separate databases; browser page-name data remains in IndexedDB.
+At the PR #372 baseline, durable ComicVine series history (`comicvine_series`) and remembered Move destinations (`series_move_destinations`) shared `/config/cache/application.sqlite3` with disposable provider cache entries. PR #373 moves both history tables to `/config/settings.sqlite3`, alongside `app_settings`, while preserving all existing paths. The provider cache owns only `cache_meta` and `cache_entries`. Jobs and Discovery remain separate databases; browser page-name data remains in IndexedDB.
 
 The owner has confirmed that the next rollout will use a fresh Docker `/config` and does not need to retain old user data. The proposed rollout therefore has no copy-forward migration. The design remains proposed until reviewed and approved. Do not implement the ownership change solely because it is documented.
 
