@@ -1,3 +1,5 @@
+**Provider cache auto-vacuum correction:** In progress in PR #378. The current initialization order leaves incremental auto-vacuum disabled. The correction configures it before WAL on fresh databases and performs a one-time VACUUM for existing cache databases, preserving cached rows. Verification is pending PR CI.
+
 **Verified application implementation baseline:** PR #375 merged as `48075daa1bec0d557bf66ebabd9c67cc83662691` (2026-12-27, America/Phoenix). PRs #373-#375 are merged. Post-merge Application CI run #1809 passed all seven jobs. Documentation-only project-record follow-up PR #376 also merged, and its repository-integrity workflow run #1811 passed.
 
 **Phase 3, shared SQLite connection setup:** Completed in merged PR #375 (`48075daa1bec0d557bf66ebabd9c67cc83662691`). The shared helper owns only `sqlite3.connect(path, timeout=30)`, `sqlite3.Row`, and `PRAGMA busy_timeout=30000`. Store-specific PRAGMAs, paths, schemas, locks, transactions, and connection lifetimes remain unchanged. Backend tests: 543 passed, one existing warning. PR Application CI run #1808 and post-merge run #1809 passed all seven jobs.
