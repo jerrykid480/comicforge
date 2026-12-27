@@ -4,7 +4,7 @@
 
 # ComicForge Roadmap
 
-**Database ownership design:** Proposed in `docs/DATA_MODEL.md`. The owner will start with a fresh Docker `/config`; old data does not need to be migrated. Target ownership separates durable application state from provider cache while retaining independent Jobs and Discovery databases. Documentation is prepared; implementation awaits explicit approval.
+**Database ownership redesign:** Approved for implementation. PR #373 moves durable ComicVine series history and remembered Move destinations into `/config/settings.sqlite3`, leaving provider cache tables in `/config/cache/application.sqlite3`. The owner will test with a fresh Docker `/config`; no old-data migration is required. Jobs and Discovery remain separate.
 
 **Expanded ComicVine cover comparison selection:** Completed and merged in PR #369. The expanded pass now selects the strongest qualifying comparison before comparing aggregate distance, preserving thresholds and primary-pass, mismatch, and inconclusive behavior. The owner confirmed the TMNT: The Last Ronin: Training Day comic auto-matched successfully in the real library after this change. No SIFT or feature-matching dependency was introduced.
 
@@ -19,7 +19,7 @@
 
 ## Code consolidation and architecture review
 
-**Status: Phases 1 and 2 are complete and merged (PRs #352 and #371). Phases 3-6 remain proposed and unauthorized. Phase 7's data-model design is documented in `docs/DATA_MODEL.md` and awaits owner review; no database or application implementation is authorized.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
+**Status: Phases 1 and 2 are complete and merged (PRs #352 and #371). Phases 3-6 remain proposed and unauthorized. Phase 7's data-model design is documented and approved. Its implementation is tracked separately in PR #373; this does not authorize Phases 3-6.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
 
 ### Mandatory execution rules
 
@@ -46,17 +46,17 @@
 
 6. **Shared application contract.** Investigate duplicated bulk limits, rename defaults/ranges, job statuses/terminal states, workspace action IDs, and file-fingerprint calculations. Consider a backend-owned `GET /api/app-contract` consumed by the frontend, following the existing metadata contract pattern. Define frontend types once and make the cover-cache identity reuse the existing fingerprint function. OpenAPI-generated TypeScript types are only a proposal and require owner approval before adoption. Preserve startup/loading fallback behavior and existing API contracts.
 
-7. **Data-model design only.** `docs/DATA_MODEL.md` now records the current stores, proposed ownership, fresh-install bootstrap, frontend state boundaries, acceptance tests, and open questions. The owner has confirmed that old `/config` data does not need to be preserved, so the proposed rollout does not include a copy-forward migration. **Design is documented and awaits owner review. No schema or application implementation is authorized by this phase.**
+7. **Data-model design only.** Completed and approved. `docs/DATA_MODEL.md` records the current stores, target ownership, fresh-install bootstrap, frontend state boundaries, acceptance tests, and open questions. The separate implementation of the approved database ownership design is tracked in PR #373. No implementation of the remaining code-review phases is authorized by this item.
 
 ### Dependencies and risk notes
 
 - Keep the order above and one PR per phase. Phase 7 is design-only. Its findings may inform later architectural work only after the owner reviews and approves them.
 - Phase 1 must not alter Move's conservative stored identity. Trailing articles are repositioned before title matching; meaningful leading articles remain significant.
-- The database ownership proposal in `docs/DATA_MODEL.md` is a separate design track. It must be approved before implementation. Because the owner is starting with a fresh `/config`, do not add an old-data migration. Preserve current behavior and add fresh-bootstrap/ownership regression tests. Phase 3 connection setup must follow the agreed ownership boundaries, not precede them.
+- The database ownership redesign in `docs/DATA_MODEL.md` is a separate approved implementation track, currently in PR #373. Because the owner is starting with a fresh `/config`, do not add an old-data migration. Preserve current behavior and add fresh-bootstrap/ownership regression tests. The original Phase 3 cross-store connection review remains proposed and must follow the agreed ownership boundaries.
 - Phase 4 is high-risk filesystem work and requires failure-injection coverage across every migrated caller.
 - Phase 5 is the broadest layering refactor. Preserve API contracts and execution lifecycles.
 - Phase 6 must follow the established backend-owned metadata-contract pattern without adopting unapproved code generation.
-- Track each phase as Proposed, Approved, In Progress, or Complete. A phase remains Proposed until the owner explicitly authorizes it. Completing one phase does not automatically authorize the next.
+- Track each phase as Proposed, Approved, In Progress, or Complete. A phase remains Proposed until the owner explicitly authorizes it. Completing one phase does not automatically authorize the next. The separate database ownership track does not automatically authorize any of Phases 3-6.
 
 ## Current baseline
 
@@ -65,6 +65,9 @@ ComicForge already includes archive browsing and inspection, ComicVine-assisted 
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the verified repository snapshot and recent merged work. See [README.md](README.md) for user-facing scope and limitations.
 
 ## Approved upcoming work
+
+**Database ownership redesign:** Approved 2026-12-27, implementation in progress in PR #373. Scope is limited to application-owned schema bootstrap and moving ComicVine/Move history out of provider cache. No legacy data migration, path rename, ORM, or changes to Jobs/Discovery lifecycle.
+
 
 CR-005 explicit inspection metadata migration controls were completed in merged PR #277.
 
