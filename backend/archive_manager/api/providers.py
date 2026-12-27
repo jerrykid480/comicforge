@@ -113,7 +113,10 @@ def _comicvine_issue_to_comicinfo(
     series_name = volume.get("name")
     existing = existing_metadata if isinstance(existing_metadata, dict) else {}
     existing_series = str(existing.get("series") or "").strip()
-    if existing_series and composite_series_title_match(
+    if str(existing.get("official_series") or "").strip() and existing_series:
+        # The custom search identity must not replace the user-facing Series.
+        series_name = existing_series
+    elif existing_series and composite_series_title_match(
         existing_series, str(existing.get("title") or ""), str(existing.get("format") or ""),
         volume.get("start_year"), str(series_name or ""), volume.get("start_year"),
     ):
