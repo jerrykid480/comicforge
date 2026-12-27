@@ -81,7 +81,7 @@ def process_auto_run_item(
     if series_year is None:
         series_year = existing.get("series_year")
     base_name = re.sub(r"\.(?:cbz|cbr)$", "", _filename(path), flags=re.I)
-    query = str(existing.get("series") or "").strip() or base_name
+    query = str(existing.get("official_series") or "").strip() or str(existing.get("series") or "").strip() or base_name
     raw_issue = str(existing.get("issue_number") or "").strip()
     collected_range = bool(re.fullmatch(r"\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?", raw_issue))
     issue_number = "" if collected_range else raw_issue

@@ -90,6 +90,20 @@ for field, label, xml_tag, group, control, multiline, editable, bulk_editable in
         definition["options"] = list(_OPTION_SETS[field])
     FIELD_DEFINITIONS[field] = definition
 
+# ComicForge-owned extension. It is deliberately excluded from the standard
+# metadata groups and bulk editing, but remains part of the shared save contract.
+FIELD_DEFINITIONS["official_series"] = {
+    "field": "official_series",
+    "label": "Official series name",
+    "xml_tag": "OfficialSeries",
+    "group": "Series identity",
+    "control": "text",
+    "multiline": False,
+    "editable": True,
+    "bulk_editable": False,
+    "comicforge_extension": True,
+}
+
 # These legacy/draft extensions are readable but never written as v2.0 fields.
 READ_ONLY_EXTENSION_TAGS = {
     "gtin": "GTIN",
@@ -141,7 +155,7 @@ XML_FIELD_ORDER = (
     "editor", "publisher", "imprint", "genre", "web", "page_count", "language",
     "format", "black_and_white", "manga", "characters", "teams", "locations",
     "scan_information", "story_arc", "series_group", "age_rating",
-    "community_rating", "main_character_or_team", "review",
+    "community_rating", "main_character_or_team", "review", "official_series",
 )
 FIELD_TAGS = {
     field: FIELD_DEFINITIONS[field]["xml_tag"]

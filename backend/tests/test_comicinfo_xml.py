@@ -223,7 +223,10 @@ def test_metadata_contract_matches_supported_comicinfo_fields() -> None:
     assert {field["field"] for field in contract["fields"]} == set(FIELD_DEFINITIONS)
     grouped = [field["field"] for group in contract["groups"] for field in group["fields"]]
     assert len(grouped) == len(set(grouped))
-    assert set(grouped) == {name for name, definition in FIELD_DEFINITIONS.items() if definition["editable"]}
+    assert set(grouped) == {
+        name for name, definition in FIELD_DEFINITIONS.items()
+        if definition["editable"] and not definition.get("comicforge_extension")
+    }
     assert all(FIELD_DEFINITIONS[name]["xml_tag"] == tag for name, tag in FIELD_TAGS.items())
     assert FIELD_DEFINITIONS["gtin"]["read_only_extension"] is True
     assert FIELD_DEFINITIONS["story_arc_number"]["read_only_extension"] is True
@@ -232,3 +235,57 @@ def test_metadata_contract_matches_supported_comicinfo_fields() -> None:
     assert "FrontCover" in contract["page_types"]
     assert {field["field"] for field in contract["page_fields"]} >= {"image", "type", "double_page", "bookmark"}
     assert "page_count" not in grouped
+    official_series = next(field for field in contract["fields"] if field["field"] == "official_series")
+    assert official_series["editable"] is True
+    assert official_series["bulk_editable"] is False
+    assert "official_series" not in grouped
+
+
+def test_official_series_extension_is_read_written_and_clearable() -> None:
+    original = b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
+    metadata = read_comicinfo_xml(original)
+    assert metadata["series"] == "TMNT"
+    assert metadata["official_series"] == "Teenage Mutant Ninja Turtles"
+
+    updated = update_comicinfo_xml(original, {"official_series": "Teenage Mutant Ninja Turtles"})
+    assert b"<Series>TMNT</Series>" in updated
+    assert b"<OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries>" in updated
+    assert read_comicinfo_xml(updated)["official_series"] == "Teenage Mutant Ninja Turtles"
+
+    cleared = update_comicinfo_xml(updated, {"official_series": ""})
+    assert b"<OfficialSeries>" not in cleared
+    assert read_comicinfo_xml(cleared).get("official_series") is None
+
+
+def test_official_series_extension_does_not_enable_other_unknown_xml() -> None:
+    original = b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries><VendorField>discard me</VendorField></ComicInfo>"
+    updated = update_comicinfo_xml(original, {"series": "TMNT"})
+    assert b"<OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries>" in updated
+    assert b"<VendorField>" not in updated
+
+
+def test_pinned_xsd_accepts_only_the_official_series_extension() -> None:
+    from archive_manager.services.comicinfo_schema import validate_comicinfo_xml
+
+    validate_comicinfo_xml(
+        b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
+    )
+    from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+
+    with pytest.raises(SchemaValidationError):
+        validate_comicinfo_xml(b"<ComicInfo><VendorField>not supported</VendorField></ComicInfo>")
+    # Save normalization deliberately discards unsupported legacy elements.
+    normalized = update_comicinfo_xml(
+        b"<ComicInfo><Series>TMNT</Series><VendorField>not supported</VendorField></ComicInfo>",
+        {"series": "TMNT"},
+    )
+    assert b"<VendorField>" not in normalized
+
+
+def test_official_series_extension_rejects_duplicates() -> None:
+    from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+
+    with pytest.raises(SchemaValidationError, match="duplicate OfficialSeries"):
+        validate_comicinfo_xml(
+            b"<ComicInfo><OfficialSeries>TMNT</OfficialSeries><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
+        )

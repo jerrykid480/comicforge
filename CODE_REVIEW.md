@@ -1,10 +1,22 @@
+## Official series name for ComicVine searches (PR #354)
+
+**Root cause:** A user may prefer a short or customized ComicInfo `Series` value such as `TMNT`, while ComicVine indexes the series under its official name. Searching only the preferred value can fail to find the correct volume.
+
+**Chosen design:** Add a dedicated ComicForge-owned `<OfficialSeries>` element, exposed as `official_series`. The Series row's pencil control reveals its editor, including a Copy Series action that copies the current Series input into Official series without saving. Manual Identify and Auto Run prefer this value for ComicVine search construction when populated and otherwise retain the existing `Series` behavior. Identification proposal construction preserves the preferred `Series` value.
+
+**Compatibility boundary:** The upstream ComicInfo v2.0 XSD remains unchanged. Validation removes only one plain-text `OfficialSeries` element from a parsed validation copy before checking the standard fields against the pinned XSD. Duplicate or nested `OfficialSeries` elements are rejected. Other unknown XML continues to be discarded, and the extension is excluded from Bulk Edit.
+
+**Regression coverage:** Added XML read/write/clear and unknown-element behavior tests, plus an Auto Run regression requiring the official name to be used in the search query. PR CI and frontend verification are pending.
+
+---
+
 ## Phase 1, shared text matching (PR #352, merged)
 
 **Root cause:** Candidate ranking and identification history each used ASCII-only tokenization, dropping CJK and Cyrillic characters and reducing accented titles incorrectly. They also independently discarded leading articles, which conflated titles such as "The Batman" and "Batman". Provider issue matching and identification selection maintained separate issue-number normalizers.
 
 **Approved matching behavior:** Reposition a trailing article such as "Batman, The" to the front so it matches "The Batman". Preserve leading articles as meaningful words, keeping "The Batman" distinct from "Batman". This is search/matching normalization only. Move history's stored identity remains trim, whitespace collapse, case-folding, and punctuation/word preserving.
 
-**Implementation approach:** Add one shared text-matching module for NFKC/case-folding, accent folding, ampersand expansion, existing year handling, Unicode letter/digit tokens, trailing-article repositioning, and issue-number normalization. Keep the TMNT expansion in identification history. Candidate ranking and history consume the shared title key; identification matching and provider issue search consume the shared issue-number normalizer. No frontend, API contract, stored schema, or Move identity behavior is changed.
+**Implementation approach:** Add one shared text-matching module for NFKC/case-folding, accent folding, ampersand expansion, existing year handling, Unicode letter/digit tokens, trailing-article repositioning, and issue-number normalization. Identification history uses the shared title normalizer without franchise-specific acronym expansion. A regression test confirms `TMNT` no longer aliases `Teenage Mutant Ninja Turtles`. Candidate ranking and history consume the shared title key; identification matching and provider issue search consume the shared issue-number normalizer. No frontend, API contract, stored schema, or Move identity behavior is changed.
 
 **Tests-first baseline:** PR #352 initially added regression tests before implementation. Application CI backend pytest reported 4 expected failures and 469 passes. The failures reproduced trailing-article order, article conflation in history, and loss of CJK text in both ranking and history.
 
@@ -490,3 +502,30 @@ Application CI run #1662 again failed only the Move navigation-lock test. The pr
 **Correction:** Update the Move regression setup to select and inspect both comics before starting the move. After the first comic is moved, the second inspected comic remains available, allowing the test to distinguish an operation lock that failed to release from the expected no-active-comic state.
 
 **Verification:** Application CI run #1664 (commit `964a6f9ec68e4ff95b33b7a49efa6d4d59233f66`) passed all seven jobs, including the browser workflow regression suite and repository integrity. The corrected two-comic fixture passed.
+
+
+### CR-028: PR #354 regression assertions did not match the existing XML contract and scoped UI
+
+**Severity:** Medium, Application CI blocker  
+**Area:** `backend/tests/test_comicinfo_xml.py`, `frontend/e2e/workflows.spec.mjs`
+
+Application CI run #1706 for PR #354 reported 505 backend tests passing and two failing, plus 32 browser tests passing and one failing. The metadata contract test assumed every editable field must appear in a standard metadata group, but the new ComicForge-owned `OfficialSeries` field is intentionally editable while remaining outside standard groups and Bulk Edit. A second assertion incorrectly expected the save-normalization path to reject unknown legacy XML, although the established contract deliberately discards unsupported elements during save; direct pinned-XSD validation remains responsible for rejecting unsupported XML. The browser regression used an unscoped `.metadata-field-name` locator, so the newly added Series edit button was counted alongside the Issue title search control.
+
+**Correction:** Keep `OfficialSeries` editable and outside standard groups, explicitly exclude ComicForge extensions from the standard-group equality assertion, and assert that save normalization discards unrelated legacy elements. Scope the browser assertion to the Issue title label itself. No production behavior is changed by these test corrections.
+
+**Verification:** Application CI run [#52044227499](https://github.com/jerrykid480/comicforge/actions/runs/52044227499), on head `bd25c94e42c86897d16b78ca11d479436fed2916`, passed all seven jobs. Backend pytest: 507 passed, 1 warning. Frontend matching tests: 6 passed. Playwright browser workflows: 33 passed. TypeScript/Vite production build passed, transforming 1,592 modules. Repository integrity, Compose validation, branding validation, Docker build, and Docker smoke test passed. PR #354 is ready for merge.
+
+
+### CR-029: Follow-up CI exposed a regex dependency and a non-unique label locator
+
+**Severity:** Medium, Application CI blocker  
+**Area:** `services/identification_history.py`, `frontend/e2e/workflows.spec.mjs`
+
+Application CI run `52043971814` reported three backend failures because `update_series_start_year` still uses `re.fullmatch` to validate canonical four-digit years. Removing the TMNT-specific regular-expression alias had also removed the module import, although the year validator remains required. The frontend browser suite failed because the Issue title geometry assertion selected two labels within the scoped field container.
+
+**Correction:** Restore the `re` import for year validation only. `normalize_series` remains a direct call to the shared `match_key`, so no franchise-specific alias is reintroduced. Narrow the browser assertion to the first label in the Issue title field. These are targeted corrections, with no intended behavior change to series matching or metadata editing.
+
+**Verification:** Awaiting fresh Application CI for the corrected head.
+
+
+**PR #354 final verification:** The successful Application CI run is associated with the exact current PR head. The diff contains only the approved OfficialSeries feature, its targeted TMNT alias removal, regression coverage, and corresponding project documentation. No review threads, reviews, or PR comments are outstanding; the branch is 47 commits ahead and zero behind `main`.

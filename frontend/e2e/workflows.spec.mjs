@@ -78,7 +78,7 @@ async function launchApp(page, options = {}) {
       ];
       const bulk_groups = groups.map(group => ({ title: group.bulk_title, fields: group.fields }));
       const editor_groups = [groups[0], groups[1], groups[2], groups[4], groups[3]];
-      return json({ schema_version: "2.0", groups: editor_groups, bulk_groups, fields: groups.flatMap(group => group.fields), page_types: ["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"], options: { format: ["Annual","Graphic Novel"], age_rating: ["Unknown","Teen"], black_and_white: ["Unknown","No","Yes"], manga: ["Unknown","No","Yes","YesAndRightToLeft"] } });
+      return json({ schema_version: "2.0", groups: editor_groups, bulk_groups, fields: [...groups.flatMap(group => group.fields), { field: "official_series", label: "Official series name", group: "Series identity", xml_tag: "OfficialSeries", control: "text", multiline: false, editable: true, bulk_editable: false, comicforge_extension: true }], page_types: ["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"], options: { format: ["Annual","Graphic Novel"], age_rating: ["Unknown","Teen"], black_and_white: ["Unknown","No","Yes"], manga: ["Unknown","No","Yes","YesAndRightToLeft"] } });
     }
     if (pathname === "/api/status") {
       return json({
@@ -187,7 +187,7 @@ async function launchApp(page, options = {}) {
       return json({
         results: (body?.paths ?? []).map((path) => options.inspectionErrors?.[path]
           ? { path, ok: false, error: options.inspectionErrors[path] }
-          : { path, ok: true, inspection: structuredClone(inspection) }),
+          : { path, ok: true, inspection: structuredClone(options.inspection ?? inspection) }),
       });
     }
     if (pathname === "/api/providers/comicvine/search") {
@@ -769,8 +769,8 @@ test("Title search preference sits beside the Issue title label, persists, and c
 
   const searchOptions = page.getByRole("button", { name: "ComicVine search options" });
   const issueTitle = page.getByLabel("Issue title", { exact: true });
-  const issueTitleLabel = page.locator(".metadata-field-name");
-  const issueTitleText = issueTitleLabel.locator("label", { hasText: "Issue title" });
+  const issueTitleLabel = page.locator('.metadata-field-name:has(label[for="metadata-field-title"])');
+  const issueTitleText = issueTitleLabel.locator("label").first();
   await expect(issueTitle).toBeVisible();
   await expect(searchOptions).toBeVisible();
   expect(await issueTitleLabel.locator("button").count()).toBe(1);
@@ -828,6 +828,55 @@ test("Title search preference sits beside the Issue title label, persists, and c
   expect(initialSearch.body).not.toHaveProperty("include_title_in_query");
 });
 
+
+
+
+test("Official series editor saves the custom XML field without changing Series", async ({ page }) => {
+  const customInspection = structuredClone(inspection);
+  customInspection.metadata.official_series = "Teenage Mutant Ninja Turtles";
+  const state = await launchApp(page, { inspection: customInspection });
+  await openComic(page);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+
+  const editOfficialSeries = page.getByRole("button", { name: "Edit official series name" });
+  await expect(editOfficialSeries).toBeVisible();
+  await expect(editOfficialSeries).toHaveAttribute("aria-expanded", "true");
+  const officialSeries = page.getByRole("textbox", { name: "Official series name" });
+  await expect(officialSeries).toHaveValue("Teenage Mutant Ninja Turtles");
+  await page.getByRole("button", { name: "Copy Series" }).click();
+  await expect(officialSeries).toHaveValue("Batman");
+  await officialSeries.fill("TMNT");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST"
+    && request.pathname === "/api/comics/save-metadata"
+    && request.body?.updates?.official_series === "TMNT"
+  )).toBe(true);
+  const save = state.requests.find((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+  );
+  expect(save.body.updates).not.toHaveProperty("series");
+  expect(save.body.updates.official_series).toBe("TMNT");
+});
+
+test("manual ComicVine search prefers OfficialSeries and falls back to Series", async ({ page }) => {
+  const customInspection = structuredClone(inspection);
+  customInspection.metadata.series = "TMNT";
+  customInspection.metadata.official_series = "Teenage Mutant Ninja Turtles";
+  const state = await launchApp(page, { inspection: customInspection });
+  await openComic(page);
+  await page.getByRole("button", { name: "Identify", exact: true }).click();
+
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
+  )).toBe(true);
+  const search = state.requests.find((request) =>
+    request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
+  );
+  expect(search.body.query).toBe("Teenage Mutant Ninja Turtles Night of the Owls");
+  expect(search.body.provider_query).toBe("Teenage Mutant Ninja Turtles Night of the Owls 2024");
+});
 
 test("Title search preference opens by tap on mobile and closes after outside tap or selection", async ({ page }) => {
   const touchSession = await page.context().newCDPSession(page);

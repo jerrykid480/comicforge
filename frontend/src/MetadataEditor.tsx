@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Eraser, ImagePlus, Save, Tag, Trash2, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Eraser, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { normalizeProductNotes } from "./shared/productProvenance";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
@@ -120,6 +120,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
+  const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(() => Boolean(pendingDraft?.draft?.official_series?.trim() || metadata?.official_series?.trim()));
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set(
     selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim()).map(([field]) => field),
   ));
@@ -144,6 +145,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       if (selectedFields.has(field)) initialDraft[field] = value;
     }
     setDraft(initialDraft);
+    setOfficialSeriesEditorOpen(Boolean(initialDraft.official_series?.trim()));
     setSelectedProposalFields(selectedFields);
     setPages(initialPages);
     setPagesTouched(false);
@@ -255,7 +257,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (tab === "Technical & Pages" && pagesTouched) return true;
     const fields = tab === "Technical & Pages"
       ? ["black_and_white", "manga", "scan_information"]
-      : (groups[tab] ?? []).map(({ field }) => field);
+      : [...(groups[tab] ?? []).map(({ field }) => field), ...(tab === "Issue" ? ["official_series"] : [])];
     return fields.some((field) => changedFields.some(([changedField]) => changedField === field)
       || (filenameDerivedFields.has(field) && Boolean(String(draft[field] ?? "").trim()))
       || (selectedProposalFields.has(field) && hasProposal(field)));
@@ -436,6 +438,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setDraft((current) => {
       const next = { ...current };
       for (const { field } of Object.values(groups).flat()) next[field] = "";
+      next.official_series = "";
       return next;
     });
     setError(null);
@@ -550,7 +553,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           {(groups[activeTab] ?? []).map(({ field, label, multiline, control, options = [] }) => (
             <div className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
               <div className="metadata-field-label">
-                <span className="metadata-field-name"><label id={`metadata-label-${field}`} htmlFor={`metadata-field-${field}`}>{label}</label>{field === "title" && issueTitleSearchControl}</span>
+                <span className="metadata-field-name"><label id={`metadata-label-${field}`} htmlFor={`metadata-field-${field}`}>{label}</label>{field === "title" && issueTitleSearchControl}{field === "series" && <span className="comicvine-search-preference metadata-title-search-preference"><button type="button" className="comicvine-search-preference-trigger" aria-label="Edit official series name" aria-expanded={officialSeriesEditorOpen} title="Edit official series name" onClick={() => setOfficialSeriesEditorOpen((open) => !open)}><Pencil size={12} /></button></span>}</span>
                 {hasProposal(field) && <label className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has(field)} onChange={(event) => toggleProposal(field, event.target.checked)} /> Use match</label>}
               </div>
               {multiline
@@ -575,6 +578,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                       {options.map((option) => <option key={option} value={option}>{option}</option>)}
                     </select>
                   : <input id={`metadata-field-${field}`} className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
+              {field === "series" && officialSeriesEditorOpen && <div className="metadata-editor-field metadata-official-series-editor"><div className="metadata-official-series-heading"><label htmlFor="metadata-field-official-series">Official series name</label><button type="button" className="secondary-button metadata-official-series-copy" disabled={!String(draft.series ?? "").trim()} onClick={() => updateField("official_series", draft.series ?? "")}><Copy size={13} /> Copy Series</button></div><input id="metadata-field-official-series" className={valueClass("official_series")} value={draft.official_series ?? ""} placeholder="Leave blank to search using Series" onChange={(event) => updateField("official_series", event.target.value)} /></div>}
             </div>
           ))}
         </div>

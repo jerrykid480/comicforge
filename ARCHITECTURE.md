@@ -30,6 +30,14 @@ The primary runtime is intentionally simple: one API process, one in-process seq
 
 The Rename Settings live example calls `POST /api/comics/rename-example`, which renders fixed sample metadata through the same `_rename_target` formatter used by rename preview and apply. The browser does not maintain a second copy of token validation, padding, or filename sanitization rules.
 
+## ComicForge-owned OfficialSeries extension
+
+ComicForge supports one explicit non-standard XML element, `<OfficialSeries>`, represented in application metadata as `official_series`. It stores the official series title used for ComicVine searches while leaving the user's preferred standard `Series` value intact. The Metadata Editor exposes it through the edit control beside Series; it is intentionally excluded from Bulk Edit.
+
+The pinned upstream ComicInfo v2.0 XSD is not modified. Validation removes only a single, plain-text `OfficialSeries` child from the parsed validation copy before applying the pinned XSD. Duplicate or nested extension elements are rejected. The original serialized XML retains the extension. All other unknown XML remains subject to the existing discard/reject behavior.
+
+Manual Identify and Auto Run choose the trimmed `official_series` value first and fall back to `series`. Identification metadata mapping preserves an existing preferred `series` when `official_series` is populated.
+
 ## Metadata field contract
 
 `services/metadata_contract.py` is the canonical application-level registry for supported ComicInfo fields, XML tag mappings, editor groups, control types, enumerated options, and scalar validation constraints. Both metadata editors load the same cached frontend contract from `GET /api/comics/metadata-fields`. The ComicInfo serializer derives its writable and recognized extension tag maps and scalar validation from that registry. The pinned ComicInfo v2.0 XSD remains authoritative for XML structure and final document validation. Computed PageCount is read-only and is not offered as an editable field.
