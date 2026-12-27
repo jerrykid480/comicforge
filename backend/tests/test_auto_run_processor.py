@@ -115,7 +115,9 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     assert result["status"] == "saved"
     assert saved["path"] == comic.name
     assert saved["updates"]["title"] == "First Issue"
-    assert "series" not in saved["updates"]
+    # Auto Run builds complete writer input, so preserving Series means retaining
+    # its existing value rather than omitting the field from the final save payload.
+    assert saved["updates"]["series"] == "Batman"
     assert saved["updates"]["official_series"] == "Batman: The Dark Knight Returns"
     assert saved["updates"]["issue_number"] == "1"
     assert saved["updates"]["notes"].startswith("Tagged with ")
