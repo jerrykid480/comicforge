@@ -546,3 +546,17 @@ The Application CI workflow always runs repository integrity checks and its chan
 **Regression coverage added:** Contrast-normalized hash representation and brightness-washout similarity; preserved different-cover rejection; neutral inconclusive/unavailable saved-cover outcomes; official-series query precedence over unrelated filename readings; filename completion without series replacement.
 
 **Verification:** Application CI run #52050946480 on PR head passed all seven jobs: 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. Post-merge Application CI run #52051213934 on merge commit `7e0e08fd882fa6665f3bff35dce9717cd014a2b9` also passed all seven jobs. Existing match thresholds were retained. No runtime performance benchmark has been run, so no latency claim is made.
+
+
+### CR-031: Official Series copy action was moved into the input
+
+**Severity:** Low, metadata editor usability regression  
+**Area:** `frontend/src/MetadataEditor.tsx`, `frontend/src/styles.css`, `frontend/e2e/workflows.spec.mjs`
+
+The Copy Series action was changed from its original button beside the Official series name label to an icon embedded inside the input. The owner requested restoration of the original placement.
+
+**Correction:** Restore the labeled Copy Series button in the heading row above the input. Keep its existing behavior: copy the current Series draft into Official series without saving. Remove the input-overlay wrapper and its icon-specific styling.
+
+**Regression coverage:** The browser workflow verifies the button appears beside the Official series name label and that the input-overlay wrapper is absent. The existing copy-and-save assertions continue to verify that only `official_series` is saved.
+
+**Verification:** Pending Application CI.
