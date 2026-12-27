@@ -194,7 +194,16 @@ async function launchApp(page, options = {}) {
       return json(options.seriesSearchResponse ?? { candidates: [] });
     }
     if (pathname === "/api/providers/comicvine/issues") {
-      return json(options.issueSearchResponse ?? { candidates: [] });
+      const response = typeof options.issueSearchResponse === "function"
+        ? options.issueSearchResponse(body)
+        : options.issueSearchResponse ?? { candidates: [] };
+      return json(response);
+    }
+    if (pathname === "/api/providers/comicvine/issue-metadata") {
+      const response = typeof options.issueMetadataResponse === "function"
+        ? options.issueMetadataResponse(body)
+        : options.issueMetadataResponse ?? { metadata: {} };
+      return json(response);
     }
     if (pathname === "/api/providers/comicvine/cross-volume") {
       return json(options.crossVolumeSearchResponse ?? {
@@ -646,6 +655,97 @@ test("directory inspection reports non-JSON batch responses inside the folder pi
       && request.body?.paths?.[0] === "Y The Last Man/Issue 001.cbz"
   )).toBe(true);
 });
+
+test("Identify proposals remain available independently for multiple unsaved comics", async ({ page }) => {
+  const state = await launchApp(page, {
+    secondComic: true,
+    seriesSearchResponse: {
+      automatic_selection: { candidate: null, reason: "series candidates remain ambiguous" },
+      cross_volume_candidate_ids: [],
+      candidates: [
+        {
+          volume: {
+            id: 100, name: "Batman (2024)", publisher: { name: "DC Comics" },
+            start_year: "2024", count_of_issues: 12,
+          },
+          score: 80,
+          evidence: [],
+        },
+        {
+          volume: {
+            id: 200, name: "Batman (2016)", publisher: { name: "DC Comics" },
+            start_year: "2016", count_of_issues: 50,
+          },
+          score: 79,
+          evidence: [],
+        },
+      ],
+    },
+    issueSearchResponse: (body) => ({
+      candidates: [{
+        issue: {
+          id: Number(body.volume_id) + 1,
+          issue_number: "1",
+          name: "Test Issue",
+          cover_date: "2024-01-01",
+        },
+      }],
+    }),
+    issueMetadataResponse: (body) => ({
+      metadata: {
+        series: Number(body.issue_id) === 101 ? "Batman Match One" : "Batman Match Two",
+        issue_number: "1",
+        title: Number(body.issue_id) === 101 ? "Match One" : "Match Two",
+        year: "2024",
+        publisher: "DC Comics",
+      },
+    }),
+  });
+
+  await page.getByRole("button", { name: "Open files" }).click();
+  await page.getByRole("checkbox", { name: comicPath }).check();
+  await page.getByRole("checkbox", { name: secondComicPath }).check();
+  await page.getByRole("button", { name: "Open selected files" }).click();
+  await expect(page.getByRole("heading", { name: comicPath })).toBeVisible();
+
+  const identifyAndApply = async (path, volumeName, expectedSeries) => {
+    await page.locator(".selected-file").filter({ hasText: path }).click();
+    await page.getByRole("button", { name: "Identify", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Identify comic" });
+    await dialog.locator(".series-result-card").filter({ hasText: volumeName }).click();
+    const issue = dialog.getByRole("option", { name: /#1/ });
+    await expect(issue).toBeVisible();
+    await issue.click();
+    await dialog.getByRole("button", { name: "Review match", exact: true }).click();
+    await dialog.getByRole("button", { name: "Use this match", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue(expectedSeries);
+    await expect(page.getByLabel("Use match").first()).toBeChecked();
+  };
+
+  await identifyAndApply(comicPath, "Batman (2024)", "Batman Match One");
+  const firstComicMatchToggles = page.getByLabel("Use match");
+  await expect(firstComicMatchToggles).toHaveCount(2);
+  await firstComicMatchToggles.nth(1).uncheck();
+  await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
+
+  await identifyAndApply(secondComicPath, "Batman (2016)", "Batman Match Two");
+
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Match One");
+  await expect(page.getByLabel("Use match").first()).toBeChecked();
+  await expect(page.getByLabel("Use match").nth(1)).not.toBeChecked();
+  await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
+
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Match Two");
+  await expect(page.getByLabel("Use match").first()).toBeChecked();
+
+  expect(state.requests.filter((request) =>
+    request.pathname === "/api/providers/comicvine/issue-metadata"
+  )).toHaveLength(2);
+});
+
 
 test("Title search preference includes Issue title in the initial query when enabled", async ({ page }) => {
   const state = await launchApp(page);

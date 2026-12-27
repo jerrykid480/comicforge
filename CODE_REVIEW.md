@@ -1,3 +1,15 @@
+## Identify proposals retained per comic (PR #350)
+
+**Root cause:** `App` stored a single `identifiedMatch` value. Starting Identify for another comic replaced that value, and switching comics through swipe or keyboard navigation also discarded it. `MetadataEditor` kept its field-level Use match selection locally, so unmounting the editor removed that selection when the proposal was no longer supplied by the parent.
+
+**Correction:** Store proposals and their selected Use match fields in a parent-owned map keyed by comic path. Switching comics no longer clears proposals or loses checked/unchecked field choices. Re-identifying or cancelling affects only the active comic. Successful saves clear only that comic's proposal. Rename remaps proposal keys to the new paths, while Move discards proposals for comics removed from the current result set. Opening a new inspection clears the previous inspection's proposals.
+
+**Regression coverage:** Playwright identifies two different comics, applies separate matches, switches back and forth, and verifies each comic retains its own proposed Series value and both checked and unchecked Use match field choices.
+
+**CI failure and correction:** Application CI run #1671 passed the new identification unit regression and 30 of 31 browser tests. The new two-comic test initially failed before inspection because its picker checkbox locator required an exact accessible-name match, unlike the established `openComic` helper. The selector was corrected to use partial accessible-name matching. Application CI run #1673 then passed all seven jobs, including the frontend identification tests, browser workflow regression tests, frontend build, backend tests, repository integrity, configuration checks, and Docker build/publish.
+
+---
+
 ## Workspace write-operation navigation and stale Identify proposal
 
 **Approved scope:** Lock workspace navigation and file selection while archive-writing operations are active in individual Metadata Editor save/delete, Save All and pending-selection saves, Bulk Edit, Rename, and Move. Previews and setup remain navigable until the write begins. Auto Run keeps its existing lock. Clear the Identify proposal only for the comic whose metadata save succeeded, and retain it on failure. Returning from a tool workspace should preserve the active comic if it remains in the result list.

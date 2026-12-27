@@ -19,6 +19,7 @@ type Entry = { name: string; path: string; kind: "directory" | "file"; size_byte
 type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type RepairPromptItem = { path: string; repair_types: string[] };
+type IdentifiedMatch = { volume: any; issue: any; metadata: Record<string, string>; selectedFields: string[]; enrichmentError?: string };
 type CacheStats = { total_entries: number; total_bytes: number; database_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
 type PendingOpenRequest = { kind: "files"; paths: string[] } | { kind: "directory" };
@@ -184,7 +185,7 @@ function AppContent() {
   const setSelectedIssue = (value: any | null) => setIdentifyField("selectedIssue", value);
   const setSavedIssueId = (value: number | null) => setIdentifyField("savedIssueId", value);
   const setCollectedRangeHint = (value: boolean) => setIdentifyField("collectedRangeHint", value);
-  const [identifiedMatch, setIdentifiedMatch] = useState<{ comicPath: string; volume: any; issue: any; metadata: Record<string, string>; enrichmentError?: string } | null>(null);
+  const [identifiedMatches, setIdentifiedMatches] = useState<Record<string, IdentifiedMatch>>({});
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
@@ -268,7 +269,6 @@ function AppContent() {
     }
     if (nextIndex < 0 || nextIndex >= results.length || nextIndex === currentIndex) return;
     const nextItem = results[nextIndex];
-    setIdentifiedMatch(null);
     resetIdentifySession();
     setActiveResultPath(nextItem.path);
     setSelectedResultsPage(Math.floor(nextIndex / selectedResultsPageSize));
@@ -492,7 +492,19 @@ function AppContent() {
     if (activeResult?.path) handleMetadataDraftChange(activeResult.path, draft);
   }, [activeResult?.path, handleMetadataDraftChange]);
   const clearIdentifiedMatchForPath = useCallback((path: string) => {
-    setIdentifiedMatch((current) => current?.comicPath === path ? null : current);
+    setIdentifiedMatches((current) => {
+      if (!current[path]) return current;
+      const next = { ...current };
+      delete next[path];
+      return next;
+    });
+  }, []);
+  const updateIdentifiedMatchSelectionForPath = useCallback((path: string, selectedFields: string[]) => {
+    setIdentifiedMatches((current) => {
+      const match = current[path];
+      if (!match) return current;
+      return { ...current, [path]: { ...match, selectedFields } };
+    });
   }, []);
 
   async function saveAllPendingMetadata() {
@@ -760,9 +772,10 @@ function AppContent() {
   }
 
   async function startIdentify() {
-    setIdentifiedMatch(null);
     const inspection = activeResult?.inspection;
-    if (!inspection || !activeResult?.ok) return;
+    const targetComicPath = activeResult?.path;
+    if (!inspection || !activeResult?.ok || !targetComicPath) return;
+    clearIdentifiedMatchForPath(targetComicPath);
     const metadata = getIdentifyMetadata(activeResult);
     const filename = activeResult.path.split("/").pop() ?? "";
     const baseName = filename.replace(/\.(cbz|cbr)$/i, "");
@@ -967,7 +980,7 @@ function AppContent() {
   }
 
   function cancelIdentification() {
-    setIdentifiedMatch(null);
+    if (activeResult?.path) clearIdentifiedMatchForPath(activeResult.path);
     resetIdentifySession();
   }
 
@@ -988,7 +1001,16 @@ function AppContent() {
       });
       const enrichmentError = payload.enrichment_error as string | undefined;
       if (enrichmentError) addIdentifyLog("Creator enrichment was unavailable. The shared metadata proposal uses the verified selected issue details.");
-      setIdentifiedMatch({ comicPath: targetComicPath, volume, issue, metadata: payload.metadata ?? {}, enrichmentError });
+      setIdentifiedMatches((current) => ({
+        ...current,
+        [targetComicPath]: {
+          volume,
+          issue,
+          metadata: payload.metadata ?? {},
+          selectedFields: Object.entries(payload.metadata ?? {}).filter(([, value]) => String(value).trim()).map(([field]) => field),
+          enrichmentError,
+        },
+      }));
       resetIdentifySession();
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to build the metadata proposal.";
@@ -1114,6 +1136,13 @@ function AppContent() {
     unchanged: string[],
   ) {
     const movedPaths = new Map(moved.map((item) => [item.old_path, item.path]));
+    setIdentifiedMatches((current) => {
+      const paths = [...movedPaths.keys()].filter((path) => current[path]);
+      if (!paths.length) return current;
+      const next = { ...current };
+      for (const path of paths) delete next[path];
+      return next;
+    });
     // Moved comics are removed from the current inspection results. Their page
     // names are rebuilt by the next inspection at the destination path, so an
     // IndexedDB cache migration is unnecessary and must not delay unlocking the
@@ -1161,7 +1190,7 @@ function AppContent() {
     setAutoRunStatuses({});
     setActiveResultPath(null);
     setActivePageNames([]);
-    setIdentifiedMatch(null);
+    setIdentifiedMatches({});
     resetIdentifySession();
     try {
       await clearPageNames();
@@ -1193,7 +1222,7 @@ function AppContent() {
     setAutoRunStatuses({});
     setActiveResultPath(null);
     setActivePageNames([]);
-    setIdentifiedMatch(null);
+    setIdentifiedMatches({});
     resetIdentifySession();
     try {
       await clearPageNames();
@@ -1549,6 +1578,17 @@ function AppContent() {
       if (!response.ok) throw new Error(payload.detail ?? "Rename operation failed.");
       if (!payload.ok) { setRenamePreview(payload.results ?? []); throw new Error("A destination is no longer available. Review the updated preview."); }
       const renamed = new Map<string, string>((payload.renamed ?? []).map((item: any) => [String(item.old_path), String(item.path)] as [string, string]));
+      setIdentifiedMatches((current) => {
+        let next = current;
+        for (const [oldPath, newPath] of renamed) {
+          const match = current[oldPath];
+          if (!match) continue;
+          if (next === current) next = { ...current };
+          next[newPath] = match;
+          delete next[oldPath];
+        }
+        return next;
+      });
       await Promise.all([...renamed.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)));
       setResults((current) => current.map((item) => renamed.has(item.path) ? { ...item, path: renamed.get(item.path) as string } : item));
       if (activeResultPath && renamed.has(activeResultPath)) setActiveResultPath(renamed.get(activeResultPath) as string);
@@ -1890,7 +1930,6 @@ function AppContent() {
                   if (nextIndex === currentIndex || !results[nextIndex]) return;
                   event.preventDefault();
                   const nextItem = results[nextIndex];
-                  setIdentifiedMatch(null);
                   resetIdentifySession();
                   setActiveResultPath(nextItem.path);
                   setSelectedResultsPage(Math.floor(nextIndex / selectedResultsPageSize));
@@ -2042,7 +2081,9 @@ function AppContent() {
                         filenameDerivedFields={activeResult.inspection.filename_derived_fields ?? []}
                         pageNames={activePageNames}
                         coverEntry={activeResult.inspection.cover_entry ?? null}
-                        proposedMetadata={identifiedMatch?.comicPath === activeResult.path ? identifiedMatch.metadata : null}
+                        proposedMetadata={identifiedMatches[activeResult.path]?.metadata ?? null}
+                        selectedProposalFields={identifiedMatches[activeResult.path]?.selectedFields ?? null}
+                        onProposalSelectionChange={(fields) => updateIdentifiedMatchSelectionForPath(activeResult.path, fields)}
                         issueTitleSearchControl={<div ref={comicVineSearchOptionsRef} className={`comicvine-search-preference metadata-title-search-preference${comicVineSearchOptionsOpen ? " is-open" : ""}`}>
                           <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" aria-expanded={comicVineSearchOptionsOpen} aria-controls="comicvine-title-search-options" title="ComicVine search options" onClick={() => { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) setComicVineSearchOptionsOpen((open) => !open); }}><Search size={12} /></button>
                           <div id="comicvine-title-search-options" className="comicvine-search-preference-popover">
@@ -2053,7 +2094,7 @@ function AppContent() {
                             {comicVineSearchPreferenceError && <p role="alert">{comicVineSearchPreferenceError}</p>}
                           </div>
                         </div>}
-                        seriesYear={identifiedMatch?.comicPath === activeResult.path ? String(identifiedMatch.volume?.start_year ?? "") : null}
+                        seriesYear={identifiedMatches[activeResult.path] ? String(identifiedMatches[activeResult.path].volume?.start_year ?? "") : null}
                         pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
