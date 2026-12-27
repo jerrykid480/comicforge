@@ -1655,7 +1655,6 @@ function AppContent() {
               <div className="rename-preview-names">
                 <strong>{oldName}</strong>
                 <label className="rename-preview-edit">
-                  <span className="sr-only">New filename for {oldName}</span>
                   <input aria-label={`New filename for ${oldName}`} value={value} disabled={renameBusy || !item.old_name} onChange={(event) => updateRenameFilename(item.path, event.target.value, extension)} />
                   <span className="rename-preview-extension">{extension}</span>
                 </label>
