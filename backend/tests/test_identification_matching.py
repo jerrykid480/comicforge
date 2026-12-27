@@ -84,7 +84,7 @@ def test_verified_saved_volume_is_preferred_on_saved_id_fast_path():
         },
     )
     assert result["candidate"]["volume"]["id"] == 14
-    assert result["reason"] == "verified saved ComicVine ID and cover"
+    assert result["reason"] == "verified saved ComicVine ID"
 
 
 def test_issue_selection_prefers_unique_saved_id_and_rejects_duplicates():
