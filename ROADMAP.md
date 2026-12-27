@@ -1,3 +1,5 @@
+**CI reliability and dependency maintenance:** Approved and in progress. First PR covers weekly Dependabot updates (minor/patch grouped, majors individually reviewable), PR-only cancellation, explicit job timeouts, verified SHA-pinned Actions, locked Playwright, browser tests against the production Vite preview, and trace artifacts on failure. Keep repository-integrity, branding, and Compose checks as separate jobs. Defer Docker build/publish restructuring to a separate PR after measuring its tradeoffs. Update records and verify PR plus post-merge CI before marking complete.
+
 **ComicInfo schema monitoring:** Removed at the owner's direction. No scheduled upstream schema polling or automated schema-update PRs remain. The approved production XSD, manifest, and runtime validation are retained.
 
 **Provider cache incremental auto-vacuum:** Completed in PR #378. Fresh databases configure incremental auto-vacuum before WAL. The owner deployed the correction and verified the existing cache database was upgraded; PR #379 removes the no-longer-needed one-time VACUUM upgrade path. This does not change TTLs, size limits, or cache ownership.
