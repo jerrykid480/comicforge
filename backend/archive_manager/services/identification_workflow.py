@@ -55,6 +55,8 @@ def build_identified_metadata(
         for key, value in source.items():
             if value is not None and str(value).strip():
                 values[key] = str(value).strip()
+    if str(existing.get("official_series") or "").strip() and str(existing.get("series") or "").strip():
+        values["series"] = str(existing["series"]).strip()
     values["notes"] = build_provenance_note(int(issue["id"]), int(volume["id"]))
     return values
 
