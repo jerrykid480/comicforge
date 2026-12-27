@@ -4,6 +4,8 @@ This is the current register of project decisions that should guide future work.
 
 ## Current product and deployment decisions
 
+| ComicVine request scheduling | Apply a persistent, endpoint-scoped rolling budget of 10 requests per 10 seconds and 200 requests per hour per normalized resource, matching the behavior observed in ComicTagger for a personal API key. Store request timestamps and a non-reversible API-key identity in the durable application database, not the disposable response cache. Count every outbound attempt, but not cache hits or coalesced requests. Keep adaptive provider backoff because the 10/10-second burst value is not an official ComicVine guarantee and other clients may share the key. | Approved 2026-12-27; implementation in current feature PR |
+
 | Topic | Decision | Status |
 |---|---|---|
 | CI dependency maintenance | Use weekly Dependabot updates for GitHub Actions, backend Python dependencies, frontend npm dependencies, and Docker base images. Group minor/patch updates, leave major updates individually reviewable, pin workflow actions to verified commit SHAs, and retain explicit project review before merging dependency updates. | Implemented in merged PR #384 |
