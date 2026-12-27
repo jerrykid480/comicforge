@@ -115,3 +115,7 @@ Approved implementation direction, 2026-12-27:
 - Do not use filename disagreement to override a valid XML series, even when a saved cover comparison is inconclusive or mismatched.
 
 Status: Implemented and merged in PR #357 as `7e0e08fd882fa6665f3bff35dce9717cd014a2b9`. PR Application CI run #52050946480 and post-merge Application CI run #52051213934 both passed all seven jobs.
+
+
+**Mockups directory CI and Docker exclusion:** Approved and implemented in the current PR. Changes under `mockups/` are classified like documentation-only changes, so repository-integrity checks remain active while application tests, frontend build, Compose validation, and Docker build/publishing are skipped when mockups are the only non-documentation changes. `.dockerignore` excludes `mockups/` from the Docker build context.
+
