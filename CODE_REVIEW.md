@@ -2,9 +2,9 @@
 
 **Root cause:** `App` stored a single `identifiedMatch` value. Starting Identify for another comic replaced that value, and switching comics through swipe or keyboard navigation also discarded it. `MetadataEditor` kept its field-level Use match selection locally, so unmounting the editor removed that selection when the proposal was no longer supplied by the parent.
 
-**Correction:** Store proposals in a parent-owned map keyed by comic path. Switching comics no longer clears proposals. Re-identifying or cancelling affects only the active comic. Successful saves clear only that comic's proposal. Rename remaps proposal keys to the new paths, while Move discards proposals for comics removed from the current result set. Opening a new inspection clears the previous inspection's proposals.
+**Correction:** Store proposals and their selected Use match fields in a parent-owned map keyed by comic path. Switching comics no longer clears proposals or loses checked/unchecked field choices. Re-identifying or cancelling affects only the active comic. Successful saves clear only that comic's proposal. Rename remaps proposal keys to the new paths, while Move discards proposals for comics removed from the current result set. Opening a new inspection clears the previous inspection's proposals.
 
-**Regression coverage:** Playwright identifies two different comics, applies separate matches, switches back and forth, and verifies each comic retains its own proposed Series value and checked Use match control.
+**Regression coverage:** Playwright identifies two different comics, applies separate matches, switches back and forth, and verifies each comic retains its own proposed Series value and both checked and unchecked Use match field choices.
 
 **Verification:** PR #350 Application CI pending.
 
