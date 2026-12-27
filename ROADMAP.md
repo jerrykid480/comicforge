@@ -161,3 +161,15 @@ The workspace-operation navigation lock was merged in PR #349. The corrected two
 ## Documentation-only CI gating
 
 The Application CI workflow always runs repository integrity checks and its change-classification job. When every changed path is a Markdown file or is under `docs/`, backend tests, frontend tests and production build, branding validation, Compose validation, and Docker build/publish are skipped. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
+
+
+## ComicVine identification reliability
+
+In progress on `fix/comicvine-cover-verification`:
+
+- Add a contrast-normalized cover representation while retaining existing matching thresholds and strong-mismatch criteria.
+- Treat inconclusive/unavailable saved-cover comparisons as neutral when the saved issue and local archive path are available. Preserve rejection for actual strong mismatches and other identity conflicts.
+- Preserve XML/OfficialSeries query precedence. Use filename-derived alternate searches only when the query itself is a filename fallback; use filename parsing to fill missing fields.
+- Add regression coverage for brightness washout, different covers, saved-ID verification, OfficialSeries precedence, and filename completion.
+
+Not complete until the Application CI run passes and the final PR diff and project records are verified.
