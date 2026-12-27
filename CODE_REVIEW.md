@@ -514,3 +514,15 @@ Application CI run #1706 for PR #354 reported 505 backend tests passing and two 
 **Correction:** Keep `OfficialSeries` editable and outside standard groups, explicitly exclude ComicForge extensions from the standard-group equality assertion, and assert that save normalization discards unrelated legacy elements. Scope the browser assertion to the Issue title label itself. No production behavior is changed by these test corrections.
 
 **Verification:** Awaiting a fresh Application CI run for the corrected PR head. PR #354 remains unmerged.
+
+
+### CR-029: Follow-up CI exposed a regex dependency and a non-unique label locator
+
+**Severity:** Medium, Application CI blocker  
+**Area:** `services/identification_history.py`, `frontend/e2e/workflows.spec.mjs`
+
+Application CI run `52043971814` reported three backend failures because `update_series_start_year` still uses `re.fullmatch` to validate canonical four-digit years. Removing the TMNT-specific regular-expression alias had also removed the module import, although the year validator remains required. The frontend browser suite failed because the Issue title geometry assertion selected two labels within the scoped field container.
+
+**Correction:** Restore the `re` import for year validation only. `normalize_series` remains a direct call to the shared `match_key`, so no franchise-specific alias is reintroduced. Narrow the browser assertion to the first label in the Issue title field. These are targeted corrections, with no intended behavior change to series matching or metadata editing.
+
+**Verification:** Awaiting fresh Application CI for the corrected head.
