@@ -13,20 +13,33 @@ from pathlib import Path
 from .storage_paths import StoragePaths
 
 
-def connect_application_database(config_dir: Path | str | None = None) -> sqlite3.Connection:
+def connect_application_database(
+    config_dir: Path | str | None = None,
+    *,
+    database_path: Path | str | None = None,
+) -> sqlite3.Connection:
     """Open the application database without running schema DDL."""
-    database_path = StoragePaths(config_dir).settings_database
-    connection = sqlite3.connect(database_path, timeout=30)
+    path = Path(database_path) if database_path is not None else StoragePaths(config_dir).settings_database
+    connection = sqlite3.connect(path, timeout=30)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA busy_timeout=30000")
     return connection
 
 
-def initialize_application_database(config_dir: Path | str | None = None) -> None:
+def initialize_application_database(
+    config_dir: Path | str | None = None,
+    *,
+    database_path: Path | str | None = None,
+) -> None:
     """Create all application-owned tables and indexes on startup."""
     storage = StoragePaths(config_dir)
-    storage.ensure_directories()
-    with closing(connect_application_database(storage.root)) as connection:
+    if database_path is None:
+        storage.ensure_directories()
+        path = storage.settings_database
+    else:
+        path = Path(database_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(connect_application_database(database_path=path)) as connection:
         connection.execute("PRAGMA journal_mode=WAL")
         connection.execute("""
             CREATE TABLE IF NOT EXISTS app_settings (
