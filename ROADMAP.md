@@ -32,7 +32,7 @@
 
 ## Approved post-upgrade improvements, 2026-12-27
 
-**Status: Implemented in a focused PR, CI verification pending.** Owner approved three findings from the post-upgrade engineering review:
+**Status: Implemented in PR #409 and verified by Application CI run #52124627079, all 10 jobs passed.** Owner approved three findings from the post-upgrade engineering review:
 
 1. Runtime coverage: backend suite on Python 3.11, 3.12, and 3.15; frontend build, identification tests, and mocked Playwright suite on Node 22 and 26; full-stack browser integration on Python 3.15 and Node 26.
 2. pHash optimization: precompute the fixed DCT cosine basis while preserving the original floating-point multiplication/accumulation order and exact hash bits. Existing thresholds and identification policy remain unchanged.
