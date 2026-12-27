@@ -2,7 +2,7 @@
 
 **Root cause and correction in PR #378:** `CacheStore._initialize()` previously enabled WAL before requesting incremental auto-vacuum, leaving new databases at `auto_vacuum=NONE`. PR #378 configures the setting before WAL and added a one-time `VACUUM` path for existing databases, preserving cache rows. The owner deployed that version and confirmed the existing cache database had reached `PRAGMA auto_vacuum=2`.
 
-**Follow-up cleanup:** With the only existing installation verified as upgraded, remove the automatic existing-database rebuild path. Initialization now issues `PRAGMA auto_vacuum=INCREMENTAL` before enabling WAL, which configures newly created cache databases. It no longer reads the current mode, conditionally runs `VACUUM`, or attempts to migrate an existing database. Existing cache behavior, TTLs, the 1 GiB payload limit, LRU/expiry cleanup, and application data ownership remain unchanged.
+**Follow-up cleanup in PR #379:** With the only existing installation verified as upgraded, remove the automatic existing-database rebuild path. Initialization now issues `PRAGMA auto_vacuum=INCREMENTAL` before enabling WAL, which configures newly created cache databases. It no longer reads the current mode, conditionally runs `VACUUM`, or attempts to migrate an existing database. Existing cache behavior, TTLs, the 1 GiB payload limit, LRU/expiry cleanup, and application data ownership remain unchanged.
 
 **Regression coverage:** Retain the database-store test that verifies a newly initialized cache uses WAL and effective auto-vacuum mode 2. Remove the test whose sole purpose was exercising the now-retired existing-database upgrade path. The cache round-trip, cleanup, retention, schema ownership, and application-history isolation tests remain.
 
