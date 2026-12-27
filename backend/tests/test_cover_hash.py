@@ -2,7 +2,7 @@ from io import BytesIO
 
 from PIL import Image
 
-from archive_manager.services.cover_hash import compute_cover_hashes, compute_cover_hash_variants, hamming_distance
+from archive_manager.services.cover_hash import compute_cover_hashes, compute_cover_hash_variant_details, compute_cover_hash_variants, hamming_distance
 
 
 def make_image(color: tuple[int, int, int]) -> bytes:
@@ -84,6 +84,6 @@ def test_cover_hash_variants_include_contrast_normalized_representation() -> Non
     image.save(stream, format="PNG")
     image.close()
 
-    variants = compute_cover_hash_variants(stream.getvalue())
+    variants = compute_cover_hash_variant_details(stream.getvalue())
 
-    assert len(variants) >= 2
+    assert any(label == "contrast_normalized" for label, _ in variants)
