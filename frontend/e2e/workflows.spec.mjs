@@ -854,7 +854,7 @@ test("Official series editor saves the custom XML field without changing Series"
   const save = state.requests.find((request) =>
     request.method === "POST" && request.pathname === "/api/comics/save-metadata"
   );
-  expect(save.body.updates.series).toBe("Batman");
+  expect(save.body.updates).not.toHaveProperty("series");
   expect(save.body.updates.official_series).toBe("TMNT");
 });
 
