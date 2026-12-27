@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 from archive_manager.api import providers
 from archive_manager.services.cache_store import CacheStore
+from archive_manager.services.cover_hash import CoverHashes
 
 
 def test_local_cover_hashes_extracts_only_comicinfo_aware_front_cover(tmp_path, monkeypatch):
@@ -18,7 +19,7 @@ def test_local_cover_hashes_extracts_only_comicinfo_aware_front_cover(tmp_path, 
 
     def hash_variants(preview):
         transformed.append(preview)
-        return [("original", "front-hash"), ("contrast_normalized", "normalized-hash")]
+        return [("original", CoverHashes(1, 2, 3)), ("contrast_normalized", CoverHashes(4, 5, 6))]
 
     monkeypatch.setattr(providers, "safe_mapped_path", lambda _path: Path(comic))
     monkeypatch.setattr(providers, "cache_store", CacheStore(tmp_path / "config"))
@@ -30,8 +31,8 @@ def test_local_cover_hashes_extracts_only_comicinfo_aware_front_cover(tmp_path, 
     assert extracted == [("sample.cbz", 0, True)]
     assert transformed == [b"front-cover-preview"]
     assert [(item.page_index, item.transformation, item.hashes) for item in result] == [
-        (4, "original", "front-hash"),
-        (4, "contrast_normalized", "normalized-hash"),
+        (4, "original", CoverHashes(1, 2, 3)),
+        (4, "contrast_normalized", CoverHashes(4, 5, 6)),
     ]
 
 
