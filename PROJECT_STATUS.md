@@ -352,3 +352,8 @@ A user-reported CBZ metadata save failed because a retained legacy `<writer>` el
 ## Bulk Edit close control, 2026-12-27
 
 The completed Bulk Edit footer no longer shows a redundant Done button. The existing header X remains the single close control after processing completes. A Playwright regression test verifies the completed state and closes the editor through the X.
+
+
+## Mobile Bulk Edit footer positioning, 2026-12-27
+
+Application CI run #1981 showed that the attempted viewport-fixed Bulk Edit footer still overlapped mobile navigation, with the same measured geometry as the preceding run. The footer is now positioned absolutely against the .bulk-edit-embedded overlay, whose own bottom edge reserves the navigation and safe-area region. This avoids relying on viewport-fixed positioning from inside the embedded workspace. Validation is pending a fresh full Application CI run.
