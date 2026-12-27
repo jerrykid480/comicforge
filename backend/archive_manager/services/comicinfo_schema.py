@@ -40,7 +40,7 @@ def validate_comicinfo_xml(xml_bytes: bytes, version: str = COMICINFO_SCHEMA_VER
         ]
         if len(official_series) > 1:
             raise SchemaValidationError("ComicInfo.xml contains duplicate OfficialSeries elements")
-        if any(len(child) for child in official_series):
+        if any(len(child) or child.attrib for child in official_series):
             raise SchemaValidationError("OfficialSeries must contain plain text")
         for child in official_series:
             document.remove(child)
