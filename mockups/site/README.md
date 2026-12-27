@@ -24,6 +24,10 @@ This standalone prototype explores a visual refresh while preserving the current
 Open [index.html](./index.html) in a browser. Resize the viewport to compare desktop and mobile navigation.
 
 
+### Header and Settings
+
+The header uses the ComicForge app name rather than page-specific breadcrumb text. Settings opens a modal matching the production sections: Cache (usage summary, cleanup, and clear-cache actions), File renaming (format, issue and volume padding, field-token insertion, and example), and Inspection (ComicVine Official Series destination and automatic metadata migration preferences). Cache figures and all settings interactions are illustrative only; the mockup does not load or save live server settings.
+
 ### Header Activity Center
 
 The header includes the Activity summary control, with a status/count indicator. Clicking it opens the full Activity Center panel, which separates active operations, Auto Run history, and recent results. The demo includes expandable Auto Run comic results, failed-item retry, move-result detail, and clear-notifications behavior. All activity data and actions are simulated in the mockup; nothing is sent to the ComicForge server.
