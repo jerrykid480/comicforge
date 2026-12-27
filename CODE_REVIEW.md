@@ -813,7 +813,7 @@ The Copy Series action was changed from its original button beside the Official 
 
 The owner approved findings 1, 2, and 6 for focused implementation.
 
-- **Finding 1, runtime coverage:** CI now tests backend dependencies and all backend tests on Python 3.12 and 3.15. Frontend production builds, identification tests, and mocked Playwright workflows run on Node 22 and 26. The Node 26 job additionally runs the full-stack browser test on Python 3.15.
+- **Finding 1, runtime coverage:** CI now tests backend dependencies and all backend tests on Python 3.11, 3.12, and 3.15, covering the declared minimum plus the existing and production runtimes. Frontend production builds, identification tests, and mocked Playwright workflows run on Node 22 and 26. The Node 26 job additionally runs the full-stack browser test on Python 3.15.
 - **Finding 2, pHash calculation:** The 32 by 32 DCT cosine basis is precomputed once. Multiplication and accumulation order are retained. The existing ComicTagger-compatible golden hash remains, and new deterministic image cases compare the optimized hash bit-for-bit with the former implementation. No hash thresholds, image inputs, transformations, or identity-selection rules change.
 - **Finding 6, browser integration:** A dedicated Playwright configuration starts the real FastAPI backend and production Vite preview, using a copied synthetic CBZ fixture and isolated temporary config/comics directories. The browser opens the comic through the real mapped-folder API, edits Series, saves ComicInfo.xml, then re-inspects the archive through the real API to verify persisted XML and returned inspection data. Existing API-mocked Playwright tests remain unchanged and continue to cover the broader UI.
 
