@@ -56,20 +56,33 @@ def _difference_hash(image: Image.Image) -> int:
     return _bits_to_int(bits)
 
 
+# The DCT input is always 32 by 32 and only its first eight frequencies
+# are needed. Precompute the cosine basis once, preserving the original
+# multiplication and accumulation order so the resulting hash bits are exact.
+_DCT_SIZE = 32
+_DCT_COSINE_X = tuple(
+    tuple(math.cos((2 * x + 1) * u * math.pi / (2 * _DCT_SIZE)) for x in range(_DCT_SIZE))
+    for u in range(8)
+)
+_DCT_COSINE_Y = tuple(
+    tuple(math.cos((2 * y + 1) * v * math.pi / (2 * _DCT_SIZE)) for y in range(_DCT_SIZE))
+    for v in range(8)
+)
+
+
 def _dct_low_frequency_hash(image: Image.Image) -> int:
-    size = 32
-    pixels = _grayscale(image, (size, size))
+    pixels = _grayscale(image, (_DCT_SIZE, _DCT_SIZE))
     coefficients: list[float] = []
     for v in range(8):
+        cosine_y = _DCT_COSINE_Y[v]
         for u in range(8):
+            cosine_x = _DCT_COSINE_X[u]
             total = 0.0
-            for y in range(size):
-                cy = math.cos((2 * y + 1) * v * math.pi / (2 * size))
-                row_offset = y * size
-                for x in range(size):
-                    total += pixels[row_offset + x] * math.cos(
-                        (2 * x + 1) * u * math.pi / (2 * size)
-                    ) * cy
+            for y in range(_DCT_SIZE):
+                cy = cosine_y[y]
+                row_offset = y * _DCT_SIZE
+                for x in range(_DCT_SIZE):
+                    total += pixels[row_offset + x] * cosine_x[x] * cy
             coefficients.append(total)
 
     threshold = median(coefficients)
