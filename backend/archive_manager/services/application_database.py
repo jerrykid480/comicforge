@@ -73,4 +73,16 @@ def initialize_application_database(
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS comicvine_request_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                credential_hash TEXT NOT NULL,
+                resource TEXT NOT NULL,
+                requested_at REAL NOT NULL
+            )
+        """)
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_cv_request_history_window "
+            "ON comicvine_request_history(credential_hash, resource, requested_at)"
+        )
         connection.commit()
