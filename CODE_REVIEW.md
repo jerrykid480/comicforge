@@ -858,5 +858,5 @@ The completed Bulk Edit view previously replaced its footer actions with a Done 
 
 **Regression coverage:** Playwright tests cover mobile Edit/Actions heading and selection controls, Home reset from Rename, mobile filename editing and extension preservation through preview refresh/apply, Bulk Edit footer placement above navigation, mobile Auto Run modal presentation, and Stage 3 Use this match footer placement above navigation.
 
-**Verification:** PR #413 is open. Application CI run #1973 was queued at the time of review; final verification is pending. No desktop behavior or backend contract changes are intended.
+**Verification:** Initial Application CI run #1975 exposed a test-fixture setup error: mobile tests resized the viewport before calling the desktop-only file-picker helper, so the comic was never opened. The tests now open the comic first and then switch to the mobile viewport. Re-run CI before merge. No desktop behavior or backend contract changes are intended.
 
