@@ -6,7 +6,9 @@
 
 **Implementation approach:** Add one shared text-matching module for NFKC/case-folding, accent folding, ampersand expansion, existing year handling, Unicode letter/digit tokens, trailing-article repositioning, and issue-number normalization. Keep the TMNT expansion in identification history. Candidate ranking and history consume the shared title key; identification matching and provider issue search consume the shared issue-number normalizer. No frontend, API contract, stored schema, or Move identity behavior is changed.
 
-**Tests-first baseline:** PR #352 initially added regression tests before implementation. Application CI backend pytest reported 4 expected failures and 469 passes. The failures reproduced trailing-article order, article conflation in history, and loss of CJK text in both ranking and history. Passing implementation results and final CI are pending.
+**Tests-first baseline:** PR #352 initially added regression tests before implementation. Application CI backend pytest reported 4 expected failures and 469 passes. The failures reproduced trailing-article order, article conflation in history, and loss of CJK text in both ranking and history.
+
+**Final verification:** Application CI run #1689 passed all seven jobs. Backend pytest: 501 passed, 1 existing warning. Frontend identification tests passed, all 31 Playwright browser workflow tests passed, and TypeScript/Vite production build passed (1,592 modules transformed, build completed in 1.55 seconds). Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test all passed.
 
 ---
 
