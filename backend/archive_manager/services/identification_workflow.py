@@ -30,12 +30,13 @@ def build_identified_metadata(
     volume: dict[str, Any],
     issue: dict[str, Any],
     enriched: dict[str, Any] | None = None,
+    match_to_official_series: bool = False,
 ) -> dict[str, str]:
     """Build the same proposed ComicInfo fields for manual and Auto Run saves.
 
-    The selected ComicVine volume name is authoritative for the proposed Series
-    value. Enriched provider metadata may fill or replace other fields, but cannot
-    override the matched volume name. Notes are deliberately replaced, not merged.
+    The selected ComicVine volume name is proposed in Series by default. When
+    match_to_official_series is enabled, Series is left untouched and the matched
+    name is proposed in OfficialSeries instead. Notes are replaced, not merged.
     """
     publisher = volume.get("publisher")
     if isinstance(publisher, dict):
@@ -57,7 +58,11 @@ def build_identified_metadata(
                 values[key] = str(value).strip()
     matched_series = str(volume.get("name") or "").strip()
     if matched_series:
-        values["series"] = matched_series
+        if match_to_official_series:
+            values.pop("series", None)
+            values["official_series"] = matched_series
+        else:
+            values["series"] = matched_series
     values["notes"] = build_provenance_note(int(issue["id"]), int(volume["id"]))
     return values
 
