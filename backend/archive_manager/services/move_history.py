@@ -1,42 +1,23 @@
 """Persistent destination history for comics moved by ComicInfo series.
 
-This table shares the application SQLite file with the expiring provider cache,
-but is independent of cache_entries and its schema-reset/eviction lifecycle.
+Remembered destinations are application-owned data, separate from disposable
+provider cache entries and their expiration/eviction lifecycle.
 """
 from __future__ import annotations
 
 import re
 import sqlite3
 import threading
-from pathlib import Path
 from typing import Iterable
 
-from .storage_paths import StoragePaths
+from .application_database import connect_application_database
 
 _LOCK = threading.RLock()
 
 
-def _database_path() -> Path:
-    paths = StoragePaths()
-    paths.ensure_directories()
-    return paths.cache_database
-
-
 def _connect() -> sqlite3.Connection:
-    path = _database_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path, timeout=30)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA busy_timeout=30000")
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS series_move_destinations (
-            normalized_series TEXT PRIMARY KEY,
-            series_name TEXT NOT NULL,
-            destination TEXT NOT NULL,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    return connection
+    """Open the initialized application database without schema changes."""
+    return connect_application_database()
 
 
 def normalize_move_series(value: object) -> str:

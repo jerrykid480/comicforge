@@ -1,7 +1,7 @@
 # ComicForge Data Model and Database Ownership
 
-**Status:** Proposed design, documentation prepared 2026-12-27. Application implementation is not authorized by this document.
-**Design baseline:** `main` at `112601ceb6f0ed83dc78a516e0e70ddc15ea0927` (PR #371).
+**Status:** Approved by the project owner 2026-12-27. Initial implementation is in progress in PR #373. This PR changes only application-database ownership; Discovery, Jobs, and cross-database connection consolidation remain unchanged.
+**Design baseline:** `main` at `513106ef6df91e47ea3b6438181155518249feef` (PR #372).
 **Deployment assumption:** The next database architecture rollout will be tested against a fresh Docker installation with a newly created `/config` volume. The project owner has explicitly said existing user data does not need to be retained. No migration from the previous `/config` contents is required for that rollout.
 
 ## 1. Design goals
@@ -18,19 +18,21 @@
 
 | Store | Current path/name | Current contents and behavior |
 |---|---|---|
-| Application preferences | `/config/settings.sqlite3` | `app_settings`; defaults are seeded by `AppSettingsStore`. WAL is enabled during initialization. Connections use a 30-second timeout and busy timeout. |
-| Provider and cover cache | `/config/cache/application.sqlite3` | `cache_entries`, `cache_meta`, plus the durable `comicvine_series` and `series_move_destinations` tables. Cache entries have category TTLs, expiry and LRU indexes, incremental auto-vacuum, and a 1 GiB payload cap. |
+| Application database | `/config/settings.sqlite3` | At the pre-implementation baseline, `app_settings` only. PR #373 centralizes the `app_settings`, `comicvine_series`, and `series_move_destinations` schemas here. WAL is enabled during initialization. Connections use a 30-second timeout and busy timeout. |
+| Provider and cover cache | `/config/cache/application.sqlite3` | At the pre-implementation baseline, `cache_entries`, `cache_meta`, and the two durable history tables. PR #373 leaves only `cache_entries` and `cache_meta` in this database. Cache entries have category TTLs, expiry and LRU indexes, incremental auto-vacuum, and a 1 GiB payload cap. |
 | Discovery snapshots | `/config/cache/discovery.sqlite3` | Recursive discovery and browse snapshots, foreign-key cascades, WAL, 10-minute inactivity expiry, and a maximum of four sessions per snapshot type. |
 | Auto Run jobs | `/config/jobs/jobs.sqlite3` | Durable jobs, items, snapshots, results, and events. Schema version 1, WAL, foreign keys, `synchronous=FULL`, 30-second busy timeout, interrupted-job recovery, and bounded retention. |
 | Browser inspection cache | IndexedDB `comicforge-inspection-cache` | `pageNames` keyed by comic path. Rename moves the key; inspection reset clears the store. It is browser-local, not a backend SQLite database. |
 
 Other browser-local heartbeat and missed-completion bookkeeping remains in localStorage and is not part of the backend database design.
 
-### Current ownership defect
+### Ownership defect at the pre-implementation baseline
 
-`comicvine_series` is durable identification history with a 365-day inactivity expiry. `series_move_destinations` is durable remembered Move destination history with no current time-based expiry. Both are currently created and accessed by their service connection functions in the same SQLite file as disposable provider cache entries.
+`comicvine_series` is durable identification history with a 365-day inactivity expiry. `series_move_destinations` is durable remembered Move destination history with no current time-based expiry. At the PR #372 baseline, both were created and accessed by their service connection functions in the same SQLite file as disposable provider cache entries.
 
-The cache schema reset currently drops only `cache_entries`, and cache clear deletes cache-entry rows, not those history tables. That separation is implicit and fragile: the tables share a file and are initialized through service-level connection code rather than an explicit application-data schema owner.
+The cache schema reset dropped only `cache_entries`, and cache clear deleted cache-entry rows, not those history tables. That separation was implicit and fragile because durable history shared the cache file and was initialized through service-level connection code rather than an explicit application-data schema owner.
+
+PR #373 addresses this by moving both history services to the existing settings database and centralizing all three application-owned table definitions in `services/application_database.py`.
 
 ## 3. Proposed target ownership
 
@@ -110,7 +112,7 @@ Required startup behavior:
 6. Fail startup clearly if a required database cannot be created or validated. Do not silently fall back to another path or store.
 7. Repeated initialization against an already initialized fresh volume must be safe and must not reset user settings or durable history.
 
-Schema DDL belongs in an explicit initialization path owned by each store. Read/write connection factories should open configured connections, not create tables or run schema changes on every operation. The exact startup ordering and whether a small shared connection utility is justified must be established from the implementation and tests before coding.
+Schema DDL belongs in an explicit initialization path owned by each store. PR #373 adds `initialize_application_database()` for the application database and calls it from `AppSettingsStore` initialization. `connect_application_database()` applies the common application connection options without running DDL. The identification and Move history connection functions now open this initialized database without creating or altering tables. Cache, Discovery, and Jobs initialization lifecycles are not changed by PR #373.
 
 There is no copy-forward migration from the previous `/config` volume in this rollout. Do not add migration code solely to preserve the old `comicvine_series` or `series_move_destinations` rows. Future upgrades that change an already deployed schema still need deliberate, versioned upgrade behavior and must not be conflated with this clean-install bootstrap.
 
@@ -140,7 +142,7 @@ This document records data ownership, not a proposal to move all transient front
 
 ## 8. Acceptance tests for implementation
 
-The implementation PRs must add focused tests before changing the services.
+PR #373 adds regression coverage for complete application schema bootstrap, idempotent initialization with settings/history preserved, ComicVine history ownership and cache-clear isolation, cache-only table ownership and schema-reset isolation, and Move destination lookup/normalization/conflict behavior. Application CI run #1789 passed all seven jobs. Backend pytest reported 537 passed with one existing duplicate-ZIP-name warning; frontend identification and browser workflow regressions, frontend build, repository integrity, branding, Compose validation, Docker build, and Docker smoke test all passed.
 
 ### Fresh bootstrap
 
@@ -172,18 +174,18 @@ The implementation PRs must add focused tests before changing the services.
 
 ## 9. Implementation sequence
 
-1. Approve this ownership design and the fresh-install assumption.
-2. Add tests for the target schema ownership and startup behavior, with failures demonstrating the current ownership mismatch.
-3. Move history schema creation and both history services to the application database. Remove their table creation from ordinary connection paths.
-4. Verify provider cache clear, eviction, and schema reset cannot affect application-owned data.
-5. Verify discovery and jobs behavior and startup/restart lifecycle.
-6. Consider shared connection setup only after ownership is clear. Keep this as a separately reviewable change if it materially affects multiple stores.
-7. Update `ARCHITECTURE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `DECISIONS.md`, and `CODE_REVIEW.md` in the same implementation PR as applicable.
+1. **Complete:** Owner approved the ownership design and fresh-install assumption. No old-data migration is required.
+2. **Complete in PR #373:** Add tests for target schema ownership, initialization, and history behavior before service changes.
+3. **In progress in PR #373:** Centralize application table creation and move identification/Move history connections to the application database without DDL in ordinary connection functions.
+4. **Covered by PR #373 tests:** Verify cache clearing and cache table ownership cannot affect application-owned history. Full CI verification is pending.
+5. Keep Discovery and Jobs schemas, initialization, retention, and recovery unchanged in this PR; verify their existing regression suites continue to pass.
+6. Consider connection consolidation across all stores only after ownership is established. Keep it separately reviewable if it materially affects multiple stores.
+7. Update `ARCHITECTURE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `DECISIONS.md`, and `CODE_REVIEW.md` in the same implementation PR.
 
 ## 10. Open questions
 
 - Should the file currently named `settings.sqlite3` eventually be renamed to `application.sqlite3`? This design deliberately defers that cosmetic path change.
 - Should ComicVine identification history ever become non-expiring? Current 365-day inactivity behavior is preserved.
 - Should Move destination history ever have a retention policy? Current indefinite behavior is preserved.
-- Is a common connection helper justified after the ownership move? Decide from the actual shared options and test coverage, not from the existence of multiple SQLite files.
+- Is a common connection helper across all database files justified? PR #373 introduces only an application-database helper because those three tables share one owner; broader connection consolidation remains undecided.
 - Is a stable comic identity needed beyond current path-keyed drafts, job snapshots, and browser cache? No such identity is introduced by this proposal.

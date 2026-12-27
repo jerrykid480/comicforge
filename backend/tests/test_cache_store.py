@@ -1,7 +1,12 @@
 from datetime import timedelta
 from pathlib import Path
+import sqlite3
 
+from archive_manager.services import cache_store as cache_store_module
 from archive_manager.services.cache_store import CacheStore, DEFAULT_TTLS_DAYS, _utc_now
+from archive_manager.services.app_settings import AppSettingsStore
+from archive_manager.services import storage_paths
+from archive_manager.services.identification_history import find_series, record_confirmation
 
 
 def test_json_cache_round_trip_and_complete_record_protection(tmp_path: Path):
@@ -63,3 +68,42 @@ def test_stats_report_sqlite_disk_usage_separately_from_payload_bytes(tmp_path: 
     assert stats["total_bytes"] == len(payload)
     assert stats["database_bytes"] >= cache.db_path.stat().st_size
     assert stats["database_bytes"] > stats["total_bytes"]
+
+
+
+def test_provider_cache_database_contains_only_cache_owned_tables(tmp_path: Path):
+    cache = CacheStore(tmp_path)
+
+    with sqlite3.connect(cache.db_path) as connection:
+        tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+
+    assert tables == {"cache_meta", "cache_entries"}
+
+
+
+def test_cache_schema_reset_does_not_touch_application_owned_history(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
+    AppSettingsStore(tmp_path)
+    cache = CacheStore(tmp_path)
+    cache.put_json("series_search", "temporary", {"result": "cached"})
+    record_confirmation(volume_id=9001, series_name="Persistent Series")
+
+    monkeypatch.setattr(
+        cache_store_module, "CACHE_SCHEMA_VERSION",
+        cache_store_module.CACHE_SCHEMA_VERSION + 1,
+    )
+    reset_cache = CacheStore(tmp_path)
+
+    assert reset_cache.get_json("series_search", "temporary") is None
+    assert [row["volume_id"] for row in find_series("Persistent Series")] == [9001]
+    with sqlite3.connect(reset_cache.db_path) as connection:
+        tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+    assert tables == {"cache_meta", "cache_entries"}
