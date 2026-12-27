@@ -106,3 +106,25 @@ def test_history_matches_leading_article_and_punctuation_variants(tmp_path, monk
     record_confirmation(volume_id=701, series_name="The Amazing Spider-Man")
     matches = find_series("Amazing Spider Man!")
     assert [item["volume_id"] for item in matches] == [701]
+
+
+def test_series_history_distinguishes_meaningful_leading_article_and_repositions_trailing_article(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
+    record_confirmation(volume_id=801, series_name="Batman")
+    record_confirmation(volume_id=802, series_name="The Batman")
+    record_confirmation(volume_id=803, series_name="Batman, The")
+
+    assert [item["volume_id"] for item in find_series("Batman")] == [801]
+    assert {item["volume_id"] for item in find_series("The Batman")} == {802, 803}
+    assert {item["volume_id"] for item in find_series("Batman, The")} == {802, 803}
+
+
+def test_series_history_matches_unicode_titles_and_preserves_tmnt_expansion(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
+    record_confirmation(volume_id=811, series_name="ドラゴンボール")
+    record_confirmation(volume_id=812, series_name="Ñandú")
+    record_confirmation(volume_id=813, series_name="Teenage Mutant Ninja Turtles")
+
+    assert [item["volume_id"] for item in find_series("ドラゴンボール")] == [811]
+    assert [item["volume_id"] for item in find_series("Nandu")] == [812]
+    assert [item["volume_id"] for item in find_series("TMNT")] == [813]
