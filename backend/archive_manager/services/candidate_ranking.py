@@ -8,16 +8,8 @@ from typing import Any
 
 
 def normalize_title(value: str | None) -> str:
-    if not value:
-        return ""
-    value = value.casefold().replace("&", " and ")
-    value = re.sub(r"\s*\((?:19|20)\d{2}\)\s*", " ", value)
-    value = re.sub(r"\b(?:19|20)\d{2}\b(?=\s+(?:annual|one[ -]?shot|special)\b)", " ", value)
-    tokens = re.findall(r"[a-z0-9]+", value)
-    # Ignore a leading article when matching series titles.
-    if tokens and tokens[0] == "the":
-        tokens = tokens[1:]
-    return " ".join(tokens)
+    """Return the shared Unicode-aware key used for title matching."""
+    return match_key(value)
 
 
 def composite_series_title_match(
