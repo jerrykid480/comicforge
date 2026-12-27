@@ -104,3 +104,15 @@ Keep the pinned Playwright test runner installation separate from the frontend l
 
 | Workspace navigation during archive writes | Prevent switching workspace tabs, opening another workspace, changing the selected comic, or leaving the active workspace while an archive-writing operation is running. Cover individual metadata save and ComicInfo.xml deletion, Save All and pending-selection saves, Bulk Edit, Rename, and Move. Keep previews, destination selection, and other setup available until the write begins. Release the lock only after the operation has applied returned path/inspection changes. Auto Run retains its existing lock. Clear an Identify proposal only after a successful save for that same comic, never after a failed save. Preserve the active comic when returning from a tool workspace if it still exists. | Approved 2026-12-26, implemented and merged in PR #349; post-merge Application CI run #52019974908 passed |
 | Identify proposals across unsaved comics | Keep one pending Identify proposal per inspected comic, keyed by comic path, including its selected field set. Switching to another comic must not discard the proposal or reset its checked/unchecked Use match choices. Re-identifying or cancelling affects only the active comic. Clear a proposal after a successful save for that comic, remap it when Rename changes its path, discard it when Move removes the comic from current results, and reset all proposals when a new inspection replaces the result set. | Implemented in PR #350; Application CI run #1673 passed all seven jobs |
+
+
+## ComicVine identification evidence and filename precedence
+
+Approved implementation direction, 2026-12-27:
+
+- Keep the existing cover-match thresholds and three outcomes: match, inconclusive, and strong mismatch. Add contrast-normalized hash representations to improve resilience to brightness/contrast differences, without lowering the existing thresholds. Version the algorithm and provider-hash cache together.
+- A strong cover mismatch is negative evidence and may trigger cover-driven investigation. Inconclusive or unavailable cover evidence is neutral when a saved issue and local archive path are available. Other identity checks, including series, publisher, issue number, and year, remain authoritative. A missing saved issue ID or missing local path is not sufficient for the saved-ID fast path.
+- Valid ComicInfo XML metadata, including OfficialSeries for the ComicVine query, remains authoritative. Filename parsing fills missing metadata fields. Alternate filename interpretations are searched only when the request query is recognizably derived from the filename because the series metadata is absent.
+- Do not use filename disagreement to override a valid XML series, even when a saved cover comparison is inconclusive or mismatched.
+
+Status: Implementation and regression coverage are in progress on `fix/comicvine-cover-verification`. CI and review are pending.
