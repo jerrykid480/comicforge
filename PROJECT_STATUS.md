@@ -310,3 +310,19 @@ Application CI run #52050600762 on head `133efc337f8d37e953511a2e18bad1d0f979013
 ## ComicVine match-to-Series correction, 2026-12-27
 
 Owner-approved behavior: selecting a ComicVine match updates the standard Series field to the matched ComicVine volume name, even when Series already contains a customized value and OfficialSeries is populated. OfficialSeries remains separate and continues to take priority for subsequent searches. The shared backend metadata builder serves both Manual Identify and Auto Run. Implementation and regression verification are tracked in the follow-up PR.
+
+
+## Post-upgrade engineering review, 2026-12-27
+
+Research completed against `main` at `7253463983e5ad625d40c625c31c1fed3fb407b2`, after confirming the open PR list was empty. Detailed findings, evidence, priorities, and recommendations are recorded in [CODE_REVIEW.md](CODE_REVIEW.md).
+
+Key findings awaiting owner review:
+- Test coverage should include the production Python 3.15 runtime and Node 26 frontend test runtime, not only Python 3.12 and Node 22.
+- The pHash DCT kernel has a promising precomputed-cosine optimization, but only an isolated synthetic microbenchmark has been run. End-to-end comic identification performance remains unmeasured.
+- Cover transformation generation and SQLite cache access/cleanup deserve representative memory and concurrency benchmarks.
+- Real CBR conversion coverage remains limited to a RAR5 parser fixture and mocked conversion tests; real RAR3/RAR4 fixtures and conversion benchmarks remain outstanding.
+- Existing Playwright tests mock the API. A small full-stack browser workflow test would add cross-layer coverage.
+- Backend dependency resolution uses version ranges without a committed lock or constraints file.
+- One cover extraction docstring still describes the retired multi-page identification pass.
+
+No application code or runtime behavior was changed. These are research findings, not implementation approval. The latest full Application CI run #52119454600 passed all seven jobs on PR #406 application changes. The latest main run #52119923408 was documentation-only, so application test and Docker jobs were skipped by design. The actual deployed image/runtime version cannot be verified from repository state alone.
