@@ -484,10 +484,16 @@ function AppContent() {
   function handleWorkspaceAction(action: WorkspaceAction) {
     if (workspaceNavigationLocked) return;
     if (action === "home") {
+      setDesktopSection("edit");
+      setAutoRunOpen(false);
+      setBulkEditOpen(false);
+      setRenameOpen(false);
       setMobileNavActive("home");
       setMobileActionsOpen(false);
       setMobileFilesOpen(true);
       setEditTagsMenuOpen(false);
+      setBulkSelection(new Set());
+      setActiveResultPath(null);
       return;
     }
     if (action === "edit") {
@@ -1970,7 +1976,7 @@ function AppContent() {
           <aside className="selected-files-panel" style={workspaceNavigationLocked ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
-                <div><p className="eyebrow">SELECTION</p><h2>Select files</h2></div>
+                <div><p className="eyebrow">SELECTION</p><h2>{!isDesktop && mobileActionsOpen ? "Select Files for Action" : !isDesktop ? "Select File for Edit" : "Select files"}</h2></div>
                 <span className="count-pill">{results.length}</span>
               </div>
               <div className="select-files-actions" aria-label="Choose comics">
@@ -1979,7 +1985,7 @@ function AppContent() {
               </div>
             </div>
             {results.length > 0 && (
-              <div className="bulk-selection-toolbar">
+              <div className={"bulk-selection-toolbar" + (!isDesktop && mobileActionsOpen ? " mobile-actions-toolbar" : "")}>
                 {pendingMetadataCount >= 2 && <button className="secondary-button pending-save-all-button" onClick={() => void saveAllPendingMetadata()} disabled={savingAllPending}>
                   <Save size={14} /> {savingAllPending ? "Saving pending..." : "Save All (" + pendingMetadataCount + ")"}
                 </button>}
@@ -2491,7 +2497,6 @@ function AppContent() {
 
       {!isDesktop && (
       <AutoRunModal
-          embedded
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
             const metadata = item.inspection!.metadata ?? {};
@@ -2606,7 +2611,7 @@ function AppContent() {
               </div>
               <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
               {renameError && <p className="error-message" role="alert">{renameError}</p>}
-              {renamePreview.length > 0 && <div className="rename-preview-list">{renamePreview.map((item) => <div className="rename-preview-row" key={item.path}><div><strong>{item.old_name ?? item.path.split("/").pop()}</strong><span>→ {item.new_name ?? "Unable to generate filename"}</span></div><small className={item.unchanged ? "rename-unchanged" : item.ok ? "rename-ready" : "rename-conflict"}>{item.unchanged ? "Unchanged" : item.ok ? "Ready" : item.error}</small></div>)}</div>}
+              {renderRenamePreviewRows()}
             </div>
             <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
           </section>
