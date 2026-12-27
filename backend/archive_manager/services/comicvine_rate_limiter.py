@@ -1,0 +1,150 @@
+"""Persistent, endpoint-scoped ComicVine request budgeting."""
+from __future__ import annotations
+
+import hashlib
+import sqlite3
+import threading
+import time
+from pathlib import Path
+from typing import Callable
+
+from .database import connect_database
+
+
+class PersistentComicVineRateLimiter:
+    """Reserve provider request slots atomically across threads and restarts.
+
+    ComicTagger's custom-key policy is used as a compatibility target: ten
+    requests per ten seconds and 200 requests per hour for each normalized
+    resource endpoint. These are observed client limits, not a guarantee from
+    ComicVine that every request velocity is accepted.
+    """
+
+    BURST_LIMIT = 10
+    BURST_WINDOW = 10.0
+    HOURLY_LIMIT = 200
+    HOURLY_WINDOW = 3600.0
+
+    def __init__(
+        self,
+        database_path: Path | str,
+        *,
+        clock: Callable[[], float] = time.time,
+        sleeper: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.database_path = Path(database_path)
+        self.clock = clock
+        self.sleeper = sleeper
+        self._status_lock = threading.Lock()
+        self._waiting: dict[str, object] | None = None
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        return connect_database(self.database_path)
+
+    def _initialize(self) -> None:
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as connection:
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS comicvine_request_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    credential_hash TEXT NOT NULL,
+                    resource TEXT NOT NULL,
+                    requested_at REAL NOT NULL
+                )
+                """
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_cv_request_history_window "
+                "ON comicvine_request_history(credential_hash, resource, requested_at)"
+            )
+            connection.commit()
+
+    @staticmethod
+    def normalize_resource(endpoint: str) -> str:
+        """Map item-detail URLs to their resource endpoint, excluding IDs."""
+        parts = [part for part in endpoint.strip("/").split("/") if part]
+        if not parts:
+            raise ValueError("A ComicVine resource endpoint is required")
+        resource = parts[0].casefold()
+        if resource in {"volume", "issue"}:
+            return resource
+        if resource in {"search", "issues", "volumes"}:
+            return resource
+        return resource
+
+    @staticmethod
+    def _credential_hash(api_key: str) -> str:
+        return hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+
+    def acquire(self, endpoint: str, api_key: str) -> None:
+        """Wait until both rolling windows permit a request, then reserve it."""
+        resource = self.normalize_resource(endpoint)
+        credential_hash = self._credential_hash(api_key)
+        while True:
+            now = self.clock()
+            with self._connect() as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                connection.execute(
+                    "DELETE FROM comicvine_request_history WHERE requested_at <= ?",
+                    (now - self.HOURLY_WINDOW,),
+                )
+                rows = connection.execute(
+                    """
+                    SELECT requested_at FROM comicvine_request_history
+                    WHERE credential_hash=? AND resource=? AND requested_at > ?
+                    ORDER BY requested_at
+                    """,
+                    (credential_hash, resource, now - self.HOURLY_WINDOW),
+                ).fetchall()
+                recent = [float(row[0]) for row in rows if float(row[0]) > now - self.BURST_WINDOW]
+                wait_until = now
+                if len(recent) >= self.BURST_LIMIT:
+                    wait_until = max(wait_until, recent[-self.BURST_LIMIT] + self.BURST_WINDOW)
+                if len(rows) >= self.HOURLY_LIMIT:
+                    wait_until = max(wait_until, float(rows[0][0]) + self.HOURLY_WINDOW)
+                wait_seconds = max(0.0, wait_until - now)
+                if wait_seconds <= 0:
+                    connection.execute(
+                        """
+                        INSERT INTO comicvine_request_history
+                            (credential_hash, resource, requested_at)
+                        VALUES (?, ?, ?)
+                        """,
+                        (credential_hash, resource, now),
+                    )
+                    connection.commit()
+                    with self._status_lock:
+                        self._waiting = None
+                    return
+                connection.commit()
+            with self._status_lock:
+                self._waiting = {
+                    "resource": resource,
+                    "wait_seconds": wait_seconds,
+                    "burst_limit": self.BURST_LIMIT,
+                    "hourly_limit": self.HOURLY_LIMIT,
+                }
+            self.sleeper(min(wait_seconds, 1.0))
+
+    def status(self) -> dict[str, object] | None:
+        """Return the current process's active wait without exposing the key."""
+        with self._status_lock:
+            if self._waiting is None:
+                return None
+            return dict(self._waiting)
+
+
+_default_limiter: PersistentComicVineRateLimiter | None = None
+_default_lock = threading.Lock()
+
+
+def get_comicvine_rate_limiter(database_path: Path | str) -> PersistentComicVineRateLimiter:
+    """Return the process-wide limiter for the application's settings database."""
+    global _default_limiter
+    with _default_lock:
+        if _default_limiter is None or _default_limiter.database_path != Path(database_path):
+            _default_limiter = PersistentComicVineRateLimiter(database_path)
+        return _default_limiter
