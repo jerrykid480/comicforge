@@ -107,18 +107,20 @@ class PersistentComicVineRateLimiter:
             with self._status_lock:
                 self._waiting = {
                     "resource": resource,
-                    "wait_seconds": wait_seconds,
+                    "wait_until": wait_until,
                     "burst_limit": self.BURST_LIMIT,
                     "hourly_limit": self.HOURLY_LIMIT,
                 }
-            self.sleeper(min(wait_seconds, 1.0))
+            self.sleeper(wait_seconds)
 
     def status(self) -> dict[str, object] | None:
         """Return the current process's active wait without exposing the key."""
         with self._status_lock:
             if self._waiting is None:
                 return None
-            return dict(self._waiting)
+            waiting = dict(self._waiting)
+            waiting["wait_seconds"] = max(0.0, float(waiting.pop("wait_until")) - self.clock())
+            return waiting
 
 
 _default_limiter: PersistentComicVineRateLimiter | None = None
