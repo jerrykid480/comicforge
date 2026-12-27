@@ -1,4 +1,4 @@
-## ComicVine persistent request scheduler (in progress)
+## ComicVine persistent request scheduler (PR #403, merged)
 
 **Observed cause:** The ComicVine client used one process-wide lock and a fixed one-second gap for every uncached request, regardless of resource. That serialized unrelated endpoints and did not model the separate burst and hourly windows used by ComicTagger for a personal key.
 
@@ -8,7 +8,7 @@
 
 **User feedback:** The ComicVine status API reports the active process wait. Manual Identify polls it while an identification request is busy. Auto Run forwards the scheduler wait message through its existing progress callback into durable item activity.
 
-**Regression coverage:** The limiter tests cover the tenth/eleventh request boundary, hourly limit and restart persistence, resource and credential isolation, item-ID normalization, and concurrent reservation safety. Client integration tests verify that cache hits do not reserve another slot and failed outbound attempts remain counted. Application CI run #1931 passed all seven jobs: 554 backend tests, frontend identification tests/build, 33 browser tests, repository integrity, Compose and branding validation, Docker build, and Docker smoke test.
+**Regression coverage:** The limiter tests cover the tenth/eleventh request boundary, hourly limit and restart persistence, resource and credential isolation, item-ID normalization, and concurrent reservation safety. Client integration tests verify that cache hits do not reserve another slot and failed outbound attempts remain counted. PR Application CI run #1932 passed all seven jobs: 554 backend tests, frontend identification tests/build, 33 browser tests, repository integrity, Compose and branding validation, Docker build, and Docker smoke test. Post-merge Application CI run #1933 passed all seven jobs and built/published the Docker image; the push-event Docker smoke test was skipped by workflow design. No measured ComicTagger comparison is claimed yet.
 
 ---
 
