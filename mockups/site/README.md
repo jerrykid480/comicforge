@@ -39,6 +39,8 @@ The header includes the Activity summary control, with a status indicator. Click
 
 ### Follow-up consistency fixes
 
+- Batch actions now require an explicit file selection. Clearing the selection no longer silently treats every loaded comic as selected; Auto Run, Bulk Edit, Rename, and Move show a clear selection prompt until files are selected. Use Select All when all loaded comics are intended.
+
 - Bulk Edit now uses the same five metadata-group tabs and ordering as the Edit workspace: Issue, Credits, Story & Content, Notes & Sources, and Technical & Pages. Only the active group is shown at a time; selected field values remain intact when switching tabs.
 - The Activity Center modal now includes the production modal foundation and matching Activity Center dimensions: centered desktop presentation, 680px maximum width, 78vh/760px maximum height, production header spacing, border, radius, and shadow. The mobile breakpoint retains the production full-height, square-corner modal treatment.
 - Rename now handles an empty or stale action selection without throwing while generating the live example. It presents a clear empty-selection state instead of failing to render.
