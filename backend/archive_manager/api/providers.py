@@ -307,6 +307,15 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
             raise HTTPException(status_code=422, detail="The selected ComicVine volume must have a valid ID.")
         if selected_issue_volume_id and selected_volume_id != selected_issue_volume_id:
             raise HTTPException(status_code=422, detail="The selected issue does not belong to the selected ComicVine volume.")
+        selected_publisher = request.selected_volume.get("publisher")
+        if isinstance(selected_publisher, dict):
+            selected_publisher = selected_publisher.get("name")
+        record_confirmation(
+            volume_id=selected_volume_id,
+            series_name=request.selected_volume.get("name"),
+            publisher=selected_publisher,
+            series_start_year=request.selected_volume.get("start_year"),
+        )
 
     try:
         client = ComicVineClient(cache=cache_store)
@@ -328,16 +337,6 @@ def get_issue_metadata(request: IssueMetadataRequest) -> dict[str, Any]:
             )
             if has_manual_selection else enriched
         )
-        if has_manual_selection:
-            selected_publisher = request.selected_volume.get("publisher")
-            if isinstance(selected_publisher, dict):
-                selected_publisher = selected_publisher.get("name")
-            record_confirmation(
-                volume_id=selected_volume_id,
-                series_name=request.selected_volume.get("name"),
-                publisher=selected_publisher,
-                series_start_year=request.selected_volume.get("start_year"),
-            )
         cover_date = str(issue.get("cover_date") or "")
         result = {
             "provider": "ComicVine",
