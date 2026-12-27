@@ -572,7 +572,7 @@ The Copy Series action was changed from its original button beside the Official 
 
 **Rejected alternatives:** Do not merge archive safety validation into the new module, introduce a general archive abstraction, or alter the accepted path/case rules. Those changes would broaden the phase and risk changing security or compatibility behavior without necessity.
 
-**Regression coverage in progress:** Tests exercise slash normalization, ZIP and RAR-style directory protocols, ComicInfo basename matching, image extensions and macOS filtering, natural ordering, an inspection integration case, and a source-level guard against duplicating the relevant literals in consumers. Existing archive inspector, CBZ writer, legacy migration, and archive safety suites remain required.
+**Regression coverage:** Tests exercise slash normalization, ZIP and RAR-style directory protocols, ComicInfo basename matching, image extensions and macOS filtering, natural ordering, an inspection integration case, and a source-level guard against duplicating the relevant literals in consumers. Existing archive inspector, CBZ writer, legacy migration, and archive safety suites remain required.
 
 **Verification:** PR #371 merged as `112601ceb6f0ed83dc78a516e0e70ddc15ea0927`. PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs. The phase is complete.
 
