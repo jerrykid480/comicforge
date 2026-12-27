@@ -32,7 +32,7 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show"
 function go(view){state.view=view;state.tagsOpen=false;state.actionMode=["actions","autorun","bulk","rename","move"].includes(view);document.body.classList.toggle("mobile-files-open",view==="home"||view==="actions"||state.actionMode);document.body.classList.toggle("mobile-details-open",view==="edit"||view==="identify");document.body.classList.toggle("action-mode",state.actionMode);render()}
 function renderNav(){
 let items;
-if(state.view==="edit"&&!state.actionMode){items=state.tagsOpen?[["back","‹","Back"],["reject","↶","Reject Changes"],["clear","⌫","Clear All Tags"],["delete","▤","Delete XML"]]:[["home","⌂","Home"],["identify","⌕","Identify"],["tags","◇","Tags"],["save","✓","Save"]]}
+if((state.view==="edit"||state.view==="identify")&&!state.actionMode){items=state.tagsOpen?[["back","‹","Back"],["reject","↶","Reject Changes"],["clear","⌫","Clear All Tags"],["delete","▤","Delete XML"]]:[["home","⌂","Home"],["identify","⌕","Identify"],["tags","◇","Tags"],["save","✓","Save"]]}
 else if(state.actionMode){items=[["home","⌂","Home"],["autorun","▶","Auto Run"],["bulk","▦","Bulk Edit"],["rename","↗","Rename"],["move","⇥","Move"]]}
 else{items=[["home","⌂","Home"],["edit","✎","Edit"],["actions","⋯","Actions"]]}
 const markup=items.map(([id,icon,label])=>'<button data-menu="'+id+'" class="'+((id===state.view||id==="tags"&&state.tagsOpen)?"active":"")+'"><span>'+icon+'</span><span>'+label+'</span></button>').join("");
