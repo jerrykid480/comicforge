@@ -331,7 +331,7 @@ At the time of the initial research report, no application code or runtime behav
 ## Approved post-upgrade improvements, 2026-12-27
 
 The owner approved three focused changes from the post-upgrade engineering review:
-- CI runtime matrices now include Python 3.12 and 3.15, and Node 22 and 26.
+- CI runtime matrices now include Python 3.11, 3.12, and 3.15, and Node 22 and 26.
 - The pHash DCT cosine basis is precomputed with regression tests that compare hash bits against the prior calculation. Thresholds and identification behavior are unchanged.
 - A real frontend/backend Playwright integration workflow uses a synthetic CBZ in isolated temporary storage, saves metadata, and verifies the persisted archive through the live API.
 
