@@ -86,6 +86,9 @@
 
 # ComicForge Project Status
 
+**In progress:** ComicVine cover matching is being narrowed to the ComicInfo-aware front cover and ComicVine's primary issue image. Interior-page hashing and issue-gallery expansion are removed; resolution fallback is used only when an image download fails. Existing contrast normalization and confidence thresholds are preserved. Implementation, regression tests, and review are in the current PR branch.
+
+
 **Completed:** Persistent ComicVine request scheduling merged in PR [#403](https://github.com/jerrykid480/comicforge/pull/403), commit `5cf4d20dad6807226c97347c946c2e8b13adab22`. It stores endpoint-scoped rolling request history in `/config/settings.sqlite3`, applies 10/10-second and 200/hour windows per resource, exposes active waits to Manual Identify, and reports waits through Auto Run activity. PR Application CI run #1932 passed all seven jobs, including 554 backend tests, 33 browser tests, frontend identification tests/build, repository integrity, Compose/branding validation, Docker build, and Docker smoke test. Post-merge Application CI run [#52113993517](https://github.com/jerrykid480/comicforge/actions/runs/52113993517), run #1933, passed all seven jobs and built/published the Docker image. The push-event Docker smoke test was skipped by workflow design.
 
 **Last verified:** 2026-12-27 (America/Phoenix), `main` at `5cf4d20dad6807226c97347c946c2e8b13adab22`, after merged PR #403  
