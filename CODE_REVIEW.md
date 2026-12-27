@@ -577,7 +577,7 @@ The Copy Series action was changed from its original button beside the Official 
 **Verification:** PR #371 merged as `112601ceb6f0ed83dc78a516e0e70ddc15ea0927`. PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs. The phase is complete.
 
 
-## Database ownership design review (proposed, documentation only)
+## Database ownership redesign review (approved, implementation in PR #373)
 
 **Observed ownership mismatch:** `comicvine_series` and `series_move_destinations` are durable application-owned records, but their services currently create and access these tables in `/config/cache/application.sqlite3`, beside expiring provider cache entries. The cache implementation currently resets only `cache_entries` and clears only cache-entry rows, so the history is not presently deleted by those operations. However, durable history still shares the cache file and is initialized from ordinary service connection functions. The ownership boundary is implicit rather than structural.
 
@@ -591,4 +591,4 @@ The Copy Series action was changed from its original button beside the Official 
 
 **Implementation risks and required tests:** Schema creation currently occurs at different lifecycle points, including table DDL inside the identification and Move history connection functions. Implementation should move schema creation into explicit store initialization, then make ordinary connection functions perform connection setup only. Tests must cover empty config bootstrap, idempotent startup, table ownership, cache clear/reset isolation, exact history normalization and expiry, Discovery TTL/session bounds, Jobs recovery/retention, integrity checks, and unchanged API behavior.
 
-**Status:** Design documented only. No schema, service, connection, or application code has been changed. Owner review and explicit implementation authorization are required before code changes.
+**Implementation in PR #373:** Added `services/application_database.py` to own the three application tables and common application connection options. `AppSettingsStore` initializes the application schema. `identification_history` and `move_history` now connect to the settings database without table DDL in their connection functions. Regression tests cover bootstrap, idempotency, cache isolation, identification history, and Move normalization/conflict behavior. No old-data migration is included. CI and full-diff review remain pending.
