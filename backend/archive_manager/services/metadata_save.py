@@ -22,6 +22,7 @@ from archive_manager.services.cbz_writer import (
     stage_cbz_without_comicinfo,
     stage_cbr_without_comicinfo,
 )
+from archive_manager.services.archive_entries import comicinfo_entries
 from archive_manager.services.comicvine_notes import extract_comicvine_volume_ids
 from archive_manager.services.identification_history import record_confirmation
 from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
