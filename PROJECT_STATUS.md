@@ -267,8 +267,8 @@ The Application CI workflow always runs repository integrity checks and its chan
 
 ## ComicVine cover matching and filename precedence
 
-A separate identification reliability fix is in progress on branch `fix/comicvine-cover-verification`, based on `main` at `9db5fb6e369451aea2443797ec02d114eeb18285`. It is kept separate from the OfficialSeries UI work in PR #356.
+Implemented in PR #357 on branch `fix/comicvine-cover-verification`, based on `main` at `6a7507c7a639ff12570444ebb33b293b0d331d5e` after PR #356 merged.
 
 The implementation adds contrast-normalized cover hash evidence, preserves existing match thresholds, and versions the provider hash cache. Saved cover results of `inconclusive` or `unavailable` no longer reject a saved issue identity when the issue and local archive path are available. Strong mismatch remains negative evidence. Valid metadata queries remain authoritative; filename parsing fills missing fields and only adds alternate series interpretations when the request itself is the filename fallback.
 
-Regression tests and project records have been updated. Application CI, complete diff review, and PR verification are still required before this work can be reported as complete.
+Application CI run #52050600762 on head `133efc337f8d37e953511a2e18bad1d0f9790133` passed all seven jobs: 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. PR #356 post-merge Application CI run #52050305333 also passed all seven jobs. PR #357 is ready for final merge verification.
