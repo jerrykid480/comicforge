@@ -51,11 +51,6 @@ def _parse_comicinfo(xml_bytes: bytes) -> dict[str, object]:
         raise ArchiveInspectionError(str(exc)) from exc
 
 
-def _is_directory(entry: object) -> bool:
-    check = getattr(entry, "is_dir", None) or getattr(entry, "isdir", None)
-    return bool(check()) if callable(check) else False
-
-
 def _is_password_protected(entry: object) -> bool:
     check = getattr(entry, "needs_password", None)
     return bool(check()) if callable(check) else False
