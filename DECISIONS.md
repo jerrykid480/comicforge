@@ -185,3 +185,8 @@ The runtime matrices must retain the repository's pre-existing required status-c
 ## ComicInfo XML element casing during save
 
 Accept known legacy ComicInfo field and page-attribute names case-insensitively when reading. Saving must rebuild a new XML document from normalized metadata values and canonical field/attribute definitions. Do not reuse source XML elements or attributes. Validate the rebuilt output against the pinned schema and reject ambiguous duplicate recognized fields or page attributes.
+
+
+## Bulk Edit completion dismissal
+
+Use the existing header X as the sole close control for Bulk Edit, including after processing completes. Do not show a separate Done button in the footer. Keep the X disabled while archive writes are active.
