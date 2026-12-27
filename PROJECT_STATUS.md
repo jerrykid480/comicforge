@@ -253,3 +253,6 @@ Application CI run #1662 confirmed the Move operation still completed its naviga
 ## Official series search feature, PR #354
 
 PR #354 adds the approved ComicForge-owned `OfficialSeries` field and uses it before the preferred `Series` value for manual and Auto Run ComicVine searches. The popup's Copy Series action copies the current Series draft without saving automatically. The first Application CI run (#1706, commit `a38cabf93e88be3287136b25bf554a39870cdbdd`) failed two backend assertions and one existing browser assertion; repository integrity and the remaining checks passed. The failures were traced to test expectations that did not reflect the established metadata normalization/grouping contracts and to a browser locator that counted controls outside the Issue title label. Those test assertions have been corrected in the PR, with no production behavior change. Fresh CI verification is required before merge. PR #354 remains open and unmerged.
+
+
+The Official series search feature also removes the legacy franchise-specific `TMNT` to `Teenage Mutant Ninja Turtles` alias from identification-history matching. Series names now use the shared normalizer without acronym expansion; users can enter the official name explicitly in `OfficialSeries` when ComicVine requires it. A regression test verifies that `TMNT` no longer matches the full title automatically.
