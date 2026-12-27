@@ -1,27 +1,20 @@
 # ComicForge responsive site mockup
 
-This directory contains a standalone, interactive design prototype for the proposed responsive ComicForge workspace.
+This standalone prototype explores a visual refresh while preserving the current application's workflows. It is a design artifact only. It does not implement real archive access, file selection, ComicVine requests, metadata writes, or file operations.
+
+## Design constraints reflected in this revision
+
+- Mobile navigation follows the production contextual model:
+  - Main view: **Home**, **Edit**, **Actions**.
+  - Edit view: **Home**, **Identify**, **Tags**, **Save**.
+  - Tags submenu: **Back**, **Reject Changes**, **Clear All Tags**, **Delete XML**. Home is not placed inside this submenu.
+  - Actions view: **Home**, **Auto Run**, **Bulk Edit**, **Rename**, **Move**.
+- The desktop layout keeps the selected comic list beside the active workspace. Desktop workspace navigation exposes Edit, Auto Run, Bulk Edit, Rename, and Move.
+- File selection has one primary location in the Home/file-selection workspace. The Actions workflow reuses the existing selection list and exposes Select All and Clear there. No duplicate Select Files buttons are scattered through other screens.
+- Edit preserves the five metadata groups and their fields from the backend metadata contract: **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**.
+- The Technical & Pages group retains front-cover replacement and page-level metadata. The ComicForge-owned Official Series extension remains associated with Series.
+- The prototype uses fictional comic records and demo-only interactions. It does not replace production workflows or change application behavior.
 
 ## Open the prototype
 
-Open [index.html](./index.html) in a browser, or use GitHub Pages / a static preview service pointed at `mockups/site/`.
-
-## Design goals
-
-- Modern dark interface with restrained warm accent color, clear hierarchy, readable spacing, and consistent controls.
-- One adaptive navigation model. On narrow screens it appears as a contextual bottom menu; on wider screens the same destinations are represented in the persistent navigation rail.
-- Persistent comic list and selected workspace on desktop.
-- Mobile layout prioritizes one active workspace at a time, with the adaptive bottom menu remaining available.
-- Selecting a comic carries that selection into Identify, Edit, Rename, and other task views.
-- Home, Library, Actions, and Settings remain easy to reach.
-- All comic records, metadata, activity, and provider matches are fictional.
-
-## Interactions
-
-- Select a comic from the desktop list or mobile Library screen.
-- Use the adaptive navigation to switch between Home, Library, Actions, Settings, and comic tools.
-- Open Identify or Edit from the selected comic.
-- Try the sample Identify and Save actions.
-- Resize the browser to compare desktop, tablet, and mobile layouts.
-
-File selection and archive operations are intentionally simulated. This is a visual/interaction concept, not production application code.
+Open [index.html](./index.html) in a browser. Resize the viewport to compare desktop and mobile navigation.
