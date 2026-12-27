@@ -136,3 +136,19 @@ def test_provider_hashes_are_reused_from_the_existing_cache(monkeypatch):
     assert first["status"] == second["status"] == "match"
     assert len(calls) == 1
     assert len(cached) == 1
+
+
+
+def test_cover_comparison_keeps_original_thresholds_for_genuinely_different_cover(monkeypatch):
+    local_raw = _image_bytes("blue")
+    remote_raw = _image_bytes("red")
+    local = LocalCoverVariant(
+        page_index=0, transformation="original", hashes=compute_cover_hashes(local_raw),
+    )
+    issue = {"image": {"original_url": "https://comicvine.gamespot.com/different.png"}}
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: remote_raw)
+
+    result = compare_cover_variants([local], issue, DummyCache())
+
+    assert result["status"] in {"mismatch", "inconclusive"}
+    assert result["status"] != "match"
