@@ -318,7 +318,7 @@ All server-side persistent data is rooted under `/config`.
 
 | Location | Contents | Retention/behavior |
 |---|---|---|
-| `/config/settings.sqlite3` | Application preferences and proposed durable application-owned history | Currently contains `app_settings`. Proposed target also places `comicvine_series` and `series_move_destinations` here so durable user/application state is separate from disposable provider cache. |
+| `/config/settings.sqlite3` | Application preferences, ComicVine series history, and Move destination history | `app_settings`, `comicvine_series`, and `series_move_destinations`. PR #373 centralizes their schema initialization in `services/application_database.py`. |
 | `/config/cache/application.sqlite3` | Provider/cover cache | Contains only `cache_entries` and `cache_meta`. Durable ComicVine and Move history belongs to `/config/settings.sqlite3`. PR #373 implements this ownership correction. |
 | `/config/cache/discovery.sqlite3` | Browse and recursive-discovery snapshots | 10-minute inactivity TTL; maximum 4 browse sessions and 4 discovery sessions |
 | `/config/jobs/jobs.sqlite3` | Durable jobs, job items, snapshots, results, and events | Finished-job retention: 30 days and one job; active/queued jobs exempt |
@@ -346,7 +346,7 @@ The current implementation has four backend SQLite files and one browser Indexed
 
 At the PR #372 baseline, durable ComicVine series history (`comicvine_series`) and remembered Move destinations (`series_move_destinations`) shared `/config/cache/application.sqlite3` with disposable provider cache entries. PR #373 moves both history tables to `/config/settings.sqlite3`, alongside `app_settings`, while preserving all existing paths. The provider cache owns only `cache_meta` and `cache_entries`. Jobs and Discovery remain separate databases; browser page-name data remains in IndexedDB.
 
-The owner has confirmed that the next rollout will use a fresh Docker `/config` and does not need to retain old user data. The proposed rollout therefore has no copy-forward migration. The design remains proposed until reviewed and approved. Do not implement the ownership change solely because it is documented.
+The owner has approved implementation using a fresh Docker `/config` and does not need old user data retained. No copy-forward migration is included. PR #373 implements the ownership move without changing retention, normalization, transaction, or API behavior.
 
 Connection pragmas are database-specific. Preserve Jobs WAL, foreign keys, `synchronous=FULL`, and its busy timeout; Discovery WAL, foreign keys, and its timeout; provider-cache WAL, incremental auto-vacuum, TTL and LRU policy; and current application settings behavior. Do not flatten these differences into a helper that hides per-store options or transaction boundaries.
 
