@@ -8,7 +8,7 @@
 
 ## Code consolidation and architecture review
 
-**Status: Phase 1 approved and in progress in PR #352. Phases 2-7 remain proposed and are not authorized.** The seven-phase code-review proposal supplied on 2026-12-26 is recorded here with its scope and constraints. Each phase requires its own pull request, in the order below. Do not combine phases or change behavior outside the active phase.
+**Status: Phase 1 completed and merged in PR #352. Phases 2-7 remain proposed and are not authorized.** The seven-phase code-review proposal supplied on 2026-12-26 is recorded here with its scope and constraints. Each phase requires its own pull request, in the order below. Do not combine phases or change behavior outside the active phase.
 
 ### Mandatory execution rules
 
@@ -23,7 +23,7 @@
 
 ### Phase sequence
 
-1. **Text normalization and matching. Approved, in progress in PR #352.** Consolidate title/series and issue-number normalization in candidate ranking, identification history, identification matching, and provider code through `services/text_matching.py`. Matching keys use NFKC, case-folding, accent folding, ampersand expansion, year handling, and Unicode letter/digit tokenization. A trailing article such as "Batman, The" is moved to the front and matches "The Batman"; meaningful leading articles remain, so "The Batman" stays distinct from "Batman". Preserve the existing TMNT expansion. Move history's stored identity remains deliberately conservative: trim, collapse whitespace, case-fold, and retain punctuation and words without changing stored-key semantics. Tests cover Latin, accented, CJK, Cyrillic, punctuation, articles, year suffixes, ranking/history consistency, non-Latin scoring, and shared issue-number normalization.
+1. **Text normalization and matching. Completed and merged in PR #352.** Consolidate title/series and issue-number normalization in candidate ranking, identification history, identification matching, and provider code through `services/text_matching.py`. Matching keys use NFKC, case-folding, accent folding, ampersand expansion, year handling, and Unicode letter/digit tokenization. A trailing article such as "Batman, The" is moved to the front and matches "The Batman"; meaningful leading articles remain, so "The Batman" stays distinct from "Batman". Preserve the existing TMNT expansion. Move history's stored identity remains deliberately conservative: trim, collapse whitespace, case-fold, and retain punctuation and words without changing stored-key semantics. Tests cover Latin, accented, CJK, Cyrillic, punctuation, articles, year suffixes, ranking/history consistency, non-Latin scoring, and shared issue-number normalization.
 
 2. **Archive-entry rules.** Investigate duplicated ComicInfo.xml detection, `__MACOSX` detection, image-page detection, natural page ordering, and archive member path normalization across archive inspection, CBZ writing, metadata save, legacy metadata, and cover replacement. Proposed shared module: `services/archive_entries.py` with focused helpers for member paths, macOS junk, ComicInfo entries, pages, page ordering, and the public natural-sort key. Replace copies only after tracing case sensitivity, ZIP member types, ordering edge cases, and all call sites. Add regression coverage, including a check that the relevant literal rules are centralized.
 
