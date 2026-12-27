@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from zipfile import ZipInfo
 
@@ -63,3 +63,45 @@ def test_entry_helpers_support_rar_style_name_and_isdir_protocol() -> None:
 
     assert image_page_entries([entry, directory]) == [entry]
     assert not is_comicinfo_entry(directory)
+
+
+def test_inspector_uses_shared_page_filter_and_natural_order() -> None:
+    from io import BytesIO
+    from zipfile import ZIP_DEFLATED, ZipFile
+
+    from archive_manager.services.archive_inspector import inspect_cbz
+
+    stream = BytesIO()
+    with ZipFile(stream, "w", compression=ZIP_DEFLATED) as archive:
+        archive.writestr("page10.jpg", b"page")
+        archive.writestr("page2.jpg", b"page")
+        archive.writestr("__MACOSX/._page1.jpg", b"junk")
+        archive.writestr("nested/__MACOSX/page3.jpg", b"page")
+    stream.seek(0)
+
+    result = inspect_cbz(stream, "pages.cbz")
+
+    assert result["pages"] == ["nested/__MACOSX/page3.jpg", "page2.jpg", "page10.jpg"]
+
+
+def test_archive_entry_literals_are_centralized() -> None:
+    backend = Path(__file__).parents[1] / "archive_manager" / "services"
+    consumers = (
+        "archive_inspector.py",
+        "cbz_writer.py",
+        "legacy_metadata.py",
+        "metadata_save.py",
+    )
+    forbidden = (
+        "__MACOSX/",
+        "IMAGE_EXTENSIONS",
+        're.split(r"(\\\\d+)"',
+        "PurePosixPath(",
+        '.casefold() == "comicinfo.xml"',
+        '.replace("\\\\", "/")',
+    )
+
+    for filename in consumers:
+        source = (backend / filename).read_text(encoding="utf-8")
+        for literal in forbidden:
+            assert literal not in source, f"{filename} duplicates archive-entry rule: {literal}"
