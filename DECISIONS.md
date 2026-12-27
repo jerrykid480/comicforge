@@ -6,9 +6,10 @@ This is the current register of project decisions that should guide future work.
 
 | Topic | Decision | Status |
 |---|---|---|
-| CI dependency maintenance | Use weekly Dependabot updates for GitHub Actions, backend Python dependencies, frontend npm dependencies, and Docker base images. Group minor/patch updates, leave major updates individually reviewable, pin workflow actions to verified commit SHAs, and retain explicit project review before merging dependency updates. | Approved 2026-12-27; implementation in CI reliability PR |
-| TypeScript 7 focused test compilation | File-list `tsc` invocations in isolated frontend tests must use `--ignoreConfig` when supplying their own compiler options. Keep the production project build using `tsc -b` and its project configuration. | Applied in coordinated dependency PR, CI validation pending |
-| Frontend React and TypeScript major upgrades | Upgrade React, React DOM, `@types/react`, and `@types/react-dom` as one coordinated set. TypeScript major upgrades must pass the production TypeScript build, including explicit declarations for Vite CSS side-effect imports. Do not merge partial React-family upgrades. | Approved through coordinated dependency PR; validation pending |
+| CI dependency maintenance | Use weekly Dependabot updates for GitHub Actions, backend Python dependencies, frontend npm dependencies, and Docker base images. Group minor/patch updates, leave major updates individually reviewable, pin workflow actions to verified commit SHAs, and retain explicit project review before merging dependency updates. | Implemented in merged PR #384 |
+| TypeScript 7 focused test compilation | File-list `tsc` invocations in isolated frontend tests must use `--ignoreConfig` when supplying their own compiler options. Keep the production project build using `tsc -b` and its project configuration. | Verified in merged PR #398 and post-merge CI run #1852 |
+| Frontend React and TypeScript major upgrades | Upgrade React, React DOM, `@types/react`, and `@types/react-dom` as one coordinated set. TypeScript major upgrades must pass the production TypeScript build, including explicit declarations for Vite CSS side-effect imports. Do not merge partial React-family upgrades. | Implemented and verified in merged PR #398 |
+| Docker image build classification | Keep application tests driven by non-documentation changes, but rebuild and publish the image only when a file consumed by the Docker build changes. Exclude frontend/backend test assets, Playwright configuration, Compose configuration, and CI-only files from image-change classification. Preserve one Docker build per eligible run, PR smoke tests, and main-only publishing. | Approved 2026-12-27; implementation in current CI follow-up PR |
 | Product identity | The user-facing product identity is configured through root `branding.json`. | Implemented |
 | Open Files selection | In the Open Files picker, double-clicking one comic file immediately inspects that single file and closes the picker. Keep checkbox selection and **Open selected files** for multi-file selection. | Implemented in the current follow-up |
 | Persistent configuration | The canonical container configuration mount is `/config`. | Implemented |
@@ -127,7 +128,7 @@ Status: Implemented and merged in PR #357 as `7e0e08fd882fa6665f3bff35dce9717cd0
 The expanded-comparison selection correction is tracked separately in PR #369.
 
 
-**Mockups directory CI and Docker exclusion:** Approved and implemented in the current PR. Changes under `mockups/` are classified like documentation-only changes, so repository-integrity checks remain active while application tests, frontend build, Compose validation, and Docker build/publishing are skipped when mockups are the only non-documentation changes. `.dockerignore` excludes `mockups/` from the Docker build context.
+**Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity checks while application tests, configuration validation, and Docker builds are skipped. `.dockerignore` excludes `mockups/` from the build context.
 
 
 

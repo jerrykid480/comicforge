@@ -17,6 +17,14 @@ scripts
 frontend/node_modules
 frontend/dist
 
+# Test-only assets are not consumed by the production Vite build
+frontend/e2e/
+frontend/tests/
+frontend/playwright.config.mjs
+frontend/test-results/
+frontend/playwright-report/
+frontend/.test-build/
+
 # Python caches and test suite
 backend/tests
 **/__pycache__
