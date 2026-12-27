@@ -1,0 +1,65 @@
+"""Schema ownership and connection setup for durable application data.
+
+Application preferences, ComicVine series history, and remembered Move
+locations share the application database. Disposable provider cache data lives
+in a separate SQLite file and is initialized by CacheStore.
+"""
+from __future__ import annotations
+
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from .storage_paths import StoragePaths
+
+
+def connect_application_database(config_dir: Path | str | None = None) -> sqlite3.Connection:
+    """Open the application database without running schema DDL."""
+    database_path = StoragePaths(config_dir).settings_database
+    connection = sqlite3.connect(database_path, timeout=30)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA busy_timeout=30000")
+    return connection
+
+
+def initialize_application_database(config_dir: Path | str | None = None) -> None:
+    """Create all application-owned tables and indexes on startup."""
+    storage = StoragePaths(config_dir)
+    storage.ensure_directories()
+    with closing(connect_application_database(storage.root)) as connection:
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY,
+                value_json TEXT NOT NULL,
+                is_configured INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_configured IN (0, 1))
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS comicvine_series (
+                volume_id INTEGER PRIMARY KEY,
+                series_name TEXT NOT NULL,
+                publisher TEXT,
+                series_start_year TEXT,
+                confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                last_used_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_cv_series_name "
+            "ON comicvine_series(series_name COLLATE NOCASE)"
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_cv_series_last_used "
+            "ON comicvine_series(last_used_at)"
+        )
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS series_move_destinations (
+                normalized_series TEXT PRIMARY KEY,
+                series_name TEXT NOT NULL,
+                destination TEXT NOT NULL,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.commit()
