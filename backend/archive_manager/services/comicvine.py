@@ -8,6 +8,8 @@ import random
 import re
 import threading
 import time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -27,6 +29,7 @@ _REQUEST_LOCK = threading.Lock()
 _BACKOFF_UNTIL = 0.0
 _INFLIGHT_LOCK = threading.Lock()
 _INFLIGHT: dict[str, dict[str, Any]] = {}
+_PROGRESS_CALLBACK: ContextVar[Any] = ContextVar("comicvine_progress_callback", default=None)
 _METRICS_LOCK = threading.Lock()
 _METRICS: dict[str, Any] = {
     "requests": 0, "cache_hits": 0, "coalesced_requests": 0,
@@ -54,6 +57,35 @@ def _record_request() -> None:
     with _METRICS_LOCK:
         _METRICS["requests"] += 1
         _METRICS["last_request_at"] = datetime.now(timezone.utc).isoformat()
+
+
+@contextmanager
+def comicvine_progress_callback(callback: Any):
+    """Temporarily attach provider wait reporting to the current workflow."""
+    token = _PROGRESS_CALLBACK.set(callback)
+    try:
+        yield
+    finally:
+        _PROGRESS_CALLBACK.reset(token)
+
+
+def _report_rate_limit_wait(details: dict[str, object]) -> None:
+    callback = _PROGRESS_CALLBACK.get()
+    if callback is None:
+        return
+    seconds = max(1, int(float(details.get("wait_seconds", 0)) + 0.999))
+    resource = str(details.get("resource", "resource"))
+    callback(
+        f"ComicVine {resource} request budget reached. Pausing for approximately "
+        f"{seconds} seconds. The workflow will resume automatically."
+    )
+
+
+def comicvine_rate_limit_status() -> dict[str, object] | None:
+    """Return the active in-process quota wait for the status endpoint."""
+    with _default_lock:
+        limiter = _default_limiter
+    return limiter.status() if limiter is not None else None
 
 
 class ComicVineClient:
@@ -123,7 +155,7 @@ class ComicVineClient:
             url = f"{BASE_URL}/{endpoint.strip('/')}/?{urlencode(query)}"
             for attempt in range(3):
                 if self.rate_limiter is not None:
-                    self.rate_limiter.acquire(endpoint, self.api_key)
+                    self.rate_limiter.acquire(endpoint, self.api_key, on_wait=_report_rate_limit_wait)
                 with _REQUEST_LOCK:
                     backoff_wait = max(_BACKOFF_UNTIL - time.monotonic(), 0.0)
                 if backoff_wait > 0:
