@@ -198,10 +198,7 @@ def _convert_cbr_with_rarfile(
         entries = original.infolist()
         validate_archive_entries(entries)
         files = [entry for entry in entries if not entry.is_dir()]
-        metadata_entries = [
-            entry for entry in files
-            if archive_member_path(str(entry.filename).replace("\\", "/")).name.casefold() == "comicinfo.xml"
-        ]
+        metadata_entries = comicinfo_entries(files)
         if len(metadata_entries) > 1:
             raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
         if metadata_entries:
@@ -219,7 +216,7 @@ def _convert_cbr_with_rarfile(
         progress_completed = 0
         with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
             for info in entries:
-                name = str(info.filename).replace("\\", "/")
+                name = str(info.filename)
                 if info.is_dir() and not name.endswith("/"):
                     name += "/"
                 try:
@@ -434,7 +431,7 @@ def stage_cbz_cover_replacement(
             if len(matches) != 1:
                 raise CBZWriteError("The selected cover filename is missing or ambiguous")
             image_infos = image_page_entries(entries)
-            folders = {str(archive_member_path(info.filename.replace("\\", "/")).parent) for info in image_infos}
+            folders = {str(archive_member_path(info.filename).parent) for info in image_infos}
             if len(folders) > 1:
                 raise CBZWriteError(
                     "Cannot replace the cover. This archive contains comic pages in multiple folders. "
@@ -580,7 +577,7 @@ def stage_cbr_without_comicinfo(
                 progress_callback(0, progress_total)
             with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
                 for info in entries:
-                    name = str(info.filename).replace("\\", "/")
+                    name = str(info.filename)
                     if any(info is item for item in metadata_entries):
                         continue
                     zi = zipfile.ZipInfo(name, date_time=tuple(getattr(info, "date_time", (1980, 1, 1, 0, 0, 0))))
@@ -638,7 +635,7 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
             metadata = [
                 (index, info) for index, info in enumerate(entries)
                 if not info.is_dir()
-                and archive_member_path(info.filename.replace("\\", "/")).name.casefold() == "comicinfo.xml"
+                and is_comicinfo_entry(info)
             ]
             if len(metadata) < 2:
                 raise CBZWriteError("Archive does not contain multiple ComicInfo.xml files")
