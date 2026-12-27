@@ -34,7 +34,7 @@
 
 **Status: Implemented in a focused PR, CI verification pending.** Owner approved three findings from the post-upgrade engineering review:
 
-1. Runtime coverage: backend suite on Python 3.12 and 3.15; frontend build, identification tests, and mocked Playwright suite on Node 22 and 26; full-stack browser integration on Python 3.15 and Node 26.
+1. Runtime coverage: backend suite on Python 3.11, 3.12, and 3.15; frontend build, identification tests, and mocked Playwright suite on Node 22 and 26; full-stack browser integration on Python 3.15 and Node 26.
 2. pHash optimization: precompute the fixed DCT cosine basis while preserving the original floating-point multiplication/accumulation order and exact hash bits. Existing thresholds and identification policy remain unchanged.
 3. Full-stack browser coverage: start the real FastAPI backend and production frontend preview, open a synthetic CBZ, save a metadata edit, and verify persisted ComicInfo.xml through the real API. Existing mocked Playwright workflows remain in place.
 
