@@ -225,7 +225,7 @@ def _issue_number_sort_key(value: Any) -> tuple[int, Decimal, str]:
 
 
 def _issue_cover_image_urls(issue: dict[str, Any]) -> list[str]:
-    """Return unique, trusted primary and associated ComicVine image URLs."""
+    """Return unique, trusted resolutions of the primary ComicVine issue image."""
     return issue_cover_urls(issue)
 
 
