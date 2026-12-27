@@ -555,8 +555,8 @@ The Application CI workflow always runs repository integrity checks and its chan
 
 The Copy Series action was changed from its original button beside the Official series name label to an icon embedded inside the input. The owner requested restoration of the original placement.
 
-**Correction:** Restore the labeled Copy Series button in the heading row above the input. Keep its existing behavior: copy the current Series draft into Official series without saving. Remove the input-overlay wrapper and its icon-specific styling.
+**Correction:** Restore the icon-only Copy Series control beside the Official series name label, above the input. Keep its existing behavior: copy the current Series draft into Official series without saving. Remove the input-overlay wrapper and its styling.
 
-**Regression coverage:** The browser workflow verifies the button appears beside the Official series name label and that the input-overlay wrapper is absent. The existing copy-and-save assertions continue to verify that only `official_series` is saved.
+**Regression coverage:** The browser workflow verifies the icon-only button appears beside the Official series name label, has an accessible name, and that the input-overlay wrapper is absent. The existing copy-and-save assertions continue to verify that only `official_series` is saved.
 
 **Verification:** Pending Application CI.
