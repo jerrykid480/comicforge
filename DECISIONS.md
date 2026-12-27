@@ -122,3 +122,12 @@ The expanded-comparison selection correction is tracked separately in PR #369.
 
 **Mockups directory CI and Docker exclusion:** Approved and implemented in the current PR. Changes under `mockups/` are classified like documentation-only changes, so repository-integrity checks remain active while application tests, frontend build, Compose validation, and Docker build/publishing are skipped when mockups are the only non-documentation changes. `.dockerignore` excludes `mockups/` from the Docker build context.
 
+
+
+## Phase 2, shared archive-entry rules (approved 2026-12-27)
+
+Consolidate archive member interpretation in `backend/archive_manager/services/archive_entries.py`. The shared module owns slash normalization, root-level macOS `__MACOSX` detection, case-insensitive `ComicInfo.xml` basename detection, supported image-page detection, and the public natural-sort key.
+
+Preserve the existing behavior exactly: accept either slash style when interpreting member paths; match ComicInfo basename case-insensitively, including nested entries; exclude only the existing root-level, case-sensitive `__MACOSX/` prefix from image pages; retain the existing image extension set; preserve case-folded natural sorting and stable ordering for equal keys. Do not change archive extraction, safety limits, write transactions, duplicate-resolution policy, or filesystem behavior.
+
+This phase is a code consolidation, not a product behavior change. It is one PR and must include regression tests and same-PR updates to ROADMAP, PROJECT_STATUS, CODE_REVIEW, and ARCHITECTURE. Phase 3 remains unauthorized until Phase 2 is merged and verified. Status: In progress on `refactor/archive-entry-rules-phase-2`.
