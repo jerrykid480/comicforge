@@ -15,9 +15,23 @@ This standalone prototype explores a visual refresh while preserving the current
 - Edit preserves the five metadata groups and their fields from the backend metadata contract: **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**. The Series label has a pencil control that opens the separate Official series name editor, including the copy-from-Series action. The Issue title label has a magnifying-glass control that opens the ComicVine preference for including the issue title in searches. These controls are prototype interactions, not live application settings.
 - The Technical & Pages group retains front-cover replacement and page-level metadata. The ComicForge-owned Official Series extension remains associated with Series.
 - Identify now has a navigable three-stage prototype based on the production workflow: Series candidates (cover/list layout, search, result filtering, evidence and scores), Issues (issue list and selected-cover preview), and Review (local/provider cover comparison, match facts, and Use this match proposal). The Activity panel expands to show sample search steps. Candidate data and actions are fictional/demo-only; no ComicVine requests or archive writes occur.
-- Auto Run, Bulk Edit, Rename, and Move now use the same sample comic records as the file list and Identify preview. Auto Run shows a processing queue and completion state; Bulk Edit provides selectable metadata fields, shared values, and an affected-record preview; Rename provides a tokenized filename pattern and per-file preview; Move provides a destination and per-file path preview. Demo actions update only the in-memory sample data or preview state and never access or modify real archives.
+- Auto Run, Bulk Edit, Rename, and Move retain the redesigned workspace layouts while matching the information and controls in the current production modals. Auto Run includes Normal Run/Dry Run, the remove-completed option, sequential job progress, stage/activity details, completion counts, and a failed-item retry example. Bulk Edit uses the five production metadata groups and all bulk-editable fields, including the production select options, blank-value clearing confirmation, progress, and per-file saved/failed results. Rename includes the saved filename format, issue/volume padding, insertable field tokens, live example, editable per-file preview names, validation states, refresh, and confirmation. Move includes each comic's saved Series, suggested destination, proposed path, per-comic folder selection, destination refresh, ready/already-there/needs-attention states, and the production confirmation warning.
+- The persistent file panel is the only place that lists and manages selected comics. The redesigned workspaces show the selected count but do not repeat the selected-comics list. Per-file Rename and Move preview rows remain because they are the actual operation-specific previews, not a second selection list. All prototype actions use the same sample records and do not call APIs or modify archives.
 - The prototype uses fictional comic records and demo-only interactions. It does not replace production workflows or change application behavior.
 
 ## Open the prototype
 
 Open [index.html](./index.html) in a browser. Resize the viewport to compare desktop and mobile navigation.
+
+
+### Demo File Selection
+
+The Home screen's Select File for Edit and Select Folder controls open interactive mock file and folder browsers. The sample library contains comic archive entries grouped by publisher and series. Opening a file loads its sample comic into Edit; opening a series folder loads the first matching sample comic and reports the number of archives in that folder. This is mock data only, with no operating-system file access, upload, or archive reads.
+
+### Header and Settings
+
+The header uses the ComicForge app name rather than page-specific breadcrumb text. Settings opens a modal matching the production sections: Cache (usage summary, cleanup, and clear-cache actions), File renaming (format, issue and volume padding, field-token insertion, and example), and Inspection (ComicVine Official Series destination and automatic metadata migration preferences). Cache figures and all settings interactions are illustrative only; the mockup does not load or save live server settings.
+
+### Header Activity Center
+
+The header includes the Activity summary control, with a status/count indicator. Clicking it opens the full Activity Center panel, which separates active operations, Auto Run history, and recent results. The demo includes expandable Auto Run comic results, failed-item retry, move-result detail, and clear-notifications behavior. All activity data and actions are simulated in the mockup; nothing is sent to the ComicForge server.
