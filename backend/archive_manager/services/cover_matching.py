@@ -258,7 +258,7 @@ def compare_cover_variants(
             "provider_images_failed": failures,
         }
 
-    comparisons: list[tuple[int, int, int, int, int, int, str]] = []
+    comparisons: list[tuple[int, int, int, int, int, int, str, str]] = []
     for image_index, url, remote_hash, normalized_remote_hash in downloaded:
         for local in variants:
             for provider_transformation, comparison_hash in (
