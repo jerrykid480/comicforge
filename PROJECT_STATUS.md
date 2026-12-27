@@ -326,3 +326,13 @@ Key findings awaiting owner review:
 - One cover extraction docstring still describes the retired multi-page identification pass.
 
 No application code or runtime behavior was changed. These are research findings, not implementation approval. The latest full Application CI run #52119454600 passed all seven jobs on PR #406 application changes. The latest main run #52119923408 was documentation-only, so application test and Docker jobs were skipped by design. The actual deployed image/runtime version cannot be verified from repository state alone.
+
+
+## Approved post-upgrade improvements, 2026-12-27
+
+The owner approved three focused changes from the post-upgrade engineering review:
+- CI runtime matrices now include Python 3.12 and 3.15, and Node 22 and 26.
+- The pHash DCT cosine basis is precomputed with regression tests that compare hash bits against the prior calculation. Thresholds and identification behavior are unchanged.
+- A real frontend/backend Playwright integration workflow uses a synthetic CBZ in isolated temporary storage, saves metadata, and verifies the persisted archive through the live API.
+
+Implementation is in the focused engineering PR. CI must confirm both Python versions, both Node versions, and the full-stack test before this work is considered complete. No broad refactor or changes to ComicVine identity rules are included.
