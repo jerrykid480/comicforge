@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `513106ef6df91e47ea3b6438181155518249feef`  
-**Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #372  
+**Audit baseline:** `main` at `c44d26d4d4d32a381ba26e4e161b777ce80ec4c8`  
+**Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #373  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -25,6 +25,8 @@ The primary runtime is intentionally simple: one API process, one in-process seq
 ## Shared identification and metadata comparison
 
 `services/identification_workflow.py` owns the common series/issue selection and cross-volume identification orchestration. The manual workflow calls `/api/providers/comicvine/cross-volume`; Auto Run calls the same orchestration service directly with its provider-search adapter. Both paths therefore use the same candidate qualification, bounded issue batch, and conservative cross-volume selection. Manual review remains interactive, while Auto Run retains its durable job lifecycle.
+
+The manual Identify modal's Stage 3 **Use this match** action calls `/api/providers/comicvine/issue-metadata` to validate the selected issue/volume and build a metadata proposal. That explicit action records the selected volume in `comicvine_series` history after ID/relationship validation, before optional issue-detail enrichment. It does not save the archive or write ComicInfo.xml. Generic issue metadata lookups and candidate browsing do not record history. The later metadata-save path retains its existing history write for successful archive-save workflows.
 
 `services/metadata_comparison.py` owns the authoritative construction of final metadata updates, Notes provenance normalization, and change comparison used by Auto Run. It preserves populated baseline values when the proposal is blank, ignores only ComicForge-generated version/timestamp differences in Notes, and separately reports filename-derived values that must still be written. The Metadata Editor keeps local comparisons for immediate visual feedback, then sends the pending field updates to `/api/comics/metadata-comparison` before saving. The backend filters the final write set using the same comparison and filename-derived-field rules as Auto Run, without adding per-keystroke requests.
 

@@ -569,3 +569,73 @@ def test_manual_metadata_proposal_uses_shared_builder_when_enrichment_is_unavail
     assert notes.count("Tagged with ComicForge") == 1
     assert "Scraped metadata" not in notes
     assert "[Volume ID 100] [Issue ID 200]" in notes
+
+
+def test_manual_issue_confirmation_records_series_history_without_saving_metadata(tmp_path, monkeypatch):
+    from archive_manager.services import storage_paths
+    from archive_manager.services.app_settings import AppSettingsStore
+    from archive_manager.services.identification_history import find_series
+
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
+    AppSettingsStore(tmp_path)
+
+    class DetailClient:
+        def get_issue(self, issue_id):
+            assert issue_id == 123
+            return {"results": {
+                "id": 123,
+                "cover_date": "2025-03-01",
+                "volume": {"id": 456},
+            }}
+
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: DetailClient())
+    result = providers.get_issue_metadata(providers.IssueMetadataRequest(
+        issue_id=123,
+        existing_metadata={},
+        selected_volume={
+            "id": 456,
+            "name": "Batman",
+            "start_year": "2025",
+            "publisher": {"name": "DC Comics"},
+        },
+        selected_issue={
+            "id": 123,
+            "issue_number": "1",
+            "cover_date": "2025-03-01",
+            "volume": {"id": 456},
+        },
+    ))
+
+    assert result["metadata"]["series"] == "Batman"
+    matches = find_series("Batman", "DC Comics")
+    assert len(matches) == 1
+    assert matches[0]["volume_id"] == 456
+    assert matches[0]["series_start_year"] == "2025"
+
+
+def test_issue_metadata_lookup_without_manual_confirmation_does_not_record_series_history(tmp_path, monkeypatch):
+    from archive_manager.services import storage_paths
+    from archive_manager.services.app_settings import AppSettingsStore
+    from archive_manager.services.identification_history import find_series
+
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
+    AppSettingsStore(tmp_path)
+
+    class DetailClient:
+        def get_issue(self, issue_id):
+            return {"results": {
+                "id": issue_id,
+                "cover_date": "2025-03-01",
+                "volume": {
+                    "id": 456,
+                    "name": "Batman",
+                    "start_year": "2025",
+                    "publisher": {"name": "DC Comics"},
+                },
+            }}
+
+    monkeypatch.setattr(providers, "ComicVineClient", lambda cache: DetailClient())
+    providers.get_issue_metadata(providers.IssueMetadataRequest(issue_id=123))
+
+    assert find_series("Batman", "DC Comics") == []
+

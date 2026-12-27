@@ -1,8 +1,8 @@
 # ComicForge Data Model and Database Ownership
 
-**Status:** Approved by the project owner 2026-12-27. Initial implementation is in progress in PR #373. This PR changes only application-database ownership; Discovery, Jobs, and cross-database connection consolidation remain unchanged.
-**Design baseline:** `main` at `513106ef6df91e47ea3b6438181155518249feef` (PR #372).
-**Deployment assumption:** The next database architecture rollout will be tested against a fresh Docker installation with a newly created `/config` volume. The project owner has explicitly said existing user data does not need to be retained. No migration from the previous `/config` contents is required for that rollout.
+**Status:** Application-database ownership design and implementation completed in merged PR #373. Discovery, Jobs, and cross-database connection consolidation remain unchanged.
+**Design baseline:** `main` at `c44d26d4d4d32a381ba26e4e161b777ce80ec4c8` after merged PR #373.
+**Deployment verification:** The database ownership redesign was rolled out against a fresh Docker installation with a newly created `/config` volume. The project owner did not require existing user data to be retained, so no migration was needed. All four backend SQLite databases were created and passed SQLite integrity checks.
 
 ## 1. Design goals
 
@@ -73,6 +73,8 @@ The settings database becomes the application database in terms of ownership, al
 - Keep the volume ID as the primary key.
 - Keep the case-insensitive series-name index and last-used index.
 - Preserve the 365-day inactivity expiry and the current behavior of refreshing last-used time only after successful ComicVine verification.
+- Record an explicit manual confirmation when the user clicks **Use this match** in Stage 3, after validating the selected issue and volume IDs. This write is independent of ComicInfo.xml save and stores only the series-level volume association.
+- Do not record automatic candidates, series browsing selections, or generic issue metadata lookups without an explicitly selected volume/issue pair.
 - Continue storing series-level associations only. Individual issue IDs remain in each comic's ComicInfo Notes/provenance and are not duplicated in this table.
 
 **`series_move_destinations`**
@@ -100,7 +102,7 @@ Keep the existing database name, object store, and path-key behavior. A backend 
 
 ## 5. Fresh-install initialization
 
-The next rollout is a clean install. The project owner does not require old user data to be migrated or retained.
+The rollout was tested as a clean install with a newly created /config volume. The project owner did not require old user data to be migrated or retained.
 
 Required startup behavior:
 

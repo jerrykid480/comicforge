@@ -4,7 +4,9 @@
 
 # ComicForge Roadmap
 
-**Database ownership redesign:** Approved for implementation. PR #373 moves durable ComicVine series history and remembered Move destinations into `/config/settings.sqlite3`, leaving provider cache tables in `/config/cache/application.sqlite3`. The owner will test with a fresh Docker `/config`; no old-data migration is required. Jobs and Discovery remain separate.
+**Database ownership redesign:** Completed in merged PR #373. Durable ComicVine series history and remembered Move destinations live in `/config/settings.sqlite3`; provider cache tables remain in `/config/cache/application.sqlite3`. The owner tested the fresh Docker `/config` rollout; no old-data migration was required. Jobs and Discovery remain separate.
+
+**Manual Identify confirmation history:** Approved and in progress in PR #374. Record the selected ComicVine series when the user confirms **Use this match** in Stage 3, independent of ComicInfo.xml save. Do not record unconfirmed candidates or generic issue metadata lookups.
 
 **Expanded ComicVine cover comparison selection:** Completed and merged in PR #369. The expanded pass now selects the strongest qualifying comparison before comparing aggregate distance, preserving thresholds and primary-pass, mismatch, and inconclusive behavior. The owner confirmed the TMNT: The Last Ronin: Training Day comic auto-matched successfully in the real library after this change. No SIFT or feature-matching dependency was introduced.
 
@@ -19,7 +21,7 @@
 
 ## Code consolidation and architecture review
 
-**Status: Phases 1 and 2 are complete and merged (PRs #352 and #371). Phases 3-6 remain proposed and unauthorized. Phase 7's data-model design is documented and approved. Its implementation is tracked separately in PR #373; this does not authorize Phases 3-6.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
+**Status: Phases 1 and 2 are complete and merged (PRs #352 and #371). Phases 3-6 remain proposed and unauthorized. Phase 7's data-model design and application-database ownership implementation are complete in PR #373. This does not authorize Phases 3-6.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
 
 ### Mandatory execution rules
 
