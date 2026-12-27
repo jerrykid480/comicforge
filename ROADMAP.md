@@ -20,6 +20,10 @@
 
 **Status: Complete in merged PR #403.** A durable per-credential, per-resource rolling request budget uses the ComicTagger-observed custom-key windows of 10 requests per 10 seconds and 200 per hour. The burst value is not an official ComicVine guarantee. Reservations persist in the application database, cache/coalescing semantics and provider backoff remain intact, and wait states appear in Manual Identify and Auto Run. Regression coverage validates concurrency, restart persistence, endpoint normalization, independent credential/resource budgets, cache behavior, and failed requests. PR and post-merge Application CI passed all seven jobs. This work remains separate from cover hashing and Auto Run concurrency optimization.
 
+## ComicVine front-cover matching
+
+**Status: In progress in the current PR.** Hash only the ComicInfo-aware front cover, once per comic, and compare it only with the primary ComicVine issue image. Do not hash interior pages or request issue-gallery variants, which the issue API does not expose. Keep original/medium/small URL choices as download-failure resolution fallback only. Preserve the current contrast-normalized representations, confidence thresholds, and saved-ID evidence behavior. Regression tests cover one-page extraction, no gallery expansion, resolution failover, cache reuse, and match/mismatch/inconclusive outcomes.
+
 ## Post-upgrade engineering review
 
 **Status: Proposed, scheduled after the current dependency/runtime update PRs are merged and the resulting `main` branch CI is green.** This is a targeted compatibility, performance, and maintainability review of the application against the upgraded Python, Node.js, frontend, browser-testing, and image-processing toolchain. It is a review task, not authorization for a broad rewrite or automatic implementation of findings.
