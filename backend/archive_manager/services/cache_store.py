@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from .database import connect_database
 from .storage_paths import StoragePaths
 
 CACHE_SCHEMA_VERSION = 1
@@ -40,9 +41,7 @@ class CacheStore:
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
-        con = sqlite3.connect(self.db_path, timeout=30)
-        con.row_factory = sqlite3.Row
-        con.execute("PRAGMA busy_timeout=30000")
+        con = connect_database(self.db_path)
         con.execute("PRAGMA journal_mode=WAL")
         return con
 
