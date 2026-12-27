@@ -1,4 +1,4 @@
-**Provider cache incremental auto-vacuum:** Completed in PR #378. Fresh databases configure incremental auto-vacuum before WAL. The owner deployed the correction and verified the existing cache database was upgraded; this follow-up removes the no-longer-needed one-time VACUUM upgrade path. This does not change TTLs, size limits, or cache ownership.
+**Provider cache incremental auto-vacuum:** Completed in PR #378. Fresh databases configure incremental auto-vacuum before WAL. The owner deployed the correction and verified the existing cache database was upgraded; PR #379 removes the no-longer-needed one-time VACUUM upgrade path. This does not change TTLs, size limits, or cache ownership.
 
 
 
