@@ -4,7 +4,8 @@ This standalone prototype explores a visual refresh while preserving the current
 
 ## Design constraints reflected in this revision
 
-- Mobile navigation follows the production contextual model:
+- Desktop and mobile use the exact same contextual menu items and state transitions. The menu is placed horizontally below the header on desktop and in the bottom navigation area on mobile. Only placement and responsive presentation differ. Settings remains a separate header control on both sizes.
+- Navigation follows the production contextual model:
   - Main view: **Home**, **Edit**, **Actions**.
   - Edit view: **Home**, **Identify**, **Tags**, **Save**.
   - Tags submenu: **Back**, **Reject Changes**, **Clear All Tags**, **Delete XML**. Home is not placed inside this submenu.
