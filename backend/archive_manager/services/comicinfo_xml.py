@@ -48,24 +48,32 @@ def _parse_pages(element) -> list[dict[str, object]]:
     for child in element:
         if _local_name(child.tag).casefold() != "page":
             continue
-        attrs = child.attrib
+        attrs: dict[str, str] = {}
+        for raw_name, raw_value in child.attrib.items():
+            name = raw_name.casefold()
+            if name in attrs:
+                raise ComicInfoXmlError(f"ComicInfo Page contains duplicate {raw_name} attributes")
+            attrs[name] = raw_value
         try:
-            image = int(attrs["Image"])
+            image = int(attrs["image"])
         except (KeyError, TypeError, ValueError) as exc:
             raise ComicInfoXmlError("ComicInfo Page requires an integer Image attribute") from exc
         page: dict[str, object] = {"image": image}
-        if "Type" in attrs:
-            page["type"] = attrs["Type"]
-        if "DoublePage" in attrs:
-            page["double_page"] = attrs["DoublePage"].casefold() in {"true", "1"}
-        for attr, key in (("ImageSize", "image_size"), ("ImageWidth", "image_width"),
-                          ("ImageHeight", "image_height")):
+        if "type" in attrs:
+            page["type"] = attrs["type"]
+        if "doublepage" in attrs:
+            raw_boolean = attrs["doublepage"].strip().casefold()
+            if raw_boolean not in {"true", "false", "1", "0"}:
+                raise ComicInfoXmlError("Page DoublePage must be true, false, 1, or 0")
+            page["double_page"] = raw_boolean in {"true", "1"}
+        for attr, key in (("imagesize", "image_size"), ("imagewidth", "image_width"),
+                          ("imageheight", "image_height")):
             if attr in attrs:
                 try:
                     page[key] = int(attrs[attr])
                 except ValueError as exc:
                     raise ComicInfoXmlError(f"ComicInfo Page {attr} must be an integer") from exc
-        for attr, key in (("Key", "key"), ("Bookmark", "bookmark")):
+        for attr, key in (("key", "key"), ("bookmark", "bookmark")):
             if attr in attrs:
                 page[key] = attrs[attr]
         pages.append(page)
