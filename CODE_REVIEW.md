@@ -100,6 +100,21 @@ The Identify modal already provided a header X, Escape handling, and backdrop di
 
 # ComicForge Code Review Report
 
+## ComicVine front-cover-only matching (approved 2026-12-27)
+
+**Root cause:** The local extraction helper hashed up to eight archive pages. The matcher then expanded weak comparisons across the issue's primary image resolutions and `associated_images`. ComicVine's issue API does not expose the issue gallery where alternate covers are uploaded, so interior pages cannot find those unavailable variants. Multiple page extraction also repeatedly opens and enumerates the archive.
+
+**Chosen correction:** Extract the ComicInfo-aware front cover once and compute its existing transformation hashes. Compare those transformations only with the issue's primary ComicVine image. Keep original/medium/small image URLs as download-failure resolution fallbacks only, not as additional comparison candidates. Keep contrast normalization and existing strong/probable/mismatch thresholds. Bump the matcher/cache algorithm version.
+
+**Alternatives considered:** Retaining interior-page hashing or downloading every primary-image resolution after a weak comparison would add archive or network work without exposing additional cover art. Removing all lower-resolution URLs would also remove a useful download-failure fallback. The selected approach keeps only the latter.
+
+**Regression coverage:** Verify the archive extraction helper requests page index zero exactly once; gallery URLs are ignored; weak comparisons do not trigger extra provider-image downloads; resolution fallback occurs only after a download failure; contrast normalization, cache reuse, and existing confidence thresholds remain covered.
+
+**Performance boundary:** The implementation eliminates extraction and hashing of up to seven interior pages per local comparison and avoids weak-match downloads of additional provider image resolutions. Actual end-to-end latency improvement remains to be measured against the same comic set and cache state.
+
+---
+
+
 ## PR #347, mobile Home navigation and Replace Cover Done action (merged)
 
 The Replace Cover modal already has three dismissal paths: its header close control, Escape, and backdrop click. The footer Done button duplicates those actions without committing anything, because the selected image is only staged for the enclosing metadata save. Remove only the Done button, retain the footer status text, and update Playwright coverage to assert Done is absent and use the header close control while verifying the pending replacement survives reopening. The Home action remains visible in the main mobile Edit navigation, but is omitted from the Tags submenu because that submenu has its own Back action. Playwright coverage verifies Home availability, Tags submenu Back behavior, and return to file selection without changing the active comic or pending metadata. The first CI attempt exposed a test setup issue: the viewport was narrowed before the shared file-picker setup completed. The regression now opens the comic first and then switches to the mobile viewport. CI verification is pending.
