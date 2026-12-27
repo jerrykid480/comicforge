@@ -313,7 +313,8 @@ def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
         cached = _restore_local_cover_fingerprint(
             cache_store.get_json(LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY, cache_key)
         )
-    except (OSError, ValueError, TypeError):
+    except Exception:
+        # Fingerprint caching is optional; a cache failure must not block identification.
         cached = None
     if cached is not None:
         try:
@@ -338,26 +339,34 @@ def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
     ]
 
     # Do not persist a fingerprint if the archive changed while it was read/hashed.
-    if variants and signature == _local_cover_file_signature(path):
-        cache_store.put_json(
-            LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY,
-            cache_key,
-            {
-                "version": LOCAL_COVER_FINGERPRINT_CACHE_VERSION,
-                "variants": [
-                    {
-                        "page_index": item.page_index,
-                        "transformation": item.transformation,
-                        "hashes": {
-                            "average_hash": item.hashes.average_hash,
-                            "difference_hash": item.hashes.difference_hash,
-                            "perceptual_hash": item.hashes.perceptual_hash,
-                        },
-                    }
-                    for item in variants
-                ],
-            },
-        )
+    try:
+        file_unchanged = signature == _local_cover_file_signature(path)
+    except OSError:
+        file_unchanged = False
+    if variants and file_unchanged:
+        try:
+            cache_store.put_json(
+                LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY,
+                cache_key,
+                {
+                    "version": LOCAL_COVER_FINGERPRINT_CACHE_VERSION,
+                    "variants": [
+                        {
+                            "page_index": item.page_index,
+                            "transformation": item.transformation,
+                            "hashes": {
+                                "average_hash": item.hashes.average_hash,
+                                "difference_hash": item.hashes.difference_hash,
+                                "perceptual_hash": item.hashes.perceptual_hash,
+                            },
+                        }
+                        for item in variants
+                    ],
+                },
+            )
+        except Exception:
+            # Hashes are still valid for this operation if persistent caching is unavailable.
+            pass
     return variants
 
 
