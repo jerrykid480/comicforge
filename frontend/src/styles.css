@@ -499,11 +499,10 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-editor-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; color: #aab7ca; font-size: calc(11px * var(--font-scale)); }
 .metadata-editor-field.wide { grid-column: 1 / -1; }
 .metadata-official-series-editor { margin-top: 8px; }
-.metadata-official-series-input-wrap { position: relative; width: 100%; min-width: 0; }
-.metadata-official-series-input-wrap > input { padding-right: 42px; }
-.metadata-official-series-copy-icon { position: absolute; top: 50%; right: 7px; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; transform: translateY(-50%); border: 0; border-radius: 5px; color: #aab7ca; background: transparent; cursor: pointer; }
-.metadata-official-series-copy-icon:hover:not(:disabled), .metadata-official-series-copy-icon:focus-visible { color: #ffd0a9; background: #d9773520; outline: none; }
-.metadata-official-series-copy-icon:disabled { color: #64748b; cursor: not-allowed; }
+.metadata-official-series-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.metadata-official-series-copy { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px; color: #aab7ca; background: transparent; cursor: pointer; }
+.metadata-official-series-copy:hover:not(:disabled), .metadata-official-series-copy:focus-visible { color: #ffd0a9; background: #d9773520; outline: none; }
+.metadata-official-series-copy:disabled { color: #64748b; cursor: not-allowed; }
 .metadata-editor-field input, .metadata-editor-field textarea, .metadata-editor-field select, .metadata-page-row > input, .metadata-page-row > select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #35445c; border-radius: 7px; color: #e5eaf2; background: #0b1424; font: calc(12px * var(--font-scale)) "DM Sans",sans-serif; }
 .metadata-editor-field textarea { resize: vertical; line-height: 1.5; }
 .metadata-editor-field input:focus, .metadata-editor-field textarea:focus, .metadata-editor-field select:focus, .metadata-page-row input:focus, .metadata-page-row select:focus { border-color: #d97735; outline: none; }

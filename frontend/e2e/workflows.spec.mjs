@@ -845,11 +845,13 @@ test("Official series editor saves the custom XML field without changing Series"
   await expect(editOfficialSeries).toHaveAttribute("aria-expanded", "true");
   const officialSeries = page.getByRole("textbox", { name: "Official series name" });
   await expect(officialSeries).toHaveValue("Teenage Mutant Ninja Turtles");
-  const copySeries = page.getByRole("button", { name: "Copy Series into Official series name" });
+  const officialSeriesHeading = page.locator(".metadata-official-series-heading");
+  const copySeries = officialSeriesHeading.getByRole("button", { name: "Copy Series into Official series name" });
+  await expect(officialSeriesHeading.getByText("Official series name")).toBeVisible();
   await expect(copySeries).toBeVisible();
-  const officialSeriesInputWrap = page.locator(".metadata-official-series-input-wrap");
-  await expect(officialSeriesInputWrap.getByRole("textbox", { name: "Official series name" })).toHaveCount(1);
-  await expect(officialSeriesInputWrap.getByRole("button", { name: "Copy Series into Official series name" })).toHaveCount(1);
+  await expect(copySeries).toHaveText("");
+  await expect(copySeries.locator("svg")).toBeVisible();
+  await expect(page.locator(".metadata-official-series-input-wrap")).toHaveCount(0);
   await copySeries.click();
   await expect(officialSeries).toHaveValue("Batman");
   await officialSeries.fill("TMNT");
