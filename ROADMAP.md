@@ -16,6 +16,11 @@
 
 # ComicForge Roadmap
 
+## Mobile workspace usability
+
+**Status: Owner-approved, implementation in progress.** Keep the mobile Home selection mode distinct from Actions mode: Home presents single-file Edit selection and hides bulk Select All/Clear controls; Actions mode exposes multi-file selection controls and the action menu. The mobile Rename preview uses the same filename-stem editor as desktop and keeps the archive extension separate. Bulk Edit and Identify footer actions must remain reachable above the fixed bottom navigation. Home returns to the initial file-selection view without discarding loaded files or pending metadata drafts. Mobile Auto Run opens as a focused modal rather than leaving the underlying file and metadata workspace panels visible. Preserve desktop layout and all existing save, rename, selection, and Auto Run behavior. Add responsive Playwright regressions for each behavior.
+
+
 ## ComicVine request scheduling
 
 **Status: Complete in merged PR #403.** A durable per-credential, per-resource rolling request budget uses the ComicTagger-observed custom-key windows of 10 requests per 10 seconds and 200 per hour. The burst value is not an official ComicVine guarantee. Reservations persist in the application database, cache/coalescing semantics and provider backoff remain intact, and wait states appear in Manual Identify and Auto Run. Regression coverage validates concurrency, restart persistence, endpoint normalization, independent credential/resource budgets, cache behavior, and failed requests. PR and post-merge Application CI passed all seven jobs. This work remains separate from cover hashing and Auto Run concurrency optimization.
