@@ -259,3 +259,8 @@ The Official series search feature also removes the legacy franchise-specific `T
 
 
 **PR #354 CI corrections:** Application CI run `52043971814` exposed a missing `re` import still required by `update_series_start_year` year validation after removal of the TMNT alias, plus an ambiguous browser-test label locator after the Series edit control was added. The fixes restore the standard-library import without restoring any acronym expansion and scope the Issue title geometry assertion to its first label. Backend and browser suites must be rerun, followed by the frontend build.
+
+
+## Documentation-only CI gating
+
+The Application CI workflow always runs repository integrity checks and its change-classification job. When every changed path is a Markdown file or is under `docs/`, backend tests, frontend tests and production build, branding validation, Compose validation, and Docker build/publish are skipped. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.

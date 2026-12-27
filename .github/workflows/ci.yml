@@ -83,6 +83,8 @@ jobs:
 
   branding-validation:
     name: Validate branding configuration
+    needs: changes
+    if: needs.changes.outputs.application_changed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -133,6 +135,8 @@ jobs:
 
   backend:
     name: Backend tests
+    needs: changes
+    if: needs.changes.outputs.application_changed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -156,6 +160,8 @@ jobs:
 
   frontend:
     name: Frontend identification tests and build
+    needs: changes
+    if: needs.changes.outputs.application_changed == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -198,6 +204,8 @@ jobs:
 
   compose-validation:
     name: Validate Compose configuration
+    needs: changes
+    if: needs.changes.outputs.application_changed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -244,26 +252,37 @@ jobs:
             exit 0
           fi
 
+          is_documentation_file() {
+            case "$1" in
+              *.md|docs/*) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+
+          # Keep the classifier's safety boundary executable and explicit:
+          # workflow/configuration and application files must trigger full CI.
+          is_documentation_file "README.md"
+          is_documentation_file "docs/guide.md"
+          ! is_documentation_file ".github/workflows/ci.yml"
+          ! is_documentation_file "branding.json"
+          ! is_documentation_file "backend/example.py"
+
           changed_files="$(git diff --name-only "$base_sha" "$head_sha")"
           application_changed=false
 
           while IFS= read -r path; do
             [[ -z "$path" ]] && continue
-            case "$path" in
-              *.md|docs/*|.github/*)
-                ;;
-              *)
-                application_changed=true
-                break
-                ;;
-            esac
+            if ! is_documentation_file "$path"; then
+              application_changed=true
+              break
+            fi
           done <<< "$changed_files"
 
           echo "application_changed=$application_changed" >> "$GITHUB_OUTPUT"
           if [[ "$application_changed" == "true" ]]; then
             echo "Application or build-context files changed; Docker validation/publishing will run."
           else
-            echo "Only documentation or GitHub workflow files changed; Docker build/publishing will be skipped."
+            echo "Only documentation files changed; application tests, configuration validation, and Docker build/publishing will be skipped."
           fi
 
   docker:
