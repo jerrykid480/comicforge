@@ -1,4 +1,6 @@
-**Verified repository snapshot:** `main` at `112601ceb6f0ed83dc78a516e0e70ddc15ea0927` (2026-12-27, America/Phoenix). No open pull requests. Post-merge Application CI run #1771 completed successfully with all seven jobs.
+**Database ownership redesign:** PR #373 introduces `services/application_database.py` as the schema/connection owner for `app_settings`, `comicvine_series`, and `series_move_destinations`. `AppSettingsStore` initializes all three tables; identification and Move history now connect to `settings.sqlite3` without per-connection DDL. Provider cache remains limited to `cache_meta` and `cache_entries`. Tests-first coverage was added for bootstrap, cache isolation, identification history, and Move history. CI verification is pending.
+
+**Verified repository snapshot:** `main` at `513106ef6df91e47ea3b6438181155518249feef` (2026-12-27, America/Phoenix). PR #373 is open against this exact base; its application ownership implementation is in progress. Post-merge Application CI run #1775 for PR #372 passed repository integrity.
 
 
 
@@ -10,7 +12,7 @@
 
 **Workspace write-operation navigation lock:** Merged in PR #349 as `a8ff400ccfdc79d13c3bf2c28f0409e0aee2255f`. Post-merge Application CI run #52019974908 passed all seven jobs. Workspace navigation and file selection are disabled while individual metadata save/delete, Save All, Bulk Edit, Rename, or Move is writing and applying its returned path/inspection updates. Auto Run retains its existing lock. Successful metadata saves clear only the matching comic's Identify proposal; failed saves retain it. Returning from a tool workspace preserves the previously active comic when it still exists.
 
-**Code consolidation and architecture review:** Phases 1 and 2 are complete and merged in PRs #352 and #371. PR #371 merged as `112601ceb6f0ed83dc78a516e0e70ddc15ea0927`; PR Application CI run #1770 and post-merge run #1771 passed all seven jobs. Phases 3-6 remain proposed and unauthorized. Phase 7's data-model design is documented in `docs/DATA_MODEL.md` and awaits owner review. The owner has confirmed a fresh `/config` installation, so no old user data migration is required. Database implementation has not started.
+**Code consolidation and architecture review:** Phases 1 and 2 are complete and merged in PRs #352 and #371. PR #371 merged as `112601ceb6f0ed83dc78a516e0e70ddc15ea0927`; PR Application CI run #1770 and post-merge run #1771 passed all seven jobs. Phases 3-6 remain proposed and unauthorized. Phase 7's data-model design is documented and approved. The separate database ownership implementation is in progress in PR #373. The owner has confirmed a fresh `/config` installation, so no old user data migration is required.
 
 **PR #350, Identify proposals across unsaved comics:** Merged as `791cb518af7d0109454819bee89d206354de8337`. Application CI run #1673 passed all seven PR jobs, and post-merge Application CI run #52038031803 completed successfully. Proposals and their individual Use match field selections are stored independently by comic path, remain available while switching between unsaved comics, follow renamed paths, and are cleared only for the comic saved, cancelled, moved, or replaced by a new inspection.
 
