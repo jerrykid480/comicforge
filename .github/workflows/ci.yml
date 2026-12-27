@@ -254,7 +254,7 @@ jobs:
 
           is_documentation_file() {
             case "$1" in
-              *.md|docs/*) return 0 ;;
+              *.md|docs/*|mockups/*) return 0 ;;
               *) return 1 ;;
             esac
           }
@@ -263,6 +263,7 @@ jobs:
           # workflow/configuration and application files must trigger full CI.
           is_documentation_file "README.md"
           is_documentation_file "docs/guide.md"
+          is_documentation_file "mockups/cover-lightbox.jpg"
           ! is_documentation_file ".github/workflows/ci.yml"
           ! is_documentation_file "branding.json"
           ! is_documentation_file "backend/example.py"
