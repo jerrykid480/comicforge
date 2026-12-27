@@ -8,7 +8,7 @@
 
 **User feedback:** The ComicVine status API reports the active process wait. Manual Identify polls it while an identification request is busy. Auto Run forwards the scheduler wait message through its existing progress callback into durable item activity.
 
-**Regression coverage:** The new limiter tests cover the tenth/eleventh request boundary, hourly limit and restart persistence, resource and credential isolation, item-ID normalization, and concurrent reservation safety. Full backend/frontend CI and complete diff review remain required before merge.
+**Regression coverage:** The limiter tests cover the tenth/eleventh request boundary, hourly limit and restart persistence, resource and credential isolation, item-ID normalization, and concurrent reservation safety. Client integration tests verify that cache hits do not reserve another slot and failed outbound attempts remain counted. Application CI run #1931 passed all seven jobs: 554 backend tests, frontend identification tests/build, 33 browser tests, repository integrity, Compose and branding validation, Docker build, and Docker smoke test.
 
 ---
 
