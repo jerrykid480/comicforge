@@ -48,7 +48,8 @@ The header includes the Activity summary control, with a status indicator. Click
 
 ### Rename workspace corrections
 
-- Fixed the Rename workspace's initial render by defining its selected-file count before the footer uses it. The view now opens with selected files before a preview has been generated.
-- Corrected the format editor's live example to show the archive extension once.
-- Updated the live example and filename-format summary as the format is typed, without requiring the user to close and reopen the editor.
+- Rebuilt Rename to use the same shared action-workspace layout as Auto Run and Bulk Edit: the common action heading and selected-file strip, a two-column card layout, and the shared footer action row.
+- Moved filename configuration into its own card and the per-file preview, validation status, progress, and results into a second card.
+- Kept Rename-specific controls: filename tokens, issue and volume padding, per-file editable filename stems, duplicate checks, unchanged-file detection, confirmation, and per-file result statuses.
+- Fixed the selected-file count used by the footer, removed the duplicate archive extension in the format example, and made the example update as the format is typed.
 - The workflow remains a mockup demonstration. Refresh, validation, and confirmation do not rename real archives.
