@@ -6,6 +6,7 @@ This is the current register of project decisions that should guide future work.
 
 | Topic | Decision | Status |
 |---|---|---|
+| CI dependency maintenance | Use weekly Dependabot updates for GitHub Actions, backend Python dependencies, frontend npm dependencies, and Docker base images. Group minor/patch updates, leave major updates individually reviewable, pin workflow actions to verified commit SHAs, and retain explicit project review before merging dependency updates. | Approved 2026-12-27; implementation in CI reliability PR |
 | Product identity | The user-facing product identity is configured through root `branding.json`. | Implemented |
 | Open Files selection | In the Open Files picker, double-clicking one comic file immediately inspects that single file and closes the picker. Keep checkbox selection and **Open selected files** for multi-file selection. | Implemented in the current follow-up |
 | Persistent configuration | The canonical container configuration mount is `/config`. | Implemented |
