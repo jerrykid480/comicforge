@@ -7,6 +7,9 @@ from fastapi.testclient import TestClient
 from archive_manager.api.settings import settings_store
 from archive_manager.main import app
 from archive_manager.services.app_settings import AppSettingsStore, DEFAULT_SETTINGS
+from archive_manager.services import storage_paths
+from archive_manager.services.identification_history import find_series, record_confirmation
+from archive_manager.services.move_history import get_move_destination, record_move_destinations
 
 client = TestClient(app)
 
@@ -139,9 +142,12 @@ def test_settings_api_rejects_unsupported_padding():
 
 
 
-def test_application_database_bootstraps_all_application_owned_tables_idempotently(tmp_path: Path):
+def test_application_database_bootstraps_all_application_owned_tables_idempotently(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     first = AppSettingsStore(tmp_path)
     first.write({"rename_format": "{series} #{issue}"})
+    record_confirmation(volume_id=9901, series_name="Persistent Series")
+    record_move_destinations([("Persistent Series", "/comics/Persistent")])
 
     expected_tables = {
         "app_settings",
@@ -157,10 +163,23 @@ def test_application_database_bootstraps_all_application_owned_tables_idempotent
 
     assert expected_tables <= tables
 
+    with sqlite3.connect(first.db_path) as connection:
+        indexes = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='index'"
+            )
+        }
+    assert {"idx_cv_series_name", "idx_cv_series_last_used"} <= indexes
+
     second = AppSettingsStore(tmp_path)
     settings, configured = second.read()
     assert configured is True
     assert settings["rename_format"] == "{series} #{issue}"
+    assert [row["volume_id"] for row in find_series("Persistent Series")] == [9901]
+    assert get_move_destination("Persistent Series") == {
+        "series_name": "Persistent Series",
+        "destination": "/comics/Persistent",
+    }
 
     with sqlite3.connect(second.db_path) as connection:
         integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
