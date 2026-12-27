@@ -1,3 +1,5 @@
+**ComicInfo schema monitoring:** Removed at the owner's direction. The scheduled/manual GitHub Actions workflow, monitoring script, and schema-update review documentation are deleted. The pinned production XSD, manifest, and runtime XML validation remain unchanged; upstream schema updates now require deliberate manual review.
+
 **Provider cache auto-vacuum:** PR #378 corrected initialization so fresh databases configure incremental auto-vacuum before WAL and existing databases can be upgraded without losing cache entries. The owner deployed the correction and confirmed the existing cache database is upgraded. PR #379 removes the now-unneeded one-time VACUUM upgrade path; initialization retains only the fresh-database PRAGMA setup.
 
 **Verified application implementation baseline:** PR #375 merged as `48075daa1bec0d557bf66ebabd9c67cc83662691` (2026-12-27, America/Phoenix). PRs #373-#375 are merged. Post-merge Application CI run #1809 passed all seven jobs. Documentation-only project-record follow-up PR #376 also merged, and its repository-integrity workflow run #1811 passed.
