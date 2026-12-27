@@ -335,4 +335,4 @@ The owner approved three focused changes from the post-upgrade engineering revie
 - The pHash DCT cosine basis is precomputed with regression tests that compare hash bits against the prior calculation. Thresholds and identification behavior are unchanged.
 - A real frontend/backend Playwright integration workflow uses a synthetic CBZ in isolated temporary storage, saves metadata, and verifies the persisted archive through the live API.
 
-Implementation is in the focused engineering PR. CI must confirm all three Python versions, both Node versions, and the full-stack test before this work is considered complete. No broad refactor or changes to ComicVine identity rules are included.
+Implemented in PR #409. Application CI run #52124627079 passed all 10 jobs, including all three Python versions, both Node versions, the full-stack browser integration test, Docker image build, and Docker smoke test. No broad refactor or changes to ComicVine identity rules are included.
