@@ -128,3 +128,9 @@ def test_series_history_matches_unicode_titles_and_preserves_tmnt_expansion(tmp_
     assert [item["volume_id"] for item in find_series("ドラゴンボール")] == [811]
     assert [item["volume_id"] for item in find_series("Nandu")] == [812]
     assert [item["volume_id"] for item in find_series("TMNT")] == [813]
+
+
+def test_series_history_matches_year_qualified_series_titles(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
+    record_confirmation(volume_id=821, series_name="Nightwing (2016)")
+    assert [item["volume_id"] for item in find_series("Nightwing")] == [821]
