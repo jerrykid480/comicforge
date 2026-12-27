@@ -1,4 +1,4 @@
-"""Persistent ComicVine series identity stored alongside the expiring API cache.
+"""Persistent ComicVine series identity stored in the application database.
 
 Only series-level identity is retained. Individual issue IDs already live in each
 comic's ComicInfo.xml and are intentionally not duplicated here.
@@ -10,6 +10,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from .application_database import connect_application_database
 from .storage_paths import StoragePaths
 from .text_matching import match_key
 from typing import Any
@@ -19,39 +20,12 @@ SERIES_HISTORY_TTL_DAYS = 365
 
 
 def _database_path() -> Path:
-    paths = StoragePaths()
-    paths.ensure_directories()
-    return paths.cache_database
+    return StoragePaths().settings_database
+
 
 def _connect() -> sqlite3.Connection:
-    database_path = _database_path()
-    # This service can be the first cache consumer during a save or lookup.
-    # Ensure the shared cache directory exists before SQLite opens the file.
-    database_path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(database_path, timeout=30)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA busy_timeout=30000")
-    connection.execute("""
-        CREATE TABLE IF NOT EXISTS comicvine_series (
-            volume_id INTEGER PRIMARY KEY,
-            series_name TEXT NOT NULL,
-            publisher TEXT,
-            series_start_year TEXT,
-            confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            last_used_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    columns = {row["name"] for row in connection.execute("PRAGMA table_info(comicvine_series)")}
-    if "last_used_at" not in columns:
-        connection.execute("ALTER TABLE comicvine_series ADD COLUMN last_used_at TEXT")
-        connection.execute("UPDATE comicvine_series SET last_used_at=confirmed_at WHERE last_used_at IS NULL")
-    connection.execute(
-        "CREATE INDEX IF NOT EXISTS idx_cv_series_name ON comicvine_series(series_name COLLATE NOCASE)"
-    )
-    connection.execute(
-        "CREATE INDEX IF NOT EXISTS idx_cv_series_last_used ON comicvine_series(last_used_at)"
-    )
-    return connection
+    """Open the initialized application database without schema changes."""
+    return connect_application_database()
 
 
 def _id(value: Any) -> int | None:
