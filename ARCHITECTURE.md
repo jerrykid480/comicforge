@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `656438020579d0cb2f1da3fc5675baa80e66433f`  
-**Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #370  
+**Audit baseline:** `main` at `112601ceb6f0ed83dc78a516e0e70ddc15ea0927`  
+**Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #371  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -318,8 +318,8 @@ All server-side persistent data is rooted under `/config`.
 
 | Location | Contents | Retention/behavior |
 |---|---|---|
-| `/config/settings.sqlite3` | Rename template, padding, identification layout, Auto Migration toggle | Dedicated SQLite `app_settings` table; defaults are inserted on database creation, and explicit user changes are stored independently of cache cleanup |
-| `/config/cache/application.sqlite3` | Provider/cover cache entries and confirmed ComicVine series history | Cache categories have separate TTLs; cache payload cap is 1 GiB; series history has a 365-day inactivity TTL |
+| `/config/settings.sqlite3` | Application preferences and proposed durable application-owned history | Currently contains `app_settings`. Proposed target also places `comicvine_series` and `series_move_destinations` here so durable user/application state is separate from disposable provider cache. |
+| `/config/cache/application.sqlite3` | Provider/cover cache | Currently contains `cache_entries`, `cache_meta`, `comicvine_series`, and `series_move_destinations`. Proposed target keeps only `cache_entries` and `cache_meta`; durable history moves to the application database. |
 | `/config/cache/discovery.sqlite3` | Browse and recursive-discovery snapshots | 10-minute inactivity TTL; maximum 4 browse sessions and 4 discovery sessions |
 | `/config/jobs/jobs.sqlite3` | Durable jobs, job items, snapshots, results, and events | Finished-job retention: 30 days and one job; active/queued jobs exempt |
 | Browser IndexedDB | Cached page-name data keyed by comic path | Browser-local, not part of the server backup |
@@ -336,9 +336,19 @@ Cache category defaults:
 | `cover_thumbnail` | 30 days |
 | `cover_lightbox` | 30 days |
 
-The Settings cache-clearing controls delete cache-entry rows. They do not delete the separate confirmed-series history table, job database, settings file, discovery database, or browser IndexedDB.
+The Settings cache-clearing controls delete cache-entry rows. They do not delete the confirmed-series history table, Move destination history, job database, settings file, discovery database, or browser IndexedDB. The proposed ownership change makes this separation structural by moving both durable history tables out of the cache database.
 
 Cache cleanup runs at startup and every 6 hours. Job cleanup runs at startup and every 24 hours. Discovery snapshots are purged as discovery/browse operations access the store.
+
+## Database ownership and lifecycle
+
+The current implementation has four backend SQLite files and one browser IndexedDB database. Their paths and initialization behavior are described in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
+
+The current ownership mismatch is that durable ComicVine series history (`comicvine_series`) and remembered Move destinations (`series_move_destinations`) are stored beside disposable provider cache entries in `/config/cache/application.sqlite3`. The proposed target keeps the existing file paths but moves both history tables to `/config/settings.sqlite3`, alongside `app_settings`. The provider cache then owns only `cache_meta` and `cache_entries`. Jobs and Discovery remain separate databases; browser page-name data remains in IndexedDB.
+
+The owner has confirmed that the next rollout will use a fresh Docker `/config` and does not need to retain old user data. The proposed rollout therefore has no copy-forward migration. The design remains proposed until reviewed and approved. Do not implement the ownership change solely because it is documented.
+
+Connection pragmas are database-specific. Preserve Jobs WAL, foreign keys, `synchronous=FULL`, and its busy timeout; Discovery WAL, foreign keys, and its timeout; provider-cache WAL, incremental auto-vacuum, TTL and LRU policy; and current application settings behavior. Do not flatten these differences into a helper that hides per-store options or transaction boundaries.
 
 ## 8. Deployment and CI
 
@@ -434,4 +444,4 @@ The frontend installs its pinned `@playwright/test` runner separately after `npm
 
 This module intentionally does not replace `archive_safety.py`. Archive safety rejects unsafe member names, symbolic links, and excessive declared resource use; archive-entry helpers classify entries after the safety check. It also does not own archive extraction, staging, validation, or installation. Those operations remain in the existing inspector, writer, migration, and metadata-save services.
 
-Phase 2 consolidation is in progress. The behavior contract is unchanged: mixed slash interpretation, case-insensitive ComicInfo basename matching, the existing root-level case-sensitive `__MACOSX/` exclusion, the existing image extension set, and the established natural ordering are preserved.
+Phase 2 consolidation was completed in PR #371. The behavior contract is unchanged: mixed slash interpretation, case-insensitive ComicInfo basename matching, the existing root-level case-sensitive `__MACOSX/` exclusion, the existing image extension set, and the established natural ordering are preserved.
