@@ -13,7 +13,7 @@ from archive_manager.services.move_history import (
 )
 
 
-def test_move_history_uses_application_database_and_survives_cache_schema(tmp_path, monkeypatch):
+def test_move_history_uses_application_database_and_survives_cache_clear(tmp_path, monkeypatch):
     monkeypatch.setattr(storage_paths, "default_data_root", lambda: tmp_path)
     AppSettingsStore(tmp_path)
     cache = CacheStore(tmp_path)
@@ -38,6 +38,13 @@ def test_move_history_uses_application_database_and_survives_cache_schema(tmp_pa
             "SELECT name FROM sqlite_master WHERE type='table'"
         )}
     assert "series_move_destinations" in application_tables
+
+    cache.put_json("series_search", "temporary", {"result": "cached"})
+    assert cache.clear() == 1
+    assert get_move_destination("The Batman") == {
+        "series_name": "The Batman",
+        "destination": "/comics/Batman",
+    }
 
 
 def test_move_history_preserves_conservative_normalization():
