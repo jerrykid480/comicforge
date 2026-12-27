@@ -19,7 +19,7 @@
 | Store | Current path/name | Current contents and behavior |
 |---|---|---|
 | Application database | `/config/settings.sqlite3` | At the pre-implementation baseline, `app_settings` only. PR #373 centralizes the `app_settings`, `comicvine_series`, and `series_move_destinations` schemas here. WAL is enabled during initialization. Connections use a 30-second timeout and busy timeout. |
-| Provider and cover cache | `/config/cache/application.sqlite3` | At the pre-implementation baseline, `cache_entries`, `cache_meta`, and the two durable history tables. PR #373 leaves only `cache_entries` and `cache_meta` in this database. Cache entries have category TTLs, expiry and LRU indexes, incremental auto-vacuum, and a 1 GiB payload cap. |
+| Provider and cover cache | `/config/cache/application.sqlite3` | At the pre-implementation baseline, `cache_entries`, `cache_meta`, and the two durable history tables. PR #373 leaves only `cache_entries` and `cache_meta` in this database. Cache entries have category TTLs, expiry and LRU indexes, and a 1 GiB payload cap. Cache initialization requests incremental auto-vacuum, but the current connection order enables WAL before issuing that PRAGMA, so a fresh database reports effective `PRAGMA auto_vacuum=0` (NONE). This pre-existing behavior is not changed by Phase 3. |
 | Discovery snapshots | `/config/cache/discovery.sqlite3` | Recursive discovery and browse snapshots, foreign-key cascades, WAL, 10-minute inactivity expiry, and a maximum of four sessions per snapshot type. |
 | Auto Run jobs | `/config/jobs/jobs.sqlite3` | Durable jobs, items, snapshots, results, and events. Schema version 1, WAL, foreign keys, `synchronous=FULL`, 30-second busy timeout, interrupted-job recovery, and bounded retention. |
 | Browser inspection cache | IndexedDB `comicforge-inspection-cache` | `pageNames` keyed by comic path. Rename moves the key; inspection reset clears the store. It is browser-local, not a backend SQLite database. |
@@ -88,7 +88,7 @@ The settings database becomes the application database in terms of ownership, al
 ### Provider cache database
 
 - Keep `cache_meta` and `cache_entries` only.
-- Keep category TTLs, indexes, 1 GiB payload cap, expiry cleanup, LRU eviction, and incremental auto-vacuum behavior.
+- Keep category TTLs, indexes, 1 GiB payload cap, expiry cleanup, and LRU eviction. Preserve the current auto-vacuum behavior: initialization requests `INCREMENTAL`, but WAL is enabled first and the effective setting remains `NONE` on a fresh database. Correcting that ordering is a separate change.
 - Cache clear and cache schema reset must affect only disposable provider cache data.
 - Do not create or query durable application-history tables from this database.
 
@@ -126,7 +126,7 @@ Do not homogenize SQLite settings simply because the stores use the same library
 - Preserve WAL where currently enabled and verify the effective journal mode for each store.
 - Preserve `foreign_keys=ON` for jobs and discovery, where relational cascades are used.
 - Preserve `synchronous=FULL` for jobs.
-- Preserve incremental auto-vacuum and cache size/eviction policy for provider cache.
+- Preserve the current provider-cache auto-vacuum behavior and cache size/eviction policy. `CacheStore` currently requests `INCREMENTAL` after its connection has enabled WAL, which leaves the effective auto-vacuum setting at `NONE` on a fresh database. Phase 3 does not change that pre-existing ordering.
 - Preserve row factories, locks, connection lifetimes, transaction scopes, and explicit `BEGIN IMMEDIATE` operations.
 - Do not introduce cross-database transactions. The target keeps writes within each owning database.
 - `services/database.py` centralizes only the identical low-level defaults: `sqlite3.connect(path, timeout=30)`, `sqlite3.Row`, and `PRAGMA busy_timeout=30000`. Each store applies its own additional PRAGMAs after opening the connection. The helper does not choose paths, create directories, initialize schemas, manage locks, begin/commit transactions, or close connections. Store-specific settings and transaction ownership remain in the calling store.
