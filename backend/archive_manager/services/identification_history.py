@@ -5,7 +5,6 @@ comic's ComicInfo.xml and are intentionally not duplicated here.
 """
 from __future__ import annotations
 
-import re
 import sqlite3
 import threading
 from pathlib import Path
@@ -63,14 +62,8 @@ def _id(value: Any) -> int | None:
 
 
 def normalize_series(value: Any) -> str:
-    """Normalize a series search key while retaining TMNT's established expansion."""
-    text = re.sub(
-        r"\b(tmnt)\b",
-        "teenage mutant ninja turtles",
-        str(value or ""),
-        flags=re.IGNORECASE,
-    )
-    return match_key(text)
+    """Normalize series names without applying franchise-specific aliases."""
+    return match_key(str(value or ""))
 
 
 def record_confirmation(
