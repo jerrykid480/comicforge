@@ -18,7 +18,7 @@ ComicForge is a single-container, self-hosted web application for inspecting com
 - The application listens on port 8000 in the container.
 - ComicVine credentials are supplied through the `COMIC_VINE_API_KEY` environment variable, not the browser or application preferences.
 
-Application-owned data is stored in `/config/settings.sqlite3`: preferences (`app_settings`), confirmed ComicVine series history (`comicvine_series`), and remembered Move destinations (`series_move_destinations`). PR #373 centralizes these schemas in `services/application_database.py`; the application database initializer creates the tables and indexes, while ordinary history connections perform no DDL. The provider cache at `/config/cache/application.sqlite3` owns only `cache_meta` and `cache_entries`. The application does not read or import the former `/config/settings.json` file.
+Application-owned data is stored in `/config/settings.sqlite3`: preferences (`app_settings`), confirmed ComicVine series history (`comicvine_series`), remembered Move destinations (`series_move_destinations`), and persistent ComicVine request history (`comicvine_request_history`). PR #373 centralizes these schemas in `services/application_database.py`; the application database initializer creates the tables and indexes, while ordinary history connections perform no DDL. The provider cache at `/config/cache/application.sqlite3` owns only `cache_meta` and `cache_entries`. The application does not read or import the former `/config/settings.json` file.
 
 The primary runtime is intentionally simple: one API process, one in-process sequential Auto Run worker, SQLite persistence, and one mapped comic-library directory.
 
