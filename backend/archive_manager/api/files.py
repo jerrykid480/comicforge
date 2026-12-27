@@ -65,6 +65,7 @@ class RenameFilesRequest(BaseModel):
     format: str = Field(min_length=1, max_length=240)
     issue_padding: int = Field(default=3, ge=0, le=5)
     volume_padding: int = Field(default=2, ge=0, le=5)
+    filename_overrides: dict[str, str] = Field(default_factory=dict, max_length=MAX_BULK_COMIC_ITEMS)
 
 
 class RenameExampleRequest(BaseModel):
@@ -518,26 +519,63 @@ def preview_rename_example(request: RenameExampleRequest) -> dict[str, str]:
     }
 
 
+def _manual_rename_target(source: Path, filename_stem: str) -> tuple[str | None, str | None]:
+    """Validate a user-edited filename stem and retain the source archive extension."""
+    stem = filename_stem.strip()
+    if not stem:
+        return None, "Filename cannot be empty."
+    if (
+        stem in {".", ".."}
+        or "/" in stem
+        or "\\" in stem
+        or _INVALID_FILENAME_CHARS.search(stem)
+        or any(ord(character) < 32 for character in stem)
+        or stem.endswith((".", " "))
+    ):
+        return None, "Filename contains invalid characters."
+    if len(stem) > 220:
+        return None, "Filename is too long."
+    return stem + source.suffix.lower(), None
+
+
 def _build_rename_preview(
     paths: list[str],
     template: str,
     issue_padding: int = 3,
     volume_padding: int = 2,
+    filename_overrides: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     preview: list[dict[str, Any]] = []
     destinations: set[str] = set()
+    overrides = filename_overrides or {}
+    if set(overrides).difference(paths):
+        raise HTTPException(status_code=400, detail="Filename overrides must refer to selected comic paths.")
     for relative in paths:
         source = safe_mapped_path(relative)
         if not source.is_file() or source.suffix.casefold() not in COMIC_EXTENSIONS:
             raise HTTPException(status_code=400, detail=f"{relative} is not a supported comic archive.")
-        inspector = inspect_cbz if source.suffix.casefold() == ".cbz" else inspect_cbr
-        try:
-            with source.open("rb") as stream:
-                inspection = inspector(stream, source.name)
-        except (ArchiveInspectionError, OSError) as exc:
-            preview.append({"path": relative, "ok": False, "error": str(exc)})
-            continue
-        new_name = _rename_target(source, template, inspection.get("metadata"), issue_padding, volume_padding)
+        if relative in overrides:
+            new_name, validation_error = _manual_rename_target(source, overrides[relative])
+            if validation_error:
+                preview.append({
+                    "path": relative,
+                    "old_name": source.name,
+                    "new_name": None,
+                    "ok": False,
+                    "unchanged": False,
+                    "error": validation_error,
+                })
+                continue
+            assert new_name is not None
+        else:
+            inspector = inspect_cbz if source.suffix.casefold() == ".cbz" else inspect_cbr
+            try:
+                with source.open("rb") as stream:
+                    inspection = inspector(stream, source.name)
+            except (ArchiveInspectionError, OSError) as exc:
+                preview.append({"path": relative, "old_name": source.name, "ok": False, "error": str(exc)})
+                continue
+            new_name = _rename_target(source, template, inspection.get("metadata"), issue_padding, volume_padding)
         destination = source.with_name(new_name)
         target_relative = destination.relative_to(configured_root()).as_posix()
         collision = destination.exists() and destination != source
@@ -556,17 +594,18 @@ def _build_rename_preview(
     return preview
 
 
+
 @router.post("/comics/rename-preview")
 def preview_comic_renames(request: RenameFilesRequest) -> dict[str, Any]:
     """Build a metadata-based rename preview without changing any files."""
-    return {"results": _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding)}
+    return {"results": _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding, request.filename_overrides)}
 
 
 @router.post("/comics/rename")
 def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
     """Rename selected archives after rechecking all destinations for conflicts."""
     with archive_write_lock():
-        preview = _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding)
+        preview = _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding, request.filename_overrides)
         failures = [item for item in preview if not item["ok"]]
         if failures:
             return {"renamed": [], "results": preview, "ok": False}

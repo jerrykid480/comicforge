@@ -656,6 +656,11 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .rename-preview-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 12px; border:1px solid #2d3b52; border-radius:8px; background:#172338; }
 .rename-preview-row > div { min-width:0; display:grid; gap:5px; }
 .rename-preview-row strong, .rename-preview-row span { overflow-wrap:anywhere; font-size:calc(11px * var(--font-scale)); }
+.rename-preview-names { width:100%; }
+.rename-preview-edit { display:flex; align-items:center; gap:7px; min-width:0; }
+.rename-preview-edit input { flex:1 1 auto; min-width:0; padding:5px 7px; border:1px solid #35445c; border-radius:5px; color:#e5eaf2; background:#0b1424; font:calc(11px * var(--font-scale)) "DM Sans",sans-serif; }
+.rename-preview-edit input:focus { border-color:#d97735; outline:none; }
+.rename-preview-extension { flex:0 0 auto; color:#aab7ca; }
 .rename-preview-row span { color:#aab7ca; }
 .rename-preview-row small { flex:0 0 auto; max-width:35%; text-align:right; font-size:calc(10px * var(--font-scale)); }
 .rename-ready { color:#78d7a6; }

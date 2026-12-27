@@ -447,6 +447,101 @@ def test_rename_applies_after_preview_and_preserves_archive_contents(tmp_path: P
         assert archive.read("001.jpg") == b"page"
 
 
+def test_manual_rename_override_preserves_archive_extension_and_contents(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "old-name.cbz"
+    make_cbz(source)
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    request = {
+        "paths": ["old-name.cbz"],
+        "format": "{series} #{issue}",
+        "filename_overrides": {"old-name.cbz": "My Custom Batman"},
+    }
+
+    preview = client.post("/api/comics/rename-preview", json=request)
+    assert preview.status_code == 200
+    result = preview.json()["results"][0]
+    assert result["new_name"] == "My Custom Batman.cbz"
+    assert result["ok"] is True
+
+    response = client.post("/api/comics/rename", json=request)
+    destination = tmp_path / "My Custom Batman.cbz"
+    assert response.status_code == 200
+    assert response.json()["ok"] is True
+    assert response.json()["renamed"] == [{"old_path": "old-name.cbz", "path": "My Custom Batman.cbz"}]
+    assert not source.exists()
+    with ZipFile(destination, "r") as archive:
+        assert archive.read("001.jpg") == b"page"
+
+
+def test_manual_rename_override_does_not_require_reading_archive_contents(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "damaged.cbz"
+    source.write_bytes(b"not a readable archive")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename", json={
+        "paths": ["damaged.cbz"],
+        "format": "{series}",
+        "filename_overrides": {"damaged.cbz": "Manually Named"},
+    })
+
+    destination = tmp_path / "Manually Named.cbz"
+    assert response.status_code == 200
+    assert response.json()["ok"] is True
+    assert response.json()["renamed"] == [{"old_path": "damaged.cbz", "path": "Manually Named.cbz"}]
+    assert destination.read_bytes() == b"not a readable archive"
+    assert not source.exists()
+
+
+def test_manual_rename_override_blocks_existing_and_duplicate_destinations(tmp_path: Path, monkeypatch) -> None:
+    first = tmp_path / "first.cbz"
+    second = tmp_path / "second.cbz"
+    make_cbz(first)
+    make_cbz(second)
+    (tmp_path / "Taken.cbz").write_bytes(b"do not overwrite")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    collision = client.post("/api/comics/rename-preview", json={
+        "paths": ["first.cbz"],
+        "format": "{series}",
+        "filename_overrides": {"first.cbz": "Taken"},
+    })
+    duplicate = client.post("/api/comics/rename-preview", json={
+        "paths": ["first.cbz", "second.cbz"],
+        "format": "{series}",
+        "filename_overrides": {"first.cbz": "Same name", "second.cbz": "Same name"},
+    })
+
+    assert collision.status_code == 200
+    assert collision.json()["results"][0]["ok"] is False
+    assert collision.json()["results"][0]["error"] == "A file with this name already exists."
+    assert duplicate.status_code == 200
+    duplicate_results = duplicate.json()["results"]
+    assert sum(not item["ok"] for item in duplicate_results) == 1
+    assert "Multiple selected files" in duplicate_results[1]["error"]
+    assert (tmp_path / "Taken.cbz").read_bytes() == b"do not overwrite"
+    assert first.exists() and second.exists()
+
+
+def test_manual_rename_override_rejects_empty_and_unsafe_names(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "old-name.cbz"
+    make_cbz(source)
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    for invalid_name in ("", "../outside", "nested/name", "trailing.", "\x01bad"):
+        response = client.post("/api/comics/rename-preview", json={
+            "paths": ["old-name.cbz"],
+            "format": "{series}",
+            "filename_overrides": {"old-name.cbz": invalid_name},
+        })
+        assert response.status_code == 200
+        result = response.json()["results"][0]
+        assert result["ok"] is False
+        assert result.get("new_path") is None
+        assert result["error"]
+        assert source.exists()
+    assert not (tmp_path.parent / "outside.cbz").exists()
+
+
 def test_rename_preview_blocks_existing_destination_and_unknown_fields(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "old-name.cbz"
     make_cbz(source)

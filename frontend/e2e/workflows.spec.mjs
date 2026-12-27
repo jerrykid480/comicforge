@@ -257,7 +257,7 @@ async function launchApp(page, options = {}) {
         results: (body?.paths ?? []).map((path) => ({
           path,
           old_name: path.split("/").pop(),
-          new_name: "Batman #001 (2024).cbz",
+          new_name: (body?.filename_overrides?.[path] ?? "Batman #001 (2024)") + ".cbz",
           ok: true,
           unchanged: false,
         })),
@@ -268,7 +268,7 @@ async function launchApp(page, options = {}) {
         ok: true,
         renamed: (body?.paths ?? []).map((path) => ({
           old_path: path,
-          path: "Batman #001 (2024).cbz",
+          path: (body?.filename_overrides?.[path] ?? "Batman #001 (2024)") + ".cbz",
         })),
       });
     }
@@ -841,14 +841,17 @@ test("Official series editor saves the custom XML field without changing Series"
   const editOfficialSeries = page.getByRole("button", { name: "Edit official series name" });
   await expect(editOfficialSeries).toBeVisible();
   await expect(editOfficialSeries).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Copy Series into Official series name" })).toHaveCount(0);
   await editOfficialSeries.click();
   await expect(editOfficialSeries).toHaveAttribute("aria-expanded", "true");
   const officialSeries = page.getByRole("textbox", { name: "Official series name" });
   await expect(officialSeries).toHaveValue("Teenage Mutant Ninja Turtles");
   const officialSeriesHeading = page.locator(".metadata-official-series-heading");
-  const copySeries = officialSeriesHeading.getByRole("button", { name: "Copy Series into Official series name" });
+  const seriesFieldLabel = page.locator(".metadata-field-name").filter({ has: editOfficialSeries });
+  const copySeries = seriesFieldLabel.getByRole("button", { name: "Copy Series into Official series name" });
   await expect(officialSeriesHeading.getByText("Official series name")).toBeVisible();
   await expect(copySeries).toBeVisible();
+  await expect(officialSeriesHeading.getByRole("button", { name: "Copy Series into Official series name" })).toHaveCount(0);
   await expect(copySeries).toHaveText("");
   await expect(copySeries.locator("svg")).toBeVisible();
   await expect(page.locator(".metadata-official-series-input-wrap")).toHaveCount(0);
@@ -999,7 +1002,11 @@ test("rename previews filenames and requires confirmation before applying", asyn
   await startWorkspaceAction(page, "Rename");
 
   await expect(page.getByRole("heading", { name: "Rename selected comics" })).toBeVisible();
-  await expect(page.getByText("Batman #001 (2024).cbz")).toBeVisible();
+  const manualFilename = page.getByRole("textbox", { name: "New filename for Batman 001.cbz" });
+  await expect(manualFilename).toHaveValue("Batman #001 (2024)");
+  await manualFilename.fill("Batman Special Edition");
+  await page.getByRole("button", { name: "Refresh preview" }).click();
+  await expect(manualFilename).toHaveValue("Batman Special Edition");
   await page.getByRole("button", { name: "Apply rename" }).click();
 
   const confirmation = page.getByRole("alertdialog", { name: "Rename selected comic files?" });
@@ -1008,6 +1015,7 @@ test("rename previews filenames and requires confirmation before applying", asyn
 
   await expect.poll(() => state.requests.some((request) =>
     request.method === "POST" && request.pathname === "/api/comics/rename"
+      && request.body?.filename_overrides?.[comicPath] === "Batman Special Edition"
   )).toBe(true);
 });
 
