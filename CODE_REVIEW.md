@@ -6,6 +6,16 @@
 
 **Verification context:** The last full Application CI run, #52119454600, passed all seven jobs on the PR #406 application changes, including 557 backend tests, frontend identification tests, 33 Playwright workflows, production build, repository integrity, Compose and branding validation, Docker build, and Docker smoke test. The latest main-branch run, #52119923408, was triggered by a documentation-only commit. It passed repository integrity and change detection, while application and Docker jobs were correctly skipped. The current main application code is unchanged from the fully tested PR #406 application changes. The actual image deployed by the owner cannot be established from repository state alone.
 
+## ComicInfo save reconstruction review, 2026-12-27
+
+**Priority: High, correctness**
+
+The reported CBZ save failure exposed a mismatch between the documented clean-save contract and the serializer implementation. The previous serializer parsed the source XML and mutated/reused recognized elements in place. It removed unsupported elements and attributes, but retained supported elements with their original tag spelling and nested structure. That allowed a legacy lowercase `<writer>` to reach the pinned v2.0 schema validator and fail.
+
+**Approved correction in PR #410:** Parse source XML into normalized metadata values, merge the requested field updates, then construct a new XML tree exclusively from the canonical metadata field contract and normalized page records. No source XML element objects, root attributes, child attributes, nested markup, or source ordering are reused. Preserve supported values, including the explicitly supported ComicForge `OfficialSeries` extension; discard unknown and read-only draft extensions as before. Validate the newly serialized document against the pinned v2.0 schema, with the existing narrow OfficialSeries validation exception.
+
+Regression coverage verifies case-insensitive legacy fields, complete tree reconstruction, removal of source-only attributes/nested markup, retained page metadata with canonical attributes, and rejection of duplicate recognized fields. Full backend and application CI results are required before merge.
+
 ## Findings
 
 ### 1. Runtime and CI version coverage do not fully align
