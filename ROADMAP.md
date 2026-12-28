@@ -2,6 +2,8 @@
 
 **Bulk Edit workspace menu boundary:** Start remains in the primary row. The More marker follows Start, so Edit, Auto Run, Rename and Move are always grouped under More in that order. Desktop and mobile share the same menu definition, with no action behavior or backend contract changes.
 
+**Rename workspace menu boundary:** Start and Refresh Preview remain in the primary row. The More marker follows Refresh Preview, so Edit, Auto Run, Bulk Edit and Move are always grouped under More in that order. Desktop and mobile share the same menu definition, with no action behavior or backend contract changes.
+
 ## Workspace navigation follow-up
 
 - [x] Add dedicated Auto Run, Bulk Edit, Rename and Move menu definitions to the centralized frontend menu library.
