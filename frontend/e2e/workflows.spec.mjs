@@ -263,7 +263,7 @@ async function launchApp(page, options = {}) {
     if (pathname === "/api/jobs/browser-test-job/updates" && options.autoRunCompleted) {
       return json({
         job: { id: "browser-test-job", status: "completed", options: { dry_run: false, remove_completed_from_selection: false } },
-        items: [{ id: 1, path: comicPath, status: "unmatched" }],
+        items: [{ id: 1, path: comicPath, status: options.autoRunStatus ?? "unmatched" }],
         events: [],
         next_after_id: 0,
         has_more: false,
@@ -752,6 +752,47 @@ test("Auto Run status labels are cleared when leaving its workspace", async ({ p
 
   await startWorkspaceAction(page, "Edit");
   await expect(fileRow.locator(".auto-run-file-status")).toHaveCount(0);
+});
+
+test("Selected Files status labels stay separate from inspection checkmarks on desktop and mobile", async ({ page }) => {
+  const assertRowLayout = async (testPage, width) => {
+    await testPage.setViewportSize({ width, height: 844 });
+    await launchApp(testPage, { autoRunCompleted: true, autoRunStatus: "unchanged" });
+    await openComic(testPage);
+    await startWorkspaceAction(testPage, "Auto Run");
+    await clickWorkspaceOption(testPage, "Start");
+
+    if (width <= 680) {
+      await testPage.getByRole("button", { name: "Open file selection" }).click();
+    }
+
+    const row = testPage.locator(".selected-file-row").filter({ hasText: comicPath });
+    const statusLabel = row.locator(".auto-run-file-status");
+    const checkmark = row.locator(".file-valid");
+    await expect(statusLabel).toHaveText("Unchanged");
+    await expect(statusLabel).toHaveCSS("max-width", "none");
+    await expect(statusLabel).toHaveCSS("overflow", "visible");
+    await expect(statusLabel).toHaveCSS("white-space", "nowrap");
+    await expect(checkmark).toBeVisible();
+    await expect(row.locator('.selected-file input[type="checkbox"]')).toHaveCount(0);
+
+    const statusBounds = await statusLabel.boundingBox();
+    const checkmarkBounds = await checkmark.boundingBox();
+    const buttonBounds = await row.locator(".selected-file").boundingBox();
+    expect(statusBounds).not.toBeNull();
+    expect(checkmarkBounds).not.toBeNull();
+    expect(buttonBounds).not.toBeNull();
+    expect(statusBounds.x + statusBounds.width).toBeLessThanOrEqual(checkmarkBounds.x);
+    expect(checkmarkBounds.x + checkmarkBounds.width).toBeLessThanOrEqual(buttonBounds.x + buttonBounds.width);
+  };
+
+  await assertRowLayout(page, 1280);
+  const mobilePage = await page.context().newPage();
+  try {
+    await assertRowLayout(mobilePage, 390);
+  } finally {
+    await mobilePage.close();
+  }
 });
 
 test("Replace Cover accepts modal-wide paste without focus and preserves browse and drag-and-drop", async ({ page }) => {
