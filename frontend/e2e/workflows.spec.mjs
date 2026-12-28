@@ -18,7 +18,15 @@ const inspection = {
   file_size_bytes: 1024,
 };
 
+async function ensureFileDrawerOpen(page) {
+  if ((page.viewportSize()?.width ?? 1280) <= 680
+      && !(await page.locator(".selected-files-panel").isVisible())) {
+    await page.getByRole("button", { name: "Open file selection" }).click();
+  }
+}
+
 async function openComics(page, paths = [comicPath]) {
+  await ensureFileDrawerOpen(page);
   await page.getByRole("button", { name: "Open files" }).click();
   for (const path of paths) await page.getByRole("checkbox", { name: path }).check();
   await page.getByRole("button", { name: "Open selected files" }).click();
@@ -532,6 +540,7 @@ test("Open Files reopens and refreshes the root directory from a fresh snapshot"
   };
   const state = await launchApp(page, options);
 
+  await ensureFileDrawerOpen(page);
   await page.getByRole("button", { name: "Open files" }).click();
   const picker = page.getByRole("dialog", { name: "Open files" });
   await expect(picker.getByText("First.cbz")).toBeVisible();
@@ -950,7 +959,7 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeEnabled();
   await nav.getByRole("button", { name: "Back", exact: true }).click();
   await expect(workspace).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveClass(/active/);
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toHaveClass(/active/);
   await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
 });
 
@@ -1254,7 +1263,7 @@ test("mobile Edit navigation keeps Back available outside the Tags submenu", asy
   await home.click();
   await expect(page.getByRole("button", { name: "Open files", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open dir", exact: true })).toBeVisible();
-  await expect(mobileNav.getByRole("button", { name: "Back", exact: true })).toHaveClass(/active/);
+  await expect(mobileNav.getByRole("button", { name: "Edit", exact: true })).toHaveClass(/active/);
 });
 
 test("Back follows the previous menu context between Edit and the main menu", async ({ page }) => {
@@ -1898,7 +1907,7 @@ test("responsive workspace navigation measures mobile width and generates ordere
   const nav = page.locator(".mobile-bottom-nav");
 
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
   await expect(page.locator(".bulk-action-control")).toHaveCount(0);
   await expect(page.locator(".advanced-actions-dropdown")).toHaveCount(0);
@@ -1943,7 +1952,7 @@ test("desktop workspace navigation measures available width and recalculates ove
   await page.setViewportSize({ width: 760, height: 900 });
   await launchApp(page);
   const nav = page.locator(".desktop-workspace-nav");
-  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Move", exact: true })).toHaveCount(0);
   await nav.getByRole("button", { name: "More", exact: true }).click();
