@@ -78,6 +78,43 @@ Do not add a database or table merely to match a mockup screen. Persist new data
 - On mobile, selecting a multi-file tool enters selection mode. Tapping the active tool option again launches it once the selection is valid.
 - Do not create a second selected-comics list inside action workspaces. Operation-specific Rename/Move preview rows are retained.
 
+## Verified production API mapping
+
+The following routes were verified in the current backend source. These are the existing integration points to reuse unless a later screen audit proves a contract gap.
+
+| UI operation | Existing API contract |
+|---|---|
+| Browse mapped folders/files | `GET /api/files` |
+| Discover comic files in a folder | `GET /api/comics/discover-folder` |
+| Inspect selected mapped archives | `POST /api/comics/inspect-mapped` |
+| Inspect a folder | `POST /api/comics/inspect-folder` |
+| Load metadata field groups | `GET /api/comics/metadata-fields` |
+| Compare proposed metadata | `POST /api/comics/metadata-comparison` |
+| Save ComicInfo metadata | `POST /api/comics/save-metadata` |
+| Save metadata with cover replacement | `POST /api/comics/save-metadata-with-cover` |
+| Clear/delete ComicInfo tags | `POST /api/comics/delete-tags` |
+| Repair legacy metadata | `POST /api/comics/repair-metadata` |
+| ComicVine status and identification | `GET /api/providers/comicvine/status`, `POST /api/providers/comicvine/search`, `POST /api/providers/comicvine/issues`, `POST /api/providers/comicvine/cross-volume`, `POST /api/providers/comicvine/issue-metadata` |
+| Create/list/recover Auto Run jobs | `POST /api/jobs`, `GET /api/jobs`, `GET /api/jobs/latest-finished`, `GET /api/jobs/{job_id}`, `GET /api/jobs/{job_id}/updates`, `GET /api/jobs/{job_id}/events` |
+| Retry a failed Auto Run item | `POST /api/jobs/{job_id}/items/{item_id}/retry` |
+| Rename example, preview and apply | `POST /api/comics/rename-example`, `POST /api/comics/rename-preview`, `POST /api/comics/rename` |
+| Move preview and apply | `POST /api/comics/move-preview`, `POST /api/comics/move` |
+| Read/write application settings | `GET /api/settings`, `PUT /api/settings` |
+| Read/clean/clear provider cache | `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache`, `DELETE /api/cache/{category}` |
+
+The UI may compose these operations, but it must not reproduce backend validation, filename collision checks, mapped-path safety, provider rate limiting, metadata comparison or job lifecycle logic in the browser.
+
+## Current production presentation gaps identified
+
+The production application already has the domain operations, but some redesigned workspace layouts are not yet reflected in the component presentation:
+- Auto Run is currently hosted by `AutoRunModal.tsx`; the approved redesign presents it as a workspace with the existing run modes, options, sequential progress, stage/activity detail, completion counts and retry behavior.
+- Bulk Edit is currently hosted by `BulkMetadataEditor.tsx`; the approved redesign presents the five metadata groups and production field controls as a workspace, retaining blank-clearing confirmation and per-file results.
+- Rename is rendered from `App.tsx` and already has a workspace-style presentation, but it must be checked against the approved compact settings, editable per-file preview, validation and result layout.
+- Move uses `MoveWorkspace.tsx`; preserve its existing safe preview/apply behavior while aligning its presentation to the approved design. The owner has explicitly said not to redesign the current Move interaction without a new request.
+- Identify already has Series, Issues and Review stages in `App.tsx`; migration is visual parity and verified API binding, not a new identification engine.
+
+These are frontend presentation changes. Existing backend services and persistence remain in place unless a verified integration gap requires a narrowly scoped backend change.
+
 ## Phased delivery
 
 ### Phase 1: Navigation and application shell
@@ -100,8 +137,8 @@ Do not add a database or table merely to match a mockup screen. Persist new data
 - [ ] Verify provider rate limits, history rules, error states and no-write-before-confirmation behavior.
 
 ### Phase 4: Multi-file workspaces
-- [ ] Auto Run visual parity and existing job lifecycle.
-- [ ] Bulk Edit parity and backend-authoritative metadata writes.
+- [ ] Move Auto Run from modal presentation into the redesigned workspace while preserving the existing job lifecycle.
+- [ ] Move Bulk Edit from modal presentation into the redesigned workspace while preserving all production field and save behavior.
 - [ ] Rename parity, saved preferences, preview, validation and apply.
 - [ ] Move parity, preview, folder selection, per-file overrides and safe apply.
 - [ ] Verify the same file selection drives each workflow without duplicate lists.
