@@ -1,3 +1,5 @@
+**Production redesign migration, Phase 2:** Active. The latest focused follow-up adds lazy cover thumbnails and inspection-derived Series, issue, and year context to the production comic selection rows, reusing the existing cover-preview endpoint without backend or persistence changes. The wider Home/file-panel and five-group metadata-editor parity review remains outstanding.
+
 **Rename filename editing and Official Series copy control:** Completed in merged PR #402. Per-comic filename overrides remain local to the rename preview, preserve the source archive extension, and are revalidated by the backend before apply. The Series copy icon is visible only while the Official Series editor is expanded, beside its edit pencil.
 
 **TypeScript 7 CI compatibility correction:** Verified in merged PR #398. The focused `test:matching` script uses `--ignoreConfig` for file-list compiler invocations, while the production `tsc -b` build remains project-configured. Frontend tests, production build, and post-merge Application CI run #1852 passed.
