@@ -2,7 +2,7 @@
 
 This catalog is derived from `frontend/src/App.tsx` on the current baseline. It records what existing navigation controls do so the visual designer can refer to stable action IDs instead of inventing behavior.
 
-The action IDs below are design-contract identifiers. They are not yet a production action registry or executable API.
+The action IDs below are stable design-contract identifiers referenced by the canonical `optionLibrary`. The mockup's `actionRegistry` documents these contracts but is not an executable API or production registry.
 
 | Action ID | Existing behavior | Important availability/behavior |
 |---|---|---|
@@ -23,6 +23,29 @@ The action IDs below are design-contract identifiers. They are not yet a product
 | `open-activity-center` | Open the Activity Center from its header control. | Separate header control, not part of the workspace menu. |
 | `open-settings` | Open Settings from its header control. | Separate header control, not part of the workspace menu. |
 
+## Canonical option mapping
+
+| Canonical option ID | Label | Action ID |
+|---|---|---|
+| `home` | Home | `navigate-home` |
+| `edit` | Edit | `navigate-edit` |
+| `actions` | Actions | `open-actions-context` |
+| `identify` | Identify | `start-identification` |
+| `tags` | Tags | `open-edit-tags-context` |
+| `save` | Save | `save-active-metadata` |
+| `back-from-tags` | Back | `close-edit-tags-context` |
+| `reject-changes` | Reject Changes | `reject-active-metadata-changes` |
+| `clear-all-tags` | Clear All Tags | `clear-active-comicinfo-tags` |
+| `delete-xml` | Delete XML | `delete-active-comicinfo-xml` |
+| `auto-run` | Auto Run | `start-auto-run` |
+| `bulk-edit` | Bulk Edit | `open-bulk-edit` |
+| `rename` | Rename | `open-rename` |
+| `move` | Move | `open-move` |
+| `activity-center` | Activity Center | `open-activity-center` |
+| `settings` | Settings | `open-settings` |
+
+Each canonical option is defined once. Section placement is represented by `sections[].optionIds`. Context-specific disabled conditions are stored in `optionOverrides` for that section. Header controls reference `activity-center` and `settings` from the same library without moving them into workspace navigation.
+
 ## Current contextual structure
 
 - **Main:** Home, Edit, Actions.
@@ -34,7 +57,7 @@ The action IDs below are design-contract identifiers. They are not yet a product
 
 ## Implementation notes
 
-- The current desktop workspace menu and mobile contextual menu are not yet one shared rendered menu. The catalog/configuration records their current contexts without claiming they are already unified.
+- The current production desktop workspace menu and mobile contextual menu are not yet one shared rendered menu. The canonical option library is a mockup design model and does not claim production renderers already consume it.
 - Mobile Actions reuses the existing selected-file list. It does not create a second file-selection list.
 - Desktop workspace actions and mobile action options have different current disabled-state conditions. The eventual shared implementation must preserve correct context-specific availability while using the same action behavior.
 - The desktop navigation currently uses Edit plus the four items in `workspaceActionItems`.
