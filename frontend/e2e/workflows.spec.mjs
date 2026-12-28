@@ -357,6 +357,21 @@ test("file selection heading follows the active single-file or multi-file worksp
   await expect(selectionHeading).toHaveText("Select Files for Action");
 });
 
+test("comic selection rows show lazy cover previews and inspected metadata", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+
+  const row = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await expect(row.locator(".selected-file-copy strong")).toHaveText(comicPath);
+  await expect(row.locator(".selected-file-copy small")).toHaveText("Batman · #1 · 2024");
+
+  const cover = row.locator(".selected-file-thumbnail img");
+  await expect(cover).toHaveAttribute("loading", "lazy");
+  await expect.poll(() => cover.evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect(cover).toHaveAttribute("src", new RegExp("/api/comics/cover-preview\\?path="));
+});
+
+
 test("mobile Home keeps Open files and Open dir actions visible and usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
