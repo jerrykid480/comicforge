@@ -8,7 +8,7 @@ This standalone prototype explores a visual refresh while preserving the current
 - Desktop displays up to five options; mobile displays up to three. Remaining options are automatically grouped under **More**, preserving order. More includes both its icon and visible text label and is highlighted when its active destination is in overflow.
 - The current prototype's old Actions context is historical and is being retired. Production actions are direct menu options, not a separate Actions mode.
 - The Edit and Edit Tags contexts retain their existing option order. The old Actions context remains in this prototype as historical demo code only; it is not part of the approved target.
-- The shared 5/3 production navigation is being integrated in PR #433. This standalone prototype still contains demo-only interactions and must not be treated as the source of real operation behavior.
+- The shared 5/3 production navigation was migrated in merged PR #433 and parity work continued through PR #441. The standalone prototype remains demo-only and must not be treated as the source of real operation behavior.
 
 ## Design constraints reflected in this revision
 
