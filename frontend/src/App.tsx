@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
-import { MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, getResponsiveWorkspaceMenu, type MenuOptionId } from "./navigation/menuOptionLibrary";
+import { EDIT_WORKSPACE_MENU_OPTIONS, MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, getResponsiveWorkspaceMenu, type MenuOption, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
 import { createMenuContextHistory } from "./navigation/menuContextHistory";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
@@ -89,16 +89,18 @@ function AppContent() {
   const [mobileFilesOpen, setMobileFilesOpen] = useState(false);
   const mobileFileDrawerTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit">("edit");
+  const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
   useLayoutEffect(() => {
     const nav = isDesktop ? desktopWorkspaceNavRef.current : mobileWorkspaceNavRef.current;
     const measure = isDesktop ? desktopWorkspaceMeasureRef.current : mobileWorkspaceMeasureRef.current;
-    if (!nav || !measure) return;
+    if (!nav || !measure || editTagsMenuOpen) return;
+    const activeOptions = mobileNavActive === "edit" ? EDIT_WORKSPACE_MENU_OPTIONS : MAIN_WORKSPACE_MENU_OPTIONS;
     const updateVisibleCount = () => {
       const navStyle = window.getComputedStyle(nav);
       const availableWidth = Math.max(0, nav.clientWidth - (Number.parseFloat(navStyle.paddingLeft) || 0) - (Number.parseFloat(navStyle.paddingRight) || 0));
       const optionWidths = Array.from(measure.querySelectorAll<HTMLElement>("[data-workspace-option]")).map((element) => element.getBoundingClientRect().width);
       const moreWidth = measure.querySelector<HTMLElement>("[data-workspace-more]")?.getBoundingClientRect().width ?? 0;
-      if (optionWidths.length !== MAIN_WORKSPACE_MENU_OPTIONS.length || !moreWidth) return;
+      if (optionWidths.length !== activeOptions.length || !moreWidth) return;
       const gap = isDesktop ? Number.parseFloat(navStyle.columnGap) || 0 : 0;
       const fits = (count: number, includeMore: boolean) => {
         const widths = optionWidths.slice(0, count);
@@ -124,9 +126,8 @@ function AppContent() {
       .forEach((element) => observer.observe(element));
     updateVisibleCount();
     return () => observer.disconnect();
-  }, [isDesktop, mobileNavActive]);
+  }, [isDesktop, mobileNavActive, editTagsMenuOpen]);
   const [editSaveRequest, setEditSaveRequest] = useState(0);
-  const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
   const [menuContextHistory] = useState(() => createMenuContextHistory<MenuContext>("edit"));
 
   function applyMenuContext(context: MenuContext) {
@@ -534,9 +535,6 @@ function AppContent() {
     }
   }
 
-  type WorkspaceAction = "home" | "edit" | "auto-run" | "bulk-edit" | "rename" | "move";
-
-  const workspaceActionItems = MAIN_WORKSPACE_MENU_OPTIONS;
 
   function returnToEditWorkspace() {
     if (workspaceNavigationLocked) return;
@@ -608,9 +606,6 @@ function AppContent() {
     dispatchMenuAction(menuActionRegistry, MENU_OPTION_LIBRARY[optionId].actionId);
   };
 
-  function handleWorkspaceAction(action: WorkspaceAction) {
-    runMenuOption(action);
-  }
   const handleMetadataDraftChange = useCallback((path: string, draft: PendingMetadataDraft | null) => {
     setPendingMetadataChanges((current) => {
       if (!draft) {
@@ -1796,22 +1791,30 @@ function AppContent() {
     );
   }
 
-  const renderWorkspaceNavigation = (isMobile = false) => {
-    const { visible, overflow } = getResponsiveWorkspaceMenu(workspaceMenuVisibleCount);
+  const renderWorkspaceNavigation = (isMobile = false, options: readonly MenuOption[] = MAIN_WORKSPACE_MENU_OPTIONS) => {
+    const { visible, overflow } = getResponsiveWorkspaceMenu(workspaceMenuVisibleCount, options);
     const MoreIcon = MORE_MENU_PRESENTATION.icon;
-    const renderOption = (option: typeof workspaceActionItems[number], inMenu = false) => {
+    const renderOption = (option: MenuOption, inMenu = false) => {
       const Icon = option.icon;
       const isActive = option.id === "home"
         ? mobileNavActive === "home" && desktopSection === "edit"
         : option.id === "edit"
           ? mobileNavActive === "edit" && desktopSection === "edit"
-          : desktopSection === option.id;
+          : option.id === "identify"
+            ? identifyOpen
+            : option.id === "tags"
+              ? editTagsMenuOpen
+              : desktopSection === option.id;
+      const disabled = workspaceNavigationLocked
+        || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))
+        || (option.id === "identify" && (!activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen))
+        || (option.id === "save" && (!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending));
       return <button key={option.id} type="button" role={inMenu ? "menuitem" : undefined}
         data-workspace-visible-option={!inMenu ? option.id : undefined}
         className={isActive ? "active" : ""}
         aria-current={isActive ? "page" : undefined}
-        disabled={workspaceNavigationLocked || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))}
-        onClick={() => handleWorkspaceAction(option.id as WorkspaceAction)}
+        disabled={disabled}
+        onClick={() => { if (inMenu) setMoreMenuOpen(false); runMenuOption(option.id); }}
       ><Icon size={18} /><span>{option.label}</span></button>;
     };
     return <>
@@ -1830,7 +1833,7 @@ function AppContent() {
       <div ref={isMobile ? mobileWorkspaceMeasureRef : desktopWorkspaceMeasureRef}
         className={`workspace-nav-measure ${isMobile ? "mobile-bottom-nav main-menu" : "desktop-workspace-nav"}`}
         aria-hidden="true">
-        {workspaceActionItems.map((option) => {
+        {options.map((option) => {
           const Icon = option.icon;
           return <button key={option.id} type="button" tabIndex={-1} data-workspace-option={option.id}>
             <Icon size={18} /><span>{option.label}</span>
@@ -1854,25 +1857,20 @@ function AppContent() {
     return <button type="button" className={active ? "active" : ""} aria-current={active ? "page" : undefined} disabled={disabled} onClick={() => runMenuOption(optionId)}><Icon size={18} /><span>{option.label}</span></button>;
   };
 
-  const renderEditActionButtons = () => editTagsMenuOpen ? (
+  const renderEditTagsActionButtons = () => (
     <>
       {renderMenuOptionButton("back", workspaceNavigationLocked)}
       {renderMenuOptionButton("reject-changes", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending)}
       {renderMenuOptionButton("clear-all-tags", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending)}
       {renderMenuOptionButton("delete-xml", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml")}
     </>
-  ) : (
-    <>
-      {renderMenuOptionButton("back", workspaceNavigationLocked)}
-      {renderMenuOptionButton("identify", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen)}
-      {renderMenuOptionButton("tags", workspaceNavigationLocked)}
-      {renderMenuOptionButton("save", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending)}
-    </>
   );
 
-  const renderContextualWorkspaceNavigation = (isMobile = false) => mobileNavActive === "edit"
-    ? renderEditActionButtons()
-    : renderWorkspaceNavigation(isMobile);
+  const renderContextualWorkspaceNavigation = (isMobile = false) => editTagsMenuOpen
+    ? renderEditTagsActionButtons()
+    : mobileNavActive === "edit"
+      ? renderWorkspaceNavigation(isMobile, EDIT_WORKSPACE_MENU_OPTIONS)
+      : renderWorkspaceNavigation(isMobile);
 
   // Keep the browser/device Back button inside the mobile workspace.
   // A history entry acts as a lightweight navigation boundary, while the
@@ -2728,7 +2726,7 @@ function AppContent() {
         </section>
         <nav ref={mobileWorkspaceNavRef}
           className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`}
-          style={mobileNavActive === "home" ? { gridTemplateColumns: `repeat(${workspaceMenuVisibleCount + (workspaceMenuVisibleCount < MAIN_WORKSPACE_MENU_OPTIONS.length ? 1 : 0)}, minmax(0, 1fr))` } : undefined}
+          style={!editTagsMenuOpen ? { gridTemplateColumns: `repeat(${workspaceMenuVisibleCount + (workspaceMenuVisibleCount < (mobileNavActive === "edit" ? EDIT_WORKSPACE_MENU_OPTIONS.length : MAIN_WORKSPACE_MENU_OPTIONS.length) ? 1 : 0)}, minmax(0, 1fr))` } : undefined}
           aria-label="Mobile navigation">
           {renderContextualWorkspaceNavigation(true)}
         </nav>

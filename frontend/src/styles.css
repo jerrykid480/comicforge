@@ -1347,9 +1347,9 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Main navigation columns are calculated from the measured option widths. */
 
 
-/* The shared Edit and Edit Tags contexts use four navigation options. */
+/* Edit uses seven responsive actions; the nested Tags menu uses four controls. */
 @media (max-width:680px) {
-  .mobile-bottom-nav.edit-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .mobile-bottom-nav.edit-open { grid-template-columns:repeat(7,minmax(0,1fr)); }
   .mobile-bottom-nav.tags-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 
