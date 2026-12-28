@@ -6,6 +6,7 @@
 2. Store its reusable specification, menu baseline, action catalog and decisions under `mockups/menu-designer/`.
 3. Keep all files for this tool under `mockups/` so the current CI classifier treats changes as documentation-only.
 4. Maintain one canonical option library. Sections reference stable option IDs, and desktop/mobile reuse those same definitions.
+5. `Back` is a reusable navigation option that returns to the previously active menu/context. Its destination is determined by navigation state, not hard-coded to a specific submenu.
 5. Use named sections/contexts so options, availability and behavior are easy to manage.
 6. Preferred visible option counts are five for wide desktop and three for mobile. Actual visible counts must adapt to available width.
 7. Overflow options are automatically grouped under More, preserving order and action behavior.
@@ -30,6 +31,7 @@
 ## Canonical option library decision
 
 - Each menu option is defined once in `menu-config.json` under `optionLibrary`, with a stable ID, label, icon, action ID, description and layout eligibility.
+- The canonical `back` option uses the `navigate-back` action contract. Its destination is contextual and reusable across sections; the former `back-from-tags` ID is retained only as a legacy alias to `back`.
 - Sections contain ordered references to option IDs, not copied option records.
 - Context-specific disabled conditions belong to section-level overrides. They do not create duplicate option definitions or change the option's action.
 - `actionRegistry` is a design-time catalog of action contracts only. It is not executable code and does not claim that a production registry exists.
