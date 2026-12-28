@@ -40,7 +40,7 @@ The mockup determines wide/narrow presentation from the workspace container widt
 
 ## Stable identity and configuration
 
-Use stable IDs for the shared header and each panel. IDs are identifiers, not display labels. Display labels may be revised without changing the identity of the underlying element.
+Use separate stable IDs for the shared header, each panel slot, and each reusable display component. A panel ID identifies a placement slot; a component ID identifies the actual display unit placed inside it. IDs are identifiers, not display labels. Display labels may be revised without changing the identity of the underlying element.
 
 The mockup demonstrates these IDs:
 
@@ -55,7 +55,7 @@ The mockup demonstrates these IDs:
 
 These are the registered component IDs in the mockup library. They are stable within the prototype but are not automatically final production IDs. Before production implementation, inspect the actual workspace contents and confirm the production registry contract. Avoid encoding display order or a particular screen size into an ID.
 
-The shared shell should receive a workspace definition that identifies its header and one or two panels. Each panel definition should provide its stable ID, display name, and content. Workspace-specific components own their content and behavior; the shared shell owns layout, responsive switching, panel navigation, and state-preserving presentation.
+The shared shell should receive a workspace definition that identifies its header and one or two panels. Each panel definition should provide its stable panel ID, display name, and ordered component IDs. The component library resolves those IDs to display content and behavior. Workspace-specific components own their content and behavior; the shared shell owns layout, responsive switching, panel navigation, and state-preserving presentation.
 
 ## Workspace component library and configuration
 
@@ -102,7 +102,7 @@ The Auto Run first panel contains two independently registered components, Curre
 ### Auto Run
 
 - The header identifies the Auto Run Workspace and retains its relevant workspace actions/context.
-- Auto Run has exactly two workspace panels. **Panel 1** contains both the `current-comic` and `identification-stages` content sections together on the same screen. **Panel 2** is `activity`.
+- Auto Run has exactly two workspace panels. **Panel 1** contains the separately registered `current-comic` and `identification-stages` components together on the same screen. **Panel 2** contains the `activity` component.
 - The `current-comic` section contains the comic currently being processed and its identification context. The `identification-stages` section communicates the per-comic stages and their states. These are two content sections within panel one, not separate workspace panels or swipe destinations.
 - The `activity` panel shows the event log for the comic currently being processed, including completed, active, and pending steps. It is the second complete workspace panel on narrow screens.
 - Overall Auto Run job progress, percentage, and job-level totals remain in Activity Center. The Activity panel is a per-comic event log, not a duplicate job-progress display.
@@ -110,7 +110,7 @@ The Auto Run first panel contains two independently registered components, Curre
 ### Identify
 
 - Identify uses exactly two workspace panels beneath the persistent header.
-- **Panel 1: Current Comic and Activity** combines the selected archive's current comic/file context, filename-derived hints, match status, and the identification activity log. Do not split Activity into a third workspace panel.
+- **Panel 1: Current Comic and Activity** contains two separately registered components: the selected archive's current comic/file context, filename-derived hints, and match status; plus the identification activity log. Do not split Activity into a third workspace panel.
 - **Panel 2: Identification Review** contains three clickable stages inside the panel. These are steps within panel two, not three workspace panels:
   1. **Series:** show the ComicVine series candidates and let the user select the correct series.
   2. **Issue:** show issue candidates for the selected series and let the user select the matching issue.
