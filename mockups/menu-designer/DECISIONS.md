@@ -81,3 +81,7 @@ Production menu definitions may include a structural More marker. Options before
 ## Edit workspace More boundary
 
 The Edit workspace uses the same structural More marker as Auto Run, Bulk Edit, Rename and Move. Identify, Tags and Save are the primary actions; Auto Run, Bulk Edit, Rename and Move are always placed in More, in that order. The marker is a placement boundary, not an option or action. This applies to the shared desktop/mobile workspace menu definition and preserves existing action dispatch and availability rules.
+
+## Bulk Edit workspace More boundary
+
+The Bulk Edit workspace keeps Start as its primary action. The structural More marker follows Start, placing Edit, Auto Run, Rename and Move in More in that order. This is a placement-only rule shared by desktop and mobile, preserving existing action dispatch and availability rules.
