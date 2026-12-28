@@ -723,8 +723,11 @@ test("Auto Run uses configuration and activity panels without duplicating select
   await expect(autoRun.getByText(comicPath, { exact: true })).toHaveCount(0);
   await clickWorkspaceOption(page, "Start");
 
-  await expect(autoRun.getByText("Run complete", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-summary")).toBeVisible();
+  await expect(autoRun.getByRole("progressbar")).toHaveCount(0);
+  await expect(autoRun.getByText(/completed · \d+%/)).toHaveCount(0);
+  await expect(autoRun.locator(".workspace-panel")).toHaveCount(2);
+  await expect(autoRun.locator(".workspace-panel-heading")).toHaveCount(2);
   await expect.poll(() => state.requests.some((request) =>
     request.method === "POST" && request.pathname === "/api/jobs"
       && request.body?.items?.[0]?.path === comicPath
