@@ -265,3 +265,6 @@ PR #433 removes the remaining duplicate Edit actions: the old detail-header tool
 
 
 Frontend CI follow-up: update Playwright navigation setup for shared Edit context and multi-file selection. Await the next full CI run before merge.
+
+
+Frontend CI follow-up: two mobile tests were corrected to use the Edit context already established by `openComic()`, rather than looking for a redundant Edit button. Home visibility, Tags submenu behavior, and save-time locking remain covered. Await full CI rerun.
