@@ -202,3 +202,8 @@ Use the existing header X as the sole close control for Bulk Edit, including aft
 - The frontend owns presentation and dispatches stable action IDs to existing handlers. The backend owns domain rules and operations. Do not move menu definitions to the backend.
 - Reuse existing backend APIs and database ownership. Do not add database tables or new stores merely to match the redesign.
 - The owner-approved full visual migration is tracked in `docs/REDESIGN_MIGRATION.md` and is delivered in independently testable phases.
+
+
+## Single Edit action surface, 2026-12-27
+
+The shared Edit navigation is the sole action surface for Home, Identify, Tags and Save. Do not reintroduce a detail-header toolbar, duplicate Save button in the metadata editor, fixed mobile Save dock, or legacy Actions dropdown. The metadata editor may show passive save state and errors, but operation triggers belong to the canonical menu and dispatch through the existing handlers.
