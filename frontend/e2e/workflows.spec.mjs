@@ -511,8 +511,8 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail an
 
   const coverActionRow = page.locator(".metadata-cover-action");
   await expect(coverActionRow).toHaveClass(/has-replacement/);
-  // Desktop layout exposes Save in the detail header, not in the hidden editor footer.
-  const saveButton = page.locator(".desktop-edit-action-menu-top").getByRole("button", { name: "Save", exact: true });
+  // Save is a canonical Edit navigation option, not a detail-header toolbar action.
+  const saveButton = page.locator(".desktop-workspace-nav").getByRole("button", { name: "Save", exact: true });
   await expect(saveButton).toBeEnabled();
   await saveButton.click();
   await expect.poll(() => coverPreview.getAttribute("src")).not.toBe(originalSrc);
