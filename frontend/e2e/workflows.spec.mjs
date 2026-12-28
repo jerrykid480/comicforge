@@ -142,6 +142,20 @@ async function launchApp(page, options = {}) {
     if (pathname === "/api/jobs/activity-history-job" && method === "GET" && options.autoRunHistory) {
       return json(options.autoRunHistory.snapshot);
     }
+    if (pathname === "/api/jobs/activity-history-job/items/3/retry" && method === "POST" && options.autoRunHistory) {
+      options.autoRunHistory.snapshot.job.status = "queued";
+      options.autoRunHistory.snapshot.items = options.autoRunHistory.snapshot.items.map((item) =>
+        item.id === 3 ? { ...item, status: "pending", error: undefined } : item
+      );
+      options.autoRunHistory.jobs = options.autoRunHistory.jobs.map((job) => ({
+        ...job,
+        status: "queued",
+        failed_item_count: 0,
+        pending_items: 1,
+        updated_at: new Date().toISOString(),
+      }));
+      return json({ status: "queued" });
+    }
     if (pathname === "/api/jobs") return json({ jobs: [] });
     if (pathname === "/api/settings" && method === "GET") {
       return json({
@@ -1186,6 +1200,35 @@ test("Auto Migration setting is saved from the Inspection settings section", asy
     request.pathname === "/api/settings" &&
     request.body?.auto_repair === true
   )).toBe(true);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Settings" }).click();
+  const persistedSettings = page.getByRole("dialog", { name: "Settings" });
+  await persistedSettings.getByRole("button", { name: "Inspection" }).click();
+  await expect(persistedSettings.getByRole("switch", { name: "Auto Repair" })).toBeChecked();
+});
+
+test("file renaming preferences persist after reloading Settings", async ({ page }) => {
+  const state = await launchApp(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  let settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("button", { name: "File renaming" }).click();
+
+  const format = settings.getByRole("textbox", { name: "Format" });
+  await format.fill("{series} Vol {volume} #{issue}");
+  await settings.getByLabel("Issue number padding").selectOption("4");
+  await settings.getByLabel("Volume number padding").selectOption("3");
+  await expect.poll(() => state.settings.rename_format).toBe("{series} Vol {volume} #{issue}");
+  await expect.poll(() => state.settings.issue_padding).toBe(4);
+  await expect.poll(() => state.settings.volume_padding).toBe(3);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Settings" }).click();
+  settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("button", { name: "File renaming" }).click();
+  await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} Vol {volume} #{issue}");
+  await expect(settings.getByLabel("Issue number padding")).toHaveValue("4");
+  await expect(settings.getByLabel("Volume number padding")).toHaveValue("3");
 });
 
 test("unsaved metadata changes block adding a comic to a bulk action", async ({ page }) => {
@@ -1619,6 +1662,56 @@ test("Activity Center styles Auto Run outcomes and filters one run's history", a
   await expect(run.locator(".activity-job-item").filter({ hasText: "Batman 003.cbz" }).locator(".auto-run-file-status")).toHaveClass(/failed/);
 });
 
+
+test("Activity Center can retry a failed Auto Run item from persisted history", async ({ page }) => {
+  const startedAt = new Date(Date.now() - 90_000).toISOString();
+  const finishedAt = new Date().toISOString();
+  const state = await launchApp(page, {
+    autoRunHistory: {
+      jobs: [{
+        id: "activity-history-job",
+        status: "completed_with_errors",
+        started_at: startedAt,
+        finished_at: finishedAt,
+        updated_at: finishedAt,
+        total_items: 3,
+        saved_items: 1,
+        unchanged_items: 0,
+        unmatched_items: 1,
+        failed_item_count: 1,
+        skipped_items: 0,
+        pending_items: 0,
+        running_items: 0,
+        options: { dry_run: false },
+      }],
+      snapshot: {
+        job: { id: "activity-history-job", status: "completed_with_errors", options: { dry_run: false } },
+        items: [
+          { id: 1, path: "Batman 001.cbz", status: "saved" },
+          { id: 2, path: "Batman 002.cbz", status: "unmatched" },
+          { id: 3, path: "Batman 003.cbz", status: "failed", error: "Mock processing failure" },
+        ],
+        last_event_id: 0,
+      },
+    },
+  });
+  page.on("dialog", (dialog) => dialog.accept());
+
+  await page.getByRole("button", { name: /Open Activity Center/ }).click();
+  const activity = page.getByRole("dialog", { name: "Activity Center" });
+  const run = activity.locator(".activity-job").filter({ hasText: "Auto Run" });
+  await run.locator(".activity-job-toggle").click();
+  const failedItem = run.locator(".activity-job-item").filter({ hasText: "Batman 003.cbz" });
+  await expect(failedItem).toContainText("Mock processing failure");
+  await failedItem.getByRole("button", { name: "Retry Batman 003.cbz" }).click();
+
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST"
+      && request.pathname === "/api/jobs/activity-history-job/items/3/retry"
+  )).toBe(true);
+  await expect(activity.getByText("Active operations", { exact: true })).toBeVisible();
+  await expect(activity.getByText("Auto Run", { exact: true })).toBeVisible();
+});
 
 test("Activity Center separates dry-run Changes from Unchanged outcomes", async ({ page }) => {
   const startedAt = new Date(Date.now() - 90_000).toISOString();
