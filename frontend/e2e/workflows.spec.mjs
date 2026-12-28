@@ -1978,7 +1978,7 @@ test("mobile Rename filename settings expand inside the shared workspace", async
   const nav = page.locator(".mobile-bottom-nav");
   await startMobileWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await startMobileWorkspaceAction(page, "Rename");
+  await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
 
   const workspace = page.getByRole("region", { name: "Rename Workspace" });
   await expect(workspace).toBeVisible();
@@ -1999,7 +1999,7 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("region", { name: "Move Workspace" })).toHaveCount(1);
   await expect(page.locator(".mobile-file-drawer-backdrop")).toBeVisible();
 
-  await startMobileWorkspaceAction(page, "Move");
+  await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
   await expect(page.getByRole("region", { name: "Move Workspace" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
