@@ -2718,7 +2718,7 @@ function AppContent() {
         </section>
         <nav ref={mobileWorkspaceNavRef}
           className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`}
-          style={mobileNavActive === "home" ? { gridTemplateColumns: `repeat(${workspaceMenuVisibleCount + (workspaceMenuVisibleCount < MAIN_WORKSPACE_MENU_OPTIONS.length ? 1 : 0)}, minmax(0, 1fr))` } : undefined}
+          style={!editTagsMenuOpen ? { gridTemplateColumns: `repeat(${workspaceMenuVisibleCount + (workspaceMenuVisibleCount < (mobileNavActive === "edit" ? EDIT_WORKSPACE_MENU_OPTIONS.length : MAIN_WORKSPACE_MENU_OPTIONS.length) ? 1 : 0)}, minmax(0, 1fr))` } : undefined}
           aria-label="Mobile navigation">
           {renderContextualWorkspaceNavigation(true)}
         </nav>
