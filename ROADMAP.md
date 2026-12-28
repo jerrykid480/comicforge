@@ -296,3 +296,6 @@ PRs #433 through #443 are merged. PR #443's post-merge Application CI run #2119 
 Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is documented in `docs/REDESIGN_CONTROL_AUDIT.md`. PR #443 implements reusable prior-context Back navigation, including unit and Playwright regression coverage. The mockup remains demo-only.
 
 **PR #449 navigation correction:** Align initial menu history with the Edit-first state, use the shared Back option in Edit, and return from Tags and Identify to the correct parent workspace. Keep drawer backdrop and handle browser assertions independently addressable.
+
+
+**PR #449 CI follow-up:** Align active-context assertions with the actual menu model: Edit is a contextual workspace, while the main-menu Edit button is an entry action and is not active while Main is displayed. Scope desktop overflow tests to the accessible navigation element so the hidden measurement clone cannot create strict-locator ambiguity.

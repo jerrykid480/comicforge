@@ -989,7 +989,8 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeEnabled();
   await nav.getByRole("button", { name: "Back", exact: true }).click();
   await expect(workspace).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toHaveClass(/active/);
+  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeEnabled();
   await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
 });
 
@@ -1294,7 +1295,7 @@ test("mobile Edit navigation keeps Back available outside the Tags submenu", asy
   await ensureFileDrawerOpen(page);
   await expect(page.getByRole("button", { name: "Open files", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open dir", exact: true })).toBeVisible();
-  await expect(mobileNav.getByRole("button", { name: "Edit", exact: true })).toHaveClass(/active/);
+  await expect(mobileNav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });
 
 test("Back follows the previous menu context between Edit and the main menu", async ({ page }) => {
@@ -1986,7 +1987,7 @@ test("mobile workspace navigation expands to all fitting options after a width i
 test("desktop workspace navigation measures available width and recalculates overflow on resize", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 900 });
   await launchApp(page);
-  const nav = page.locator(".desktop-workspace-nav");
+  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await nav.evaluate((element) => { element.style.width = "360px"; });
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);

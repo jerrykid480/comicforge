@@ -267,3 +267,8 @@ After selecting comics from the mobile file drawer, the drawer closes so the Edi
 ### Edit-first navigation follow-up
 
 The initial menu-context history is Edit, matching the initial rendered workspace. The Edit action menu uses the shared Back option to return to the main tool menu, the Tags submenu returns to Edit, and Back from an active Identify workspace closes Identify and restores Edit. The drawer backdrop and persistent edge handle remain separate accessible controls so automated and assistive interaction can identify each unambiguously.
+
+
+### CI follow-up: contextual Edit state and desktop overflow selector
+
+The Edit context is represented by its contextual Back, Identify, Tags and Save controls. Returning from Identify is verified by the restored Edit controls, rather than expecting a separate Edit button inside that context. When the main tool menu is shown, its Edit button is an entry action and is not marked active. Desktop responsive-overflow coverage uses the accessible `Desktop workspace` navigation landmark, avoiding the hidden measurement element that shares its styling class.
