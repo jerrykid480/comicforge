@@ -1867,7 +1867,7 @@ test("responsive workspace navigation measures mobile width and generates ordere
 });
 
 test("desktop workspace navigation measures available width and recalculates overflow on resize", async ({ page }) => {
-  await page.setViewportSize({ width: 900, height: 900 });
+  await page.setViewportSize({ width: 760, height: 900 });
   await launchApp(page);
   const nav = page.locator(".desktop-workspace-nav");
   await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeVisible();

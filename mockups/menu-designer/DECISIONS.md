@@ -18,7 +18,7 @@
 
 ## Verified current implementation facts
 
-- Current source baseline: `main` at `53e36b23ec09005bd5280d33813d82cc559690c1` (2026-12-28).
+- Current source baseline: `main` at `8f6c88f5f3a5594fd61429f896e7a2eda5a9befa` (2026-12-28).
 - Main navigation order on desktop and mobile: Home, Edit, Auto Run, Bulk Edit, Rename, Move. The production renderer measures the available width and each rendered option, then places the remaining ordered options in More.
 - Mobile Edit navigation: Home, Identify, Tags, Save.
 - Nested Edit Tags navigation: Back, Reject Changes, Clear All Tags, Delete XML.

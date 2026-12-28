@@ -1,6 +1,6 @@
 # ComicForge redesign control audit
 
-**Baseline:** `main` at `f11e6b4b4087a60585cf31a4f34651375c81c44b`  
+**Baseline:** `main` at `8f6c88f5f3a5594fd61429f896e7a2eda5a9befa`  
 **Review date:** 2026-12-28  
 **Scope:** Interactive controls in `mockups/site/index.html` compared with production frontend handlers, backend APIs and persistence. The prototype remains a visual reference, not an operational specification.
 
@@ -22,7 +22,7 @@
 | Settings: Cache | Cache totals/category stats, per-category clear, cleanup, clear all and confirmation | Existing cache statistics and cache category/cleanup/delete endpoints | Matched. Cache data is not represented by local mock counters. |
 | Settings: File renaming | Format, issue/volume padding, token insertion, live example and save status | `GET/PUT /api/settings`, persistent SQLite settings and backend filename example | Matched. Reload-persistence coverage added in PR #441. |
 | Settings: Inspection | ComicVine Official Series destination and Auto Migration switches | `GET/PUT /api/settings`, existing settings store and inspection/identification handlers | Matched. Reload-persistence coverage for Auto Migration added in PR #441. |
-| Responsive behavior | Shared menu, mobile placement, More overflow, mobile detail-pane workspaces and Activity Center full-screen treatment | Shared option definitions and navigation renderer; same workspaces render on desktop/mobile; mobile Activity Center styling | Matched. Production measures actual available width and rendered option sizes, recalculates on resize/layout changes, and generates More only for options that do not fit. |
+| Responsive behavior | Shared menu, mobile placement, More overflow, mobile detail-pane workspaces and Activity Center full-screen treatment | Shared option definitions and navigation renderer; same workspaces render on desktop/mobile; mobile Activity Center styling | Updated in this PR. The production renderer measures actual available width and rendered option sizes, recalculates on resize/layout changes, and generates More only for options that do not fit. |
 
 ## Demo-only prototype behavior, intentionally not migrated
 
