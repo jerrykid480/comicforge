@@ -164,3 +164,8 @@ The redesign is not considered migrated merely because screens look similar. Eve
 ## PR #433 browser-test integration corrections
 
 The first production navigation CI run exposed two integration details. The Edit context menu is now the single location for Home, Identify, Tags and Save, so the legacy duplicate Edit action toolbar is removed while the metadata editor's existing action portal remains. Responsive E2E helpers now follow the actual menu contract: mobile users explicitly enter Edit after inspecting a file, and desktop tests open overflow through More (returning to Main first when necessary) to launch Move. These changes keep tests aligned with the approved interaction rather than bypassing the responsive menu.
+
+
+## Legacy toolbar cleanup
+
+The old desktop-only Edit action toolbar has been removed from both the rendered component tree and its stylesheet. Edit actions are supplied only by the shared contextual navigation library. The metadata editor's action portal mount remains as an integration target for the editor's existing save/clear workflow, not as a second navigation toolbar. Browser coverage asserts that the legacy toolbar and any buttons in the former detail-action slot are absent.
