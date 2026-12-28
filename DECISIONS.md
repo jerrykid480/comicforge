@@ -196,7 +196,7 @@ Use the existing header X as the sole close control for Bulk Edit, including aft
 ## Approved responsive navigation and redesign migration
 
 - The shared Main menu order is Home, Edit, Auto Run, Bulk Edit, Rename, Move.
-- Desktop shows up to five options and mobile up to three. All remaining options are placed under More, which must show its icon and the visible text label. More indicates when the active destination is in overflow.
+- Desktop and mobile display as many Main options as fit the actual navigation area. Remaining options are placed under More, which shows its icon and visible text label. More indicates when the active destination is in overflow.
 - Desktop and mobile use one canonical frontend option library and action IDs, and render the same active Main, Edit or Edit Tags context. Only placement and responsive capacity differ.
 - The obsolete Actions context, file-toolbar Actions dropdown and separate Start button are removed. Multi-file tools are direct Main options and use the existing file list as the only selection source.
 - The frontend owns presentation and dispatches stable action IDs to existing handlers. The backend owns domain rules and operations. Do not move menu definitions to the backend.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, getResponsiveWorkspaceMenu, type MenuOptionId } from "./navigation/menuOptionLibrary";
@@ -57,6 +57,11 @@ function formatSize(bytes = 0) {
 function AppContent() {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches);
+  const [workspaceMenuVisibleCount, setWorkspaceMenuVisibleCount] = useState(MAIN_WORKSPACE_MENU_OPTIONS.length);
+  const desktopWorkspaceNavRef = useRef<HTMLElement | null>(null);
+  const mobileWorkspaceNavRef = useRef<HTMLElement | null>(null);
+  const desktopWorkspaceMeasureRef = useRef<HTMLDivElement | null>(null);
+  const mobileWorkspaceMeasureRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const updateViewport = () => setIsDesktop(window.matchMedia("(min-width: 681px)").matches);
     window.addEventListener("resize", updateViewport);
@@ -83,6 +88,44 @@ function AppContent() {
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit">("home");
+  useLayoutEffect(() => {
+    const nav = isDesktop ? desktopWorkspaceNavRef.current : mobileWorkspaceNavRef.current;
+    const measure = isDesktop ? desktopWorkspaceMeasureRef.current : mobileWorkspaceMeasureRef.current;
+    if (!nav || !measure) return;
+    const updateVisibleCount = () => {
+      const navStyle = window.getComputedStyle(nav);
+      const availableWidth = Math.max(0, nav.clientWidth - (Number.parseFloat(navStyle.paddingLeft) || 0) - (Number.parseFloat(navStyle.paddingRight) || 0));
+      const optionWidths = Array.from(measure.querySelectorAll<HTMLElement>("[data-workspace-option]")).map((element) => element.getBoundingClientRect().width);
+      const moreWidth = measure.querySelector<HTMLElement>("[data-workspace-more]")?.getBoundingClientRect().width ?? 0;
+      if (optionWidths.length !== MAIN_WORKSPACE_MENU_OPTIONS.length || !moreWidth) return;
+      const gap = isDesktop ? Number.parseFloat(navStyle.columnGap) || 0 : 0;
+      const fits = (count: number, includeMore: boolean) => {
+        const widths = optionWidths.slice(0, count);
+        if (includeMore) widths.push(moreWidth);
+        if (!widths.length) return true;
+        const requiredWidth = isDesktop
+          ? widths.reduce((total, width) => total + width, 0) + gap * Math.max(0, widths.length - 1)
+          : Math.max(...widths) * widths.length;
+        return requiredWidth <= availableWidth + 1;
+      };
+      let visibleCount = optionWidths.length;
+      if (!fits(visibleCount, false)) {
+        visibleCount = 0;
+        for (let count = 1; count < optionWidths.length; count += 1) if (fits(count, true)) visibleCount = count;
+        if (visibleCount === 0) visibleCount = 1;
+      }
+      setWorkspaceMenuVisibleCount((current) => current === visibleCount ? current : visibleCount);
+    };
+    const observer = new ResizeObserver(updateVisibleCount);
+    observer.observe(nav);
+    observer.observe(measure);
+    window.addEventListener("resize", updateVisibleCount);
+    updateVisibleCount();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateVisibleCount);
+    };
+  }, [isDesktop, mobileNavActive]);
   const [editSaveRequest, setEditSaveRequest] = useState(0);
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
   const [menuContextHistory] = useState(() => createMenuContextHistory<MenuContext>("main"));
@@ -1748,8 +1791,8 @@ function AppContent() {
     );
   }
 
-  const renderWorkspaceNavigation = () => {
-    const { visible, overflow } = getResponsiveWorkspaceMenu(isDesktop);
+  const renderWorkspaceNavigation = (isMobile = false) => {
+    const { visible, overflow } = getResponsiveWorkspaceMenu(workspaceMenuVisibleCount);
     const MoreIcon = MORE_MENU_PRESENTATION.icon;
     const renderOption = (option: typeof workspaceActionItems[number], inMenu = false) => {
       const Icon = option.icon;
@@ -1778,6 +1821,21 @@ function AppContent() {
           {overflow.map((option) => renderOption(option, true))}
         </div>}
       </div>}
+      <div ref={isMobile ? mobileWorkspaceMeasureRef : desktopWorkspaceMeasureRef}
+        className={`workspace-nav-measure ${isMobile ? "mobile-bottom-nav main-menu" : "desktop-workspace-nav"}`}
+        aria-hidden="true">
+        {workspaceActionItems.map((option) => {
+          const Icon = option.icon;
+          return <button key={option.id} type="button" tabIndex={-1} data-workspace-option={option.id}>
+            <Icon size={18} /><span>{option.label}</span>
+          </button>;
+        })}
+        <div className="workspace-more-container">
+          <button type="button" tabIndex={-1} data-workspace-more>
+            <MoreIcon size={18} /><span>{MORE_MENU_PRESENTATION.label}</span>
+          </button>
+        </div>
+      </div>
     </>;
   };
 
@@ -1806,9 +1864,9 @@ function AppContent() {
     </>
   );
 
-  const renderContextualWorkspaceNavigation = () => mobileNavActive === "edit"
+  const renderContextualWorkspaceNavigation = (isMobile = false) => mobileNavActive === "edit"
     ? renderEditActionButtons()
-    : renderWorkspaceNavigation();
+    : renderWorkspaceNavigation(isMobile);
 
   // Keep the browser/device Back button inside the mobile workspace.
   // A history entry acts as a lightweight navigation boundary, while the
@@ -2059,7 +2117,7 @@ function AppContent() {
           </nav>
         </header>
 
-          <nav className="desktop-workspace-nav" aria-label="Desktop workspace">{renderContextualWorkspaceNavigation()}</nav>
+          <nav ref={desktopWorkspaceNavRef} className="desktop-workspace-nav" aria-label="Desktop workspace">{renderContextualWorkspaceNavigation(false)}</nav>
 
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className={"workspace-columns" + (workspaceNavigationLocked ? " auto-run-locked" : "")}>
@@ -2636,8 +2694,11 @@ function AppContent() {
         /></div>}
           </section>
         </section>
-        <nav className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
-          {renderContextualWorkspaceNavigation()}
+        <nav ref={mobileWorkspaceNavRef}
+          className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`}
+          style={mobileNavActive === "home" ? { gridTemplateColumns: `repeat(${workspaceMenuVisibleCount + (workspaceMenuVisibleCount < MAIN_WORKSPACE_MENU_OPTIONS.length ? 1 : 0)}, minmax(0, 1fr))` } : undefined}
+          aria-label="Mobile navigation">
+          {renderContextualWorkspaceNavigation(true)}
         </nav>
       </section>
 

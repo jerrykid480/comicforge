@@ -186,6 +186,10 @@ The control-by-control review is recorded in [REDESIGN_CONTROL_AUDIT.md](./REDES
 
 Completed in merged PR #443 (`53e36b23ec09005bd5280d33813d82cc559690c1`). Post-merge Application CI run #2119 passed all 12 jobs. Existing production APIs and database schemas remain unchanged.
 
+## Dynamic Main menu capacity
+
+The production Main menu uses the canonical option library on desktop and mobile. The renderer measures the actual navigation content width and each rendered option, includes the More control in the fit calculation when overflow exists, and displays the largest ordered prefix that fits. Desktop uses measured button widths and inter-button gaps; mobile uses equal-width grid tracks sized to the widest visible label. ResizeObserver recalculates capacity when the navigation area or rendered controls change. There is no fixed 5/3 visible-option cap. Edit and Edit Tags retain their existing contextual controls and behavior. No backend API, database, or archive-operation changes are required.
+
 ## Completion criteria
 
 The redesign is not considered migrated merely because screens look similar. Every visible control must have a verified production action, correct disabled/confirmation behavior, backend validation where domain safety requires it, and regression coverage. No demo data or simulated success path may remain in the production application.

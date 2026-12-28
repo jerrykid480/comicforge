@@ -54,10 +54,10 @@ export const MAIN_WORKSPACE_MENU_OPTIONS = [
   MENU_OPTION_LIBRARY.move,
 ] as const;
 
-export function getResponsiveWorkspaceMenu(isDesktop: boolean) {
-  const visibleCount = isDesktop ? 5 : 3;
-  const visible = MAIN_WORKSPACE_MENU_OPTIONS.slice(0, visibleCount);
-  const overflow = MAIN_WORKSPACE_MENU_OPTIONS.slice(visibleCount).filter((option) => option.overflowEligible);
+export function getResponsiveWorkspaceMenu(visibleCount: number) {
+  const count = Math.max(1, Math.min(MAIN_WORKSPACE_MENU_OPTIONS.length, Math.floor(visibleCount)));
+  const visible = MAIN_WORKSPACE_MENU_OPTIONS.slice(0, count);
+  const overflow = MAIN_WORKSPACE_MENU_OPTIONS.slice(count).filter((option) => option.overflowEligible);
   return { visible, overflow };
 }
 
