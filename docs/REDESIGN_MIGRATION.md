@@ -184,3 +184,6 @@ The obsolete Advanced Actions dropdown stylesheet and its responsive rules are a
 ## Latest frontend CI correction
 
 The failed browser run exposed outdated test setup assumptions after the shared contextual navigation replaced the legacy toolbar. The browser helper now enters the Edit context on both desktop and mobile after inspecting files, and can open multiple comics in one picker operation when a workflow needs them. Navigation-lock assertions now inspect the active contextual menu and the responsive More control rather than expecting hidden main-menu options to remain in the Edit context. Multi-file overflow tests explicitly inspect both comics before asserting selection behavior. No application behavior or assertions about backend requests were weakened.
+
+
+The latest browser run confirmed that `openComic()` already enters the Edit context on mobile. Two mobile tests then attempted to click an Edit entry that correctly no longer exists in that context. Their setup now asserts the visible Identify control and tests the active Edit menu directly. The assertions for Home availability, Tags navigation, and save-time navigation locking remain intact.
