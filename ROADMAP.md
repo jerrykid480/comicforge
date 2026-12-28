@@ -16,7 +16,7 @@
 
 
 
-**Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity checks while application tests, configuration validation, and Docker builds are skipped. `.dockerignore` excludes `mockups/` from the build context.
+**Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity and change-classification checks; lightweight branding and Compose checks run, while backend/frontend test matrices and Docker image builds are skipped. Required aggregate Backend tests, Frontend identification tests and build, and Docker gate jobs still complete successfully so branch protection can merge docs-only PRs. `.dockerignore` excludes `mockups/` from the build context.
 
 # ComicForge Roadmap
 
@@ -234,7 +234,7 @@ The workspace-operation navigation lock was merged in PR #349. The corrected two
 
 ## Documentation-only CI gating
 
-The Application CI workflow always runs repository integrity checks and its change-classification job. When every changed path is a Markdown file or is under `docs/`, backend tests, frontend tests and production build, branding validation, Compose validation, and Docker build/publish are skipped. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
+The Application CI workflow always runs repository integrity and change-classification jobs. Documentation-only changes skip the backend/frontend test matrices and Docker image build, but lightweight branding and Compose checks still run. The required aggregate Backend tests, Frontend identification tests and build, and Docker gate jobs report success after confirming their expensive matrix/build work was intentionally skipped. This keeps all six branch-protection status contexts successful without running the full application matrix for docs-only changes. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the applicable full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
 
 ## ComicVine identification reliability
 
