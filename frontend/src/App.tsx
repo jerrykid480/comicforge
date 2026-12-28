@@ -1772,7 +1772,8 @@ function AppContent() {
   const renderMenuOptionButton = (optionId: MenuOptionId, disabled: boolean) => {
     const option = MENU_OPTION_LIBRARY[optionId];
     const Icon = option.icon;
-    return <button type="button" disabled={disabled} onClick={() => runMenuOption(optionId)}><Icon size={18} /><span>{option.label}</span></button>;
+    const active = optionId === "identify" && identifyOpen;
+    return <button type="button" className={active ? "active" : ""} aria-current={active ? "page" : undefined} disabled={disabled} onClick={() => runMenuOption(optionId)}><Icon size={18} /><span>{option.label}</span></button>;
   };
 
   const renderEditActionButtons = () => editTagsMenuOpen ? (
@@ -1785,7 +1786,7 @@ function AppContent() {
   ) : (
     <>
       {renderMenuOptionButton("home", workspaceNavigationLocked)}
-      {renderMenuOptionButton("identify", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy)}
+      {renderMenuOptionButton("identify", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen)}
       {renderMenuOptionButton("tags", workspaceNavigationLocked)}
       {renderMenuOptionButton("save", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending)}
     </>
@@ -2186,7 +2187,115 @@ function AppContent() {
           </aside>
 
           <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
-            {desktopSection === "edit" ? <>
+            {desktopSection === "edit" ? identifyOpen ? (
+        <section className="identify-workspace" aria-labelledby="identify-title">
+            <header className="identify-head">
+              <div><p className="eyebrow">COMICVINE IDENTIFICATION</p><h2 id="identify-title">Identify comic</h2><p>Review candidates and confirm the correct ComicVine issue.</p></div>
+              <button type="button" className="secondary-button identify-close" aria-label="Close identification" onClick={cancelIdentification}><X size={16} /> Close</button>
+            </header>
+
+            <div className="identify-workflow-steps" aria-label="Identification steps">
+              <button className={identifyStage === "series" ? "active" : selectedVolume ? "complete" : ""} onClick={() => setIdentifyStage("series")}>1 <span>Series</span></button>
+              <button className={identifyStage === "issues" ? "active" : selectedIssue ? "complete" : ""} disabled={!selectedVolume} onClick={() => setIdentifyStage("issues")}>2 <span>Issues</span></button>
+              <button className={identifyStage === "review" ? "active" : ""} disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>3 <span>Review</span></button>
+            </div>
+            {comicVineRateWait && <p className="muted" role="status">
+              ComicVine {comicVineRateWait.resource} request limit reached. Pausing for approximately {Math.ceil(comicVineRateWait.wait_seconds)} seconds. Identification will resume automatically.
+            </p>}
+            <div className="identify-context-strip">
+              <img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision : ""} alt="Local comic cover" />
+              <div><span>IDENTIFYING LOCAL COMIC</span><strong>{activeResult?.path.split("/").pop()}</strong><small>{String(activeResult?.inspection?.metadata?.series ?? "Series not tagged")} · #{String(activeResult?.inspection?.metadata?.issue_number ?? issueSearchNumber ?? "?")}</small></div>
+              <button className="activity-toggle" onClick={() => setActivityOpen((open) => !open)} aria-expanded={activityOpen}><span className={identifyBusy ? "working-pulse" : "status-dot online"} />{identifyBusy ? "Working" : "Activity"} <small>{identifyLog.length}</small></button>
+            </div>
+            {activityOpen && <div className="identify-status compact-activity">
+              <div className="identify-status-title">{identifyBusy ? "Searching ComicVine..." : identifyError ? "Identification needs attention" : "Search activity"}</div>
+              <div className="identify-progress"><span className={identifyBusy ? "progress-indeterminate" : ""} /></div>
+              <div className="identify-log" role="log" aria-live="polite">{identifyLog.map((line, index) => <p key={index}>{line}</p>)}</div>
+            </div>}
+            {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
+            <div className="identify-stage-content">
+              {identifyStage === "series" && <>
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
+                <div className="series-search-controls">
+                  <div className="series-filter-controls" data-testid="series-filter-controls">
+                    <button type="button" className="icon-button series-filter-toggle" aria-label={seriesFilterOpen ? "Close result filter" : "Filter series results"} aria-expanded={seriesFilterOpen} aria-pressed={seriesFilterOpen} onClick={() => { if (seriesFilterOpen) { setSeriesFilterOpen(false); setSeriesFilterQuery(""); } else { setSeriesFilterOpen(true); } }}><Filter size={16} /></button>
+                    {seriesFilterOpen && <div className="series-filter-inline" role="search" data-testid="series-filter-inline"><input type="search" aria-label="Filter displayed series results" value={seriesFilterQuery} onChange={(event) => setSeriesFilterQuery(event.target.value)} placeholder="Filter displayed results..." autoFocus /><button type="button" className="icon-button" aria-label="Dismiss result filter" onClick={() => { setSeriesFilterOpen(false); setSeriesFilterQuery(""); }}><X size={15} /></button></div>}
+                  </div>
+                  <form className="series-search-form" onSubmit={(event) => { event.preventDefault(); void rerunSeriesSearch(); }}><label htmlFor="series-search-query">Series search</label><input id="series-search-query" value={seriesSearchQuery} onChange={(event) => setSeriesSearchQuery(event.target.value)} placeholder="Enter series title" /><button className="secondary-button" type="submit" disabled={identifyBusy || !seriesSearchQuery.trim()}><Search size={14} /> Re-search</button></form>
+                </div>
+                <div className={resultLayout === "grid" ? "series-result-grid" : "series-result-list"}>
+                  {previouslyTaggedCandidate && <button
+                    type="button"
+                    data-testid="previously-tagged-series-candidate"
+                    className={"series-result-card previously-tagged-series-card" + (selectedVolume?.id === previouslyTaggedCandidate.volume?.id ? " selected" : "")}
+                    onClick={() => void loadIssuesForVolume(previouslyTaggedCandidate.volume)}
+                  >
+                    <img src={previouslyTaggedCandidate.volume?.image?.medium_url ?? previouslyTaggedCandidate.volume?.image?.small_url ?? previouslyTaggedCandidate.volume?.image?.thumb_url ?? ""} alt="" />
+                    <span className="series-result-copy">
+                      <span className="previously-tagged-status"><small className="previously-tagged-label">Previously tagged</small><small className="verification-failed-badge">Failed verification</small></span>
+                      <strong>{previouslyTaggedCandidate.volume?.name}</strong>
+                      <small>{previouslyTaggedCandidate.volume?.start_year ?? "Year unknown"} · {previouslyTaggedCandidate.volume?.publisher?.name ?? previouslyTaggedCandidate.volume?.publisher ?? "Publisher unknown"}</small>
+                      <small>{previouslyTaggedCandidate.volume?.count_of_issues ?? "?"} issues · ComicVine #{previouslyTaggedCandidate.volume?.id}{previouslyTaggedCandidate.saved_issue_id ? " · Saved issue ID " + previouslyTaggedCandidate.saved_issue_id : ""}</small>
+                      <small className="series-evidence">{previouslyTaggedCandidate.verification?.reason ?? "Did not pass automatic identification checks."}</small>
+                    </span>
+                  </button>}
+                  {filteredSeriesCandidates.map((candidate) => { const volume = candidate.volume; const selected = selectedVolume?.id === volume.id; const publisher = volume.publisher?.name ?? volume.publisher ?? "Publisher unknown"; return <button key={volume.id} className={"series-result-card" + (selected ? " selected" : "")} onClick={() => void loadIssuesForVolume(volume)}><img src={volume.image?.medium_url ?? volume.image?.small_url ?? volume.image?.thumb_url ?? ""} alt="" /><span className="series-result-copy"><strong>{volume.name}</strong><small>{volume.start_year ?? "Year unknown"} · {publisher}</small><small>{volume.count_of_issues ?? "?"} issues · ComicVine #{volume.id}</small><small className="series-evidence">{candidate.evidence?.filter((e: any) => e.score !== 0).map((e: any) => e.explanation).join(" ")}</small></span><span className="candidate-score">{candidate.score} pts</span></button>; })}
+                  {normalizedSeriesFilterQuery && seriesCandidates.length > 0 && filteredSeriesCandidates.length === 0 && <p className="muted series-filter-empty" role="status">No series candidates match this filter.</p>}
+                </div>
+                {!seriesCandidates.length && !previouslyTaggedCandidate && <p className="muted">{identifyBusy ? "Waiting for series search..." : "No series results yet."}</p>}
+              </>}
+              {identifyStage === "issues" && <>
+                {collectedRangeHint && <p className="collected-range-hint">The embedded Number is a collected-issue range, separate from the provider publication issue number.</p>}
+                {issueCandidates.length > 0 ? <div className="issue-browser">
+                  <div className="issue-browser-list" role="listbox" aria-label="Issues in selected series">
+                    {issueCandidates.map((candidate) => {
+                      const issue = candidate.issue;
+                      const selected = selectedIssue?.id === issue.id;
+                      return <button
+                        key={issue.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={"issue-browser-item" + (selected ? " selected" : "")}
+                        onClick={() => setSelectedIssue(issue)}
+                      >
+                        <strong>#{issue.issue_number ?? "?"}</strong>
+                        <span>{issue.name || "Untitled issue"}</span>
+                        <small>{issue.cover_date ?? "Date unknown"}</small>
+                        {selected && <CheckCircle2 size={16} className="file-valid" />}
+                      </button>;
+                    })}
+                  </div>
+                  <aside className="issue-cover-preview" aria-live="polite">
+                    {selectedIssue ? <>
+                      <div className="issue-cover-preview-image">
+                        <img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt={"Cover for issue " + (selectedIssue.issue_number ?? "")} />
+                      </div>
+                      <div className="issue-cover-preview-details">
+                        <strong>#{selectedIssue.issue_number ?? "?"}{selectedIssue.name ? " · " + selectedIssue.name : ""}</strong>
+                        <span>{selectedIssue.cover_date ?? "Date unknown"}</span>
+                        <small>ComicVine issue #{selectedIssue.id}</small>
+                      </div>
+                    </> : <p className="muted">Select an issue to view its cover.</p>}
+                  </aside>
+                </div> : <p className="muted">{selectedVolume ? (identifyBusy ? "Loading all issues from this series..." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
+              </>}
+              {identifyStage === "review" && selectedIssue && selectedVolume && <>
+                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Review candidate match</h3><span>Compare the local and ComicVine covers before using this match.</span></div></div>
+                <div className="review-cover-pair"><div><span>Your comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision : ""} alt="Local comic cover" /></div><div><span>ComicVine candidate</span><img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt="Selected ComicVine issue cover" /></div></div>
+                <div className="review-match-facts"><strong>{selectedVolume.name} #{selectedIssue.issue_number ?? "?"}</strong><span>{selectedVolume.publisher?.name ?? selectedVolume.publisher ?? "Publisher unknown"} · {selectedIssue.cover_date ?? "Date unknown"}</span><span>Volume ID {selectedVolume.id} · Issue ID {selectedIssue.id}</span></div>
+                <p className="review-safety-note">This adds a proposal to the workspace only. The comic archive is not modified.</p>
+              </>}
+            </div>
+            <footer className="identify-footer">
+              <span>{identifyStage === "series" ? (normalizedSeriesFilterQuery ? filteredSeriesCandidates.length + " of " + seriesCandidates.length + " series candidates" : seriesCandidates.length + " series candidates") : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : "Ready to propose issue ID " + selectedIssue?.id}</span>
+              {identifyStage === "issues" && <button className="secondary-button" onClick={() => setIdentifyStage("series")}>Back to series</button>}
+              {identifyStage === "review" && <button className="secondary-button" onClick={() => setIdentifyStage("issues")}>Back to issues</button>}
+              {identifyStage === "issues" && <button className="primary-button" disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>Review match</button>}
+              {identifyStage === "review" && <button className="primary-button" disabled={!selectedVolume || !selectedIssue || identifyBusy} onClick={applyIdentifiedMatch}>Use this match</button>}
+            </footer>
+        </section>
+            ) : <>
             {activeResult && <div className="mobile-files-footer"><button type="button" className="secondary-button" onClick={() => { setMobileFilesOpen(true); setMobileNavActive("home"); }}><FolderOpen size={17} /> Back to file selection ({results.length})</button></div>}
             {activeResult ? (
               !activeResult.ok || !activeResult.inspection ? (
@@ -2289,187 +2398,7 @@ function AppContent() {
                         coverEntry={activeResult.inspection.cover_entry ?? null}
                         proposedMetadata={identifiedMatches[activeResult.path]?.metadata ?? null}
                         selectedProposalFields={identifiedMatches[activeResult.path]?.selectedFields ?? null}
-                        onProposalSelectionChange={(fields) => updateIdentifiedMatchSelectionForPath(activeResult.path, fields)}
-                        issueTitleSearchControl={<div ref={comicVineSearchOptionsRef} className={`comicvine-search-preference metadata-title-search-preference${comicVineSearchOptionsOpen ? " is-open" : ""}`}>
-                          <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" aria-expanded={comicVineSearchOptionsOpen} aria-controls="comicvine-title-search-options" title="ComicVine search options" onClick={() => { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) setComicVineSearchOptionsOpen((open) => !open); }}><Search size={12} /></button>
-                          <div id="comicvine-title-search-options" className="comicvine-search-preference-popover">
-                            <label>
-                              <span>Include Title</span>
-                              <input type="checkbox" role="switch" aria-label="Include Issue title in ComicVine search" checked={comicVineSearchIncludeTitle} disabled={!renameSettingsLoaded || comicVineSearchTitleSaving} onChange={(event) => { void saveComicVineSearchPreference(event.target.checked); setComicVineSearchOptionsOpen(false); }} />
-                            </label>
-                            {comicVineSearchPreferenceError && <p role="alert">{comicVineSearchPreferenceError}</p>}
-                          </div>
-                        </div>}
-                        seriesYear={identifiedMatches[activeResult.path] ? String(identifiedMatches[activeResult.path].volume?.start_year ?? "") : null}
-                        pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
-                        saveRequest={editSaveRequest}
-                        tagsActionRequest={tagsActionRequest}
-                        onDraftChange={handleActiveMetadataDraftChange}
-                        onOperationBusyChange={handleWorkspaceOperationBusyChange}
-                        onSaved={async (inspection, savedPath, coverReplaced) => {
-                          if (coverReplaced) {
-                            setLoadedCoverPath(null);
-                            setFailedCoverPath(null);
-                            setCoverPreviewRevision((current) => current + 1);
-                          }
-                          clearIdentifiedMatchForPath(activeResult.path);
-                          handleMetadataDraftChange(activeResult.path, null);
-                          const nextPath = savedPath ?? activeResult.path;
-                          await updateStoredInspection(activeResult.path, nextPath, inspection);
-                          setSaveFlash(true);
-                          window.setTimeout(() => setSaveFlash(false), 1100);
-                          if (savedPath && savedPath !== activeResult.path) {
-                            setActiveResultPath(savedPath);
-
-                          } else {
-
-                          }
-                        }}
-                      />
-                  </div>
-                </>
-              )
-            ) : (
-              <div className="metadata-empty-state"><Search size={30} /><strong>Choose comics to edit</strong><span>Open comic archives, then select a comic from the file list to inspect its cover and embedded metadata.</span></div>
-            )}
-            </> : desktopSection === "auto-run" ? <div className="workspace-tool-content">{autoRunOpen ? <AutoRunModal
-          embedded
-          open={autoRunOpen}
-          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
-            const metadata = item.inspection!.metadata ?? {};
-            const pending = pendingMetadataChanges[item.path];
-            return {
-              path: item.path,
-              inspection: item.inspection!,
-              startingMetadata: { ...metadata, ...(pending?.draft ?? {}) },
-              startingSeriesYear: pending?.seriesYear ?? metadata.series_year ?? null,
-            };
-          })}
-          productName={apiStatus?.product_name ?? "Application"}
-          appVersion={apiStatus?.version ?? "0.1.0"}
-          schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
-          onClose={() => { if (autoRunRunning) return; setAutoRunOpen(false); returnToEditWorkspace(); }}
-          onRunningChange={handleAutoRunRunningChange}
-          onJobCompleted={(jobId) => {
-            const key = "comicforge:handled-auto-run-completions";
-            const handled = new Set<string>(JSON.parse(window.localStorage.getItem(key) ?? "[]"));
-            handled.add(jobId);
-            window.localStorage.setItem(key, JSON.stringify([...handled]));
-          }}
-          onRemoveFromSelection={(paths) => {
-            const removedPaths = new Set(paths);
-            setBulkSelection((current) => {
-              const next = new Set(current);
-              removedPaths.forEach((path) => next.delete(path));
-              return next;
-            });
-            setResults((current) => {
-              const remaining = current.filter((item) => !removedPaths.has(item.path));
-              if (activeResultPath && removedPaths.has(activeResultPath)) {
-                setActiveResultPath(remaining.find((item) => item.ok)?.path ?? remaining[0]?.path ?? null);
-              }
-              return remaining;
-            });
-          }}
-          onRestoreFiles={async (paths) => {
-            if (results.length || !paths.length) return;
-            setInspecting(true);
-            try {
-              const restored = await requestInspection(paths);
-              setResults(restored);
-              setBulkSelection(new Set(paths));
-              setSelectedResultsPage(0);
-              setActiveResultPath(restored.find((item) => item.ok)?.path ?? restored[0]?.path ?? null);
-            } finally {
-              setInspecting(false);
-            }
-          }}
-          onStatusChange={(path, status) => setAutoRunStatuses((current) => ({ ...current, [path]: status }))}
-          onSaved={(originalPath, inspection, savedPath) => {
-            void updateStoredInspection(originalPath, savedPath, inspection);
-            setPendingMetadataChanges((current) => {
-              if (!(originalPath in current) && !(savedPath in current)) return current;
-              const next = { ...current };
-              delete next[originalPath];
-              delete next[savedPath];
-              return next;
-            });
-            setBulkSelection((current) => {
-              if (!current.has(originalPath)) return current;
-              const next = new Set(current);
-              next.delete(originalPath);
-              next.add(savedPath);
-              return next;
-            });
-            setAutoRunStatuses((current) => ({ ...current, [savedPath]: "Saved" }));
-            clearIdentifiedMatchForPath(originalPath);
-            if (activeResultPath === originalPath) setActiveResultPath(savedPath);
-          }}
-        /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "All bulk comic actions support up to 500 comics at a time. Reduce the selection to continue." : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
-        <BulkMetadataEditor
-          embedded
-          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
-            path: item.path,
-            archiveType: item.inspection!.archive_type,
-          }))}
-          onClose={() => { setBulkEditOpen(false); returnToEditWorkspace(); }}
-          onOperationBusyChange={handleWorkspaceOperationBusyChange}
-          onSaved={async (originalPath, inspection, savedPath) => {
-            clearIdentifiedMatchForPath(originalPath);
-            const nextPath = savedPath ?? originalPath;
-            setPendingMetadataChanges((current) => {
-              if (!(originalPath in current) && !(nextPath in current)) return current;
-              const next = { ...current };
-              delete next[originalPath];
-              delete next[nextPath];
-              return next;
-            });
-            await updateStoredInspection(originalPath, nextPath, inspection);
-            setBulkSelection((current) => {
-              const next = new Set(current);
-              next.delete(originalPath);
-              next.add(nextPath);
-              return next;
-            });
-            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
-            setSaveFlash(true);
-            window.setTimeout(() => setSaveFlash(false), 1100);
-          }}
-        />
-      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
-        <div className="workspace-rename-panel">
-          <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
-            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button></header>
-            <div className="workspace-rename-content">
-              <div className="modal-content">
-                <div className="rename-format-summary">
-                  <div><span>Filename format</span><strong>{renameFormat}</strong></div>
-                  <button className="secondary-button" onClick={() => setRenameFormatEditorOpen(true)}>Edit format</button>
-                </div>
-                <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
-                {renameError && <p className="error-message" role="alert">{renameError}</p>}
-                {renderRenamePreviewRows()}
-              </div>
-              <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
-            </div>
-          </section>
-        </div>
-      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div> : <div className="workspace-tool-content">{isDesktop ? <MoveWorkspace
-          paths={selectedBulkPaths}
-          pendingCount={selectedPendingMetadataCount}
-          onClose={returnToEditWorkspace}
-          onMoved={handleMovedComics}
-          onOperationBusyChange={handleWorkspaceOperationBusyChange}
-        /> : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Move selected comics</strong><span>Review each proposed destination in the Move workspace.</span></div>}</div>}
-          </section>
-        </section>
-        <nav className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
-          {renderContextualWorkspaceNavigation()}
-        </nav>
-      </section>
-
-      {identifyOpen && (
-        <div className="modal-backdrop identify-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cancelIdentification(); }}>
+                }}>
           <section className="detail-modal identify-modal" role="dialog" aria-modal="true" aria-labelledby="identify-title">
             <header className="modal-header">
               <div><p className="eyebrow">COMICVINE IDENTIFICATION</p><h2 id="identify-title">Identify comic</h2><p className="modal-subtitle">{activeResult?.path}</p></div>
