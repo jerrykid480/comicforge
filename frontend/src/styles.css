@@ -1420,7 +1420,77 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .workspace-tool-content .rename-modal { overflow:hidden; }
 }
 @media (max-width:680px) {
-  .workspace-tool-content { display:none; }
+  .workspace-tool-content {
+    display:flex;
+    width:100%;
+    min-height:calc(100dvh - 190px);
+    flex:1 1 auto;
+    flex-direction:column;
+    gap:10px;
+  }
+  .workspace-tool-content > .auto-run-embedded,
+  .workspace-tool-content > .bulk-edit-embedded,
+  .workspace-tool-content > .workspace-rename-panel,
+  .workspace-tool-content > .workspace-move-panel {
+    display:flex;
+    width:100%;
+    min-width:0;
+    min-height:0;
+    flex:1 1 auto;
+    position:static;
+    inset:auto;
+    padding:0;
+    background:transparent;
+    align-items:stretch;
+    justify-content:stretch;
+  }
+  .workspace-tool-content .workspace-embedded-modal {
+    width:100%;
+    max-width:none;
+    max-height:none;
+    height:auto;
+    min-height:0;
+    margin:0;
+    box-shadow:none;
+  }
+  .workspace-tool-content .auto-run-modal,
+  .workspace-tool-content .bulk-edit-modal,
+  .workspace-tool-content .rename-modal {
+    overflow:visible;
+  }
+  .workspace-tool-content .auto-run-columns {
+    grid-template-columns:minmax(0,1fr);
+    min-height:0;
+  }
+  .workspace-tool-content .auto-run-file-list {
+    max-height:240px;
+  }
+  .workspace-tool-content .auto-run-activity-column {
+    min-height:220px;
+  }
+  .workspace-tool-content .workspace-rename-content {
+    display:flex;
+    min-height:0;
+    flex-direction:column;
+    overflow:visible;
+    border:1px solid #2d3b52;
+    border-radius:10px;
+    background:#101a2b;
+  }
+  .workspace-tool-content .workspace-rename-content > .modal-content {
+    min-height:0;
+    overflow:visible;
+  }
+  .workspace-tool-content .workspace-move-panel {
+    display:flex;
+    min-height:0;
+    flex-direction:column;
+  }
+  .workspace-tool-content .workspace-move-content {
+    max-height:none;
+    overflow:visible;
+    padding:12px;
+  }
 }
 
 .workspace-tool-empty {
