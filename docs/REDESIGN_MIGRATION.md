@@ -159,3 +159,8 @@ These are frontend presentation changes. Existing backend services and persisten
 ## Completion criteria
 
 The redesign is not considered migrated merely because screens look similar. Every visible control must have a verified production action, correct disabled/confirmation behavior, backend validation where domain safety requires it, and regression coverage. No demo data or simulated success path may remain in the production application.
+
+
+## PR #433 browser-test integration corrections
+
+The first production navigation CI run exposed two integration details. The Edit context menu is now the single location for Home, Identify, Tags and Save, so the legacy duplicate Edit action toolbar is removed while the metadata editor's existing action portal remains. Responsive E2E helpers now follow the actual menu contract: mobile users explicitly enter Edit after inspecting a file, and desktop tests open overflow through More (returning to Main first when necessary) to launch Move. These changes keep tests aligned with the approved interaction rather than bypassing the responsive menu.
