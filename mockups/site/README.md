@@ -91,9 +91,12 @@ The shared shell should receive a workspace definition that identifies its heade
 
 ### Bulk Edit
 
-- Keep the workspace header persistent.
-- The mockup uses metadata fields and selected-comic/result context as two conceptual areas.
-- Preserve the established metadata groups, field behavior, selection rules, validation, confirmation, progress ownership, and result handling when mapping the real workspace into the shared structure.
+- Bulk Edit follows the current production `BulkMetadataEditor` composition as one full-area workspace panel. It does not split metadata fields and selected-comic results into separate workspace panels, and it has no workspace swipe navigation.
+- The persistent workspace header identifies the batch operation and selected-comic count. Inside the panel, the production guidance explains that only checked fields are applied, unchecked fields remain unchanged, and a checked blank field clears that field on every selected comic.
+- The five internal metadata tabs follow the backend bulk metadata contract and production labels/order: **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical**. These are tabs inside the single editor, not workspace panel destinations.
+- Each editable field has its own checkbox and input. Inputs remain disabled until their field is selected. The production three-column desktop grid collapses to two columns at tablet widths and one column on narrow screens. Select options and multiline fields follow the backend metadata contract. Read-only Page count and ComicForge-only Official series name are excluded from bulk editing, as in production.
+- The footer reports the number of selected fields and provides Cancel. The mockup also illustrates the production blank-field clearing confirmation and an in-panel progress/results area. In production, progress and individual file outcomes are driven by the batch save operation and Activity Center integration.
+- All values and save results in this prototype are illustrative. The mockup interactions do not call APIs, modify archives, or persist metadata.
 
 ### Rename
 
