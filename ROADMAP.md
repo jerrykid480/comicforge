@@ -282,4 +282,3 @@ Live metadata-save integration coverage now targets Save in the canonical `.desk
 PRs #433 through #441 are merged. The canonical frontend menu library/action registry, shared responsive 5/3 navigation, Home/file selection and Edit presentation, inline Identify, shared desktop/mobile batch workspaces, five-tab Bulk Edit, Auto Run/Rename parity, Activity Center retry and Settings persistence are in production. The approved Move interaction remains unchanged. Post-merge Application CI run #2111 passed all 12 jobs.
 
 Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is active and documented in `docs/REDESIGN_CONTROL_AUDIT.md`. The mockup remains demo-only. One approved navigation behavior remains open: generalize the Back action to return to the previously active context before using it outside Edit Tags.
-undefinedundefined
