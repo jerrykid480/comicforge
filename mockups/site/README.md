@@ -28,6 +28,8 @@ Open [index.html](./index.html) in a browser. Resize the viewport to compare des
 
 The Home screen's Select File for Edit and Select Folder controls open interactive mock file and folder browsers. Select File for Edit supports multiple comic archives, including selections across different folders, before opening them together in Edit. Select Folder opens the currently browsed directory, with an option to include all nested subfolders recursively. The sample library contains comic archive entries grouped by publisher and series. This is mock data only, with no operating-system file access, upload, or archive reads.
 
+- The header stays pinned at the top while the workspace scrolls, keeping the Activity Center summary visible on desktop and mobile. The Edit workspace has no separate Discard or Save footer buttons; use the existing Edit menu's Save and Reject Changes commands instead.
+
 ### Header and Settings
 
 The header uses the ComicForge app name rather than page-specific breadcrumb text. Settings opens a modal matching the production sections: Cache (usage summary, cleanup, and clear-cache actions), File renaming (format, issue and volume padding, field-token insertion, and example), and Inspection (ComicVine Official Series destination and automatic metadata migration preferences). Cache figures and all settings interactions are illustrative only; the mockup does not load or save live server settings.
