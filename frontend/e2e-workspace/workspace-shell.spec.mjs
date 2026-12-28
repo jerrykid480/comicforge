@@ -74,6 +74,7 @@ test("panel tabs support arrow-key navigation and focus management", async ({ pa
 test("horizontal touch swipes change panels but vertical gestures and controls do not", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const shell = page.locator(".workspace-shell");
+  const tabs = shell.getByRole("tab");
   const swipe = async (target, start, end) => {
     await target.dispatchEvent("pointerdown", {
       pointerId: 7, pointerType: "touch", isPrimary: true,
