@@ -27,12 +27,13 @@
 - Actions mode reuses the existing comic list for multi-selection.
 - The current production implementation uses separate desktop and mobile navigation render paths.
 
-## Not yet implemented
+## Implementation status
 
-- One shared navigation configuration consumed by both production layouts.
-- Adaptive width measurement and automatic More overflow in production.
+- The mockup now displays up to five desktop options and three mobile options, placing the remaining options in an automatically generated More menu while preserving order and action behavior.
+- The desktop workspace navigation group is centered.
+- The production application still uses its existing separate desktop and mobile navigation paths. Shared definitions and adaptive More overflow are not implemented in production.
 - The ChatGPT Visual Menu Designer itself is recreated per conversation from this package.
-- A production action registry corresponding to the designer's stable action IDs.
+- A production action registry corresponding to the designer's stable action IDs remains outstanding.
 
 ## Change control
 
