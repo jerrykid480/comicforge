@@ -175,3 +175,5 @@ The metadata editor no longer renders its own Save button in the footer. The foo
 
 
 Final Edit chrome cleanup: the empty detail-header action mount and its legacy layout rules are removed entirely. The metadata editor's own duplicate Save control and old editor action toolbar styles are retired. The editor header remains a content title, and its footer now shows only the unsaved-change count/status on desktop and mobile. The only Save command is the shared Edit navigation option.
+
+The follow-up stylesheet audit also removes the obsolete mobile Save dock, editor action groups, tags action bar, and layout rules for those retired controls. The remaining metadata footer is a passive status line, not a fixed toolbar or action area.
