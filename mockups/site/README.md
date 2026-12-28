@@ -40,14 +40,14 @@ The mockup determines wide/narrow presentation from the workspace container widt
 
 ## Stable identity and configuration
 
-Use stable IDs for the shared header and each panel. IDs are identifiers, not display labels. Display labels may be revised without changing the identity of the underlying element.
+Use separate stable IDs for the shared header, each panel slot, and each reusable display component. A panel ID identifies a placement slot; a component ID identifies the actual display unit placed inside it. IDs are identifiers, not display labels. Display labels may be revised without changing the identity of the underlying element.
 
 The mockup demonstrates these IDs:
 
 | Workspace | Panel 1 | Panel 2 |
 |---|---|---|
-| Auto Run | `current-comic-identification` | `activity` |
-| Identify | `identify-current-activity` | `identify-three-stage-review` |
+| Auto Run | `current-comic`, `identification-stages` | `activity` |
+| Identify | `identify-current-comic`, `identify-activity` | `identify-three-stage-review` |
 | Edit | `edit-metadata` | None, one panel with five internal metadata-group tabs |
 | Bulk Edit | `bulk-editor` | None, one continuous editor panel |
 | Rename | `rename-preview` | None, one panel fills the content area |
@@ -55,52 +55,54 @@ The mockup demonstrates these IDs:
 
 These are the registered component IDs in the mockup library. They are stable within the prototype but are not automatically final production IDs. Before production implementation, inspect the actual workspace contents and confirm the production registry contract. Avoid encoding display order or a particular screen size into an ID.
 
-The shared shell should receive a workspace definition that identifies its header and one or two panels. Each panel definition should provide its stable ID, display name, and content. Workspace-specific components own their content and behavior; the shared shell owns layout, responsive switching, panel navigation, and state-preserving presentation.
+The shared shell should receive a workspace definition that identifies its header and one or two panels. Each panel definition should provide its stable panel ID, display name, and ordered component IDs. The component library resolves those IDs to display content and behavior. Workspace-specific components own their content and behavior; the shared shell owns layout, responsive switching, panel navigation, and state-preserving presentation.
 
 ## Workspace component library and configuration
 
-The mockup now separates reusable display-unit identity from workspace placement.
+The mockup separates reusable display-unit identity from workspace placement. A workspace contains one or two **panels**, and each panel contains an ordered list of one or more **components**.
 
-- **Component library:** A registry keyed by stable component IDs. Each entry points to one display-unit definition, including its display name and content. The registry is assembled from the existing display definitions, avoiding a second copy of the component HTML.
-- **Workspace configuration:** Each workspace has an ordered list of component IDs. The list determines which display units appear and their order. The shared shell resolves each ID through the registry when rendering.
-- **Identity:** Component IDs are permanent identifiers, not display labels, panel numbers, or responsive-layout names. Renaming a label or moving a component does not change its ID.
-- **Reuse:** A library component may be referenced by multiple workspaces, but only once in any single workspace configuration. Component-specific interactions are routed by component ID rather than relying solely on the original workspace name.
-- **Composition editor:** The mockup inspector lists the active workspace composition and registered library. It supports moving components up/down, removing a component, and adding another library component. The shared shell currently supports one or two panels, so the editor enforces that limit and prevents removing the final panel.
-- **Separation of concerns:** Component definitions own display content. Workspace configuration owns membership and order. The shared shell owns responsive panel presentation and navigation.
-- **Persistence boundary:** The standalone mockup keeps composition edits in browser-session memory only. This is an interactive design tool, not persistent production configuration. Production implementation must store workspace layouts separately from component definitions, validate component IDs and panel limits, and load saved configuration through the shared workspace shell.
+- **Component library:** A registry keyed by stable component IDs. Each entry owns one display unit's name and content. The registry is assembled from the original display definitions without duplicating their HTML.
+- **Workspace configuration:** Each workspace has an ordered list of panel definitions. Each panel has its own stable panel ID, display name, and ordered list of component IDs. This lets multiple independent components appear together inside one panel.
+- **Identity:** Component IDs are permanent identifiers, not display labels, panel numbers, or responsive-layout names. Panel IDs identify panel slots separately. Moving a component or changing its order does not change either identity.
+- **Reuse:** A library component may be referenced by multiple workspaces, but only once in any one workspace. Component-specific interactions are routed by component ID.
+- **Composition editor:** The inspector shows each panel and its component list. It supports reordering panels, reordering components within a panel, moving a component to the other panel, removing a component, creating a second panel, and adding a library component to a chosen panel. The shared shell supports one or two panels. A component remains in the library when removed from a workspace.
+- **Separation of concerns:** Component definitions own display content. Workspace configuration owns panel membership and ordering. The shared shell owns responsive panel presentation and navigation.
+- **Persistence boundary:** The standalone mockup keeps composition edits in browser-session memory only. Production implementation must persist workspace panel configurations separately from component definitions, validate IDs and panel limits, and load the saved configuration through the shared shell.
 
 ### Registered display units
 
-| Component ID | Display name | Initial workspace |
+| Component ID | Display name | Initial workspace and panel |
 |---|---|---|
-| `current-comic-identification` | Current Comic and Identification Stages | Auto Run |
-| `activity` | Activity | Auto Run |
-| `identify-current-activity` | Current Comic and Activity | Identify |
-| `identify-three-stage-review` | Identification Review | Identify |
-| `edit-metadata` | Comic Metadata | Edit |
-| `bulk-editor` | Bulk Metadata Editor | Bulk Edit |
-| `rename-preview` | Rename Preview | Rename |
-| `move-destinations` | Move Destinations | Move |
+| `current-comic` | Current Comic | Auto Run, Panel 1 |
+| `identification-stages` | Identification Stages | Auto Run, Panel 1 |
+| `activity` | Activity | Auto Run, Panel 2 |
+| `identify-current-comic` | Current Comic | Identify, Panel 1 |
+| `identify-activity` | Activity | Identify, Panel 1 |
+| `identify-three-stage-review` | Identification Review | Identify, Panel 2 |
+| `edit-metadata` | Comic Metadata | Edit, Panel 1 |
+| `bulk-editor` | Bulk Metadata Editor | Bulk Edit, Panel 1 |
+| `rename-preview` | Rename Preview | Rename, Panel 1 |
+| `move-destinations` | Move Destinations | Move, Panel 1 |
 
 ### Initial workspace configurations
 
-| Workspace | Ordered component IDs |
-|---|---|
-| Auto Run | `current-comic-identification`, `activity` |
-| Identify | `identify-current-activity`, `identify-three-stage-review` |
-| Edit | `edit-metadata` |
-| Bulk Edit | `bulk-editor` |
-| Rename | `rename-preview` |
-| Move | `move-destinations` |
+| Workspace | Panel 1 components | Panel 2 components |
+|---|---|---|
+| Auto Run | `current-comic`, `identification-stages` | `activity` |
+| Identify | `identify-current-comic`, `identify-activity` | `identify-three-stage-review` |
+| Edit | `edit-metadata` | None |
+| Bulk Edit | `bulk-editor` | None |
+| Rename | `rename-preview` | None |
+| Move | `move-destinations` | None |
 
-The Auto Run first panel intentionally remains one composite display unit containing the Current Comic and Identification Stages sections. Activity is the second display unit. Identify's Series, Issue, and Final Review stages remain internal to its Identification Review component. Edit and Bulk Edit metadata tabs remain internal to their respective single display units.
+The Auto Run first panel contains two independently registered components, Current Comic and Identification Stages. Identify's first panel likewise contains Current Comic and Activity as separate components. Identify's Series, Issue, and Final Review stages remain internal to its Identification Review component. Edit and Bulk Edit metadata tabs remain internal to their respective single components.
 
 ## Workspace-specific content decisions captured so far
 
 ### Auto Run
 
 - The header identifies the Auto Run Workspace and retains its relevant workspace actions/context.
-- Auto Run has exactly two workspace panels. **Panel 1** contains both the `current-comic` and `identification-stages` content sections together on the same screen. **Panel 2** is `activity`.
+- Auto Run has exactly two workspace panels. **Panel 1** contains the separately registered `current-comic` and `identification-stages` components together on the same screen. **Panel 2** contains the `activity` component.
 - The `current-comic` section contains the comic currently being processed and its identification context. The `identification-stages` section communicates the per-comic stages and their states. These are two content sections within panel one, not separate workspace panels or swipe destinations.
 - The `activity` panel shows the event log for the comic currently being processed, including completed, active, and pending steps. It is the second complete workspace panel on narrow screens.
 - Overall Auto Run job progress, percentage, and job-level totals remain in Activity Center. The Activity panel is a per-comic event log, not a duplicate job-progress display.
@@ -108,7 +110,7 @@ The Auto Run first panel intentionally remains one composite display unit contai
 ### Identify
 
 - Identify uses exactly two workspace panels beneath the persistent header.
-- **Panel 1: Current Comic and Activity** combines the selected archive's current comic/file context, filename-derived hints, match status, and the identification activity log. Do not split Activity into a third workspace panel.
+- **Panel 1: Current Comic and Activity** contains two separately registered components: the selected archive's current comic/file context, filename-derived hints, and match status; plus the identification activity log. Do not split Activity into a third workspace panel.
 - **Panel 2: Identification Review** contains three clickable stages inside the panel. These are steps within panel two, not three workspace panels:
   1. **Series:** show the ComicVine series candidates and let the user select the correct series.
   2. **Issue:** show issue candidates for the selected series and let the user select the matching issue.
