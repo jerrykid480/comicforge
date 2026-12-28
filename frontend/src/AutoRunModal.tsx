@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, X, XCircle } from "lucide-react";
 import { useActivity } from "./activity/ActivityContext";
+import StartButton from "./components/actions/StartButton";
 import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
 
 type RunMode = "normal" | "dry-run";
@@ -398,7 +399,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
         </div>
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
-          {!started && <button type="button" className="primary-button auto-run-start-button" onClick={() => void startRun()} disabled={!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent}>Start Auto Run</button>}
+          {!started && <StartButton className="auto-run-start-button" onClick={startRun} disabled={!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent} loadingLabel="Starting Auto Run..." />}
         </footer>
       </section>
     </div>
