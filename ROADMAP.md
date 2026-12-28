@@ -16,7 +16,7 @@
 
 ## Reusable workspace architecture migration
 
-**Phase 1 discovery, this PR:** Audit the production React workspace implementation and establish the component registry, panel composition, responsive shell, state-lifetime, API ownership, and migration contracts in `docs/WORKSPACE_ARCHITECTURE.md`. This is an architecture-only change. Production runtime implementation follows in separate phases.
+**Phase 1 discovery, merged in PR #470:** Audit the production React workspace implementation and establish the component registry, panel composition, responsive shell, state-lifetime, API ownership, and migration contracts in `docs/WORKSPACE_ARCHITECTURE.md`.
 
 **Approved initial architecture:** Use stable workspace, panel-slot, and display-component IDs. Keep the initial workspace definitions in source-controlled TypeScript and resolve component IDs to real React components through typed adapters. The shared shell owns responsive panel presentation only. Do not add user-persisted layouts, a workspace configuration API, or a new database without a separate approved product requirement.
 
@@ -26,7 +26,9 @@
 
 **Responsive and lifetime contract:** Measure the workspace container with ResizeObserver. Wide mode shows two panels side by side; narrow mode shows one complete panel with labeled navigation, not a vertical stack. Keep inactive panels mounted so state, scroll, and user input survive panel changes. Keep the header outside the swipe region. Do not duplicate desktop/mobile component trees.
 
-**Phase status:** Phase 1 source audit and architecture contract documented. Runtime phases have not started.
+**Phase 2, this PR:** Add typed workspace/panel/component IDs, source-controlled definitions, typed React component registration, a reusable responsive one/two-panel shell, a registry-backed renderer, and isolated Playwright/unit coverage. The shell is not yet wired into App.tsx or production workspaces. The Auto Run pilot is the next migration phase.
+
+**Phase status:** Phase 1 merged in PR #470. Phase 2 foundation under review. Production workspace migration has not started.
 
 ## Workspace navigation follow-up
 
