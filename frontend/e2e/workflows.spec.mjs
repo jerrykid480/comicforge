@@ -760,6 +760,7 @@ test("Selected Files status labels stay separate from inspection checkmarks on d
     await launchApp(testPage, { autoRunCompleted: true, autoRunStatus: "unchanged" });
     await openComic(testPage);
     await startWorkspaceAction(testPage, "Auto Run");
+    await testPage.locator(".selected-file").filter({ hasText: comicPath }).click();
     await clickWorkspaceOption(testPage, "Start");
 
     if (width <= 680) {
