@@ -2055,7 +2055,7 @@ function AppContent() {
           <aside className="selected-files-panel" style={workspaceNavigationLocked ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
-                <div><p className="eyebrow">SELECTION</p><h2>{isDesktop ? "Select files" : desktopSection === "edit" ? "Select File for Edit" : "Select Files for Action"}</h2></div>
+                <div><p className="eyebrow">SELECTION</p><h2>{desktopSection === "edit" ? "Select File for Edit" : "Select Files for Action"}</h2></div>
                 <span className="count-pill">{results.length}</span>
               </div>
               <div className="select-files-actions" aria-label="Choose comics">
