@@ -366,3 +366,6 @@ Frontend CI follow-up: PR #433 browser tests now align their setup with the appr
 
 
 The next CI run isolated two remaining mobile test setup errors: both tests redundantly clicked Edit after the shared `openComic()` helper had already entered Edit context. The tests now assert the active Identify control and exercise the existing Edit menu. Product behavior and navigation-lock assertions are unchanged; rerun CI.
+
+
+The latest CI failure was isolated to the live-browser metadata-save integration test using the removed `.desktop-edit-action-menu-top` selector. The test now invokes Save through `.desktop-workspace-nav`, preserving the end-to-end assertion that the live API updates ComicInfo.xml in the archive. CI rerun required.
