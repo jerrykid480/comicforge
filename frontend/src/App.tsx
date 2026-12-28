@@ -57,7 +57,7 @@ function formatSize(bytes = 0) {
 function AppContent() {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches);
-  const [workspaceMenuVisibleCount, setWorkspaceMenuVisibleCount] = useState(MAIN_WORKSPACE_MENU_OPTIONS.length);
+  const [workspaceMenuVisibleCount, setWorkspaceMenuVisibleCount] = useState<number>(MAIN_WORKSPACE_MENU_OPTIONS.length);
   const desktopWorkspaceNavRef = useRef<HTMLElement | null>(null);
   const mobileWorkspaceNavRef = useRef<HTMLElement | null>(null);
   const desktopWorkspaceMeasureRef = useRef<HTMLDivElement | null>(null);
@@ -119,6 +119,8 @@ function AppContent() {
     const observer = new ResizeObserver(updateVisibleCount);
     observer.observe(nav);
     observer.observe(measure);
+    measure.querySelectorAll<HTMLElement>("[data-workspace-option], [data-workspace-more]")
+      .forEach((element) => observer.observe(element));
     updateVisibleCount();
     return () => observer.disconnect();
   }, [isDesktop, mobileNavActive]);
