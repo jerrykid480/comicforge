@@ -104,6 +104,9 @@ function AppContent() {
     const measure = isDesktop ? desktopWorkspaceMeasureRef.current : mobileWorkspaceMeasureRef.current;
     if (!nav || !measure || editTagsMenuOpen) return;
     const activeOptions = activeWorkspaceMenuOptions;
+    const markerIndex = activeOptions.indexOf(MORE_MENU_MARKER);
+    const measurableOptions = (markerIndex >= 0 ? activeOptions.slice(0, markerIndex) : activeOptions) as readonly MenuOption[];
+    const hasForcedOverflow = markerIndex >= 0 && markerIndex < activeOptions.length - 1;
     const updateVisibleCount = () => {
       const navStyle = window.getComputedStyle(nav);
       const availableWidth = Math.max(0, nav.clientWidth - (Number.parseFloat(navStyle.paddingLeft) || 0) - (Number.parseFloat(navStyle.paddingRight) || 0));
@@ -121,9 +124,10 @@ function AppContent() {
         return requiredWidth <= availableWidth + 1;
       };
       let visibleCount: number = optionWidths.length;
-      if (!fits(visibleCount, false)) {
+      if (hasForcedOverflow ? !fits(visibleCount, true) : !fits(visibleCount, false)) {
         visibleCount = 0;
-        for (let count = 1; count < optionWidths.length; count += 1) if (fits(count, true)) visibleCount = count;
+        const lastCount = hasForcedOverflow ? optionWidths.length : optionWidths.length - 1;
+        for (let count = 1; count <= lastCount; count += 1) if (fits(count, true)) visibleCount = count;
         if (visibleCount === 0) visibleCount = 1;
       }
       setWorkspaceMenuVisibleCount((current) => current === visibleCount ? current : visibleCount);

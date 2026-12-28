@@ -93,7 +93,7 @@ export function getResponsiveWorkspaceMenu(visibleCount: number, entries: readon
   const count = Math.max(1, Math.min(primaryOptions.length, Math.floor(visibleCount)));
   const visible = primaryOptions.slice(0, count);
   const responsiveOverflow = primaryOptions.slice(count).filter((option) => option.overflowEligible);
-  const overflow = [...responsiveOverflow, ...reservedOverflow.filter((option) => option.overflowEligible)];
+  const overflow = [...responsiveOverflow, ...reservedOverflow];
   return { visible, overflow };
 }
 
