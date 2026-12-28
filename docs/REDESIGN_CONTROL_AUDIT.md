@@ -1,6 +1,6 @@
 # ComicForge redesign control audit
 
-**Baseline:** `main` at `c471c378444aa0220aa9bd704ceaf4907e0560eb`  
+**Baseline:** `main` at `f11e6b4b4087a60585cf31a4f34651375c81c44b`  
 **Review date:** 2026-12-28  
 **Scope:** Interactive controls in `mockups/site/index.html` compared with production frontend handlers, backend APIs and persistence. The prototype remains a visual reference, not an operational specification.
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Header | Brand, Activity Center summary, Settings | Product identity from application status; Activity Center component; canonical Settings menu option | Matched |
 | Main navigation | Home, Edit, Auto Run, Bulk Edit, Rename, Move, More | `MENU_OPTION_LIBRARY`, `MAIN_WORKSPACE_MENU_OPTIONS`, responsive renderer and App action registry | Matched. Desktop shows five, mobile three, remaining options appear in labeled More. |
-| Edit navigation | Home, Identify, Tags, Save; Tags submenu Back, Reject Changes, Clear All Tags, Delete XML | Canonical option IDs dispatch through existing App handlers into MetadataEditor save/draft/tag operations | Matched for the current contexts. Generic prior-context Back is not implemented yet, see open item. |
+| Edit navigation | Home, Identify, Tags, Save; Tags submenu Back, Reject Changes, Clear All Tags, Delete XML | Canonical option IDs dispatch through existing App handlers into MetadataEditor save/draft/tag operations; Back uses shared menu-context history | Matched. Back is reusable across contexts and currently appears in Edit Tags. |
 | Home/file panel | Open files, open directory, browse/select comics, select all, clear selection, choose active comic | Existing mapped-folder picker, folder discovery, inspection APIs and one selected-comics list in App | Matched. No browser-local filesystem or mock file records are used in production. |
 | Edit summary/editor | Cover and archive summary, read-only facts, five metadata groups, field controls, Official Series editor/copy, issue-title ComicVine preference | Existing inspection result, backend metadata contract and MetadataEditor. Save/reject, page metadata, cover replacement, Official Series and pending drafts retain their existing API flows. | Matched. Backend remains authoritative for field definitions, enumerations and validation. |
 | Identify | Series candidates, search/filter, Issues, Review, cover comparison, Use this match, activity details | Existing three-stage ComicVine workflow and provider APIs, rate-limit handling, identification history and proposal confirmation | Matched. Candidate selection creates a proposal; archive writes still occur only through the metadata save flow. |
@@ -35,9 +35,11 @@
 
 Production must continue to use mapped paths, backend validation, real job state, persisted settings, and explicit confirmation boundaries. Do not port demo data or mock success paths.
 
-## Known open item
+## Reusable Back navigation
 
-The canonical option library has a reusable `back` ID and `navigate-back` action ID, but the current production handler only closes the Edit Tags submenu and returns to Edit. The approved menu-design decision calls for Back to return to the previously active navigation context. The generic navigation-context history is not implemented. Do not reuse `back` in a new context until that behavior is implemented and tested. This is the remaining Phase 6 navigation-contract item.
+PR #443 implements the approved prior-context contract with `frontend/src/navigation/menuContextHistory.ts`. The helper supports arbitrary string context IDs, pushes the current context on navigation, replaces a context without adding a history entry, and pops the previous context with a Main fallback. App uses the shared helper for Main, Edit and Edit Tags. The visible menu Back action, mobile browser Back from the Tags submenu, and the post-action return from Reject/Clear/Delete all use the same previous-context handler.
+
+Unit tests cover arbitrary context identifiers, push/pop ordering, replacement and empty-history fallback. Playwright covers navigation through Home and Edit into Tags, then Back to the prior Edit context. No backend API, database, or archive behavior changes.
 
 ## Architecture and persistence review
 
@@ -45,4 +47,4 @@ Phases 1 through 5 reused existing backend APIs, job stores, settings SQLite sto
 
 The CI workflow now preserves the documentation-only optimization while satisfying branch protection: repository integrity, change detection, lightweight branding and Compose checks run; backend/frontend test matrices and Docker image builds are skipped; the required aggregate and Docker gate jobs complete successfully rather than being skipped.
 
-`ARCHITECTURE.md` and `docs/DATA_MODEL.md` therefore require no schema/ownership edits for this phase. Project status, roadmap, migration status, and menu-designer records are synchronized with the merged implementation in this PR.
+`ARCHITECTURE.md` and `docs/DATA_MODEL.md` therefore require no schema/ownership edits for this phase. Project status, roadmap, migration status, and menu-designer records are synchronized with the implementation in PR #443.

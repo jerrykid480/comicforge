@@ -1182,6 +1182,28 @@ test("mobile Edit navigation keeps Home available outside the Tags submenu", asy
   await expect(mobileNav.getByRole("button", { name: "Home", exact: true })).toHaveClass(/active/);
 });
 
+test("Back follows the previous menu context after moving between Home and Edit", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
+
+  await mobileNav.getByRole("button", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Open files", exact: true })).toBeVisible();
+  await mobileNav.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
+
+  await mobileNav.getByRole("button", { name: "Tags", exact: true }).click();
+  await expect(mobileNav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+  await mobileNav.getByRole("button", { name: "Back", exact: true }).click();
+
+  await expect(mobileNav.getByRole("button", { name: "Home", exact: true })).toBeVisible();
+  await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
+  await expect(mobileNav.getByRole("button", { name: "Tags", exact: true })).toBeVisible();
+});
+
 test("Auto Migration setting is saved from the Inspection settings section", async ({ page }) => {
   const state = await launchApp(page);
 
