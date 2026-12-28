@@ -562,7 +562,7 @@ test("mobile Home navigation stays disabled during an individual metadata save",
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
-  await nav.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
 
   let releaseSave, signalSaveStarted;
   const saveStarted = new Promise((resolve) => { signalSaveStarted = resolve; });
@@ -955,7 +955,7 @@ test("mobile Edit navigation keeps Home available outside the Tags submenu", asy
   await page.setViewportSize({ width: 390, height: 844 });
 
   const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
-  await mobileNav.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
 
   const home = mobileNav.getByRole("button", { name: "Home", exact: true });
   await expect(home).toBeVisible();
