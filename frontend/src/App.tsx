@@ -2366,7 +2366,7 @@ function AppContent() {
         <section className="identify-workspace" aria-labelledby="identify-title">
             <header className="identify-head">
               <div><p className="eyebrow">COMICVINE IDENTIFICATION</p><h2 id="identify-title">Identify Workspace</h2><p>Review candidates and confirm the correct ComicVine issue.</p></div>
-              <button type="button" className="secondary-button identify-close" aria-label="Close identification" onClick={cancelIdentification}><X size={16} /> Close</button>
+              <button type="button" className="icon-button identify-close" aria-label="Close identification" title="Close identification" onClick={cancelIdentification}><X size={19} /></button>
             </header>
 
             <div className="identify-workflow-steps" aria-label="Identification steps">
