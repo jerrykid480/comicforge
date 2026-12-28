@@ -1,0 +1,168 @@
+.workspace-shell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.workspace-shell__header {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+}
+
+.workspace-shell__navigation {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid #2d3b52;
+  background: #111c2d;
+}
+
+.workspace-shell__tab {
+  display: flex;
+  min-width: 0;
+  min-height: 40px;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #9ba9bd;
+  background: transparent;
+  font: 600 calc(11px * var(--font-scale, 1)) "DM Sans", sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+
+.workspace-shell__tab:focus-visible {
+  outline: 2px solid #80b9ee;
+  outline-offset: 2px;
+}
+
+.workspace-shell__tab.is-active {
+  border-color: #80573f;
+  color: #ffd0ad;
+  background: #3a2b27;
+}
+
+.workspace-shell__tab-number {
+  display: inline-grid;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  place-items: center;
+  border-radius: 50%;
+  color: #dce6f3;
+  background: #2b3b51;
+  font-size: 10px;
+}
+
+.workspace-shell__tab.is-active .workspace-shell__tab-number {
+  color: #25170f;
+  background: #e99a66;
+}
+
+.workspace-shell__panel-viewport {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 14px;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.workspace-shell[data-layout="narrow"] .workspace-shell__panel-viewport {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workspace-shell__panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #2d3b52;
+  border-radius: 9px;
+  background: #0e192a;
+}
+
+.workspace-shell__panel[hidden] {
+  display: none !important;
+}
+
+.workspace-shell__panel-heading {
+  display: flex;
+  min-height: 42px;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 9px 13px;
+  border-bottom: 1px solid #2d3b52;
+  color: #e5eaf2;
+  background: #142136;
+}
+
+.workspace-shell__panel-heading h2 {
+  min-width: 0;
+  margin: 0;
+  font: 600 calc(12px * var(--font-scale, 1)) "DM Sans", sans-serif;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.workspace-shell__panel-content {
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.workspace-shell__component-list {
+  display: flex;
+  min-width: 0;
+  min-height: 100%;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.workspace-shell__component-slot {
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-shell__panel,
+  .workspace-shell__tab {
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+}
+
+@media (max-width: 420px) {
+  .workspace-shell__navigation {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .workspace-shell__tab {
+    gap: 5px;
+    padding-inline: 5px;
+    font-size: 10px;
+  }
+
+  .workspace-shell__panel-viewport {
+    gap: 8px;
+    padding: 8px;
+  }
+}
