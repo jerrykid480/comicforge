@@ -272,3 +272,8 @@ The initial menu-context history is Edit, matching the initial rendered workspac
 ### CI follow-up: contextual Edit state and desktop overflow selector
 
 The Edit context is represented by its contextual Back, Identify, Tags and Save controls. Returning from Identify is verified by the restored Edit controls, rather than expecting a separate Edit button inside that context. When the main tool menu is shown, its Edit button is an entry action and is not marked active. Desktop responsive-overflow coverage uses the accessible `Desktop workspace` navigation landmark, avoiding the hidden measurement element that shares its styling class.
+
+
+### Live metadata-save integration under Edit-first navigation
+
+The full-stack metadata-save browser test no longer clicks a separate Edit entry after opening a comic. Opening a comic lands directly in the Edit workspace, where metadata fields are already available and Save is provided by the contextual workspace navigation. The integration test verifies the contextual Back and Identify controls, edits the Series field, invokes the shared Save action, and confirms the resulting ComicInfo.xml metadata through the live API.

@@ -397,3 +397,6 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 
 
 **PR #449 CI follow-up:** The Edit contextual menu intentionally exposes Back, Identify, Tags and Save, not a duplicate Edit entry. Browser coverage now verifies the restored Edit controls after leaving Identify and checks that the main-menu Edit entry is available without incorrectly requiring it to be marked as the active context. The desktop overflow test targets the semantic Desktop workspace navigation, not its hidden width-measurement clone.
+
+
+**PR #449 live integration CI follow-up:** The full-stack metadata-save test now follows Edit-first startup. After opening a comic, it verifies the Edit contextual navigation and edits the already-visible metadata field directly, then saves through the canonical Save menu action. It continues to verify the persisted ComicInfo.xml metadata through the live API.
