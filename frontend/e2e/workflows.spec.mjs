@@ -684,7 +684,12 @@ test("Auto Run status labels are cleared when leaving its workspace", async ({ p
   await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
 
   const fileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
-  await expect(fileRow.locator(".auto-run-file-status")).toHaveText("Unmatched");
+  const statusLabel = fileRow.locator(".auto-run-file-status");
+  await expect(statusLabel).toHaveText("Unmatched");
+  await expect(statusLabel).toHaveCSS("max-width", "none");
+  await expect(statusLabel).toHaveCSS("overflow", "visible");
+  await expect(statusLabel).toHaveCSS("text-overflow", "clip");
+  await expect(statusLabel).toHaveCSS("white-space", "nowrap");
 
   await startWorkspaceAction(page, "Edit");
   await expect(fileRow.locator(".auto-run-file-status")).toHaveCount(0);
