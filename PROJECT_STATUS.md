@@ -1,3 +1,5 @@
+**Edit workspace header cleanup, this PR:** The Edit header retains only its workspace label. Series, issue range, publisher, and year are no longer repeated above the cover and metadata editor. The full metadata remains available in its dedicated tabs.
+
 **Edit workspace cover and metadata layout, this PR:** Removes the duplicate six-field comic summary panel and places the existing five-tab MetadataEditor in a dedicated section beside the embedded cover preview on desktop. Mobile stacks the same two sections vertically. Metadata fields, draft state, save handling, and backend/API contracts are unchanged.
 
 **Responsive workspace menu sizing, this PR:** Replaces the fixed desktop/mobile visible counts with measured width fitting. The shared Main menu measures rendered option widths and the available navigation area, displays the largest ordered set that fits, and moves remaining options into the labeled More menu. ResizeObserver recalculates when the navigation area or rendered button dimensions change. Backend APIs and persistence are unchanged.
