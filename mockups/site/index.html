@@ -310,13 +310,14 @@ function updatePanels(){
 function renderCompositionEditor(){
  const layout=workspaceLayouts[current];
  $("elements").innerHTML='<div class="element"><strong>Workspace Header</strong><code>workspace-header</code></div>'+layout.map((panel,panelIndex)=>{
-  const componentRows=panel.components.map((component,componentIndex)=>{
+  const componentRows=panel.components.map((componentId,componentIndex)=>{
+   const component=componentLibrary[componentId];
    return '<div class="component-entry"><strong>'+component.name+'</strong><code>'+component.id+'</code><button type="button" data-component-up="'+panelIndex+':'+componentIndex+'" '+(componentIndex===0?'disabled':'')+'>Move up</button><button type="button" data-component-down="'+panelIndex+':'+componentIndex+'" '+(componentIndex===panel.components.length-1?'disabled':'')+'>Move down</button><button type="button" data-component-move="'+panelIndex+':'+componentIndex+'" '+(layout.length===2?'':'disabled')+'>Move to other panel</button><button type="button" data-component-remove="'+panelIndex+':'+componentIndex+'" '+(layout.length===1&&panel.components.length===1?'disabled':'')+'>Remove</button></div>';
   }).join("");
   return '<div class="composition-panel"><div class="element-top"><strong>Panel '+(panelIndex+1)+': '+panel.name+'</strong><span><button type="button" data-panel-up="'+panelIndex+'" '+(panelIndex===0?'disabled':'')+'>↑</button><button type="button" data-panel-down="'+panelIndex+'" '+(panelIndex===layout.length-1?'disabled':'')+'>↓</button></span></div><code>'+panel.id+'</code>'+componentRows+'</div>';
  }).join("");
  $("libraryTargetPanel").innerHTML=layout.map((panel,i)=>'<option value="'+i+'">Panel '+(i+1)+': '+panel.name+'</option>').join("");
- const assigned=layout.flatMap(panel=>panel.components.map(component=>component.id));
+ const assigned=layout.flatMap(panel=>panel.components);
  const available=Object.keys(componentLibrary).filter(id=>!assigned.includes(id));
  $("libraryPicker").innerHTML=available.map(id=>'<option value="'+id+'">'+componentLibrary[id].name+' ('+id+')</option>').join("");
  $("libraryPicker").disabled=!available.length;
@@ -348,7 +349,7 @@ $("elements").addEventListener("click",event=>{
 });
 $("addLibraryComponent").addEventListener("click",()=>{
  const id=$("libraryPicker").value,target=workspaceLayouts[current][Number($("libraryTargetPanel").value)];
- const alreadyAssigned=workspaceLayouts[current].some(panel=>panel.components.some(component=>component.id===id));
+ const alreadyAssigned=workspaceLayouts[current].some(panel=>panel.components.includes(id));
  if(id&&target&&componentLibrary[id]&&!alreadyAssigned){target.components.push(componentLibrary[id]);render()}
 });
 $("createSecondPanel").addEventListener("click",()=>{
