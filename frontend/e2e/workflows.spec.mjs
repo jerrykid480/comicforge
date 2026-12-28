@@ -759,6 +759,7 @@ test("Auto Run running view focuses on the current comic and keeps workspace nav
   await launchApp(page, { autoRunRunning: true });
   await openComic(page);
   await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await clickWorkspaceOption(page, "Start");
 
   const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
