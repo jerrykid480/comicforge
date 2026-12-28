@@ -1,5 +1,7 @@
 **Edit workspace menu boundary:** The Edit workspace primary row is Identify, Tags, Save. Auto Run, Bulk Edit, Rename and Move are always grouped under More through the shared structural marker. Desktop and mobile use the same centralized menu definition. No action behavior or backend contract changes.
 
+**Bulk Edit workspace menu boundary:** Start remains in the primary row. The More marker follows Start, so Edit, Auto Run, Rename and Move are always grouped under More in that order. Desktop and mobile share the same menu definition, with no action behavior or backend contract changes.
+
 ## Workspace navigation follow-up
 
 - [x] Add dedicated Auto Run, Bulk Edit, Rename and Move menu definitions to the centralized frontend menu library.
