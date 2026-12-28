@@ -127,7 +127,7 @@ function AppContent() {
   }, [isDesktop, mobileNavActive]);
   const [editSaveRequest, setEditSaveRequest] = useState(0);
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
-  const [menuContextHistory] = useState(() => createMenuContextHistory<MenuContext>("main"));
+  const [menuContextHistory] = useState(() => createMenuContextHistory<MenuContext>("edit"));
 
   function applyMenuContext(context: MenuContext) {
     setMobileNavActive(context === "main" ? "home" : "edit");
@@ -141,6 +141,12 @@ function AppContent() {
   }
 
   function navigateBackMenuContext() {
+    if (identifyOpen) {
+      cancelIdentification();
+      navigateMenuContext("edit", false);
+      setMobileFilesOpen(false);
+      return;
+    }
     const previous = menuContextHistory.back("main");
     applyMenuContext(previous);
     setMobileFilesOpen(previous === "main");
@@ -1857,7 +1863,7 @@ function AppContent() {
     </>
   ) : (
     <>
-      {renderMenuOptionButton("home", workspaceNavigationLocked)}
+      {renderMenuOptionButton("back", workspaceNavigationLocked)}
       {renderMenuOptionButton("identify", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen)}
       {renderMenuOptionButton("tags", workspaceNavigationLocked)}
       {renderMenuOptionButton("save", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending)}

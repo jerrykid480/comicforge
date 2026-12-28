@@ -262,3 +262,8 @@ The mobile file-selection drawer starts closed. A persistent left-edge handle re
 ### PR #449 browser-test alignment
 
 After selecting comics from the mobile file drawer, the drawer closes so the Edit workspace is immediately usable. The edge handle remains available to reopen it. Tests that verify the initial drawer state do not open comics first, swipe assertions target the single persistent handle rather than ambiguous accessible names, and the desktop overflow regression constrains the measured navigation width before checking More. Back remains visible in both Edit and nested Tags contexts.
+
+
+### Edit-first navigation follow-up
+
+The initial menu-context history is Edit, matching the initial rendered workspace. The Edit action menu uses the shared Back option to return to the main tool menu, the Tags submenu returns to Edit, and Back from an active Identify workspace closes Identify and restores Edit. The drawer backdrop and persistent edge handle remain separate accessible controls so automated and assistive interaction can identify each unambiguously.

@@ -469,7 +469,7 @@ test("mobile file selection opens as a left overlay drawer with an edge handle",
 
   const panel = page.locator(".selected-files-panel");
   const handle = page.locator(".mobile-file-drawer-handle");
-  const backdrop = page.getByRole("button", { name: "Close file selection" });
+  const backdrop = page.locator(".mobile-file-drawer-backdrop");
   await expect(panel).toBeHidden();
   await expect(handle).toBeVisible();
   await expect(backdrop).toHaveCount(0);

@@ -294,3 +294,5 @@ Live metadata-save integration coverage now targets Save in the canonical `.desk
 PRs #433 through #443 are merged. PR #443's post-merge Application CI run #2119 passed all 12 jobs. The canonical frontend menu library/action registry, shared fixed-cap responsive navigation, Home/file selection and Edit presentation, inline Identify, shared desktop/mobile batch workspaces, five-tab Bulk Edit, Auto Run/Rename parity, Activity Center retry and Settings persistence are in production. The approved Move interaction remains unchanged. Post-merge Application CI runs #2111, #2117 and #2119 all passed all 12 jobs.
 
 Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is documented in `docs/REDESIGN_CONTROL_AUDIT.md`. PR #443 implements reusable prior-context Back navigation, including unit and Playwright regression coverage. The mockup remains demo-only.
+
+**PR #449 navigation correction:** Align initial menu history with the Edit-first state, use the shared Back option in Edit, and return from Tags and Identify to the correct parent workspace. Keep drawer backdrop and handle browser assertions independently addressable.
