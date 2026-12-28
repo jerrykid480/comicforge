@@ -23,7 +23,7 @@ This directory contains a development-only reference package for designing and m
 
 ## Canonical library and future production migration
 
-`menu-config.json` is the single design-time source of truth for option definitions. Add or edit an option once in `optionLibrary`, then reference its ID from any section. Do not add duplicate definitions to represent reuse in another context. Keep context-specific disabled conditions in that section's `optionOverrides`.
+`menu-config.json` is the single design-time source of truth for option definitions. Add or edit an option once in `optionLibrary`, then reference its ID from any section. Do not add duplicate definitions to represent reuse in another context. Keep context-specific disabled conditions in that section's `optionOverrides`. The shared `back` option returns to the previously active menu/context, with its destination determined by navigation state rather than a Tags-specific action.
 
 When production implementation is approved, migrate the definitions into the frontend navigation layer and bind action IDs to existing application handlers. Keep backend domain operations and APIs in the backend. Desktop and mobile should consume the same frontend definitions. Retire duplicate production menu definitions only after tests verify parity. This future migration is documented in `DESIGN_SPEC.md` and `DECISIONS.md`.
 
