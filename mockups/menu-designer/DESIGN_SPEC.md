@@ -87,6 +87,7 @@ These counts are preferences, not guaranteed capacities. The mockup currently ap
 
 Rules:
 - Preserve configured order.
+- A section may include one structural More marker in its ordered option references. Options before the marker form the responsive primary group; options after it are always placed in More, even when primary space remains. The marker is a placement boundary, not an option definition or action.
 - Keep the active option visible when possible; if it overflows, More must indicate the active descendant.
 - Put every remaining eligible option in More in its original order.
 - Never duplicate an option in both the visible row and More.
@@ -208,3 +209,8 @@ The production migration is implemented. Preserve these requirements for future 
 - No real application actions from preview clicks.
 - No arbitrary code execution or user-authored JavaScript callbacks.
 - No automatic production changes when the user edits the preview.
+
+
+### Explicit More boundary
+
+The production library exposes a structural `MORE_MENU_MARKER` for menu arrays. It is omitted from rendering and measurement. Only options before it participate in primary-row width fitting; all eligible options after it are appended to More in their configured order. Without the marker, all options continue to participate in the existing responsive fitting algorithm.
