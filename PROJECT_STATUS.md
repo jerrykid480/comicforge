@@ -369,3 +369,10 @@ The next CI run isolated two remaining mobile test setup errors: both tests redu
 
 
 The latest CI failure was isolated to the live-browser metadata-save integration test using the removed `.desktop-edit-action-menu-top` selector. The test now invokes Save through `.desktop-workspace-nav`, preserving the end-to-end assertion that the live API updates ComicInfo.xml in the archive. CI rerun required.
+
+
+## Production redesign migration, Phase 1 merged and Phase 2 started, 2026-12-27
+
+PR #433 merged to main as `be3f7106b8b623b36883f1efc0a93b593f505d42`. Post-merge Application CI run #2083 passed all 12 jobs. The responsive menu library/action registry and retirement of the obsolete Actions mode and duplicate toolbars are deployed on main.
+
+Phase 2 audit found that the production Home/file panel and metadata editor already call the real mapped-folder, inspection, metadata-contract, and save workflows. They retain one selected-comics list and the five backend-defined metadata groups. Do not port mockup demo data or replace those production contracts. The first parity correction makes the file-selection heading reflect the active workspace on desktop and mobile, with Playwright coverage. Home/Edit visual parity review remains in progress.
