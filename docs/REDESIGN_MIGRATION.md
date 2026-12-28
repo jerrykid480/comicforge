@@ -286,6 +286,6 @@ The Edit context is represented by its contextual Back, Identify, Tags and Save 
 The full-stack metadata-save browser test no longer clicks a separate Edit entry after opening a comic. Opening a comic lands directly in the Edit workspace, where metadata fields are already available and Save is provided by the contextual workspace navigation. The integration test verifies the contextual Back and Identify controls, edits the Series field, invokes the shared Save action, and confirms the resulting ComicInfo.xml metadata through the live API.
 
 
-### Edit Tags requires an explicitly selected comic
+### Edit navigation and Tags selection rules
 
 The Edit action remains enabled in each workspace menu unless the shared navigation lock is active. Returning to Edit activates the only selected comic when exactly one is selected. With no selection or multiple selected comics, it activates the first file in displayed list order. The selection is cleared after navigation. If the list is empty, Edit returns to its initial empty state with no active comic. The Tags action remains visible but disabled until the active comic has a successful inspection, and the first-result fallback is not treated as an explicit selection. Browser regressions cover the Tags guard and the one, zero, multiple, and empty-list Edit navigation cases. This is a frontend navigation change only; nested Tags actions and existing metadata/archive workflows are unchanged.
