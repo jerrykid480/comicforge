@@ -197,3 +197,10 @@ The live-browser metadata-save integration test still targeted the retired `.des
 The initial Home/Edit audit confirms that the production file panel already uses the mapped-folder picker and inspection APIs, keeps one selected-comics list, and preserves the five backend-defined metadata groups. The production metadata editor also retains its existing save, reject, cover replacement, page metadata, Official Series, and pending-draft integrations. Do not replace these working production flows with the mockup's simulated picker or demo state.
 
 The first Phase 2 parity corrections align the initial empty workspace with the mockup's "Choose comics to edit" guidance and make the selection-panel heading follow the active workspace on both viewport sizes: "Select File for Edit" in Edit and "Select Files for Action" in multi-file workspaces. Playwright coverage verifies the empty state, desktop heading transition, and mobile Edit label. This is a focused correction, not completion of Phase 2; visual comparison of the Home/file panel and editor remains in progress.
+
+
+## Phase 2 file-list presentation parity
+
+The production selection list now follows the prototype's comic-row information hierarchy: each inspected archive displays a lazily loaded cover preview from the existing `/api/comics/cover-preview` endpoint, the archive filename, and available Series, issue number, and year values from its existing inspection result. Rows without an available cover retain the archive icon fallback, and rows without metadata omit the secondary line.
+
+The change is presentation-only. It reuses the existing inspection result and cover-preview route, preserves the single selected-comics list and all selection semantics, and introduces no backend route, database, archive, or persistence changes. Browser regression coverage verifies the metadata line and lazy cover request. This advances Home/file-panel parity but does not complete the wider Home or metadata-editor review.
