@@ -1801,7 +1801,7 @@ function AppContent() {
   mobileBackStateRef.current = {
     identifyOpen, coverLightboxOpen, renameFormatEditorOpen, pickerMode,
     settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
-    renameOpen, bulkEditOpen, autoRunOpen, activityOpen, moreMenuOpen,
+    renameOpen, bulkEditOpen, autoRunOpen, activityOpen, moreMenuOpen, desktopSection,
     editTagsMenuOpen, mobileNavActive, mobileFilesOpen, workspaceNavigationLocked,
     cancelIdentification, returnToEditWorkspace,
     setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
@@ -1827,9 +1827,10 @@ function AppContent() {
       const hasInAppBackAction = Boolean(
         state.identifyOpen || state.coverLightboxOpen || state.renameFormatEditorOpen
         || state.pickerMode || state.settingsOpen || state.pendingSelectionPath
-        || state.pendingOpenRequest || state.confirmDialog || state.renameOpen
-        || state.bulkEditOpen || state.autoRunOpen || state.activityOpen
+        || state.pendingOpenRequest || state.confirmDialog
+        || state.renameFormatEditorOpen || state.activityOpen
         || state.moreMenuOpen || state.editTagsMenuOpen
+        || (state.desktopSection !== "edit" && !state.mobileFilesOpen)
         || (state.mobileNavActive === "edit" && !state.mobileFilesOpen)
       );
       // Only keep the user inside the app when there is another in-app view
@@ -1845,9 +1846,7 @@ function AppContent() {
       else if (state.pendingSelectionPath) state.setPendingSelectionPath(null);
       else if (state.pendingOpenRequest) state.setPendingOpenRequest(null);
       else if (state.confirmDialog) state.setConfirmDialog(null);
-      else if (state.renameOpen) state.setRenameOpen(false);
-      else if (state.bulkEditOpen) state.setBulkEditOpen(false);
-      else if (state.autoRunOpen) state.setAutoRunOpen(false);
+      else if (state.desktopSection !== "edit" && !state.mobileFilesOpen) state.returnToEditWorkspace();
       else if (state.activityOpen) state.setActivityOpen(false);
       else if (state.moreMenuOpen) state.setMoreMenuOpen(false);
       else if (state.editTagsMenuOpen) state.setEditTagsMenuOpen(false);
