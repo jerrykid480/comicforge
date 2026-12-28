@@ -575,12 +575,17 @@ function AppContent() {
     navigateMenuContext("edit");
     setMoreMenuOpen(false);
     setMobileFilesOpen(false);
-    setBulkSelection(new Set());
-    const currentIndex = results.findIndex((item) => item.path === activeResultPath && item.ok && item.inspection);
-    const firstIndex = results.findIndex((item) => item.ok && item.inspection);
-    const fallbackIndex = currentIndex >= 0 ? currentIndex : firstIndex >= 0 ? firstIndex : (results.length ? 0 : -1);
+    const selectedPath = selectedBulkPaths.length === 1 ? selectedBulkPaths[0] : null;
+    const targetIndex = selectedPath
+      ? results.findIndex((item) => item.path === selectedPath)
+      : -1;
+    const fallbackIndex = targetIndex >= 0 ? targetIndex : results.length ? 0 : -1;
     setActiveResultPath(fallbackIndex >= 0 ? results[fallbackIndex].path : null);
-    if (fallbackIndex >= 0) setSelectedResultsPage(Math.floor(fallbackIndex / selectedResultsPageSize));
+    setSelectedResultsPage(fallbackIndex >= 0 ? Math.floor(fallbackIndex / selectedResultsPageSize) : 0);
+    setBulkSelection(new Set());
+    setAutoRunOpen(false);
+    setBulkEditOpen(false);
+    setRenameOpen(false);
   }
 
   function activateWorkspaceAction(action: "auto-run" | "bulk-edit" | "rename" | "move") {
@@ -1851,7 +1856,6 @@ function AppContent() {
         ? renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)
         : workspaceStartDisabled;
       const disabled = workspaceNavigationLocked
-        || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))
         || (option.id === "identify" && (!activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen))
         || (option.id === "tags" && (!activeResultPath || !activeResult?.ok || !activeResult.inspection))
         || (option.id === "save" && (!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending))

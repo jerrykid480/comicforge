@@ -89,6 +89,52 @@ test("Edit Tags stays disabled until a comic is selected on mobile", async ({ pa
   await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeEnabled();
 });
 
+test("Edit returns to the one selected comic from another workspace", async ({ page }) => {
+  await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+  await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await startWorkspaceAction(page, "Edit");
+
+  await expect(page.locator(`.selected-file[data-file-index="1"]`)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(`.selected-file[data-file-index="0"]`)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("Edit selects the first listed comic when no comic is selected in another workspace", async ({ page }) => {
+  await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await startWorkspaceAction(page, "Auto Run");
+  await startWorkspaceAction(page, "Edit");
+
+  await expect(page.locator(`.selected-file[data-file-index="0"]`)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(`.selected-file[data-file-index="1"]`)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("Edit selects the first listed comic when multiple comics are selected", async ({ page }) => {
+  await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+  await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await startWorkspaceAction(page, "Edit");
+
+  await expect(page.locator(`.selected-file[data-file-index="0"]`)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(`.selected-file[data-file-index="1"]`)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("Edit returns to a clean empty workspace when the file list is empty", async ({ page }) => {
+  await launchApp(page);
+  await startWorkspaceAction(page, "Auto Run");
+  const nav = page.locator(".desktop-workspace-nav");
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+  await startWorkspaceAction(page, "Edit");
+
+  await expect(page.locator(".metadata-empty-state strong")).toHaveText("Choose comics to edit");
+  await expect(page.locator(".comic-summary-layout")).toHaveCount(0);
+  await expect(page.locator(".selected-file-row")).toHaveCount(0);
+});
+
 async function launchApp(page, options = {}) {
   const state = {
     settings: {
