@@ -1,279 +1,92 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101725">
-<title>ComicForge | Shared responsive workspace prototype</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101725"><title>ComicForge | One or two panel workspace</title>
 <style>
-:root{color-scheme:dark;--bg:#0d1522;--surface:#131f30;--panel:#18263a;--panel-2:#1e3048;--line:#30435e;--text:#edf3fb;--muted:#9aabc1;--accent:#e99a66;--accent-soft:#3a2b27;--green:#72d2a5;--blue:#80b9ee}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-button:disabled{opacity:.45;cursor:not-allowed}
-.app{max-width:1600px;margin:auto;min-height:100vh}
-.topbar{height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 26px;background:#111c2b;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:17px;letter-spacing:.1px}
-.brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--accent);color:#25170f;font-weight:900}
-.top-note{color:var(--muted);font-size:11px}
-.page{padding:24px 28px 40px}
-.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:18px}
-.kicker{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);font-weight:800}
-h1{font-size:25px;line-height:1.2;margin:5px 0 7px}
-.intro p{margin:0;max-width:700px;color:var(--muted);font-size:12px}
-.workspace-picker{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.workspace-picker button,.device-picker button{border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:8px 12px;color:var(--muted);font-size:11px}
-.workspace-picker button.active,.device-picker button.active{background:var(--accent-soft);border-color:#946347;color:#ffd0ad}
-.device-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.device-picker{display:flex;gap:6px;flex-wrap:wrap}
-.device-caption{font-size:11px;color:var(--muted)}
-.preview-wrap{display:flex;justify-content:center;align-items:flex-start;padding:12px;background:#0a111c;border:1px solid #26364d;border-radius:15px;min-width:0}
-.preview-device{width:100%;max-width:1380px;min-width:0;transition:max-width .25s ease}
-.preview-device[data-size="tablet"]{max-width:760px}
-.preview-device[data-size="mobile"]{max-width:390px}
-.preview-device[data-size="small"]{max-width:340px}
-.workspace-stage{touch-action:pan-y;container:workspace / inline-size;background:var(--surface);border:1px solid var(--line);border-radius:13px;overflow:hidden;min-width:0;box-shadow:0 18px 50px #0003}
-.workspace-header{min-height:66px;padding:13px 17px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:#152237}
-.workspace-heading{min-width:0}
-.workspace-eyebrow{font-size:9px;letter-spacing:1.3px;color:var(--accent);font-weight:800;text-transform:uppercase}
-.workspace-heading h2{font-size:17px;margin:2px 0 0}
-.workspace-subtitle{font-size:10px;color:var(--muted);margin-top:2px}
-.header-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
-.header-chip{border:1px solid #38516e;border-radius:8px;padding:7px 10px;background:#1b2c43;color:#c6d6e9;font-size:10px}
-.header-chip.primary{background:var(--accent);border-color:var(--accent);color:#25170f;font-weight:800}
-.workspace-body{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(250px,.88fr);grid-template-areas:"primary-top secondary" "primary-bottom secondary";gap:12px;padding:14px;min-width:0}
-.workspace-body[data-layout="single"]{grid-template-columns:minmax(0,1fr);grid-template-areas:"primary" "secondary" "footer"}
-.workspace-panel{grid-area:var(--area);min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.workspace-panel[data-area="primary-top"]{grid-area:primary-top}.workspace-panel[data-area="primary-bottom"]{grid-area:primary-bottom}
-.workspace-panel[data-area="secondary"]{grid-area:secondary}
-.workspace-panel[data-area="footer"]{grid-area:footer}
-.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:#1a2a40}
-.panel-head strong{font-size:11px}
-.panel-id{font:9px ui-monospace,SFMono-Regular,monospace;color:#8499b4}
-.panel-content{padding:12px;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
-.comic-focus{display:flex;align-items:center;gap:12px}
-.comic-cover{width:66px;height:92px;flex:0 0 66px;border-radius:6px;display:grid;place-items:center;text-align:center;font-size:9px;font-weight:900;letter-spacing:.6px;color:#fff;background:linear-gradient(145deg,#bd6557,#382b50);box-shadow:0 5px 15px #0004}
-.comic-title{font-size:15px;font-weight:750;line-height:1.25}
-.comic-meta{font-size:10px;color:var(--muted);margin-top:5px}
-.status-line{display:flex;align-items:center;gap:7px;margin-top:10px;color:var(--green);font-size:10px}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px #72d2a51c}
-.fact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
-.fact{padding:8px;border:1px solid #2d405a;border-radius:7px;background:#142136;min-width:0}
-.fact small{display:block;color:var(--muted);font-size:9px}
-.fact strong{display:block;font-size:10px;margin-top:2px;overflow-wrap:anywhere}
-.stage-list{display:grid;gap:8px}
-.stage{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #30445f;border-radius:8px;background:#142238}
-.stage-icon{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border-radius:50%;background:#263c55;color:#a9c9e9;font-size:11px;font-weight:800}
-.stage.done .stage-icon{background:#1d493a;color:var(--green)}
-.stage.active{border-color:#8d6247;background:#2a292e}
-.stage-copy{min-width:0;flex:1}
-.stage-copy strong,.stage-copy small{display:block}
-.stage-copy strong{font-size:10px}
-.stage-copy small{font-size:9px;color:var(--muted)}
-.stage-state{font-size:9px;color:var(--muted);white-space:nowrap}
-.activity-list{display:grid;gap:9px}
-.activity{display:flex;gap:8px;align-items:flex-start;font-size:10px;color:#cbd7e6}
-.activity-mark{width:17px;height:17px;flex:0 0 17px;display:grid;place-items:center;border-radius:50%;background:#1d493a;color:var(--green);font-size:9px}
-.activity time{display:block;font-size:9px;color:var(--muted);margin-top:2px}
-.mini-stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
-.mini-stat{padding:8px;border:1px solid #30445f;border-radius:7px;background:#142238}
-.mini-stat strong{display:block;font-size:14px}
-.mini-stat small{font-size:9px;color:var(--muted)}
-.sample-list{display:grid;gap:7px}
-.sample-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border:1px solid #30445f;border-radius:7px;background:#142238;font-size:10px}
-.sample-row span:last-child{color:var(--muted);font-size:9px}
-.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.form-field{min-width:0}
-.form-field.wide{grid-column:1/-1}
-.form-field label{display:block;color:var(--muted);font-size:9px;margin-bottom:4px}
-.fake-input{min-height:32px;padding:7px 8px;border:1px solid #3a506c;border-radius:6px;background:#101b2b;color:#e1eaf5;font-size:10px;overflow-wrap:anywhere}
-.choice-list{display:grid;gap:7px}
-.choice{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #30445f;border-radius:7px;background:#142238;font-size:10px}
-.choice .radio{width:12px;height:12px;border:1px solid #8aa2bf;border-radius:50%;flex:0 0 12px}
-.choice.selected .radio{border:4px solid var(--accent)}
-.destination{padding:10px;border:1px solid #30445f;border-radius:8px;background:#142238}
-.destination strong{display:block;font-size:10px}
-.destination small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
-.workspace-tabs{display:none;gap:5px;padding:8px;border-bottom:1px solid var(--line);background:#111d2d}
-.workspace-tabs button{min-width:0;flex:1;border:1px solid transparent;border-radius:8px;background:transparent;padding:8px 5px;color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.workspace-tabs button.active{background:var(--accent-soft);border-color:#80573f;color:#ffd0ad}
-.tab-index{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:4px;border-radius:50%;background:#2b3b51;font-size:9px}
-.workspace-tabs button.active .tab-index{background:var(--accent);color:#25170f}
-.swipe-hint{display:none;text-align:center;padding:0 10px 9px;color:#8499b4;font-size:9px}
-.workspace-panel[hidden]{display:none!important}
-.workspace-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#152237}
-.footer-note{font-size:9px;color:var(--muted)}
-.footer-actions{display:flex;gap:6px}
-.footer-actions button{border:1px solid var(--line);border-radius:7px;background:#21334b;padding:6px 9px;font-size:9px}
-.inspector{margin-top:15px;border:1px solid var(--line);border-radius:12px;background:#111c2b;overflow:hidden}
-.inspector summary{cursor:pointer;padding:12px 14px;font-size:11px;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.inspector summary::-webkit-details-marker{display:none}
-.inspector summary span{font-size:9px;color:var(--muted);font-weight:400}
-.inspector-body{padding:0 14px 14px}
-.inspector-intro{color:var(--muted);font-size:10px;margin:0 0 10px}
-.element-list{display:grid;gap:6px}
-.element-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(90px,.8fr) auto;align-items:center;gap:8px;padding:8px;border:1px solid #293d57;border-radius:8px;background:#142238}
-.element-name{min-width:0}
-.element-name strong,.element-name small{display:block;overflow-wrap:anywhere}
-.element-name strong{font-size:10px}
-.element-name small{font:9px ui-monospace,monospace;color:#8ea3bf}
-.element-slot{font-size:9px;color:var(--muted)}
-.move-controls{display:flex;gap:4px}
-.move-controls button{width:25px;height:25px;border:1px solid #3b506a;border-radius:6px;background:#1d3048;color:#d6e2f0}
-.layout-note{margin-top:9px;color:var(--muted);font-size:9px}
-.toast{position:fixed;right:18px;bottom:18px;padding:10px 13px;border:1px solid #39795b;border-radius:9px;background:#183b2e;color:#d7f5e7;font-size:11px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
-.toast.show{opacity:1;transform:translateY(0)}
-@container workspace (max-width:700px){
- .workspace-header{min-height:60px;padding:11px 12px}
- .workspace-heading h2{font-size:15px}
- .header-chip.secondary{display:none}
- .workspace-tabs{display:flex}
- .workspace-body{display:block;padding:10px}
- .workspace-panel{display:none;min-height:285px}
- .workspace-panel.is-active{display:flex}
- .workspace-panel .panel-content{max-height:min(52vh,430px)}
- .swipe-hint{display:block}
- .workspace-footer{padding:9px 10px}
- .footer-note{max-width:58%}
-}
-@container workspace (max-width:380px){
- .workspace-tabs button{font-size:9px;padding:7px 2px}
- .tab-index{display:none}
- .workspace-body{padding:7px}
- .workspace-panel{min-height:260px}
- .comic-cover{width:55px;height:78px;flex-basis:55px}
- .comic-title{font-size:13px}
- .fact-grid{gap:5px}
-}
-@media(max-width:760px){
- .page{padding:18px 12px 28px}
- .topbar{height:56px;padding:0 14px}
- .top-note{display:none}
- .intro{display:block}
- .intro p{font-size:11px}
- .device-row{align-items:flex-start;flex-direction:column}
- .preview-wrap{padding:6px}
-}
-</style>
+:root{color-scheme:dark;--bg:#0d1522;--surface:#131f30;--panel:#18263a;--line:#30435e;--text:#edf3fb;--muted:#9aabc1;--accent:#e99a66;--accent-soft:#3a2b27;--green:#72d2a5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid #80b9ee;outline-offset:2px}
+.app{max-width:1500px;margin:auto;min-height:100vh}.topbar{height:60px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;background:#111c2b;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:10px;font-weight:800}.mark{width:32px;height:32px;border-radius:9px;background:var(--accent);color:#25170f;display:grid;place-items:center}.muted{color:var(--muted)}.page{padding:24px}.kicker{font-size:10px;letter-spacing:1.5px;color:var(--accent);font-weight:800;text-transform:uppercase}h1{font-size:25px;margin:4px 0 6px}.intro{margin-bottom:18px}.intro p{max-width:780px;color:var(--muted);font-size:12px;margin:0}
+.pickers{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.pickers button{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 11px;color:var(--muted);font-size:11px}.pickers button.active{background:var(--accent-soft);border-color:#946347;color:#ffd0ad}.device-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.device-caption{font-size:11px;color:var(--muted)}
+.preview-wrap{padding:12px;display:flex;justify-content:center;background:#0a111c;border:1px solid #26364d;border-radius:14px}.preview{width:100%;max-width:1360px;transition:max-width .2s}.preview[data-size="tablet"]{max-width:760px}.preview[data-size="mobile"]{max-width:390px}.preview[data-size="small"]{max-width:340px}
+.workspace{height:min(720px,76vh);min-height:430px;display:flex;flex-direction:column;overflow:hidden;container:workspace / inline-size;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px #0003}
+.workspace-header{flex:0 0 auto;min-height:68px;padding:12px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#152237;border-bottom:1px solid var(--line)}.heading{min-width:0}.eyebrow{font-size:9px;letter-spacing:1.3px;color:var(--accent);font-weight:800}.heading h2{font-size:17px;margin:2px 0 0}.subtitle{font-size:10px;color:var(--muted)}.header-actions{display:flex;gap:7px;align-items:center}.chip{border:1px solid #38516e;border-radius:8px;padding:7px 10px;background:#1b2c43;color:#c6d6e9;font-size:10px;white-space:nowrap}.chip.primary{background:var(--accent);border-color:var(--accent);color:#25170f;font-weight:800}
+.tabs{display:none;flex:0 0 auto;gap:5px;padding:8px;background:#111d2d;border-bottom:1px solid var(--line)}.tabs button{min-width:0;flex:1;padding:8px 5px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tabs button.active{background:var(--accent-soft);border-color:#80573f;color:#ffd0ad}.tab-num{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:5px;border-radius:50%;background:#2b3b51;font-size:9px}.tabs button.active .tab-num{background:var(--accent);color:#25170f}
+.panel-area{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px}.panel-area.single{grid-template-columns:minmax(0,1fr)}.panel{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.panel-head{flex:0 0 auto;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#1a2a40;border-bottom:1px solid var(--line)}.panel-head strong{font-size:11px}.panel-id{font:9px ui-monospace,monospace;color:#8499b4}.panel-content{padding:13px;overflow:auto;min-height:0;flex:1}.panel[hidden]{display:none!important}
+.comic{display:flex;gap:12px;align-items:center}.cover{width:66px;height:92px;flex:0 0 66px;border-radius:6px;display:grid;place-items:center;text-align:center;font-size:9px;font-weight:900;color:white;background:linear-gradient(145deg,#bd6557,#382b50)}.comic-title{font-size:15px;font-weight:750}.meta{font-size:10px;color:var(--muted);margin-top:4px}.status{font-size:10px;color:var(--green);margin-top:9px}.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}.fact{padding:8px;border:1px solid #2d405a;border-radius:7px;background:#142136}.fact small,.fact strong{display:block}.fact small{font-size:9px;color:var(--muted)}.fact strong{font-size:10px;margin-top:2px;overflow-wrap:anywhere}
+.stages,.activity,.rows{display:grid;gap:8px}.stage,.event,.item{padding:9px;border:1px solid #30445f;border-radius:8px;background:#142238}.stage{display:flex;align-items:center;gap:9px}.stage-icon{width:24px;height:24px;display:grid;place-items:center;flex:0 0 24px;border-radius:50%;background:#263c55;font-size:10px}.stage.done .stage-icon{background:#1d493a;color:var(--green)}.stage.active{border-color:#8d6247}.stage-copy{flex:1;min-width:0}.stage-copy strong,.stage-copy small{display:block}.stage-copy strong{font-size:10px}.stage-copy small{font-size:9px;color:var(--muted)}.stage-state{font-size:9px;color:var(--muted)}.event{font-size:10px}.event small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}.stat{padding:9px;border:1px solid #30445f;border-radius:7px;background:#142238}.stat strong{display:block;font-size:15px}.stat small{font-size:9px;color:var(--muted)}.item{display:flex;justify-content:space-between;gap:8px;font-size:10px}.item span{color:var(--muted);font-size:9px}
+.identify-stage-nav{display:flex;gap:6px;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--line)}.identify-stage-nav button{flex:1;min-width:0;padding:8px 5px;border:1px solid var(--line);border-radius:7px;background:#142238;color:var(--muted);font-size:10px}.identify-stage-nav button.active{background:var(--accent-soft);border-color:#946347;color:#ffd0ad}.identify-stage-nav button:disabled{opacity:.45;cursor:default}.identify-stage-content[hidden]{display:none}.candidate{width:100%;text-align:left;cursor:pointer}.candidate.selected{border-color:var(--accent);background:#263246}.candidate strong,.candidate span{display:block}.candidate span{margin-top:3px;color:var(--muted);font-size:9px}.review-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.review-actions button{border:1px solid var(--accent);border-radius:7px;padding:8px 12px;background:var(--accent);color:#25170f;font-weight:800;font-size:10px}.activity-entry{padding:8px 0;border-bottom:1px solid #2d405a;font-size:10px}.activity-entry:last-child{border-bottom:0}.activity-entry small{display:block;color:var(--muted);font-size:9px;margin-top:2px}\n.workspace-footer{flex:0 0 auto;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);background:#152237}.footer-note{font-size:9px;color:var(--muted)}.footer-actions{display:flex;gap:6px}.footer-actions button{border:1px solid var(--line);border-radius:7px;background:#21334b;padding:6px 9px;font-size:9px}.single-note{font-size:9px;color:#8499b4;text-align:center;padding:0 10px 7px;display:none}
+.inspector{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#111c2b}.inspector summary{cursor:pointer;padding:12px 14px;font-size:11px;font-weight:700}.inspector-body{padding:0 14px 14px}.inspector p{font-size:10px;color:var(--muted);margin:0 0 10px}.element-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.element{padding:9px;border:1px solid #293d57;border-radius:8px;background:#142238}.element strong,.element code{display:block}.element strong{font-size:10px}.element code{font-size:9px;color:#8ea3bf;margin-top:3px}.toast{position:fixed;right:18px;bottom:18px;background:#183b2e;color:#d7f5e7;padding:10px 13px;border-radius:8px;opacity:0;transition:opacity .2s}.toast.show{opacity:1}
+@container workspace (max-width:700px){.workspace{height:min(720px,82vh)}.workspace-header{min-height:60px;padding:10px 12px}.heading h2{font-size:15px}.header-actions .secondary{display:none}.tabs{display:flex}.panel-area{display:block;padding:9px}.panel{display:none;height:100%;min-height:0}.panel.active{display:flex}.panel-area.single .panel{display:flex}.single-note{display:none}}
+@container workspace (max-width:380px){.tabs button{font-size:9px;padding:7px 2px}.tab-num{display:none}.panel-area{padding:7px}.panel-content{padding:10px}.cover{width:55px;height:78px;flex-basis:55px}.comic-title{font-size:13px}}
+@media(max-width:760px){.page{padding:18px 12px 28px}.topbar{padding:0 14px}.top-note{display:none}.device-row{align-items:flex-start;flex-direction:column}.preview-wrap{padding:6px}.intro p{font-size:11px}}
+.edit-group-nav{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--line)}.edit-group-nav button{border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:#142238;color:var(--muted);font-size:9px}.edit-group-nav button.active{background:var(--accent-soft);border-color:#946347;color:#ffd0ad}.edit-group-content[hidden]{display:none}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.field-card{padding:9px;border:1px solid #30445f;border-radius:7px;background:#142238}.field-card small,.field-card strong{display:block}.field-card small{font-size:9px;color:var(--muted)}.field-card strong{font-size:10px;margin-top:3px}</style>
 </head>
-<body>
-<div class="app">
-<header class="topbar">
- <div class="brand"><span class="brand-mark">CF</span><span>ComicForge <span style="color:#91a4bd;font-weight:500">/ Workspace Lab</span></span></div>
- <div class="top-note">Interactive concept • shared layout engine • stable element IDs</div>
-</header>
+<body><div class="app">
+<header class="topbar"><div class="brand"><span class="mark">CF</span>ComicForge <span class="muted">/ Workspace Lab</span></div><div class="top-note">Interactive responsive layout concept</div></header>
 <main class="page">
- <section class="intro">
-  <div><div class="kicker">Responsive workspace concept</div><h1>One workspace system, two arrangements</h1><p>Explore how the same workspace elements can occupy desktop regions, then become swipeable panels with matching tabs when the available workspace gets narrow. Switch workspaces and resize the preview to test the shared behavior.</p></div>
- </section>
- <nav class="workspace-picker" id="workspacePicker" aria-label="Choose workspace">
-  <button class="active" data-workspace="autorun">Auto Run</button>
-  <button data-workspace="identify">Identify</button>
-  <button data-workspace="bulk">Bulk Edit</button>
-  <button data-workspace="rename">Rename</button>
-  <button data-workspace="move">Move</button>
- </nav>
- <div class="device-row">
-  <div class="device-picker" aria-label="Preview width">
-   <button class="active" data-size="desktop">Desktop</button>
-   <button data-size="tablet">Tablet</button>
-   <button data-size="mobile">Mobile</button>
-   <button data-size="small">Small phone</button>
-  </div>
-  <div class="device-caption" id="deviceCaption">Wide workspace • panels arranged together</div>
- </div>
- <section class="preview-wrap">
-  <div class="preview-device" id="previewDevice" data-size="desktop">
-   <div class="workspace-stage" id="workspaceStage" tabindex="0" aria-label="Interactive responsive workspace preview">
-    <header class="workspace-header">
-     <div class="workspace-heading"><div class="workspace-eyebrow" id="workspaceEyebrow">AUTOMATION</div><h2 id="workspaceTitle">Auto Run Workspace</h2><div class="workspace-subtitle" id="workspaceSubtitle">Sequential comic identification</div></div>
-     <div class="header-actions"><span class="header-chip secondary">12 selected</span><button class="header-chip primary" id="headerAction">Running</button></div>
-    </header>
-    <nav class="workspace-tabs" id="workspaceTabs" aria-label="Workspace panels" role="tablist"></nav>
-    <div class="workspace-body" id="workspaceBody"></div>
-    <div class="swipe-hint" id="swipeHint">Swipe left or right to change panels</div>
-    <footer class="workspace-footer"><span class="footer-note" id="footerNote">Overall progress is owned by Activity Center, not duplicated here.</span><div class="footer-actions"><button id="prevPanel" aria-label="Previous panel">←</button><button id="nextPanel" aria-label="Next panel">Next →</button></div></footer>
-   </div>
-  </div>
- </section>
- <details class="inspector" open>
-  <summary>Layout element inspector <span>Stable IDs • desktop region • narrow-screen order</span></summary>
-  <div class="inspector-body">
-   <p class="inspector-intro">These are the same content elements in both arrangements. The layout engine places them by ID. Use the arrows to change the narrow-screen order without changing the desktop region or rebuilding the content.</p>
-   <div class="element-list" id="elementList"></div>
-   <div class="layout-note">Prototype behavior: panel order is workspace configuration. Panel content and its local state remain mounted while you switch tabs.</div>
-  </div>
- </details>
-</main>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<section class="intro"><div class="kicker">Workspace layout concept</div><h1>One header, one or two panels</h1><p>The workspace header stays in place. Below it, each workspace defines either one panel that fills the available area or two independent panels. On narrow screens, a two-panel workspace shows one panel at a time, with swipe and tab navigation.</p></section>
+<nav class="pickers" id="workspaces" aria-label="Choose workspace"><button class="active" data-workspace="autorun">Auto Run</button><button data-workspace="identify">Identify</button><button data-workspace="edit">Edit</button><button data-workspace="bulk">Bulk Edit</button><button data-workspace="rename">Rename</button><button data-workspace="move">Move</button></nav>
+<div class="device-row"><nav class="pickers" id="sizes" aria-label="Preview width"><button class="active" data-size="desktop">Desktop</button><button data-size="tablet">Tablet</button><button data-size="mobile">Mobile</button><button data-size="small">Small phone</button></nav><span class="device-caption" id="deviceCaption">Wide: both panels are visible</span></div>
+<section class="preview-wrap"><div class="preview" id="preview" data-size="desktop"><div class="workspace" id="workspace">
+<header class="workspace-header"><div class="heading"><div class="eyebrow" id="eyebrow"></div><h2 id="title"></h2><div class="subtitle" id="subtitle"></div></div><div class="header-actions"><span class="chip secondary" id="context"></span><span class="chip primary" id="action"></span></div></header>
+<nav class="tabs" id="tabs" role="tablist" aria-label="Workspace panels"></nav><div class="panel-area" id="panelArea"></div><div class="single-note" id="singleNote">Single panel workspace: uses the full available area.</div>
+<footer class="workspace-footer"><span class="footer-note" id="footerNote"></span><div class="footer-actions"><button id="previous" aria-label="Previous panel">← Previous</button><button id="next">Next →</button></div></footer>
+</div></div></section>
+<details class="inspector" open><summary>Workspace structure and stable IDs</summary><div class="inspector-body"><p>The header is a shared shell element. Each workspace declares one or two content panels with stable IDs. The shared shell handles the wide layout and narrow-screen navigation. Panel content remains mounted when switching tabs.</p><div class="element-list" id="elements"></div></div></details>
+</main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-const workspaceDefinitions={
- autorun:{title:"Auto Run Workspace",eyebrow:"AUTOMATION",subtitle:"Sequential comic identification",action:"Running",footer:"Overall progress is owned by Activity Center, not duplicated here.",panels:[
-  {id:"current-comic",title:"Current Comic",short:"Comic",area:"primary-top",html:`<div class="comic-focus"><div class="comic-cover">AMAZING<br>SPIDER-MAN<br>#350</div><div><div class="comic-title">Amazing Spider-Man #350</div><div class="comic-meta">Marvel • 1991 • CBZ archive</div><div class="status-line"><i class="dot"></i>Series matched, checking issues</div></div></div><div class="fact-grid"><div class="fact"><small>Series</small><strong>The Amazing Spider-Man</strong></div><div class="fact"><small>Candidate issue</small><strong>#350 • The Wedding</strong></div><div class="fact"><small>Publisher</small><strong>Marvel Comics</strong></div><div class="fact"><small>Cover evidence</small><strong>Comparison pending</strong></div></div>`},
-  {id:"identification-stages",title:"Identification Stages",short:"Stages",area:"primary-bottom",html:`<div class="stage-list"><div class="stage done"><span class="stage-icon">✓</span><div class="stage-copy"><strong>Series identification</strong><small>Series candidate confirmed</small></div><span class="stage-state">Done</span></div><div class="stage active"><span class="stage-icon">2</span><div class="stage-copy"><strong>Issue identification</strong><small>Comparing issue candidates and cover evidence</small></div><span class="stage-state">In progress</span></div><div class="stage"><span class="stage-icon">3</span><div class="stage-copy"><strong>Compare and save</strong><small>Validate match and save metadata</small></div><span class="stage-state">Pending</span></div></div>`},
-  {id:"live-activity",title:"Live Activity",short:"Activity",area:"secondary",html:`<div class="activity-list"><div class="activity"><span class="activity-mark">✓</span><div>Series candidates retrieved<time>Just now</time></div></div><div class="activity"><span class="activity-mark">✓</span><div>Issue candidates compared<time>2 seconds ago</time></div></div><div class="activity"><span class="activity-mark">•</span><div>Checking cover evidence<time>In progress</time></div></div><div class="activity"><span class="activity-mark">✓</span><div>Previous comic saved successfully<time>Earlier in this run</time></div></div></div>`}
- ]},
- identify:{title:"Identify Workspace",eyebrow:"IDENTIFICATION",subtitle:"Review and confirm a comic match",action:"Review match",footer:"Proposed metadata stays attached to the selected comic.",panels:[
-  {id:"identify-context",title:"Selected Comic",short:"Comic",area:"primary-top",html:`<div class="comic-focus"><div class="comic-cover">SAGA<br>#68</div><div><div class="comic-title">Saga #68</div><div class="comic-meta">Image Comics • 2025 • Current selection</div><div class="status-line"><i class="dot"></i>Ready for identification</div></div></div><div class="fact-grid"><div class="fact"><small>Filename series</small><strong>Saga</strong></div><div class="fact"><small>Issue hint</small><strong>68</strong></div><div class="fact"><small>Publisher</small><strong>Image Comics</strong></div><div class="fact"><small>Saved match</small><strong>Not confirmed</strong></div></div>`},
-  {id:"identify-candidates",title:"Series Candidates",short:"Candidates",area:"primary-bottom",html:`<div class="sample-list"><div class="sample-row"><strong>Saga (2012)</strong><span>Strong match • Image</span></div><div class="sample-row"><strong>Saga: Book One</strong><span>Possible • Collected</span></div><div class="sample-row"><strong>Saga of the Swamp Thing</strong><span>Weak • DC</span></div></div><div class="status-line"><i class="dot"></i>Candidate selection is preserved when switching panels</div>`},
-  {id:"identify-evidence",title:"Match Evidence",short:"Evidence",area:"secondary",html:`<div class="mini-stat-row"><div class="mini-stat"><strong>96%</strong><small>Series confidence</small></div><div class="mini-stat"><strong>68</strong><small>Issue number</small></div><div class="mini-stat"><strong>2025</strong><small>Cover year</small></div></div><div class="destination"><strong>Recommended match</strong><small>Saga, issue 68. Review the issue and cover evidence before accepting the proposal.</small></div>`}
- ]},
- bulk:{title:"Bulk Edit Workspace",eyebrow:"MULTI-COMIC EDIT",subtitle:"Apply selected metadata changes",action:"Ready to apply",footer:"Changes are proposals until the archive write is confirmed.",panels:[
-  {id:"bulk-selection",title:"Selection Summary",short:"Selection",area:"primary-top",html:`<div class="mini-stat-row"><div class="mini-stat"><strong>12</strong><small>Selected</small></div><div class="mini-stat"><strong>3</strong><small>Fields picked</small></div><div class="mini-stat"><strong>0</strong><small>Conflicts</small></div></div><div class="sample-list"><div class="sample-row"><strong>Amazing Spider-Man #350</strong><span>Ready</span></div><div class="sample-row"><strong>Saga #68</strong><span>Ready</span></div><div class="sample-row"><strong>Batman #158</strong><span>Ready</span></div></div>`},
-  {id:"bulk-fields",title:"Fields to Change",short:"Fields",area:"primary-bottom",html:`<div class="form-grid"><div class="form-field"><label>Publisher</label><div class="fake-input">Marvel Comics</div></div><div class="form-field"><label>Format</label><div class="fake-input">Single Issue</div></div><div class="form-field wide"><label>Tags</label><div class="fake-input">Superhero, Collection</div></div></div><div class="status-line"><i class="dot"></i>Only checked fields are included</div>`},
-  {id:"bulk-preview",title:"Change Preview",short:"Preview",area:"secondary",html:`<div class="sample-list"><div class="sample-row"><strong>Publisher</strong><span>3 values → Marvel</span></div><div class="sample-row"><strong>Format</strong><span>12 values → Single Issue</span></div><div class="sample-row"><strong>Tags</strong><span>12 values → Updated</span></div></div><div class="destination" style="margin-top:10px"><strong>Ready for review</strong><small>No archive changes have been written yet.</small></div>`}
- ]},
- rename:{title:"Rename Workspace",eyebrow:"FILE ORGANIZATION",subtitle:"Preview filenames before applying",action:"Refresh preview",footer:"Preview and conflict checks happen before any rename operation.",panels:[
-  {id:"rename-format",title:"Filename Format",short:"Format",area:"primary-top",html:`<div class="form-grid"><div class="form-field wide"><label>Pattern</label><div class="fake-input">{series} #{issue} ({year})</div></div><div class="form-field"><label>Issue padding</label><div class="fake-input">3 digits</div></div><div class="form-field"><label>Extension</label><div class="fake-input">Preserve original</div></div></div><div class="status-line"><i class="dot"></i>Tokens are based on comic metadata</div>`},
-  {id:"rename-preview",title:"Rename Preview",short:"Preview",area:"primary-bottom",html:`<div class="sample-list"><div class="sample-row"><strong>Amazing Spider-Man #350 (1991).cbz</strong><span>Ready</span></div><div class="sample-row"><strong>Saga #068 (2025).cbz</strong><span>Ready</span></div><div class="sample-row"><strong>Batman #158 (2025).cbz</strong><span>Unchanged</span></div></div>`},
-  {id:"rename-checks",title:"Validation",short:"Checks",area:"secondary",html:`<div class="stage-list"><div class="stage done"><span class="stage-icon">✓</span><div class="stage-copy"><strong>Filename validity</strong><small>All names are valid</small></div></div><div class="stage done"><span class="stage-icon">✓</span><div class="stage-copy"><strong>Duplicate detection</strong><small>No collisions detected</small></div></div><div class="stage"><span class="stage-icon">3</span><div class="stage-copy"><strong>Apply changes</strong><small>Awaiting confirmation</small></div></div></div>`}
- ]},
- move:{title:"Move Workspace",eyebrow:"FILE ORGANIZATION",subtitle:"Choose and verify destination folders",action:"Refresh destinations",footer:"Destination mapping and preview remain separate from the final move.",panels:[
-  {id:"move-selection",title:"Move Selection",short:"Selection",area:"primary-top",html:`<div class="mini-stat-row"><div class="mini-stat"><strong>8</strong><small>Selected</small></div><div class="mini-stat"><strong>3</strong><small>Folders</small></div><div class="mini-stat"><strong>0</strong><small>Conflicts</small></div></div><div class="sample-list"><div class="sample-row"><strong>Marvel / Spider-Man</strong><span>3 comics</span></div><div class="sample-row"><strong>Image / Saga</strong><span>2 comics</span></div><div class="sample-row"><strong>DC / Batman</strong><span>3 comics</span></div></div>`},
-  {id:"move-destinations",title:"Destination Mapping",short:"Destinations",area:"primary-bottom",html:`<div class="sample-list"><div class="destination"><strong>Marvel comics</strong><small>/Comics/Marvel/Spider-Man</small></div><div class="destination"><strong>Image Comics</strong><small>/Comics/Image/Saga</small></div><div class="destination"><strong>DC Comics</strong><small>/Comics/DC/Batman</small></div></div>`},
-  {id:"move-validation",title:"Move Validation",short:"Validation",area:"secondary",html:`<div class="stage-list"><div class="stage done"><span class="stage-icon">✓</span><div class="stage-copy"><strong>Destination exists</strong><small>All folders are available</small></div></div><div class="stage done"><span class="stage-icon">✓</span><div class="stage-copy"><strong>Path mapping</strong><small>All comics have destinations</small></div></div><div class="stage"><span class="stage-icon">3</span><div class="stage-copy"><strong>Move operation</strong><small>Not started</small></div></div></div>`}
- ]}
+const defs={
+autorun:{name:"Auto Run Workspace",eyebrow:"AUTOMATION",subtitle:"Sequential comic identification",context:"12 selected",action:"Running",footer:"Overall job progress belongs in Activity Center, not duplicated here.",panels:[
+{id:"current-comic",name:"Current Comic",html:'<div class="comic"><div class="cover">AMAZING<br>SPIDER-MAN<br>#350</div><div><div class="comic-title">Amazing Spider-Man #350</div><div class="meta">Marvel • 1991 • CBZ archive</div><div class="status">● Series matched, checking issues</div></div></div><div class="facts"><div class="fact"><small>Series</small><strong>The Amazing Spider-Man</strong></div><div class="fact"><small>Candidate issue</small><strong>#350 • The Wedding</strong></div><div class="fact"><small>Publisher</small><strong>Marvel Comics</strong></div><div class="fact"><small>Cover evidence</small><strong>Comparison pending</strong></div></div>'},
+{id:"identification-stages",name:"Identification Stages",html:'<div class="stages"><div class="stage done"><span class="stage-icon">✓</span><div class="stage-copy"><strong>Series identification</strong><small>Series candidate confirmed</small></div><span class="stage-state">Done</span></div><div class="stage active"><span class="stage-icon">2</span><div class="stage-copy"><strong>Issue identification</strong><small>Comparing issue candidates and cover evidence</small></div><span class="stage-state">In progress</span></div><div class="stage"><span class="stage-icon">3</span><div class="stage-copy"><strong>Compare and save</strong><small>Validate match and save metadata</small></div><span class="stage-state">Pending</span></div></div>'}
+]},
+identify:{name:"Identify Workspace",eyebrow:"IDENTIFICATION",subtitle:"Identify the selected comic through three review stages",context:"1 selected",action:"Review match",footer:"Choose a series, choose an issue, then review the ComicVine comic before accepting. Sample data only.",panels:[
+{id:"identify-current-activity",name:"Current Comic and Activity",html:'<div class="comic"><div class="cover">SAGA<br>FILE</div><div><div class="comic-title">Saga - issue-unknown.cbz</div><div class="meta">Selected archive • Image Comics folder</div><div class="status">● Identification in progress</div></div></div><div class="facts"><div class="fact"><small>Filename series</small><strong>Saga</strong></div><div class="fact"><small>Issue hint</small><strong>68</strong></div><div class="fact"><small>Publisher hint</small><strong>Image Comics</strong></div><div class="fact"><small>Accepted match</small><strong>Not confirmed</strong></div></div><h3 style="font-size:11px;margin:16px 0 5px">Activity</h3><div class="activity"><div class="activity-entry">Comic loaded<small>Archive details and cover image available</small></div><div class="activity-entry">Series search completed<small>3 possible series returned by ComicVine</small></div><div class="activity-entry">Series selected: Saga (2012)<small>Ready to review issue candidates</small></div><div class="activity-entry">Issue search pending<small>Choose an issue in stage 2</small></div></div>'},
+{id:"identify-three-stage-review",name:"Identification Review",html:'<nav class="identify-stage-nav" aria-label="Identification stages"><button type="button" class="active" data-identify-stage="0" aria-current="step">1. Series</button><button type="button" data-identify-stage="1">2. Issue</button><button type="button" data-identify-stage="2">3. Final Review</button></nav><section class="identify-stage-content" data-identify-content="0"><div class="stats"><div class="stat"><strong>3</strong><small>Series candidates</small></div><div class="stat"><strong>96%</strong><small>Top match</small></div><div class="stat"><strong>High</strong><small>Confidence</small></div></div><p class="muted" style="font-size:10px;margin:0 0 8px">Choose the matching series returned by ComicVine.</p><div class="rows"><button type="button" class="item candidate selected" data-series-choice="saga"><strong>Saga (2012)</strong><span>Image Comics • Brian K. Vaughan • 96% match • Selected</span></button><button type="button" class="item candidate" data-series-choice="saga-book"><strong>Saga: Book One</strong><span>Collected edition • 61% match</span></button><button type="button" class="item candidate" data-series-choice="swamp"><strong>Saga of the Swamp Thing</strong><span>DC Comics • 18% match</span></button></div><div class="review-actions"><button type="button" data-identify-next="1">Continue to Issues</button></div></section><section class="identify-stage-content" data-identify-content="1" hidden><div class="stats"><div class="stat"><strong>Saga (2012)</strong><small>Selected series</small></div><div class="stat"><strong>3</strong><small>Issue candidates</small></div><div class="stat"><strong>68</strong><small>Filename hint</small></div></div><p class="muted" style="font-size:10px;margin:0 0 8px">Choose the issue that matches the selected archive.</p><div class="rows"><button type="button" class="item candidate selected" data-issue-choice="68"><strong>Saga #68</strong><span>2019 • Issue #68 • 94% match • Selected</span></button><button type="button" class="item candidate" data-issue-choice="67"><strong>Saga #67</strong><span>2019 • Issue #67 • 42% match</span></button><button type="button" class="item candidate" data-issue-choice="annual"><strong>Saga: 2019 Annual</strong><span>Annual • 21% match</span></button></div><div class="review-actions"><button type="button" data-identify-next="2">Review ComicVine Match</button></div></section><section class="identify-stage-content" data-identify-content="2" hidden><div class="comic"><div class="cover">SAGA<br>#68</div><div><div class="comic-title">Saga #68</div><div class="meta">ComicVine result • Image Comics • 2019</div><div class="status">● Selected ComicVine match, awaiting acceptance</div></div></div><div class="facts"><div class="fact"><small>Series</small><strong>Saga (2012)</strong></div><div class="fact"><small>Issue number</small><strong>68</strong></div><div class="fact"><small>Publisher</small><strong>Image Comics</strong></div><div class="fact"><small>ComicVine ID</small><strong>123456</strong></div><div class="fact"><small>Cover match</small><strong>Visual comparison ready</strong></div><div class="fact"><small>Archive</small><strong>Not yet updated</strong></div></div><div class="review-actions"><button type="button" data-identify-accept>Accept ComicVine Match</button></div></section>'}
+]},
+edit:{name:"Edit Workspace",eyebrow:"COMIC METADATA",subtitle:"Review and edit the selected comic metadata",context:"1 comic selected",action:"Save changes",footer:"Metadata groups are tabs within this single Edit panel, not separate workspace panels.",panels:[
+{id:"edit-metadata",name:"Comic Metadata",html:'<div class="comic"><div class="cover">SAGA<br>#68</div><div><div class="comic-title">Saga #68</div><div class="meta">Image Comics • CBZ archive</div><div class="status">● Metadata loaded</div></div></div><nav class="edit-group-nav" aria-label="Metadata groups"><button type="button" class="active" data-edit-group="0">Issue</button><button type="button" data-edit-group="1">Credits</button><button type="button" data-edit-group="2">Story &amp; Content</button><button type="button" data-edit-group="3">Notes &amp; Sources</button><button type="button" data-edit-group="4">Technical &amp; Pages</button></nav><section class="edit-group-content" data-edit-content="0"><div class="field-grid"><div class="field-card"><small>Series</small><strong>Saga</strong></div><div class="field-card"><small>Issue number</small><strong>68</strong></div><div class="field-card"><small>Issue title</small><strong>Chapter Sixty-Eight</strong></div><div class="field-card"><small>Publication date</small><strong>April 2019</strong></div><div class="field-card"><small>Publisher</small><strong>Image Comics</strong></div><div class="field-card"><small>Format</small><strong>Comic</strong></div></div></section><section class="edit-group-content" data-edit-content="1" hidden><div class="field-grid"><div class="field-card"><small>Writer</small><strong>Brian K. Vaughan</strong></div><div class="field-card"><small>Artist</small><strong>Fiona Staples</strong></div><div class="field-card"><small>Colorist</small><strong>Fiona Staples</strong></div><div class="field-card"><small>Letterer</small><strong>Fonografiks</strong></div></div></section><section class="edit-group-content" data-edit-content="2" hidden><div class="field-grid"><div class="field-card"><small>Summary</small><strong>Story summary text</strong></div><div class="field-card"><small>Genre</small><strong>Science Fiction, Fantasy</strong></div><div class="field-card"><small>Characters</small><strong>Alana, Marko, Hazel</strong></div></div></section><section class="edit-group-content" data-edit-content="3" hidden><div class="field-grid"><div class="field-card"><small>Web</small><strong>ComicVine</strong></div><div class="field-card"><small>Notes</small><strong>Local review note</strong></div><div class="field-card"><small>Source</small><strong>ComicVine issue record</strong></div></div></section><section class="edit-group-content" data-edit-content="4" hidden><div class="field-grid"><div class="field-card"><small>Page count</small><strong>24</strong></div><div class="field-card"><small>Language</small><strong>English</strong></div><div class="field-card"><small>Archive format</small><strong>CBZ</strong></div><div class="field-card"><small>Front cover</small><strong>Replace cover image</strong></div></div></section>'}
+]},
+bulk:{name:"Bulk Edit Workspace",eyebrow:"BATCH EDITING",subtitle:"Apply metadata changes to selected comics",context:"8 selected",action:"Review changes",footer:"Progress and per-file results are illustrative.",panels:[
+{id:"bulk-fields",name:"Metadata Fields",html:'<div class="rows"><div class="item"><strong>Issue: Format</strong><span>Set to Comic</span></div><div class="item"><strong>Credits: Writer</strong><span>Replace value</span></div><div class="item"><strong>Story & Content: Summary</strong><span>Leave unchanged</span></div><div class="item"><strong>Technical & Pages: Page count</strong><span>Set to 24</span></div></div>'},
+{id:"bulk-selection",name:"Selected Comics and Results",html:'<div class="stats"><div class="stat"><strong>8</strong><small>Selected</small></div><div class="stat"><strong>6</strong><small>Ready</small></div><div class="stat"><strong>2</strong><small>Need review</small></div></div><div class="rows"><div class="item"><strong>Amazing Spider-Man #350</strong><span>Ready</span></div><div class="item"><strong>Saga #68</strong><span>Ready</span></div><div class="item"><strong>Batman #423</strong><span>Needs review</span></div></div>'}
+]},
+rename:{name:"Rename Workspace",eyebrow:"FILE MANAGEMENT",subtitle:"Preview and validate archive filenames",context:"8 selected",action:"Review names",footer:"Single-panel example: no swipe navigation is needed.",panels:[
+{id:"rename-preview",name:"Filename Format and Preview",html:'<div class="facts"><div class="fact"><small>Filename format</small><strong>{Series} - {Issue}</strong></div><div class="fact"><small>Issue padding</small><strong>3 digits</strong></div></div><div class="rows" style="margin-top:12px"><div class="item"><strong>Amazing Spider-Man - 350.cbz</strong><span>Ready</span></div><div class="item"><strong>Saga - 068.cbz</strong><span>Ready</span></div><div class="item"><strong>Batman - 423.cbz</strong><span>Unchanged</span></div></div>'}
+]},
+move:{name:"Move Workspace",eyebrow:"FILE MANAGEMENT",subtitle:"Review destination folders before moving",context:"8 selected",action:"Review destinations",footer:"Destination previews are fictional and do not move files.",panels:[
+{id:"move-destinations",name:"Destination Preview",html:'<div class="rows"><div class="item"><strong>Amazing Spider-Man #350</strong><span>Ready</span></div><div class="item"><strong>Saga #68</strong><span>Already there</span></div><div class="item"><strong>Batman #423</strong><span>Needs attention</span></div></div><div class="fact" style="margin-top:12px"><small>Destination root</small><strong>/Comics/Marvel/The Amazing Spider-Man/</strong></div>'},
+{id:"move-options",name:"Move Options",html:'<div class="rows"><div class="item"><strong>Preserve series folders</strong><span>On</span></div><div class="item"><strong>Create missing folders</strong><span>On</span></div><div class="item"><strong>Skip files already at destination</strong><span>On</span></div></div>'}
+]}
 };
-const state={workspace:"autorun",size:"desktop",active:{},orders:{}};
-const $=s=>document.querySelector(s);
-const current=()=>workspaceDefinitions[state.workspace];
-function orderedPanels(){const panels=current().panels;const ids=state.orders[state.workspace]||panels.map(p=>p.id);return ids.map(id=>panels.find(p=>p.id===id)).filter(Boolean)}
-function notify(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.remove("show"),1800)}
-function isNarrow(){return $("#workspaceStage").getBoundingClientRect().width<=700}
-function selectPanel(id){const panels=orderedPanels();if(!panels.some(p=>p.id===id))return;state.active[state.workspace]=id;renderPanels(false);renderInspector()}
-function renderPanels(rebuild=true){
- const def=current(),panels=orderedPanels();const narrow=isNarrow();const active=state.active[state.workspace]||panels[0].id;
- $("#workspaceEyebrow").textContent=def.eyebrow;$("#workspaceTitle").textContent=def.title;$("#workspaceSubtitle").textContent=def.subtitle;$("#headerAction").textContent=def.action;$("#footerNote").textContent=def.footer;
- $("#workspaceTabs").innerHTML=panels.map((p,i)=>'<button type="button" role="tab" aria-selected="'+(p.id===active)+'" class="'+(p.id===active?'active':'')+'" data-panel-tab="'+p.id+'"><span class="tab-index">'+(i+1)+'</span>'+p.short+'</button>').join("");
- if(rebuild){
-  $("#workspaceBody").innerHTML=panels.map(p=>'<section class="workspace-panel" data-panel-id="'+p.id+'" data-area="'+p.area+'" role="tabpanel"><div class="panel-head"><strong>'+p.title+'</strong><span class="panel-id">'+p.id+'</span></div><div class="panel-content">'+p.html+'</div></section>').join("");
-  $("#workspaceBody").dataset.layout=def.panels.length===1?"single":"multi";
- }
- panels.forEach(p=>{const el=$("#workspaceBody").querySelector('[data-panel-id="'+p.id+'"]');if(el){el.hidden=narrow&&p.id!==active;el.classList.toggle("is-active",p.id===active)}});
- $("#workspaceTabs").querySelectorAll("[data-panel-tab]").forEach(b=>b.onclick=()=>selectPanel(b.dataset.panelTab));
- $("#prevPanel").disabled=panels.length<2;$("#nextPanel").disabled=panels.length<2;
- $("#deviceCaption").textContent=narrow?"Narrow workspace • swipe or tap a panel tab":"Wide workspace • panels arranged together";
- $("#swipeHint").textContent="Swipe left or right to change panels";
+let current="autorun",active=0,startX=null,startY=null,startPanel=null;
+const $=id=>document.getElementById(id);
+function render(){
+ const d=defs[current],two=d.panels.length===2;
+ $("eyebrow").textContent=d.eyebrow;$("title").textContent=d.name;$("subtitle").textContent=d.subtitle;$("context").textContent=d.context;$("action").textContent=d.action;$("footerNote").textContent=d.footer;
+ $("panelArea").classList.toggle("single",!two);
+ $("panelArea").innerHTML=d.panels.map((p,i)=>'<section class="panel '+(i===active?'active':'')+'" id="panel-'+p.id+'" role="tabpanel" aria-labelledby="tab-'+p.id+'"><div class="panel-head"><strong>'+p.name+'</strong><code class="panel-id">'+p.id+'</code></div><div class="panel-content">'+p.html+'</div></section>').join("");
+ $("tabs").innerHTML=two?d.panels.map((p,i)=>'<button type="button" id="tab-'+p.id+'" role="tab" aria-selected="'+(i===active)+'" class="'+(i===active?'active':'')+'" data-panel="'+i+'"><span class="tab-num">'+(i+1)+'</span>'+p.name+'</button>').join(""):"";
+ $("tabs").style.display=two?"":"none";
+ $("singleNote").style.display=two?"none":"block";
+ $("previous").style.display=two?"":"none";$("next").style.display=two?"":"none";
+ $("elements").innerHTML='<div class="element"><strong>Workspace Header</strong><code>workspace-header</code></div>'+d.panels.map(p=>'<div class="element"><strong>'+p.name+'</strong><code>'+p.id+'</code></div>').join("");
+ updatePanels();
 }
-function renderInspector(){
- const panels=orderedPanels();
- $("#elementList").innerHTML=panels.map((p,i)=>'<div class="element-row"><div class="element-name"><strong>'+p.title+'</strong><small>'+p.id+'</small></div><div class="element-slot">Desktop: '+p.area+'<br>Narrow: tab '+(i+1)+'</div><div class="move-controls"><button type="button" data-order-up="'+p.id+'" aria-label="Move '+p.title+' earlier" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-order-down="'+p.id+'" aria-label="Move '+p.title+' later" '+(i===panels.length-1?'disabled':'')+'>↓</button></div></div>').join("");
- $("#elementList").querySelectorAll("[data-order-up],[data-order-down]").forEach(b=>b.onclick=()=>{const ids=orderedPanels().map(p=>p.id),id=b.dataset.orderUp||b.dataset.orderDown,index=ids.indexOf(id),next=index+(b.dataset.orderUp?-1:1);if(next<0||next>=ids.length)return;[ids[index],ids[next]]=[ids[next],ids[index]];state.orders[state.workspace]=ids;renderPanels();renderInspector();notify("Narrow-screen panel order updated")});
+function updatePanels(){
+ const d=defs[current],two=d.panels.length===2;
+ [...$("panelArea").children].forEach((el,i)=>{el.classList.toggle("active",i===active)});
+ [...$("tabs").querySelectorAll("button")].forEach((b,i)=>{b.classList.toggle("active",i===active);b.setAttribute("aria-selected",String(i===active))});
 }
-function setWorkspace(id){state.workspace=id;const panels=orderedPanels();if(!panels.some(p=>p.id===state.active[id]))state.active[id]=panels[0].id;$("#workspacePicker").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.workspace===id));renderPanels();renderInspector()}
-function setSize(size){state.size=size;$("#previewDevice").dataset.size=size;document.querySelectorAll("[data-size]").forEach(b=>{if(b.tagName==="BUTTON")b.classList.toggle("active",b.dataset.size===size)});requestAnimationFrame(()=>{renderPanels(false);renderInspector()})}
-function stepPanel(delta){const panels=orderedPanels(),index=panels.findIndex(p=>p.id===(state.active[state.workspace]||panels[0].id));selectPanel(panels[(index+delta+panels.length)%panels.length].id)}
-$("#workspacePicker").querySelectorAll("button").forEach(b=>b.onclick=()=>setWorkspace(b.dataset.workspace));
-document.querySelectorAll(".device-picker [data-size]").forEach(b=>b.onclick=()=>setSize(b.dataset.size));
-$("#prevPanel").onclick=()=>stepPanel(-1);$("#nextPanel").onclick=()=>stepPanel(1);
-let pointerStart=null;
-$("#workspaceStage").addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;pointerStart={x:e.clientX,y:e.clientY}});
-$("#workspaceStage").addEventListener("pointerup",e=>{if(!pointerStart)return;const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;pointerStart=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2)stepPanel(dx<0?1:-1)});
-$("#workspaceStage").addEventListener("keydown",e=>{if(e.key==="ArrowRight"){stepPanel(1)}else if(e.key==="ArrowLeft"){stepPanel(-1)}});
-const resizeObserver=new ResizeObserver(()=>{renderPanels(false)});resizeObserver.observe($("#workspaceStage"));
-setWorkspace("autorun");setSize("desktop");
-</script>
-</body>
-</html>
+function selectPanel(n){const count=defs[current].panels.length;active=(n+count)%count;updatePanels()}
+$("workspaces").addEventListener("click",e=>{const b=e.target.closest("button[data-workspace]");if(!b)return;current=b.dataset.workspace;active=0;document.querySelectorAll("#workspaces button").forEach(x=>x.classList.toggle("active",x===b));render()});
+$("sizes").addEventListener("click",e=>{const b=e.target.closest("button[data-size]");if(!b)return;$("preview").dataset.size=b.dataset.size;document.querySelectorAll("#sizes button").forEach(x=>x.classList.toggle("active",x===b));$("deviceCaption").textContent=b.dataset.size==="desktop"?"Wide: both panels are visible":b.dataset.size==="tablet"?"Tablet: layout responds to available workspace width":"Narrow: one panel at a time, swipe or tap a tab";updatePanels()});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-panel]");if(b)selectPanel(Number(b.dataset.panel))});
+$("panelArea").addEventListener("click",e=>{const editGroup=e.target.closest("button[data-edit-group]");if(editGroup&&current==="edit"){const n=Number(editGroup.dataset.editGroup);document.querySelectorAll("[data-edit-group]").forEach((b,i)=>b.classList.toggle("active",i===n));document.querySelectorAll("[data-edit-content]").forEach((s,i)=>s.hidden=i!==n);return}const stage=e.target.closest("button[data-identify-stage]");const next=e.target.closest("button[data-identify-next]");const series=e.target.closest("button[data-series-choice]");const issue=e.target.closest("button[data-issue-choice]");const accept=e.target.closest("button[data-identify-accept]");if(current!=="identify")return;if(series){document.querySelectorAll("[data-series-choice]").forEach(b=>b.classList.toggle("selected",b===series));return}if(issue){document.querySelectorAll("[data-issue-choice]").forEach(b=>b.classList.toggle("selected",b===issue));return}if(stage||next){const n=Number((stage||next).dataset.identifyStage??(next||stage).dataset.identifyNext);document.querySelectorAll("[data-identify-stage]").forEach((b,i)=>{b.classList.toggle("active",i===n);if(i===n)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current")});document.querySelectorAll("[data-identify-content]").forEach((s,i)=>s.hidden=i!==n);return}if(accept){accept.textContent="Match Accepted";accept.disabled=true;accept.setAttribute("aria-live","polite")}});
+$("previous").addEventListener("click",()=>selectPanel(active-1));$("next").addEventListener("click",()=>selectPanel(active+1));
+$("panelArea").addEventListener("touchstart",e=>{const panel=e.target.closest(".panel");if(!panel||e.target.closest("button,input,select,textarea,a")){startX=null;startPanel=null;return}startX=e.touches[0].clientX;startY=e.touches[0].clientY;startPanel=panel.id},{passive:true});
+$("panelArea").addEventListener("touchend",e=>{if(startX===null||!startPanel)return;const panel=e.target.closest(".panel"),dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;startX=null;startY=null;const samePanel=panel&&panel.id===startPanel;startPanel=null;if(samePanel&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.25&&defs[current].panels.length===2)selectPanel(active+(dx<0?1:-1))},{passive:true});
+$("panelArea").addEventListener("keydown",e=>{if(e.target.closest("button,input,select,textarea")||defs[current].panels.length!==2)return;if(e.key==="ArrowRight")selectPanel(active+1);if(e.key==="ArrowLeft")selectPanel(active-1)});
+window.addEventListener("resize",updatePanels);render();
+</script></body></html>
