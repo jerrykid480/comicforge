@@ -169,3 +169,6 @@ The first production navigation CI run exposed two integration details. The Edit
 ## Legacy toolbar cleanup
 
 The old desktop-only Edit action toolbar has been removed from both the rendered component tree and its stylesheet. Edit actions are supplied only by the shared contextual navigation library. The metadata editor's action portal mount remains as an integration target for the editor's existing save/clear workflow, not as a second navigation toolbar. Browser coverage asserts that the legacy toolbar and any buttons in the former detail-action slot are absent.
+
+
+The metadata editor no longer renders its own Save button in the footer. The footer retains only the unsaved-change status. Saving is initiated through the canonical Edit menu's Save option, which uses the existing saveRequest integration and the same metadata save implementation/API. This removes the duplicate action without changing save semantics or archive handling.
