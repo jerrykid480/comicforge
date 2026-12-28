@@ -426,3 +426,8 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 
 
 **File selection status labels:** Auto Run status badges in the shared file list no longer use a fixed maximum width or ellipsis clipping. Labels such as Unchanged remain fully readable at desktop and mobile widths. The Auto Run file-list browser regression asserts the status text and non-clipping styles. Frontend presentation only.
+
+
+## Auto Run workspace menu placement, 2026-12-28
+
+The Auto Run workspace menu now keeps Start as its only primary action. Edit, Bulk Edit, Rename and Move are placed after the structural More marker and always appear under More in that order. This is a frontend presentation-only change; action IDs, handlers, selection behavior and backend operations are unchanged. A focused unit regression verifies the explicit boundary and resulting visible/overflow groups.
