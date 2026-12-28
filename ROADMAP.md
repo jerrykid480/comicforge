@@ -1,12 +1,6 @@
-**Production redesign migration, Phase 3 Identify:** Complete in merged PR #437 (`8e0a8ceea29a1a4f02cfddad342f0fef024fd82b`). The existing three-stage ComicVine workflow renders inline in the Edit workspace on desktop and mobile. Search, verified issue selection, review, provider rate limits and proposal-only confirmation remain bound to existing APIs. PR and post-merge Application CI run #2098 passed all 12 jobs.
+**Production redesign migration, Phases 1 through 5:** Complete and merged. Phase 1 navigation/shell: PR #433. Phase 2 Home/file panel/Edit: PRs #434, #435 and #436. Phase 3 Identify: PR #437. Phase 4 shared mobile/desktop workspaces, Bulk Edit, Auto Run and Rename: PRs #438, #439 and #440. Phase 5 Activity Center retry and Settings persistence: PR #441 (`c471c378444aa0220aa9bd704ceaf4907e0560eb`). Post-merge Application CI run #2111 passed all 12 jobs.
 
-**Production redesign migration, Phase 4 multi-file workspaces:** Complete in merged PRs #438, #439 and #440. Shared mobile/desktop workspaces, backend-defined five-tab Bulk Edit, Auto Run configuration/activity panels without duplicate selected-comics lists, inline Rename settings and the approved existing Move interaction are on `main`. PR CI and post-merge Application CI run #2107 both passed all 12 jobs.
-
-**Production redesign migration, Phase 5 Activity Center and Settings:** Active on `redesign/phase5-activity-retry-settings`. The Activity Center already has server-backed active progress and Auto Run history, outcome filters, recent-result dismissal and clear controls. This follow-up adds failed-item retry from expanded history using the existing backend operation, and reload-persistence tests for Inspection and file-renaming preferences. Cache, File renaming and Inspection settings remain connected to their real APIs. CI validation is pending.
-
-**Production redesign migration, Phase 2 Edit layout:** Active. The latest follow-up moves the comic cover and six read-only summary facts above the full-width metadata editor and aligns tab presentation order with the mockup. Backend metadata definitions and validation remain unchanged. Desktop/mobile layout parity and tab order have Playwright coverage; broader Phase 2 review remains open.
-
-**Production redesign migration, Phase 2:** Active. The latest focused follow-up adds lazy cover thumbnails and inspection-derived Series, issue, and year context to the production comic selection rows, reusing the existing cover-preview endpoint without backend or persistence changes. The wider Home/file-panel and five-group metadata-editor parity review remains outstanding.
+**Production redesign migration, Phase 6 final control audit:** Active. The detailed prototype-to-production handler/API map is in `docs/REDESIGN_CONTROL_AUDIT.md`. The mockup remains explicitly demo-only. Existing backend APIs, database ownership and archive-operation boundaries are preserved; no API or schema change was required for Phases 1 through 5. The known remaining navigation-contract gap is generalized prior-context Back behavior, currently used only to return from Edit Tags to Edit.
 
 **Rename filename editing and Official Series copy control:** Completed in merged PR #402. Per-comic filename overrides remain local to the rename preview, preserve the source archive extension, and are revalidated by the backend before apply. The Series copy icon is visible only while the Official Series editor is expanded, beside its edit pencil.
 
@@ -22,7 +16,7 @@
 
 
 
-**Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity checks while application tests, configuration validation, and Docker builds are skipped. `.dockerignore` excludes `mockups/` from the build context.
+**Documentation and mockups CI/Docker exclusion:** Implemented. Documentation and `mockups/`-only changes retain repository-integrity and change-classification checks; lightweight branding and Compose checks run, while backend/frontend test matrices and Docker image builds are skipped. Required aggregate Backend tests, Frontend identification tests and build, and Docker gate jobs still complete successfully so branch protection can merge docs-only PRs. `.dockerignore` excludes `mockups/` from the build context.
 
 # ComicForge Roadmap
 
@@ -240,7 +234,7 @@ The workspace-operation navigation lock was merged in PR #349. The corrected two
 
 ## Documentation-only CI gating
 
-The Application CI workflow always runs repository integrity checks and its change-classification job. When every changed path is a Markdown file or is under `docs/`, backend tests, frontend tests and production build, branding validation, Compose validation, and Docker build/publish are skipped. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
+The Application CI workflow always runs repository integrity and change-classification jobs. Documentation-only changes skip the backend/frontend test matrices and Docker image build, but lightweight branding and Compose checks still run. The required aggregate Backend tests, Frontend identification tests and build, and Docker gate jobs report success after confirming their expensive matrix/build work was intentionally skipped. This keeps all six branch-protection status contexts successful without running the full application matrix for docs-only changes. Any non-documentation path, including `.github/workflows/**`, application code, dependencies, configuration, or Docker/build inputs, enables the applicable full validation path. Manual `workflow_dispatch` runs always enable full validation. The classifier includes executable assertions for representative documentation and non-documentation paths.
 
 ## ComicVine identification reliability
 
@@ -271,7 +265,7 @@ The owner approved migrating the responsive ComicForge site redesign into the pr
 
 ## Edit navigation consolidation, 2026-12-27
 
-PR #433 removes the remaining duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save now dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. This cleanup is included in PR #433. The PR has passed all required CI jobs; production deployment awaits merge.
+PR #433 removed the duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. PR #433 is merged and its post-merge Application CI passed all 12 jobs.
 
 
 Frontend CI follow-up resolved: Playwright navigation setup now follows the shared Edit context and multi-file selection behavior. The final PR #433 CI run passed.
@@ -283,9 +277,8 @@ Mobile browser-test setup was corrected to use the Edit context already establis
 Live metadata-save integration coverage now targets Save in the canonical `.desktop-workspace-nav` instead of the retired detail toolbar. The real archive/API verification remains unchanged. The final PR #433 CI run passed.
 
 
-## Production redesign migration, Phase 1 complete and Phase 2 active
+## Production redesign migration, Phases 1 through 5 complete and Phase 6 active
 
-PR #433 is merged as `be3f7106b8b623b36883f1efc0a93b593f505d42`. Post-merge Application CI run #2083 passed all 12 jobs. The canonical frontend menu library, action registry, shared desktop/mobile contextual menus, labeled More overflow, and legacy Actions/toolbar removal are in production.
+PRs #433 through #441 are merged. The canonical frontend menu library/action registry, shared responsive 5/3 navigation, Home/file selection and Edit presentation, inline Identify, shared desktop/mobile batch workspaces, five-tab Bulk Edit, Auto Run/Rename parity, Activity Center retry and Settings persistence are in production. The approved Move interaction remains unchanged. Post-merge Application CI run #2111 passed all 12 jobs.
 
-The Phase 2 Home/Edit audit confirms the existing file picker, mapped-folder APIs, inspection workflow, single selected-comics list, backend-defined metadata groups, and metadata save/draft integrations should be retained. Focused Home/Edit corrections align the initial empty state with the mockup's "Choose comics to edit" guidance and display "Select File for Edit" in the single-comic workspace or "Select Files for Action" in multi-file workspaces on desktop and mobile, with Playwright regression coverage. Phase 2 remains in progress pending full visual parity review and workflow verification.
-undefinedundefined
+Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is active and documented in `docs/REDESIGN_CONTROL_AUDIT.md`. The mockup remains demo-only. One approved navigation behavior remains open: generalize the Back action to return to the previously active context before using it outside Edit Tags.

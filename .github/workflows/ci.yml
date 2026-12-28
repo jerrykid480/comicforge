@@ -86,7 +86,6 @@ jobs:
   branding-validation:
     name: Validate branding configuration
     needs: changes
-    if: needs.changes.outputs.application_changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -241,14 +240,19 @@ jobs:
   backend:
     name: Backend tests
     needs: [changes, backend-matrix]
-    if: always() && needs.changes.outputs.application_changed == 'true'
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Require all Python matrix jobs to pass
+      - name: Require all Python matrix jobs to pass when application files changed
         env:
           MATRIX_RESULT: ${{ needs.backend-matrix.result }}
+          APPLICATION_CHANGED: ${{ needs.changes.outputs.application_changed }}
         run: |
+          if [[ "$APPLICATION_CHANGED" != "true" ]]; then
+            echo "Documentation-only change: backend matrix intentionally skipped."
+            exit 0
+          fi
           if [[ "$MATRIX_RESULT" != "success" ]]; then
             echo "Backend matrix result: $MATRIX_RESULT"
             exit 1
@@ -257,14 +261,19 @@ jobs:
   frontend:
     name: Frontend identification tests and build
     needs: [changes, frontend-matrix]
-    if: always() && needs.changes.outputs.application_changed == 'true'
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Require all Node matrix jobs to pass
+      - name: Require all Node matrix jobs to pass when application files changed
         env:
           MATRIX_RESULT: ${{ needs.frontend-matrix.result }}
+          APPLICATION_CHANGED: ${{ needs.changes.outputs.application_changed }}
         run: |
+          if [[ "$APPLICATION_CHANGED" != "true" ]]; then
+            echo "Documentation-only change: frontend matrix intentionally skipped."
+            exit 0
+          fi
           if [[ "$MATRIX_RESULT" != "success" ]]; then
             echo "Frontend matrix result: $MATRIX_RESULT"
             exit 1
@@ -273,7 +282,6 @@ jobs:
   compose-validation:
     name: Validate Compose configuration
     needs: changes
-    if: needs.changes.outputs.application_changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -412,7 +420,7 @@ jobs:
           if [[ "$application_changed" == "true" ]]; then
             echo "Application files changed; relevant test and configuration jobs will run."
           else
-            echo "Only documentation files changed; application tests and configuration validation will be skipped."
+            echo "Only documentation files changed; backend/frontend test matrices and Docker image build will be skipped. Required lightweight branding and Compose checks still run."
           fi
           if [[ "$docker_image_changed" == "true" ]]; then
             echo "Docker image inputs changed; image validation/publishing will run."
@@ -425,16 +433,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     needs: [changes, repository-integrity, branding-validation, backend, frontend, compose-validation]
-    if: needs.changes.outputs.docker_image_changed == 'true'
     steps:
+      - name: Skip Docker build when image inputs are unchanged
+        if: needs.changes.outputs.docker_image_changed != 'true'
+        run: echo "No Docker image inputs changed; Docker build and smoke test are not required."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: needs.changes.outputs.docker_image_changed == 'true'
         with:
           fetch-depth: 0
 
       - name: Set up Docker Buildx
+        if: needs.changes.outputs.docker_image_changed == 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Resolve application version from Git release tag
+        if: needs.changes.outputs.docker_image_changed == 'true'
         id: version
         shell: bash
         run: |
@@ -449,6 +462,7 @@ jobs:
           echo "value=$version" >> "$GITHUB_OUTPUT"
 
       - name: Set image tags
+        if: needs.changes.outputs.docker_image_changed == 'true'
         id: tag
         shell: bash
         run: |
@@ -463,13 +477,14 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Log in to Docker Hub
-        if: github.event_name != 'pull_request'
+        if: needs.changes.outputs.docker_image_changed == 'true' && github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and publish
+        if: needs.changes.outputs.docker_image_changed == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
@@ -483,7 +498,7 @@ jobs:
           load: ${{ github.event_name == 'pull_request' }}
 
       - name: Update Docker Hub description
-        if: github.event_name != 'pull_request'
+        if: needs.changes.outputs.docker_image_changed == 'true' && github.event_name != 'pull_request'
         uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -493,7 +508,7 @@ jobs:
           short-description: "Web-based comic archive identification and metadata management"
 
       - name: Smoke-test Docker image
-        if: github.event_name == 'pull_request'
+        if: needs.changes.outputs.docker_image_changed == 'true' && github.event_name == 'pull_request'
         env:
           IMAGE: ${{ steps.tag.outputs.tags }}
         run: |
