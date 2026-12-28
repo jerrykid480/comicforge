@@ -4,9 +4,10 @@ This is the current register of project decisions that should guide future work.
 
 ## Current product and deployment decisions
 
+| Topic | Decision | Status |
+|---|---|---|
 | Workspace panel structure | Reuse shared `.workspace-panel`, `.workspace-panel-heading`, and `.workspace-panel-content` primitives for workspace-specific content. Responsive workspace panel layouts should respond to their available container width. Keep each workspace's workflow-specific controls and content separate. | Approved and introduced with Auto Run as the first consumer |
 | Auto Run progress ownership | Activity Center owns overall job progress and percentage. Do not duplicate a job-level progress bar or percentage inside Auto Run Workspace. Keep current-comic identification stages, live activity, completion summary, and failed-item retry handling in the workspace. | Approved and implemented in this follow-up |
-
 | Topic | Decision | Status |
 |---|---|---|
 | Identify workspace dismissal | Use the shared icon-only X control used by other workspace and modal headers. Preserve the accessible name and existing close handler; do not add a text Close label or footer Cancel action. | Approved and implemented in this follow-up |
