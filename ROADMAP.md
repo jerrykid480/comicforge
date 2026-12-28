@@ -262,3 +262,6 @@ The owner approved migrating the responsive ComicForge site redesign into the pr
 ## Edit navigation consolidation, 2026-12-27
 
 PR #433 removes the remaining duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save now dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. This cleanup is part of the in-review migration and is not yet deployed on main.
+
+
+Frontend CI follow-up: update Playwright navigation setup for shared Edit context and multi-file selection. Await the next full CI run before merge.
