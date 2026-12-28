@@ -98,3 +98,8 @@ The Move workspace keeps Start and Refresh Preview as its primary actions. The s
 ## Menu configuration and regression tests
 
 Menu order and placement are editable presentation configuration, not workflow contracts. Unit tests validate canonical option metadata, unique option/action identifiers, valid menu entries, and generic responsive overflow and explicit More-boundary semantics. They must not assert the literal order or primary/More grouping of production menus. Browser workflow tests resolve actions from either the primary navigation or the generated More menu, then verify the resulting action and state transition. They must not assert fixed visible counts, exact menu order, or that a particular action is always a direct button. A menu-layout-specific test is appropriate only when a particular placement is itself the approved feature under test, and should be limited to that explicit requirement.
+
+
+## Auto Run workspace More boundary
+
+The Auto Run workspace keeps Start as its only primary action. The structural More marker follows Start, placing Edit, Bulk Edit, Rename and Move in More in that order. This placement-only rule is shared by desktop and mobile and preserves existing action dispatch, availability rules and workspace behavior. A focused unit regression protects this approved placement without making unrelated workflow tests depend on menu layout.
