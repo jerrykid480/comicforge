@@ -138,13 +138,18 @@ These are frontend presentation changes. Existing backend services and persisten
 
 ### Phase 4: Multi-file workspaces
 
-The current follow-up uses the same embedded Auto Run, Bulk Edit, Rename and Move workspace components on mobile and desktop. Mobile opens the detail pane after the user selects files, and the Home navigation returns to the single file-selection list. Duplicate mobile-only tool overlays have been removed. Embedded Auto Run and Bulk Edit expose workspace regions rather than modal dialogs for accessible navigation. Existing backend APIs, job state, metadata save, rename validation, Move preview/apply and folder browsing remain unchanged.
+The shared mobile/desktop workspace migration is complete. Mobile opens the detail pane after the user selects files, and Home returns to the single file-selection list. Duplicate mobile-only tool overlays are removed. Embedded Auto Run and Bulk Edit expose workspace regions rather than modal dialogs. Existing backend APIs, job state, metadata save, rename validation, Move preview/apply and folder browsing remain unchanged.
 
-The Bulk Edit parity review found that production displayed every metadata group at once, while the approved mockup uses the same five-group tab navigation as Edit. The follow-up now renders only the active backend-defined bulk group, preserving selected fields and entered values when switching tabs. The existing backend metadata contract continues to define each tab's title, fields, controls and options; the save payload and blank-clearing confirmation are unchanged.
-- [x] Render Auto Run and Bulk Edit in the shared inline workspace on desktop and mobile, retaining the existing job lifecycle, production fields, confirmations and save behavior.
-- [x] Match Bulk Edit's five-tab group navigation, showing one group at a time and preserving selections/values across tabs.
-- [x] Render Rename and Move in the same inline workspace on desktop and mobile, retaining saved preferences, editable preview rows, validation, folder selection, per-file overrides and safe apply.
-- [ ] Complete detailed visual parity review for Auto Run, Rename and Move against the approved mockup.
+The detailed parity follow-up aligns all four multi-file tools with the approved design while retaining production behavior:
+- Bulk Edit uses five backend-defined tabs, displays one group at a time, and preserves selected fields and entered values across tabs. The backend metadata contract remains authoritative for tab titles, fields, controls and options; save payloads and blank-clearing confirmation are unchanged.
+- Auto Run uses the mockup's Run configuration and Identification activity panels. The redundant pre-run selected-files list is removed because the main file panel remains the single selection source. Selected count, run mode, cleanup preference, sequential progress, stage/activity details, completion counts and failed-item retry remain available. Full per-comic outcomes remain in Activity Center.
+- Rename filename settings expand inline in the Rename workspace, with the existing settings API persistence, filename tokens, padding controls, live backend example, preview, validation and per-file overrides retained.
+- Move intentionally keeps the previously approved current interaction, including destination browsing, per-file overrides, preview and safe apply.
+- [x] Render Auto Run and Bulk Edit in the shared inline workspace on desktop and mobile, retaining production job and save behavior.
+- [x] Match Bulk Edit's five-tab group navigation and preserve selections/values across tabs.
+- [x] Match Auto Run's configuration/activity layout without duplicating the selected-comics list, retaining progress, completion and retry behavior.
+- [x] Keep Rename settings inline and preserve saved preferences, preview editing, validation and apply behavior.
+- [x] Preserve the approved Move interaction and its safe folder-selection/apply behavior.
 - [x] Verify the same file selection drives each workflow without duplicate selected-comics lists.
 
 ### Phase 5: Activity Center and Settings
