@@ -436,7 +436,7 @@
     {
       "id": "navigate-back",
       "description": "Return to the previously active menu or navigation context; the active navigation context determines the destination.",
-      "status": "verified-existing-behavior-design-contract-only",
+      "status": "proposed-design-contract-only",
       "executionBinding": null
     },
     {
