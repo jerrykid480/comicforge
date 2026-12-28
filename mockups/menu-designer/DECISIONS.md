@@ -60,3 +60,8 @@ The shared frontend menu library and responsive renderer are under review in PR 
 - Update this file, `menu-config.json`, and `ACTION_CATALOG.md` whenever an approved menu decision changes the documented model.
 - If production implementation changes, update the relevant app documentation in the same PR.
 - Do not claim a proposed configuration is live in production until the corresponding implementation is merged and verified.
+
+
+## Single Edit action surface, 2026-12-27
+
+The shared Edit navigation is the sole action surface for Home, Identify, Tags and Save. Do not reintroduce a detail-header toolbar, duplicate Save button in the metadata editor, fixed mobile Save dock, or legacy Actions dropdown. The metadata editor may show passive save state and errors, but operation triggers belong to the canonical menu and dispatch through the existing handlers.
