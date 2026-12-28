@@ -321,3 +321,8 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 
 
 **PR #449 live integration CI follow-up:** Updated the full-stack browser test to match Edit-first navigation. The metadata field is available immediately after opening a comic, and Save remains in the shared Edit context menu. The test retains its live API and archive persistence checks.
+
+
+## Auto Run workspace menu placement
+
+Approved and implemented in the current follow-up: Start remains the sole primary Auto Run workspace action. Edit, Bulk Edit, Rename and Move are always grouped under More in that order. This changes menu presentation only and does not alter workspace operations or action dispatch.
