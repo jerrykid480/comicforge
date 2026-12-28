@@ -2372,13 +2372,7 @@ function AppContent() {
                   <div className="column-heading detail-heading">
                     <div>
                       <p className="eyebrow">EDIT WORKSPACE</p>
-                      <h2>{activeResult.inspection.metadata?.series?.trim()
-                        ? activeResult.inspection.metadata?.series + (activeResult.inspection.metadata?.issue_number?.trim() ? " #" + activeResult.inspection.metadata?.issue_number : "")
-                        : activeResult.path.split(/[\\/]/).pop()}</h2>
-                      <p className="detail-heading-subtitle">{[
-                        activeResult.inspection.metadata?.publisher?.trim(),
-                        activeResult.inspection.metadata?.year?.trim(),
-                      ].filter(Boolean).join(" · ") || activeResult.path.split(/[\\/]/).pop()}</p>
+
                     </div>
                   </div>
                   {activeResult.inspection.repairs_applied?.length ? <div className="inspection-repair-notice" role="status">
