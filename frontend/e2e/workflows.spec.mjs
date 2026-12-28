@@ -920,11 +920,11 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
   await saveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  if (await moreButton.count()) await expect(moreButton).toBeDisabled();
+  await expect(moreButton).toBeVisible();
+  await expect(moreButton).toBeDisabled();
   releaseSave();
-  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeEnabled();
+  await expect(moreButton).toBeEnabled();
 });
 
 test("Rename filename settings expand inline in the workspace", async ({ page }) => {
@@ -990,9 +990,12 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   await moveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
-  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  await expect(moreButton).toBeVisible();
+  await expect(moreButton).toBeDisabled();
   releaseMove();
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+  await expect(moreButton).toBeEnabled();
 });
 
 test("individual metadata save reports the archive method and priority in Activity Center", async ({ page }) => {
