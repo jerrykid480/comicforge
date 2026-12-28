@@ -168,7 +168,7 @@
 <nav class="tabs" id="tabs" role="tablist" aria-label="Workspace panels"></nav><div class="panel-area" id="panelArea"></div><div class="single-note" id="singleNote">Single panel workspace: uses the full available area.</div>
 <footer class="workspace-footer"><span class="footer-note" id="footerNote"></span><div class="footer-actions"><button id="previous" aria-label="Previous panel">← Previous</button><button id="next">Next →</button></div></footer>
 </div></div></section>
-<details class="inspector" open><summary>Workspace structure and stable IDs</summary><div class="inspector-body"><p>The header is a shared shell element. Each workspace declares one or two content panels with stable IDs. The shared shell handles the wide layout and narrow-screen navigation. Panel content remains mounted when switching tabs.</p><div class="element-list" id="elements"></div></div></details>
+<details class="inspector" open><summary>Workspace composition and component library</summary><div class="inspector-body"><p>Display units have stable IDs in a shared library. Workspace configurations reference those IDs in display order. Moving or removing a component changes its placement, not the library entry.</p><h3>Current workspace composition</h3><div class="element-list" id="elements"></div><div class="library-add-row"><label for="libraryPicker">Add a library component</label><select id="libraryPicker"></select><button type="button" class="chip" id="addLibraryComponent">Add as panel</button><span id="libraryLimit"></span></div><h3>Registered component library</h3><div class="element-list" id="componentCatalog"></div><p class="library-note">Prototype configuration changes remain in this browser session only. Production will persist workspace layouts separately from component definitions.</p></div></details>
 </main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const defs={
@@ -257,10 +257,13 @@ move:{name:"Move Workspace",eyebrow:"FILE MANAGEMENT",subtitle:"Review each comi
 {id:"move-destinations",name:"Move Destinations",html:'<div class="rename-mock-header"><div><div class="eyebrow">FILE MANAGEMENT</div><h3>Move Workspace</h3><p>Choose where each selected comic should be stored.</p></div><button type="button" class="chip" data-move-close aria-label="Close Move workspace">×</button></div><div class="move-mock-list"><article class="move-mock-row" data-move-row="spider" data-move-series="Amazing Spider-Man"><div class="move-mock-copy"><strong>Amazing Spider-Man #350</strong><span class="move-mock-directory"> <span class="move-dir-status">Assigned directory</span><span class="move-dir-path">/Marvel/The Amazing Spider-Man/</span></span></div><button type="button" class="move-folder-button" data-move-folder="spider" aria-label="Choose directory for Amazing Spider-Man #350" title="Choose directory"><span aria-hidden="true">▰</span></button></article><article class="move-mock-row" data-move-row="saga" data-move-series="Saga"><div class="move-mock-copy"><strong>Saga #68</strong><span class="move-mock-directory"><span class="move-dir-status">Assigned directory</span><span class="move-dir-path">/Image/Saga/</span></span></div><button type="button" class="move-folder-button" data-move-folder="saga" aria-label="Choose directory for Saga #68" title="Choose directory"><span aria-hidden="true">▰</span></button></article><article class="move-mock-row" data-move-row="spider351" data-move-series="Amazing Spider-Man"><div class="move-mock-copy"><strong>Amazing Spider-Man #351</strong><span class="move-mock-directory"><span class="move-dir-unassigned">Not assigned</span></span></div><button type="button" class="move-folder-button" data-move-folder="spider351" aria-label="Choose directory for Amazing Spider-Man #351" title="Choose directory"><span aria-hidden="true">▰</span></button></article><article class="move-mock-row" data-move-row="batman" data-move-series="Batman"><div class="move-mock-copy"><strong>Batman #423</strong><span class="move-mock-directory"><span class="move-dir-unassigned">Not assigned</span></span></div><button type="button" class="move-folder-button" data-move-folder="batman" aria-label="Choose directory for Batman #423" title="Choose directory"><span aria-hidden="true">▰</span></button></article></div><div class="move-mock-picker" data-move-picker hidden><div class="move-picker-head"><div><strong>Choose directory</strong><small data-move-picker-comic>Batman #423</small></div><button type="button" class="chip" data-move-picker-close aria-label="Close directory chooser">×</button></div><div class="move-picker-location"><span aria-hidden="true">▰</span><strong data-move-picker-path>/Comics/</strong></div><label class="move-apply-matching"><input type="checkbox" data-move-apply-matching><span><strong>Apply to all matching series</strong><small data-move-match-count>Also update other comics in this series.</small></span></label><div class="move-picker-folders"><button type="button" data-move-folder-choice="/Marvel/The Amazing Spider-Man/">📁 Marvel / The Amazing Spider-Man</button><button type="button" data-move-folder-choice="/Image/Saga/">📁 Image / Saga</button><button type="button" data-move-folder-choice="/DC/Batman/">📁 DC / Batman</button><button type="button" data-move-folder-choice="/Comics/">📁 Comics root</button></div><div class="move-picker-footer"><button type="button" class="chip" data-move-picker-close>Cancel</button></div></div><footer class="rename-mock-footer"><span data-move-refresh-status>2 assigned directories, 2 not assigned</span><small data-move-refresh-time>Preview is up to date</small></footer>'}
 ]}
 };
+const componentLibrary = Object.fromEntries(Object.values(defs).flatMap(w => w.panels).map(p => [p.id,p]));
+const workspaceLayouts = Object.fromEntries(Object.entries(defs).map(([id,w]) => [id,w.panels.map(p => p.id)]));
+const workspaceDefinition = id => ({...defs[id],panels:workspaceLayouts[id].map(componentId => componentLibrary[componentId]).filter(Boolean)});
 let current="autorun",active=0,startX=null,startY=null,startPanel=null;
 const $=id=>document.getElementById(id);
 function render(){
- const d=defs[current],two=d.panels.length===2;
+ const d=workspaceDefinition(current),two=d.panels.length===2;
  $("eyebrow").textContent=d.eyebrow;$("title").textContent=d.name;$("subtitle").textContent=d.subtitle;$("context").textContent=d.context;$("action").textContent=d.action;$("footerNote").textContent=d.footer;if(current==="bulk"){$("action").setAttribute("role","button");$("action").tabIndex=0;$("action").style.cursor="pointer";$("action").setAttribute("aria-disabled",String(!document.querySelector("[data-bulk-toggle]:checked")))}else{$("action").removeAttribute("role");$("action").removeAttribute("tabindex");$("action").style.cursor="default"}
  $("panelArea").classList.toggle("single",!two);
  $("panelArea").innerHTML=d.panels.map((p,i)=>'<section class="panel '+(i===active?'active':'')+'" id="panel-'+p.id+'" role="tabpanel" aria-labelledby="tab-'+p.id+'">'+(current==="rename"?'':'<div class="panel-head"><strong>'+p.name+'</strong><code class="panel-id">'+p.id+'</code></div>')+'<div class="panel-content">'+p.html+'</div></section>').join("");
@@ -268,14 +271,35 @@ function render(){
  $("tabs").style.display=two?"":"none";
  $("singleNote").style.display=two?"none":"block";
  $("previous").style.display=two?"":"none";$("next").style.display=two?"":"none";
- $("elements").innerHTML='<div class="element"><strong>Workspace Header</strong><code>workspace-header</code></div>'+d.panels.map(p=>'<div class="element"><strong>'+p.name+'</strong><code>'+p.id+'</code></div>').join("");
+ renderCompositionEditor();
  updatePanels();
 }
 function updatePanels(){
- const d=defs[current],two=d.panels.length===2;
+ const d=workspaceDefinition(current),two=d.panels.length===2;
  [...$("panelArea").children].forEach((el,i)=>{el.classList.toggle("active",i===active)});
  [...$("tabs").querySelectorAll("button")].forEach((b,i)=>{b.classList.toggle("active",i===active);b.setAttribute("aria-selected",String(i===active))});
 }
+function renderCompositionEditor(){
+ const layout=workspaceLayouts[current];
+ $("elements").innerHTML='<div class="element"><strong>Workspace Header</strong><code>workspace-header</code></div>'+layout.map((id,i)=>{
+  const p=componentLibrary[id];
+  return '<div class="element"><strong>'+p.name+'</strong><code>'+id+'</code><button type="button" data-up="'+i+'" '+(i===0?'disabled':'')+'>Move up</button><button type="button" data-down="'+i+'" '+(i===layout.length-1?'disabled':'')+'>Move down</button><button type="button" data-remove="'+i+'" '+(layout.length===1?'disabled':'')+'>Remove</button></div>';
+ }).join("");
+ const available=Object.keys(componentLibrary).filter(id=>!layout.includes(id));
+ $("libraryPicker").innerHTML=available.map(id=>'<option value="'+id+'">'+componentLibrary[id].name+' ('+id+')</option>').join("");
+ $("libraryPicker").disabled=!available.length||layout.length>=2;
+ $("addLibraryComponent").disabled=$("libraryPicker").disabled;
+ $("libraryLimit").textContent=layout.length>=2?"Two-panel limit reached.":available.length?"You can add one more panel.":"All library components are already assigned.";
+ $("componentCatalog").innerHTML=Object.entries(componentLibrary).map(([id,p])=>'<div class="element"><strong>'+p.name+'</strong><code>'+id+'</code></div>').join("");
+}
+$("elements").addEventListener("click",e=>{
+ const up=e.target.closest("[data-up]"),down=e.target.closest("[data-down]"),remove=e.target.closest("[data-remove]"),layout=workspaceLayouts[current];
+ if(up){const i=Number(up.dataset.up);[layout[i-1],layout[i]]=[layout[i],layout[i-1]];active=i-1;render()}
+ if(down){const i=Number(down.dataset.down);[layout[i+1],layout[i]]=[layout[i],layout[i+1]];active=i+1;render()}
+ if(remove){const i=Number(remove.dataset.remove);if(layout.length>1){layout.splice(i,1);active=Math.min(active,layout.length-1);render()}}
+});
+$("addLibraryComponent").addEventListener("click",()=>{const id=$("libraryPicker").value,layout=workspaceLayouts[current];if(id&&componentLibrary[id]&&!layout.includes(id)&&layout.length<2){layout.push(id);active=layout.length-1;render()}});
+
 
 
 function closeBulkDemo(){current="edit";active=0;document.querySelectorAll("#workspaces button").forEach(button=>button.classList.toggle("active",button.dataset.workspace==="edit"));render()}
@@ -284,7 +308,7 @@ function runBulkDemo(){const progress=document.querySelector("[data-bulk-progres
 function updateBulkSelection(){const selected=document.querySelectorAll("[data-bulk-toggle]:checked");const count=document.querySelector("[data-bulk-selection-count]");if(count)count.textContent=selected.length+" field(s) selected";if(current==="bulk")$("action").setAttribute("aria-disabled",String(!selected.length));document.querySelectorAll("[data-bulk-toggle]").forEach(box=>{const input=document.querySelector('[data-bulk-value="'+box.dataset.bulkToggle+'"]');if(input)input.disabled=!box.checked});}
 function resetBulkDemo(){document.querySelectorAll("[data-bulk-toggle]").forEach(box=>box.checked=false);document.querySelectorAll("[data-bulk-value]").forEach(input=>{input.disabled=true;input.value=""});updateBulkSelection();const progress=document.querySelector("[data-bulk-progress]");if(progress)progress.hidden=true;}
 $("action").addEventListener("click",()=>{if(current==="bulk")beginBulkDemo()});$("action").addEventListener("keydown",e=>{if(current==="bulk"&&(e.key==="Enter"||e.key===" ")){e.preventDefault();beginBulkDemo()}});
-function selectPanel(n){const count=defs[current].panels.length;active=(n+count)%count;updatePanels()}
+function selectPanel(n){const count=workspaceDefinition(current).panels.length;active=(n+count)%count;updatePanels()}
 $("workspaces").addEventListener("click",e=>{const b=e.target.closest("button[data-workspace]");if(!b)return;current=b.dataset.workspace;active=0;document.querySelectorAll("#workspaces button").forEach(x=>x.classList.toggle("active",x===b));render()});
 $("sizes").addEventListener("click",e=>{const b=e.target.closest("button[data-size]");if(!b)return;$("preview").dataset.size=b.dataset.size;document.querySelectorAll("#sizes button").forEach(x=>x.classList.toggle("active",x===b));$("deviceCaption").textContent=b.dataset.size==="desktop"?"Wide: both panels are visible":b.dataset.size==="tablet"?"Tablet: layout responds to available workspace width":"Narrow: one panel at a time, swipe or tap a tab";updatePanels()});
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-panel]");if(b)selectPanel(Number(b.dataset.panel))});
