@@ -1,4 +1,4 @@
-undefinedundefined# Production Redesign Migration
+# Production Redesign Migration
 
 **Status:** Owner-approved. Phases 1 through 5 are implemented and merged. Phase 6 final control audit is in progress.  
 **Design reference:** `mockups/site/index.html` and `mockups/menu-designer/`.  
