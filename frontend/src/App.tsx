@@ -1890,8 +1890,9 @@ function AppContent() {
         aria-hidden="true">
         {options.map((option) => {
           const Icon = option.icon;
+          if (option.id === "start") return <StartButton key={option.id} dataWorkspaceOption={option.id} disabled onClick={() => {}} />;
           return <button key={option.id} type="button" tabIndex={-1} data-workspace-option={option.id}>
-            {option.id === "start" ? <span>Start</span> : <><Icon size={18} /><span>{option.label}</span></>}
+            <Icon size={18} /><span>{option.label}</span>
           </button>;
         })}
         <div className="workspace-more-container">
