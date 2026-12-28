@@ -896,14 +896,9 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     overscroll-behavior: contain;
   }
 
-  .metadata-editor-toolbar .metadata-editor-actions {
-    display: none;
-  }
-
 }
 
 
-.metadata-clear-button.is-busy { color:#f0c29f; border-color:#765238; background:#35271f; opacity:1; }
 @keyframes metadata-operation-spin { to { transform:rotate(360deg); } }
 
 
@@ -1327,12 +1322,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Mobile Edit navigation owns Identify and Save actions, replacing their editor buttons. */
+/* The shared Edit and Edit Tags contexts use four navigation options. */
 @media (max-width:680px) {
-  .metadata-editor-actions .metadata-top-save-button,
-  .metadata-editor-actions-top > .primary-button {
-    display:none !important;
-  }
   .mobile-bottom-nav.edit-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .mobile-bottom-nav.tags-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
@@ -1344,13 +1335,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     display:none !important;
   }
 
-  .metadata-editor-actions .metadata-clear-button,
-  .metadata-editor-actions-top .metadata-clear-button,
-  .metadata-editor-actions .reject-tag-changes-button,
-  .metadata-editor-actions-top .reject-tag-changes-button,
-  .advanced-actions-menu-item.danger {
-    display:none !important;
-  }
 }
 
 
