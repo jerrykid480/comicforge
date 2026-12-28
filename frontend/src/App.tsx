@@ -1800,13 +1800,17 @@ function AppContent() {
         ? mobileNavActive === "home" && desktopSection === "edit"
         : option.id === "edit"
           ? mobileNavActive === "edit" && desktopSection === "edit"
-          : desktopSection === option.id;
+          : option.id === "identify"
+            ? identifyOpen
+            : option.id === "tags"
+              ? editTagsMenuOpen
+              : desktopSection === option.id;
       return <button key={option.id} type="button" role={inMenu ? "menuitem" : undefined}
         data-workspace-visible-option={!inMenu ? option.id : undefined}
         className={isActive ? "active" : ""}
         aria-current={isActive ? "page" : undefined}
         disabled={workspaceNavigationLocked || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))}
-        onClick={() => runMenuOption(option.id)}
+        onClick={() => { if (inMenu) setMoreMenuOpen(false); runMenuOption(option.id); }}
       ><Icon size={18} /><span>{option.label}</span></button>;
     };
     return <>
@@ -1825,7 +1829,7 @@ function AppContent() {
       <div ref={isMobile ? mobileWorkspaceMeasureRef : desktopWorkspaceMeasureRef}
         className={`workspace-nav-measure ${isMobile ? "mobile-bottom-nav main-menu" : "desktop-workspace-nav"}`}
         aria-hidden="true">
-        {options.map((option) => {}
+        {options.map((option) => {
           const Icon = option.icon;
           return <button key={option.id} type="button" tabIndex={-1} data-workspace-option={option.id}>
             <Icon size={18} /><span>{option.label}</span>
