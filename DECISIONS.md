@@ -4,6 +4,8 @@ This is the current register of project decisions that should guide future work.
 
 ## Current product and deployment decisions
 
+| Identify workspace dismissal | Use the shared icon-only X control used by other workspace and modal headers. Preserve the accessible name and existing close handler; do not add a text Close label or footer Cancel action. | Approved and implemented in this follow-up |
+
 | Topic | Decision | Status |
 |---|---|---|
 | Selected Files row layout | Keep the filename/details column flexible, reserve natural width for Auto Run status labels, and keep the inspection checkmark separate. Status text must remain fully visible. Do not change selection controls, row activation, paging, the mobile drawer, or swipe navigation as part of layout fixes. | Approved and regression-tested in the Selected Files layout follow-up |
