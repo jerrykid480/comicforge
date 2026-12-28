@@ -33,7 +33,7 @@ h1{font-size:25px;line-height:1.2;margin:5px 0 7px}
 .preview-device[data-size="tablet"]{max-width:760px}
 .preview-device[data-size="mobile"]{max-width:390px}
 .preview-device[data-size="small"]{max-width:340px}
-.workspace-stage{container:workspace / inline-size;background:var(--surface);border:1px solid var(--line);border-radius:13px;overflow:hidden;min-width:0;box-shadow:0 18px 50px #0003}
+.workspace-stage{touch-action:pan-y;container:workspace / inline-size;background:var(--surface);border:1px solid var(--line);border-radius:13px;overflow:hidden;min-width:0;box-shadow:0 18px 50px #0003}
 .workspace-header{min-height:66px;padding:13px 17px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);background:#152237}
 .workspace-heading{min-width:0}
 .workspace-eyebrow{font-size:9px;letter-spacing:1.3px;color:var(--accent);font-weight:800;text-transform:uppercase}
@@ -185,7 +185,7 @@ h1{font-size:25px;line-height:1.2;margin:5px 0 7px}
  </div>
  <section class="preview-wrap">
   <div class="preview-device" id="previewDevice" data-size="desktop">
-   <div class="workspace-stage" id="workspaceStage">
+   <div class="workspace-stage" id="workspaceStage" tabindex="0" aria-label="Interactive responsive workspace preview">
     <header class="workspace-header">
      <div class="workspace-heading"><div class="workspace-eyebrow" id="workspaceEyebrow">AUTOMATION</div><h2 id="workspaceTitle">Auto Run Workspace</h2><div class="workspace-subtitle" id="workspaceSubtitle">Sequential comic identification</div></div>
      <div class="header-actions"><span class="header-chip secondary">12 selected</span><button class="header-chip primary" id="headerAction">Running</button></div>
