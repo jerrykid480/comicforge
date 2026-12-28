@@ -1037,7 +1037,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .auto-run-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,.72fr); gap:14px; min-height:360px; padding:16px 22px; container-type:inline-size; container-name:workspace-panels; }
 
 .auto-run-config-column, .auto-run-activity-column { min-width:0; min-height:0; }
-.auto-run-section-heading { }
 .auto-run-section-heading span { color:#91a0b5; font-size:calc(10px * var(--font-scale)); }
 .auto-run-config-content { display:grid; flex:1 1 auto; align-content:start; gap:13px; padding:14px; }
 .auto-run-config-content > p { margin:0; color:#aab7ca; font-size:calc(11px * var(--font-scale)); line-height:1.5; }
