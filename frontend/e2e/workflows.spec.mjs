@@ -1911,7 +1911,7 @@ test("responsive Edit menu measures mobile width and moves remaining actions int
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("region", { name: "Move Workspace" })).toHaveCount(1);
-  await startMobileWorkspaceAction(page, "Move");
+  await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
   await expect(page.getByRole("region", { name: "Move Workspace" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
 });
