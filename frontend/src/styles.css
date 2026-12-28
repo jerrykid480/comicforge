@@ -792,7 +792,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     border-radius:0;
     background:rgba(3,8,17,.58);
     cursor:pointer;
-    animation:mobile-file-backdrop-in .18s ease-out;
   }
   .mobile-file-drawer-handle {
     display:flex;
