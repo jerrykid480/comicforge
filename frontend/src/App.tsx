@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
+import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, getResponsiveWorkspaceMenu, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
@@ -87,6 +87,7 @@ function AppContent() {
   const [coverLightboxOpen, setCoverLightboxOpen] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
+  const mobileFileDrawerTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit">("home");
   useLayoutEffect(() => {
     const nav = isDesktop ? desktopWorkspaceNavRef.current : mobileWorkspaceNavRef.current;
@@ -2120,7 +2121,42 @@ function AppContent() {
 
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className={"workspace-columns" + (workspaceNavigationLocked ? " auto-run-locked" : "")}>
-          <aside className="selected-files-panel" style={workspaceNavigationLocked ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
+          {!isDesktop && mobileFilesOpen && <button
+            type="button"
+            className="mobile-file-drawer-backdrop"
+            aria-label="Close file selection"
+            onClick={() => setMobileFilesOpen(false)}
+          />}
+          {!isDesktop && !mobileFilesOpen && <button
+            type="button"
+            className="mobile-file-drawer-handle"
+            aria-label="Open file selection"
+            aria-controls="mobile-file-selection-drawer"
+            aria-expanded="false"
+            title="Open file selection"
+            onClick={() => setMobileFilesOpen(true)}
+          ><span className="mobile-file-drawer-grip"><ChevronRight size={17} aria-hidden="true" /></span></button>}
+          <aside
+            id="mobile-file-selection-drawer"
+            className={"selected-files-panel" + (!isDesktop && mobileFilesOpen ? " mobile-drawer-open" : "")}
+            aria-label="File selection"
+            onTouchStart={(event: TouchEvent<HTMLElement>) => {
+              if (isDesktop) return;
+              const touch = event.touches[0];
+              if (touch) mobileFileDrawerTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+            }}
+            onTouchEnd={(event: TouchEvent<HTMLElement>) => {
+              if (isDesktop) return;
+              const start = mobileFileDrawerTouchStartRef.current;
+              const touch = event.changedTouches[0];
+              mobileFileDrawerTouchStartRef.current = null;
+              if (!start || !touch) return;
+              const deltaX = touch.clientX - start.x;
+              const deltaY = touch.clientY - start.y;
+              if (deltaX < -64 && Math.abs(deltaY) < 90) setMobileFilesOpen(false);
+            }}
+            style={workspaceNavigationLocked ? { pointerEvents: "none", opacity: 0.55 } : undefined}
+          >
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
                 <div><p className="eyebrow">SELECTION</p><h2>{desktopSection === "edit" ? "Select File for Edit" : "Select Files for Action"}</h2></div>

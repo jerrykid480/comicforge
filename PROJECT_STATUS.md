@@ -1,3 +1,5 @@
+**Mobile file-selection drawer, this PR:** On screens at or below 680px, the existing file-selection panel becomes a left-edge overlay drawer. A narrow edge handle with a thicker center grip and right chevron opens it; tapping the backdrop or swiping left closes it. The workspace remains underneath and is not resized. Desktop retains the existing side-by-side file list and workspace. Existing selection, inspection, paging, and archive/API behavior are unchanged.
+
 **Edit workspace header cleanup, this PR:** The Edit header retains only its workspace label. Series, issue range, publisher, and year are no longer repeated above the cover and metadata editor. The full metadata remains available in its dedicated tabs.
 
 **Edit workspace cover and metadata layout, this PR:** Removes the duplicate six-field comic summary panel and places the existing five-tab MetadataEditor in a dedicated section beside the embedded cover preview on desktop. Mobile stacks the same two sections vertically. Metadata fields, draft state, save handling, and backend/API contracts are unchanged.

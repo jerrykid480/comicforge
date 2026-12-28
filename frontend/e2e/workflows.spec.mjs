@@ -437,6 +437,59 @@ test("Edit workspace header does not repeat comic series, issue, publisher, or y
   await expect(page.locator(".comic-metadata")).toBeVisible();
 });
 
+test("desktop keeps file selection beside the workspace without a drawer handle", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await launchApp(page);
+  await openComic(page);
+
+  await expect(page.locator(".selected-files-panel")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open file selection" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Close file selection" })).toHaveCount(0);
+  const files = await page.locator(".selected-files-panel").boundingBox();
+  const workspace = await page.locator(".metadata-panel").boundingBox();
+  expect(files).not.toBeNull();
+  expect(workspace).not.toBeNull();
+  expect(workspace.x).toBeGreaterThan(files.x + files.width);
+});
+
+test("mobile file selection opens as a left overlay drawer with an edge handle", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+
+  const panel = page.locator(".selected-files-panel");
+  const handle = page.getByRole("button", { name: "Open file selection" });
+  const backdrop = page.getByRole("button", { name: "Close file selection" });
+  await expect(panel).toBeHidden();
+  await expect(handle).toBeVisible();
+  await expect(backdrop).toHaveCount(0);
+
+  await handle.click();
+  await expect(panel).toBeVisible();
+  await expect(backdrop).toBeVisible();
+  await expect(handle).toHaveCount(0);
+  await expect(page.locator(".metadata-panel")).toBeVisible();
+  await expect.poll(async () => (await panel.boundingBox())?.x).toBe(0);
+  const panelBounds = await panel.boundingBox();
+  expect(panelBounds).not.toBeNull();
+  expect(panelBounds.width).toBeLessThanOrEqual(360);
+  expect(panelBounds.width).toBeGreaterThan(300);
+
+  await backdrop.click({ position: { x: 380, y: 420 } });
+  await expect(panel).toBeHidden();
+  await expect(handle).toBeVisible();
+
+  await handle.click();
+  await panel.evaluate((element) => {
+    const start = new Touch({ identifier: 1, target: element, clientX: 220, clientY: 420 });
+    const end = new Touch({ identifier: 1, target: element, clientX: 120, clientY: 425 });
+    element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [start], changedTouches: [start] }));
+    element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [end] }));
+  });
+  await expect(panel).toBeHidden();
+  await expect(handle).toBeVisible();
+});
+
 test("mobile Edit keeps the cover and metadata in one section without the duplicate summary", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
@@ -1866,7 +1919,8 @@ test("responsive workspace navigation measures mobile width and generates ordere
   await expect(page.locator(".selected-file-row").filter({ hasText: secondComicPath })).toHaveClass(/selected-for-action/);
   await expect(page.getByRole("button", { name: "Select All" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Clear Selection" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(1);
+  await expect(page.locator(".mobile-file-drawer-backdrop")).toBeVisible();
 
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("region", { name: "Move selected comics" })).toBeVisible();
@@ -1960,7 +2014,8 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(1);
+  await expect(page.locator(".mobile-file-drawer-backdrop")).toBeVisible();
 
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("region", { name: "Move selected comics" })).toBeVisible();
