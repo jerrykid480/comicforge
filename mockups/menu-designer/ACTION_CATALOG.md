@@ -1,0 +1,42 @@
+# ComicForge Navigation Action Catalog
+
+This catalog is derived from `frontend/src/App.tsx` on the current baseline. It records what existing navigation controls do so the visual designer can refer to stable action IDs instead of inventing behavior.
+
+The action IDs below are design-contract identifiers. They are not yet a production action registry or executable API.
+
+| Action ID | Existing behavior | Important availability/behavior |
+|---|---|---|
+| `navigate-home` | Return to the initial Home/file-selection view. | Closes the Actions context and returns to the file selection view. |
+| `navigate-edit` | Return to the Edit workspace for the active inspected comic. | Requires a valid active inspection. |
+| `open-actions-context` | Switch mobile contextual navigation into Actions mode. | Requires loaded results. Actions mode reuses the existing file list for multi-selection. |
+| `start-identification` | Start the existing ComicVine identification workflow. | Requires an active inspected comic and no identification/workspace lock. |
+| `open-edit-tags-context` | Open the nested Tags menu within Edit. | This is a contextual submenu, not a separate top-level application area. |
+| `save-active-metadata` | Request save of pending metadata for the active comic. | Requires pending metadata changes and no save/workspace lock. |
+| `close-edit-tags-context` | Return from the Tags submenu to the Edit menu. | Does not perform a metadata operation. |
+| `reject-active-metadata-changes` | Reject pending metadata changes for the active comic. | Requires pending changes. |
+| `clear-active-comicinfo-tags` | Clear all tags from the active ComicInfo.xml. | Requires a valid active ComicInfo.xml source. |
+| `delete-active-comicinfo-xml` | Delete the active ComicInfo.xml through the existing guarded operation. | Requires a valid active ComicInfo.xml source. |
+| `start-auto-run` | Start Auto Run for the selected comic files. | Requires explicit selection, obeys the existing maximum selection limit and workspace locks. |
+| `open-bulk-edit` | Open the Bulk Edit workflow for selected comics. | Requires selection and no pending metadata changes in the selected set. |
+| `open-rename` | Open the Rename workflow for selected comics. | Requires selection and no pending metadata changes in the selected set. |
+| `open-move` | Open the Move workflow for selected comics. | Requires selection and no pending metadata changes in the selected set. |
+| `open-activity-center` | Open the Activity Center from its header control. | Separate header control, not part of the workspace menu. |
+| `open-settings` | Open Settings from its header control. | Separate header control, not part of the workspace menu. |
+
+## Current contextual structure
+
+- **Main:** Home, Edit, Actions.
+- **Edit:** Home, Identify, Tags, Save.
+- **Edit Tags:** Back, Reject Changes, Clear All Tags, Delete XML.
+- **Actions:** Home, Auto Run, Bulk Edit, Rename, Move.
+- **Desktop Workspace:** Edit, Auto Run, Bulk Edit, Rename, Move.
+- **Header:** Activity Center and Settings remain separate.
+
+## Implementation notes
+
+- The current desktop workspace menu and mobile contextual menu are not yet one shared rendered menu. The catalog/configuration records their current contexts without claiming they are already unified.
+- Mobile Actions reuses the existing selected-file list. It does not create a second file-selection list.
+- Desktop workspace actions and mobile action options have different current disabled-state conditions. The eventual shared implementation must preserve correct context-specific availability while using the same action behavior.
+- The desktop navigation currently uses Edit plus the four items in `workspaceActionItems`.
+- The mobile Edit submenu and Tags submenu are rendered by `renderEditActionButtons()`.
+- Before changing any action or condition, re-open the current source and relevant tests. Update this catalog when implementation behavior changes.
