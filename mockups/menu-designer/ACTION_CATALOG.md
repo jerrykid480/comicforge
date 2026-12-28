@@ -12,7 +12,7 @@ The action IDs below are stable design-contract identifiers referenced by the ca
 | `start-identification` | Start the existing ComicVine identification workflow. | Requires an active inspected comic and no identification/workspace lock. |
 | `open-edit-tags-context` | Open the nested Tags menu within Edit. | This is a contextual submenu, not a separate top-level application area. |
 | `save-active-metadata` | Request save of pending metadata for the active comic. | Requires pending metadata changes and no save/workspace lock. |
-| `close-edit-tags-context` | Return from the Tags submenu to the Edit menu. | Does not perform a metadata operation. |
+| `navigate-back` | Return to the previously active menu or navigation context. The active navigation context determines the destination. | Does not perform a metadata operation. |
 | `reject-active-metadata-changes` | Reject pending metadata changes for the active comic. | Requires pending changes. |
 | `clear-active-comicinfo-tags` | Clear all tags from the active ComicInfo.xml. | Requires a valid active ComicInfo.xml source. |
 | `delete-active-comicinfo-xml` | Delete the active ComicInfo.xml through the existing guarded operation. | Requires a valid active ComicInfo.xml source. |
@@ -33,7 +33,7 @@ The action IDs below are stable design-contract identifiers referenced by the ca
 | `identify` | Identify | `start-identification` |
 | `tags` | Tags | `open-edit-tags-context` |
 | `save` | Save | `save-active-metadata` |
-| `back-from-tags` | Back | `close-edit-tags-context` |
+| `back` | Back | `navigate-back` |
 | `reject-changes` | Reject Changes | `reject-active-metadata-changes` |
 | `clear-all-tags` | Clear All Tags | `clear-active-comicinfo-tags` |
 | `delete-xml` | Delete XML | `delete-active-comicinfo-xml` |
