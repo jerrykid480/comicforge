@@ -258,6 +258,7 @@ move:{name:"Move Workspace",eyebrow:"FILE MANAGEMENT",subtitle:"Review each comi
 ]}
 };
 const componentLibrary = Object.fromEntries(Object.values(defs).flatMap(w => w.panels).map(p => [p.id,p]));
+if (Object.keys(componentLibrary).length !== Object.values(defs).reduce((count,w) => count + w.panels.length,0)) throw new Error("Workspace component IDs must be unique.");
 const workspaceLayouts = Object.fromEntries(Object.entries(defs).map(([id,w]) => [id,w.panels.map(p => p.id)]));
 const hasComponent = componentId => workspaceLayouts[current].includes(componentId);
 const workspaceDefinition = id => ({...defs[id],panels:workspaceLayouts[id].map(componentId => componentLibrary[componentId]).filter(Boolean)});
@@ -267,7 +268,7 @@ function render(){
  const d=workspaceDefinition(current),two=d.panels.length===2;
  $("eyebrow").textContent=d.eyebrow;$("title").textContent=d.name;$("subtitle").textContent=d.subtitle;$("context").textContent=d.context;$("action").textContent=d.action;$("footerNote").textContent=d.footer;if(hasComponent("bulk-editor")){$("action").setAttribute("role","button");$("action").tabIndex=0;$("action").style.cursor="pointer";$("action").setAttribute("aria-disabled",String(!document.querySelector("[data-bulk-toggle]:checked")))}else{$("action").removeAttribute("role");$("action").removeAttribute("tabindex");$("action").style.cursor="default"}
  $("panelArea").classList.toggle("single",!two);
- $("panelArea").innerHTML=d.panels.map((p,i)=>'<section class="panel '+(i===active?'active':'')+'" id="panel-'+p.id+'" role="tabpanel" aria-labelledby="tab-'+p.id+'">'+(hasComponent("rename-preview")?'':'<div class="panel-head"><strong>'+p.name+'</strong><code class="panel-id">'+p.id+'</code></div>')+'<div class="panel-content">'+p.html+'</div></section>').join("");
+ $("panelArea").innerHTML=d.panels.map((p,i)=>'<section class="panel '+(i===active?'active':'')+'" id="panel-'+p.id+'" role="tabpanel" aria-labelledby="tab-'+p.id+'">'+(p.id==="rename-preview"?'':'<div class="panel-head"><strong>'+p.name+'</strong><code class="panel-id">'+p.id+'</code></div>')+'<div class="panel-content">'+p.html+'</div></section>').join("");
  $("tabs").innerHTML=two?d.panels.map((p,i)=>'<button type="button" id="tab-'+p.id+'" role="tab" aria-selected="'+(i===active)+'" class="'+(i===active?'active':'')+'" data-panel="'+i+'"><span class="tab-num">'+(i+1)+'</span>'+p.name+'</button>').join(""):"";
  $("tabs").style.display=two?"":"none";
  $("singleNote").style.display=two?"none":"block";
