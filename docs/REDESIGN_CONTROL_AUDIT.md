@@ -43,4 +43,6 @@ The canonical option library has a reusable `back` ID and `navigate-back` action
 
 Phases 1 through 5 reused existing backend APIs, job stores, settings SQLite storage, cache endpoints and archive-operation boundaries. No new API route, database, table, or schema migration was required for the redesign work reviewed here. Presentation and stable menu definitions belong in the frontend; backend services continue to own validation, persistence, filesystem/archive operations and job execution.
 
+The CI workflow now preserves the documentation-only optimization while satisfying branch protection: repository integrity, change detection, lightweight branding and Compose checks run; backend/frontend test matrices and Docker image builds are skipped; the required aggregate and Docker gate jobs complete successfully rather than being skipped.
+
 `ARCHITECTURE.md` and `docs/DATA_MODEL.md` therefore require no schema/ownership edits for this phase. Project status, roadmap, migration status, and menu-designer records are synchronized with the merged implementation in this PR.
