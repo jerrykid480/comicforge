@@ -43,10 +43,12 @@
 
 - The mockup now displays up to five desktop options and three mobile options, placing the remaining options in an automatically generated More menu while preserving order and action behavior.
 - The desktop workspace navigation group is centered.
-- The production application still uses its existing separate desktop and mobile navigation paths. Shared definitions and adaptive More overflow are not implemented in production.
+- The production option library is migrated to `frontend/src/navigation/menuOptionLibrary.ts`. It owns canonical option definitions and Main ordering; App binds the stable action IDs to existing handlers.
+- Desktop and mobile use the same Main option list, with five visible options on desktop and three on mobile. Overflow is generated as a labeled More control with an icon; More is highlighted when the active option is in the overflow list.
+- The obsolete Actions navigation context, file-toolbar Actions dropdown and Start button are removed. Directly selecting a multi-file workspace enables selection in the existing file list. Select All and Clear Selection are shown only in those workspaces.
+- The renderer currently uses desktop/mobile breakpoints and the agreed 5/3 caps. Pixel-by-pixel width measurement is not implemented.
 - The ChatGPT Visual Menu Designer itself is recreated per conversation from this package.
-- A production action registry corresponding to the designer's stable action IDs remains outstanding.
-- The canonical library currently lives in the mockup design package only. Production migration is planned for the frontend navigation layer after design approval.
+- Production action contracts are bound by the frontend workspace dispatcher to existing operations. The backend continues to own domain operations and APIs.
 
 ## Production migration requirements
 

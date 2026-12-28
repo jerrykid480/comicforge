@@ -83,7 +83,7 @@ Initial preferred visible counts:
 - Wide desktop: up to 5 options.
 - Mobile: up to 3 options.
 
-These counts are preferences, not guaranteed capacities. The mockup currently applies the 5-option desktop and 3-option mobile caps and generates More for the remainder. The eventual production implementation should additionally measure the actual available menu width and render the largest ordered prefix that safely fits, while reserving room for More whenever overflow exists.
+These counts are preferences, not guaranteed capacities. The mockup currently applies the 5-option desktop and 3-option mobile caps and generates More for the remainder. The production implementation currently applies the five-option desktop and three-option mobile caps at the desktop/mobile breakpoint. Pixel-by-pixel container-width measurement is not implemented. More is rendered only when the ordered list exceeds the active cap, and its visible label is “More” alongside the configured icon.
 
 Rules:
 - Preserve configured order.
@@ -187,16 +187,16 @@ At the start of a new conversation:
 
 ## 12. Production migration requirements
 
-The eventual production migration must:
-- Treat `optionLibrary` as the approved migration source, preserving canonical IDs, labels, icons and action IDs.
-- Place the production library in the frontend navigation layer, not in a backend menu-definition service. Backend APIs remain responsible for domain operations and authorization.
+The production migration is implemented. Preserve these requirements for future menu-option changes:
+- Preserve canonical option IDs, labels, icons and action IDs in `frontend/src/navigation/menuOptionLibrary.ts`.
+- Keep presentation definitions in the frontend. Backend APIs remain responsible for domain operations and authorization.
 - Bind action IDs to existing frontend handlers and backend APIs, preserving current behavior rather than reimplementing operations.
 - Use one shared definition for desktop and mobile, with section references and context-specific availability overrides.
 - Keep Activity Center and Settings as header controls unless explicitly approved otherwise.
-- Implement responsive fitting and generated More behavior in the production renderer, with the mockup's 5/3 preferences as initial targets.
-- Retire duplicate menu definitions after consumers have migrated, so there is one production source of truth.
-- Add regression tests for option uniqueness, section references, action bindings, disabled conditions, desktop/mobile parity, ordering, and overflow.
-- Update the roadmap, action catalog and technical decisions in the same production PR.
+- Generate More in the renderer using the agreed five-option desktop and three-option mobile caps. More includes both its icon and text label.
+- Keep one production source of truth; do not recreate desktop/mobile option arrays.
+- Maintain regression tests for option uniqueness, action bindings, desktop/mobile parity, ordering, and overflow.
+- Update the roadmap, action catalog and technical decisions in the same PR when menu behavior changes.
 - Verify all existing handlers, API calls, tests, CI and repository integrity before reporting completion.
 
 ## 13. Explicit non-goals

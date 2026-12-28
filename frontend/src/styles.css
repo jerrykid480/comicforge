@@ -726,15 +726,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .pending-save-all-button:hover:not(:disabled) { background: #2b8059; }
 
 
-.bulk-action-control { display:flex; align-items:center; gap:7px; margin-left:auto; min-width:0; }
-.bulk-action-control label { color:#9eacc0; font-size:calc(10px * var(--font-scale)); font-weight:700; letter-spacing:.04em; }
-.bulk-action-control select { min-width:145px; max-width:190px; min-height:30px; padding:5px 26px 5px 9px; border:1px solid #394961; border-radius:6px; background:#172338; color:#e6edf7; font:600 calc(10px * var(--font-scale)) Manrope,sans-serif; }
-.bulk-action-control select:focus-visible { outline:2px solid #d97735; outline-offset:2px; }
-.bulk-action-control button { min-width:58px; margin-left:0 !important; }
-@media (max-width:560px) {
-  .bulk-action-control { width:100%; margin-left:0; }
-  .bulk-action-control select { flex:1; max-width:none; }
-}
+
 
 
 
@@ -1233,37 +1225,21 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 @media (min-width:681px) { .mobile-bottom-nav { display:none!important; } }
 
 
-/* Mobile Actions mode: select comics by tapping their full row. */
+/* Direct workspace actions switch the file list into multi-selection mode. */
 .mobile-selection-count { display:none; }
 @media (max-width:680px) {
-  .mobile-actions-mode .selected-file-row > input[type="checkbox"] { display:none; }
-  .mobile-actions-mode .selected-file-row { cursor:pointer; }
-  .mobile-actions-mode .selected-file-row.selected-for-action {
-    background:#342a2b;
-    box-shadow:inset 3px 0 #d97735;
-  }
-  .mobile-actions-mode .selected-file-row.selected-for-action .selected-file {
-    background:transparent;
-  }
-  .mobile-actions-mode .selected-file-row.selected-for-action .selected-file > svg:first-child {
-    color:#f0b183;
-  }
-  .mobile-actions-mode .bulk-action-control { display:none; }
-  .mobile-actions-mode .mobile-selection-count {
-    display:block;
-    flex:1 0 100%;
-    padding:2px 2px 4px;
-    color:#f0b183;
-    font-size:calc(12px * var(--font-scale));
-    font-weight:700;
-  }
+  .bulk-selection-mode .selected-file-row > input[type="checkbox"] { display:none; }
+  .bulk-selection-mode .selected-file-row { cursor:pointer; }
+  .bulk-selection-mode .selected-file-row.selected-for-action { background:#342a2b; box-shadow:inset 3px 0 #d97735; }
+  .bulk-selection-mode .selected-file-row.selected-for-action .selected-file { background:transparent; }
+  .bulk-selection-mode .selected-file-row.selected-for-action .selected-file > svg:first-child { color:#f0b183; }
+  .bulk-selection-mode .mobile-selection-count { display:block; flex:1 0 100%; padding:2px 2px 4px; color:#f0b183; font-size:calc(12px * var(--font-scale)); font-weight:700; }
 }
 
 
 /* Keep the mobile Home file list focused on opening and browsing comics. */
 @media (max-width:680px) {
   .selected-file-row > input[type="checkbox"] { display:none; }
-  .bulk-action-control { display:none; }
 }
 
 /* Mobile app viewport: pin the header and bottom navigation, scroll only the workspace body. */
@@ -1437,11 +1413,9 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Use all four equal columns only when the Actions navigation is displayed. */
+/* Main navigation shows three options plus the generated More control. */
 @media (max-width:680px) {
-  .mobile-bottom-nav.actions-open {
-    grid-template-columns:repeat(4,minmax(0,1fr));
-  }
+  .mobile-bottom-nav.main-menu { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 
 
@@ -2004,3 +1978,17 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* Expandable Move results in Activity Center reuse the Auto Run disclosure layout. */
 .activity-job.activity-result.success .activity-job-icon{color:#78d7a6}
+
+
+/* Shared responsive workspace navigation and generated More overflow. */
+.workspace-more-container { position:relative; display:flex; align-items:center; }
+.workspace-more-menu { position:absolute; z-index:75; top:calc(100% + 8px); right:0; min-width:190px; padding:6px; border:1px solid #394961; border-radius:9px; background:#172338; box-shadow:0 12px 32px #05091499; }
+.workspace-more-menu button { display:flex; width:100%; min-height:40px; align-items:center; justify-content:flex-start; gap:10px; padding:8px 11px; border:0; border-radius:6px; color:#c3cede; background:transparent; font:600 calc(12px * var(--font-scale)) "DM Sans",sans-serif; text-align:left; white-space:nowrap; cursor:pointer; }
+.workspace-more-menu button:hover:not(:disabled), .workspace-more-menu button.active { color:#f0b183; background:#d9773518; }
+.workspace-more-menu button:disabled { opacity:.4; cursor:not-allowed; }
+.workspace-more-container > button.active { color:#f0b183; background:#d9773518; }
+@media (max-width:680px) {
+  .mobile-bottom-nav .workspace-more-container { min-width:0; justify-content:center; }
+  .mobile-bottom-nav .workspace-more-container > button { width:100%; }
+  .mobile-bottom-nav .workspace-more-menu { top:auto; right:4px; bottom:calc(100% + 8px); min-width:180px; }
+}

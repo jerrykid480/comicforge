@@ -1439,3 +1439,45 @@ test("Activity Center separates dry-run Changes from Unchanged outcomes", async 
   await expect(run.locator(".activity-job-item")).toHaveCount(1);
   await expect(run.locator(".activity-job-item").first()).toContainText("Batman Changes.cbz");
 });
+
+
+test("responsive workspace navigation replaces Actions with a labeled More overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  const nav = page.locator(".mobile-bottom-nav");
+
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Auto Run", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
+  await expect(page.locator(".bulk-action-control")).toHaveCount(0);
+
+  await openComic(page);
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  await moreButton.click();
+  const overflow = nav.getByRole("menu", { name: "More workspace options" });
+  await expect(overflow.getByRole("menuitem", { name: "Rename", exact: true })).toBeVisible();
+  await expect(overflow.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
+  await overflow.getByRole("menuitem", { name: "Rename", exact: true }).click();
+
+  await expect(moreButton).toHaveClass(/active/);
+  await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await expect(page.locator(".selected-file-row").filter({ hasText: comicPath })).toHaveClass(/selected-for-action/);
+  await expect(page.getByRole("button", { name: "Select All" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Clear Selection" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
+});
+
+test("desktop workspace navigation shows the same five primary options without unnecessary overflow", async ({ page }) => {
+  await launchApp(page);
+  const nav = page.locator(".desktop-workspace-nav");
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Auto Run", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Move", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
+});

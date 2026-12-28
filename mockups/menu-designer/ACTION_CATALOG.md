@@ -6,9 +6,8 @@ The action IDs below are stable design-contract identifiers referenced by the ca
 
 | Action ID | Existing behavior | Important availability/behavior |
 |---|---|---|
-| `navigate-home` | Return to the initial Home/file-selection view. | Closes the Actions context and returns to the file selection view. |
+| `navigate-home` | Return to the initial Home/file-selection view. | Available from the Edit navigation context. |
 | `navigate-edit` | Return to the Edit workspace for the active inspected comic. | Requires a valid active inspection. |
-| `open-actions-context` | Switch mobile contextual navigation into Actions mode. | Requires loaded results. Actions mode reuses the existing file list for multi-selection. |
 | `start-identification` | Start the existing ComicVine identification workflow. | Requires an active inspected comic and no identification/workspace lock. |
 | `open-edit-tags-context` | Open the nested Tags menu within Edit. | This is a contextual submenu, not a separate top-level application area. |
 | `save-active-metadata` | Request save of pending metadata for the active comic. | Requires pending metadata changes and no save/workspace lock. |
@@ -45,30 +44,21 @@ The action IDs below are stable design-contract identifiers referenced by the ca
 
 Each canonical option is defined once. Section placement is represented by `sections[].optionIds`. Context-specific disabled conditions are stored in `optionOverrides` for that section. Header controls reference `activity-center` and `settings` from the same library without moving them into workspace navigation.
 
-## Verified production contextual structure
+## Production navigation structure after the shared-menu migration
 
-- **Main:** Home, Edit, Actions.
+- **Main:** Edit, Auto Run, Bulk Edit, Rename, Move. One ordered option list is rendered in both desktop and mobile navigation.
+- **Mobile Main:** The first three options are visible, with Rename and Move under a generated **More** control. More displays its icon and text label, and highlights when the active option is in the overflow list.
+- **Desktop Main:** All five options are visible. More is generated automatically if future options exceed the desktop cap.
 - **Edit:** Home, Identify, Tags, Save.
 - **Edit Tags:** Back, Reject Changes, Clear All Tags, Delete XML.
-- **Actions:** Home, Auto Run, Bulk Edit, Rename, Move.
-- **Desktop Workspace:** Edit, Auto Run, Bulk Edit, Rename, Move.
 - **Header:** Activity Center and Settings remain separate.
 
-## Approved target menu structure
-
-- **Main:** Edit, Auto Run, Bulk Edit, Rename, Move.
-- **Edit:** Home, Identify, Tags, Save.
-- **Edit Tags:** Back, Reject Changes, Clear All Tags, Delete XML.
-- **Desktop Workspace:** Edit, Auto Run, Bulk Edit, Rename, Move.
-- **Header:** Activity Center and Settings remain separate.
-
-The target design removes the separate Actions section and the canonical `actions` option. Multi-file actions are available directly in Main. The `open-actions-context` entry above remains documented only as a verified current production behavior until the target design is implemented.
+The obsolete Actions context and file-toolbar Actions dropdown/Start button are removed. Selecting Auto Run, Bulk Edit, Rename or Move directly changes the workspace and enables the existing file-list multi-selection behavior. Select All and Clear Selection are shown only in a multi-file action workspace.
 
 ## Implementation notes
 
-- The current production desktop workspace menu and mobile contextual menu are not yet one shared rendered menu. The canonical option library is a mockup design model and does not claim production renderers already consume it.
-- The current production Actions context reuses the existing selected-file list. It does not create a second file-selection list. The approved target design retires this separate context and places its operations directly in Main.
-- Desktop workspace actions and mobile action options have different current disabled-state conditions. The eventual shared implementation must preserve correct context-specific availability while using the same action behavior.
-- The desktop navigation currently uses Edit plus the four items in `workspaceActionItems`.
-- The mobile Edit submenu and Tags submenu are rendered by `renderEditActionButtons()`.
-- Before changing any action or condition, re-open the current source and relevant tests. Update this catalog when implementation behavior changes.
+- `frontend/src/navigation/menuOptionLibrary.ts` is the production source of canonical option definitions, stable IDs, labels, icons, action IDs and the shared Main ordering.
+- Desktop and mobile renderers use the same option definitions and dispatcher. The current caps are five desktop options and three mobile options; More is generated for the remainder and is labeled with text plus an icon.
+- The file list remains the single selection source. Selecting a direct workspace action changes row clicks into multi-selection; there is no separate Actions context, dropdown or Start button.
+- Select All and Clear Selection are available in multi-file action workspaces and hidden in Edit.
+- Activity Center and Settings remain separate header controls. Edit and Edit Tags continue to use their existing contextual handlers.

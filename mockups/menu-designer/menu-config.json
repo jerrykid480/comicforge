@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "status": {
     "baseline": "verified-current-production-navigation",
-    "adaptiveTarget": "implemented-in-mockup-only",
-    "lastVerifiedAgainst": "frontend/src/App.tsx on main at 161d4eb260b096d8747431cf9cc992dc76303f59",
-    "optionLibrary": "canonical-shared-definitions-in-mockup-only",
-    "productionMigration": "planned-not-implemented"
+    "adaptiveTarget": "implemented-in-production",
+    "lastVerifiedAgainst": "frontend/src/navigation/menuOptionLibrary.ts and frontend/src/App.tsx in the responsive navigation production migration PR",
+    "optionLibrary": "migrated-to-frontend-navigation-library",
+    "productionMigration": "implemented-in-frontend"
   },
   "responsiveSettings": {
     "sharedOptionDefinitions": true,
@@ -13,26 +13,27 @@
       "wideDesktop": 5,
       "mobile": 3
     },
-    "fitToAvailableWidth": true,
+    "fitToAvailableWidth": false,
     "overflow": {
       "enabled": true,
       "label": "More",
-      "icon": "ellipsis",
+      "icon": "more-horizontal",
       "preserveOrder": true,
       "showActiveDescendant": true
     },
     "notes": [
-      "The canonical optionLibrary defines each option once. Sections reference option IDs and hold only context-specific overrides.",
-      "The five and three item counts are preferred maxima. The mockup currently applies those caps and generates More; production width-aware fitting remains unimplemented.",
-      "actionRegistry records stable action contracts only. It does not contain executable handlers and is not a production action registry."
+      "The frontend menuOptionLibrary defines canonical options once. Desktop and mobile render the same ordered Main option list.",
+      "Production applies a five-option desktop cap and a three-option mobile cap. More is generated only when options overflow and includes both its icon and visible text label.",
+      "The renderer adapts to desktop/mobile breakpoints, not pixel-by-pixel container width. Width measurement remains a separate future enhancement.",
+      "Stable action IDs are bound by the App workspace dispatcher to existing application handlers."
     ]
   },
   "sections": [
     {
       "id": "main",
       "name": "Main",
-      "purpose": "Mobile primary navigation containing Edit and the primary file actions.",
-      "context": "mobileNavActive=home",
+      "purpose": "Shared primary workspace navigation for desktop and mobile.",
+      "context": "primary workspace navigation",
       "order": 1,
       "optionIds": [
         "edit",
@@ -41,7 +42,7 @@
         "rename",
         "move"
       ],
-      "desktopEligible": false,
+      "desktopEligible": true,
       "mobileEligible": true,
       "optionOverrides": {
         "edit": {
@@ -120,50 +121,6 @@
           "disabledWhen": [
             "workspace-locked",
             "no-active-comicinfo-xml"
-          ]
-        }
-      }
-    },
-    {
-      "id": "desktop-workspace",
-      "name": "Desktop Workspace",
-      "purpose": "Desktop workspace navigation shown above the workspace.",
-      "context": "desktop viewport",
-      "order": 5,
-      "optionIds": [
-        "edit",
-        "auto-run",
-        "bulk-edit",
-        "rename",
-        "move"
-      ],
-      "desktopEligible": true,
-      "mobileEligible": false,
-      "optionOverrides": {
-        "edit": {
-          "disabledWhen": [
-            "workspace-locked",
-            "no-active-inspection"
-          ]
-        },
-        "auto-run": {
-          "disabledWhen": [
-            "workspace-locked"
-          ]
-        },
-        "bulk-edit": {
-          "disabledWhen": [
-            "workspace-locked"
-          ]
-        },
-        "rename": {
-          "disabledWhen": [
-            "workspace-locked"
-          ]
-        },
-        "move": {
-          "disabledWhen": [
-            "workspace-locked"
           ]
         }
       }
