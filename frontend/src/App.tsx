@@ -108,7 +108,7 @@ function AppContent() {
           : Math.max(...widths) * widths.length;
         return requiredWidth <= availableWidth + 1;
       };
-      let visibleCount = optionWidths.length;
+      let visibleCount: number = optionWidths.length;
       if (!fits(visibleCount, false)) {
         visibleCount = 0;
         for (let count = 1; count < optionWidths.length; count += 1) if (fits(count, true)) visibleCount = count;
