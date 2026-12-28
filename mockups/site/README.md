@@ -259,3 +259,12 @@ The header includes the Activity summary control, with a status indicator. Click
 - Matched the production compact control's rounded rectangular treatment, 42px height, border, spacing, colors, icon, and inline status presentation.
 - Removed the mock-only numeric bubble and restored the production-style Activity / operation label plus status text.
 - Kept the control centered at desktop and mobile widths. The expanded Activity Center behavior is unchanged.
+
+
+### Identify candidate cover selection update
+
+- Series selection now presents each ComicVine candidate as a cover-led card, with series title, start year, publisher, issue count, ComicVine volume ID, match evidence, and score. The layout reflects the production Covers/List result pattern, with Covers represented as the primary visual choice.
+- Issue selection now presents a selectable issue list with cover thumbnails and publication details, alongside a larger preview of the selected issue cover. Selecting another issue updates the preview and its identifying details.
+- Final Review compares the local archive cover with the selected ComicVine issue cover before the explicit acceptance action.
+- The mockup uses original CSS-drawn sample cover artwork, not live ComicVine image URLs or production data. The real application continues to use provider cover image URLs and its existing candidate/evidence state.
+- All three identification stages remain inside the existing second workspace panel. They do not become additional workspace swipe destinations.
