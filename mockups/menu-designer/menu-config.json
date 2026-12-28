@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "status": {
+    "baseline": "verified-current-production-navigation",
+    "adaptiveTarget": "proposed-not-yet-implemented",
+    "lastVerifiedAgainst": "frontend/src/App.tsx on main at 161d4eb260b096d8747431cf9cc992dc76303f59"
+  },
+  "responsiveSettings": {
+    "sharedOptionDefinitions": true,
+    "preferredVisibleCount": {
+      "wideDesktop": 5,
+      "mobile": 3
+    },
+    "fitToAvailableWidth": true,
+    "overflow": {
+      "enabled": true,
+      "label": "More",
+      "icon": "ellipsis",
+      "preserveOrder": true,
+      "showActiveDescendant": true
+    },
+    "notes": [
+      "The five and three item counts are proposed preferred maxima, not fixed widths.",
+      "Production currently has distinct desktop workspace navigation and mobile contextual navigation. This file records both current contexts while defining a shared-option target.",
+      "Actual measured-width adaptive overflow is proposed and has not yet been implemented in production."
+    ]
+  },
+  "sections": [
+    {
+      "id": "main",
+      "name": "Main",
+      "purpose": "Mobile primary navigation when no contextual Edit or Actions submenu is active.",
+      "context": "mobileNavActive=home and mobileActionsOpen=false",
+      "order": 1,
+      "optionIds": ["home", "edit", "actions"],
+      "desktopEligible": false,
+      "mobileEligible": true
+    },
+    {
+      "id": "edit",
+      "name": "Edit",
+      "purpose": "Mobile Edit contextual navigation.",
+      "context": "mobileNavActive=edit and editTagsMenuOpen=false",
+      "order": 2,
+      "optionIds": ["home-from-edit", "identify", "tags", "save"],
+      "desktopEligible": false,
+      "mobileEligible": true
+    },
+    {
+      "id": "edit-tags",
+      "name": "Edit Tags",
+      "purpose": "Nested tag-operation context within Edit.",
+      "context": "editTagsMenuOpen=true",
+      "order": 3,
+      "optionIds": ["back-from-tags", "reject-changes", "clear-all-tags", "delete-xml"],
+      "desktopEligible": false,
+      "mobileEligible": true
+    },
+    {
+      "id": "actions",
+      "name": "Actions",
+      "purpose": "Mobile multi-selection action navigation.",
+      "context": "mobileActionsOpen=true",
+      "order": 4,
+      "optionIds": ["home-from-actions", "auto-run", "bulk-edit", "rename", "move"],
+      "desktopEligible": false,
+      "mobileEligible": true
+    },
+    {
+      "id": "desktop-workspace",
+      "name": "Desktop Workspace",
+      "purpose": "Desktop workspace navigation shown above the workspace.",
+      "context": "desktop viewport",
+      "order": 5,
+      "optionIds": ["desktop-edit", "auto-run", "bulk-edit", "rename", "move"],
+      "desktopEligible": true,
+      "mobileEligible": false
+    }
+  ],
+  "options": [
+    {"id":"home","label":"Home","icon":"house","sectionId":"main","actionId":"navigate-home","order":1,"overflowEligible":true},
+    {"id":"edit","label":"Edit","icon":"pencil","sectionId":"main","actionId":"navigate-edit","order":2,"overflowEligible":true,"disabledWhen":["no-active-inspection"]},
+    {"id":"actions","label":"Actions","icon":"ellipsis","sectionId":"main","actionId":"open-actions-context","order":3,"overflowEligible":true,"disabledWhen":["no-loaded-results"]},
+
+    {"id":"home-from-edit","label":"Home","icon":"house","sectionId":"edit","actionId":"navigate-home","order":1,"overflowEligible":true},
+    {"id":"identify","label":"Identify","icon":"sparkles","sectionId":"edit","actionId":"start-identification","order":2,"overflowEligible":true,"disabledWhen":["workspace-locked","no-active-inspection","identification-busy"]},
+    {"id":"tags","label":"Tags","icon":"tag","sectionId":"edit","actionId":"open-edit-tags-context","order":3,"overflowEligible":true,"disabledWhen":["workspace-locked"]},
+    {"id":"save","label":"Save","icon":"save","sectionId":"edit","actionId":"save-active-metadata","order":4,"overflowEligible":true,"disabledWhen":["workspace-locked","no-pending-metadata","saving"]},
+
+    {"id":"back-from-tags","label":"Back","icon":"chevron-left","sectionId":"edit-tags","actionId":"close-edit-tags-context","order":1,"overflowEligible":true},
+    {"id":"reject-changes","label":"Reject Changes","icon":"undo-2","sectionId":"edit-tags","actionId":"reject-active-metadata-changes","order":2,"overflowEligible":true,"disabledWhen":["workspace-locked","no-pending-metadata","saving"]},
+    {"id":"clear-all-tags","label":"Clear All Tags","icon":"eraser","sectionId":"edit-tags","actionId":"clear-active-comicinfo-tags","order":3,"overflowEligible":true,"disabledWhen":["workspace-locked","no-active-comicinfo-xml","saving"]},
+    {"id":"delete-xml","label":"Delete XML","icon":"trash-2","sectionId":"edit-tags","actionId":"delete-active-comicinfo-xml","order":4,"overflowEligible":true,"disabledWhen":["workspace-locked","no-active-comicinfo-xml"]},
+
+    {"id":"home-from-actions","label":"Home","icon":"house","sectionId":"actions","actionId":"navigate-home","order":1,"overflowEligible":true},
+    {"id":"auto-run","label":"Auto Run","icon":"play","sectionId":"actions","actionId":"start-auto-run","order":2,"overflowEligible":true,"disabledWhen":["workspace-locked","no-selection","selection-over-limit"]},
+    {"id":"bulk-edit","label":"Bulk Edit","icon":"pencil","sectionId":"actions","actionId":"open-bulk-edit","order":3,"overflowEligible":true,"disabledWhen":["workspace-locked","no-selection","pending-metadata-in-selection"]},
+    {"id":"rename","label":"Rename","icon":"file-archive","sectionId":"actions","actionId":"open-rename","order":4,"overflowEligible":true,"disabledWhen":["workspace-locked","no-selection","pending-metadata-in-selection"]},
+    {"id":"move","label":"Move","icon":"arrow-right-left","sectionId":"actions","actionId":"open-move","order":5,"overflowEligible":true,"disabledWhen":["workspace-locked","no-selection","pending-metadata-in-selection"]},
+
+    {"id":"desktop-edit","label":"Edit","icon":"pencil","sectionId":"desktop-workspace","actionId":"navigate-edit","order":1,"overflowEligible":true,"disabledWhen":["workspace-locked","no-active-inspection"]},
+    {"id":"desktop-auto-run","label":"Auto Run","icon":"play","sectionId":"desktop-workspace","actionId":"start-auto-run","order":2,"overflowEligible":true,"disabledWhen":["workspace-locked"]},
+    {"id":"desktop-bulk-edit","label":"Bulk Edit","icon":"pencil","sectionId":"desktop-workspace","actionId":"open-bulk-edit","order":3,"overflowEligible":true,"disabledWhen":["workspace-locked"]},
+    {"id":"desktop-rename","label":"Rename","icon":"file-archive","sectionId":"desktop-workspace","actionId":"open-rename","order":4,"overflowEligible":true,"disabledWhen":["workspace-locked"]},
+    {"id":"desktop-move","label":"Move","icon":"arrow-right-left","sectionId":"desktop-workspace","actionId":"open-move","order":5,"overflowEligible":true,"disabledWhen":["workspace-locked"]}
+  ],
+  "registeredActions": [
+    "navigate-home",
+    "navigate-edit",
+    "open-actions-context",
+    "start-identification",
+    "open-edit-tags-context",
+    "save-active-metadata",
+    "close-edit-tags-context",
+    "reject-active-metadata-changes",
+    "clear-active-comicinfo-tags",
+    "delete-active-comicinfo-xml",
+    "start-auto-run",
+    "open-bulk-edit",
+    "open-rename",
+    "open-move"
+  ],
+  "separateHeaderControls": [
+    {"id":"activity-center","label":"Activity Center","actionId":"open-activity-center","status":"existing-header-control-not-workspace-menu"},
+    {"id":"settings","label":"Settings","actionId":"open-settings","status":"existing-header-control-not-workspace-menu"}
+  ]
+}
