@@ -26,6 +26,7 @@ type RepairPromptItem = { path: string; repair_types: string[] };
 type IdentifiedMatch = { volume: any; issue: any; metadata: Record<string, string>; selectedFields: string[]; enrichmentError?: string };
 type CacheStats = { total_entries: number; total_bytes: number; database_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
+type MenuContext = "main" | "edit" | "edit-tags";
 type PendingOpenRequest = { kind: "files"; paths: string[] } | { kind: "directory" };
 
 type IdentifySessionState = {
@@ -485,7 +486,6 @@ function AppContent() {
     }
   }
 
-  type MenuContext = "main" | "edit" | "edit-tags";
   type WorkspaceAction = "home" | "edit" | "auto-run" | "bulk-edit" | "rename" | "move";
 
   const workspaceActionItems = MAIN_WORKSPACE_MENU_OPTIONS;
