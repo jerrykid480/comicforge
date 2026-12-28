@@ -153,10 +153,18 @@ The detailed parity follow-up aligns all four multi-file tools with the approved
 - [x] Verify the same file selection drives each workflow without duplicate selected-comics lists.
 
 ### Phase 5: Activity Center and Settings
-- [ ] Match the compact header summary and expanded Activity Center presentation.
-- [ ] Bind progress, history, retry and dismissal to the existing persistence model.
-- [ ] Match Settings sections and connect every control to settings/cache APIs.
-- [ ] Verify persistence across reload/restart where the backend contract requires it.
+
+The production Activity Center already follows the approved layout: a compact header summary, active operations with progress, server-backed Auto Run history with expandable per-comic outcomes and filters, and session-only recent results with dismiss/clear controls. The follow-up adds failed-item retry directly to expanded Auto Run history. It uses the existing `POST /api/jobs/{job_id}/items/{item_id}/retry` operation, preserving the backend's fresh-inspection/current-metadata baseline safeguard. Auto Run history remains server-backed; recent notifications remain session-only.
+
+Settings retains the three approved sections and their real production contracts:
+- Cache statistics, category clearing, cleanup and clear-all use the existing cache APIs.
+- File renaming format, issue padding, volume padding and token insertion use the application settings API and the backend filename example.
+- Inspection settings retain ComicVine Official Series destination and Auto Migration controls, backed by persisted settings.
+- [x] Match the compact header summary and expanded Activity Center presentation.
+- [x] Bind active progress and Auto Run history to the server job API; keep recent-result dismissal and clearing session-scoped.
+- [x] Add safe retry for failed Auto Run items from expanded history using the existing retry endpoint.
+- [x] Match Settings sections and connect controls to the existing settings/cache APIs.
+- [x] Verify Auto Migration and file-renaming preferences persist across page reloads.
 
 ### Phase 6: Final parity and cleanup
 - [ ] Audit every interactive control in the prototype against a production handler/API.
