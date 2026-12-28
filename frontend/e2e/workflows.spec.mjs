@@ -437,6 +437,49 @@ test("Edit workspace header does not repeat comic series, issue, publisher, or y
   await expect(page.locator(".comic-metadata")).toBeVisible();
 });
 
+test("desktop keeps file selection beside the workspace without a drawer handle", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await launchApp(page);
+  await openComic(page);
+
+  await expect(page.locator(".selected-files-panel")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open file selection" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Close file selection" })).toHaveCount(0);
+  const files = await page.locator(".selected-files-panel").boundingBox();
+  const workspace = await page.locator(".metadata-panel").boundingBox();
+  expect(files).not.toBeNull();
+  expect(workspace).not.toBeNull();
+  expect(workspace.x).toBeGreaterThan(files.x + files.width);
+});
+
+test("mobile file selection opens as a left overlay drawer with an edge handle", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+
+  const panel = page.locator(".selected-files-panel");
+  const handle = page.getByRole("button", { name: "Open file selection" });
+  const backdrop = page.getByRole("button", { name: "Close file selection" });
+  await expect(panel).toBeHidden();
+  await expect(handle).toBeVisible();
+  await expect(backdrop).toHaveCount(0);
+
+  await handle.click();
+  await expect(panel).toBeVisible();
+  await expect(backdrop).toBeVisible();
+  await expect(handle).toHaveCount(0);
+  await expect(page.locator(".metadata-panel")).toBeVisible();
+  const panelBounds = await panel.boundingBox();
+  expect(panelBounds).not.toBeNull();
+  expect(panelBounds.x).toBe(0);
+  expect(panelBounds.width).toBeLessThanOrEqual(360);
+  expect(panelBounds.width).toBeGreaterThan(300);
+
+  await backdrop.click({ position: { x: 380, y: 420 } });
+  await expect(panel).toBeHidden();
+  await expect(handle).toBeVisible();
+});
+
 test("mobile Edit keeps the cover and metadata in one section without the duplicate summary", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
