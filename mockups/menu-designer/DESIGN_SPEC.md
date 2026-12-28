@@ -1,0 +1,189 @@
+# ComicForge Visual Menu Designer Specification
+
+## 1. Purpose and boundary
+
+The Visual Menu Designer is a development-time interactive interface recreated inside ChatGPT conversations. It is not a ComicForge feature, standalone web app, Docker service, frontend route, or production dependency.
+
+Its purpose is to let the user visually define navigation sections and options, inspect desktop/mobile behavior, and approve a version-controlled configuration without repeatedly describing menu structure in prose.
+
+The designer must be recreated from this specification and the latest committed `menu-config.json` in a new conversation.
+
+## 2. Source-of-truth order
+
+When recreating or editing the designer:
+
+1. Current GitHub `main` source and project documentation establish what ComicForge actually does.
+2. `menu-config.json` establishes the latest saved menu-design baseline and clearly labels proposed behavior.
+3. `ACTION_CATALOG.md` records verified action identifiers and current behavior.
+4. `DECISIONS.md` records approved design rules and unresolved work.
+5. Conversation requests may propose changes, but do not silently override established project decisions.
+
+Before implementing any production navigation change, inspect the current source, relevant tests, open PRs, and project documentation. Do not assume this design package has already been implemented in the application.
+
+## 3. Designer layout
+
+Recreate a consistent interface with these areas:
+
+- **Section list:** Named navigation contexts/sections, ordering, visibility and edit controls.
+- **Option list:** Options belonging to the selected section, with icon, label, action, availability and ordering.
+- **Properties editor:** Edit the selected section or option without requiring JSON editing.
+- **Responsive settings:** Preferred desktop/mobile visible counts, overflow behavior and width-aware fitting.
+- **Live preview:** Desktop and mobile previews that update when the draft changes.
+- **Change summary:** Clearly distinguish saved values from unsaved edits and show additions, removals, moves and property changes.
+- **Configuration actions:** Add section, add option, duplicate, remove, reorder, reset draft, import and export.
+
+Use the same visual language and control placement each time. Keep the interface compact enough to use in a normal ChatGPT conversation. Use actual interactive controls and state, not a static screenshot.
+
+## 4. Section model
+
+Every section has:
+
+- Stable unique `id`.
+- Human-readable `name`.
+- Short `purpose`.
+- `order`.
+- `context` describing when the section is active.
+- `optionIds` in display order.
+- `visibility` rules.
+- Desktop and mobile eligibility.
+- Optional active-state identifier.
+
+A section is a named navigation context, not necessarily a separate application screen. Examples in the current model include Main, Edit, Edit Tags, Actions, and Desktop Workspace.
+
+Sections must be addable, editable, reorderable and removable in the designer. Removing a section must not silently delete its options. The designer must warn about orphaned options and require an explicit resolution.
+
+## 5. Option model
+
+Every option has:
+
+- Stable unique `id`.
+- `label`.
+- `icon` (Lucide kebab-case name).
+- `sectionId`.
+- `actionId`, referring to a registered action.
+- `order`.
+- `description`.
+- `visibility` or availability conditions.
+- `disabledWhen` conditions where applicable.
+- Desktop and mobile eligibility.
+- `overflowEligible`.
+- `priority` for choosing what remains visible when space is constrained.
+
+Options invoke registered application actions. The designer must not create arbitrary executable code or claim that an action exists when it is not present in the verified action catalog.
+
+The same option must invoke the same action wherever it appears, including inside More.
+
+## 6. Adaptive navigation rules
+
+The target design uses one shared set of option definitions for desktop and mobile.
+
+Initial preferred visible counts:
+- Wide desktop: up to 5 options.
+- Mobile: up to 3 options.
+
+These counts are preferences, not guaranteed capacities. The eventual application implementation should measure the actual available menu width and render the largest ordered prefix that safely fits, while reserving room for the More control whenever overflow exists.
+
+Rules:
+- Preserve configured order.
+- Keep the active option visible when possible; if it overflows, More must indicate the active descendant.
+- Put every remaining eligible option in More in its original order.
+- Never duplicate an option in both the visible row and More.
+- Never silently drop an eligible option.
+- Recalculate after viewport or container width changes.
+- Apply identical availability and action semantics across layouts.
+- Do not maintain separately authored desktop and mobile option lists.
+- Keep special contextual states, such as the Edit Tags submenu, explicit in the section/context model.
+- Settings and Activity Center are header controls in the current app, not ordinary workspace navigation options. Do not move them into More without an explicit approved decision.
+
+The ChatGPT preview may simulate available widths and fitting. It must not imply that production width measurement has already been implemented.
+
+## 7. Preview behavior
+
+Provide:
+- Wide desktop preview.
+- Narrow desktop preview.
+- Tablet preview.
+- Mobile preview.
+- Adjustable width or named viewport presets.
+- Visible options and More contents.
+- Active and disabled states.
+- Context switching between configured sections.
+- A clear indication of options hidden in More.
+
+Preview clicks change preview state only. They must never invoke real ComicForge archive, API, metadata, or file operations.
+
+## 8. Editing and validation
+
+The designer must support:
+- Add, edit, duplicate, reorder and remove sections.
+- Add, edit, duplicate, reorder and remove options.
+- Select icons from a known icon set.
+- Select actions only from the registered action catalog.
+- Edit visibility and disabled conditions using named condition identifiers.
+- Configure responsive preferences.
+- Undo/reset unsaved changes by reloading the last saved configuration.
+- Export the complete configuration as JSON.
+
+Validate:
+- Unique IDs.
+- Existing section references.
+- Existing action references.
+- No duplicate option IDs in a section.
+- Valid ordering.
+- No option orphaning.
+- No option silently excluded from both layouts unless explicitly marked unavailable.
+- Responsive counts are positive integers.
+- Overflow is enabled when a layout may exceed its available width.
+
+Show validation errors in the designer and prevent export of invalid configuration.
+
+## 9. Configuration contract
+
+Use a versioned JSON document with:
+- `schemaVersion`
+- `status`
+- `responsiveSettings`
+- `sections`
+- `options`
+- `registeredActions` (identifiers and references only, not executable source)
+
+Keep stable IDs across edits. Use explicit status labels to distinguish verified current behavior from proposed target behavior. Do not convert a proposal into a claim about production behavior.
+
+## 10. GitHub workflow
+
+The designer itself runs in ChatGPT. GitHub stores the durable specification, baseline configuration, action catalog and decisions.
+
+Workflow:
+1. Read the latest files from `mockups/menu-designer/`.
+2. Recreate the designer and load the committed configuration.
+3. Make edits in the interactive draft.
+4. Show a before/after summary and validate the draft.
+5. Export or prepare the complete updated JSON.
+6. With user approval, commit the configuration and related documentation through a branch and PR.
+7. If production code changes are also requested, implement those separately in the same PR where appropriate, with tests and documentation.
+8. Verify CI and repository integrity. Never merge another person's PR without explicit authorization. Assistant-created PRs follow the project's established automatic-merge conditions.
+
+A configuration change alone does not change the running application. It becomes production behavior only after an approved implementation is merged and deployed.
+
+## 11. Conversation recreation checklist
+
+At the start of a new conversation:
+- Verify the current `main` SHA.
+- Inspect open PRs and relevant outstanding work.
+- Read all files in this directory.
+- Inspect current production navigation source before asserting behavior.
+- Recreate the same designer structure and controls.
+- Load the latest committed configuration.
+- Preserve existing IDs and decisions.
+- Clearly label unsaved proposals.
+- Ask only for genuinely missing decisions.
+
+## 12. Explicit non-goals
+
+- No production route or UI for the designer.
+- No runtime import from ComicForge.
+- No Docker service or development server.
+- No direct access to the user's local Docker instance.
+- No real application actions from preview clicks.
+- No arbitrary code execution or user-authored JavaScript callbacks.
+- No automatic production changes when the user edits the preview.
