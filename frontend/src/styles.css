@@ -1148,7 +1148,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .mobile-bottom-nav { display:none; }
 @media (max-width:680px) {
   .workspace-content { padding:16px 12px calc(82px + env(safe-area-inset-bottom)); }
-  .workspace-topbar { margin-bottom:16px; }
+  .workspace-topbar { position:relative; z-index:55; margin-bottom:16px; }
   .workspace-columns { min-height:0; gap:10px; }
   .selected-files-panel, .metadata-panel { border-radius:12px; }
   .selected-files-heading { padding:15px; }
