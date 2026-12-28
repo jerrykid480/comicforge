@@ -349,8 +349,18 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .identified-proposal h3 { margin:0; font:700 calc(14px * var(--font-scale)) Manrope,sans-serif; }
 .identified-proposal p { margin:8px 0 0; color:#dbe3ef; font-size:calc(12px * var(--font-scale)); line-height:1.6; overflow-wrap:anywhere; }
 .identified-proposal .muted { color:#9ba9bd; }
-.identify-backdrop { z-index:20; }
-.identify-modal { width:min(1120px,100%); max-height:94vh; display:flex; flex-direction:column; overflow:hidden; }
+/* Inline ComicVine identification workspace, rendered in the main editor panel. */
+.identify-workspace { min-width:0; display:flex; flex-direction:column; }
+.identify-workspace .identify-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:0 0 16px; border-bottom:1px solid #29364d; }
+.identify-workspace .identify-head h2 { margin:3px 0 5px; color:#e5eaf2; font:700 calc(21px * var(--font-scale)) Manrope,sans-serif; }
+.identify-workspace .identify-head p:last-child { margin:0; color:#91a0b5; font-size:calc(11px * var(--font-scale)); }
+.identify-workspace .identify-close { flex:0 0 auto; }
+.identify-workspace .identify-workflow-steps { padding:14px 0; }
+.identify-workspace .identify-context-strip { margin:13px 0; }
+.identify-workspace .compact-activity { margin:0 0 12px; }
+.identify-workspace .identify-stage-content { min-height:300px; flex:none; padding:3px 0 18px; overflow:visible; }
+.identify-workspace .identify-footer { display:flex; align-items:center; gap:10px; margin-top:2px; padding:14px 0 0; border-top:1px solid #29364d; }
+.identify-workspace .identify-footer > span { flex:1 1 auto; margin-right:auto; }
 .identify-status { padding:15px 22px; border-bottom:1px solid #2a3549; background:#101a2b; }
 .identify-status-title { display:flex; align-items:center; gap:9px; color:#dce4ef; font-size:calc(12px * var(--font-scale)); font-weight:700; }
 .working-pulse { width:8px; height:8px; border-radius:50%; background:#e3a05d; box-shadow:0 0 0 4px #e3a05d22; animation:pulse 1.2s infinite; }
@@ -387,7 +397,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .identify-footer > span { margin-right:auto; color:#9ba9bd; font-size:calc(11px * var(--font-scale)); }
 @media (max-width:760px) {
   .menu-actions { width:100%; }
-  .identify-modal { max-height:96vh; }
   .identify-results { grid-template-columns:1fr; }
   .issue-section { border-left:0; border-top:1px solid #2a3549; }
   .identify-cover-comparison { gap:10px; padding:12px; }
@@ -410,8 +419,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 .collected-range-hint { margin:-3px 0 12px; color:#d4a779; font-size:calc(10px * var(--font-scale)); line-height:1.5; }
 
-/* Guided, cover-first ComicVine identification viewer */
-.identify-modal { width: min(1180px, calc(100vw - 32px)); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+/* Guided, cover-first ComicVine identification workspace */
 .identify-workflow-steps { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0 26px 14px; border-bottom:1px solid #29364d; }
 .identify-workflow-steps button { display:flex; align-items:center; justify-content:center; gap:9px; padding:10px; border:1px solid #34435b; border-radius:9px; color:#8998ad; background:#172338; font:600 calc(12px * var(--font-scale)) "DM Sans",sans-serif; cursor:pointer; }
 .identify-workflow-steps button.active { border-color:#d97735; color:#ffd0a9; background:#d9773518; }
@@ -469,7 +477,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .identify-footer { flex-wrap:wrap; }
 .identify-footer > span { flex:1; }
 @media (max-width:720px) {
- .identify-modal { width:calc(100vw - 16px); max-height:calc(100vh - 16px); }
  .identify-workflow-steps, .identify-stage-content { padding-right:15px; padding-left:15px; }
  .identify-context-strip, .compact-activity { margin-right:15px; margin-left:15px; }
  .series-search-form, .issue-search-form { grid-template-columns:1fr; }
@@ -932,26 +939,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Keep the Stage Two cover preview stationary while the issue list scrolls. */
-@media (min-width:721px) {
-  .identify-stage-content:has(.issue-browser) {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .issue-browser {
-    flex: 1;
-    height: 100%;
-    min-height: 0;
-  }
-  .issue-browser-list {
-    max-height: none;
-    min-height: 0;
-  }
-  .issue-cover-preview {
-    align-self: stretch;
-  }
-}
+/* The issue list and selected cover preview scroll within the workspace content. */
 @media (max-width:720px) {
   .identify-stage-content:has(.issue-browser) {
     display: block;
