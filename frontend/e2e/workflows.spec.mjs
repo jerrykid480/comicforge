@@ -22,12 +22,30 @@ async function openComic(page, path = comicPath) {
   await page.getByRole("button", { name: "Open files" }).click();
   await page.getByRole("checkbox", { name: path }).check();
   await page.getByRole("button", { name: "Open selected files" }).click();
+  if ((page.viewportSize()?.width ?? 1280) <= 680) {
+    await page.locator(".mobile-bottom-nav").getByRole("button", { name: "Edit", exact: true }).click();
+  }
   await expect(page.getByRole("heading", { name: path })).toBeVisible();
 }
 
 async function startWorkspaceAction(page, label) {
   const nav = page.locator(".desktop-workspace-nav");
-  await nav.getByRole("button", { name: label, exact: true }).click();
+  const directOption = nav.getByRole("button", { name: label, exact: true });
+  if (await directOption.count()) {
+    await directOption.click();
+    return;
+  }
+
+  // Move is intentionally placed under More at the desktop five-option limit.
+  // From Edit, return to Main first because multi-file tools are Main options.
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  if (!(await moreButton.count())) {
+    const homeButton = nav.getByRole("button", { name: "Home", exact: true });
+    if (await homeButton.count()) await homeButton.click();
+  }
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await nav.getByRole("menu", { name: "More workspace options" })
+    .getByRole("menuitem", { name: label, exact: true }).click();
 }
 
 async function launchApp(page, options = {}) {
