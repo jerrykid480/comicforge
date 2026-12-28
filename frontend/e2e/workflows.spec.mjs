@@ -398,26 +398,26 @@ test("comic selection rows show lazy cover previews and inspected metadata", asy
 });
 
 
-test("Edit workspace places the comic summary above a full-width editor in prototype tab order", async ({ page }) => {
+test("Edit workspace places the cover preview beside the metadata editor and removes the duplicate summary", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
 
-  const summary = page.locator(".comic-summary-layout");
-  const editor = page.locator(".comic-metadata");
+  const layout = page.locator(".comic-summary-layout");
+  const cover = layout.locator(".cover-column");
+  const editor = layout.locator(".comic-metadata");
   await expect(page.locator(".detail-heading h2")).toHaveText("Batman #1");
-  await expect(summary.locator(".detail-facts")).toContainText("Batman");
-  await expect(summary.locator(".detail-facts")).toContainText("DC Comics");
-  await expect(summary.locator(".detail-facts")).toContainText("2024");
-  await expect(summary.locator(".detail-facts")).toContainText("Pages");
+  await expect(layout.locator(".detail-facts")).toHaveCount(0);
+  await expect(cover).toBeVisible();
+  await expect(editor).toBeVisible();
 
-  const summaryBounds = await summary.boundingBox();
+  const coverBounds = await cover.boundingBox();
   const editorBounds = await editor.boundingBox();
-  expect(summaryBounds).not.toBeNull();
+  expect(coverBounds).not.toBeNull();
   expect(editorBounds).not.toBeNull();
-  expect(editorBounds.y).toBeGreaterThan(summaryBounds.y + summaryBounds.height - 1);
-  expect(editorBounds.width).toBeGreaterThan(summaryBounds.width * 0.95);
+  expect(Math.abs(editorBounds.y - coverBounds.y)).toBeLessThan(80);
+  expect(editorBounds.x).toBeGreaterThan(coverBounds.x + coverBounds.width - 1);
 
-  await expect(page.locator(".metadata-editor-tabs button")).toHaveText([
+  await expect(editor.locator(".metadata-editor-tabs button")).toHaveText([
     "Issue",
     "Credits",
     "Story & Content",
@@ -426,24 +426,21 @@ test("Edit workspace places the comic summary above a full-width editor in proto
   ]);
 });
 
-
-test("mobile Edit workspace keeps the summary above the full-width metadata editor", async ({ page }) => {
+test("mobile Edit keeps the cover and metadata in one section without the duplicate summary", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
   await openComic(page);
 
-  const summary = page.locator(".comic-summary-layout");
-  const editor = page.locator(".comic-metadata");
-  await expect(summary.locator(".detail-facts")).toBeVisible();
-  await expect(editor).toBeVisible();
-
-  const summaryBounds = await summary.boundingBox();
-  const editorBounds = await editor.boundingBox();
-  expect(summaryBounds).not.toBeNull();
+  const layout = page.locator(".comic-summary-layout");
+  await expect(layout.locator(".detail-facts")).toHaveCount(0);
+  await expect(layout.locator(".cover-column")).toBeVisible();
+  await expect(layout.locator(".comic-metadata")).toBeVisible();
+  const coverBounds = await layout.locator(".cover-column").boundingBox();
+  const editorBounds = await layout.locator(".comic-metadata").boundingBox();
+  expect(coverBounds).not.toBeNull();
   expect(editorBounds).not.toBeNull();
-  expect(editorBounds.y).toBeGreaterThan(summaryBounds.y + summaryBounds.height - 1);
+  expect(editorBounds.y).toBeGreaterThan(coverBounds.y + coverBounds.height - 1);
 });
-
 
 test("mobile Home keeps Open files and Open dir actions visible and usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
