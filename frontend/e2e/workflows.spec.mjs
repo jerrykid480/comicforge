@@ -1866,6 +1866,17 @@ test("responsive workspace navigation measures mobile width and generates ordere
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
 
+test("mobile workspace navigation expands to all fitting options after a width increase", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await launchApp(page);
+  const nav = page.locator(".mobile-bottom-nav");
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 680, height: 844 });
+  await expect.poll(() => nav.locator(":scope > button").count()).toBe(6);
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
+});
+
 test("desktop workspace navigation measures available width and recalculates overflow on resize", async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 900 });
   await launchApp(page);

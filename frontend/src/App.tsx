@@ -119,12 +119,8 @@ function AppContent() {
     const observer = new ResizeObserver(updateVisibleCount);
     observer.observe(nav);
     observer.observe(measure);
-    window.addEventListener("resize", updateVisibleCount);
     updateVisibleCount();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", updateVisibleCount);
-    };
+    return () => observer.disconnect();
   }, [isDesktop, mobileNavActive]);
   const [editSaveRequest, setEditSaveRequest] = useState(0);
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
