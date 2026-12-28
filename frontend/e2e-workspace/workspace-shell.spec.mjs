@@ -14,7 +14,7 @@ test("wide workspaces show both panels side by side without panel navigation", a
   const columns = await shell.locator(".workspace-shell__panel-viewport").evaluate(
     (element) => getComputedStyle(element).gridTemplateColumns,
   );
-  expect(columns.trim().split(/\\s+/)).toHaveLength(2);
+  expect(columns.trim().split(/\s+/)).toHaveLength(2);
 });
 
 test("narrow panel navigation preserves component state and panel scroll position", async ({ page }) => {
@@ -32,8 +32,8 @@ test("narrow panel navigation preserves component state and panel scroll positio
   });
 
   await tabs.nth(1).click();
-  await expect(shell.getByRole("tabpanel").nth(0)).toBeHidden();
-  await expect(shell.getByRole("tabpanel").nth(1)).toBeVisible();
+  await expect(shell.locator('[role="tabpanel"]').nth(0)).toBeHidden();
+  await expect(shell.locator('[role="tabpanel"]').nth(1)).toBeVisible();
   await tabs.nth(0).click();
 
   await expect(shell.getByTestId("increment")).toHaveText("Increment 1");
