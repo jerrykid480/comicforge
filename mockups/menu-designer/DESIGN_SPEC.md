@@ -81,7 +81,7 @@ Initial preferred visible counts:
 - Wide desktop: up to 5 options.
 - Mobile: up to 3 options.
 
-These counts are preferences, not guaranteed capacities. The eventual application implementation should measure the actual available menu width and render the largest ordered prefix that safely fits, while reserving room for the More control whenever overflow exists.
+These counts are preferences, not guaranteed capacities. The mockup currently applies the 5-option desktop and 3-option mobile caps and generates More for the remainder. The eventual production implementation should additionally measure the actual available menu width and render the largest ordered prefix that safely fits, while reserving room for More whenever overflow exists.
 
 Rules:
 - Preserve configured order.
