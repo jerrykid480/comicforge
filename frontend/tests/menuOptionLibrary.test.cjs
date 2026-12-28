@@ -75,3 +75,21 @@ test("menus without an explicit More boundary retain responsive overflow behavio
   assert.deepEqual(ids(layout.visible), ["rename", "start"]);
   assert.deepEqual(ids(layout.overflow), ["edit"]);
 });
+
+
+test("Auto Run keeps Start primary and places every other workspace action in More", () => {
+  const boundaryIndex = AUTO_RUN_WORKSPACE_MENU_OPTIONS.indexOf(MORE_MENU_MARKER);
+  assert.notEqual(boundaryIndex, -1, "Auto Run must define an explicit More boundary");
+  assert.deepEqual(
+    ids(AUTO_RUN_WORKSPACE_MENU_OPTIONS.slice(0, boundaryIndex)),
+    ["start"],
+  );
+  assert.deepEqual(
+    ids(AUTO_RUN_WORKSPACE_MENU_OPTIONS.slice(boundaryIndex + 1)),
+    ["edit", "bulk-edit", "rename", "move"],
+  );
+
+  const layout = getResponsiveWorkspaceMenu(8, AUTO_RUN_WORKSPACE_MENU_OPTIONS);
+  assert.deepEqual(ids(layout.visible), ["start"]);
+  assert.deepEqual(ids(layout.overflow), ["edit", "bulk-edit", "rename", "move"]);
+});

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 2,
   "status": {
-    "baseline": "verified-current-production-navigation",
-    "adaptiveTarget": "approved-responsive-menu-being-integrated-in-production",
-    "lastVerifiedAgainst": "navigation/replace-actions-with-responsive-more branch, pending PR checks",
-    "optionLibrary": "canonical-shared-definitions-migrated-to-production-frontend",
-    "productionMigration": "implementation-in-review"
+    "baseline": "verified-main-production-navigation",
+    "adaptiveTarget": "approved-responsive-menu-configuration-in-production",
+    "lastVerifiedAgainst": "main 4ead084bf25d31d4fc8f11752620ff81c4382db7",
+    "optionLibrary": "canonical-shared-definitions-in-production-frontend",
+    "productionMigration": "complete"
   },
   "responsiveSettings": {
     "sharedOptionDefinitions": true,
@@ -23,19 +23,17 @@
       "explicitBoundaryMarker": "MORE_MENU_MARKER"
     },
     "notes": [
-      "The frontend menuOptionLibrary defines canonical options once. Desktop and mobile render the same ordered Main option list.",
-      "Production applies a five-option desktop cap and a three-option mobile cap. More is generated only when options overflow and includes both its icon and visible text label.",
-      "The renderer adapts to desktop/mobile breakpoints, not pixel-by-pixel container width. Width measurement remains a separate future enhancement.",
-      "Stable action IDs are bound by the App workspace dispatcher to existing application handlers.",
-      "Runtime action handlers are bound by frontend/src/navigation/menuActionRegistry.ts; the backend remains responsible for domain operations and APIs.",
-      "On mobile, selecting a workspace action switches the file list into multi-select mode; tapping that active menu option again launches the selected tool, so the first selection does not prematurely cover the list.",
-      "The shared Main menu includes Home, Edit, Auto Run, Bulk Edit, Rename and Move. Desktop displays up to five options and mobile up to three, with all remaining options under More.",
-      "The Edit workspace keeps Identify, Tags and Save in the primary row; Auto Run, Bulk Edit, Rename and Move follow the structural MORE_MENU_MARKER and always appear under More.",
-      "The Bulk Edit workspace keeps Start in the primary row; Edit, Auto Run, Rename and Move follow the structural MORE_MENU_MARKER and always appear under More.",
-      "The Rename workspace keeps Start and Refresh Preview in the primary row; Edit, Auto Run, Bulk Edit and Move follow the structural MORE_MENU_MARKER and always appear under More.",
-      "Production currently switches between the five-option desktop cap and three-option mobile cap at the existing viewport breakpoint; it does not measure individual container width.",
-      "Workspace menu arrays may place MORE_MENU_MARKER between the responsive primary group and the fixed More group. Every option after the marker is always placed in More; the marker is structural and is not rendered as an option.",
-      "The Move workspace keeps Start and Refresh Preview in the primary row; Edit, Auto Run, Bulk Edit and Rename follow the structural MORE_MENU_MARKER and always appear under More."
+      "The frontend menuOptionLibrary defines canonical options once. Desktop and mobile render the same ordered workspace menu definitions.",
+      "The production renderer measures the available navigation width and rendered option widths, then generates More for options that do not fit.",
+      "Workspace menu arrays may place MORE_MENU_MARKER between the primary group and the fixed More group. Every option after the marker always appears in More; the marker is structural and is not rendered.",
+      "Stable action IDs are bound by the App workspace dispatcher to existing application handlers. Runtime action handlers are bound by frontend/src/navigation/menuActionRegistry.ts; the backend remains responsible for domain operations and APIs.",
+      "On mobile, selecting a workspace action switches the file list into multi-select mode; tapping that active menu option again launches the selected tool.",
+      "The shared Main menu includes Home, Edit, Auto Run, Bulk Edit, Rename and Move. The same ordered definitions are used across desktop and mobile, with responsive overflow generated from measured width.",
+      "The Edit workspace keeps Identify, Tags and Save in the primary row; Auto Run, Bulk Edit, Rename and Move follow MORE_MENU_MARKER and always appear under More.",
+      "The Auto Run workspace keeps Start in the primary row; Edit, Bulk Edit, Rename and Move follow MORE_MENU_MARKER and always appear under More, in that order.",
+      "The Bulk Edit workspace keeps Start in the primary row; Edit, Auto Run, Rename and Move follow MORE_MENU_MARKER and always appear under More.",
+      "The Rename workspace keeps Start and Refresh Preview in the primary row; Edit, Auto Run, Bulk Edit and Move follow MORE_MENU_MARKER and always appear under More.",
+      "The Move workspace keeps Start and Refresh Preview in the primary row; Edit, Auto Run, Bulk Edit and Rename follow MORE_MENU_MARKER and always appear under More."
     ]
   },
   "sections": [
@@ -135,6 +133,23 @@
           ]
         }
       }
+    },
+    {
+      "id": "auto-run-workspace",
+      "name": "Auto Run Workspace",
+      "purpose": "Auto Run operation controls and workspace navigation.",
+      "context": "desktopSection=auto-run",
+      "order": 4,
+      "optionIds": [
+        "start",
+        "edit",
+        "bulk-edit",
+        "rename",
+        "move"
+      ],
+      "moreBoundaryAfter": "start",
+      "desktopEligible": true,
+      "mobileEligible": true
     }
   ],
   "optionLibrary": [
