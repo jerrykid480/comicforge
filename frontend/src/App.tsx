@@ -1791,6 +1791,10 @@ function AppContent() {
     </>
   );
 
+  const renderContextualWorkspaceNavigation = () => mobileNavActive === "edit"
+    ? renderEditActionButtons()
+    : renderWorkspaceNavigation();
+
   // Keep the browser/device Back button inside the mobile workspace.
   // A history entry acts as a lightweight navigation boundary, while the
   // current UI state is read from a ref so the listener never uses stale state.
@@ -2044,7 +2048,7 @@ function AppContent() {
           </nav>
         </header>
 
-          <nav className="desktop-workspace-nav" aria-label="Desktop workspace">{renderWorkspaceNavigation()}</nav>
+          <nav className="desktop-workspace-nav" aria-label="Desktop workspace">{renderContextualWorkspaceNavigation()}</nav>
 
         {error && <p className="error-message" role="alert">{error}</p>}
         <section className={"workspace-columns" + (workspaceNavigationLocked ? " auto-run-locked" : "")}>
@@ -2426,12 +2430,7 @@ function AppContent() {
           </section>
         </section>
         <nav className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
-          {mobileNavActive === "edit" ? (
-            <>
-              {!editTagsMenuOpen && renderMenuOptionButton("home", workspaceNavigationLocked)}
-              {renderEditActionButtons()}
-            </>
-          ) : renderWorkspaceNavigation()}
+          {renderContextualWorkspaceNavigation()}
         </nav>
       </section>
 

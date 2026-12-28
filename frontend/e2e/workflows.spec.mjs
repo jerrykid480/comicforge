@@ -1441,6 +1441,35 @@ test("Activity Center separates dry-run Changes from Unchanged outcomes", async 
 });
 
 
+test("desktop and mobile render the same Edit and Edit Tags menu contexts", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+
+  const mobileNav = page.locator(".mobile-bottom-nav");
+  const editButton = mobileNav.getByRole("button", { name: "Edit", exact: true });
+  if (await editButton.count()) await editButton.click();
+  for (const label of ["Home", "Identify", "Tags", "Save"]) {
+    await expect(mobileNav.getByRole("button", { name: label, exact: true })).toHaveCount(1);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const desktopNav = page.locator(".desktop-workspace-nav");
+  for (const label of ["Home", "Identify", "Tags", "Save"]) {
+    await expect(desktopNav.getByRole("button", { name: label, exact: true })).toHaveCount(1);
+  }
+
+  await desktopNav.getByRole("button", { name: "Tags", exact: true }).click();
+  for (const label of ["Back", "Reject Changes", "Clear All Tags", "Delete XML"]) {
+    await expect(desktopNav.getByRole("button", { name: label, exact: true })).toHaveCount(1);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const label of ["Back", "Reject Changes", "Clear All Tags", "Delete XML"]) {
+    await expect(mobileNav.getByRole("button", { name: label, exact: true })).toHaveCount(1);
+  }
+});
+
 test("responsive workspace navigation replaces Actions with a labeled More overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, { secondComic: true });

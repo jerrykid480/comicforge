@@ -69,7 +69,7 @@ Do not add a database or table merely to match a mockup screen. Persist new data
 - Desktop shows up to five options; mobile shows up to three. Remaining options appear under More.
 - More is a generated overflow control, not an application mode. It displays both the icon and the text **More**.
 - More preserves original order and indicates when the active destination is in overflow.
-- Desktop and mobile use the same option definitions and action IDs; only placement and responsive capacity differ.
+- Desktop and mobile render the same active context menu (Main, Edit, or Edit Tags) from the same option definitions and action IDs; only placement and responsive capacity differ.
 - Edit context: Home, Identify, Tags, Save.
 - Edit Tags context: Back, Reject Changes, Clear All Tags, Delete XML.
 - Activity Center and Settings remain header controls.
@@ -83,7 +83,7 @@ Do not add a database or table merely to match a mockup screen. Persist new data
 ### Phase 1: Navigation and application shell
 - [ ] One production menu option library with stable IDs, labels, icons and action IDs.
 - [ ] Runtime action registry binds every visible option to an existing handler.
-- [ ] Shared desktop/mobile option order and responsive More behavior.
+- [ ] Shared desktop/mobile option order, active context menus and responsive More behavior.
 - [ ] Remove obsolete Actions mode and duplicate toolbar controls.
 - [ ] Preserve Home, Edit, Tags, file selection and workspace navigation locks.
 - [ ] E2E tests cover visible/overflow options, active state, mobile selection and desktop/mobile parity.
