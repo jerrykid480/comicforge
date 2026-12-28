@@ -53,10 +53,16 @@ export const MAIN_WORKSPACE_MENU_OPTIONS = [
   MENU_OPTION_LIBRARY.move,
 ] as const;
 
-export function getResponsiveWorkspaceMenu(visibleCount: number) {
-  const count = Math.max(1, Math.min(MAIN_WORKSPACE_MENU_OPTIONS.length, Math.floor(visibleCount)));
-  const visible = MAIN_WORKSPACE_MENU_OPTIONS.slice(0, count);
-  const overflow = MAIN_WORKSPACE_MENU_OPTIONS.slice(count).filter((option) => option.overflowEligible);
+export const EDIT_WORKSPACE_MENU_OPTIONS = [
+  MENU_OPTION_LIBRARY.identify, MENU_OPTION_LIBRARY.tags, MENU_OPTION_LIBRARY.save,
+  MENU_OPTION_LIBRARY["auto-run"], MENU_OPTION_LIBRARY["bulk-edit"],
+  MENU_OPTION_LIBRARY.rename, MENU_OPTION_LIBRARY.move,
+] as const;
+
+export function getResponsiveWorkspaceMenu(visibleCount: number, options: readonly MenuOption[] = MAIN_WORKSPACE_MENU_OPTIONS) {
+  const count = Math.max(1, Math.min(options.length, Math.floor(visibleCount)));
+  const visible = options.slice(0, count);
+  const overflow = options.slice(count).filter((option) => option.overflowEligible);
   return { visible, overflow };
 }
 
