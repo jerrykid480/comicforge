@@ -1467,6 +1467,7 @@ test("desktop and mobile render the same Edit and Edit Tags menu contexts", asyn
   const mobileNav = page.locator(".mobile-bottom-nav");
   await expect(page.locator(".desktop-edit-action-menu")).toHaveCount(0);
   await expect(page.locator(".detail-actions button")).toHaveCount(0);
+  await expect(page.locator(".metadata-editor-footer button")).toHaveCount(0);
   const editButton = mobileNav.getByRole("button", { name: "Edit", exact: true });
   if (await editButton.count()) await editButton.click();
   for (const label of ["Home", "Identify", "Tags", "Save"]) {
