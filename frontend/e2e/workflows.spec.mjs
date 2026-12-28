@@ -514,9 +514,35 @@ test("mobile Edit keeps the cover and metadata in one section without the duplic
   expect(editorBounds.y).toBeGreaterThan(coverBounds.y + coverBounds.height - 1);
 });
 
+test("mobile drawer opens and closes with horizontal swipes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await expect(page.locator(".selected-files-panel")).toBeHidden();
+
+  await page.locator(".workspace-columns").evaluate((element) => {
+    const touch = (x) => new Touch({ identifier: 1, target: element, clientX: x, clientY: 300 });
+    element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(10)], changedTouches: [touch(10)] }));
+    element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(110)] }));
+  });
+  await expect(page.getByRole("button", { name: "Close file selection" })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".selected-files-panel")).toBeVisible();
+
+  await page.locator(".workspace-columns").evaluate((element) => {
+    const touch = (x) => new Touch({ identifier: 2, target: element, clientX: x, clientY: 300 });
+    element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(140)], changedTouches: [touch(140)] }));
+    element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(30)] }));
+  });
+  await expect(page.getByRole("button", { name: "Open file selection" })).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".selected-files-panel")).toBeHidden();
+});
+
 test("mobile Edit-first navigation keeps Open files and Open dir actions visible and usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
+  await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Open file selection" })).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".mobile-bottom-nav").getByRole("button", { name: "Back", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Open file selection" }).click();
   await expect(page.locator(".selected-files-heading h2")).toHaveText("Select File for Edit");
 
   const openFiles = page.getByRole("button", { name: "Open files", exact: true });
@@ -1261,6 +1287,7 @@ test("mobile Edit navigation keeps Back available outside the Tags submenu", asy
   await expect(home).toBeVisible();
 
   await home.click();
+  await ensureFileDrawerOpen(page);
   await expect(page.getByRole("button", { name: "Open files", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open dir", exact: true })).toBeVisible();
   await expect(mobileNav.getByRole("button", { name: "Edit", exact: true })).toHaveClass(/active/);
@@ -1275,6 +1302,7 @@ test("Back follows the previous menu context between Edit and the main menu", as
   await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
 
   await mobileNav.getByRole("button", { name: "Back", exact: true }).click();
+  await ensureFileDrawerOpen(page);
   await expect(page.getByRole("button", { name: "Open files", exact: true })).toBeVisible();
   await mobileNav.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
@@ -1914,6 +1942,7 @@ test("responsive workspace navigation measures mobile width and generates ordere
 
   await openComics(page, [comicPath, secondComicPath]);
   await nav.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
   const directNames = await nav.locator("[data-workspace-visible-option]").allTextContents();
   await nav.getByRole("button", { name: "More", exact: true }).click();
   const overflow = nav.getByRole("menu", { name: "More workspace options" });
@@ -1941,10 +1970,12 @@ test("mobile workspace navigation expands to all fitting options after a width i
   await page.setViewportSize({ width: 320, height: 844 });
   await launchApp(page);
   const nav = page.locator(".mobile-bottom-nav");
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 680, height: 844 });
-  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(6);
+  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(5);
   await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
 });
 
@@ -1959,7 +1990,7 @@ test("desktop workspace navigation measures available width and recalculates ove
   await expect(nav.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "More", exact: true }).click();
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(6);
+  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(5);
   await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
 });
