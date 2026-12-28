@@ -331,9 +331,9 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
           {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
         </header>
         <div className="auto-run-columns">
-          <section className="auto-run-config-column" aria-label="Run configuration">
-            <div className="auto-run-section-heading"><strong>Run configuration</strong><span>{started ? running ? "Running" : "Complete" : "Ready"}</span></div>
-            <div className="auto-run-config-content">
+          <section className="workspace-panel auto-run-config-column" aria-label="Run configuration">
+            <div className="workspace-panel-heading auto-run-section-heading"><strong>Run configuration</strong><span>{started ? running ? "Running" : "Complete" : "Ready"}</span></div>
+            <div className="workspace-panel-content auto-run-config-content">
               <p>Choose how ComicForge handles this batch before starting.</p>
               <div className="auto-run-mode-switch">
                 <button type="button" className={mode === "normal" ? "active" : ""} disabled={started || loadingRecent} onClick={() => setMode("normal")}>Normal Run</button>
@@ -366,17 +366,11 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
               )}
             </div>
           </section>
-          <section className="auto-run-activity-column" aria-label="Identification activity">
-            <div className="auto-run-section-heading">
+          <section className="workspace-panel auto-run-activity-column" aria-label="Identification activity">
+            <div className="workspace-panel-heading auto-run-section-heading">
               <strong>{activeItem ? activeItem.path.split(/[\\/]/).pop() : started ? "Activity" : "Identification activity"}</strong>
               <span>{running ? "Working" : started ? "Complete" : "Ready"}</span>
             </div>
-            {started && (
-              <div className="auto-run-overall-progress">
-                <div><strong>{running ? "Processing comics in background" : "Run complete"}</strong><span>{completed} of {effectiveItems.length} completed · {progress}%</span></div>
-                <div className="auto-run-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: progress + "%" }} /></div>
-              </div>
-            )}
             <div className="auto-run-stage-list">
               <div className={running ? "active" : started ? "complete" : ""}><span>1</span><strong>Series</strong></div>
               <div className={started && !running ? "complete" : ""}><span>2</span><strong>Issues</strong></div>
