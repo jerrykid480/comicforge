@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "status": {
     "baseline": "verified-current-production-navigation",
-    "adaptiveTarget": "implemented-in-production",
-    "lastVerifiedAgainst": "frontend/src/navigation/menuOptionLibrary.ts and frontend/src/App.tsx in the responsive navigation production migration PR",
-    "optionLibrary": "migrated-to-frontend-navigation-library",
-    "productionMigration": "implemented-in-frontend"
+    "adaptiveTarget": "implemented-in-PR",
+    "lastVerifiedAgainst": "navigation/replace-actions-with-responsive-more branch, pending PR checks",
+    "optionLibrary": "canonical-library-in-production-branch",
+    "productionMigration": "implementation-in-review"
   },
   "responsiveSettings": {
     "sharedOptionDefinitions": true,

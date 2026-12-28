@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronDown, ChevronLeft, Database, Eraser, FileArchive, FilePlus2, Filter, Folder, FolderOpen, Home, ListChecks, ListX, MoreHorizontal, Pencil, Play, RefreshCw, Repeat, Save, Search, Settings as SettingsIcon, Sparkles, Tag, Trash2, Undo2, X } from "lucide-react";
+import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, MoreHorizontal, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
-import { MAIN_WORKSPACE_MENU_OPTIONS, getResponsiveWorkspaceMenu } from "./navigation/menuOptionLibrary";
+import { MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, getResponsiveWorkspaceMenu, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import MoveWorkspace from "./MoveWorkspace";
@@ -129,6 +129,7 @@ function AppContent() {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [moreMenuOpen]);
+  useEffect(() => { setMoreMenuOpen(false); }, [isDesktop]);
   useEffect(() => {
     if (!comicVineSearchOptionsOpen) return;
     const closeOnOutsidePointer = (event: PointerEvent) => {
@@ -486,14 +487,15 @@ function AppContent() {
 
   function handleWorkspaceAction(action: WorkspaceAction) {
     if (workspaceNavigationLocked) return;
-    if (action === "home") {
+    const actionId = MENU_OPTION_LIBRARY[action].actionId;
+    if (actionId === "navigate-home") {
       setMobileNavActive("home");
       setMoreMenuOpen(false);
       setMobileFilesOpen(true);
       setEditTagsMenuOpen(false);
       return;
     }
-    if (action === "edit") {
+    if (actionId === "navigate-edit") {
       returnToEditWorkspace();
       return;
     }
@@ -501,8 +503,9 @@ function AppContent() {
     setMobileNavActive("home");
     setMobileFilesOpen(true);
     setEditTagsMenuOpen(false);
-    setDesktopSection(action);
-    startSelectedBulkAction(action);
+    const workspaceAction = action as "auto-run" | "bulk-edit" | "rename" | "move";
+    setDesktopSection(workspaceAction);
+    startSelectedBulkAction(workspaceAction);
   }
   const handleMetadataDraftChange = useCallback((path: string, draft: PendingMetadataDraft | null) => {
     setPendingMetadataChanges((current) => {
@@ -1716,21 +1719,29 @@ function AppContent() {
     </>;
   };
 
+  const SettingsMenuIcon = MENU_OPTION_LIBRARY.settings.icon;
+
+  const renderMenuOptionButton = (optionId: MenuOptionId, disabled: boolean, onClick: () => void) => {
+    const option = MENU_OPTION_LIBRARY[optionId];
+    const Icon = option.icon;
+    return <button type="button" disabled={disabled} onClick={onClick}><Icon size={18} /><span>{option.label}</span></button>;
+  };
+
   const renderEditActionButtons = () => editTagsMenuOpen ? (
     <>
-      <button type="button" disabled={workspaceNavigationLocked} onClick={() => setEditTagsMenuOpen(false)}><ChevronLeft size={18} /><span>Back</span></button>
-      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); }}><Undo2 size={18} /><span>Reject Changes</span></button>
-      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); }}><Eraser size={18} /><span>Clear All Tags</span></button>
-      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml"} onClick={() => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); }}><Trash2 size={18} /><span>Delete XML</span></button>
+      {renderMenuOptionButton("back", workspaceNavigationLocked, () => setEditTagsMenuOpen(false))}
+      {renderMenuOptionButton("reject-changes", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending, () => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); })}
+      {renderMenuOptionButton("clear-all-tags", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending, () => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); })}
+      {renderMenuOptionButton("delete-xml", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml", () => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); })}
     </>
   ) : (
     <>
-      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy} onClick={() => { void startIdentify(); }}><Sparkles size={18} /><span>Identify</span></button>
-      <button type="button" disabled={workspaceNavigationLocked} onClick={() => setEditTagsMenuOpen(true)}><Tag size={18} /><span>Tags</span></button>
-      <button type="button" disabled={workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending} onClick={() => setEditSaveRequest((current) => current + 1)}><Save size={18} /><span>Save</span></button>
+      {renderMenuOptionButton("identify", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy, () => { void startIdentify(); })}
+      {renderMenuOptionButton("tags", workspaceNavigationLocked, () => setEditTagsMenuOpen(true))}
+      {renderMenuOptionButton("save", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending, () => setEditSaveRequest((current) => current + 1))}
     </>
   );
-  
+
   // Keep the browser/device Back button inside the mobile workspace.
   // A history entry acts as a lightweight navigation boundary, while the
   // current UI state is read from a ref so the listener never uses stale state.
@@ -1979,7 +1990,7 @@ function AppContent() {
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
           <ActivityCenter />
           <nav className="menu-actions" aria-label="Main menu">
-            <button className="icon-button header-icon-button" aria-label="Settings" title="Settings" disabled={workspaceNavigationLocked} onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsIcon size={18} /></button>
+            <button className="icon-button header-icon-button" aria-label={MENU_OPTION_LIBRARY.settings.label} title={MENU_OPTION_LIBRARY.settings.label} disabled={workspaceNavigationLocked} onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsMenuIcon size={18} /></button>
           </nav>
         </header>
 
@@ -2367,7 +2378,7 @@ function AppContent() {
         <nav className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
           {mobileNavActive === "edit" ? (
             <>
-              {!editTagsMenuOpen && <button type="button" disabled={workspaceNavigationLocked} onClick={() => handleWorkspaceAction("home")}><Home size={18} /><span>Home</span></button>}
+              {!editTagsMenuOpen && renderMenuOptionButton("home", workspaceNavigationLocked, () => handleWorkspaceAction("home"))}
               {renderEditActionButtons()}
             </>
           ) : renderWorkspaceNavigation()}

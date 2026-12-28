@@ -21,7 +21,7 @@ This directory contains a development-only reference package for designing and m
 6. Keep designer edits separate from production implementation. A visual edit is a proposal until the user approves it.
 7. When a menu design is approved, update this directory and the relevant project records in the same PR as any production implementation.
 
-## Canonical library and future production migration
+## Canonical library and production navigation
 
 `menu-config.json` is the single design-time source of truth for option definitions. Add or edit an option once in `optionLibrary`, then reference its ID from any section. Do not add duplicate definitions to represent reuse in another context. Keep context-specific disabled conditions in that section's `optionOverrides`. The shared `back` option returns to the previously active menu/context, with its destination determined by navigation state rather than a Tags-specific action. The approved target design has no separate Actions section: Auto Run, Bulk Edit, Rename and Move are placed directly in Main.
 

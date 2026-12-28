@@ -50,7 +50,7 @@ Every section has:
 - Optional active-state identifier.
 - A section may reference the shared `back` option. Back returns to the previously active menu/navigation context; the active navigation context, not the option definition, determines the destination.
 
-A section is a named navigation context, not necessarily a separate application screen. Do not recreate the retired Actions section in the approved target model; its multi-file actions belong directly in Main. The approved target model includes Main, Edit, Edit Tags, and Desktop Workspace. The current production application still has an Actions context, but that separate section is intentionally retired in the target design because its actions are now directly in Main.
+A section is a named navigation context, not necessarily a separate application screen. Do not recreate the retired Actions section in the approved target model; its multi-file actions belong directly in Main. The approved model uses one shared Main section plus Edit and Edit Tags contextual sections. The current production application still has an Actions context, but that separate section is intentionally retired in the target design because its actions are now directly in Main.
 
 Sections must be addable, editable, reorderable and removable in the designer. Removing a section must not silently delete its options. The designer must warn about orphaned options and require an explicit resolution.
 

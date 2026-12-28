@@ -50,9 +50,9 @@
 - The ChatGPT Visual Menu Designer itself is recreated per conversation from this package.
 - Production action contracts are bound by the frontend workspace dispatcher to existing operations. The backend continues to own domain operations and APIs.
 
-## Production migration requirements
+## Production migration record
 
-When the mockup is approved for implementation, migrate the canonical library into a frontend navigation module. Reuse existing action handlers and backend APIs, do not move presentation definitions into the backend. Both desktop and mobile must consume the same option definitions. Add regression tests and update the relevant project roadmap and technical records in the same PR. Remove duplicate production menu definitions only after all consumers have migrated and parity is verified.
+The shared frontend menu library and responsive renderer are implemented on the production migration branch and are pending PR review and CI. The canonical library lives in the frontend navigation layer, desktop and mobile consume the same definitions, and existing handlers/APIs are retained. The backend does not own presentation definitions. Regression tests cover shared menu contents, More overflow and direct multi-file selection. Future option additions must update the library once and rely on generated responsive overflow.
 
 ## Change control
 

@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Activity as ActivityIcon, CheckCircle2, CircleAlert, Clock3, ChevronDown, ChevronRight, X } from "lucide-react";
+import { CheckCircle2, CircleAlert, Clock3, ChevronDown, ChevronRight, X } from "lucide-react";
+import { MENU_OPTION_LIBRARY } from "../navigation/menuOptionLibrary";
+
+const ActivityIcon = MENU_OPTION_LIBRARY["activity-center"].icon;
 import { useActivity } from "./ActivityContext";
 import type { ActivityItem, AutoRunItem } from "./activityTypes";
 
@@ -120,7 +123,7 @@ export default function ActivityCenter(){
   </article>;
  };
  return <>
- <button type="button" className={`activity-summary${activeCount?" is-running":""}`} onClick={()=>{setOpen(true);void refreshActivities();}} aria-label={`Open Activity Center. ${activeCount?operationLabel:"No active operations"}`}>
+ <button type="button" className={`activity-summary${activeCount?" is-running":""}`} onClick={()=>{setOpen(true);void refreshActivities();}} aria-label={`Open ${MENU_OPTION_LIBRARY["activity-center"].label}. ${activeCount?operationLabel:"No active operations"}`}>
   <ActivityIcon size={16}/><span>{activeCount?operationLabel:"Activity"}</span><strong>{activeCount?`${activeCount} running`:needsAttention?`${needsAttention} need attention`:"No active work"}</strong>{latest?.progress!==null&&latest?.progress!==undefined&&<span className="activity-summary-percent">{latest.progress}%</span>}
  </button>
  {open&&createPortal(<div className="modal-backdrop activity-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
