@@ -179,3 +179,8 @@ Final Edit chrome cleanup: the empty detail-header action mount and its legacy l
 The follow-up stylesheet audit also removes the obsolete mobile Save dock, editor action groups, tags action bar, and layout rules for those retired controls. The remaining metadata footer is a passive status line, not a fixed toolbar or action area.
 
 The obsolete Advanced Actions dropdown stylesheet and its responsive rules are also removed. Regression coverage now asserts that neither the old dropdown nor the old toolbar containers are present in the rendered navigation.
+
+
+## Latest frontend CI correction
+
+The failed browser run exposed outdated test setup assumptions after the shared contextual navigation replaced the legacy toolbar. The browser helper now enters the Edit context on both desktop and mobile after inspecting files, and can open multiple comics in one picker operation when a workflow needs them. Navigation-lock assertions now inspect the active contextual menu and the responsive More control rather than expecting hidden main-menu options to remain in the Edit context. Multi-file overflow tests explicitly inspect both comics before asserting selection behavior. No application behavior or assertions about backend requests were weakened.
