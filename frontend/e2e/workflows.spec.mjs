@@ -477,7 +477,7 @@ test("Auto Run status labels are cleared when leaving its workspace", async ({ p
   await startWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
-  const autoRun = page.getByRole("dialog", { name: "Auto Run" });
+  const autoRun = page.getByRole("region", { name: "Auto Run" });
   await expect(autoRun).toBeVisible();
   await autoRun.getByRole("button", { name: "Start Auto Run" }).click();
 
@@ -660,7 +660,7 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await startWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Bulk Edit");
-  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
+  const editor = page.getByRole("region", { name: "Bulk edit comics" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await editor.getByRole("button", { name: "Apply to selected comics" }).click();
@@ -1129,7 +1129,7 @@ test("bulk edit uses the header X to close after saving without a Done button", 
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Bulk Edit");
 
-  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
+  const editor = page.getByRole("region", { name: "Bulk edit comics" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await editor.getByRole("button", { name: "Apply to selected comics" }).click();
@@ -1148,7 +1148,7 @@ test("bulk edit asks for confirmation before clearing a selected field", async (
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Bulk Edit");
 
-  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
+  const editor = page.getByRole("region", { name: "Bulk edit comics" });
   await expect(editor).toBeVisible();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.getByRole("button", { name: "Apply to selected comics" }).click();
@@ -1653,13 +1653,15 @@ test("responsive workspace navigation replaces Actions with a labeled More overf
   await expect(page.locator(".selected-file-row").filter({ hasText: secondComicPath })).toHaveClass(/selected-for-action/);
   await expect(page.getByRole("button", { name: "Select All" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Clear Selection" })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Rename selected comics" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Rename selected comics" })).toHaveCount(0);
 
-  // On mobile, keep the file list available while selecting multiple comics.
-  // Tapping the active menu option again launches the selected tool.
+  // The file list is used to select comics, then the same workspace view opens
+  // in the mobile detail pane rather than a second modal overlay.
   await moreButton.click();
   await nav.getByRole("menuitem", { name: "Rename", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Rename selected comics" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Rename selected comics" })).toBeVisible();
+  await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Rename selected comics" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
 });
 
@@ -1679,6 +1681,34 @@ test("desktop workspace navigation shows the same five primary options without u
 });
 
 
+test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+  const nav = page.locator(".mobile-bottom-nav");
+
+  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await nav.getByRole("button", { name: "Auto Run", exact: true }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await nav.getByRole("button", { name: "Auto Run", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Auto Run" })).toBeVisible();
+  await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Auto Run" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Close Auto Run" }).click();
+
+  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await nav.getByRole("menuitem", { name: "Bulk Edit", exact: true }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await nav.getByRole("menuitem", { name: "Bulk Edit", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Bulk edit comics" })).toBeVisible();
+  await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Bulk edit comics" })).toHaveCount(0);
+});
+
 test("mobile Move waits for file selection before opening its existing workspace", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, { secondComic: true });
@@ -1692,9 +1722,11 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-  await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(0);
 
   await moreButton.click();
   await nav.getByRole("menuitem", { name: "Move", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "Move selected comics" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Move selected comics" })).toBeVisible();
+  await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });

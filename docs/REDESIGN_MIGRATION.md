@@ -132,16 +132,17 @@ These are frontend presentation changes. Existing backend services and persisten
 - [ ] Verify save, reject, cover replacement, page metadata, Official Series and pending-draft behavior.
 
 ### Phase 3: Identify
-- [ ] Match all three redesigned stages and candidate layouts.
-- [ ] Bind search, issue selection, review, comparison and Use this match to existing provider APIs.
-- [ ] Verify provider rate limits, history rules, error states and no-write-before-confirmation behavior.
+- [x] Keep the existing Series, Issues and Review stages and candidate layouts in the main Edit workspace.
+- [x] Bind search, issue selection, review, comparison and Use this match to existing provider APIs.
+- [x] Verify provider rate limits, history rules, error states and no-write-before-confirmation behavior.
 
 ### Phase 4: Multi-file workspaces
-- [ ] Move Auto Run from modal presentation into the redesigned workspace while preserving the existing job lifecycle.
-- [ ] Move Bulk Edit from modal presentation into the redesigned workspace while preserving all production field and save behavior.
-- [ ] Rename parity, saved preferences, preview, validation and apply.
-- [ ] Move parity, preview, folder selection, per-file overrides and safe apply.
-- [ ] Verify the same file selection drives each workflow without duplicate lists.
+
+The current follow-up uses the same embedded Auto Run, Bulk Edit, Rename and Move workspace components on mobile and desktop. Mobile opens the detail pane after the user selects files, and the Home navigation returns to the single file-selection list. Duplicate mobile-only tool overlays have been removed. Embedded Auto Run and Bulk Edit expose workspace regions rather than modal dialogs for accessible navigation. Existing backend APIs, job state, metadata save, rename validation, Move preview/apply and folder browsing remain unchanged.
+- [x] Render Auto Run and Bulk Edit in the shared inline workspace on desktop and mobile, retaining the existing job lifecycle, production fields, confirmations and save behavior.
+- [x] Render Rename and Move in the same inline workspace on desktop and mobile, retaining saved preferences, editable preview rows, validation, folder selection, per-file overrides and safe apply.
+- [ ] Complete detailed visual parity review for Auto Run, Bulk Edit, Rename and Move against the approved mockup.
+- [x] Verify the same file selection drives each workflow without duplicate selected-comics lists.
 
 ### Phase 5: Activity Center and Settings
 - [ ] Match the compact header summary and expanded Activity Center presentation.
@@ -215,6 +216,6 @@ The metadata tabs follow the approved presentation order: Issue, Credits, Story 
 
 ## Phase 3 Identify workspace presentation
 
-Identify now renders inside the main Edit workspace panel instead of a blocking modal. The selected-comics file panel remains visible on desktop; mobile shows the same Identify workspace in the detail pane with the existing responsive navigation. The Identify menu option is marked active while the workspace is open. Close, Home, Edit, file changes, and the mobile Back action return to the existing Edit/Home flow.
+Completed in merged PR #437 (commit `8e0a8ceea29a1a4f02cfddad342f0fef024fd82b`). Identify renders inside the main Edit workspace panel instead of a blocking modal. The selected-comics file panel remains visible on desktop; mobile shows the same Identify workspace in the detail pane with the existing responsive navigation. The existing Series, Issues and Review stages, provider APIs, rate-limit handling, activity log, explicit proposal confirmation and save-only archive-write boundary are preserved. Desktop and mobile Playwright regressions pass.
 
 The existing three stages remain intact: Series candidates with cover/list presentation and evidence, Issues with verified issue records and a selected-cover preview, and Review with local/provider cover comparison. Search, filtering, provider rate-limit waits, activity logs, candidate selection, and the explicit Use this match action continue to use the existing ComicVine API client and backend routes. Use this match still creates a metadata proposal only; no archive write occurs until the existing metadata save workflow is invoked. No backend, database, archive, or persistence changes are included. Browser coverage verifies inline rendering, desktop/mobile navigation, close behavior, and the existing identification proposal flows.
