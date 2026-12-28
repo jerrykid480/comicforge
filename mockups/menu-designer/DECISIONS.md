@@ -85,3 +85,7 @@ The Edit workspace uses the same structural More marker as Auto Run, Bulk Edit, 
 ## Bulk Edit workspace More boundary
 
 The Bulk Edit workspace keeps Start as its primary action. The structural More marker follows Start, placing Edit, Auto Run, Rename and Move in More in that order. This is a placement-only rule shared by desktop and mobile, preserving existing action dispatch and availability rules.
+
+## Rename workspace More boundary
+
+The Rename workspace keeps Start and Refresh Preview as its primary actions. The structural More marker follows Refresh Preview, placing Edit, Auto Run, Bulk Edit and Move in More in that order. This placement-only rule is shared by desktop and mobile and preserves existing action dispatch and availability rules.
