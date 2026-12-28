@@ -46,7 +46,6 @@ export const MENU_OPTION_LIBRARY: Readonly<Record<MenuOptionId, MenuOption>> = {
 };
 
 export const MAIN_WORKSPACE_MENU_OPTIONS = [
-  MENU_OPTION_LIBRARY.home,
   MENU_OPTION_LIBRARY.edit,
   MENU_OPTION_LIBRARY["auto-run"],
   MENU_OPTION_LIBRARY["bulk-edit"],
