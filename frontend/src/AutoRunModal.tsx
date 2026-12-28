@@ -309,6 +309,18 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const completed = statuses.filter((value) => ["Saved", "Changes", "Unchanged", "Unmatched", "Failed"].includes(value)).length;
   const progress = effectiveItems.length ? Math.round(completed / effectiveItems.length * 100) : 0;
   const activeItem = effectiveItems.find((item) => item.status === "running");
+  const currentItem = activeItem ?? effectiveItems.find((item) => ["queued", "pending"].includes(item.status));
+  const activitySignals = activity.map((line) => line.toLowerCase());
+  const currentStageSignal = [...activitySignals].reverse().find((line) => !line.includes("previous comic")
+    && /(series|issue|cover|compare|saving metadata|writing metadata)/.test(line)) ?? "";
+  const issuesStarted = /issue|cover evidence/.test(currentStageSignal);
+  const compareSaveStarted = /compare\s*(?:&|and)\s*save|comparing metadata|saving metadata|writing metadata|metadata save/.test(currentStageSignal);
+  const seriesMatched = activitySignals.some((line) => /series.*matched|matched.*series/.test(line))
+    || issuesStarted || compareSaveStarted;
+  const currentStageLabel = compareSaveStarted ? "Comparing and saving" : issuesStarted ? "Checking issues" : "Matching series";
+  const seriesStageStatus = seriesMatched || issuesStarted || compareSaveStarted ? "Done" : "In Progress";
+  const issuesStageStatus = compareSaveStarted ? "Done" : issuesStarted ? "In Progress" : "Pending";
+  const compareSaveStageStatus = compareSaveStarted ? "In Progress" : "Pending";
 
   useEffect(() => {
     if (!jobId || !started) return;
@@ -327,9 +339,44 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
       <section className={"detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
         <header className="modal-header">
           <div><p className="eyebrow">BATCH PROCESSING</p><h2 id="auto-run-title">Auto Run Workspace</h2>
-            <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
+            <p className="modal-subtitle">{running ? "Running" : isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
           {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
         </header>
+        {started && running ? (
+          <section className="workspace-panel auto-run-running-panel" aria-label="Current comic processing">
+            <div className="workspace-panel-heading auto-run-section-heading">
+              <strong>Current Comic</strong>
+              <span className="auto-run-running-state">Running</span>
+            </div>
+            <div className="auto-run-running-content">
+              <section className="auto-run-current-comic" aria-label="Current comic">
+                <p className="auto-run-running-eyebrow">CURRENT COMIC</p>
+                <h3>{currentItem?.path.split(/[\\/]/).pop() ?? "Preparing next comic"}</h3>
+                <p className="auto-run-current-match">{seriesMatched ? "Series matched" : "Matching series"}</p>
+                <strong className="auto-run-current-stage">{currentStageLabel}</strong>
+              </section>
+              <section className="auto-run-running-stages" aria-label="Identification stages">
+                <h3>Identification Stages</h3>
+                <div className="auto-run-running-stage" data-stage-status={seriesStageStatus.toLowerCase().replace(" ", "-")}>
+                  <strong>Series</strong><span>{seriesStageStatus}</span>
+                </div>
+                <div className="auto-run-running-stage" data-stage-status={issuesStageStatus.toLowerCase().replace(" ", "-")}>
+                  <strong>Issues</strong><span>{issuesStageStatus}</span>
+                </div>
+                <div className="auto-run-running-stage" data-stage-status={compareSaveStageStatus.toLowerCase().replace(" ", "-")}>
+                  <strong>Compare &amp; Save</strong><span>{compareSaveStageStatus}</span>
+                </div>
+              </section>
+              <section className="auto-run-running-activity" aria-label="Live activity">
+                <h3>Live Activity</h3>
+                <div className="auto-run-log" role="log" aria-live="polite">
+                  {activity.length ? activity.map((line, index) => <p key={index}>{line}</p>) : <p className="muted">Waiting for identification activity...</p>}
+                </div>
+              </section>
+              {error && <p className="error-message" role="alert">{error}</p>}
+            </div>
+          </section>
+        ) : (
         <div className="auto-run-columns">
           <section className="workspace-panel auto-run-config-column" aria-label="Run configuration">
             <div className="workspace-panel-heading auto-run-section-heading"><strong>Run configuration</strong><span>{started ? running ? "Running" : "Complete" : "Ready"}</span></div>
@@ -404,6 +451,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
             )}
           </section>
         </div>
+        )}
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
           {!started && !embedded && <StartButton className="auto-run-start-button" onClick={startRun} disabled={!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent} loadingLabel="Starting Auto Run..." />}

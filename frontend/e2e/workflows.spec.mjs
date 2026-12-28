@@ -270,6 +270,26 @@ async function launchApp(page, options = {}) {
         reset_required: false,
       });
     }
+    if (pathname === "/api/jobs" && method === "POST" && options.autoRunRunning) {
+      return json({ job_id: "active-test-job" });
+    }
+    if (pathname === "/api/jobs/active-test-job/updates" && options.autoRunRunning) {
+      return json({
+        job: { id: "active-test-job", status: "running", options: { dry_run: false, remove_completed_from_selection: false } },
+        items: [{ id: 1, path: comicPath, status: "running" }],
+        events: [
+          { id: 1, event_type: "item_started", payload: { item_id: 1 } },
+          { id: 2, event_type: "item_activity", payload: { item_id: 1, message: "Series candidates retrieved" } },
+          { id: 3, event_type: "item_activity", payload: { item_id: 1, message: "Series matched" } },
+          { id: 4, event_type: "item_activity", payload: { item_id: 1, message: "Issue candidates compared" } },
+          { id: 5, event_type: "item_activity", payload: { item_id: 1, message: "Checking cover evidence" } },
+          { id: 6, event_type: "item_activity", payload: { item_id: 1, message: "Previous comic saved successfully" } },
+        ],
+        next_after_id: 6,
+        has_more: false,
+        reset_required: false,
+      });
+    }
     if (pathname === "/api/jobs" && method === "GET" && options.autoRunHistory) {
       return json({ jobs: options.autoRunHistory.jobs });
     }
@@ -733,6 +753,35 @@ test("Auto Run uses configuration and activity panels without duplicating select
       && request.body?.items?.[0]?.path === comicPath
       && request.body?.options?.dry_run === false
   )).toBe(true);
+});
+
+test("Auto Run running view focuses on the current comic and keeps workspace navigation locked", async ({ page }) => {
+  await launchApp(page, { autoRunRunning: true });
+  await openComic(page);
+  await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await clickWorkspaceOption(page, "Start");
+
+  const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
+  await expect(autoRun).toBeVisible();
+  await expect(autoRun.locator(".auto-run-running-state")).toHaveText("Running");
+  await expect(autoRun.getByText("Current Comic", { exact: true })).toBeVisible();
+  await expect(autoRun.getByText(comicPath.split(/[\\/]/).pop(), { exact: true })).toBeVisible();
+  await expect(autoRun.locator(".auto-run-current-comic").getByText("Series matched", { exact: true })).toBeVisible();
+  await expect(autoRun.getByText("Checking issues", { exact: true })).toBeVisible();
+  await expect(autoRun.getByRole("heading", { name: "Identification Stages" })).toBeVisible();
+  await expect(autoRun.locator(".auto-run-running-stage")).toHaveCount(3);
+  await expect(autoRun.getByText("Done", { exact: true })).toBeVisible();
+  await expect(autoRun.getByText("In Progress", { exact: true })).toBeVisible();
+  await expect(autoRun.getByText("Pending", { exact: true })).toBeVisible();
+  await expect(autoRun.locator(".auto-run-running-stage").filter({ hasText: "Compare & Save" })).toContainText("Pending");
+  await expect(autoRun.getByRole("heading", { name: "Live Activity" })).toBeVisible();
+  await expect(autoRun.getByText("Checking cover evidence", { exact: true })).toBeVisible();
+  await expect(autoRun.getByText("Previous comic saved successfully", { exact: true })).toBeVisible();
+  await expect(autoRun.getByText("Run configuration", { exact: true })).toHaveCount(0);
+  await expect(autoRun.getByRole("progressbar")).toHaveCount(0);
+  await expect(autoRun.getByText(/completed · \d+%/)).toHaveCount(0);
+  await expectWorkspaceNavigationLock(page, true);
 });
 
 test("Auto Run status labels are cleared when leaving its workspace", async ({ page }) => {
