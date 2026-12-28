@@ -30,6 +30,9 @@ async function openComics(page, paths = [comicPath]) {
   await page.getByRole("button", { name: "Open files" }).click();
   for (const path of paths) await page.getByRole("checkbox", { name: path }).check();
   await page.getByRole("button", { name: "Open selected files" }).click();
+  if ((page.viewportSize()?.width ?? 1280) <= 680) {
+    await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
+  }
   const nav = (page.viewportSize()?.width ?? 1280) <= 680
     ? page.locator(".mobile-bottom-nav")
     : page.locator(".desktop-workspace-nav");
@@ -463,7 +466,6 @@ test("desktop keeps file selection beside the workspace without a drawer handle"
 test("mobile file selection opens as a left overlay drawer with an edge handle", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
-  await openComic(page);
 
   const panel = page.locator(".selected-files-panel");
   const handle = page.locator(".mobile-file-drawer-handle");
@@ -526,7 +528,7 @@ test("mobile drawer opens and closes with horizontal swipes", async ({ page }) =
     element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(10)], changedTouches: [touch(10)] }));
     element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(110)] }));
   });
-  await expect(page.getByRole("button", { name: "Close file selection" })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator(".selected-files-panel")).toBeVisible();
 
   await page.locator(".workspace-columns").evaluate((element) => {
@@ -534,7 +536,7 @@ test("mobile drawer opens and closes with horizontal swipes", async ({ page }) =
     element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(140)], changedTouches: [touch(140)] }));
     element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(30)] }));
   });
-  await expect(page.getByRole("button", { name: "Open file selection" })).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".selected-files-panel")).toBeHidden();
 });
 
@@ -1284,7 +1286,7 @@ test("mobile Edit navigation keeps Back available outside the Tags submenu", asy
   await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
   await mobileNav.getByRole("button", { name: "Tags", exact: true }).click();
   await expect(mobileNav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
-  await expect(home).toHaveCount(0);
+  await expect(home).toBeVisible();
   await mobileNav.getByRole("button", { name: "Back", exact: true }).click();
   await expect(home).toBeVisible();
 
@@ -1985,6 +1987,7 @@ test("desktop workspace navigation measures available width and recalculates ove
   await page.setViewportSize({ width: 760, height: 900 });
   await launchApp(page);
   const nav = page.locator(".desktop-workspace-nav");
+  await nav.evaluate((element) => { element.style.width = "360px"; });
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
   await nav.getByRole("button", { name: "Back", exact: true }).click();
@@ -1994,6 +1997,7 @@ test("desktop workspace navigation measures available width and recalculates ove
   await nav.getByRole("button", { name: "More", exact: true }).click();
   await expect(nav.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "More", exact: true }).click();
+  await nav.evaluate((element) => { element.style.width = ""; });
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(5);
   await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);

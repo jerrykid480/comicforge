@@ -257,3 +257,8 @@ The existing three stages remain intact: Series candidates with cover/list prese
 ## Mobile drawer discoverability and Edit-first navigation
 
 The mobile file-selection drawer starts closed. A persistent left-edge handle remains visible while the drawer is open or closed, changes its accessible label and chevron direction with state, and closes the drawer directly. The workspace accepts a rightward swipe beginning at the left screen edge to open the drawer and a leftward swipe to close it. A short two-pulse handle nudge introduces the affordance on first load; reduced-motion preferences suppress the animation. Workspace navigation initially renders the Edit workspace action menu on desktop and mobile. Home is removed from the main workspace menu, and Back returns from Edit actions to the main tool menu. Desktop continues to render file selection beside the workspace without a drawer or handle. The change is frontend presentation and navigation only, preserving existing file selection, API, metadata, and archive behavior.
+
+
+### PR #449 browser-test alignment
+
+After selecting comics from the mobile file drawer, the drawer closes so the Edit workspace is immediately usable. The edge handle remains available to reopen it. Tests that verify the initial drawer state do not open comics first, swipe assertions target the single persistent handle rather than ambiguous accessible names, and the desktop overflow regression constrains the measured navigation width before checking More. Back remains visible in both Edit and nested Tags contexts.

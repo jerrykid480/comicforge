@@ -86,9 +86,9 @@ function AppContent() {
   const [failedCoverPath, setFailedCoverPath] = useState<string | null>(null);
   const [coverLightboxOpen, setCoverLightboxOpen] = useState(false);
   const [inspecting, setInspecting] = useState(false);
-  const [mobileFilesOpen, setMobileFilesOpen] = useState(false);
+  const [mobileFilesOpen, setMobileFilesOpen] = useState(true);
   const mobileFileDrawerTouchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit">("edit");
+  const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit">("home");
   useLayoutEffect(() => {
     const nav = isDesktop ? desktopWorkspaceNavRef.current : mobileWorkspaceNavRef.current;
     const measure = isDesktop ? desktopWorkspaceMeasureRef.current : mobileWorkspaceMeasureRef.current;
@@ -143,7 +143,7 @@ function AppContent() {
   function navigateBackMenuContext() {
     const previous = menuContextHistory.back("main");
     applyMenuContext(previous);
-    setMobileFilesOpen(false);
+    setMobileFilesOpen(previous === "main");
   }
   const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -1857,7 +1857,7 @@ function AppContent() {
     </>
   ) : (
     <>
-      {renderMenuOptionButton("back", workspaceNavigationLocked)}
+      {renderMenuOptionButton("home", workspaceNavigationLocked)}
       {renderMenuOptionButton("identify", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen)}
       {renderMenuOptionButton("tags", workspaceNavigationLocked)}
       {renderMenuOptionButton("save", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending)}
@@ -2120,43 +2120,41 @@ function AppContent() {
           <nav ref={desktopWorkspaceNavRef} className="desktop-workspace-nav" aria-label="Desktop workspace">{renderContextualWorkspaceNavigation(false)}</nav>
 
         {error && <p className="error-message" role="alert">{error}</p>}
-        <section
-          className={"workspace-columns" + (workspaceNavigationLocked ? " auto-run-locked" : "")}
-          onTouchStart={(event: TouchEvent<HTMLElement>) => {
-            if (isDesktop) return;
-            const touch = event.touches[0];
-            if (touch) mobileFileDrawerTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
-          }}
-          onTouchEnd={(event: TouchEvent<HTMLElement>) => {
-            if (isDesktop) return;
-            const start = mobileFileDrawerTouchStartRef.current;
-            const touch = event.changedTouches[0];
-            mobileFileDrawerTouchStartRef.current = null;
-            if (!start || !touch || Math.abs(touch.clientY - start.y) >= 90) return;
-            const deltaX = touch.clientX - start.x;
-            if (!mobileFilesOpen && start.x <= 48 && deltaX > 64) setMobileFilesOpen(true);
-            else if (mobileFilesOpen && deltaX < -64) setMobileFilesOpen(false);
-          }}
-        >
+        <section className={"workspace-columns" + (workspaceNavigationLocked ? " auto-run-locked" : "")}>
           {!isDesktop && mobileFilesOpen && <button
             type="button"
             className="mobile-file-drawer-backdrop"
             aria-label="Close file selection"
             onClick={() => setMobileFilesOpen(false)}
           />}
-          {!isDesktop && <button
+          {!isDesktop && !mobileFilesOpen && <button
             type="button"
-            className={"mobile-file-drawer-handle" + (mobileFilesOpen ? " is-open" : "")}
-            aria-label={mobileFilesOpen ? "Close file selection" : "Open file selection"}
+            className="mobile-file-drawer-handle"
+            aria-label="Open file selection"
             aria-controls="mobile-file-selection-drawer"
-            aria-expanded={mobileFilesOpen}
-            title={mobileFilesOpen ? "Close file selection" : "Open file selection"}
-            onClick={() => setMobileFilesOpen((open) => !open)}
+            aria-expanded="false"
+            title="Open file selection"
+            onClick={() => setMobileFilesOpen(true)}
           ><span className="mobile-file-drawer-grip"><ChevronRight size={17} aria-hidden="true" /></span></button>}
           <aside
             id="mobile-file-selection-drawer"
             className={"selected-files-panel" + (!isDesktop && mobileFilesOpen ? " mobile-drawer-open" : "")}
             aria-label="File selection"
+            onTouchStart={(event: TouchEvent<HTMLElement>) => {
+              if (isDesktop) return;
+              const touch = event.touches[0];
+              if (touch) mobileFileDrawerTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+            }}
+            onTouchEnd={(event: TouchEvent<HTMLElement>) => {
+              if (isDesktop) return;
+              const start = mobileFileDrawerTouchStartRef.current;
+              const touch = event.changedTouches[0];
+              mobileFileDrawerTouchStartRef.current = null;
+              if (!start || !touch) return;
+              const deltaX = touch.clientX - start.x;
+              const deltaY = touch.clientY - start.y;
+              if (deltaX < -64 && Math.abs(deltaY) < 90) setMobileFilesOpen(false);
+            }}
             style={workspaceNavigationLocked ? { pointerEvents: "none", opacity: 0.55 } : undefined}
           >
             <div className="column-heading selected-files-heading">
