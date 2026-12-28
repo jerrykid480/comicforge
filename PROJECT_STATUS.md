@@ -350,3 +350,8 @@ A user-reported CBZ metadata save failed because a retained legacy `<writer>` el
 ## Bulk Edit close control, 2026-12-27
 
 The completed Bulk Edit footer no longer shows a redundant Done button. The existing header X remains the single close control after processing completes. A Playwright regression test verifies the completed state and closes the editor through the X.
+
+
+## Owner-approved production redesign migration
+
+The user approved moving the responsive ComicForge redesign into the production application. PR #433 begins the migration with the shared frontend navigation library, stable action dispatch, labeled responsive More overflow, removal of the obsolete Actions mode and duplicate file-toolbar controls, regression coverage, and a screen-by-screen architecture/integration plan in `docs/REDESIGN_MIGRATION.md`. The production migration reuses existing mapped-folder, metadata, ComicVine, Auto Run jobs, Bulk Edit, Rename, Move, Activity Center, Settings and cache APIs/services. No new database schema is introduced in this navigation phase. Remaining visual parity work is split into Home/Edit, Identify, multi-file workspaces, Activity/Settings, and final control-audit phases. PR #433 must pass CI and merge before dependent phases begin.
