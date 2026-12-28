@@ -1,3 +1,5 @@
+**Production redesign migration, Phase 2 Edit layout:** Active. The latest follow-up moves the comic cover and six read-only summary facts above the full-width metadata editor and aligns tab presentation order with the mockup. Backend metadata definitions and validation remain unchanged. Desktop/mobile layout parity and tab order have Playwright coverage; broader Phase 2 review remains open.
+
 **Production redesign migration, Phase 2:** Active. The latest focused follow-up adds lazy cover thumbnails and inspection-derived Series, issue, and year context to the production comic selection rows, reusing the existing cover-preview endpoint without backend or persistence changes. The wider Home/file-panel and five-group metadata-editor parity review remains outstanding.
 
 **Rename filename editing and Official Series copy control:** Completed in merged PR #402. Per-comic filename overrides remain local to the rename preview, preserve the source archive extension, and are revalidated by the backend before apply. The Series copy icon is visible only while the Official Series editor is expanded, beside its edit pencil.
@@ -280,3 +282,4 @@ Live metadata-save integration coverage now targets Save in the canonical `.desk
 PR #433 is merged as `be3f7106b8b623b36883f1efc0a93b593f505d42`. Post-merge Application CI run #2083 passed all 12 jobs. The canonical frontend menu library, action registry, shared desktop/mobile contextual menus, labeled More overflow, and legacy Actions/toolbar removal are in production.
 
 The Phase 2 Home/Edit audit confirms the existing file picker, mapped-folder APIs, inspection workflow, single selected-comics list, backend-defined metadata groups, and metadata save/draft integrations should be retained. Focused Home/Edit corrections align the initial empty state with the mockup's "Choose comics to edit" guidance and display "Select File for Edit" in the single-comic workspace or "Select Files for Action" in multi-file workspaces on desktop and mobile, with Playwright regression coverage. Phase 2 remains in progress pending full visual parity review and workflow verification.
+undefined
