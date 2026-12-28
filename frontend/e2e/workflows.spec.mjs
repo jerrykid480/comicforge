@@ -43,27 +43,44 @@ async function openComic(page, path = comicPath) {
   await openComics(page, [path]);
 }
 
+const workspaceOptionIds = {
+  "Edit": "edit",
+  "Identify": "identify",
+  "Tags": "tags",
+  "Save": "save",
+  "Auto Run": "auto-run",
+  "Bulk Edit": "bulk-edit",
+  "Rename": "rename",
+  "Move": "move",
+  "Start": "start",
+  "Refresh Preview": "refresh-preview",
+};
+
 function workspaceNavigation(page) {
   return (page.viewportSize()?.width ?? 1280) <= 680
     ? page.locator(".mobile-bottom-nav")
     : page.locator(".desktop-workspace-nav");
 }
 
+function workspaceOptionSelector(label) {
+  const optionId = workspaceOptionIds[label];
+  if (!optionId) throw new Error(`No stable workspace option ID registered for: ${label}`);
+  return `[data-workspace-option="${optionId}"]`;
+}
+
 async function workspaceOptionLocator(page, label) {
   const nav = workspaceNavigation(page);
-  const menu = nav.getByRole("menu", { name: "More workspace options" });
-  if (await menu.isVisible()) {
-    const existingMenuOption = menu.getByRole("menuitem", { name: label, exact: true });
-    if (await existingMenuOption.count()) return existingMenuOption;
-  }
-
-  const directOption = nav.getByRole("button", { name: label, exact: true });
+  const selector = workspaceOptionSelector(label);
+  const directOption = nav.locator(`:scope > ${selector}`);
   if (await directOption.count()) return directOption;
 
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
-  if (!(await menu.isVisible())) await moreButton.click();
-  const menuOption = menu.getByRole("menuitem", { name: label, exact: true });
+  const menu = nav.getByRole("menu", { name: "More workspace options" });
+  if (!(await menu.isVisible())) {
+    const moreButton = nav.getByRole("button", { name: "More", exact: true });
+    await expect(moreButton).toBeVisible();
+    await moreButton.click();
+  }
+  const menuOption = menu.locator(selector);
   await expect(menuOption).toBeVisible();
   return menuOption;
 }
@@ -97,7 +114,8 @@ async function startWorkspaceAction(page, label) {
 
 async function hasWorkspaceOption(page, label) {
   const nav = workspaceNavigation(page);
-  if (await nav.getByRole("button", { name: label, exact: true }).count()) return true;
+  const selector = workspaceOptionSelector(label);
+  if (await nav.locator(`:scope > ${selector}`).count()) return true;
 
   const menu = nav.getByRole("menu", { name: "More workspace options" });
   const menuWasAlreadyOpen = await menu.isVisible();
@@ -106,7 +124,7 @@ async function hasWorkspaceOption(page, label) {
     if (!(await moreButton.count())) return false;
     await moreButton.click();
   }
-  const optionExists = (await menu.getByRole("menuitem", { name: label, exact: true }).count()) > 0;
+  const optionExists = (await menu.locator(selector).count()) > 0;
   if (!menuWasAlreadyOpen && await menu.isVisible()) await moreButton.click();
   return optionExists;
 }
