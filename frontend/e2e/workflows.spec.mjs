@@ -67,11 +67,15 @@ function workspaceOptionSelector(label) {
   if (!optionId) throw new Error(`No stable workspace option ID registered for: ${label}`);
   return `[data-workspace-option="${optionId}"]`;
 }
+function visibleWorkspaceOptionSelector(label) {
+  if (label === "Start") return ".workspace-menu-start:visible";
+  return `[data-workspace-visible-option="${workspaceOptionIds[label]}"]`;
+}
 
 async function workspaceOptionLocator(page, label) {
   const nav = workspaceNavigation(page);
   const selector = workspaceOptionSelector(label);
-  const directOption = nav.locator(`[data-workspace-visible-option="${workspaceOptionIds[label]}"]`);
+  const directOption = nav.locator(visibleWorkspaceOptionSelector(label));
   if (await directOption.count()) return directOption;
 
   const menu = nav.getByRole("menu", { name: "More workspace options" });
@@ -115,7 +119,7 @@ async function startWorkspaceAction(page, label) {
 async function hasWorkspaceOption(page, label) {
   const nav = workspaceNavigation(page);
   const selector = workspaceOptionSelector(label);
-  if (await nav.locator(`[data-workspace-visible-option="${workspaceOptionIds[label]}"]`).count()) return true;
+  if (await nav.locator(visibleWorkspaceOptionSelector(label)).count()) return true;
 
   const menu = nav.getByRole("menu", { name: "More workspace options" });
   const menuWasAlreadyOpen = await menu.isVisible();
