@@ -1490,3 +1490,23 @@ test("desktop workspace navigation shows the same five primary options without u
   await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
 });
+
+
+test("mobile Move waits for file selection before opening its existing workspace", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page, { secondComic: true });
+  await openComic(page);
+  const nav = page.locator(".mobile-bottom-nav");
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+
+  await moreButton.click();
+  await nav.getByRole("menuitem", { name: "Move", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
+
+  await moreButton.click();
+  await nav.getByRole("menuitem", { name: "Move", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Move selected comics" })).toBeVisible();
+});
