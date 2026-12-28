@@ -478,6 +478,16 @@ test("mobile file selection opens as a left overlay drawer with an edge handle",
   await backdrop.click({ position: { x: 380, y: 420 } });
   await expect(panel).toBeHidden();
   await expect(handle).toBeVisible();
+
+  await handle.click();
+  await panel.evaluate((element) => {
+    const start = new Touch({ identifier: 1, target: element, clientX: 220, clientY: 420 });
+    const end = new Touch({ identifier: 1, target: element, clientX: 120, clientY: 425 });
+    element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [start], changedTouches: [start] }));
+    element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [end] }));
+  });
+  await expect(panel).toBeHidden();
+  await expect(handle).toBeVisible();
 });
 
 test("mobile Edit keeps the cover and metadata in one section without the duplicate summary", async ({ page }) => {
