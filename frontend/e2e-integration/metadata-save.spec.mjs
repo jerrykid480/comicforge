@@ -12,11 +12,13 @@ test("real browser saves ComicInfo metadata through the live API and archive", a
 
   await expect(page.locator(".detail-heading .eyebrow")).toHaveText("EDIT WORKSPACE");
   await expect(page.locator(".detail-heading h2, .detail-heading-subtitle")).toHaveCount(0);
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Edit", exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
   const seriesField = page.getByLabel("Series", { exact: true });
   await expect(seriesField).toBeVisible();
   await seriesField.fill("ComicForge Integration Verified");
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Save", exact: true }).click();
+  await nav.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({
     timeout: 20_000,

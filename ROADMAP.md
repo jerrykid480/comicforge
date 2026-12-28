@@ -1,3 +1,7 @@
+**PR #449 validation follow-up:** Align browser coverage with the closed-after-selection mobile drawer behavior, Back remaining available in the Tags context, and measured desktop overflow under a deliberately constrained navigation width.
+
+**Mobile drawer discoverability and Edit-first navigation, this PR:** Keep a labeled open/close edge handle visible in both drawer states, support left-edge open and drawer close swipes, start closed, and give the handle a brief reduced-motion-aware first-load bounce. Start in the Edit workspace action menu and remove Home from the main workspace menu, using Back to return to the main tool menu. Desktop remains side by side.
+
 **Mobile file-selection drawer, this PR:** Add an edge-mounted pull handle and left overlay drawer for small screens. Keep desktop's permanent side-by-side layout and reuse the existing file-selection panel and state.
 
 **Edit workspace header cleanup, this PR:** Remove series, issue, publisher, and year from the Edit workspace header. Keep the workspace label and use the metadata editor section as the place to view and edit comic metadata.
@@ -290,3 +294,11 @@ Live metadata-save integration coverage now targets Save in the canonical `.desk
 PRs #433 through #443 are merged. PR #443's post-merge Application CI run #2119 passed all 12 jobs. The canonical frontend menu library/action registry, shared fixed-cap responsive navigation, Home/file selection and Edit presentation, inline Identify, shared desktop/mobile batch workspaces, five-tab Bulk Edit, Auto Run/Rename parity, Activity Center retry and Settings persistence are in production. The approved Move interaction remains unchanged. Post-merge Application CI runs #2111, #2117 and #2119 all passed all 12 jobs.
 
 Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is documented in `docs/REDESIGN_CONTROL_AUDIT.md`. PR #443 implements reusable prior-context Back navigation, including unit and Playwright regression coverage. The mockup remains demo-only.
+
+**PR #449 navigation correction:** Align initial menu history with the Edit-first state, use the shared Back option in Edit, and return from Tags and Identify to the correct parent workspace. Keep drawer backdrop and handle browser assertions independently addressable.
+
+
+**PR #449 CI follow-up:** Align active-context assertions with the actual menu model: Edit is a contextual workspace, while the main-menu Edit button is an entry action and is not active while Main is displayed. Scope desktop overflow tests to the accessible navigation element so the hidden measurement clone cannot create strict-locator ambiguity.
+
+
+**PR #449 live integration CI follow-up:** Updated the full-stack browser test to match Edit-first navigation. The metadata field is available immediately after opening a comic, and Save remains in the shared Edit context menu. The test retains its live API and archive persistence checks.

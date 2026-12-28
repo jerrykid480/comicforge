@@ -252,3 +252,28 @@ The metadata tabs follow the approved presentation order: Issue, Credits, Story 
 Completed in merged PR #437 (commit `8e0a8ceea29a1a4f02cfddad342f0fef024fd82b`). Identify renders inside the main Edit workspace panel instead of a blocking modal. The selected-comics file panel remains visible on desktop; mobile shows the same Identify workspace in the detail pane with the existing responsive navigation. The existing Series, Issues and Review stages, provider APIs, rate-limit handling, activity log, explicit proposal confirmation and save-only archive-write boundary are preserved. Desktop and mobile Playwright regressions pass.
 
 The existing three stages remain intact: Series candidates with cover/list presentation and evidence, Issues with verified issue records and a selected-cover preview, and Review with local/provider cover comparison. Search, filtering, provider rate-limit waits, activity logs, candidate selection, and the explicit Use this match action continue to use the existing ComicVine API client and backend routes. Use this match still creates a metadata proposal only; no archive write occurs until the existing metadata save workflow is invoked. No backend, database, archive, or persistence changes are included. Browser coverage verifies inline rendering, desktop/mobile navigation, close behavior, and the existing identification proposal flows.
+
+
+## Mobile drawer discoverability and Edit-first navigation
+
+The mobile file-selection drawer starts closed. A persistent left-edge handle remains visible while the drawer is open or closed, changes its accessible label and chevron direction with state, and closes the drawer directly. The workspace accepts a rightward swipe beginning at the left screen edge to open the drawer and a leftward swipe to close it. A short two-pulse handle nudge introduces the affordance on first load; reduced-motion preferences suppress the animation. Workspace navigation initially renders the Edit workspace action menu on desktop and mobile. Home is removed from the main workspace menu, and Back returns from Edit actions to the main tool menu. Desktop continues to render file selection beside the workspace without a drawer or handle. The change is frontend presentation and navigation only, preserving existing file selection, API, metadata, and archive behavior.
+
+
+### PR #449 browser-test alignment
+
+After selecting comics from the mobile file drawer, the drawer closes so the Edit workspace is immediately usable. The edge handle remains available to reopen it. Tests that verify the initial drawer state do not open comics first, swipe assertions target the single persistent handle rather than ambiguous accessible names, and the desktop overflow regression constrains the measured navigation width before checking More. Back remains visible in both Edit and nested Tags contexts.
+
+
+### Edit-first navigation follow-up
+
+The initial menu-context history is Edit, matching the initial rendered workspace. The Edit action menu uses the shared Back option to return to the main tool menu, the Tags submenu returns to Edit, and Back from an active Identify workspace closes Identify and restores Edit. The drawer backdrop and persistent edge handle remain separate accessible controls so automated and assistive interaction can identify each unambiguously.
+
+
+### CI follow-up: contextual Edit state and desktop overflow selector
+
+The Edit context is represented by its contextual Back, Identify, Tags and Save controls. Returning from Identify is verified by the restored Edit controls, rather than expecting a separate Edit button inside that context. When the main tool menu is shown, its Edit button is an entry action and is not marked active. Desktop responsive-overflow coverage uses the accessible `Desktop workspace` navigation landmark, avoiding the hidden measurement element that shares its styling class.
+
+
+### Live metadata-save integration under Edit-first navigation
+
+The full-stack metadata-save browser test no longer clicks a separate Edit entry after opening a comic. Opening a comic lands directly in the Edit workspace, where metadata fields are already available and Save is provided by the contextual workspace navigation. The integration test verifies the contextual Back and Identify controls, edits the Series field, invokes the shared Save action, and confirms the resulting ComicInfo.xml metadata through the live API.
