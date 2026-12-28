@@ -62,12 +62,11 @@ The shared shell should receive a workspace definition that identifies its heade
 ### Auto Run
 
 - The header identifies the Auto Run Workspace and retains its relevant workspace actions/context.
-- The two content areas are **Current Comic** and **Identification Stages** in this simplified model.
-- Current Comic contains the comic currently being processed and its identification context.
-- Identification Stages communicates the per-comic stages and their states.
-- Overall job progress, percentage, and job-level status remain in Activity Center. Do not duplicate the overall progress display inside this workspace.
+- Auto Run has exactly two workspace panels. **Panel 1** contains both the `current-comic` and `identification-stages` content sections together on the same screen. **Panel 2** is `activity`.
+- The `current-comic` section contains the comic currently being processed and its identification context. The `identification-stages` section communicates the per-comic stages and their states. These are two content sections within panel one, not separate workspace panels or swipe destinations.
+- The `activity` panel shows the event log for the comic currently being processed, including completed, active, and pending steps. It is the second complete workspace panel on narrow screens.
+- Overall Auto Run job progress, percentage, and job-level totals remain in Activity Center. The Activity panel is a per-comic event log, not a duplicate job-progress display.
 - The existing desktop presentation should not be redesigned merely to introduce narrow-screen panel navigation. Preserve established desktop behavior unless inspection demonstrates a necessary change.
-
 ### Identify
 
 - Identify uses exactly two workspace panels beneath the persistent header.
@@ -82,16 +81,21 @@ The shared shell should receive a workspace definition that identifies its heade
 
 ### Edit
 
-- Edit is included as a selectable workspace in the mockup.
-- It uses one full-area **Comic Metadata** panel. The five metadata groups, **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**, are tabs inside that panel, matching the established Edit grouping.
-- Switching metadata groups changes the content within the same panel. These group tabs are not workspace panels and do not participate in the shared panel swipe navigation.
-- The sample fields are illustrative. Preserve the production metadata contract and field-specific controls when mapping the real Edit workspace.
+- Edit remains a one-panel workspace with one full-area **Comic Metadata** panel. It does not display workspace panel tabs, pager controls, or swipe navigation.
+- The single panel now reflects the production Edit interface and visual language: comic identity header, metadata source color legend, five horizontal metadata-group tabs, two-column field layout, dark input/select/textarea controls, field-level helper controls, and the compact save footer.
+- The five groups retain the production order and names: **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**. Switching groups changes only the content inside the same panel.
+- The sample field inventory follows the backend ComicInfo metadata contract, including the Issue fields, all seven credit roles, story/content fields, notes and source fields, and technical metadata. The production-only **Official series name** editor is shown as a contextual field under Series. Page count is read-only; front-cover replacement and page-level metadata are represented in Technical & Pages.
+- Existing/new/replaced metadata colors and unsaved-change indicators are represented in the mockup. The controls demonstrate local presentation only: Save, cover replacement, ComicVine preference controls, and field edits do not call APIs or write archive metadata.
+- Sample values are fictional. Production metadata behavior, field options, validation, proposal selection, cover workflows, and save semantics remain owned by the real Edit implementation and are not reproduced as working backend operations in this static prototype.
 
 ### Bulk Edit
 
-- Keep the workspace header persistent.
-- The mockup uses metadata fields and selected-comic/result context as two conceptual areas.
-- Preserve the established metadata groups, field behavior, selection rules, validation, confirmation, progress ownership, and result handling when mapping the real workspace into the shared structure.
+- Bulk Edit follows the current production `BulkMetadataEditor` composition as one full-area workspace panel. It does not split metadata fields and selected-comic results into separate workspace panels, and it has no workspace swipe navigation.
+- The persistent workspace header identifies the batch operation and selected-comic count. Inside the panel, the production guidance explains that only checked fields are applied, unchecked fields remain unchanged, and a checked blank field clears that field on every selected comic.
+- The five internal metadata tabs follow the backend bulk metadata contract and production labels/order: **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical**. These are tabs inside the single editor, not workspace panel destinations.
+- Each editable field has its own checkbox and input. Inputs remain disabled until their field is selected. The production three-column desktop grid collapses to two columns at tablet widths and one column on narrow screens. Select options and multiline fields follow the backend metadata contract. Read-only Page count and ComicForge-only Official series name are excluded from bulk editing, as in production.
+- The footer reports the number of selected fields and provides Cancel. The mockup also illustrates the production blank-field clearing confirmation and an in-panel progress/results area. In production, progress and individual file outcomes are driven by the batch save operation and Activity Center integration.
+- All values and save results in this prototype are illustrative. The mockup interactions do not call APIs, modify archives, or persist metadata.
 
 ### Rename
 
@@ -160,6 +164,7 @@ These are intentionally not decided by this mockup and must be answered during p
 The mockup is a standalone HTML page with no build step. Validate it by opening `index.html` in a browser and checking:
 
 - All six workspace examples can be selected, including Edit.
+- Edit remains a one-panel workspace at every preview width, with its five internal metadata tabs and production-style editable fields.
 - Desktop shows both panels for two-panel workspaces.
 - Narrow preview shows panel one as one complete screen and panel two as the other complete screen, with tabs and swipe navigation between those two screens only.
 - Identify’s Series, Issue, and Final Review stages stay inside panel two. Edit’s five metadata groups stay inside its single panel.
@@ -259,3 +264,28 @@ The header includes the Activity summary control, with a status indicator. Click
 - Matched the production compact control's rounded rectangular treatment, 42px height, border, spacing, colors, icon, and inline status presentation.
 - Removed the mock-only numeric bubble and restored the production-style Activity / operation label plus status text.
 - Kept the control centered at desktop and mobile widths. The expanded Activity Center behavior is unchanged.
+
+### Rename workspace production-layout alignment
+
+- Rename retains the current production embedded-workspace composition: its own title and close control, a filename-format summary, editable per-file filename previews with validation states, and the result count footer.
+- The entire Filename format summary is one full-width collapsed button. Activating it reveals the format input, issue and volume padding controls, insertable metadata tokens, and live example. The same button can collapse the settings again, and the Done control closes the expanded section.
+- No other Rename workflow or workspace structure is changed. Rename remains a single-panel workspace without swipe navigation. All records and controls are mockup-only and do not rename archive files.
+
+### Move workspace destination-row redesign
+
+- Move remains one workspace panel and follows the production Rename-style embedded layout with a workspace title and close control.
+- Each comic is shown as a compact row: comic title first, then its assigned directory path or a clear “Not assigned” state beneath it.
+- A small folder control at the right of each row opens the directory chooser within the workspace.
+- Choosing a directory immediately updates the selected row and automatically refreshes the displayed destination summary, with no separate refresh action.
+- The chooser includes an optional “Apply to all matching series” checkbox. When selected, the chosen directory is applied to every other selected comic with the same series value, avoiding repetitive per-comic folder selection.
+- The mockup demonstrates the matching-series behavior with two Amazing Spider-Man issues. The chooser and directory choices are illustrative. No filesystem browsing, API calls, or file moves occur in the mockup.
+
+### Identify candidate cover selection update
+
+- Series selection now presents each ComicVine candidate as a cover-led card, with series title, start year, publisher, issue count, ComicVine volume ID, match evidence, and score. The layout reflects the production Covers/List result pattern, with Covers represented as the primary visual choice.
+- Issue selection now presents a selectable issue list with cover thumbnails and publication details, alongside a larger preview of the selected issue cover. Selecting another issue updates the preview and its identifying details.
+- Final Review compares the local archive cover with the selected ComicVine issue cover before the explicit acceptance action.
+- The mockup uses externally hosted sample comic cover images so the visual comparison is realistic, but these are illustrative examples rather than live ComicVine responses. The production application continues to use the image URLs returned with its ComicVine volume and issue candidates. The sample images are sourced from Image Comics, DC Universe, and representative comic retailer/editorial image pages.
+- All three identification stages remain inside the existing second workspace panel. They do not become additional workspace swipe destinations.
+
+- Sample cover references used by the prototype: [Saga #68, Image Comics](https://imagecomics.com/comics/releases/saga-68), [Saga #67, Image Comics](https://imagecomics.com/comics/releases/saga-67), [Saga #66, Image Comics](https://imagecomics.com/comics/releases/saga-66-mr), [Saga series cover reference](https://comicspriceguide.com/titles/saga/1-2nd/ynwsmv), [Saga Book One cover reference](https://flippedpages.com/products/saga-volume-2-by-brian-k-vaughan-fiona-staples-3rd-print-2014-image-comics-copy), and [The Saga of the Swamp Thing #1, DC Universe](https://www.dcuniverseinfinite.com/comics/book/the-saga-of-the-swamp-thing-1982-1/47c52caf-483a-4d25-bca6-906499552352). These references are for mockup imagery only.
