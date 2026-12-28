@@ -72,6 +72,25 @@ async function startWorkspaceAction(page, label) {
     .getByRole("menuitem", { name: label, exact: true }).click();
 }
 
+test("Auto Run keeps options after its explicit More marker inside More", async ({ page }) => {
+  await launchApp(page);
+  await startWorkspaceAction(page, "Auto Run");
+
+  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  await expect(nav.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  await expect(moreButton).toBeVisible();
+  await moreButton.click();
+
+  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
+  for (const label of ["Bulk Edit", "Rename", "Move"]) {
+    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(moreMenu.getByRole("menuitem", { name: "Edit", exact: true })).toHaveCount(0);
+});
+
 test("Edit Tags stays disabled until a comic is selected on desktop", async ({ page }) => {
   await launchApp(page);
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
