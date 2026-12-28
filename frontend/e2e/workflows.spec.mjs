@@ -270,27 +270,20 @@ async function launchApp(page, options = {}) {
         reset_required: false,
       });
     }
-    if (pathname === "/api/jobs" && method === "GET" && options.autoRunActive) {
-      return json({ jobs: [{ id: "active-test-job", status: "running" }] });
+    if (pathname === "/api/jobs" && method === "POST" && options.autoRunRunning) {
+      return json({ job_id: "active-test-job" });
     }
-    if (pathname === "/api/jobs/active-test-job" && method === "GET" && options.autoRunActive) {
+    if (pathname === "/api/jobs/active-test-job/updates" && options.autoRunRunning) {
       return json({
         job: { id: "active-test-job", status: "running", options: { dry_run: false, remove_completed_from_selection: false } },
-        items: [{
-          id: 1,
-          path: comicPath,
-          status: "running",
-          result: { activity: ["Series candidates retrieved", "Issue candidates compared", "Checking cover evidence"] },
-        }],
-        last_event_id: 3,
-      });
-    }
-    if (pathname === "/api/jobs/active-test-job/updates" && options.autoRunActive) {
-      return json({
-        job: { id: "active-test-job", status: "running", options: { dry_run: false, remove_completed_from_selection: false } },
-        items: [],
-        events: [],
-        next_after_id: 3,
+        items: [{ id: 1, path: comicPath, status: "running" }],
+        events: [
+          { id: 1, event_type: "item_started", payload: { item_id: 1 } },
+          { id: 2, event_type: "item_activity", payload: { item_id: 1, message: "Series candidates retrieved" } },
+          { id: 3, event_type: "item_activity", payload: { item_id: 1, message: "Issue candidates compared" } },
+          { id: 4, event_type: "item_activity", payload: { item_id: 1, message: "Checking cover evidence" } },
+        ],
+        next_after_id: 4,
         has_more: false,
         reset_required: false,
       });
@@ -761,9 +754,10 @@ test("Auto Run uses configuration and activity panels without duplicating select
 });
 
 test("Auto Run running view focuses on the current comic and keeps workspace navigation locked", async ({ page }) => {
-  await launchApp(page, { autoRunActive: true });
+  await launchApp(page, { autoRunRunning: true });
   await openComic(page);
   await startWorkspaceAction(page, "Auto Run");
+  await clickWorkspaceOption(page, "Start");
 
   const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
   await expect(autoRun).toBeVisible();
