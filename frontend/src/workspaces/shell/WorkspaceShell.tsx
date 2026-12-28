@@ -129,6 +129,7 @@ export function WorkspaceShell({
     const start = swipeStartRef.current;
     swipeStartRef.current = null;
     if (!start || start.pointerId !== event.pointerId || isWide || panels.length < 2) return;
+    if (event.target instanceof Element && event.target.closest(SWIPE_EXCLUDED_SELECTOR)) return;
 
     const deltaX = event.clientX - start.x;
     const deltaY = event.clientY - start.y;
