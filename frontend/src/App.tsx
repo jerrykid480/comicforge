@@ -553,7 +553,6 @@ function AppContent() {
     const changed = previousWorkspaceSelectionKey.current !== selectedBulkPathsKey;
     previousWorkspaceSelectionKey.current = selectedBulkPathsKey;
     if (!changed) return;
-    if (desktopSection !== "edit") setMobileFilesOpen(selectedBulkCount === 0);
     if (desktopSection === "auto-run") setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= MAX_BULK_COMIC_ITEMS);
     else if (desktopSection === "bulk-edit") setBulkEditOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
     else if (desktopSection === "rename") {

@@ -1951,6 +1951,7 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await startMobileWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
   const autoRunWorkspace = page.getByRole("region", { name: "Auto Run Workspace" });
   await expect(autoRunWorkspace).toBeVisible();
   await expect(autoRunWorkspace.getByText("Run configuration", { exact: true })).toBeVisible();
@@ -1963,6 +1964,7 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await startMobileWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
   await expect(page.getByRole("region", { name: "Bulk Edit Workspace" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Bulk edit comics" })).toHaveCount(0);
