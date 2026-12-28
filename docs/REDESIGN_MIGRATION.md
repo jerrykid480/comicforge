@@ -1,7 +1,5 @@
 # Production Redesign Migration
 
-**Current navigation correction:** The Edit workspace menu contains Identify, Tags, Save, Auto Run, Bulk Edit, Rename, and Move. Back is removed from Edit and retained in the nested Tags menu. Both main and Edit menus use measured responsive overflow.
-
 **Status:** Owner-approved. Phases 1 through 6 are complete and merged. Phase 6 control audit and reusable Back navigation were completed in PR #443 (`53e36b23ec09005bd5280d33813d82cc559690c1`). Post-merge Application CI run #2119 passed all 12 jobs.  
 **Design reference:** `mockups/site/index.html` and `mockups/menu-designer/`.  
 **Production source of truth:** Current frontend, backend APIs/services, database ownership records, and verified tests.

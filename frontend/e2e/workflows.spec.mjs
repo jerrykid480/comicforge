@@ -534,7 +534,7 @@ test("mobile Edit-first navigation keeps Open files and Open dir actions visible
   await launchApp(page);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("button", { name: "Open file selection" })).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator(".mobile-bottom-nav").getByRole("button", { name: "Back", exact: true })).toBeVisible();
+  await expect(page.locator(".mobile-bottom-nav").getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Open file selection" }).click();
   await expect(page.locator(".selected-files-heading h2")).toHaveText("Select File for Edit");
 
@@ -1885,6 +1885,7 @@ test("desktop and mobile render all seven Edit options and keep Back in Tags onl
   for (const label of ["Identify", "Tags", "Save", "Auto Run", "Bulk Edit", "Rename", "Move"]) {
     await expect(mobileNav.getByRole("button", { name: label, exact: true }).or(mobileMore.getByRole("menuitem", { name: label, exact: true }))).toHaveCount(1);
   }
+  await mobileNav.getByRole("button", { name: "More", exact: true }).click();
   await page.setViewportSize({ width: 1280, height: 900 });
   const desktopNav = page.locator(".desktop-workspace-nav");
   await expect(desktopNav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
@@ -1955,7 +1956,6 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await openComics(page, [comicPath, secondComicPath]);
   const nav = page.locator(".mobile-bottom-nav");
 
-  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await startMobileWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
@@ -1969,7 +1969,6 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await expect(page.getByRole("dialog", { name: "Auto Run" })).toHaveCount(0);
   await page.getByRole("button", { name: "Close Auto Run" }).click();
 
-  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await startMobileWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
@@ -1985,7 +1984,6 @@ test("mobile Rename filename settings expand inside the shared workspace", async
   await openComic(page);
 
   const nav = page.locator(".mobile-bottom-nav");
-  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await startMobileWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startMobileWorkspaceAction(page, "Rename");
@@ -2002,7 +2000,6 @@ test("mobile Move waits for file selection before opening its existing workspace
   await launchApp(page, { secondComic: true });
   await openComics(page, [comicPath, secondComicPath]);
   const nav = page.locator(".mobile-bottom-nav");
-  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();

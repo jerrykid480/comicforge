@@ -535,9 +535,6 @@ function AppContent() {
     }
   }
 
-  type WorkspaceAction = "home" | "edit" | "auto-run" | "bulk-edit" | "rename" | "move";
-
-  const workspaceActionItems = MAIN_WORKSPACE_MENU_OPTIONS;
 
   function returnToEditWorkspace() {
     if (workspaceNavigationLocked) return;
@@ -609,9 +606,6 @@ function AppContent() {
     dispatchMenuAction(menuActionRegistry, MENU_OPTION_LIBRARY[optionId].actionId);
   };
 
-  function handleWorkspaceAction(action: WorkspaceAction) {
-    runMenuOption(action);
-  }
   const handleMetadataDraftChange = useCallback((path: string, draft: PendingMetadataDraft | null) => {
     setPendingMetadataChanges((current) => {
       if (!draft) {
