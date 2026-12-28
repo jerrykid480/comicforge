@@ -19,10 +19,10 @@
 ## Verified current implementation facts
 
 - Current source baseline: `main` at `161d4eb260b096d8747431cf9cc992dc76303f59`.
-- Main mobile navigation: Home, Edit, Actions.
+- Main mobile navigation: Edit, Auto Run, Bulk Edit, Rename, Move.
 - Mobile Edit navigation: Home, Identify, Tags, Save.
 - Nested Edit Tags navigation: Back, Reject Changes, Clear All Tags, Delete XML.
-- Mobile Actions navigation: Home, Auto Run, Bulk Edit, Rename, Move.
+- The Edit menu: Home, Identify, Tags, Save.
 - Desktop workspace navigation: Edit, Auto Run, Bulk Edit, Rename, Move.
 - Activity Center and Settings are header controls.
 - Actions mode reuses the existing comic list for multi-selection.
