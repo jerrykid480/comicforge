@@ -93,6 +93,9 @@ test("horizontal touch swipes change panels but vertical gestures and controls d
 
   await swipe(shell.getByTestId("increment"), { x: 320, y: 300 }, { x: 160, y: 300 });
   await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+
+  await swipe(shell.getByTestId("workspace-header"), { x: 320, y: 300 }, { x: 160, y: 300 });
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
 });
 
 test("single-panel workspaces do not show panel navigation", async ({ page }) => {
