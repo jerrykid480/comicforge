@@ -3,10 +3,10 @@ import { createPortal } from "react-dom";
 import { CheckCircle2, CircleAlert, Clock3, ChevronDown, ChevronRight, X } from "lucide-react";
 import { MENU_OPTION_LIBRARY } from "../navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "../navigation/menuActionRegistry";
-
-const ActivityIcon = MENU_OPTION_LIBRARY["activity-center"].icon;
 import { useActivity } from "./ActivityContext";
 import type { ActivityItem, AutoRunItem } from "./activityTypes";
+
+const ActivityIcon = MENU_OPTION_LIBRARY["activity-center"].icon;
 
 type JobSnapshot={job?:{options?:{dry_run?:boolean}};items:AutoRunItem[]};
 const outcomeDetails=(item:AutoRunItem,dryRun:boolean)=>{
