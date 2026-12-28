@@ -50,7 +50,7 @@ const isActive=([id])=>id===activeId||(id==="tags"&&state.tagsOpen);
 const renderLayout=(limit)=>{
 const visible=items.slice(0,limit),overflow=items.slice(limit),activeInMore=overflow.some(isActive);
 const button=([id,icon,label])=>'<button data-menu="'+id+'" class="'+(isActive([id])?"active":"")+'"><span>'+icon+'</span><span>'+label+'</span></button>';
-const more=overflow.length?'<div class="nav-more"><button class="nav-more-trigger '+(activeInMore?"active":"") + '" data-more-toggle aria-expanded="'+(!!state.moreOpen)+'"><span>⋯</span><span>More</span></button><div class="nav-more-menu" '+(state.moreOpen?"":"hidden")+'">'+overflow.map(button).join("")+'</div></div>':"";
+const more=overflow.length?'<div class="nav-more"><button class="nav-more-trigger '+(activeInMore?"active":"") + '" data-more-toggle aria-expanded="'+(!!state.moreOpen)+'"><span>⋯</span><span>More</span></button><div class="nav-more-menu" '+(state.moreOpen?"":"hidden")+'>'+overflow.map(button).join("")+'</div></div>':"";
 return visible.map(button).join("")+more;
 };
 $("#desktopNav").innerHTML=renderLayout(5);
