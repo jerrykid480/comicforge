@@ -1464,9 +1464,18 @@ test("responsive workspace navigation replaces Actions with a labeled More overf
   await expect(moreButton).toHaveClass(/active/);
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.locator(".selected-file-row").filter({ hasText: comicPath })).toHaveClass(/selected-for-action/);
+  await expect(page.locator(".selected-file-row").filter({ hasText: secondComicPath })).toHaveClass(/selected-for-action/);
   await expect(page.getByRole("button", { name: "Select All" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Clear Selection" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Rename selected comics" })).toHaveCount(0);
+
+  // On mobile, keep the file list available while selecting multiple comics.
+  // Tapping the active menu option again launches the selected tool.
+  await moreButton.click();
+  await nav.getByRole("menuitem", { name: "Rename", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Rename selected comics" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
 });
 

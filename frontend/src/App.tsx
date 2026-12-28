@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, MoreHorizontal, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
+import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
-import { MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, getResponsiveWorkspaceMenu, type MenuOptionId } from "./navigation/menuOptionLibrary";
+import { MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, getResponsiveWorkspaceMenu, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import MoveWorkspace from "./MoveWorkspace";
@@ -413,32 +413,32 @@ function AppContent() {
     // Auto Run can be selected before any comics are checked. Open it as soon
     // as the desktop selection becomes valid, rather than leaving the empty
     // state visible after the user selects comics.
-    if (desktopSection === "auto-run" && !autoRunOpen
+    if (isDesktop && desktopSection === "auto-run" && !autoRunOpen
         && selectedBulkCount > 0 && selectedBulkCount <= MAX_BULK_COMIC_ITEMS) {
       setAutoRunOpen(true);
     }
-  }, [desktopSection, autoRunOpen, selectedBulkCount]);
+  }, [isDesktop, desktopSection, autoRunOpen, selectedBulkCount]);
 
   useEffect(() => {
     // Bulk Edit can be opened before files are selected. Open it when the
     // selection becomes valid, provided none of those files has pending edits.
-    if (desktopSection === "bulk-edit" && !bulkEditOpen
+    if (isDesktop && desktopSection === "bulk-edit" && !bulkEditOpen
         && selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
       setBulkEditOpen(true);
     }
-  }, [desktopSection, bulkEditOpen, selectedBulkCount, selectedPendingMetadataCount]);
+  }, [isDesktop, desktopSection, bulkEditOpen, selectedBulkCount, selectedPendingMetadataCount]);
 
   const renameSelectionKey = selectedBulkPaths.join("\\n");
   useEffect(() => {
     // Keep the Rename panel and its preview in sync with every selection change.
     // This also handles adding more comics after the panel has already opened.
-    if (desktopSection !== "rename") return;
+    if (!isDesktop || desktopSection !== "rename") return;
     if (selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
       setRenameOpen(true);
       setRenameError(null);
       void previewRenames();
     }
-  }, [desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
+  }, [isDesktop, desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
 
   function startSelectedBulkAction(action: "bulk-edit" | "rename" | "auto-run" | "move") {
     if (workspaceNavigationLocked) return;
@@ -1694,6 +1694,7 @@ function AppContent() {
 
   const renderWorkspaceNavigation = () => {
     const { visible, overflow } = getResponsiveWorkspaceMenu(isDesktop);
+    const MoreIcon = MORE_MENU_PRESENTATION.icon;
     const renderOption = (option: typeof workspaceActionItems[number], inMenu = false) => {
       const Icon = option.icon;
       return <button key={option.id} type="button" role={inMenu ? "menuitem" : undefined}
@@ -1710,7 +1711,7 @@ function AppContent() {
           aria-haspopup="menu" aria-expanded={moreMenuOpen}
           aria-current={overflow.some((option) => option.id === desktopSection) ? "page" : undefined}
           disabled={workspaceNavigationLocked} onClick={() => setMoreMenuOpen((open) => !open)}>
-          <MoreHorizontal size={18} /><span>More</span>
+          <MoreIcon size={18} /><span>{MORE_MENU_PRESENTATION.label}</span>
         </button>
         {moreMenuOpen && <div className="workspace-more-menu" role="menu" aria-label="More workspace options">
           {overflow.map((option) => renderOption(option, true))}
@@ -2001,7 +2002,7 @@ function AppContent() {
           <aside className="selected-files-panel" style={workspaceNavigationLocked ? { pointerEvents: "none", opacity: 0.55 } : undefined}>
             <div className="column-heading selected-files-heading">
               <div className="selected-files-heading-top">
-                <div><p className="eyebrow">SELECTION</p><h2>{desktopSection === "edit" ? "Select File for Edit" : "Select Files for Action"}</h2></div>
+                <div><p className="eyebrow">SELECTION</p><h2>{isDesktop ? "Select files" : desktopSection === "edit" ? "Select File for Edit" : "Select Files for Action"}</h2></div>
                 <span className="count-pill">{results.length}</span>
               </div>
               <div className="select-files-actions" aria-label="Choose comics">
