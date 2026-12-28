@@ -2110,7 +2110,14 @@ function AppContent() {
                 }}
                 aria-label="Selected comics. Use the up and down arrow keys to navigate files."
               >
-                {visibleResults.map((item) => (
+                {visibleResults.map((item) => {
+                  const itemMetadata = item.inspection?.metadata ?? {};
+                  const itemDetails = [
+                    String(itemMetadata.series ?? "").trim(),
+                    itemMetadata.issue_number ? "#" + String(itemMetadata.issue_number).trim() : "",
+                    String(itemMetadata.year ?? "").trim(),
+                  ].filter(Boolean).join(" · ");
+                  return (
                   <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (desktopSection !== "edit" && bulkSelection.has(item.path) ? " selected-for-action" : "") + (pendingMetadataChanges[item.path] ? " pending-save" : "")} key={item.path}>
                     <button
                       type="button"
@@ -2143,8 +2150,20 @@ function AppContent() {
                         }
                       }}
                     >
-                      <FileArchive size={18} />
-                      <span><strong>{item.path.split("/").pop()}</strong></span>
+                      <span className="selected-file-thumbnail" aria-hidden="true">
+                        <FileArchive className="selected-file-thumbnail-icon" size={18} />
+                        {item.ok && item.inspection && <img
+                          src={"/api/comics/cover-preview?path=" + encodeURIComponent(item.path) + "&v=" + coverPreviewRevision}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onError={(event) => { event.currentTarget.hidden = true; }}
+                        />}
+                      </span>
+                      <span className="selected-file-copy">
+                        <strong>{item.path.split("/").pop()}</strong>
+                        {itemDetails && <small>{itemDetails}</small>}
+                      </span>
                       {pendingMetadataChanges[item.path]
                         ? <span className="auto-run-file-status changes">Changes</span>
                         : autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
@@ -2152,7 +2171,8 @@ function AppContent() {
                     </button>
                     {!item.ok && <span className="inspection-error-indicator" role="img" aria-label="Inspection failed"><X size={15} className="file-invalid" /></span>}
                   </div>
-                ))}
+                  );
+                })}
               </div>
               {selectedResultsPageCount > 1 && <div className="picker-toolbar selected-list-pagination">
                 <span className="muted">Showing {selectedResultsPage * selectedResultsPageSize + 1}-{Math.min(results.length, (selectedResultsPage + 1) * selectedResultsPageSize)} of {results.length}</span>
