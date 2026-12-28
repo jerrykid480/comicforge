@@ -1,4 +1,4 @@
-undefined# Production Redesign Migration
+undefinedundefined# Production Redesign Migration
 
 **Status:** Owner-approved, in progress.  
 **Design reference:** `mockups/site/index.html` and `mockups/menu-designer/`.  
@@ -211,3 +211,10 @@ The change is presentation-only. It reuses the existing inspection result and co
 The Edit workspace now follows the prototype's hierarchy: a comic summary row places the embedded cover and archive details beside six read-only facts (Series, Issue, Year, Publisher, Writer, and Pages), followed by the full-width five-section metadata editor. The workspace heading uses the comic's Series and issue number when available, with the archive filename as its fallback. Mobile keeps the cover and archive details compact, then stacks the fact grid and editor vertically.
 
 The metadata tabs follow the approved presentation order: Issue, Credits, Story & Content, Notes & Sources, Technical & Pages. The backend metadata contract still owns field definitions, group membership, enumerations, and validation; the frontend only orders the existing groups for presentation. Save, draft, proposal, page, and cover replacement workflows remain unchanged. Playwright coverage checks desktop and mobile stacking, summary facts, and tab order. The live metadata-save integration test locates the redesigned workspace heading without depending on the previous filename-only heading, while retaining its real API and archive persistence assertions.
+
+
+## Phase 3 Identify workspace presentation
+
+Identify now renders inside the main Edit workspace panel instead of a blocking modal. The selected-comics file panel remains visible on desktop; mobile shows the same Identify workspace in the detail pane with the existing responsive navigation. The Identify menu option is marked active while the workspace is open. Close, Home, Edit, file changes, and the mobile Back action return to the existing Edit/Home flow.
+
+The existing three stages remain intact: Series candidates with cover/list presentation and evidence, Issues with verified issue records and a selected-cover preview, and Review with local/provider cover comparison. Search, filtering, provider rate-limit waits, activity logs, candidate selection, and the explicit Use this match action continue to use the existing ComicVine API client and backend routes. Use this match still creates a metadata proposal only; no archive write occurs until the existing metadata save workflow is invoked. No backend, database, archive, or persistence changes are included. Browser coverage verifies inline rendering, desktop/mobile navigation, close behavior, and the existing identification proposal flows.
