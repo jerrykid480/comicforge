@@ -28,7 +28,8 @@
       "Stable action IDs are bound by the App workspace dispatcher to existing application handlers.",
       "Runtime action handlers are bound by frontend/src/navigation/menuActionRegistry.ts; the backend remains responsible for domain operations and APIs.",
       "On mobile, selecting a workspace action switches the file list into multi-select mode; tapping that active menu option again launches the selected tool, so the first selection does not prematurely cover the list.",
-      "The shared Main menu includes Home, Edit, Auto Run, Bulk Edit, Rename and Move. Desktop displays up to five options and mobile up to three, with all remaining options under More."
+      "The shared Main menu includes Home, Edit, Auto Run, Bulk Edit, Rename and Move. Desktop displays up to five options and mobile up to three, with all remaining options under More.",
+      "Production currently switches between the five-option desktop cap and three-option mobile cap at the existing viewport breakpoint; it does not measure individual container width."
     ]
   },
   "sections": [

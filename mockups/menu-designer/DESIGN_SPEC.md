@@ -91,7 +91,7 @@ Rules:
 - Put every remaining eligible option in More in its original order.
 - Never duplicate an option in both the visible row and More.
 - Never silently drop an eligible option.
-- Recalculate after viewport or container width changes.
+- Recalculate when the desktop/mobile breakpoint changes. Pixel-by-pixel container-width fitting is a separately tracked enhancement and must not be claimed as implemented.
 - Apply identical availability and action semantics across layouts.
 - Do not maintain separately authored desktop and mobile option lists.
 - Keep special contextual states, such as the Edit Tags submenu, explicit in the section/context model.
