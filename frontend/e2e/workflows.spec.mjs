@@ -477,7 +477,7 @@ test("Auto Run status labels are cleared when leaving its workspace", async ({ p
   await startWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
-  const autoRun = page.getByRole("dialog", { name: "Auto Run" });
+  const autoRun = page.getByRole("region", { name: "Auto Run" });
   await expect(autoRun).toBeVisible();
   await autoRun.getByRole("button", { name: "Start Auto Run" }).click();
 
@@ -660,7 +660,7 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await startWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Bulk Edit");
-  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
+  const editor = page.getByRole("region", { name: "Bulk edit comics" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await editor.getByRole("button", { name: "Apply to selected comics" }).click();
@@ -1129,7 +1129,7 @@ test("bulk edit uses the header X to close after saving without a Done button", 
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Bulk Edit");
 
-  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
+  const editor = page.getByRole("region", { name: "Bulk edit comics" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await editor.getByRole("button", { name: "Apply to selected comics" }).click();
@@ -1148,7 +1148,7 @@ test("bulk edit asks for confirmation before clearing a selected field", async (
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Bulk Edit");
 
-  const editor = page.getByRole("dialog", { name: "Bulk edit comics" });
+  const editor = page.getByRole("region", { name: "Bulk edit comics" });
   await expect(editor).toBeVisible();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.getByRole("button", { name: "Apply to selected comics" }).click();
