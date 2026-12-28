@@ -2,6 +2,14 @@
 
 This standalone prototype explores a visual refresh while preserving the current application's workflows. It is a design artifact only. File and folder selection use mock data; it does not implement real archive access, operating-system file selection, ComicVine requests, metadata writes, or file operations.
 
+## Responsive menu behavior
+
+- The desktop horizontal workspace menu displays up to five options at a time. The navigation group is centered across the available width.
+- The mobile bottom menu displays up to three options at a time.
+- Any remaining options are automatically grouped under **More**, in their original order. The More control is highlighted when the active destination is inside the overflow list.
+- Main, Edit, Edit Tags, and Actions keep their existing contextual option order. The same option handlers are used whether an option appears directly or inside More.
+- This 5/3 overflow behavior is implemented in the mockup only. It does not change production navigation.
+
 ## Design constraints reflected in this revision
 
 - Desktop and mobile use the exact same contextual menu items and state transitions. The menu is placed horizontally below the header on desktop and in the bottom navigation area on mobile. Only placement and responsive presentation differ. Settings remains a separate header control on both sizes.

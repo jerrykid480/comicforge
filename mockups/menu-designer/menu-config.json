@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "status": {
     "baseline": "verified-current-production-navigation",
-    "adaptiveTarget": "proposed-not-yet-implemented",
+    "adaptiveTarget": "implemented-in-mockup-only",
     "lastVerifiedAgainst": "frontend/src/App.tsx on main at 161d4eb260b096d8747431cf9cc992dc76303f59"
   },
   "responsiveSettings": {
@@ -22,7 +22,7 @@
     "notes": [
       "The five and three item counts are proposed preferred maxima, not fixed widths.",
       "Production currently has distinct desktop workspace navigation and mobile contextual navigation. This file records both current contexts while defining a shared-option target.",
-      "Actual measured-width adaptive overflow is proposed and has not yet been implemented in production."
+      "The mockup displays up to five desktop options and three mobile options, with the remainder generated under More. Production adaptive overflow remains unimplemented."
     ]
   },
   "sections": [
