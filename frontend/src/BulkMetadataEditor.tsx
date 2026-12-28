@@ -140,7 +140,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
 
   return (
     <div className={embedded ? "bulk-edit-embedded" : "modal-backdrop bulk-edit-backdrop"} role={embedded ? undefined : "presentation"} onMouseDown={(event) => { if (!embedded && event.target === event.currentTarget && !saving) onClose(); }}>
-      <section className={"detail-modal bulk-edit-modal" + (embedded ? " workspace-embedded-modal" : "")} role="dialog" aria-modal={!embedded} aria-labelledby="bulk-edit-title">
+      <section className={"detail-modal bulk-edit-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="bulk-edit-title">
         <header className="modal-header">
           <div>
             <p className="eyebrow">BATCH METADATA UPDATE</p>
