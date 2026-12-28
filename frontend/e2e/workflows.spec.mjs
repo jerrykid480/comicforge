@@ -28,7 +28,7 @@ async function openComics(page, paths = [comicPath]) {
   if (!(await nav.getByRole("button", { name: "Identify", exact: true }).count())) {
     await nav.getByRole("button", { name: "Edit", exact: true }).click();
   }
-  await expect(page.getByRole("heading", { name: paths[0] })).toBeVisible();
+  await expect(page.locator(".detail-heading h2")).toBeVisible();
 }
 
 async function openComic(page, path = comicPath) {
@@ -372,6 +372,53 @@ test("comic selection rows show lazy cover previews and inspected metadata", asy
 });
 
 
+test("Edit workspace places the comic summary above a full-width editor in prototype tab order", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+
+  const summary = page.locator(".comic-summary-layout");
+  const editor = page.locator(".comic-metadata");
+  await expect(page.locator(".detail-heading h2")).toHaveText("Batman #1");
+  await expect(summary.locator(".detail-facts")).toContainText("Batman");
+  await expect(summary.locator(".detail-facts")).toContainText("DC Comics");
+  await expect(summary.locator(".detail-facts")).toContainText("2024");
+  await expect(summary.locator(".detail-facts")).toContainText("Pages");
+
+  const summaryBounds = await summary.boundingBox();
+  const editorBounds = await editor.boundingBox();
+  expect(summaryBounds).not.toBeNull();
+  expect(editorBounds).not.toBeNull();
+  expect(editorBounds.y).toBeGreaterThan(summaryBounds.y + summaryBounds.height - 1);
+  expect(editorBounds.width).toBeGreaterThan(summaryBounds.width * 0.95);
+
+  await expect(page.locator(".metadata-editor-tabs button")).toHaveText([
+    "Issue",
+    "Credits",
+    "Story & Content",
+    "Notes & Sources",
+    "Technical & Pages",
+  ]);
+});
+
+
+test("mobile Edit workspace keeps the summary above the full-width metadata editor", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+
+  const summary = page.locator(".comic-summary-layout");
+  const editor = page.locator(".comic-metadata");
+  await expect(summary.locator(".detail-facts")).toBeVisible();
+  await expect(editor).toBeVisible();
+
+  const summaryBounds = await summary.boundingBox();
+  const editorBounds = await editor.boundingBox();
+  expect(summaryBounds).not.toBeNull();
+  expect(editorBounds).not.toBeNull();
+  expect(editorBounds.y).toBeGreaterThan(summaryBounds.y + summaryBounds.height - 1);
+});
+
+
 test("mobile Home keeps Open files and Open dir actions visible and usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
@@ -653,7 +700,7 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   await picker.getByRole("checkbox", { name: comicPath }).check();
   await picker.getByRole("checkbox", { name: secondComicPath }).check();
   await picker.getByRole("button", { name: "Open selected files" }).click();
-  await expect(page.getByRole("heading", { name: comicPath })).toBeVisible();
+  await expect(page.locator(".detail-heading h2")).toBeVisible();
   let releaseMove, signalMoveStarted;
   const moveStarted = new Promise((resolve) => { signalMoveStarted = resolve; });
   const moveGate = new Promise((resolve) => { releaseMove = resolve; });
@@ -762,7 +809,7 @@ test("Identify proposals remain available independently for multiple unsaved com
   await page.getByRole("checkbox", { name: comicPath }).check();
   await page.getByRole("checkbox", { name: secondComicPath }).check();
   await page.getByRole("button", { name: "Open selected files" }).click();
-  await expect(page.getByRole("heading", { name: comicPath })).toBeVisible();
+  await expect(page.locator(".detail-heading h2")).toBeVisible();
 
   const identifyAndApply = async (path, volumeName, expectedSeries) => {
     await page.locator(".selected-file").filter({ hasText: path }).click();
@@ -1352,7 +1399,7 @@ test("Open Files double-click inspects one comic and closes the picker", async (
   await picker.locator(".file-row").filter({ hasText: comicPath }).dblclick();
 
   await expect(picker).not.toBeVisible();
-  await expect(page.getByRole("heading", { name: comicPath })).toBeVisible();
+  await expect(page.locator(".detail-heading h2")).toBeVisible();
   const inspectionRequests = state.requests.filter((request) =>
     request.method === "POST" && request.pathname === "/api/comics/inspect-mapped"
   );

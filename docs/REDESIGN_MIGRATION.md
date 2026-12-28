@@ -1,4 +1,4 @@
-# Production Redesign Migration
+undefined# Production Redesign Migration
 
 **Status:** Owner-approved, in progress.  
 **Design reference:** `mockups/site/index.html` and `mockups/menu-designer/`.  
@@ -204,3 +204,10 @@ The first Phase 2 parity corrections align the initial empty workspace with the 
 The production selection list now follows the prototype's comic-row information hierarchy: each inspected archive displays a lazily loaded cover preview from the existing `/api/comics/cover-preview` endpoint, the archive filename, and available Series, issue number, and year values from its existing inspection result. Rows without an available cover retain the archive icon fallback, and rows without metadata omit the secondary line.
 
 The change is presentation-only. It reuses the existing inspection result and cover-preview route, preserves the single selected-comics list and all selection semantics, and introduces no backend route, database, archive, or persistence changes. Browser regression coverage verifies the metadata line and lazy cover request. This advances Home/file-panel parity but does not complete the wider Home or metadata-editor review.
+
+
+## Phase 2 summary-first Edit layout
+
+The Edit workspace now follows the prototype's hierarchy: a comic summary row places the embedded cover and archive details beside six read-only facts (Series, Issue, Year, Publisher, Writer, and Pages), followed by the full-width five-section metadata editor. The workspace heading uses the comic's Series and issue number when available, with the archive filename as its fallback. Mobile keeps the cover and archive details compact, then stacks the fact grid and editor vertically.
+
+The metadata tabs follow the approved presentation order: Issue, Credits, Story & Content, Notes & Sources, Technical & Pages. The backend metadata contract still owns field definitions, group membership, enumerations, and validation; the frontend only orders the existing groups for presentation. Save, draft, proposal, page, and cover replacement workflows remain unchanged. Playwright coverage checks desktop and mobile stacking, summary facts, and tab order. The live metadata-save integration test locates the redesigned workspace heading without depending on the previous filename-only heading, while retaining its real API and archive persistence assertions.
