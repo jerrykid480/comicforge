@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, FileArchive, Folder, RefreshCw, X } from "lucide-react";
 import ConfirmDialog from "./ConfirmDialog";
+import StartButton from "./components/actions/StartButton";
 import { useActivity } from "./activity/ActivityContext";
 
 type BrowseEntry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -265,7 +266,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
             {paths.length > 0 && <footer className="modal-footer">
               <span>{previewBusy ? "Checking destinations..." : `${readyCount} ready to move, ${unchangedCount} already there, ${rows.filter((row) => !row.ok).length} need attention`}</span>
               <button type="button" className="secondary-button" disabled={previewBusy || moveBusy || !paths.length} onClick={() => void refreshPreview()}>Refresh preview</button>
-              <button type="button" className="primary-button" disabled={previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0} onClick={() => setConfirmMove(true)}>Move {readyCount || ""} comic{readyCount === 1 ? "" : "s"}</button>
+              <StartButton disabled={previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0} onClick={() => setConfirmMove(true)} />
             </footer>}
           </>
         )}
