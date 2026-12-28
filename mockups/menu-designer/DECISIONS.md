@@ -6,6 +6,7 @@
 2. Store its reusable specification, menu baseline, action catalog and decisions under `mockups/menu-designer/`.
 3. Keep all files for this tool under `mockups/` so the current CI classifier treats changes as documentation-only.
 4. Maintain one canonical option library. Sections reference stable option IDs, and desktop/mobile reuse those same definitions.
+5. `Back` is a reusable navigation option that returns to the previously active menu/context. Its destination is determined by navigation state, not hard-coded to a specific submenu.
 5. Use named sections/contexts so options, availability and behavior are easy to manage.
 6. Preferred visible option counts are five for wide desktop and three for mobile. Actual visible counts must adapt to available width.
 7. Overflow options are automatically grouped under More, preserving order and action behavior.
@@ -18,18 +19,20 @@
 ## Verified current implementation facts
 
 - Current source baseline: `main` at `161d4eb260b096d8747431cf9cc992dc76303f59`.
-- Main mobile navigation: Home, Edit, Actions.
+- Approved Main mobile navigation: Edit, Auto Run, Bulk Edit, Rename, Move.
 - Mobile Edit navigation: Home, Identify, Tags, Save.
 - Nested Edit Tags navigation: Back, Reject Changes, Clear All Tags, Delete XML.
-- Mobile Actions navigation: Home, Auto Run, Bulk Edit, Rename, Move.
+- The Edit menu: Home, Identify, Tags, Save.
 - Desktop workspace navigation: Edit, Auto Run, Bulk Edit, Rename, Move.
 - Activity Center and Settings are header controls.
-- Actions mode reuses the existing comic list for multi-selection.
+- The current production implementation still has an Actions mode that reuses the existing comic list for multi-selection. The approved target menu design removes that separate Actions section and places Auto Run, Bulk Edit, Rename and Move directly in Main.
 - The current production implementation uses separate desktop and mobile navigation render paths.
 
 ## Canonical option library decision
 
 - Each menu option is defined once in `menu-config.json` under `optionLibrary`, with a stable ID, label, icon, action ID, description and layout eligibility.
+- The separate Actions section and its `actions` option are retired from the approved menu design. Multi-file actions remain available directly in Main, so there is no separate Actions navigation context.
+- The canonical `back` option uses the `navigate-back` action contract. Its destination is contextual and reusable across sections; the former `back-from-tags` ID is retained only as a legacy alias to `back`.
 - Sections contain ordered references to option IDs, not copied option records.
 - Context-specific disabled conditions belong to section-level overrides. They do not create duplicate option definitions or change the option's action.
 - `actionRegistry` is a design-time catalog of action contracts only. It is not executable code and does not claim that a production registry exists.
