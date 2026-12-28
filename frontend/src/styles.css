@@ -1803,6 +1803,9 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .activity-job-item strong{color:#e2e8f0;font-size:11px;overflow-wrap:anywhere}
 .activity-job-item small{color:#8492a7;font-size:10px;overflow-wrap:anywhere}
 .activity-job-item-status{flex:0 0 auto;font-size:10px}
+.activity-job-item>.activity-job-item-actions{display:flex;align-items:center;flex-direction:row;gap:8px;flex:0 0 auto}
+.activity-retry-button{min-height:27px;padding:4px 8px;font-size:10px}
+@media(max-width:600px){.activity-job-item>.activity-job-item-actions{align-items:flex-end;flex-direction:column;gap:6px}.activity-retry-button{min-height:28px}}
 .activity-item-status{flex:0 0 auto;color:#aebbd0;font-size:10px}
 .activity-item-status.saved{color:#78d7a6}.activity-item-status.failed{color:#ff9292}.activity-item-status.running{color:#e9a05f}
 .activity-retention-note{margin:8px 1px 0;color:#738198;font-size:10px;line-height:1.5}

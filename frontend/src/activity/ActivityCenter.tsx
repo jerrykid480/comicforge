@@ -31,6 +31,7 @@ export default function ActivityCenter(){
  const [jobDetails,setJobDetails]=useState<Record<string,JobSnapshot>>({});
  const [loadingJobs,setLoadingJobs]=useState<Record<string,boolean>>({});
  const [jobErrors,setJobErrors]=useState<Record<string,string>>({});
+ const [retryingItems,setRetryingItems]=useState<Record<string,boolean>>({});
  const menuActionRegistry=createMenuActionRegistry({ "open-activity-center":()=>{setOpen(true);void refreshActivities();} });
  const active=activities.filter(a=>a.status==="running");
  const autoRunHistory=activities.filter(a=>a.id.startsWith("auto-run-")&&a.status!=="running");
@@ -39,12 +40,45 @@ export default function ActivityCenter(){
  const needsAttention=activities.filter(a=>a.status==="error").length;
  const latest=activities.filter(a=>a.status==="running").sort((a,b)=>b.updatedAt-a.updatedAt)[0];
  const operationLabel=activeCount===1?latest?.title??"Activity":activeCount>1?`${activeCount} active operations`:"Activity";
+ const fetchJobSnapshot=async(jobId:string):Promise<JobSnapshot>=>{
+  const response=await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
+  if(!response.ok)throw new Error("Unable to load job details.");
+  return response.json();
+ };
  const loadJob=async(jobId:string)=>{
   if((jobDetails[jobId]&&jobDetails[jobId].items.length>0)||loadingJobs[jobId])return;
   setLoadingJobs(v=>({...v,[jobId]:true}));
-  try{const response=await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);if(!response.ok)throw new Error("Unable to load job details.");const snapshot=await response.json();setJobDetails(v=>({...v,[jobId]:snapshot}));}
+  try{const snapshot=await fetchJobSnapshot(jobId);setJobDetails(v=>({...v,[jobId]:snapshot}));}
   catch{setJobErrors(v=>({...v,[jobId]:"Unable to load this job's comic results. Expand the job to try again."}));}
   finally{setLoadingJobs(v=>({...v,[jobId]:false}));}
+ };
+ const retryJobItem=async(jobId:string,item:AutoRunItem)=>{
+  const retryKey=`${jobId}:${item.id}`;
+  if(item.status!=="failed"||retryingItems[retryKey])return;
+  const name=item.path.split(/[\\/]/).pop()??item.path;
+  if(!window.confirm(`Retry ${name}? ComicForge will inspect the current archive and use its current metadata as the new baseline. This avoids replaying an old save over newer archive contents.`))return;
+  setRetryingItems(v=>({...v,[retryKey]:true}));
+  setJobErrors(v=>({...v,[jobId]:""}));
+  try{
+   const response=await fetch(`/api/jobs/${encodeURIComponent(jobId)}/items/${item.id}/retry`,{method:"POST"});
+   if(!response.ok){
+    let message="The failed comic could not be queued for retry.";
+    try{const payload=await response.json();if(typeof payload.detail==="string")message=payload.detail;}catch{}
+    throw new Error(message);
+   }
+   setJobFilter(null);
+   await refreshActivities();
+   try{
+    const snapshot=await fetchJobSnapshot(jobId);
+    setJobDetails(v=>({...v,[jobId]:snapshot}));
+   }catch{
+    setJobErrors(v=>({...v,[jobId]:"Retry was queued, but the job details could not be refreshed."}));
+   }
+  }catch(reason){
+   setJobErrors(v=>({...v,[jobId]:reason instanceof Error?reason.message:"The failed comic could not be queued for retry."}));
+  }finally{
+   setRetryingItems(v=>{const next={...v};delete next[retryKey];return next;});
+  }
  };
  const toggleJob=(jobId?:string)=>{
   if(!jobId)return;
@@ -116,10 +150,19 @@ export default function ActivityCenter(){
     {loadingJobs[a.jobId??""]&&<p className="muted">Loading comic results…</p>}
     {jobErrors[a.jobId??""]&&<p className="activity-job-error">{jobErrors[a.jobId??""]}</p>}
     {activeFilter&&<div className="activity-filter-state"><span>Showing {activeFilterLabel} comics</span><button type="button" className="secondary-button" onClick={()=>setJobFilter(null)}>Show all</button></div>}
-    {snapshot&&visibleItems.length>0&&visibleItems.map(item=>{const outcome=outcomeDetails(item,dryRun);return <div className="activity-job-item" key={item.id}>
-      <div><strong>{item.path.split(/[\\/]/).pop()??item.path}</strong><small>{item.path}</small>{item.error&&<small className="activity-job-error">{item.error}</small>}</div>
-      <span className={`auto-run-file-status ${outcome.className}`}>{outcome.label}</span>
-     </div>;})}
+    {snapshot&&visibleItems.length>0&&visibleItems.map(item=>{
+     const outcome=outcomeDetails(item,dryRun);
+     const name=item.path.split(/[\\/]/).pop()??item.path;
+     const retryKey=a.jobId?`${a.jobId}:${item.id}`:"";
+     const canRetry=item.status==="failed"&&a.status!=="running"&&Boolean(a.jobId);
+     return <div className="activity-job-item" key={item.id}>
+      <div><strong>{name}</strong><small>{item.path}</small>{item.error&&<small className="activity-job-error">{item.error}</small>}</div>
+      <div className="activity-job-item-actions">
+       <span className={`auto-run-file-status ${outcome.className}`}>{outcome.label}</span>
+       {canRetry&&<button type="button" className="secondary-button activity-retry-button" aria-label={`Retry ${name}`} disabled={Boolean(retryingItems[retryKey])} onClick={()=>void retryJobItem(a.jobId!,item)}>{retryingItems[retryKey]?"Queuing...":"Retry"}</button>}
+      </div>
+     </div>;
+    })}
     {snapshot&&visibleItems.length===0&&<p className="muted">{activeFilter?"No comics match this filter.":"No comic results available."}</p>}
    </div>}
   </article>;
