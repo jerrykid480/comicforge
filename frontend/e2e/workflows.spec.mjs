@@ -759,6 +759,42 @@ test("directory inspection reports non-JSON batch responses inside the folder pi
   )).toBe(true);
 });
 
+test("Identify opens inline beside the desktop file list and marks its menu option active", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+
+  const nav = page.locator(".desktop-workspace-nav");
+  await nav.getByRole("button", { name: "Identify", exact: true }).click();
+
+  const workspace = page.locator(".identify-workspace");
+  await expect(workspace).toBeVisible();
+  await expect(workspace.getByRole("heading", { name: "Identify comic" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Identify comic" })).toHaveCount(0);
+  await expect(page.locator(".selected-files-panel")).toBeVisible();
+  await expect(page.locator(".metadata-editor")).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(workspace.locator(".identify-workflow-steps")).toContainText("Series");
+  await expect(workspace.locator(".identify-workflow-steps")).toContainText("Issues");
+  await expect(workspace.locator(".identify-workflow-steps")).toContainText("Review");
+});
+
+
+test("mobile Identify opens in the workspace pane and can be closed back to Edit", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+
+  const nav = page.locator(".mobile-bottom-nav");
+  await nav.getByRole("button", { name: "Identify", exact: true }).click();
+  const workspace = page.locator(".identify-workspace");
+  await expect(workspace).toBeVisible();
+  await expect(workspace.getByRole("button", { name: "Close identification" })).toBeVisible();
+  await workspace.getByRole("button", { name: "Close identification" }).click();
+  await expect(workspace).toHaveCount(0);
+  await expect(page.locator(".metadata-editor")).toBeVisible();
+});
+
+
 test("Identify proposals remain available independently for multiple unsaved comics", async ({ page }) => {
   const state = await launchApp(page, {
     secondComic: true,
@@ -820,7 +856,7 @@ test("Identify proposals remain available independently for multiple unsaved com
       await nav.getByRole("button", { name: "Edit", exact: true }).click();
     }
     await nav.getByRole("button", { name: "Identify", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Identify comic" });
+    const dialog = page.locator(".identify-workspace");
     await dialog.locator(".series-result-card").filter({ hasText: volumeName }).click();
     const issue = dialog.getByRole("option", { name: /#1/ });
     await expect(issue).toBeVisible();
@@ -1227,7 +1263,7 @@ test("previously tagged unverified series is first in manual choices and exclude
   await openComic(page);
   await page.getByRole("button", { name: "Identify", exact: true }).click();
 
-  const dialog = page.getByRole("dialog", { name: "Identify comic" });
+  const dialog = page.locator(".identify-workspace");
   await expect(dialog.getByRole("button", { name: "Close identification" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
   const previouslyTagged = dialog.getByTestId("previously-tagged-series-candidate");
