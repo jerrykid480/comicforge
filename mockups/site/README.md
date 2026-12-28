@@ -46,7 +46,7 @@ The mockup demonstrates these IDs:
 
 | Workspace | Panel 1 | Panel 2 |
 |---|---|---|
-| Auto Run | `current-comic` | `identification-stages` |
+| Auto Run | `current-comic` + `identification-stages` (two content sections inside one panel) | `activity` |
 | Identify | `identify-current-activity` | `identify-three-stage-review` |
 | Edit | `edit-metadata` | None, one panel with five internal metadata-group tabs |
 | Bulk Edit | `bulk-fields` | `bulk-selection` |
@@ -62,10 +62,10 @@ The shared shell should receive a workspace definition that identifies its heade
 ### Auto Run
 
 - The header identifies the Auto Run Workspace and retains its relevant workspace actions/context.
-- The two content areas are **Current Comic** and **Identification Stages** in this simplified model.
-- Current Comic contains the comic currently being processed and its identification context.
-- Identification Stages communicates the per-comic stages and their states.
-- Overall job progress, percentage, and job-level status remain in Activity Center. Do not duplicate the overall progress display inside this workspace.
+- Auto Run has exactly two workspace panels. **Panel 1** contains both the `current-comic` and `identification-stages` content sections together on the same screen. **Panel 2** is `activity`.
+- The `current-comic` section contains the comic currently being processed and its identification context. The `identification-stages` section communicates the per-comic stages and their states. These are two content sections within panel one, not separate workspace panels or swipe destinations.
+- The `activity` panel shows the event log for the comic currently being processed, including completed, active, and pending steps. It is the second complete workspace panel on narrow screens.
+- Overall Auto Run job progress, percentage, and job-level totals remain in Activity Center. The Activity panel is a per-comic event log, not a duplicate job-progress display.
 - The existing desktop presentation should not be redesigned merely to introduce narrow-screen panel navigation. Preserve established desktop behavior unless inspection demonstrates a necessary change.
 
 ### Identify
@@ -259,3 +259,10 @@ The header includes the Activity summary control, with a status indicator. Click
 - Matched the production compact control's rounded rectangular treatment, 42px height, border, spacing, colors, icon, and inline status presentation.
 - Removed the mock-only numeric bubble and restored the production-style Activity / operation label plus status text.
 - Kept the control centered at desktop and mobile widths. The expanded Activity Center behavior is unchanged.
+
+
+### Auto Run panel grouping correction
+
+- Auto Run now has two workspace panels: panel one groups the `current-comic` and `identification-stages` content sections together; panel two is the per-comic `activity` log.
+- On narrow workspaces, the complete grouped Current Comic plus Identification Stages panel is one screen. Swiping moves to the complete Activity panel. The two content sections in panel one are not separate swipe destinations.
+- Activity shows per-comic event history and current step details. Overall job progress, percentage, and job-level totals continue to belong to the header Activity Center.
