@@ -137,7 +137,7 @@ export function assertWorkspaceDefinitionsValid(
 ): void {
   const errors = validateWorkspaceDefinitions(definitions);
   if (errors.length > 0) {
-    throw new Error(`Invalid workspace definitions:\\n${errors.map((error) => `- ${error}`).join("\\n")}`);
+    throw new Error(`Invalid workspace definitions:\n${errors.map((error) => `- ${error}`).join("\n")}`);
   }
 }
 
