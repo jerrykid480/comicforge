@@ -409,3 +409,9 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 
 
 **Edit navigation and Tags selection rules:** Edit remains enabled as a navigation action in every workspace menu unless workspace navigation is globally locked by an active operation or save. Returning to Edit activates the only selected comic when exactly one is selected; with zero or multiple selected comics it activates the first file in the displayed list. An empty list returns to the clean Edit empty state. The selection is then cleared. Tags remains disabled until the active comic has a successful inspection, and the first-result fallback is not treated as an explicit selection. Desktop and mobile browser regressions cover the Tags guard, and desktop regressions cover all four Edit return cases. Frontend-only; no API, database, or archive behavior changes.
+
+
+**Explicit More menu boundary:** The shared menu library supports a structural More marker. Workspace-specific menus place it after their primary controls: Start and Edit for Auto Run/Bulk Edit, and Start, Refresh Preview and Edit for Rename/Move. Options after the marker always render inside More; preceding options retain measured responsive overflow. The marker itself is not rendered or actionable. Unit and desktop browser regressions cover forced More placement and legacy responsive behavior. Frontend-only; no API, database, or archive changes.
+
+
+**File selection status labels:** Auto Run status badges in the shared file list no longer use a fixed maximum width or ellipsis clipping. Labels such as Unchanged remain fully readable at desktop and mobile widths. The Auto Run file-list browser regression asserts the status text and non-clipping styles. Frontend presentation only.

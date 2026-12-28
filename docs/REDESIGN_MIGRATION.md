@@ -289,3 +289,13 @@ The full-stack metadata-save browser test no longer clicks a separate Edit entry
 ### Edit navigation and Tags selection rules
 
 The Edit action remains enabled in each workspace menu unless the shared navigation lock is active. Returning to Edit activates the only selected comic when exactly one is selected. With no selection or multiple selected comics, it activates the first file in displayed list order. The selection is cleared after navigation. If the list is empty, Edit returns to its initial empty state with no active comic. The Tags action remains visible but disabled until the active comic has a successful inspection, and the first-result fallback is not treated as an explicit selection. Browser regressions cover the Tags guard and the one, zero, multiple, and empty-list Edit navigation cases. This is a frontend navigation change only; nested Tags actions and existing metadata/archive workflows are unchanged.
+
+
+### Explicit More boundary in workspace menu definitions
+
+The canonical menu library supports a structural More marker within ordered workspace menu definitions. Auto Run and Bulk Edit keep Start and Edit as primary controls; Rename and Move keep Start, Refresh Preview and Edit as primary controls. Options after the marker are always placed in More, while primary controls can still move into More when measured width is insufficient. The marker is a placement boundary, not a visible option or action. Menus without a marker retain their existing measured-width behavior. Unit and desktop browser tests cover both modes. No backend, API, database or archive behavior changes.
+
+
+### File selection status label visibility
+
+Auto Run status labels displayed beside files in the shared selection list must remain fully readable. The file-list badge does not impose a fixed maximum width or clip text with ellipses. This preserves the full status label, including Unchanged, while the filename remains the flexible part of the row. Browser regression coverage asserts the status text and non-clipping styles.

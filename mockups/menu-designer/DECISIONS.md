@@ -71,3 +71,8 @@ The production Main menu no longer uses the old five-option desktop and three-op
 ## Single Edit action surface, 2026-12-27
 
 The shared Edit navigation is the sole action surface for Home, Identify, Tags and Save. Do not reintroduce a detail-header toolbar, duplicate Save button in the metadata editor, fixed mobile Save dock, or legacy Actions dropdown. The metadata editor may show passive save state and errors, but operation triggers belong to the canonical menu and dispatch through the existing handlers.
+
+
+## Explicit More boundary
+
+Production menu definitions may include a structural More marker. Options before it are the responsive primary group; options after it are always in generated More, preserving order and action semantics. The marker is not a canonical option and cannot invoke an action. Existing menus without a marker continue to use width-based overflow only.

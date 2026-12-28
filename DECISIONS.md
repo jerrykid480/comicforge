@@ -207,3 +207,8 @@ Use the existing header X as the sole close control for Bulk Edit, including aft
 ## Single Edit action surface, 2026-12-27
 
 The shared Edit navigation is the sole action surface for Home, Identify, Tags and Save. Do not reintroduce a detail-header toolbar, duplicate Save button in the metadata editor, fixed mobile Save dock, or legacy Actions dropdown. The metadata editor may show passive save state and errors, but operation triggers belong to the canonical menu and dispatch through the existing handlers.
+
+
+## Explicit More menu boundary
+
+Workspace menu definitions may include the structural `MORE_MENU_MARKER` between options. Options before the marker remain in the responsive primary row and may move into More only when measured width requires it. Every eligible option after the marker is always placed in More, even when the primary row has unused space. The marker is not a menu option and has no action, icon, or rendered button. Menus without a marker retain the existing measured-width behavior. The shared frontend renderer owns this placement rule; no backend or persistence changes are required.

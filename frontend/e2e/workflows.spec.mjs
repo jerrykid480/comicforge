@@ -72,6 +72,25 @@ async function startWorkspaceAction(page, label) {
     .getByRole("menuitem", { name: label, exact: true }).click();
 }
 
+test("Auto Run keeps options after its explicit More marker inside More", async ({ page }) => {
+  await launchApp(page);
+  await startWorkspaceAction(page, "Auto Run");
+
+  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  await expect(nav.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  await expect(moreButton).toBeVisible();
+  await moreButton.click();
+
+  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
+  for (const label of ["Bulk Edit", "Rename", "Move"]) {
+    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(moreMenu.getByRole("menuitem", { name: "Edit", exact: true })).toHaveCount(0);
+});
+
 test("Edit Tags stays disabled until a comic is selected on desktop", async ({ page }) => {
   await launchApp(page);
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
@@ -684,7 +703,12 @@ test("Auto Run status labels are cleared when leaving its workspace", async ({ p
   await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
 
   const fileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
-  await expect(fileRow.locator(".auto-run-file-status")).toHaveText("Unmatched");
+  const statusLabel = fileRow.locator(".auto-run-file-status");
+  await expect(statusLabel).toHaveText("Unmatched");
+  await expect(statusLabel).toHaveCSS("max-width", "none");
+  await expect(statusLabel).toHaveCSS("overflow", "visible");
+  await expect(statusLabel).toHaveCSS("text-overflow", "clip");
+  await expect(statusLabel).toHaveCSS("white-space", "nowrap");
 
   await startWorkspaceAction(page, "Edit");
   await expect(fileRow.locator(".auto-run-file-status")).toHaveCount(0);
@@ -901,11 +925,11 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
   await saveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  if (await moreButton.count()) await expect(moreButton).toBeDisabled();
+  await expect(moreButton).toBeVisible();
+  await expect(moreButton).toBeDisabled();
   releaseSave();
-  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeEnabled();
+  await expect(moreButton).toBeEnabled();
 });
 
 test("Rename filename settings expand inline in the workspace", async ({ page }) => {
@@ -944,9 +968,11 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  if (await moreButton.count()) await expect(moreButton).toBeDisabled();
+  await expect(moreButton).toBeVisible();
+  await expect(moreButton).toBeDisabled();
   releaseRename();
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+  await expect(moreButton).toBeEnabled();
 });
 
 test("Move locks workspace navigation until browser path metadata is updated", async ({ page }) => {
@@ -971,9 +997,12 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   await moveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
-  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  await expect(moreButton).toBeVisible();
+  await expect(moreButton).toBeDisabled();
   releaseMove();
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+  await expect(moreButton).toBeEnabled();
 });
 
 test("individual metadata save reports the archive method and priority in Activity Center", async ({ page }) => {

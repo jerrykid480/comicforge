@@ -48,6 +48,9 @@ export const MENU_OPTION_LIBRARY: Readonly<Record<MenuOptionId, MenuOption>> = {
   more: { id: "more", label: "More", icon: MoreHorizontal, actionId: "toggle-overflow-menu", description: "Open the responsive overflow menu containing options that do not fit in the visible navigation.", overflowEligible: false },
 };
 
+export const MORE_MENU_MARKER = Object.freeze({ kind: "more-marker" as const });
+export type MenuEntry = MenuOption | typeof MORE_MENU_MARKER;
+
 export const MAIN_WORKSPACE_MENU_OPTIONS = [
   MENU_OPTION_LIBRARY.edit,
   MENU_OPTION_LIBRARY["auto-run"],
@@ -63,29 +66,34 @@ export const EDIT_WORKSPACE_MENU_OPTIONS = [
 ] as const;
 
 export const AUTO_RUN_WORKSPACE_MENU_OPTIONS = [
-  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY.edit, MENU_OPTION_LIBRARY["bulk-edit"],
+  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY.edit, MORE_MENU_MARKER, MENU_OPTION_LIBRARY["bulk-edit"],
   MENU_OPTION_LIBRARY.rename, MENU_OPTION_LIBRARY.move,
 ] as const;
 
 export const BULK_EDIT_WORKSPACE_MENU_OPTIONS = [
-  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY.edit, MENU_OPTION_LIBRARY["auto-run"],
+  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY.edit, MORE_MENU_MARKER, MENU_OPTION_LIBRARY["auto-run"],
   MENU_OPTION_LIBRARY.rename, MENU_OPTION_LIBRARY.move,
 ] as const;
 
 export const RENAME_WORKSPACE_MENU_OPTIONS = [
-  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY["refresh-preview"], MENU_OPTION_LIBRARY.edit,
+  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY["refresh-preview"], MENU_OPTION_LIBRARY.edit, MORE_MENU_MARKER,
   MENU_OPTION_LIBRARY["auto-run"], MENU_OPTION_LIBRARY["bulk-edit"], MENU_OPTION_LIBRARY.move,
 ] as const;
 
 export const MOVE_WORKSPACE_MENU_OPTIONS = [
-  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY["refresh-preview"], MENU_OPTION_LIBRARY.edit,
+  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY["refresh-preview"], MENU_OPTION_LIBRARY.edit, MORE_MENU_MARKER,
   MENU_OPTION_LIBRARY["auto-run"], MENU_OPTION_LIBRARY["bulk-edit"], MENU_OPTION_LIBRARY.rename,
 ] as const;
 
-export function getResponsiveWorkspaceMenu(visibleCount: number, options: readonly MenuOption[] = MAIN_WORKSPACE_MENU_OPTIONS) {
-  const count = Math.max(1, Math.min(options.length, Math.floor(visibleCount)));
-  const visible = options.slice(0, count);
-  const overflow = options.slice(count).filter((option) => option.overflowEligible);
+export function getResponsiveWorkspaceMenu(visibleCount: number, entries: readonly MenuEntry[] = MAIN_WORKSPACE_MENU_OPTIONS) {
+  const markerIndex = entries.indexOf(MORE_MENU_MARKER);
+  const hasExplicitBoundary = markerIndex >= 0;
+  const primaryOptions = (hasExplicitBoundary ? entries.slice(0, markerIndex) : entries) as readonly MenuOption[];
+  const reservedOverflow = (hasExplicitBoundary ? entries.slice(markerIndex + 1) : []) as readonly MenuOption[];
+  const count = Math.max(1, Math.min(primaryOptions.length, Math.floor(visibleCount)));
+  const visible = primaryOptions.slice(0, count);
+  const responsiveOverflow = primaryOptions.slice(count).filter((option) => option.overflowEligible);
+  const overflow = [...responsiveOverflow, ...reservedOverflow];
   return { visible, overflow };
 }
 
