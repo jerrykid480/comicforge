@@ -34,7 +34,8 @@
       "The Bulk Edit workspace keeps Start in the primary row; Edit, Auto Run, Rename and Move follow the structural MORE_MENU_MARKER and always appear under More.",
       "The Rename workspace keeps Start and Refresh Preview in the primary row; Edit, Auto Run, Bulk Edit and Move follow the structural MORE_MENU_MARKER and always appear under More.",
       "Production currently switches between the five-option desktop cap and three-option mobile cap at the existing viewport breakpoint; it does not measure individual container width.",
-      "Workspace menu arrays may place MORE_MENU_MARKER between the responsive primary group and the fixed More group. Every option after the marker is always placed in More; the marker is structural and is not rendered as an option."
+      "Workspace menu arrays may place MORE_MENU_MARKER between the responsive primary group and the fixed More group. Every option after the marker is always placed in More; the marker is structural and is not rendered as an option.",
+      "The Move workspace keeps Start and Refresh Preview in the primary row; Edit, Auto Run, Bulk Edit and Rename follow the structural MORE_MENU_MARKER and always appear under More."
     ]
   },
   "sections": [
