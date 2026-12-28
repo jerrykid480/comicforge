@@ -35,9 +35,11 @@
       "context": "mobileNavActive=home and mobileActionsOpen=false",
       "order": 1,
       "optionIds": [
-        "home",
         "edit",
-        "actions"
+        "auto-run",
+        "bulk-edit",
+        "rename",
+        "move"
       ],
       "desktopEligible": false,
       "mobileEligible": true,
