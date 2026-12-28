@@ -1701,7 +1701,7 @@ function AppContent() {
         className={desktopSection === option.id ? "active" : ""}
         aria-current={desktopSection === option.id ? "page" : undefined}
         disabled={workspaceNavigationLocked || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))}
-        onClick={() => handleWorkspaceAction(option.id)}
+        onClick={() => handleWorkspaceAction(option.id as WorkspaceAction)}
       ><Icon size={18} /><span>{option.label}</span></button>;
     };
     return <>
