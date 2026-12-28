@@ -351,6 +351,7 @@ test("file selection heading follows the active single-file or multi-file worksp
   await launchApp(page);
   const selectionHeading = page.locator(".selected-files-heading h2");
   await expect(selectionHeading).toHaveText("Select File for Edit");
+  await expect(page.getByRole("heading", { name: "Choose comics to edit" })).toBeVisible();
 
   await startWorkspaceAction(page, "Auto Run");
   await expect(selectionHeading).toHaveText("Select Files for Action");
