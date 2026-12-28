@@ -139,9 +139,12 @@ These are frontend presentation changes. Existing backend services and persisten
 ### Phase 4: Multi-file workspaces
 
 The current follow-up uses the same embedded Auto Run, Bulk Edit, Rename and Move workspace components on mobile and desktop. Mobile opens the detail pane after the user selects files, and the Home navigation returns to the single file-selection list. Duplicate mobile-only tool overlays have been removed. Embedded Auto Run and Bulk Edit expose workspace regions rather than modal dialogs for accessible navigation. Existing backend APIs, job state, metadata save, rename validation, Move preview/apply and folder browsing remain unchanged.
+
+The Bulk Edit parity review found that production displayed every metadata group at once, while the approved mockup uses the same five-group tab navigation as Edit. The follow-up now renders only the active backend-defined bulk group, preserving selected fields and entered values when switching tabs. The existing backend metadata contract continues to define each tab's title, fields, controls and options; the save payload and blank-clearing confirmation are unchanged.
 - [x] Render Auto Run and Bulk Edit in the shared inline workspace on desktop and mobile, retaining the existing job lifecycle, production fields, confirmations and save behavior.
+- [x] Match Bulk Edit's five-tab group navigation, showing one group at a time and preserving selections/values across tabs.
 - [x] Render Rename and Move in the same inline workspace on desktop and mobile, retaining saved preferences, editable preview rows, validation, folder selection, per-file overrides and safe apply.
-- [ ] Complete detailed visual parity review for Auto Run, Bulk Edit, Rename and Move against the approved mockup.
+- [ ] Complete detailed visual parity review for Auto Run, Rename and Move against the approved mockup.
 - [x] Verify the same file selection drives each workflow without duplicate selected-comics lists.
 
 ### Phase 5: Activity Center and Settings

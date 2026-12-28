@@ -28,6 +28,9 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
   const [results, setResults] = useState<{ path: string; ok: boolean; error?: string; warning?: string }[]>([]);
   const [finished, setFinished] = useState(false);
   const [fieldsToClearConfirmation, setFieldsToClearConfirmation] = useState<string[] | null>(null);
+  const [activeGroupTitle, setActiveGroupTitle] = useState<string | null>(null);
+  const activeGroup = fieldGroups.find((group) => group.title === activeGroupTitle) ?? fieldGroups[0] ?? null;
+  const activeGroupIndex = activeGroup ? fieldGroups.indexOf(activeGroup) : -1;
 
   function toggleField(field: string, checked: boolean) {
     setSelectedFields((current) => {
@@ -152,12 +155,34 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
         <div className="bulk-edit-guidance">
           Select only the fields you want to change. Unselected fields stay as they are. Selecting a field and leaving it blank clears that field on every selected comic.
         </div>
-        <div className="bulk-edit-fields">
-          {fieldGroups.map((group) => (
-            <section className="bulk-edit-group" key={group.title}>
-              <h3>{group.title}</h3>
+        <div className="bulk-edit-tabs" role="tablist" aria-label="Bulk edit metadata groups">
+          {fieldGroups.map((group, index) => (
+            <button
+              type="button"
+              role="tab"
+              id={`bulk-edit-tab-${index}`}
+              aria-selected={activeGroupIndex === index}
+              aria-controls="bulk-edit-active-group"
+              className={activeGroupIndex === index ? "active" : ""}
+              key={group.title}
+              onClick={() => setActiveGroupTitle(group.title)}
+              disabled={saving}
+            >
+              {group.title}
+            </button>
+          ))}
+        </div>
+        <div
+          className="bulk-edit-fields"
+          id="bulk-edit-active-group"
+          role="tabpanel"
+          aria-labelledby={activeGroupIndex >= 0 ? `bulk-edit-tab-${activeGroupIndex}` : undefined}
+        >
+          {activeGroup ? (
+            <section className="bulk-edit-group" key={activeGroup.title}>
+              <h3>{activeGroup.title}</h3>
               <div className="bulk-edit-grid">
-                {group.fields.map(({ field, label, control, multiline, options = [] }) => (
+                {activeGroup.fields.map(({ field, label, control, multiline, options = [] }) => (
                   <label className={"bulk-edit-field" + (multiline ? " wide" : "")} key={field}>
                     <span className="bulk-edit-field-heading">
                       <input type="checkbox" checked={selectedFields.has(field)} onChange={(event) => toggleField(field, event.target.checked)} disabled={saving || finished} />
@@ -177,7 +202,9 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
                 ))}
               </div>
             </section>
-          ))}
+          ) : (
+            <p className="muted" role="status">No bulk-editable metadata fields are available.</p>
+          )}
         </div>
         {(saving || finished) && (
           <div className="bulk-edit-progress" role="status">
