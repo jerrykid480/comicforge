@@ -172,3 +172,6 @@ The old desktop-only Edit action toolbar has been removed from both the rendered
 
 
 The metadata editor no longer renders its own Save button in the footer. The footer retains only the unsaved-change status. Saving is initiated through the canonical Edit menu's Save option, which uses the existing saveRequest integration and the same metadata save implementation/API. This removes the duplicate action without changing save semantics or archive handling.
+
+
+Final Edit chrome cleanup: the empty detail-header action mount and its legacy layout rules are removed entirely. The metadata editor's own duplicate Save control and old editor action toolbar styles are retired. The editor header remains a content title, and its footer now shows only the unsaved-change count/status on desktop and mobile. The only Save command is the shared Edit navigation option.
