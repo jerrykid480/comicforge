@@ -123,7 +123,7 @@ These are frontend presentation changes. Existing backend services and persisten
 - [x] Shared desktop/mobile option order, active context menus and responsive More behavior.
 - [x] Remove obsolete Actions mode and duplicate toolbar controls.
 - [x] Preserve Home, Edit, Tags, file selection and workspace navigation locks.
-- [x] E2E tests cover visible/overflow options, active state, mobile selection and desktop/mobile parity..
+- [x] E2E tests cover visible/overflow options, active state, mobile selection and desktop/mobile parity.
 
 ### Phase 2: Home, file panel and Edit
 - [ ] Match the approved responsive shell, file panel, empty state, selection states and editor layout.
