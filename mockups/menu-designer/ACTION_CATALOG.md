@@ -59,7 +59,7 @@ The obsolete Actions context and file-toolbar Actions dropdown/Start button are 
 ## Implementation notes
 
 - `frontend/src/navigation/menuOptionLibrary.ts` is the production source of canonical option definitions, stable IDs, labels, icons, action IDs and the shared Main ordering. `frontend/src/navigation/menuActionRegistry.ts` maps those action IDs to the existing component handlers.
-- Desktop and mobile renderers use the same option definitions and dispatcher. The current caps are five desktop options and three mobile options; More is generated for the remainder and is labeled with text plus an icon.
+- Desktop and mobile renderers use the same option definitions and dispatcher. The production renderer measures the available navigation width and rendered option widths, then generates the labeled More control for the remainder.
 - The file list remains the single selection source. Selecting a direct workspace action changes row clicks into multi-selection; on mobile, tapping the active option again launches the selected tool after multi-select. There is no separate Actions context, dropdown or Start button.
 - Select All and Clear Selection are available in multi-file action workspaces and hidden in Edit.
 - Activity Center and Settings remain separate header controls. Edit and Edit Tags continue to use their existing contextual handlers.
@@ -68,6 +68,7 @@ The obsolete Actions context and file-toolbar Actions dropdown/Start button are 
 ## Edit workspace navigation placement
 
 - **Edit workspace:** Identify, Tags and Save remain in the primary row. Auto Run, Bulk Edit, Rename and Move are always under More, in that order, using `MORE_MENU_MARKER` in `EDIT_WORKSPACE_MENU_OPTIONS`.
+- **Auto Run workspace:** Start remains in the primary row. Edit, Bulk Edit, Rename and Move are always under More, in that order, using `MORE_MENU_MARKER` in `AUTO_RUN_WORKSPACE_MENU_OPTIONS`.
 - **Bulk Edit workspace:** Start remains in the primary row. Edit, Auto Run, Rename and Move are always under More, in that order, using `MORE_MENU_MARKER` in `BULK_EDIT_WORKSPACE_MENU_OPTIONS`.
 - **Rename workspace:** Start and Refresh Preview remain in the primary row. Edit, Auto Run, Bulk Edit and Move are always under More, in that order, using `MORE_MENU_MARKER` in `RENAME_WORKSPACE_MENU_OPTIONS`.
 - **Move workspace:** Start and Refresh Preview remain in the primary row. Edit, Auto Run, Bulk Edit and Rename are always under More, in that order, using `MORE_MENU_MARKER` in `MOVE_WORKSPACE_MENU_OPTIONS`.
