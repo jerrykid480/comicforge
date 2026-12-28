@@ -276,5 +276,7 @@ The header includes the Activity summary control, with a status indicator. Click
 
 - Move remains one workspace panel and follows the production Rename-style embedded layout with a workspace title and close control.
 - Each comic is shown as a compact row: comic title first, then its assigned directory path or a clear “Not assigned” state beneath it.
-- A small folder control at the right of each row opens the directory chooser within the workspace. Choosing a directory updates only that comic's displayed assignment in the mockup.
-- The chooser and directory choices are illustrative. No filesystem browsing, API calls, or file moves occur in the mockup.
+- A small folder control at the right of each row opens the directory chooser within the workspace.
+- Choosing a directory immediately updates the selected row and automatically refreshes the displayed destination summary, with no separate refresh action.
+- The chooser includes an optional “Apply to all matching series” checkbox. When selected, the chosen directory is applied to every other selected comic with the same series value, avoiding repetitive per-comic folder selection.
+- The mockup demonstrates the matching-series behavior with two Amazing Spider-Man issues. The chooser and directory choices are illustrative. No filesystem browsing, API calls, or file moves occur in the mockup.
