@@ -279,7 +279,6 @@ Application CI run #52050600762 passed all seven jobs, including 516 backend tes
 
 
 **Phase 2, shared archive-entry rules:** Completed and merged in PR #371 (`112601ceb6f0ed83dc78a516e0e70ddc15ea0927`). PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs.\n
-
 ## ComicVine identification follow-up, 2026-12-27
 
 Completed in merged PR #401 (`1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`). The persistent Inspection setting `Use ComicVine name for Official Series` defaults OFF. OFF proposes the matched volume name in standard Series; ON preserves Series and proposes the matched name in OfficialSeries. OfficialSeries remains the preferred search field when populated. Manual Identify and Auto Run use the shared metadata builder, with regression coverage for both modes, Auto Run, defaults, and persistence.
