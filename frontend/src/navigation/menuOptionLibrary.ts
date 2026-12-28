@@ -8,14 +8,14 @@ export type MenuOptionId =
   | "home" | "edit" | "identify" | "tags" | "save" | "back"
   | "reject-changes" | "clear-all-tags" | "delete-xml"
   | "auto-run" | "bulk-edit" | "rename" | "move"
-  | "activity-center" | "settings";
+  | "activity-center" | "settings" | "more";
 
 export type MenuActionId =
   | "navigate-home" | "navigate-edit" | "start-identification"
   | "open-edit-tags-context" | "save-active-metadata" | "navigate-back"
   | "reject-active-metadata-changes" | "clear-active-comicinfo-tags"
   | "delete-active-comicinfo-xml" | "start-auto-run" | "open-bulk-edit"
-  | "open-rename" | "open-move" | "open-activity-center" | "open-settings";
+  | "open-rename" | "open-move" | "open-activity-center" | "open-settings" | "toggle-overflow-menu";
 
 export type MenuOption = {
   id: MenuOptionId;
@@ -42,6 +42,7 @@ export const MENU_OPTION_LIBRARY: Readonly<Record<MenuOptionId, MenuOption>> = {
   move: { id: "move", label: "Move", icon: ArrowRightLeft, actionId: "open-move", description: "Open Move for selected comics.", overflowEligible: true },
   "activity-center": { id: "activity-center", label: "Activity Center", icon: Activity, actionId: "open-activity-center", description: "Open the Activity Center header control.", overflowEligible: false },
   settings: { id: "settings", label: "Settings", icon: Settings, actionId: "open-settings", description: "Open the Settings header control.", overflowEligible: false },
+  more: { id: "more", label: "More", icon: MoreHorizontal, actionId: "toggle-overflow-menu", description: "Open the responsive overflow menu containing options that do not fit in the visible navigation.", overflowEligible: false },
 };
 
 export const MAIN_WORKSPACE_MENU_OPTIONS = [
@@ -59,4 +60,4 @@ export function getResponsiveWorkspaceMenu(isDesktop: boolean) {
   return { visible, overflow };
 }
 
-export const MORE_MENU_PRESENTATION = { label: "More", icon: MoreHorizontal } as const;
+export const MORE_MENU_PRESENTATION = MENU_OPTION_LIBRARY.more;

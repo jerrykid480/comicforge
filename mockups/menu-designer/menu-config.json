@@ -291,6 +291,17 @@
       "desktopEligible": true,
       "mobileEligible": true,
       "priority": 100
+    },
+    {
+      "id": "more",
+      "label": "More",
+      "icon": "more-horizontal",
+      "actionId": "toggle-overflow-menu",
+      "description": "Open the responsive overflow menu containing options that do not fit in the visible navigation.",
+      "overflowEligible": false,
+      "desktopEligible": true,
+      "mobileEligible": true,
+      "priority": 0
     }
   ],
   "actionRegistry": [
@@ -383,6 +394,12 @@
       "description": "Open application Settings from the header.",
       "status": "verified-existing-behavior-design-contract-only",
       "executionBinding": null
+    },
+    {
+      "id": "toggle-overflow-menu",
+      "description": "Toggle the generated responsive More menu.",
+      "status": "implemented-in-frontend-renderer",
+      "executionBinding": "setMoreMenuOpen"
     }
   ],
   "idAliases": {

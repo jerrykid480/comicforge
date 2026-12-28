@@ -41,8 +41,9 @@ The action IDs below are stable design-contract identifiers referenced by the ca
 | `move` | Move | `open-move` |
 | `activity-center` | Activity Center | `open-activity-center` |
 | `settings` | Settings | `open-settings` |
+| `more` | More | `toggle-overflow-menu` |
 
-Each canonical option is defined once. Section placement is represented by `sections[].optionIds`. Context-specific disabled conditions are stored in `optionOverrides` for that section. Header controls reference `activity-center` and `settings` from the same library without moving them into workspace navigation.
+Each canonical option is defined once. The `more` option is a generated responsive layout control and is not included in the Main option order. Section placement is represented by `sections[].optionIds`. Context-specific disabled conditions are stored in `optionOverrides` for that section. Header controls reference `activity-center` and `settings` from the same library without moving them into workspace navigation.
 
 ## Production navigation structure after the shared-menu migration
 
