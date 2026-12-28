@@ -31,8 +31,8 @@
     {
       "id": "main",
       "name": "Main",
-      "purpose": "Mobile primary navigation when no contextual Edit or Actions submenu is active.",
-      "context": "mobileNavActive=home and mobileActionsOpen=false",
+      "purpose": "Mobile primary navigation containing Edit and the primary file actions.",
+      "context": "mobileNavActive=home",
       "order": 1,
       "optionIds": [
         "edit",
@@ -47,11 +47,6 @@
         "edit": {
           "disabledWhen": [
             "no-active-inspection"
-          ]
-        },
-        "actions": {
-          "disabledWhen": [
-            "no-loaded-results"
           ]
         }
       }
@@ -130,52 +125,6 @@
       }
     },
     {
-      "id": "actions",
-      "name": "Actions",
-      "purpose": "Mobile multi-selection action navigation.",
-      "context": "mobileActionsOpen=true",
-      "order": 4,
-      "optionIds": [
-        "home",
-        "auto-run",
-        "bulk-edit",
-        "rename",
-        "move"
-      ],
-      "desktopEligible": false,
-      "mobileEligible": true,
-      "optionOverrides": {
-        "auto-run": {
-          "disabledWhen": [
-            "workspace-locked",
-            "no-selection",
-            "selection-over-limit"
-          ]
-        },
-        "bulk-edit": {
-          "disabledWhen": [
-            "workspace-locked",
-            "no-selection",
-            "pending-metadata-in-selection"
-          ]
-        },
-        "rename": {
-          "disabledWhen": [
-            "workspace-locked",
-            "no-selection",
-            "pending-metadata-in-selection"
-          ]
-        },
-        "move": {
-          "disabledWhen": [
-            "workspace-locked",
-            "no-selection",
-            "pending-metadata-in-selection"
-          ]
-        }
-      }
-    },
-    {
       "id": "desktop-workspace",
       "name": "Desktop Workspace",
       "purpose": "Desktop workspace navigation shown above the workspace.",
@@ -238,17 +187,6 @@
       "icon": "pencil",
       "actionId": "navigate-edit",
       "description": "Open the Edit workspace for the active inspected comic.",
-      "overflowEligible": true,
-      "desktopEligible": true,
-      "mobileEligible": true,
-      "priority": 100
-    },
-    {
-      "id": "actions",
-      "label": "Actions",
-      "icon": "ellipsis",
-      "actionId": "open-actions-context",
-      "description": "Switch to the Actions context for multi-file operations.",
       "overflowEligible": true,
       "desktopEligible": true,
       "mobileEligible": true,
@@ -412,12 +350,6 @@
       "executionBinding": null
     },
     {
-      "id": "open-actions-context",
-      "description": "Switch to the Actions context for multi-file operations.",
-      "status": "verified-existing-behavior-design-contract-only",
-      "executionBinding": null
-    },
-    {
       "id": "start-identification",
       "description": "Start the existing ComicVine identification workflow.",
       "status": "verified-existing-behavior-design-contract-only",
@@ -498,7 +430,6 @@
   ],
   "idAliases": {
     "home-from-edit": "home",
-    "home-from-actions": "home",
     "desktop-edit": "edit",
     "desktop-auto-run": "auto-run",
     "desktop-bulk-edit": "bulk-edit",
