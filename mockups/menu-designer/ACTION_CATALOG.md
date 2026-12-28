@@ -29,7 +29,6 @@ The action IDs below are stable design-contract identifiers referenced by the ca
 |---|---|---|
 | `home` | Home | `navigate-home` |
 | `edit` | Edit | `navigate-edit` |
-| `actions` | Actions | `open-actions-context` |
 | `identify` | Identify | `start-identification` |
 | `tags` | Tags | `open-edit-tags-context` |
 | `save` | Save | `save-active-metadata` |
@@ -46,7 +45,7 @@ The action IDs below are stable design-contract identifiers referenced by the ca
 
 Each canonical option is defined once. Section placement is represented by `sections[].optionIds`. Context-specific disabled conditions are stored in `optionOverrides` for that section. Header controls reference `activity-center` and `settings` from the same library without moving them into workspace navigation.
 
-## Current contextual structure
+## Verified production contextual structure
 
 - **Main:** Home, Edit, Actions.
 - **Edit:** Home, Identify, Tags, Save.
@@ -55,10 +54,20 @@ Each canonical option is defined once. Section placement is represented by `sect
 - **Desktop Workspace:** Edit, Auto Run, Bulk Edit, Rename, Move.
 - **Header:** Activity Center and Settings remain separate.
 
+## Approved target menu structure
+
+- **Main:** Edit, Auto Run, Bulk Edit, Rename, Move.
+- **Edit:** Home, Identify, Tags, Save.
+- **Edit Tags:** Back, Reject Changes, Clear All Tags, Delete XML.
+- **Desktop Workspace:** Edit, Auto Run, Bulk Edit, Rename, Move.
+- **Header:** Activity Center and Settings remain separate.
+
+The target design removes the separate Actions section and the canonical `actions` option. Multi-file actions are available directly in Main. The `open-actions-context` entry above remains documented only as a verified current production behavior until the target design is implemented.
+
 ## Implementation notes
 
 - The current production desktop workspace menu and mobile contextual menu are not yet one shared rendered menu. The canonical option library is a mockup design model and does not claim production renderers already consume it.
-- Mobile Actions reuses the existing selected-file list. It does not create a second file-selection list.
+- The current production Actions context reuses the existing selected-file list. It does not create a second file-selection list. The approved target design retires this separate context and places its operations directly in Main.
 - Desktop workspace actions and mobile action options have different current disabled-state conditions. The eventual shared implementation must preserve correct context-specific availability while using the same action behavior.
 - The desktop navigation currently uses Edit plus the four items in `workspaceActionItems`.
 - The mobile Edit submenu and Tags submenu are rendered by `renderEditActionButtons()`.
