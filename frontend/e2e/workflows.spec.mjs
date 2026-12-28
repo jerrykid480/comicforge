@@ -405,7 +405,7 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   const layout = page.locator(".comic-summary-layout");
   const cover = layout.locator(".cover-column");
   const editor = layout.locator(".comic-metadata");
-  await expect(page.locator(".detail-heading .eyebrow")).toHaveText("EDIT WORKSPACE");
+  await expect(page.locator(".detail-heading .eyebrow")).toHaveText("COMIC EDITING");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
   await expect(cover).toBeVisible();
   await expect(editor).toBeVisible();
