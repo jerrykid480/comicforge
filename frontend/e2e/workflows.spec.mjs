@@ -1138,11 +1138,8 @@ test("Identify proposals remain available independently for multiple unsaved com
 
   const identifyAndApply = async (path, volumeName, expectedSeries) => {
     await page.locator(".selected-file").filter({ hasText: path }).click();
-    const nav = (page.viewportSize()?.width ?? 1280) <= 680
-      ? page.locator(".mobile-bottom-nav")
-      : page.locator(".desktop-workspace-nav");
-    if (!(await nav.getByRole("button", { name: "Identify", exact: true }).count())) {
-      await nav.getByRole("button", { name: "Edit", exact: true }).click();
+    if (!(await hasWorkspaceOption(page, "Identify"))) {
+      await clickWorkspaceOption(page, "Edit");
     }
     await clickWorkspaceOption(page, "Identify");
     const dialog = page.locator(".identify-workspace");
