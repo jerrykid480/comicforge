@@ -2131,17 +2131,22 @@ function AppContent() {
             type="button"
             className="mobile-file-drawer-handle"
             aria-label="Open file selection"
+            aria-controls="mobile-file-selection-drawer"
+            aria-expanded="false"
             title="Open file selection"
             onClick={() => setMobileFilesOpen(true)}
           ><span className="mobile-file-drawer-grip"><ChevronRight size={17} aria-hidden="true" /></span></button>}
           <aside
+            id="mobile-file-selection-drawer"
             className={"selected-files-panel" + (!isDesktop && mobileFilesOpen ? " mobile-drawer-open" : "")}
             aria-label="File selection"
             onTouchStart={(event: TouchEvent<HTMLElement>) => {
+              if (isDesktop) return;
               const touch = event.touches[0];
               if (touch) mobileFileDrawerTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
             }}
             onTouchEnd={(event: TouchEvent<HTMLElement>) => {
+              if (isDesktop) return;
               const start = mobileFileDrawerTouchStartRef.current;
               const touch = event.changedTouches[0];
               mobileFileDrawerTouchStartRef.current = null;
