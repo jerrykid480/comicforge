@@ -3,7 +3,7 @@
 **Status:** Phase 1 discovery and architecture baseline  
 **Baseline:** `main` at `573682dfe023ac96ce6ea73432f71c8142714869`  
 **Scope:** Production React workspace composition, reusable display components, responsive panel shell, state ownership, migration sequence, and regression strategy.  
-**Implementation status:** Documentation only. No production runtime code or API behavior is changed by this phase.
+**Implementation status:** Phase 1 architecture baseline merged. Phase 2 shell and registry foundation is under review; existing production workspaces are not yet migrated to it.
 
 ## Executive finding
 
@@ -168,6 +168,41 @@ Keep existing storage ownership unchanged:
 - Existing browser IndexedDB use for page-name inspection state.
 
 Do not add a database or API for workspace definitions in this phase.
+
+## Phase 2 implementation: typed registry and shared shell
+
+The Phase 2 foundation is being introduced in `frontend/src/workspaces/` without replacing any existing workspace rendering or workflow behavior.
+
+### Source modules
+
+- `workspaceTypes.ts` defines the stable workspace, panel, and component ID unions and the typed panel/workspace definitions.
+- `workspaceDefinitions.ts` records the six approved workspace compositions and validates unique IDs, one/two panel limits, component references, non-empty labels, and no duplicate component placement within a workspace.
+- `workspaceComponentRegistry.ts` provides typed React component registration. Each entry supplies a props type guard, so the registry can erase heterogeneous prop types safely at the composition boundary. Duplicate registrations and missing workspace components are detected.
+- `shell/WorkspaceShell.tsx` provides a generic one/two-panel shell. It measures its own container with ResizeObserver, keeps panel component trees mounted, owns the panel navigation, keyboard interaction, touch swipe recognition, and panel scroll containers.
+- `shell/WorkspaceRenderer.tsx` resolves ordered component IDs through a registry and places the results in the configured panel slots.
+- `shell/workspaceShell.css` contains shell presentation styles, separate from workflow-specific styles.
+
+The initial wide-layout threshold is 760 CSS pixels. It is a shared starting point based on two panels with useful minimum content width, not a viewport breakpoint. It remains a tunable shell prop and must be validated against the actual Auto Run and Identify content during their pilot migrations.
+
+### Shell behavior
+
+- One-panel workspaces render one panel and no panel navigation.
+- Two-panel workspaces show both panels side by side at or above the container threshold.
+- Below the threshold, exactly one full panel is visible with labeled tab navigation.
+- Inactive panel sections remain mounted and are hidden/inert, preserving local React state and each panel's scroll position.
+- The header slot remains outside the panel viewport and swipe handling.
+- Arrow keys, Home, and End navigate the narrow panel tabs with roving focus.
+- Touch swipes require a predominantly horizontal gesture and ignore interactive controls and elements marked `data-workspace-no-swipe`. CSS uses `touch-action: pan-y` so vertical scrolling remains native.
+- Reduced-motion preference is respected; the shell does not require animation to change panels.
+
+The shell is intentionally not wired into `App.tsx` in Phase 2. Existing workspaces continue using their production implementation until each migration phase extracts and registers its real React components. This avoids introducing placeholder components or moving API/job/archive behavior into the shell.
+
+### Phase 2 verification
+
+- Node tests cover approved workspace mappings, ID and panel validation, typed registration guards, duplicate registrations, and missing registry entries.
+- A dedicated Vite/Playwright harness exercises wide and narrow layouts, parent-container resizing, mounted state and scroll preservation, keyboard navigation, touch-swipe filtering, and one-panel behavior.
+- The harness is served only by the workspace-specific Playwright dev-server config. It is not imported by the production application entry point.
+- CI runs the registry tests and shell browser tests in both supported Node matrix jobs.
 
 ## Migration sequence
 
