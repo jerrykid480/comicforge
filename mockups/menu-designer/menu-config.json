@@ -97,7 +97,7 @@
       "context": "editTagsMenuOpen=true",
       "order": 3,
       "optionIds": [
-        "back-from-tags",
+        "back",
         "reject-changes",
         "clear-all-tags",
         "delete-xml"
@@ -286,11 +286,11 @@
       "priority": 100
     },
     {
-      "id": "back-from-tags",
+      "id": "back",
       "label": "Back",
       "icon": "chevron-left",
-      "actionId": "close-edit-tags-context",
-      "description": "Return from Edit Tags to Edit.",
+      "actionId": "navigate-back",
+      "description": "Return to the previously active menu or navigation context.",
       "overflowEligible": true,
       "desktopEligible": true,
       "mobileEligible": true,
@@ -434,8 +434,8 @@
       "executionBinding": null
     },
     {
-      "id": "close-edit-tags-context",
-      "description": "Return from Edit Tags to Edit.",
+      "id": "navigate-back",
+      "description": "Return to the previously active menu or navigation context; the active navigation context determines the destination.",
       "status": "verified-existing-behavior-design-contract-only",
       "executionBinding": null
     },
@@ -501,7 +501,8 @@
     "desktop-auto-run": "auto-run",
     "desktop-bulk-edit": "bulk-edit",
     "desktop-rename": "rename",
-    "desktop-move": "move"
+    "desktop-move": "move",
+    "back-from-tags": "back"
   },
   "headerControls": {
     "optionIds": [
