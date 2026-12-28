@@ -780,7 +780,8 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeEnabled();
   await nav.getByRole("button", { name: "Home", exact: true }).click();
   await expect(workspace).toHaveCount(0);
-  await expect(page.locator(".metadata-empty-state strong")).toHaveText("Choose comics to edit");
+  await expect(nav.getByRole("button", { name: "Home", exact: true })).toHaveClass(/active/);
+  await expect(page.locator(".detail-heading h2")).toBeVisible();
 });
 
 
