@@ -1,13 +1,13 @@
 import {
   Activity, ArrowRightLeft, ChevronLeft, Eraser, FileArchive, Home, MoreHorizontal,
-  Pencil, Play, Save, Settings, Sparkles, Tag, Trash2, Undo2,
+  Pencil, Play, RefreshCw, Save, Settings, Sparkles, Tag, Trash2, Undo2,
   type LucideIcon,
 } from "lucide-react";
 
 export type MenuOptionId =
   | "home" | "edit" | "identify" | "tags" | "save" | "back"
   | "reject-changes" | "clear-all-tags" | "delete-xml"
-  | "auto-run" | "bulk-edit" | "rename" | "move"
+  | "auto-run" | "bulk-edit" | "rename" | "move" | "start" | "refresh-preview"
   | "activity-center" | "settings" | "more";
 
 export type MenuActionId =
@@ -15,7 +15,8 @@ export type MenuActionId =
   | "open-edit-tags-context" | "save-active-metadata" | "navigate-back"
   | "reject-active-metadata-changes" | "clear-active-comicinfo-tags"
   | "delete-active-comicinfo-xml" | "start-auto-run" | "open-bulk-edit"
-  | "open-rename" | "open-move" | "open-activity-center" | "open-settings" | "toggle-overflow-menu";
+  | "open-rename" | "open-move" | "start-active-workspace" | "refresh-active-preview"
+  | "open-activity-center" | "open-settings" | "toggle-overflow-menu";
 
 export type MenuOption = {
   id: MenuOptionId;
@@ -40,6 +41,8 @@ export const MENU_OPTION_LIBRARY: Readonly<Record<MenuOptionId, MenuOption>> = {
   "bulk-edit": { id: "bulk-edit", label: "Bulk Edit", icon: Pencil, actionId: "open-bulk-edit", description: "Open Bulk Edit for selected comics.", overflowEligible: true },
   rename: { id: "rename", label: "Rename", icon: FileArchive, actionId: "open-rename", description: "Open Rename for selected comics.", overflowEligible: true },
   move: { id: "move", label: "Move", icon: ArrowRightLeft, actionId: "open-move", description: "Open Move for selected comics.", overflowEligible: true },
+  start: { id: "start", label: "Start", icon: Play, actionId: "start-active-workspace", description: "Start the operation configured in the active workspace.", overflowEligible: true },
+  "refresh-preview": { id: "refresh-preview", label: "Refresh Preview", icon: RefreshCw, actionId: "refresh-active-preview", description: "Refresh the preview in the active workspace.", overflowEligible: true },
   "activity-center": { id: "activity-center", label: "Activity Center", icon: Activity, actionId: "open-activity-center", description: "Open the Activity Center header control.", overflowEligible: false },
   settings: { id: "settings", label: "Settings", icon: Settings, actionId: "open-settings", description: "Open the Settings header control.", overflowEligible: false },
   more: { id: "more", label: "More", icon: MoreHorizontal, actionId: "toggle-overflow-menu", description: "Open the responsive overflow menu containing options that do not fit in the visible navigation.", overflowEligible: false },
@@ -57,6 +60,26 @@ export const EDIT_WORKSPACE_MENU_OPTIONS = [
   MENU_OPTION_LIBRARY.identify, MENU_OPTION_LIBRARY.tags, MENU_OPTION_LIBRARY.save,
   MENU_OPTION_LIBRARY["auto-run"], MENU_OPTION_LIBRARY["bulk-edit"],
   MENU_OPTION_LIBRARY.rename, MENU_OPTION_LIBRARY.move,
+] as const;
+
+export const AUTO_RUN_WORKSPACE_MENU_OPTIONS = [
+  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY.edit, MENU_OPTION_LIBRARY["bulk-edit"],
+  MENU_OPTION_LIBRARY.rename, MENU_OPTION_LIBRARY.move,
+] as const;
+
+export const BULK_EDIT_WORKSPACE_MENU_OPTIONS = [
+  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY.edit, MENU_OPTION_LIBRARY["auto-run"],
+  MENU_OPTION_LIBRARY.rename, MENU_OPTION_LIBRARY.move,
+] as const;
+
+export const RENAME_WORKSPACE_MENU_OPTIONS = [
+  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY["refresh-preview"], MENU_OPTION_LIBRARY.edit,
+  MENU_OPTION_LIBRARY["auto-run"], MENU_OPTION_LIBRARY["bulk-edit"], MENU_OPTION_LIBRARY.move,
+] as const;
+
+export const MOVE_WORKSPACE_MENU_OPTIONS = [
+  MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY["refresh-preview"], MENU_OPTION_LIBRARY.edit,
+  MENU_OPTION_LIBRARY["auto-run"], MENU_OPTION_LIBRARY["bulk-edit"], MENU_OPTION_LIBRARY.rename,
 ] as const;
 
 export function getResponsiveWorkspaceMenu(visibleCount: number, options: readonly MenuOption[] = MAIN_WORKSPACE_MENU_OPTIONS) {

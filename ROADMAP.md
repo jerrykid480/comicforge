@@ -1,3 +1,11 @@
+## Workspace navigation follow-up
+
+- [x] Add dedicated Auto Run, Bulk Edit, Rename and Move menu definitions to the centralized frontend menu library.
+- [x] Route shared Start and Refresh Preview actions to existing workspace handlers without changing backend contracts.
+- [x] Remove duplicate embedded footer actions when the shared workspace menu owns them.
+- [x] Standardize all six workspace titles and eyebrow labels.
+- [x] Keep selection-driven workspace activation usable after removing redundant self-navigation options.
+
 **PR #449 validation follow-up:** Align browser coverage with the closed-after-selection mobile drawer behavior, Back remaining available in the Tags context, and measured desktop overflow under a deliberately constrained navigation width.
 
 **Mobile drawer discoverability and Edit-first navigation, this PR:** Keep a labeled open/close edge handle visible in both drawer states, support left-edge open and drawer close swipes, start closed, and give the handle a brief reduced-motion-aware first-load bounce. Start in the Edit workspace action menu and remove Home from the main workspace menu, using Back to return to the main tool menu. Desktop remains side by side.

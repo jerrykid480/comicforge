@@ -35,10 +35,14 @@ type Props = {
   onClose: () => void;
   onMoved: (moved: MovedPath[], unchanged: string[]) => void | Promise<void>;
   onOperationBusyChange?: (operationId: string, busy: boolean) => void;
+  startRequest?: number;
+  refreshRequest?: number;
+  onStartAvailabilityChange?: (disabled: boolean) => void;
+  onRefreshAvailabilityChange?: (disabled: boolean) => void;
   modal?: boolean;
 };
 
-export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, onOperationBusyChange, modal = false }: Props) {
+export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, onOperationBusyChange, startRequest = 0, refreshRequest = 0, onStartAvailabilityChange, onRefreshAvailabilityChange, modal = false }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [rows, setRows] = useState<MoveRow[]>([]);
   const [completedRows, setCompletedRows] = useState<CompletedMoveRow[]>([]);
@@ -54,6 +58,8 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
   const [browseBusy, setBrowseBusy] = useState(false);
   const [browseError, setBrowseError] = useState<string | null>(null);
   const previewRequest = useRef(0);
+  const lastStartRequest = useRef(startRequest);
+  const lastRefreshRequest = useRef(refreshRequest);
   const pathsKey = JSON.stringify(paths);
   const selectedPaths = new Set(paths);
   const activeOverrides = Object.fromEntries(
@@ -207,6 +213,22 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
 
   const readyCount = rows.filter((row) => row.ok && !row.unchanged).length;
   const unchangedCount = rows.filter((row) => row.ok && row.unchanged).length;
+  useEffect(() => {
+    if (startRequest === lastStartRequest.current) return;
+    lastStartRequest.current = startRequest;
+    if (!previewBusy && !moveBusy && rows.length === paths.length && rows.every((row) => row.ok) && readyCount > 0) setConfirmMove(true);
+  }, [startRequest]);
+  useEffect(() => {
+    if (refreshRequest === lastRefreshRequest.current) return;
+    lastRefreshRequest.current = refreshRequest;
+    void refreshPreview();
+  }, [refreshRequest]);
+  useEffect(() => {
+    onStartAvailabilityChange?.(previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0);
+  }, [previewBusy, moveBusy, rows, paths.length, readyCount, onStartAvailabilityChange]);
+  useEffect(() => {
+    onRefreshAvailabilityChange?.(previewBusy || moveBusy || !paths.length);
+  }, [previewBusy, moveBusy, paths.length, onRefreshAvailabilityChange]);
   const directoryEntries = browseResult?.entries.filter((entry) => entry.kind === "directory") ?? [];
 
   return (
@@ -215,7 +237,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
         <header className="modal-header">
           <div>
             <p className="eyebrow">FILE MANAGEMENT</p>
-            <h2 id="move-title">Move selected comics</h2>
+            <h2 id="move-title">Move Workspace</h2>
             <p className="modal-subtitle">Destinations are suggested from each comic's saved ComicInfo.xml Series value. Moving does not change metadata.</p>
           </div>
           <button type="button" className="icon-button" aria-label="Close Move workspace" disabled={moveBusy} onClick={onClose}><X size={19} /></button>
@@ -265,8 +287,10 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
             </div>
             {paths.length > 0 && <footer className="modal-footer">
               <span>{previewBusy ? "Checking destinations..." : `${readyCount} ready to move, ${unchangedCount} already there, ${rows.filter((row) => !row.ok).length} need attention`}</span>
-              <button type="button" className="secondary-button" disabled={previewBusy || moveBusy || !paths.length} onClick={() => void refreshPreview()}>Refresh preview</button>
-              <StartButton disabled={previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0} onClick={() => setConfirmMove(true)} />
+              {modal && <>
+                <button type="button" className="secondary-button" disabled={previewBusy || moveBusy || !paths.length} onClick={() => void refreshPreview()}>Refresh preview</button>
+                <StartButton disabled={previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0} onClick={() => setConfirmMove(true)} />
+              </>}
             </footer>}
           </>
         )}

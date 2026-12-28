@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useActivity } from "./activity/ActivityContext";
 import ConfirmDialog from "./ConfirmDialog";
 import StartButton from "./components/actions/StartButton";
@@ -14,11 +14,13 @@ type Props = {
   onClose: () => void;
   onSaved: (originalPath: string, inspection: Inspection, savedPath?: string) => void | Promise<void>;
   onOperationBusyChange?: (operationId: string, busy: boolean) => void;
+  startRequest?: number;
+  onStartAvailabilityChange?: (disabled: boolean) => void;
 };
 
 
 
-export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved, onOperationBusyChange }: Props) {
+export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const fieldGroups = metadataContract?.bulk_groups ?? [];
   const { startActivity, updateActivity, finishActivity } = useActivity();
@@ -29,6 +31,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
   const [results, setResults] = useState<{ path: string; ok: boolean; error?: string; warning?: string }[]>([]);
   const [finished, setFinished] = useState(false);
   const [fieldsToClearConfirmation, setFieldsToClearConfirmation] = useState<string[] | null>(null);
+  const lastStartRequest = useRef(startRequest);
   const [activeGroupTitle, setActiveGroupTitle] = useState<string | null>(null);
   const activeGroup = fieldGroups.find((group) => group.title === activeGroupTitle) ?? fieldGroups[0] ?? null;
   const activeGroupIndex = activeGroup ? fieldGroups.indexOf(activeGroup) : -1;
@@ -136,6 +139,16 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
     }
   }
 
+  useEffect(() => {
+    if (startRequest === lastStartRequest.current) return;
+    lastStartRequest.current = startRequest;
+    void applyChanges();
+  }, [startRequest]);
+
+  useEffect(() => {
+    onStartAvailabilityChange?.(!selectedFields.size || saving || finished);
+  }, [selectedFields.size, saving, finished, onStartAvailabilityChange]);
+
   const successCount = results.filter((result) => result.ok).length;
   const failureCount = results.length - successCount;
 
@@ -147,8 +160,8 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
       <section className={"detail-modal bulk-edit-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="bulk-edit-title">
         <header className="modal-header">
           <div>
-            <p className="eyebrow">BATCH METADATA UPDATE</p>
-            <h2 id="bulk-edit-title">Bulk edit comics</h2>
+            <p className="eyebrow">BATCH METADATA EDITING</p>
+            <h2 id="bulk-edit-title">Bulk Edit Workspace</h2>
             <p className="modal-subtitle">Apply the same selected metadata fields to {files.length} comics.</p>
           </div>
           <button className="icon-button" aria-label="Close bulk editor" onClick={onClose} disabled={saving}><X size={19} /></button>
@@ -228,7 +241,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
           {!finished && (
             <>
               <button className="secondary-button" onClick={onClose} disabled={saving}>Cancel</button>
-              <StartButton onClick={applyChanges} disabled={!selectedFields.size || saving} loading={saving} loadingLabel="Applying..." />
+              {!embedded && <StartButton onClick={applyChanges} disabled={!selectedFields.size || saving} loading={saving} loadingLabel="Applying..." />}
             </>
           )}
         </footer>
