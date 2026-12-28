@@ -4,8 +4,8 @@ import {
   getMissingWorkspaceComponents,
   renderWorkspaceComponent,
   type WorkspaceComponentRegistry,
-} from "./workspaceComponentRegistry";
-import type { WorkspaceDefinition } from "./workspaceTypes";
+} from "../workspaceComponentRegistry";
+import type { WorkspaceDefinition } from "../workspaceTypes";
 
 export interface WorkspaceRendererProps {
   readonly definition: WorkspaceDefinition;
