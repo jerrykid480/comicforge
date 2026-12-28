@@ -506,6 +506,9 @@ function AppContent() {
       setMobileMoveOpen(false);
       setMobileFilesOpen(true);
       setEditTagsMenuOpen(false);
+      setActiveResultPath(null);
+      setSelectedResultsPage(0);
+      setBulkSelection(new Set());
       setAutoRunOpen(false);
       setBulkEditOpen(false);
       setRenameOpen(false);
