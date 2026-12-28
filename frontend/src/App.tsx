@@ -2197,7 +2197,7 @@ function AppContent() {
                     <div>
                       <p className="eyebrow">EDIT WORKSPACE</p>
                       <h2>{activeResult.inspection.metadata?.series?.trim()
-                        ? activeResult.inspection.metadata.series + (activeResult.inspection.metadata?.issue_number?.trim() ? " #" + activeResult.inspection.metadata.issue_number : "")
+                        ? activeResult.inspection.metadata?.series + (activeResult.inspection.metadata?.issue_number?.trim() ? " #" + activeResult.inspection.metadata?.issue_number : "")
                         : activeResult.path.split(/[\\/]/).pop()}</h2>
                       <p className="detail-heading-subtitle">{[
                         activeResult.inspection.metadata?.publisher?.trim(),
@@ -2269,7 +2269,7 @@ function AppContent() {
                     </div>
                     <div className="detail-facts" aria-label="Comic metadata summary">
                       <div><span>Series</span><strong>{activeResult.inspection.metadata?.series?.trim() || "Not set"}</strong></div>
-                      <div><span>Issue</span><strong>{activeResult.inspection.metadata?.issue_number?.trim() ? "#" + activeResult.inspection.metadata.issue_number : "Not set"}</strong></div>
+                      <div><span>Issue</span><strong>{activeResult.inspection.metadata?.issue_number?.trim() ? "#" + activeResult.inspection.metadata?.issue_number : "Not set"}</strong></div>
                       <div><span>Year</span><strong>{activeResult.inspection.metadata?.year?.trim() || "Not set"}</strong></div>
                       <div><span>Publisher</span><strong>{activeResult.inspection.metadata?.publisher?.trim() || "Not set"}</strong></div>
                       <div><span>Writer</span><strong>{activeResult.inspection.metadata?.writer?.trim() || "Not set"}</strong></div>
