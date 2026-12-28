@@ -2,11 +2,11 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const React = require("react");
 const {
-  WORKSPACE_COMPONENT_IDS,
   WORKSPACE_DEFINITIONS,
   validateWorkspaceDefinitions,
   getWorkspaceDefinition,
 } = require("../.test-build/workspace/workspaceDefinitions.js");
+const { WORKSPACE_COMPONENT_IDS } = require("../.test-build/workspace/workspaceTypes.js");
 const {
   defineWorkspaceComponent,
   createWorkspaceComponentRegistry,
