@@ -257,3 +257,8 @@ Completed in merged PR #401 (`1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`). The pe
 ## Production redesign migration
 
 The owner approved migrating the responsive ComicForge site redesign into the production application. This is a phased UI and integration migration, not a replacement of existing backend domain services or a new database architecture. See [Production Redesign Migration](docs/REDESIGN_MIGRATION.md) for the screen-by-screen integration map, data ownership rules, phase gates, and acceptance criteria. The first implementation phase is the shared Home/Edit/action navigation with a visible-text More overflow control; subsequent phases bring each redesigned workspace into production parity while retaining the existing real APIs, persistence, archive safety, and job behavior.
+
+
+## Edit navigation consolidation, 2026-12-27
+
+PR #433 removes the remaining duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save now dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. This cleanup is part of the in-review migration and is not yet deployed on main.
