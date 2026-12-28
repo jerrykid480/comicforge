@@ -363,3 +363,6 @@ PR #433 removes the remaining duplicate Edit actions: the old detail-header tool
 
 
 Frontend CI follow-up: PR #433 browser tests now align their setup with the approved shared Edit context on desktop and mobile. Multi-file tests load all target comics before exercising selection, and busy-state tests assert the controls actually present in the active navigation context. Pending rerun of CI.
+
+
+The next CI run isolated two remaining mobile test setup errors: both tests redundantly clicked Edit after the shared `openComic()` helper had already entered Edit context. The tests now assert the active Identify control and exercise the existing Edit menu. Product behavior and navigation-lock assertions are unchanged; rerun CI.
