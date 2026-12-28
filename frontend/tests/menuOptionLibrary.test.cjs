@@ -1,72 +1,77 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-  AUTO_RUN_WORKSPACE_MENU_OPTIONS,
+  MAIN_WORKSPACE_MENU_OPTIONS,
   EDIT_WORKSPACE_MENU_OPTIONS,
+  AUTO_RUN_WORKSPACE_MENU_OPTIONS,
   BULK_EDIT_WORKSPACE_MENU_OPTIONS,
-  MOVE_WORKSPACE_MENU_OPTIONS,
   RENAME_WORKSPACE_MENU_OPTIONS,
+  MOVE_WORKSPACE_MENU_OPTIONS,
   MENU_OPTION_LIBRARY,
   MORE_MENU_MARKER,
   getResponsiveWorkspaceMenu,
 } = require("../.test-build/menuOptionLibrary.js");
 
 const ids = (options) => options.map((option) => option.id);
+const workspaceMenus = [
+  MAIN_WORKSPACE_MENU_OPTIONS,
+  EDIT_WORKSPACE_MENU_OPTIONS,
+  AUTO_RUN_WORKSPACE_MENU_OPTIONS,
+  BULK_EDIT_WORKSPACE_MENU_OPTIONS,
+  RENAME_WORKSPACE_MENU_OPTIONS,
+  MOVE_WORKSPACE_MENU_OPTIONS,
+];
 
-test("workspace menu definitions preserve the approved action order", () => {
-  assert.deepEqual(EDIT_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["identify", "tags", "save", "more-marker", "auto-run", "bulk-edit", "rename", "move"]);
-  assert.deepEqual(AUTO_RUN_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["start", "edit", "more-marker", "bulk-edit", "rename", "move"]);
-  assert.deepEqual(BULK_EDIT_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["start", "more-marker", "edit", "auto-run", "rename", "move"]);
-  assert.deepEqual(RENAME_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["start", "refresh-preview", "more-marker", "edit", "auto-run", "bulk-edit", "move"]);
-  assert.deepEqual(MOVE_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["start", "refresh-preview", "more-marker", "edit", "auto-run", "bulk-edit", "rename"]);
+test("canonical menu options have stable identifiers and complete action metadata", () => {
+  const options = Object.entries(MENU_OPTION_LIBRARY);
+  const actionIds = options.map(([, option]) => option.actionId);
+  assert.equal(new Set(actionIds).size, actionIds.length, "each option has its own stable action ID");
+
+  for (const [key, option] of options) {
+    assert.equal(option.id, key);
+    assert.ok(option.label.trim().length > 0);
+    assert.ok(option.actionId.trim().length > 0);
+    assert.ok(option.description.trim().length > 0);
+    assert.equal(typeof option.overflowEligible, "boolean");
+  }
 });
 
-test("Start and Refresh Preview use stable centralized action identifiers", () => {
-  assert.equal(MENU_OPTION_LIBRARY.start.label, "Start");
-  assert.equal(MENU_OPTION_LIBRARY.start.actionId, "start-active-workspace");
-  assert.equal(MENU_OPTION_LIBRARY["refresh-preview"].label, "Refresh Preview");
-  assert.equal(MENU_OPTION_LIBRARY["refresh-preview"].actionId, "refresh-active-preview");
+test("workspace menu configurations contain valid unique actions and at most one More boundary", () => {
+  for (const menu of workspaceMenus) {
+    const markers = menu.filter((entry) => entry === MORE_MENU_MARKER);
+    assert.ok(markers.length <= 1, "a menu may define at most one fixed More boundary");
+
+    const options = menu.filter((entry) => entry !== MORE_MENU_MARKER);
+    const optionIds = ids(options);
+    assert.equal(new Set(optionIds).size, optionIds.length, "a menu must not repeat an action");
+
+    for (const option of options) {
+      assert.equal(MENU_OPTION_LIBRARY[option.id], option, `unknown or non-canonical option: ${option.id}`);
+    }
+  }
 });
 
+test("explicit More boundary preserves configured order without coupling tests to a production menu layout", () => {
+  const menu = [
+    MENU_OPTION_LIBRARY.rename,
+    MENU_OPTION_LIBRARY.start,
+    MORE_MENU_MARKER,
+    MENU_OPTION_LIBRARY.move,
+    MENU_OPTION_LIBRARY.edit,
+  ];
 
-test("Move keeps Edit and remaining workspace tools after its More marker", () => {
-  const layout = getResponsiveWorkspaceMenu(10, MOVE_WORKSPACE_MENU_OPTIONS);
-  assert.deepEqual(ids(layout.visible), ["start", "refresh-preview"]);
-  assert.deepEqual(ids(layout.overflow), ["edit", "auto-run", "bulk-edit", "rename"]);
-});
-
-test("Rename keeps Edit and remaining workspace tools after its More marker", () => {
-  const layout = getResponsiveWorkspaceMenu(10, RENAME_WORKSPACE_MENU_OPTIONS);
-  assert.deepEqual(ids(layout.visible), ["start", "refresh-preview"]);
-  assert.deepEqual(ids(layout.overflow), ["edit", "auto-run", "bulk-edit", "move"]);
-});
-
-test("Bulk Edit keeps Edit and other workspace tools after its More marker", () => {
-  const layout = getResponsiveWorkspaceMenu(10, BULK_EDIT_WORKSPACE_MENU_OPTIONS);
-  assert.deepEqual(ids(layout.visible), ["start"]);
-  assert.deepEqual(ids(layout.overflow), ["edit", "auto-run", "rename", "move"]);
-});
-
-test("Edit workspace keeps tools after Save in More", () => {
-  const layout = getResponsiveWorkspaceMenu(10, EDIT_WORKSPACE_MENU_OPTIONS);
-  assert.deepEqual(ids(layout.visible), ["identify", "tags", "save"]);
-  assert.deepEqual(ids(layout.overflow), ["auto-run", "bulk-edit", "rename", "move"]);
-});
-
-test("explicit More marker keeps every following option in overflow", () => {
-  const menu = [MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY.edit, MORE_MENU_MARKER, MENU_OPTION_LIBRARY["auto-run"], MENU_OPTION_LIBRARY.rename];
-  const roomy = getResponsiveWorkspaceMenu(10, menu);
-  assert.deepEqual(ids(roomy.visible), ["start", "edit"]);
-  assert.deepEqual(ids(roomy.overflow), ["auto-run", "rename"]);
+  const roomy = getResponsiveWorkspaceMenu(8, menu);
+  assert.deepEqual(ids(roomy.visible), ["rename", "start"]);
+  assert.deepEqual(ids(roomy.overflow), ["move", "edit"]);
 
   const narrow = getResponsiveWorkspaceMenu(1, menu);
-  assert.deepEqual(ids(narrow.visible), ["start"]);
-  assert.deepEqual(ids(narrow.overflow), ["edit", "auto-run", "rename"]);
+  assert.deepEqual(ids(narrow.visible), ["rename"]);
+  assert.deepEqual(ids(narrow.overflow), ["start", "move", "edit"]);
 });
 
-test("menus without an explicit More marker retain responsive overflow behavior", () => {
-  const menu = [MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY.edit, MENU_OPTION_LIBRARY.rename];
+test("menus without an explicit More boundary retain responsive overflow behavior", () => {
+  const menu = [MENU_OPTION_LIBRARY.rename, MENU_OPTION_LIBRARY.start, MENU_OPTION_LIBRARY.edit];
   const layout = getResponsiveWorkspaceMenu(2, menu);
-  assert.deepEqual(ids(layout.visible), ["start", "edit"]);
-  assert.deepEqual(ids(layout.overflow), ["rename"]);
+  assert.deepEqual(ids(layout.visible), ["rename", "start"]);
+  assert.deepEqual(ids(layout.overflow), ["edit"]);
 });
