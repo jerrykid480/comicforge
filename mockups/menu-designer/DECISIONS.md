@@ -19,18 +19,19 @@
 ## Verified current implementation facts
 
 - Current source baseline: `main` at `161d4eb260b096d8747431cf9cc992dc76303f59`.
-- Main mobile navigation: Edit, Auto Run, Bulk Edit, Rename, Move.
+- Approved Main mobile navigation: Edit, Auto Run, Bulk Edit, Rename, Move.
 - Mobile Edit navigation: Home, Identify, Tags, Save.
 - Nested Edit Tags navigation: Back, Reject Changes, Clear All Tags, Delete XML.
 - The Edit menu: Home, Identify, Tags, Save.
 - Desktop workspace navigation: Edit, Auto Run, Bulk Edit, Rename, Move.
 - Activity Center and Settings are header controls.
-- Actions mode reuses the existing comic list for multi-selection.
+- The current production implementation still has an Actions mode that reuses the existing comic list for multi-selection. The approved target menu design removes that separate Actions section and places Auto Run, Bulk Edit, Rename and Move directly in Main.
 - The current production implementation uses separate desktop and mobile navigation render paths.
 
 ## Canonical option library decision
 
 - Each menu option is defined once in `menu-config.json` under `optionLibrary`, with a stable ID, label, icon, action ID, description and layout eligibility.
+- The separate Actions section and its `actions` option are retired from the approved menu design. Multi-file actions remain available directly in Main, so there is no separate Actions navigation context.
 - The canonical `back` option uses the `navigate-back` action contract. Its destination is contextual and reusable across sections; the former `back-from-tags` ID is retained only as a legacy alias to `back`.
 - Sections contain ordered references to option IDs, not copied option records.
 - Context-specific disabled conditions belong to section-level overrides. They do not create duplicate option definitions or change the option's action.
