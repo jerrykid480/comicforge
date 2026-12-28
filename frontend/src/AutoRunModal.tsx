@@ -316,61 +316,89 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
             <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
           {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
         </header>
-        <div className="auto-run-mode-row">
-          <span>Run mode</span>
-          <div className="auto-run-mode-switch">
-            <button type="button" className={mode === "normal" ? "active" : ""} disabled={started || loadingRecent} onClick={() => setMode("normal")}>Normal Run</button>
-            <button type="button" className={mode === "dry-run" ? "active" : ""} disabled={started || loadingRecent} onClick={() => setMode("dry-run")}>Dry Run</button>
-          </div>
-          {!started && <p>{files.length} selected comic(s) will be processed sequentially.</p>}
-          {!started && <label className="auto-run-cleanup-option"><input type="checkbox" checked={removeCompletedFromSelection} onChange={(event) => setRemoveCompletedFromSelection(event.target.checked)} /> Remove Saved and Unchanged comics from the selected list as they complete</label>}
-          {started && <p>{running ? "Auto Run is active. Stay on this screen until the job finishes." : "This job has finished. You can close this screen and find the run in Activity Center."}</p>}
-        </div>
-        {started && <div className="auto-run-overall-progress">
-          <div><strong>{running ? "Processing comics in background" : "Run complete"}</strong><span>{completed} of {effectiveItems.length} completed · {progress}%</span></div>
-          <div className="auto-run-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: progress + "%" }} /></div>
-        </div>}
         <div className="auto-run-columns">
-          <section className="auto-run-file-column" aria-label="Selected comics">
-            <div className="auto-run-section-heading"><strong>{started ? "Job files" : "Selected files"}</strong><span>{effectiveItems.length}</span></div>
-            {!started && <div className="auto-run-start-row">
-              <button className="primary-button" onClick={() => void startRun()} disabled={!files.length || files.length > 500 || loadingRecent}>Start Auto Run</button>
-              {files.length > 500 && <p className="error-message" role="status">Auto Run supports up to 500 comics per job. Reduce the selection to continue.</p>}
-            </div>}
-            <div className="auto-run-file-list">
-              {effectiveItems.map((item, index) => {
-                const status = statuses[index];
-                const active = activeItem?.id === item.id;
-                const name = item.path.split(/[\\/]/).pop() ?? item.path;
-                return <div className={"auto-run-file-row" + (active ? " active" : "")} key={item.id}>
-                  <StatusIcon status={status} />
-                  <div><strong title={name}>{name}</strong><span className={"auto-run-file-status " + status.toLowerCase().replace(/\s+/g, "-")}>{status}</span>{item.error && <small className="auto-run-item-error" title={item.error}>{item.error}</small>}{item.status === "failed" && !running && started && <button type="button" className="secondary-button auto-run-retry-button" disabled={retryingItemId !== null} onClick={() => void retryItem(item)}>{retryingItemId === item.id ? "Queuing..." : "Retry"}</button>}</div>
-                  {active && <small>{index + 1}/{effectiveItems.length}</small>}
-                </div>;
-              })}
+          <section className="auto-run-config-column" aria-label="Run configuration">
+            <div className="auto-run-section-heading"><strong>Run configuration</strong><span>{started ? running ? "Running" : "Complete" : "Ready"}</span></div>
+            <div className="auto-run-config-content">
+              <p>Choose how ComicForge handles this batch before starting.</p>
+              <div className="auto-run-mode-switch">
+                <button type="button" className={mode === "normal" ? "active" : ""} disabled={started || loadingRecent} onClick={() => setMode("normal")}>Normal Run</button>
+                <button type="button" className={mode === "dry-run" ? "active" : ""} disabled={started || loadingRecent} onClick={() => setMode("dry-run")}>Dry Run</button>
+              </div>
+              <div className="auto-run-mode-description">
+                {isDryRun
+                  ? "Dry Run identifies and reports proposed changes without writing to comic archives."
+                  : "Normal Run identifies comics and saves meaningful metadata changes."}
+              </div>
+              {!started ? (
+                <label className="auto-run-cleanup-option">
+                  <input type="checkbox" checked={removeCompletedFromSelection} onChange={(event) => setRemoveCompletedFromSelection(event.target.checked)} disabled={loadingRecent} />
+                  Remove Saved and Unchanged comics from the selected list as they complete
+                </label>
+              ) : (
+                <p className="auto-run-config-status">
+                  {running
+                    ? "Auto Run is active. Comics are processed sequentially, one at a time."
+                    : "This job has finished. Results remain available in Activity Center."}
+                </p>
+              )}
+              <div className="auto-run-selection-summary">
+                <strong>{started ? effectiveItems.length : files.length} selected comic(s)</strong>
+                <small>Maximum 500 comics per job. Items are processed sequentially.</small>
+              </div>
+              {loadingRecent && <p className="muted" role="status">Checking for an active Auto Run job...</p>}
+              {files.length > MAX_BULK_COMIC_ITEMS && !started && (
+                <p className="error-message" role="status">Auto Run supports up to {MAX_BULK_COMIC_ITEMS} comics per job. Reduce the selection to continue.</p>
+              )}
             </div>
-            {started && !running && <div className="auto-run-summary">
-              {isDryRun ? <span><StatusIcon status="Changes" /><strong>{counts.changes}</strong> Changes</span> : <span><StatusIcon status="Saved" /><strong>{counts.saved}</strong> Saved</span>}
-              <span><StatusIcon status="Unchanged" /><strong>{counts.unchanged}</strong> Unchanged</span>
-              <span><StatusIcon status="Unmatched" /><strong>{counts.unmatched}</strong> Unmatched</span>
-              <span><StatusIcon status="Failed" /><strong>{counts.failed}</strong> Failed</span>
-            </div>}
           </section>
-          <section className="auto-run-activity-column" aria-label="Current comic activity">
-            <div className="auto-run-section-heading"><strong>{activeItem ? activeItem.path.split(/[\\/]/).pop() : started ? "Activity" : "Identification activity"}</strong><span>{running ? "Working" : started ? "Complete" : "Ready"}</span></div>
+          <section className="auto-run-activity-column" aria-label="Identification activity">
+            <div className="auto-run-section-heading">
+              <strong>{activeItem ? activeItem.path.split(/[\\/]/).pop() : started ? "Activity" : "Identification activity"}</strong>
+              <span>{running ? "Working" : started ? "Complete" : "Ready"}</span>
+            </div>
+            {started && (
+              <div className="auto-run-overall-progress">
+                <div><strong>{running ? "Processing comics in background" : "Run complete"}</strong><span>{completed} of {effectiveItems.length} completed · {progress}%</span></div>
+                <div className="auto-run-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: progress + "%" }} /></div>
+              </div>
+            )}
             <div className="auto-run-stage-list">
-              <div className={running ? "active" : "complete"}><span>1</span><strong>Series</strong></div>
-              <div className={running ? "" : "complete"}><span>2</span><strong>Issues</strong></div>
-              <div className={running ? "" : "complete"}><span>3</span><strong>Compare and save</strong></div>
+              <div className={running ? "active" : started ? "complete" : ""}><span>1</span><strong>Series</strong></div>
+              <div className={started && !running ? "complete" : ""}><span>2</span><strong>Issues</strong></div>
+              <div className={started && !running ? "complete" : ""}><span>3</span><strong>Compare and save</strong></div>
             </div>
             <div className="auto-run-log" role="log" aria-live="polite">
               {activity.length ? activity.map((line, index) => <p key={index}>{line}</p>) : <p className="muted">{started ? "Progress details are saved as each comic completes." : "Start Auto Run to see the identification activity for each comic."}</p>}
             </div>
             {error && <p className="error-message" role="alert">{error}</p>}
+            {started && !running && (
+              <div className="auto-run-summary">
+                {isDryRun ? <span><StatusIcon status="Changes" /><strong>{counts.changes}</strong> Changes</span> : <span><StatusIcon status="Saved" /><strong>{counts.saved}</strong> Saved</span>}
+                <span><StatusIcon status="Unchanged" /><strong>{counts.unchanged}</strong> Unchanged</span>
+                <span><StatusIcon status="Unmatched" /><strong>{counts.unmatched}</strong> Unmatched</span>
+                <span><StatusIcon status="Failed" /><strong>{counts.failed}</strong> Failed</span>
+              </div>
+            )}
+            {started && !running && effectiveItems.some((item) => item.status === "failed") && (
+              <div className="auto-run-failed-list" aria-label="Failed comics">
+                <strong>Failed items</strong>
+                {effectiveItems.filter((item) => item.status === "failed").map((item) => {
+                  const name = item.path.split(/[\\/]/).pop() ?? item.path;
+                  return (
+                    <div className="auto-run-failed-item" key={item.id}>
+                      <div><strong>{name}</strong><small>{item.error ?? "Processing failed."}</small></div>
+                      <button type="button" className="secondary-button auto-run-retry-button" disabled={retryingItemId !== null} onClick={() => void retryItem(item)}>{retryingItemId === item.id ? "Queuing..." : "Retry"}</button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </div>
         <footer className="modal-footer auto-run-footer">
-          <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed when you return." : "Archives are only written when meaningful metadata changes are found."}</span>
+          <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
+          {!started && <button type="button" className="primary-button auto-run-start-button" onClick={() => void startRun()} disabled={!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent}>Start Auto Run</button>}
         </footer>
       </section>
     </div>
