@@ -474,6 +474,7 @@ function AppContent() {
 
   function returnToEditWorkspace() {
     if (workspaceNavigationLocked) return;
+    if (identifyOpen) cancelIdentification();
     setDesktopSection("edit");
     setMobileNavActive("edit");
     setMoreMenuOpen(false);
@@ -500,6 +501,7 @@ function AppContent() {
 
   const menuActionRegistry = createMenuActionRegistry({
     "navigate-home": () => {
+      if (identifyOpen) cancelIdentification();
       setDesktopSection("edit");
       setMobileNavActive("home");
       setMoreMenuOpen(false);
