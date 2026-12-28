@@ -33,9 +33,6 @@ async function openComics(page, paths = [comicPath]) {
   if ((page.viewportSize()?.width ?? 1280) <= 680) {
     await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
   }
-  const nav = (page.viewportSize()?.width ?? 1280) <= 680
-    ? page.locator(".mobile-bottom-nav")
-    : page.locator(".desktop-workspace-nav");
   if (!(await hasWorkspaceOption(page, "Identify"))) {
     await clickWorkspaceOption(page, "Edit");
   }
@@ -54,14 +51,19 @@ function workspaceNavigation(page) {
 
 async function workspaceOptionLocator(page, label) {
   const nav = workspaceNavigation(page);
+  const menu = nav.getByRole("menu", { name: "More workspace options" });
+  if (await menu.isVisible()) {
+    const existingMenuOption = menu.getByRole("menuitem", { name: label, exact: true });
+    if (await existingMenuOption.count()) return existingMenuOption;
+  }
+
   const directOption = nav.getByRole("button", { name: label, exact: true });
   if (await directOption.count()) return directOption;
 
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
   await expect(moreButton).toBeVisible();
-  await moreButton.click();
-  const menuOption = nav.getByRole("menu", { name: "More workspace options" })
-    .getByRole("menuitem", { name: label, exact: true });
+  if (!(await menu.isVisible())) await moreButton.click();
+  const menuOption = menu.getByRole("menuitem", { name: label, exact: true });
   await expect(menuOption).toBeVisible();
   return menuOption;
 }
@@ -84,12 +86,15 @@ async function hasWorkspaceOption(page, label) {
   const nav = workspaceNavigation(page);
   if (await nav.getByRole("button", { name: label, exact: true }).count()) return true;
 
+  const menu = nav.getByRole("menu", { name: "More workspace options" });
+  const menuWasAlreadyOpen = await menu.isVisible();
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  if (!(await moreButton.count())) return false;
-  await moreButton.click();
-  const optionExists = (await nav.getByRole("menu", { name: "More workspace options" })
-    .getByRole("menuitem", { name: label, exact: true }).count()) > 0;
-  await moreButton.click();
+  if (!menuWasAlreadyOpen) {
+    if (!(await moreButton.count())) return false;
+    await moreButton.click();
+  }
+  const optionExists = (await menu.getByRole("menuitem", { name: label, exact: true }).count()) > 0;
+  if (!menuWasAlreadyOpen && await menu.isVisible()) await moreButton.click();
   return optionExists;
 }
 
