@@ -311,9 +311,12 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const activeItem = effectiveItems.find((item) => item.status === "running");
   const currentItem = activeItem ?? effectiveItems.find((item) => ["queued", "pending"].includes(item.status));
   const activitySignals = activity.map((line) => line.toLowerCase());
-  const seriesMatched = activitySignals.some((line) => /series.*(matched|candidate|retrieved|selected)|matched.*series/.test(line));
-  const issuesStarted = activitySignals.some((line) => /issue|cover evidence/.test(line));
-  const compareSaveStarted = activitySignals.some((line) => /compare\s*(?:&|and)\s*save|saving|saved successfully|writing metadata|metadata saved/.test(line));
+  const currentStageSignal = [...activitySignals].reverse().find((line) => !line.includes("previous comic")
+    && /(series|issue|cover|compare|saving metadata|writing metadata)/.test(line)) ?? "";
+  const issuesStarted = /issue|cover evidence/.test(currentStageSignal);
+  const compareSaveStarted = /compare\s*(?:&|and)\s*save|comparing metadata|saving metadata|writing metadata|metadata save/.test(currentStageSignal);
+  const seriesMatched = activitySignals.some((line) => /series.*matched|matched.*series/.test(line))
+    || issuesStarted || compareSaveStarted;
   const currentStageLabel = compareSaveStarted ? "Comparing and saving" : issuesStarted ? "Checking issues" : "Matching series";
   const seriesStageStatus = seriesMatched || issuesStarted || compareSaveStarted ? "Done" : "In Progress";
   const issuesStageStatus = compareSaveStarted ? "Done" : issuesStarted ? "In Progress" : "Pending";
