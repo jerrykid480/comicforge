@@ -18,7 +18,7 @@
 
 ## Verified current implementation facts
 
-- Current source baseline: `main` at `f11e6b4b4087a60585cf31a4f34651375c81c44b` (2026-12-28).
+- Current source baseline: `main` at `53e36b23ec09005bd5280d33813d82cc559690c1` (2026-12-28).
 - Main navigation order on desktop and mobile: Home, Edit, Auto Run, Bulk Edit, Rename, Move. The first five are visible on desktop; the first three are visible on mobile, with remaining options in More.
 - Mobile Edit navigation: Home, Identify, Tags, Save.
 - Nested Edit Tags navigation: Back, Reject Changes, Clear All Tags, Delete XML.
@@ -54,7 +54,7 @@
 
 The shared frontend menu library and responsive renderer are implemented on `main` in PR #433. Desktop and mobile consume the same definitions, and existing handlers/APIs are retained. The backend does not own presentation definitions. Regression tests cover shared menu contents, More overflow and direct multi-file selection. Future option additions must update the library once and rely on generated responsive overflow.
 
-The full production redesign through Phase 5 is merged in PRs #433 through #441. Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 is auditing mockup controls against production handlers/APIs. PR #443 implements generic prior-context Back using `createMenuContextHistory`; the action is currently displayed in Edit Tags and can be reused by any future menu context.
+The full production redesign through Phase 6 is merged in PRs #433 through #443. Phase 2 Home/Edit is complete in PRs #434 through #436. The final control audit maps prototype controls to production handlers/APIs in `docs/REDESIGN_CONTROL_AUDIT.md`. PR #443 implements generic prior-context Back using `createMenuContextHistory`; the action is currently displayed in Edit Tags and can be reused by any future menu context. Post-merge Application CI run #2119 passed all 12 jobs.
 
 ## Change control
 
