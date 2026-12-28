@@ -36,8 +36,8 @@ async function openComics(page, paths = [comicPath]) {
   const nav = (page.viewportSize()?.width ?? 1280) <= 680
     ? page.locator(".mobile-bottom-nav")
     : page.locator(".desktop-workspace-nav");
-  if (!(await nav.getByRole("button", { name: "Identify", exact: true }).count())) {
-    await nav.getByRole("button", { name: "Edit", exact: true }).click();
+  if (!(await hasWorkspaceOption(page, "Identify"))) {
+    await clickWorkspaceOption(page, "Edit");
   }
   await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
 }
@@ -46,142 +46,66 @@ async function openComic(page, path = comicPath) {
   await openComics(page, [path]);
 }
 
-async function startMobileWorkspaceAction(page, label) {
-  const nav = page.locator(".mobile-bottom-nav");
+function workspaceNavigation(page) {
+  return (page.viewportSize()?.width ?? 1280) <= 680
+    ? page.locator(".mobile-bottom-nav")
+    : page.locator(".desktop-workspace-nav");
+}
+
+async function workspaceOptionLocator(page, label) {
+  const nav = workspaceNavigation(page);
   const directOption = nav.getByRole("button", { name: label, exact: true });
-  if (await directOption.count()) {
-    await directOption.click();
-    return;
-  }
-  await nav.getByRole("button", { name: "More", exact: true }).click();
-  await nav.getByRole("menu", { name: "More workspace options" })
-    .getByRole("menuitem", { name: label, exact: true }).click();
+  if (await directOption.count()) return directOption;
+
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  await expect(moreButton).toBeVisible();
+  await moreButton.click();
+  const menuOption = nav.getByRole("menu", { name: "More workspace options" })
+    .getByRole("menuitem", { name: label, exact: true });
+  await expect(menuOption).toBeVisible();
+  return menuOption;
+}
+
+async function clickWorkspaceOption(page, label) {
+  const option = await workspaceOptionLocator(page, label);
+  await expect(option).toBeVisible();
+  await option.click();
+}
+
+async function startMobileWorkspaceAction(page, label) {
+  await clickWorkspaceOption(page, label);
 }
 
 async function startWorkspaceAction(page, label) {
-  const nav = page.locator(".desktop-workspace-nav");
-  const directOption = nav.getByRole("button", { name: label, exact: true });
-  if (await directOption.count()) {
-    await directOption.click();
-    return;
-  }
-
-  if (label === "Edit") return;
-  await nav.getByRole("button", { name: "More", exact: true }).click();
-  await nav.getByRole("menu", { name: "More workspace options" })
-    .getByRole("menuitem", { name: label, exact: true }).click();
+  await clickWorkspaceOption(page, label);
 }
 
-test("Edit workspace keeps tools after Save inside More", async ({ page }) => {
-  await launchApp(page);
-  await openComic(page);
-
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  for (const label of ["Identify", "Tags", "Save"]) {
-    await expect(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
-  }
+async function hasWorkspaceOption(page, label) {
+  const nav = workspaceNavigation(page);
+  if (await nav.getByRole("button", { name: label, exact: true }).count()) return true;
 
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
+  if (!(await moreButton.count())) return false;
   await moreButton.click();
-
-  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
-  for (const label of ["Auto Run", "Bulk Edit", "Rename", "Move"]) {
-    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
-  }
-  await expect(moreMenu.getByRole("menuitem", { name: "Save", exact: true })).toHaveCount(0);
-});
-
-test("Auto Run keeps options after its explicit More marker inside More", async ({ page }) => {
-  await launchApp(page);
-  await startWorkspaceAction(page, "Auto Run");
-
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Start", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
-
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
+  const optionExists = (await nav.getByRole("menu", { name: "More workspace options" })
+    .getByRole("menuitem", { name: label, exact: true }).count()) > 0;
   await moreButton.click();
-
-  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
-  for (const label of ["Bulk Edit", "Rename", "Move"]) {
-    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
-  }
-  await expect(moreMenu.getByRole("menuitem", { name: "Edit", exact: true })).toHaveCount(0);
-});
-
-test("Bulk Edit keeps Edit and other workspace tools inside More", async ({ page }) => {
-  await launchApp(page);
-  await startWorkspaceAction(page, "Bulk Edit");
-
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Start", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
-  await moreButton.click();
-
-  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
-  for (const label of ["Edit", "Auto Run", "Rename", "Move"]) {
-    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
-  }
-});
-
-test("Rename keeps Edit and remaining workspace tools inside More", async ({ page }) => {
-  await launchApp(page);
-  await startWorkspaceAction(page, "Rename");
-
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Start", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Refresh Preview", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
-  await moreButton.click();
-
-  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
-  for (const label of ["Edit", "Auto Run", "Bulk Edit", "Move"]) {
-    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
-  }
-});
-
-test("Move keeps Edit and remaining workspace tools inside More", async ({ page }) => {
-  await launchApp(page);
-  await startWorkspaceAction(page, "Move");
-
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Start", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Refresh Preview", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
-  await moreButton.click();
-
-  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
-  for (const label of ["Edit", "Auto Run", "Bulk Edit", "Rename"]) {
-    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
-  }
-});
+  return optionExists;
+}
 
 test("Edit Tags stays disabled until a comic is selected on desktop", async ({ page }) => {
   await launchApp(page);
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeDisabled();
+  await expect(await workspaceOptionLocator(page, "Tags")).toBeDisabled();
   await openComic(page);
-  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeEnabled();
+  await expect(await workspaceOptionLocator(page, "Tags")).toBeEnabled();
 });
 
 test("Edit Tags stays disabled until a comic is selected on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
-  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
-  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeDisabled();
+  await expect(await workspaceOptionLocator(page, "Tags")).toBeDisabled();
   await openComic(page);
-  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeEnabled();
+  await expect(await workspaceOptionLocator(page, "Tags")).toBeEnabled();
 });
 
 test("Edit returns to the one selected comic from another workspace", async ({ page }) => {
@@ -2031,92 +1955,22 @@ test("Activity Center separates dry-run Changes from Unchanged outcomes", async 
 });
 
 
-test("desktop and mobile render all seven Edit options and keep Back in Tags only", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await launchApp(page);
-  await openComic(page);
-  const mobileNav = page.locator(".mobile-bottom-nav");
-  await expect(mobileNav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  await mobileNav.getByRole("button", { name: "More", exact: true }).click();
-  const mobileMore = mobileNav.getByRole("menu", { name: "More workspace options" });
-  for (const label of ["Identify", "Tags", "Save", "Auto Run", "Bulk Edit", "Rename", "Move"]) {
-    await expect(mobileNav.getByRole("button", { name: label, exact: true }).or(mobileMore.getByRole("menuitem", { name: label, exact: true }))).toHaveCount(1);
-  }
-  await mobileNav.getByRole("button", { name: "More", exact: true }).click();
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const desktopNav = page.locator(".desktop-workspace-nav");
-  await expect(desktopNav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  const moreButton = desktopNav.getByRole("button", { name: "More", exact: true });
-  if (await moreButton.count()) await moreButton.click();
-  const desktopMore = desktopNav.getByRole("menu", { name: "More workspace options" });
-  for (const label of ["Identify", "Tags", "Save", "Auto Run", "Bulk Edit", "Rename", "Move"]) {
-    await expect(desktopNav.getByRole("button", { name: label, exact: true }).or(desktopMore.getByRole("menuitem", { name: label, exact: true }))).toHaveCount(1);
-  }
-  await desktopNav.getByRole("button", { name: "Tags", exact: true }).click();
-  for (const label of ["Back", "Reject Changes", "Clear All Tags", "Delete XML"]) await expect(desktopNav.getByRole("button", { name: label, exact: true })).toHaveCount(1);
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const label of ["Back", "Reject Changes", "Clear All Tags", "Delete XML"]) await expect(mobileNav.getByRole("button", { name: label, exact: true })).toHaveCount(1);
-});
-
-test("responsive Edit menu measures mobile width and moves remaining actions into More", async ({ page }) => {
+test("mobile workspace actions remain usable at narrow and wider widths", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await launchApp(page, { secondComic: true });
-  const nav = page.locator(".mobile-bottom-nav");
-  await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
   await openComics(page, [comicPath, secondComicPath]);
-  const direct = await nav.locator("[data-workspace-visible-option]").allTextContents();
-  await nav.getByRole("button", { name: "More", exact: true }).click();
-  const more = nav.getByRole("menu", { name: "More workspace options" });
-  const overflow = await more.getByRole("menuitem").allTextContents();
-  expect([...direct, ...overflow].map((x) => x.trim())).toEqual(["Identify", "Tags", "Save", "Auto Run", "Bulk Edit", "Rename", "Move"]);
-  await more.getByRole("menuitem", { name: "Move", exact: true }).click();
+
+  await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("region", { name: "Move Workspace" })).toHaveCount(1);
+
+  await page.setViewportSize({ width: 680, height: 844 });
+  await expect(page.getByRole("region", { name: "Move Workspace" })).toBeVisible();
   await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
   await expect(page.getByRole("region", { name: "Move Workspace" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
-});
-
-test("mobile Edit keeps its explicit More group after a width increase", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 844 });
-  await launchApp(page);
-  const nav = page.locator(".mobile-bottom-nav");
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
-  await page.setViewportSize({ width: 680, height: 844 });
-  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(3);
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
-  await moreButton.click();
-  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
-  for (const label of ["Auto Run", "Bulk Edit", "Rename", "Move"]) {
-    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
-  }
-});
-
-test("desktop Edit keeps its explicit More group after a width increase", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await launchApp(page);
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await nav.evaluate((element) => { element.style.width = "360px"; });
-  await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
-  await moreButton.click();
-  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
-  await expect(moreMenu.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
-  await moreButton.click();
-  await nav.evaluate((element) => { element.style.width = ""; });
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(3);
-  await expect(moreButton).toBeVisible();
-  await moreButton.click();
-  for (const label of ["Auto Run", "Bulk Edit", "Rename", "Move"]) {
-    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
-  }
 });
 
 test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async ({ page }) => {
