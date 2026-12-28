@@ -1,3 +1,7 @@
+## Workspace-specific menus and unified headers
+
+The shared menu library defines workspace-specific option sequences for Auto Run, Bulk Edit, Rename and Move. Start and Refresh Preview are stable library entries dispatched through the App action registry. Start invokes the existing workspace operation, including its validation and confirmation boundary. Refresh Preview calls the existing Rename or Move preview function. Embedded duplicate footer actions are removed where the contextual workspace menu now owns those actions. Auto Run, Bulk Edit and Rename panels open/update as file selection changes, so their workspace menus do not need redundant self-navigation entries. All six workspace headers use the agreed Workspace title and eyebrow labels. Backend APIs, persistence and archive operations are unchanged.
+
 # Production Redesign Migration
 
 **Current navigation correction:** The Edit workspace menu contains Identify, Tags, Save, Auto Run, Bulk Edit, Rename, and Move. Back is removed from Edit and retained in the nested Tags menu. Both main and Edit menus use measured responsive overflow.
