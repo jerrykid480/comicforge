@@ -650,6 +650,42 @@ test("mobile Home navigation stays disabled during an individual metadata save",
   await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeEnabled();
 });
 
+test("Bulk Edit uses five metadata tabs and preserves field selections across tabs", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Bulk Edit");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await startWorkspaceAction(page, "Bulk Edit");
+
+  const editor = page.getByRole("region", { name: "Bulk edit comics" });
+  const tabs = editor.getByRole("tablist", { name: "Bulk edit metadata groups" });
+  const issueTab = tabs.getByRole("tab", { name: "Issue", exact: true });
+  await expect(tabs.getByRole("tab")).toHaveCount(5);
+  await expect(issueTab).toHaveAttribute("aria-selected", "true");
+  await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" })).toBeVisible();
+  await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Writer" })).toHaveCount(0);
+
+  const issueTitle = editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" });
+  await issueTitle.locator('input[type="checkbox"]').check();
+  await issueTitle.locator('input:not([type="checkbox"])').fill("Preserved across tabs");
+
+  await tabs.getByRole("tab", { name: "Credits", exact: true }).click();
+  await expect(tabs.getByRole("tab", { name: "Credits", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Writer" })).toBeVisible();
+  await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" })).toHaveCount(0);
+
+  await tabs.getByRole("tab", { name: "Story & Content", exact: true }).click();
+  await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Summary" })).toBeVisible();
+  await tabs.getByRole("tab", { name: "Notes & Sources", exact: true }).click();
+  await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Notes" })).toBeVisible();
+  await tabs.getByRole("tab", { name: "Technical", exact: true }).click();
+  await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Black and white" })).toBeVisible();
+
+  await issueTab.click();
+  await expect(issueTitle.locator('input:not([type="checkbox"])')).toHaveValue("Preserved across tabs");
+  await expect(issueTitle.locator('input[type="checkbox"]')).toBeChecked();
+});
+
 test("Bulk Edit locks workspace navigation during its archive writes", async ({ page }) => {
   await launchApp(page);
   let releaseSave, signalSaveStarted;
