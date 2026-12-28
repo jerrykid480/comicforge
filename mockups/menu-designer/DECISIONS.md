@@ -18,15 +18,15 @@
 
 ## Verified current implementation facts
 
-- Current source baseline: `main` at `161d4eb260b096d8747431cf9cc992dc76303f59`.
-- Approved Main mobile navigation: Edit, Auto Run, Bulk Edit, Rename, Move.
+- Current source baseline: `main` at `c471c378444aa0220aa9bd704ceaf4907e0560eb` (2026-12-28).
+- Main navigation order on desktop and mobile: Home, Edit, Auto Run, Bulk Edit, Rename, Move. The first five are visible on desktop; the first three are visible on mobile, with remaining options in More.
 - Mobile Edit navigation: Home, Identify, Tags, Save.
 - Nested Edit Tags navigation: Back, Reject Changes, Clear All Tags, Delete XML.
 - The Edit menu: Home, Identify, Tags, Save.
 - Desktop workspace navigation: Edit, Auto Run, Bulk Edit, Rename, Move.
 - Activity Center and Settings are header controls.
-- The current production implementation still has an Actions mode that reuses the existing comic list for multi-selection. The approved target menu design removes that separate Actions section and places Auto Run, Bulk Edit, Rename and Move directly in Main.
-- The current production implementation uses separate desktop and mobile navigation render paths.
+- The production Actions mode, file-toolbar dropdown and Start control are removed. Multi-file actions are direct Main options and reuse the single file list for selection.
+- Desktop and mobile use the same option definitions and shared navigation renderer; only responsive placement and the 5/3 visible cap differ.
 
 ## Canonical option library decision
 
@@ -43,7 +43,7 @@
 
 - The mockup now displays up to five desktop options and three mobile options, placing the remaining options in an automatically generated More menu while preserving order and action behavior.
 - The desktop workspace navigation group is centered.
-- PR #432 migrates the production option library to `frontend/src/navigation/menuOptionLibrary.ts`. It owns canonical option definitions and Main ordering; App binds stable action IDs to existing handlers. This is not live on main until the PR passes CI and is merged.
+- PR #433 merged the production option library to `frontend/src/navigation/menuOptionLibrary.ts`. It owns canonical option definitions, stable IDs, icons, labels, action IDs and Main ordering; App binds stable action IDs to existing handlers.
 - The approved Main option order is Home, Edit, Auto Run, Bulk Edit, Rename, Move. Desktop and mobile use that same list, with five visible options on desktop and three on mobile. Overflow is generated as a labeled More control with an icon; More is highlighted when the active option is in the overflow list.
 - The obsolete Actions navigation context, file-toolbar Actions dropdown and Start button are removed. Directly selecting a multi-file workspace enables selection in the existing file list. On mobile, the active menu option is tapped again after selecting files to open its tool, preserving multi-select before launch. Select All and Clear Selection are shown only in those workspaces.
 - The renderer currently uses desktop/mobile breakpoints and the agreed 5/3 caps. Pixel-by-pixel width measurement is not implemented.
@@ -52,7 +52,9 @@
 
 ## Production migration record
 
-The shared frontend menu library and responsive renderer are under review in PR #432. CI must pass and the PR must merge before they are considered implemented on main. The canonical library lives in the frontend navigation layer, desktop and mobile consume the same definitions, and existing handlers/APIs are retained. The backend does not own presentation definitions. Regression tests cover shared menu contents, More overflow and direct multi-file selection. Future option additions must update the library once and rely on generated responsive overflow.
+The shared frontend menu library and responsive renderer are implemented on `main` in PR #433. Desktop and mobile consume the same definitions, and existing handlers/APIs are retained. The backend does not own presentation definitions. Regression tests cover shared menu contents, More overflow and direct multi-file selection. Future option additions must update the library once and rely on generated responsive overflow.
+
+The full production redesign through Phase 5 is merged in PRs #433 through #441. Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 is auditing mockup controls against production handlers/APIs. The known generic Back behavior remains a design contract only: production currently uses `navigate-back` only to return from Edit Tags to Edit.
 
 ## Change control
 
