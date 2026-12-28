@@ -1,4 +1,4 @@
-import { createElement, type ComponentType, type ReactNode } from "react";
+import { createElement, type Attributes, type ComponentType, type ReactNode } from "react";
 import type { WorkspaceComponentId, WorkspaceDefinition } from "./workspaceTypes";
 
 export interface WorkspaceComponentRegistration {
@@ -34,7 +34,7 @@ export function defineWorkspaceComponent<Props extends object>(
       if (!definition.isProps(context)) {
         throw new TypeError(`Invalid context supplied to workspace component "${definition.id}"`);
       }
-      return createElement(definition.component, context);
+      return createElement(definition.component, context as Props & Attributes);
     },
   };
 }
