@@ -3,6 +3,7 @@ import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, Database, FileArch
 import ActivityCenter from "./activity/ActivityCenter";
 import { MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, getResponsiveWorkspaceMenu, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
+import { createMenuContextHistory } from "./navigation/menuContextHistory";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import MoveWorkspace from "./MoveWorkspace";
@@ -83,6 +84,24 @@ function AppContent() {
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit">("home");
   const [editSaveRequest, setEditSaveRequest] = useState(0);
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
+  const [menuContextHistory] = useState(() => createMenuContextHistory<MenuContext>("main"));
+
+  function applyMenuContext(context: MenuContext) {
+    setMobileNavActive(context === "main" ? "home" : "edit");
+    setEditTagsMenuOpen(context === "edit-tags");
+  }
+
+  function navigateMenuContext(context: MenuContext, rememberPrevious = true) {
+    if (rememberPrevious) menuContextHistory.navigate(context);
+    else menuContextHistory.replace(context);
+    applyMenuContext(context);
+  }
+
+  function navigateBackMenuContext() {
+    const previous = menuContextHistory.back("main");
+    applyMenuContext(previous);
+    setMobileFilesOpen(previous === "main");
+  }
   const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [desktopSection, setDesktopSection] = useState<"edit" | "auto-run" | "bulk-edit" | "rename" | "move">("edit");
@@ -318,8 +337,7 @@ function AppContent() {
     setActiveResultPath(nextItem.path);
     setSelectedResultsPage(Math.floor(nextIndex / selectedResultsPageSize));
     setMobileFilesOpen(false);
-    setMobileNavActive("edit");
-    setEditTagsMenuOpen(false);
+    navigateMenuContext("edit", false);
   };
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const renamePreviewRequestRef = useRef(0);
@@ -402,7 +420,7 @@ function AppContent() {
           setAutoRunRunning(true);
           setDesktopSection("auto-run");
           setAutoRunOpen(true);
-          setMobileNavActive("home");
+          navigateMenuContext("main", false);
         }
       } catch {
         // Auto Run performs its own recovery check when its workspace opens.
@@ -467,6 +485,7 @@ function AppContent() {
     }
   }
 
+  type MenuContext = "main" | "edit" | "edit-tags";
   type WorkspaceAction = "home" | "edit" | "auto-run" | "bulk-edit" | "rename" | "move";
 
   const workspaceActionItems = MAIN_WORKSPACE_MENU_OPTIONS;
@@ -475,10 +494,9 @@ function AppContent() {
     if (workspaceNavigationLocked) return;
     if (identifyOpen) cancelIdentification();
     setDesktopSection("edit");
-    setMobileNavActive("edit");
+    navigateMenuContext("edit");
     setMoreMenuOpen(false);
     setMobileFilesOpen(false);
-    setEditTagsMenuOpen(false);
     setBulkSelection(new Set());
     const currentIndex = results.findIndex((item) => item.path === activeResultPath && item.ok && item.inspection);
     const firstIndex = results.findIndex((item) => item.ok && item.inspection);
@@ -489,9 +507,8 @@ function AppContent() {
 
   function activateWorkspaceAction(action: "auto-run" | "bulk-edit" | "rename" | "move") {
     setMoreMenuOpen(false);
-    setMobileNavActive("home");
+    navigateMenuContext("main", false);
     setMobileFilesOpen(selectedBulkCount === 0);
-    setEditTagsMenuOpen(false);
     setDesktopSection(action);
     startSelectedBulkAction(action);
   }
@@ -500,10 +517,9 @@ function AppContent() {
     "navigate-home": () => {
       if (identifyOpen) cancelIdentification();
       setDesktopSection("edit");
-      setMobileNavActive("home");
+      navigateMenuContext("main");
       setMoreMenuOpen(false);
       setMobileFilesOpen(true);
-      setEditTagsMenuOpen(false);
       setActiveResultPath(null);
       setSelectedResultsPage(0);
       setBulkSelection(new Set());
@@ -513,20 +529,20 @@ function AppContent() {
     },
     "navigate-edit": returnToEditWorkspace,
     "start-identification": () => { void startIdentify(); },
-    "open-edit-tags-context": () => setEditTagsMenuOpen(true),
+    "open-edit-tags-context": () => navigateMenuContext("edit-tags"),
     "save-active-metadata": () => setEditSaveRequest((current) => current + 1),
-    "navigate-back": () => setEditTagsMenuOpen(false),
+    "navigate-back": navigateBackMenuContext,
     "reject-active-metadata-changes": () => {
       setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" }));
-      setEditTagsMenuOpen(false);
+      navigateBackMenuContext();
     },
     "clear-active-comicinfo-tags": () => {
       setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" }));
-      setEditTagsMenuOpen(false);
+      navigateBackMenuContext();
     },
     "delete-active-comicinfo-xml": () => {
       setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" }));
-      setEditTagsMenuOpen(false);
+      navigateBackMenuContext();
     },
     "start-auto-run": () => activateWorkspaceAction("auto-run"),
     "open-bulk-edit": () => activateWorkspaceAction("bulk-edit"),
@@ -1803,12 +1819,11 @@ function AppContent() {
     settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
     renameOpen, bulkEditOpen, autoRunOpen, activityOpen, moreMenuOpen, desktopSection,
     editTagsMenuOpen, mobileNavActive, mobileFilesOpen, workspaceNavigationLocked,
-    cancelIdentification, returnToEditWorkspace,
+    cancelIdentification, returnToEditWorkspace, navigateBackMenuContext, navigateMenuContext,
     setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
     setSettingsOpen, setPendingSelectionPath, setPendingOpenRequest,
     setConfirmDialog, setRenameOpen, setBulkEditOpen, setAutoRunOpen,
-    setActivityOpen, setMoreMenuOpen, setEditTagsMenuOpen,
-    setMobileNavActive, setMobileFilesOpen,
+    setActivityOpen, setMoreMenuOpen, setMobileFilesOpen,
   };
 
   useEffect(() => {
@@ -1848,10 +1863,10 @@ function AppContent() {
       else if (state.activityOpen) state.setActivityOpen(false);
       else if (state.moreMenuOpen) state.setMoreMenuOpen(false);
       else if (state.desktopSection !== "edit" && !state.mobileFilesOpen) state.returnToEditWorkspace();
-      else if (state.editTagsMenuOpen) state.setEditTagsMenuOpen(false);
+      else if (state.editTagsMenuOpen) state.navigateBackMenuContext();
       else if (state.mobileNavActive === "edit" && !state.mobileFilesOpen) {
         state.setMobileFilesOpen(true);
-        state.setMobileNavActive("home");
+        state.navigateMenuContext("main");
       }
     };
     window.addEventListener("popstate", handlePopState);
@@ -2291,7 +2306,7 @@ function AppContent() {
             </footer>
         </section>
             ) : <>
-            {activeResult && <div className="mobile-files-footer"><button type="button" className="secondary-button" onClick={() => { setMobileFilesOpen(true); setMobileNavActive("home"); }}><FolderOpen size={17} /> Back to file selection ({results.length})</button></div>}
+            {activeResult && <div className="mobile-files-footer"><button type="button" className="secondary-button" onClick={() => { setMobileFilesOpen(true); navigateMenuContext("main"); }}><FolderOpen size={17} /> Back to file selection ({results.length})</button></div>}
             {activeResult ? (
               !activeResult.ok || !activeResult.inspection ? (
                 <div className="metadata-empty-state"><p className="error-message">{activeResult.error ?? "Inspection failed."}</p></div>
