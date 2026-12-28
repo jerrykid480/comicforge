@@ -1042,12 +1042,10 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   await confirmation.getByRole("button", { name: "Rename Files" }).click();
   await renameStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
   await expect(moreButton).toBeVisible();
   await expect(moreButton).toBeDisabled();
   releaseRename();
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
   await expect(moreButton).toBeEnabled();
 });
 
@@ -1072,12 +1070,10 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   if (await confirmation.count()) await confirmation.getByRole("button", { name: "Move comics" }).click();
   await moveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
   await expect(moreButton).toBeVisible();
   await expect(moreButton).toBeDisabled();
   releaseMove();
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
   await expect(moreButton).toBeEnabled();
 });
 
@@ -2085,30 +2081,42 @@ test("responsive Edit menu measures mobile width and moves remaining actions int
   await expect(page.locator(".selected-files-panel")).toBeHidden();
 });
 
-test("mobile Edit menu expands to all seven options after a width increase", async ({ page }) => {
+test("mobile Edit keeps its explicit More group after a width increase", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await launchApp(page);
   const nav = page.locator(".mobile-bottom-nav");
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
   await page.setViewportSize({ width: 680, height: 844 });
-  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(7);
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
+  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(3);
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  await expect(moreButton).toBeVisible();
+  await moreButton.click();
+  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
+  for (const label of ["Auto Run", "Bulk Edit", "Rename", "Move"]) {
+    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
+  }
 });
 
-test("desktop Edit menu measures width and recalculates More overflow", async ({ page }) => {
+test("desktop Edit keeps its explicit More group after a width increase", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await launchApp(page);
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await nav.evaluate((element) => { element.style.width = "360px"; });
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
-  await nav.getByRole("button", { name: "More", exact: true }).click();
-  await expect(nav.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
-  await nav.getByRole("button", { name: "More", exact: true }).click();
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  await expect(moreButton).toBeVisible();
+  await moreButton.click();
+  const moreMenu = nav.getByRole("menu", { name: "More workspace options" });
+  await expect(moreMenu.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
+  await moreButton.click();
   await nav.evaluate((element) => { element.style.width = ""; });
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(7);
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
+  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(3);
+  await expect(moreButton).toBeVisible();
+  await moreButton.click();
+  for (const label of ["Auto Run", "Bulk Edit", "Rename", "Move"]) {
+    await expect(moreMenu.getByRole("menuitem", { name: label, exact: true })).toBeVisible();
+  }
 });
 
 test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async ({ page }) => {
