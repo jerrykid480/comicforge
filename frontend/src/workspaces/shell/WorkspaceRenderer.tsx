@@ -15,6 +15,7 @@ export interface WorkspaceRendererProps {
   readonly minWideWidth?: number;
   readonly initialActivePanelId?: string;
   readonly onActivePanelChange?: WorkspaceShellProps["onActivePanelChange"];
+  readonly showPanelHeadings?: boolean;
 }
 
 export function WorkspaceRenderer({
@@ -25,6 +26,7 @@ export function WorkspaceRenderer({
   minWideWidth,
   initialActivePanelId,
   onActivePanelChange,
+  showPanelHeadings,
 }: WorkspaceRendererProps) {
   const missing = getMissingWorkspaceComponents(definition, registry);
   if (missing.length > 0) {
@@ -56,6 +58,7 @@ export function WorkspaceRenderer({
       minWideWidth={minWideWidth}
       initialActivePanelId={initialActivePanelId}
       onActivePanelChange={onActivePanelChange}
+      showPanelHeadings={showPanelHeadings}
     />
   );
 }
