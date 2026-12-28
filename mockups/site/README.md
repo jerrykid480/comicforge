@@ -271,3 +271,10 @@ The header includes the Activity summary control, with a status indicator. Click
 - Rename retains the current production embedded-workspace composition: its own title and close control, a filename-format summary, editable per-file filename previews with validation states, and the result count footer.
 - The entire Filename format summary is one full-width collapsed button. Activating it reveals the format input, issue and volume padding controls, insertable metadata tokens, and live example. The same button can collapse the settings again, and the Done control closes the expanded section.
 - No other Rename workflow or workspace structure is changed. Rename remains a single-panel workspace without swipe navigation. All records and controls are mockup-only and do not rename archive files.
+
+### Move workspace destination-row redesign
+
+- Move remains one workspace panel and follows the production Rename-style embedded layout with a workspace title and close control.
+- Each comic is shown as a compact row: comic title first, then its assigned directory path or a clear “Not assigned” state beneath it.
+- A small folder control at the right of each row opens the directory chooser within the workspace. Choosing a directory updates only that comic's displayed assignment in the mockup.
+- The chooser and directory choices are illustrative. No filesystem browsing, API calls, or file moves occur in the mockup.
