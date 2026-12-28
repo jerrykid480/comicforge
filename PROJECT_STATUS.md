@@ -358,12 +358,12 @@ The completed Bulk Edit footer no longer shows a redundant Done button. The exis
 
 ## Owner-approved production redesign migration
 
-The user approved moving the responsive ComicForge redesign into the production application. PR #433 begins the migration with the shared frontend navigation library, stable action dispatch, labeled responsive More overflow, removal of the obsolete Actions mode and duplicate file-toolbar controls, regression coverage, and a screen-by-screen architecture/integration plan in `docs/REDESIGN_MIGRATION.md`. The production migration reuses existing mapped-folder, metadata, ComicVine, Auto Run jobs, Bulk Edit, Rename, Move, Activity Center, Settings and cache APIs/services. No new database schema is introduced in this navigation phase. Remaining visual parity work is split into Home/Edit, Identify, multi-file workspaces, Activity/Settings, and final control-audit phases. PR #433 must pass CI and merge before dependent phases begin.
+The user approved moving the responsive ComicForge redesign into the production application. PRs #433 through #441 completed the production migration across navigation, Home/Edit, Identify, multi-file workspaces, Activity Center and Settings. The implementation reuses existing mapped-folder, metadata, ComicVine, Auto Run jobs, Bulk Edit, Rename, Move, Activity Center, Settings and cache APIs/services. No new database schema was introduced. Phase 6 final control audit is tracked in `docs/REDESIGN_CONTROL_AUDIT.md`.
 
 
 ## Edit navigation consolidation, 2026-12-27
 
-PR #433 removes the remaining duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save now dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. This cleanup is included in PR #433. The PR has passed all required CI jobs; production deployment awaits merge.
+PR #433 removed the duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. PR #433 is merged and its post-merge Application CI passed all 12 jobs.
 
 
 PR #433 browser tests now align their setup with the approved shared Edit context on desktop and mobile. Multi-file tests load all target comics before exercising selection, and busy-state tests assert the controls actually present in the active navigation context. The final CI run passed all required jobs.
