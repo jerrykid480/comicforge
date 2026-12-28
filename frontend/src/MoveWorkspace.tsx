@@ -223,8 +223,8 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
     void refreshPreview();
   }, [refreshRequest]);
   useEffect(() => {
-    onStartAvailabilityChange?.(previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0 || pendingCount > 0);
-  }, [previewBusy, moveBusy, rows, paths.length, readyCount, pendingCount, onStartAvailabilityChange]);
+    onStartAvailabilityChange?.(previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0);
+  }, [previewBusy, moveBusy, rows, paths.length, readyCount, onStartAvailabilityChange]);
   const directoryEntries = browseResult?.entries.filter((entry) => entry.kind === "directory") ?? [];
 
   return (
