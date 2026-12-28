@@ -129,7 +129,7 @@ function AppContent() {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [moreMenuOpen]);
-  useEffect(() => { setMoreMenuOpen(false); }, [isDesktop]);
+  useEffect(() => { setMoreMenuOpen(false); setMobileMoveOpen(false); }, [isDesktop]);
   useEffect(() => {
     if (!comicVineSearchOptionsOpen) return;
     const closeOnOutsidePointer = (event: PointerEvent) => {
