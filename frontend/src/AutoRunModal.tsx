@@ -18,6 +18,8 @@ type Props = {
   onRemoveFromSelection: (paths: string[]) => void;
   onRunningChange: (running: boolean) => void;
   onJobCompleted: (jobId: string) => void;
+  startRequest?: number;
+  onStartAvailabilityChange?: (disabled: boolean) => void;
 };
 
 function StatusIcon({ status }: { status: RunStatus }) {
@@ -47,7 +49,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange, onJobCompleted }: Props) {
+export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange, onJobCompleted, startRequest = 0, onStartAvailabilityChange }: Props) {
   const { upsertActivity } = useActivity();
   const [mode, setMode] = useState<RunMode>("normal");
   const [started, setStarted] = useState(false);
@@ -67,6 +69,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const lastEventId = useRef(0);
   const pollInFlight = useRef(false);
   const checkedJobsRef = useRef(false);
+  const lastStartRequest = useRef(startRequest);
   const onRestoreFilesRef = useRef(onRestoreFiles);
   const onStatusChangeRef = useRef(onStatusChange);
   const onSavedRef = useRef(onSaved);
@@ -283,6 +286,16 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     }
   }
 
+  useEffect(() => {
+    if (startRequest === lastStartRequest.current) return;
+    lastStartRequest.current = startRequest;
+    void startRun();
+  }, [startRequest]);
+
+  useEffect(() => {
+    onStartAvailabilityChange?.(!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent || started || running);
+  }, [files.length, loadingRecent, started, running, onStartAvailabilityChange]);
+
   const effectiveItems: JobItem[] = jobItems.length ? jobItems : files.map((file, index) => ({ id: -(index + 1), path: file.path, status: "pending" }));
   const isDryRun = jobItems.length ? mode === "dry-run" : mode === "dry-run";
   const statuses = effectiveItems.map((item) => displayStatus(item, isDryRun));
@@ -313,7 +326,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     <div className={embedded ? "auto-run-embedded" : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
       <section className={"detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
         <header className="modal-header">
-          <div><p className="eyebrow">BATCH PROCESSING</p><h2 id="auto-run-title">Auto Run</h2>
+          <div><p className="eyebrow">BATCH PROCESSING</p><h2 id="auto-run-title">Auto Run Workspace</h2>
             <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
           {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
         </header>
@@ -399,7 +412,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
         </div>
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
-          {!started && <StartButton className="auto-run-start-button" onClick={startRun} disabled={!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent} loadingLabel="Starting Auto Run..." />}
+          {!started && !embedded && <StartButton className="auto-run-start-button" onClick={startRun} disabled={!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent} loadingLabel="Starting Auto Run..." />}
         </footer>
       </section>
     </div>

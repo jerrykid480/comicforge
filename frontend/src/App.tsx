@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
-import { EDIT_WORKSPACE_MENU_OPTIONS, MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, getResponsiveWorkspaceMenu, type MenuOption, type MenuOptionId } from "./navigation/menuOptionLibrary";
+import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT_WORKSPACE_MENU_OPTIONS, MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, MOVE_WORKSPACE_MENU_OPTIONS, RENAME_WORKSPACE_MENU_OPTIONS, getResponsiveWorkspaceMenu, type MenuOption, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
 import { createMenuContextHistory } from "./navigation/menuContextHistory";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
@@ -91,11 +91,19 @@ function AppContent() {
   const mobileFileDrawerTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit">("edit");
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
+  const [desktopSection, setDesktopSection] = useState<"edit" | "auto-run" | "bulk-edit" | "rename" | "move">("edit");
+  const activeWorkspaceMenuOptions = mobileNavActive === "edit"
+    ? EDIT_WORKSPACE_MENU_OPTIONS
+    : desktopSection === "auto-run" ? AUTO_RUN_WORKSPACE_MENU_OPTIONS
+      : desktopSection === "bulk-edit" ? BULK_EDIT_WORKSPACE_MENU_OPTIONS
+        : desktopSection === "rename" ? RENAME_WORKSPACE_MENU_OPTIONS
+          : desktopSection === "move" ? MOVE_WORKSPACE_MENU_OPTIONS
+            : MAIN_WORKSPACE_MENU_OPTIONS;
   useLayoutEffect(() => {
     const nav = isDesktop ? desktopWorkspaceNavRef.current : mobileWorkspaceNavRef.current;
     const measure = isDesktop ? desktopWorkspaceMeasureRef.current : mobileWorkspaceMeasureRef.current;
     if (!nav || !measure || editTagsMenuOpen) return;
-    const activeOptions = mobileNavActive === "edit" ? EDIT_WORKSPACE_MENU_OPTIONS : MAIN_WORKSPACE_MENU_OPTIONS;
+    const activeOptions = activeWorkspaceMenuOptions;
     const updateVisibleCount = () => {
       const navStyle = window.getComputedStyle(nav);
       const availableWidth = Math.max(0, nav.clientWidth - (Number.parseFloat(navStyle.paddingLeft) || 0) - (Number.parseFloat(navStyle.paddingRight) || 0));
@@ -127,7 +135,7 @@ function AppContent() {
       .forEach((element) => observer.observe(element));
     updateVisibleCount();
     return () => observer.disconnect();
-  }, [isDesktop, mobileNavActive, editTagsMenuOpen]);
+  }, [isDesktop, activeWorkspaceMenuOptions, editTagsMenuOpen]);
   const [editSaveRequest, setEditSaveRequest] = useState(0);
   const [menuContextHistory] = useState(() => createMenuContextHistory<MenuContext>("edit"));
 
@@ -155,13 +163,15 @@ function AppContent() {
   }
   const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [desktopSection, setDesktopSection] = useState<"edit" | "auto-run" | "bulk-edit" | "rename" | "move">("edit");
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [autoRunOpen, setAutoRunOpen] = useState(false);
   const [autoRunRunning, setAutoRunRunning] = useState(false);
+  const [workspaceStartRequest, setWorkspaceStartRequest] = useState(0);
+  const [workspaceRefreshRequest, setWorkspaceRefreshRequest] = useState(0);
+  const [workspaceStartDisabled, setWorkspaceStartDisabled] = useState(true);
   const [activeWorkspaceOperations, setActiveWorkspaceOperations] = useState<Set<string>>(() => new Set());
   const [missedAutoRun, setMissedAutoRun] = useState<{ job: any; items: any[] } | null>(null);
   const [unavailableAutoRunPaths, setUnavailableAutoRunPaths] = useState<Record<string, string>>({});
@@ -397,6 +407,7 @@ function AppContent() {
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
   const selectedBulkCount = selectedBulkPaths.length;
+  const selectedBulkPathsKey = selectedBulkPaths.join("\u0000");
   const workspaceNavigationLocked = autoRunRunning || activeWorkspaceOperations.size > 0 || savingAllPending;
   const fileSelectionActionsDisabled = workspaceNavigationLocked || desktopSection === "edit";
   const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => Boolean(pendingMetadataChanges[path])).length;
@@ -537,8 +548,28 @@ function AppContent() {
   }
 
 
+  const previousWorkspaceSelectionKey = useRef(selectedBulkPathsKey);
+  useEffect(() => {
+    const changed = previousWorkspaceSelectionKey.current !== selectedBulkPathsKey;
+    previousWorkspaceSelectionKey.current = selectedBulkPathsKey;
+    if (!changed) return;
+    if (desktopSection === "auto-run") setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= MAX_BULK_COMIC_ITEMS);
+    else if (desktopSection === "bulk-edit") setBulkEditOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
+    else if (desktopSection === "rename") {
+      const canOpen = selectedBulkCount > 0 && selectedPendingMetadataCount === 0;
+      setRenameOpen(canOpen);
+      if (canOpen) {
+        setRenamePreview([]);
+        setRenameFilenameOverrides({});
+        setRenameError(null);
+        void previewRenames();
+      }
+    }
+  }, [selectedBulkPathsKey, desktopSection, selectedBulkCount, selectedPendingMetadataCount]);
+
   function returnToEditWorkspace() {
     if (workspaceNavigationLocked) return;
+    setWorkspaceStartDisabled(true);
     if (identifyOpen) cancelIdentification();
     setDesktopSection("edit");
     navigateMenuContext("edit");
@@ -554,6 +585,7 @@ function AppContent() {
 
   function activateWorkspaceAction(action: "auto-run" | "bulk-edit" | "rename" | "move") {
     setMoreMenuOpen(false);
+    setWorkspaceStartDisabled(true);
     navigateMenuContext("main", false);
     setMobileFilesOpen(selectedBulkCount === 0);
     setDesktopSection(action);
@@ -595,6 +627,14 @@ function AppContent() {
     "open-bulk-edit": () => activateWorkspaceAction("bulk-edit"),
     "open-rename": () => activateWorkspaceAction("rename"),
     "open-move": () => activateWorkspaceAction("move"),
+    "start-active-workspace": () => {
+      if (desktopSection === "rename") setConfirmDialog("rename");
+      else setWorkspaceStartRequest((current) => current + 1);
+    },
+    "refresh-active-preview": () => {
+      if (desktopSection === "rename") void previewRenames();
+      else if (desktopSection === "move") setWorkspaceRefreshRequest((current) => current + 1);
+    },
     "open-settings": () => {
       setSettingsOpen(true);
       setSettingsTab("cache");
@@ -1806,11 +1846,25 @@ function AppContent() {
             : option.id === "tags"
               ? editTagsMenuOpen
               : desktopSection === option.id;
+      const startDisabled = desktopSection === "rename"
+        ? renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)
+        : workspaceStartDisabled;
       const disabled = workspaceNavigationLocked
         || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))
         || (option.id === "identify" && (!activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen))
-        || (option.id === "save" && (!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending));
+        || (option.id === "save" && (!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending))
+        || (option.id === "start" && startDisabled)
+        || (option.id === "refresh-preview" && desktopSection === "rename" && renameBusy);
+      if (option.id === "start") return <StartButton key={option.id}
+        dataWorkspaceOption={option.id}
+        className="workspace-menu-start"
+        disabled={disabled}
+        loading={desktopSection === "auto-run" ? autoRunRunning : desktopSection === "rename" ? renameBusy : activeWorkspaceOperations.size > 0}
+        loadingLabel="Starting..."
+        onClick={() => { if (inMenu) setMoreMenuOpen(false); runMenuOption(option.id); }}
+      />;
       return <button key={option.id} type="button" role={inMenu ? "menuitem" : undefined}
+        data-workspace-option={option.id}
         data-workspace-visible-option={!inMenu ? option.id : undefined}
         className={isActive ? "active" : ""}
         aria-current={isActive ? "page" : undefined}
@@ -1837,7 +1891,7 @@ function AppContent() {
         {options.map((option) => {
           const Icon = option.icon;
           return <button key={option.id} type="button" tabIndex={-1} data-workspace-option={option.id}>
-            <Icon size={18} /><span>{option.label}</span>
+            {option.id === "start" ? <span>Start</span> : <><Icon size={18} /><span>{option.label}</span></>}
           </button>;
         })}
         <div className="workspace-more-container">
@@ -1869,9 +1923,7 @@ function AppContent() {
 
   const renderContextualWorkspaceNavigation = (isMobile = false) => editTagsMenuOpen
     ? renderEditTagsActionButtons()
-    : mobileNavActive === "edit"
-      ? renderWorkspaceNavigation(isMobile, EDIT_WORKSPACE_MENU_OPTIONS)
-      : renderWorkspaceNavigation(isMobile);
+    : renderWorkspaceNavigation(isMobile, activeWorkspaceMenuOptions);
 
   // Keep the browser/device Back button inside the mobile workspace.
   // A history entry acts as a lightweight navigation boundary, while the
@@ -2301,7 +2353,7 @@ function AppContent() {
             {desktopSection === "edit" ? identifyOpen ? (
         <section className="identify-workspace" aria-labelledby="identify-title">
             <header className="identify-head">
-              <div><p className="eyebrow">COMICVINE IDENTIFICATION</p><h2 id="identify-title">Identify comic</h2><p>Review candidates and confirm the correct ComicVine issue.</p></div>
+              <div><p className="eyebrow">COMICVINE IDENTIFICATION</p><h2 id="identify-title">Identify Workspace</h2><p>Review candidates and confirm the correct ComicVine issue.</p></div>
               <button type="button" className="secondary-button identify-close" aria-label="Close identification" onClick={cancelIdentification}><X size={16} /> Close</button>
             </header>
 
@@ -2415,8 +2467,8 @@ function AppContent() {
                 <>
                   <div className="column-heading detail-heading">
                     <div>
-                      <p className="eyebrow">EDIT WORKSPACE</p>
-
+                      <p className="eyebrow">COMIC EDITING</p>
+                      <h2 id="edit-workspace-title">Edit Workspace</h2>
                     </div>
                   </div>
                   {activeResult.inspection.repairs_applied?.length ? <div className="inspection-repair-notice" role="status">
@@ -2557,6 +2609,8 @@ function AppContent() {
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
           onClose={() => { if (autoRunRunning) return; setAutoRunOpen(false); returnToEditWorkspace(); }}
+          startRequest={workspaceStartRequest}
+          onStartAvailabilityChange={setWorkspaceStartDisabled}
           onRunningChange={handleAutoRunRunningChange}
           onJobCompleted={(jobId) => {
             const key = "comicforge:handled-auto-run-completions";
@@ -2621,6 +2675,8 @@ function AppContent() {
             archiveType: item.inspection!.archive_type,
           }))}
           onClose={() => { setBulkEditOpen(false); returnToEditWorkspace(); }}
+          startRequest={workspaceStartRequest}
+          onStartAvailabilityChange={setWorkspaceStartDisabled}
           onOperationBusyChange={handleWorkspaceOperationBusyChange}
           onSaved={async (originalPath, inspection, savedPath) => {
             clearIdentifiedMatchForPath(originalPath);
@@ -2647,7 +2703,7 @@ function AppContent() {
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
           <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
-            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename selected comics</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button></header>
+            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename Workspace</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button></header>
             <div className="workspace-rename-content">
               <div className="modal-content">
                 <div className="rename-format-summary">
@@ -2712,7 +2768,7 @@ function AppContent() {
                 {renameError && <p className="error-message" role="alert">{renameError}</p>}
                 {renderRenamePreviewRows()}
               </div>
-              <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><StartButton disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")} /></footer>
+              <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span></footer>
             </div>
           </section>
         </div>
@@ -2721,13 +2777,16 @@ function AppContent() {
           pendingCount={selectedPendingMetadataCount}
           onClose={returnToEditWorkspace}
           onMoved={handleMovedComics}
+          startRequest={workspaceStartRequest}
+          refreshRequest={workspaceRefreshRequest}
+          onStartAvailabilityChange={setWorkspaceStartDisabled}
           onOperationBusyChange={handleWorkspaceOperationBusyChange}
         /></div>}
           </section>
         </section>
         <nav ref={mobileWorkspaceNavRef}
           className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`}
-          style={!editTagsMenuOpen ? { gridTemplateColumns: `repeat(${workspaceMenuVisibleCount + (workspaceMenuVisibleCount < (mobileNavActive === "edit" ? EDIT_WORKSPACE_MENU_OPTIONS.length : MAIN_WORKSPACE_MENU_OPTIONS.length) ? 1 : 0)}, minmax(0, 1fr))` } : undefined}
+          style={!editTagsMenuOpen ? { gridTemplateColumns: `repeat(${workspaceMenuVisibleCount + (workspaceMenuVisibleCount < activeWorkspaceMenuOptions.length ? 1 : 0)}, minmax(0, 1fr))` } : undefined}
           aria-label="Mobile navigation">
           {renderContextualWorkspaceNavigation(true)}
         </nav>

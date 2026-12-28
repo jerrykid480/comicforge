@@ -6,6 +6,7 @@ type Props = {
   loading?: boolean;
   loadingLabel?: string;
   className?: string;
+  dataWorkspaceOption?: string;
 };
 
 export default function StartButton({
@@ -14,6 +15,7 @@ export default function StartButton({
   loading = false,
   loadingLabel = "Starting...",
   className = "",
+  dataWorkspaceOption,
 }: Props) {
   const [starting, setStarting] = useState(false);
   const startingRef = useRef(false);
@@ -35,6 +37,7 @@ export default function StartButton({
     <button
       type="button"
       className={`primary-button start-button${className ? ` ${className}` : ""}`}
+      data-workspace-option={dataWorkspaceOption}
       disabled={disabled || isBusy}
       aria-busy={isBusy}
       onClick={() => void handleClick()}
