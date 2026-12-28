@@ -14,6 +14,20 @@
 
 **Move workspace menu boundary:** Start and Refresh Preview remain in the primary row. The More marker now follows Refresh Preview, so Edit, Auto Run, Bulk Edit and Rename are always grouped under More in that order. Desktop and mobile share the same menu definition, with no action behavior or backend contract changes.
 
+## Reusable workspace architecture migration
+
+**Phase 1 discovery, this PR:** Audit the production React workspace implementation and establish the component registry, panel composition, responsive shell, state-lifetime, API ownership, and migration contracts in `docs/WORKSPACE_ARCHITECTURE.md`. This is an architecture-only change. Production runtime implementation follows in separate phases.
+
+**Approved initial architecture:** Use stable workspace, panel-slot, and display-component IDs. Keep the initial workspace definitions in source-controlled TypeScript and resolve component IDs to real React components through typed adapters. The shared shell owns responsive panel presentation only. Do not add user-persisted layouts, a workspace configuration API, or a new database without a separate approved product requirement.
+
+**Approved composition:** Auto Run has two panels: `current-comic` plus `identification-stages`, then `activity`. Identify has two panels: `identify-current-comic` plus `identify-activity`, then `identify-three-stage-review`. Edit, Bulk Edit, Rename, and Move each have one panel. Identify's Series, Issues, and Final Review stages and Edit/Bulk Edit metadata tabs remain internal navigation.
+
+**Migration order after Phase 1:** typed registry and shared shell; Auto Run pilot; Identify extraction; Bulk Edit; Rename; Move; Edit; integration cleanup. Preserve existing workflow controllers, backend validation, APIs, storage, archive operations, and job lifecycle. Move migration must include immediate preview refresh after folder selection and apply-to-all for selected comics with the same matching series.
+
+**Responsive and lifetime contract:** Measure the workspace container with ResizeObserver. Wide mode shows two panels side by side; narrow mode shows one complete panel with labeled navigation, not a vertical stack. Keep inactive panels mounted so state, scroll, and user input survive panel changes. Keep the header outside the swipe region. Do not duplicate desktop/mobile component trees.
+
+**Phase status:** Phase 1 source audit and architecture contract documented. Runtime phases have not started.
+
 ## Workspace navigation follow-up
 
 - [x] Add dedicated Auto Run, Bulk Edit, Rename and Move menu definitions to the centralized frontend menu library.

@@ -67,7 +67,7 @@ The mockup separates reusable display-unit identity from workspace placement. A 
 - **Reuse:** A library component may be referenced by multiple workspaces, but only once in any one workspace. Component-specific interactions are routed by component ID.
 - **Composition editor:** The inspector shows each panel and its component list. It supports reordering panels, reordering components within a panel, moving a component to the other panel, removing a component, creating a second panel, and adding a library component to a chosen panel. The shared shell supports one or two panels. A component remains in the library when removed from a workspace.
 - **Separation of concerns:** Component definitions own display content. Workspace configuration owns panel membership and ordering. The shared shell owns responsive panel presentation and navigation.
-- **Persistence boundary:** The standalone mockup keeps composition edits in browser-session memory only. Production implementation must persist workspace panel configurations separately from component definitions, validate IDs and panel limits, and load the saved configuration through the shared shell.
+- **Persistence boundary:** The standalone mockup keeps composition edits in browser-session memory only. Initial production implementation uses validated, source-controlled TypeScript workspace definitions, separate from the component registry. It does not add user-persisted layouts or a workspace configuration database without a separate approved product requirement. Validate IDs and panel limits before rendering.
 
 ### Registered display units
 
@@ -139,14 +139,14 @@ The Auto Run first panel contains two independently registered components, Curre
 
 ### Rename
 
-- The mockup deliberately demonstrates a one-panel workspace.
-- Filename configuration and per-file preview are shown together in one full-area content panel for this structural example.
-- This is not a final decision that every Rename control must remain in one component. Inspect the real workflow before implementation, but do not split it into two panels unless that separation improves the workflow.
+- Rename is a one-panel workspace. Filename configuration and per-file preview remain together in the `rename-preview` component.
+- Preserve the backend formatter, live example, saved settings, per-comic filename overrides, validation, and apply behavior.
 
 ### Move
 
-- The mockup demonstrates two conceptual panels: destination preview and move options.
-- Production planning must preserve the real per-comic destination selection, path preview, refresh, validation states, confirmation warning, and operation results.
+- Move is a one-panel workspace. Destination preview, per-comic folder selection, validation, confirmation, and results remain together in the `move-destinations` component.
+- Selecting a directory should refresh the preview immediately. Retain the approved option to apply a selected directory to all selected comics with the same matching series.
+- Production planning must preserve backend mapped-path validation and safe apply behavior.
 
 ## Interaction and accessibility requirements
 
