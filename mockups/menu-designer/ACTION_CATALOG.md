@@ -60,6 +60,6 @@ The obsolete Actions context and file-toolbar Actions dropdown/Start button are 
 
 - `frontend/src/navigation/menuOptionLibrary.ts` is the production source of canonical option definitions, stable IDs, labels, icons, action IDs and the shared Main ordering. `frontend/src/navigation/menuActionRegistry.ts` maps those action IDs to the existing component handlers.
 - Desktop and mobile renderers use the same option definitions and dispatcher. The current caps are five desktop options and three mobile options; More is generated for the remainder and is labeled with text plus an icon.
-- The file list remains the single selection source. Selecting a direct workspace action changes row clicks into multi-selection; there is no separate Actions context, dropdown or Start button.
+- The file list remains the single selection source. Selecting a direct workspace action changes row clicks into multi-selection; on mobile, tapping the active option again launches the selected tool after multi-select. There is no separate Actions context, dropdown or Start button.
 - Select All and Clear Selection are available in multi-file action workspaces and hidden in Edit.
 - Activity Center and Settings remain separate header controls. Edit and Edit Tags continue to use their existing contextual handlers.

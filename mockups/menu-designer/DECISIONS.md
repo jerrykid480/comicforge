@@ -45,7 +45,7 @@
 - The desktop workspace navigation group is centered.
 - The production option library is migrated to `frontend/src/navigation/menuOptionLibrary.ts`. It owns canonical option definitions and Main ordering; App binds the stable action IDs to existing handlers.
 - Desktop and mobile use the same Main option list, with five visible options on desktop and three on mobile. Overflow is generated as a labeled More control with an icon; More is highlighted when the active option is in the overflow list.
-- The obsolete Actions navigation context, file-toolbar Actions dropdown and Start button are removed. Directly selecting a multi-file workspace enables selection in the existing file list. Select All and Clear Selection are shown only in those workspaces.
+- The obsolete Actions navigation context, file-toolbar Actions dropdown and Start button are removed. Directly selecting a multi-file workspace enables selection in the existing file list. On mobile, the active menu option is tapped again after selecting files to open its tool, preserving multi-select before launch. Select All and Clear Selection are shown only in those workspaces.
 - The renderer currently uses desktop/mobile breakpoints and the agreed 5/3 caps. Pixel-by-pixel width measurement is not implemented.
 - The ChatGPT Visual Menu Designer itself is recreated per conversation from this package.
 - `frontend/src/navigation/menuActionRegistry.ts` is the runtime action registry. App and Activity Center bind stable action IDs to existing component handlers, and dispatch fails loudly when a visible option has no handler. The backend continues to own domain operations and APIs.

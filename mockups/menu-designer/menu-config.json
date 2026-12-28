@@ -26,7 +26,8 @@
       "Production applies a five-option desktop cap and a three-option mobile cap. More is generated only when options overflow and includes both its icon and visible text label.",
       "The renderer adapts to desktop/mobile breakpoints, not pixel-by-pixel container width. Width measurement remains a separate future enhancement.",
       "Stable action IDs are bound by the App workspace dispatcher to existing application handlers.",
-      "Runtime action handlers are bound by frontend/src/navigation/menuActionRegistry.ts; the backend remains responsible for domain operations and APIs."
+      "Runtime action handlers are bound by frontend/src/navigation/menuActionRegistry.ts; the backend remains responsible for domain operations and APIs.",
+      "On mobile, selecting a workspace action switches the file list into multi-select mode; tapping that active menu option again launches the selected tool, so the first selection does not prematurely cover the list."
     ]
   },
   "sections": [
