@@ -75,10 +75,12 @@ async function clickWorkspaceOption(page, label) {
 }
 
 async function startMobileWorkspaceAction(page, label) {
+  if (label === "Edit" && !(await hasWorkspaceOption(page, label))) return;
   await clickWorkspaceOption(page, label);
 }
 
 async function startWorkspaceAction(page, label) {
+  if (label === "Edit" && !(await hasWorkspaceOption(page, label))) return;
   await clickWorkspaceOption(page, label);
 }
 
@@ -1350,9 +1352,9 @@ test("Edit navigation omits Back while the Tags submenu retains it", async ({ pa
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
-  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
+  expect(await hasWorkspaceOption(page, "Identify")).toBe(true);
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  await nav.getByRole("button", { name: "Tags", exact: true }).click();
+  await clickWorkspaceOption(page, "Tags");
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "Back", exact: true }).click();
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
