@@ -10,8 +10,9 @@ test("real browser saves ComicInfo metadata through the live API and archive", a
   await picker.getByRole("checkbox", { name: "Select comicforge-test.cbz" }).check();
   await picker.getByRole("button", { name: "Open selected files" }).click();
 
-  await expect(page.locator(".detail-heading .eyebrow")).toHaveText("EDIT WORKSPACE");
-  await expect(page.locator(".detail-heading h2, .detail-heading-subtitle")).toHaveCount(0);
+  await expect(page.locator(".detail-heading .eyebrow")).toHaveText("COMIC EDITING");
+  await expect(page.locator(".detail-heading h2")).toHaveText("Edit Workspace");
+  await expect(page.locator(".detail-heading-subtitle")).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
