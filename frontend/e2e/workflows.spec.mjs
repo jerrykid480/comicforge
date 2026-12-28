@@ -28,7 +28,7 @@ async function openComics(page, paths = [comicPath]) {
   if (!(await nav.getByRole("button", { name: "Identify", exact: true }).count())) {
     await nav.getByRole("button", { name: "Edit", exact: true }).click();
   }
-  await expect(page.locator(".detail-heading h2")).toBeVisible();
+  await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
 }
 
 async function openComic(page, path = comicPath) {
@@ -405,7 +405,7 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   const layout = page.locator(".comic-summary-layout");
   const cover = layout.locator(".cover-column");
   const editor = layout.locator(".comic-metadata");
-  await expect(page.locator(".detail-heading h2")).toHaveText("Batman #1");
+  await expect(page.locator(".detail-heading .eyebrow")).toHaveText("EDIT WORKSPACE");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
   await expect(cover).toBeVisible();
   await expect(editor).toBeVisible();
@@ -424,6 +424,17 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
     "Notes & Sources",
     "Technical & Pages",
   ]);
+});
+
+
+test("Edit workspace header does not repeat comic series, issue, publisher, or year", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+
+  const heading = page.locator(".detail-heading");
+  await expect(heading.locator(".eyebrow")).toHaveText("EDIT WORKSPACE");
+  await expect(heading.locator("h2, .detail-heading-subtitle")).toHaveCount(0);
+  await expect(page.locator(".comic-metadata")).toBeVisible();
 });
 
 test("mobile Edit keeps the cover and metadata in one section without the duplicate summary", async ({ page }) => {
@@ -806,7 +817,7 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   await picker.getByRole("checkbox", { name: comicPath }).check();
   await picker.getByRole("checkbox", { name: secondComicPath }).check();
   await picker.getByRole("button", { name: "Open selected files" }).click();
-  await expect(page.locator(".detail-heading h2")).toBeVisible();
+  await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
   let releaseMove, signalMoveStarted;
   const moveStarted = new Promise((resolve) => { signalMoveStarted = resolve; });
   const moveGate = new Promise((resolve) => { releaseMove = resolve; });
@@ -887,7 +898,7 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await nav.getByRole("button", { name: "Home", exact: true }).click();
   await expect(workspace).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "Home", exact: true })).toHaveClass(/active/);
-  await expect(page.locator(".detail-heading h2")).toBeVisible();
+  await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
 });
 
 
@@ -957,7 +968,7 @@ test("Identify proposals remain available independently for multiple unsaved com
   await page.getByRole("checkbox", { name: comicPath }).check();
   await page.getByRole("checkbox", { name: secondComicPath }).check();
   await page.getByRole("button", { name: "Open selected files" }).click();
-  await expect(page.locator(".detail-heading h2")).toBeVisible();
+  await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
 
   const identifyAndApply = async (path, volumeName, expectedSeries) => {
     await page.locator(".selected-file").filter({ hasText: path }).click();
@@ -1598,7 +1609,7 @@ test("Open Files double-click inspects one comic and closes the picker", async (
   await picker.locator(".file-row").filter({ hasText: comicPath }).dblclick();
 
   await expect(picker).not.toBeVisible();
-  await expect(page.locator(".detail-heading h2")).toBeVisible();
+  await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
   const inspectionRequests = state.requests.filter((request) =>
     request.method === "POST" && request.pathname === "/api/comics/inspect-mapped"
   );
