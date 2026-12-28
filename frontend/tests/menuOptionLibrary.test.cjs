@@ -18,7 +18,7 @@ test("workspace menu definitions preserve the approved action order", () => {
   assert.deepEqual(AUTO_RUN_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["start", "edit", "more-marker", "bulk-edit", "rename", "move"]);
   assert.deepEqual(BULK_EDIT_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["start", "more-marker", "edit", "auto-run", "rename", "move"]);
   assert.deepEqual(RENAME_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["start", "refresh-preview", "more-marker", "edit", "auto-run", "bulk-edit", "move"]);
-  assert.deepEqual(MOVE_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["start", "refresh-preview", "edit", "more-marker", "auto-run", "bulk-edit", "rename"]);
+  assert.deepEqual(MOVE_WORKSPACE_MENU_OPTIONS.map((entry) => entry === MORE_MENU_MARKER ? "more-marker" : entry.id), ["start", "refresh-preview", "more-marker", "edit", "auto-run", "bulk-edit", "rename"]);
 });
 
 test("Start and Refresh Preview use stable centralized action identifiers", () => {
@@ -28,6 +28,12 @@ test("Start and Refresh Preview use stable centralized action identifiers", () =
   assert.equal(MENU_OPTION_LIBRARY["refresh-preview"].actionId, "refresh-active-preview");
 });
 
+
+test("Move keeps Edit and remaining workspace tools after its More marker", () => {
+  const layout = getResponsiveWorkspaceMenu(10, MOVE_WORKSPACE_MENU_OPTIONS);
+  assert.deepEqual(ids(layout.visible), ["start", "refresh-preview"]);
+  assert.deepEqual(ids(layout.overflow), ["edit", "auto-run", "bulk-edit", "rename"]);
+});
 
 test("Rename keeps Edit and remaining workspace tools after its More marker", () => {
   const layout = getResponsiveWorkspaceMenu(10, RENAME_WORKSPACE_MENU_OPTIONS);
