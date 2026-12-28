@@ -1844,7 +1844,7 @@ test("responsive workspace navigation measures mobile width and generates ordere
 
   await openComics(page, [comicPath, secondComicPath]);
   await nav.getByRole("button", { name: "Home", exact: true }).click();
-  const directNames = await nav.locator(":scope > button").allTextContents();
+  const directNames = await nav.locator("[data-workspace-visible-option]").allTextContents();
   await nav.getByRole("button", { name: "More", exact: true }).click();
   const overflow = nav.getByRole("menu", { name: "More workspace options" });
   const overflowNames = await overflow.getByRole("menuitem").allTextContents();
@@ -1873,7 +1873,7 @@ test("mobile workspace navigation expands to all fitting options after a width i
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 680, height: 844 });
-  await expect.poll(() => nav.locator(":scope > button").count()).toBe(6);
+  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(6);
   await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
 });
 
@@ -1888,7 +1888,7 @@ test("desktop workspace navigation measures available width and recalculates ove
   await expect(nav.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "More", exact: true }).click();
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await expect.poll(() => nav.locator(":scope > button").count()).toBe(6);
+  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(6);
   await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
 });

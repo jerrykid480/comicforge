@@ -1800,6 +1800,7 @@ function AppContent() {
           ? mobileNavActive === "edit" && desktopSection === "edit"
           : desktopSection === option.id;
       return <button key={option.id} type="button" role={inMenu ? "menuitem" : undefined}
+        data-workspace-visible-option={!inMenu ? option.id : undefined}
         className={isActive ? "active" : ""}
         aria-current={isActive ? "page" : undefined}
         disabled={workspaceNavigationLocked || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))}
