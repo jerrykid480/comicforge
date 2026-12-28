@@ -46,14 +46,14 @@ The mockup demonstrates these IDs:
 
 | Workspace | Panel 1 | Panel 2 |
 |---|---|---|
-| Auto Run | `current-comic` | `identification-stages` |
+| Auto Run | `current-comic-identification` | `activity` |
 | Identify | `identify-current-activity` | `identify-three-stage-review` |
 | Edit | `edit-metadata` | None, one panel with five internal metadata-group tabs |
-| Bulk Edit | `bulk-fields` | `bulk-selection` |
+| Bulk Edit | `bulk-editor` | None, one continuous editor panel |
 | Rename | `rename-preview` | None, one panel fills the content area |
-| Move | `move-destinations` | `move-options` |
+| Move | `move-destinations` | None, one panel fills the content area |
 
-These IDs are prototype examples, not final production IDs. Before production implementation, inspect the actual workspace contents and choose stable IDs that represent real, reusable content elements. Avoid encoding display order or a particular screen size into an ID.
+These are the registered component IDs in the mockup library. They are stable within the prototype but are not automatically final production IDs. Before production implementation, inspect the actual workspace contents and confirm the production registry contract. Avoid encoding display order or a particular screen size into an ID.
 
 The shared shell should receive a workspace definition that identifies its header and one or two panels. Each panel definition should provide its stable ID, display name, and content. Workspace-specific components own their content and behavior; the shared shell owns layout, responsive switching, panel navigation, and state-preserving presentation.
 
