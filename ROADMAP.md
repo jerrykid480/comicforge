@@ -1,3 +1,5 @@
+**Edit workspace header cleanup, this PR:** Remove series, issue, publisher, and year from the Edit workspace header. Keep the workspace label and use the metadata editor section as the place to view and edit comic metadata.
+
 **Edit workspace cover and metadata layout, this PR:** Removes the duplicate comic summary and groups the embedded cover preview with the existing five-tab metadata editor in one responsive section. Desktop places them side by side; mobile stacks them. No metadata behavior or API contract changes.
 
 **Responsive workspace menu sizing, this PR:** Replaces the fixed desktop/mobile visible counts with measured width fitting. The shared Main menu measures rendered option widths and the available navigation area, displays the largest ordered set that fits, and moves remaining options into the labeled More menu. ResizeObserver recalculates when the navigation area or rendered button dimensions change. Backend APIs and persistence are unchanged.
