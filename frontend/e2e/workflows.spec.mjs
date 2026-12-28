@@ -1503,6 +1503,7 @@ test("responsive workspace navigation replaces Actions with a labeled More overf
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
   await expect(page.locator(".bulk-action-control")).toHaveCount(0);
+  await expect(page.locator(".advanced-actions-dropdown")).toHaveCount(0);
 
   await openComic(page);
   await nav.getByRole("button", { name: "Home", exact: true }).click();
