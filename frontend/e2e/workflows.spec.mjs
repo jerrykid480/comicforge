@@ -280,10 +280,11 @@ async function launchApp(page, options = {}) {
         events: [
           { id: 1, event_type: "item_started", payload: { item_id: 1 } },
           { id: 2, event_type: "item_activity", payload: { item_id: 1, message: "Series candidates retrieved" } },
-          { id: 3, event_type: "item_activity", payload: { item_id: 1, message: "Issue candidates compared" } },
-          { id: 4, event_type: "item_activity", payload: { item_id: 1, message: "Checking cover evidence" } },
+          { id: 3, event_type: "item_activity", payload: { item_id: 1, message: "Series matched" } },
+          { id: 4, event_type: "item_activity", payload: { item_id: 1, message: "Issue candidates compared" } },
+          { id: 5, event_type: "item_activity", payload: { item_id: 1, message: "Checking cover evidence" } },
         ],
-        next_after_id: 4,
+        next_after_id: 5,
         has_more: false,
         reset_required: false,
       });
