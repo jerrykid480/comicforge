@@ -46,7 +46,7 @@ The mockup demonstrates these IDs:
 | Workspace | Panel 1 | Panel 2 |
 |---|---|---|
 | Auto Run | `current-comic` | `identification-stages` |
-| Identify | `identify-comic` | `identify-candidates` |
+| Identify | `identify-current-activity` | `identify-three-stage-review` |
 | Bulk Edit | `bulk-fields` | `bulk-selection` |
 | Rename | `rename-preview` | None, one panel fills the content area |
 | Move | `move-destinations` | `move-options` |
@@ -68,9 +68,15 @@ The shared shell should receive a workspace definition that identifies its heade
 
 ### Identify
 
-- Keep the workspace header persistent.
-- The mockup uses two conceptual areas: selected comic context and candidate/evidence review.
-- Production planning must inspect the actual Identify workflow and preserve its existing stages, selection behavior, and controls. The mockup's simplified content is not a replacement specification for those details.
+- Identify uses exactly two workspace panels beneath the persistent header.
+- **Panel 1: Current Comic and Activity** combines the selected archive's current comic/file context, filename-derived hints, match status, and the identification activity log. Do not split Activity into a third workspace panel.
+- **Panel 2: Identification Review** contains three clickable stages inside the panel. These are steps within panel two, not three workspace panels:
+  1. **Series:** show the ComicVine series candidates and let the user select the correct series.
+  2. **Issue:** show issue candidates for the selected series and let the user select the matching issue.
+  3. **Final Review:** show the ComicVine-returned comic in the same visual structure as the Current Comic summary, including its cover, title, series, issue number, publisher, and relevant match details. Provide an explicit acceptance action.
+- Selecting a stage changes only the content inside panel two. The Current Comic and Activity panel remains in place. The three-stage navigation is independent of the shared workspace's wide/narrow two-panel navigation.
+- The final review is an acceptance checkpoint. Displaying a ComicVine candidate is not the same as accepting it or writing metadata to the archive.
+- The mockup uses fictional sample results and local interactions only. Production implementation must preserve the real search, filtering, candidate selection, evidence, cover comparison, and acceptance behavior discovered in the current Identify workflow.
 
 ### Bulk Edit
 
@@ -177,7 +183,7 @@ The following notes were present in the previous site mockup README. They are re
 - File selection has one primary location in the Home/file-selection workspace. Selecting Auto Run, Bulk Edit, Rename or Move directly activates multi-select in the existing selection list and exposes Select All and Clear there. In multi-select mode, clicking a comic row toggles its selection and the row background/border color indicates selection; no checkboxes are shown. Auto Run, Bulk Edit, Rename, and Move are selected directly from the contextual workspace navigation, so there is no duplicate action dropdown or Start control. No duplicate Select Files buttons are scattered through other screens.
 - Edit preserves the five metadata groups and their fields from the backend metadata contract: **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**. The Series label has a pencil control that opens the separate Official series name editor, including the copy-from-Series action. The Issue title label has a magnifying-glass control that opens the ComicVine preference for including the issue title in searches. These controls are prototype interactions, not live application settings.
 - The Technical & Pages group retains front-cover replacement and page-level metadata. The ComicForge-owned Official Series extension remains associated with Series.
-- Identify now has a navigable three-stage prototype based on the production workflow: Series candidates (cover/list layout, search, result filtering, evidence and scores), Issues (issue list and selected-cover preview), and Review (local/provider cover comparison, match facts, and Use this match proposal). The Activity panel expands to show sample search steps. Candidate data and actions are fictional/demo-only; no ComicVine requests or archive writes occur.
+- The earlier site-wide prototype had a navigable three-stage Identify flow. The current workspace-layout mockup now expresses that workflow in the agreed two-panel structure: Current Comic and Activity in panel one, with Series, Issue, and Final Review as clickable stages contained within panel two. The final stage presents the ComicVine-returned comic for explicit acceptance. This remains demo-only, with no live ComicVine requests or archive writes.
 - Auto Run, Bulk Edit, Rename, and Move retain the redesigned workspace layouts while matching the information and controls in the current production modals. Auto Run includes Normal Run/Dry Run, the remove-completed option, sequential job progress, stage/activity details, completion counts, and a failed-item retry example. Bulk Edit uses the five production metadata groups and all bulk-editable fields, including the production select options, blank-value clearing confirmation, progress, and per-file saved/failed results. Rename includes the saved filename format, issue/volume padding, insertable field tokens, live example, editable per-file preview names, validation states, refresh, and confirmation. Move includes each comic's saved Series, suggested destination, proposed path, per-comic folder selection, destination refresh, ready/already-there/needs-attention states, and the production confirmation warning.
 - The persistent file panel is the only place that lists and manages selected comics. The redesigned workspaces show the selected count but do not repeat the selected-comics list. Per-file Rename and Move preview rows remain because they are the actual operation-specific previews, not a second selection list. All prototype actions use the same sample records and do not call APIs or modify archives.
 - The prototype uses fictional comic records and demo-only interactions. It does not replace production workflows or change application behavior.
