@@ -11,6 +11,8 @@ test("wide workspaces show both panels side by side without panel navigation", a
   await expect(shell).toHaveAttribute("data-layout", "wide");
   await expect(shell.getByRole("tabpanel")).toHaveCount(2);
   await expect(shell.getByRole("tablist")).toHaveCount(0);
+  await expect(shell.locator('[data-workspace-panel-id="first"]')).toBeVisible();
+  await expect(shell.locator('[data-workspace-panel-id="second"]')).toBeVisible();
   const columns = await shell.locator(".workspace-shell__panel-viewport").evaluate(
     (element) => getComputedStyle(element).gridTemplateColumns,
   );
