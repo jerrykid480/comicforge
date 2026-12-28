@@ -15,7 +15,7 @@ test("real browser saves ComicInfo metadata through the live API and archive", a
   const seriesField = page.getByLabel("Series", { exact: true });
   await expect(seriesField).toBeVisible();
   await seriesField.fill("ComicForge Integration Verified");
-  await page.locator(".desktop-edit-action-menu-top").getByRole("button", { name: "Save", exact: true }).click();
+  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({
     timeout: 20_000,

@@ -21,11 +21,11 @@ This directory contains a development-only reference package for designing and m
 6. Keep designer edits separate from production implementation. A visual edit is a proposal until the user approves it.
 7. When a menu design is approved, update this directory and the relevant project records in the same PR as any production implementation.
 
-## Canonical library and future production migration
+## Canonical library and production navigation
 
-`menu-config.json` is the single design-time source of truth for option definitions. Add or edit an option once in `optionLibrary`, then reference its ID from any section. Do not add duplicate definitions to represent reuse in another context. Keep context-specific disabled conditions in that section's `optionOverrides`. The shared `back` option returns to the previously active menu/context, with its destination determined by navigation state rather than a Tags-specific action. The approved target design has no separate Actions section: Auto Run, Bulk Edit, Rename and Move are placed directly in Main.
+`menu-config.json` is the design-time source of truth for option definitions. The production counterpart is `frontend/src/navigation/menuOptionLibrary.ts`; changes to the approved navigation model must keep the two synchronized. Add or edit an option once in `optionLibrary`, then reference its ID from any section. Do not add duplicate definitions to represent reuse in another context. Keep context-specific disabled conditions in that section's `optionOverrides`. The shared `back` option returns to the previously active menu/context, with its destination determined by navigation state rather than a Tags-specific action. The approved target design has no separate Actions section: Auto Run, Bulk Edit, Rename and Move are placed directly in Main.
 
-When production implementation is approved, migrate the definitions into the frontend navigation layer and bind action IDs to existing application handlers. Keep backend domain operations and APIs in the backend. Desktop and mobile should consume the same frontend definitions. Retire duplicate production menu definitions only after tests verify parity. This future migration is documented in `DESIGN_SPEC.md` and `DECISIONS.md`.
+The production migration is being implemented in `frontend/src/navigation/menuOptionLibrary.ts` in PR #433 and is not considered live on main until CI passes and the PR merges. The module owns canonical option definitions and Main ordering; desktop and mobile consume the same definitions. `frontend/src/navigation/menuActionRegistry.ts` maps stable action IDs to existing handlers. The backend continues to own domain operations and APIs. The obsolete Actions context and file-toolbar dropdown/Start controls are removed. Responsive More is generated from the shared list, showing its icon and visible text label. On mobile, users can select multiple comics before tapping the active tool option again to launch it.
 
 ## CI and build isolation
 
@@ -35,4 +35,4 @@ Keep all designer assets and documentation inside `mockups/menu-designer/`. Do n
 
 ## Status
 
-The package now contains one canonical option definition per menu option. Sections reference option IDs, and context-specific conditions are stored separately. The action registry is descriptive only. This remains a mockup design artifact and does not change ComicForge navigation. The designer is intended to be rendered interactively in ChatGPT, not shipped as a web application.
+The mockup package remains a development-only design record and is not imported by the application. The production canonical library is maintained separately in `frontend/src/navigation/menuOptionLibrary.ts`. Keep the mockup configuration and documentation aligned with production option IDs and responsive behavior. The designer is intended to be rendered interactively in ChatGPT, not shipped as a web application.

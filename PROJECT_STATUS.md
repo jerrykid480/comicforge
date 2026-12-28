@@ -350,3 +350,22 @@ A user-reported CBZ metadata save failed because a retained legacy `<writer>` el
 ## Bulk Edit close control, 2026-12-27
 
 The completed Bulk Edit footer no longer shows a redundant Done button. The existing header X remains the single close control after processing completes. A Playwright regression test verifies the completed state and closes the editor through the X.
+
+
+## Owner-approved production redesign migration
+
+The user approved moving the responsive ComicForge redesign into the production application. PR #433 begins the migration with the shared frontend navigation library, stable action dispatch, labeled responsive More overflow, removal of the obsolete Actions mode and duplicate file-toolbar controls, regression coverage, and a screen-by-screen architecture/integration plan in `docs/REDESIGN_MIGRATION.md`. The production migration reuses existing mapped-folder, metadata, ComicVine, Auto Run jobs, Bulk Edit, Rename, Move, Activity Center, Settings and cache APIs/services. No new database schema is introduced in this navigation phase. Remaining visual parity work is split into Home/Edit, Identify, multi-file workspaces, Activity/Settings, and final control-audit phases. PR #433 must pass CI and merge before dependent phases begin.
+
+
+## Edit navigation consolidation, 2026-12-27
+
+PR #433 removes the remaining duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save now dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. This cleanup is included in PR #433. The PR has passed all required CI jobs; production deployment awaits merge.
+
+
+PR #433 browser tests now align their setup with the approved shared Edit context on desktop and mobile. Multi-file tests load all target comics before exercising selection, and busy-state tests assert the controls actually present in the active navigation context. The final CI run passed all required jobs.
+
+
+The next CI run isolated two remaining mobile test setup errors: both tests redundantly clicked Edit after the shared `openComic()` helper had already entered Edit context. The tests now assert the active Identify control and exercise the existing Edit menu. Product behavior and navigation-lock assertions are unchanged; rerun CI.
+
+
+The latest CI failure was isolated to the live-browser metadata-save integration test using the removed `.desktop-edit-action-menu-top` selector. The test now invokes Save through `.desktop-workspace-nav`, preserving the end-to-end assertion that the live API updates ComicInfo.xml in the archive. CI rerun required.

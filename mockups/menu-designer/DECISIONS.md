@@ -43,14 +43,16 @@
 
 - The mockup now displays up to five desktop options and three mobile options, placing the remaining options in an automatically generated More menu while preserving order and action behavior.
 - The desktop workspace navigation group is centered.
-- The production application still uses its existing separate desktop and mobile navigation paths. Shared definitions and adaptive More overflow are not implemented in production.
+- PR #432 migrates the production option library to `frontend/src/navigation/menuOptionLibrary.ts`. It owns canonical option definitions and Main ordering; App binds stable action IDs to existing handlers. This is not live on main until the PR passes CI and is merged.
+- The approved Main option order is Home, Edit, Auto Run, Bulk Edit, Rename, Move. Desktop and mobile use that same list, with five visible options on desktop and three on mobile. Overflow is generated as a labeled More control with an icon; More is highlighted when the active option is in the overflow list.
+- The obsolete Actions navigation context, file-toolbar Actions dropdown and Start button are removed. Directly selecting a multi-file workspace enables selection in the existing file list. On mobile, the active menu option is tapped again after selecting files to open its tool, preserving multi-select before launch. Select All and Clear Selection are shown only in those workspaces.
+- The renderer currently uses desktop/mobile breakpoints and the agreed 5/3 caps. Pixel-by-pixel width measurement is not implemented.
 - The ChatGPT Visual Menu Designer itself is recreated per conversation from this package.
-- A production action registry corresponding to the designer's stable action IDs remains outstanding.
-- The canonical library currently lives in the mockup design package only. Production migration is planned for the frontend navigation layer after design approval.
+- `frontend/src/navigation/menuActionRegistry.ts` is the runtime action registry. App and Activity Center bind stable action IDs to existing component handlers, and dispatch fails loudly when a visible option has no handler. The backend continues to own domain operations and APIs.
 
-## Production migration requirements
+## Production migration record
 
-When the mockup is approved for implementation, migrate the canonical library into a frontend navigation module. Reuse existing action handlers and backend APIs, do not move presentation definitions into the backend. Both desktop and mobile must consume the same option definitions. Add regression tests and update the relevant project roadmap and technical records in the same PR. Remove duplicate production menu definitions only after all consumers have migrated and parity is verified.
+The shared frontend menu library and responsive renderer are under review in PR #432. CI must pass and the PR must merge before they are considered implemented on main. The canonical library lives in the frontend navigation layer, desktop and mobile consume the same definitions, and existing handlers/APIs are retained. The backend does not own presentation definitions. Regression tests cover shared menu contents, More overflow and direct multi-file selection. Future option additions must update the library once and rely on generated responsive overflow.
 
 ## Change control
 
@@ -58,3 +60,8 @@ When the mockup is approved for implementation, migrate the canonical library in
 - Update this file, `menu-config.json`, and `ACTION_CATALOG.md` whenever an approved menu decision changes the documented model.
 - If production implementation changes, update the relevant app documentation in the same PR.
 - Do not claim a proposed configuration is live in production until the corresponding implementation is merged and verified.
+
+
+## Single Edit action surface, 2026-12-27
+
+The shared Edit navigation is the sole action surface for Home, Identify, Tags and Save. Do not reintroduce a detail-header toolbar, duplicate Save button in the metadata editor, fixed mobile Save dock, or legacy Actions dropdown. The metadata editor may show passive save state and errors, but operation triggers belong to the canonical menu and dispatch through the existing handlers.

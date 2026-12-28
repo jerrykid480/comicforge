@@ -648,7 +648,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       )}
       <div className="metadata-editor-footer">
         <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (replacementCover ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
-        <button className="primary-button" onClick={() => void saveMetadata()} disabled={!hasChanges || saving}>{archiveType.toLowerCase() === "cbr" ? "Save metadata / convert to CBZ" : "Save metadata"}</button>
       </div>
       {deleteXmlConfirmationOpen && (
         <ConfirmDialog

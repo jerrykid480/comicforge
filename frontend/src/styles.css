@@ -310,7 +310,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* ComicVine Auto Identify */
 .menu-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-.detail-actions { display:flex; align-items:center; gap:14px; }
 .comicvine-search-preference { position:relative; display:inline-flex; align-items:center; }
 .metadata-title-search-preference { display:inline-flex; margin-left:5px; vertical-align:middle; }
 .metadata-title-search-preference .comicvine-search-preference-trigger { display:inline-flex; width:14px; min-width:14px; height:14px; min-height:14px; align-items:center; justify-content:center; padding:0; border:0; border-radius:3px; color:#aab7ca; background:transparent; cursor:pointer; }
@@ -330,8 +329,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .comicvine-search-preference-popover input[type="checkbox"]:focus-visible { outline:2px solid #f3a56f; outline-offset:3px; }
 .comicvine-search-preference-popover input[type="checkbox"]:disabled { cursor:wait; opacity:.65; }
 .comicvine-search-preference-popover p { max-width:220px; margin:0; color:#f0a0a0; font-size:calc(10px * var(--font-scale)); line-height:1.4; white-space:normal; }
-/* Make the metadata action portal participate in the header's flex alignment. */
-.metadata-top-actions { display:flex; align-items:center; }
 .text-button { border:0; background:transparent; color:#e6a16f; cursor:pointer; font:600 calc(12px * var(--font-scale)) "DM Sans",sans-serif; }
 .identified-proposal { margin-top:24px; padding:17px; border:1px solid #8b603d; border-radius:10px; background:#211e27; }
 .identified-proposal-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; }
@@ -382,7 +379,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .identify-cover-comparison { gap:10px; padding:12px; }
   .identify-cover-comparison > div { align-items:flex-start; flex-direction:column; gap:7px; }
   .identify-cover-comparison span { min-width:0; }
-  .detail-actions { align-items:flex-start; flex-direction:column; }
 }
 
 .series-search-controls { display:flex; flex-direction:column; align-items:stretch; gap:9px; margin:0 0 13px; }
@@ -522,7 +518,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 @media (max-width: 760px) {
   .metadata-editor { padding: 13px; }
   .metadata-editor-toolbar, .metadata-editor-footer { align-items: flex-start; flex-direction: column; }
-  .metadata-editor-toolbar > button, .metadata-editor-footer > button { width: 100%; }
   .metadata-editor-fields { grid-template-columns: 1fr; }
   .metadata-editor-field.wide { grid-column: auto; }
   .metadata-pages-heading { align-items: flex-start; flex-direction: column; }
@@ -584,15 +579,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .workspace-activity { display:flex; align-items:center; gap:7px; margin:0 0 12px; color:#9ba9bd; font-size:calc(11px * var(--font-scale)); }
 
 
-/* Clear-all action stays visually secondary to saving metadata. */
-.metadata-editor-actions { display:flex; align-items:center; gap:8px; }
-.metadata-clear-button { display:inline-flex; align-items:center; gap:6px; }
-.metadata-tags-actions { display:flex; flex:1 1 auto; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
-.metadata-tags-menu { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); flex:1 1 100%; gap:5px; width:100%; padding:7px; border:1px solid #35445d; border-radius:10px; background:#111b2d; box-shadow:0 6px 18px rgba(0,0,0,.2); }
-.metadata-tags-menu button { display:flex; min-width:0; min-height:58px; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:8px 5px; border:0; border-radius:8px; color:#91a0b5; background:transparent; text-align:center; font:600 calc(10px * var(--font-scale)) "DM Sans",sans-serif; cursor:pointer; }
-.metadata-tags-menu button:hover:not(:disabled) { color:#f0b183; background:#d9773518; }
-.metadata-tags-menu button:disabled { opacity:.35; cursor:not-allowed; }
-.metadata-tags-menu button svg { flex:0 0 auto; }
 .cover-inspection-details .schema-status-valid { color: #69c98a; cursor: help; }
 .cover-inspection-details .schema-status-invalid { color: #f07878; cursor: help; }
 .cover-inspection-details .schema-status-unknown { color: #aab7ca; cursor: help; }
@@ -726,15 +712,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .pending-save-all-button:hover:not(:disabled) { background: #2b8059; }
 
 
-.bulk-action-control { display:flex; align-items:center; gap:7px; margin-left:auto; min-width:0; }
-.bulk-action-control label { color:#9eacc0; font-size:calc(10px * var(--font-scale)); font-weight:700; letter-spacing:.04em; }
-.bulk-action-control select { min-width:145px; max-width:190px; min-height:30px; padding:5px 26px 5px 9px; border:1px solid #394961; border-radius:6px; background:#172338; color:#e6edf7; font:600 calc(10px * var(--font-scale)) Manrope,sans-serif; }
-.bulk-action-control select:focus-visible { outline:2px solid #d97735; outline-offset:2px; }
-.bulk-action-control button { min-width:58px; margin-left:0 !important; }
-@media (max-width:560px) {
-  .bulk-action-control { width:100%; margin-left:0; }
-  .bulk-action-control select { flex:1; max-width:none; }
-}
+
 
 
 
@@ -769,29 +747,21 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .detail-heading { flex-direction:column; align-items:stretch; }
   .detail-heading > div:first-child { min-width:0; }
   .detail-heading h2 { overflow-wrap:anywhere; }
-  .detail-actions { width:100%; flex-wrap:wrap; gap:8px; }
-  .detail-actions button { min-height:42px; }
   .mobile-files-toggle { display:inline-flex; }
   .metadata-panel { padding:16px; }
   .metadata-editor-toolbar { align-items:flex-start; flex-direction:column; gap:12px; }
-  .metadata-editor-actions { width:100%; flex-wrap:wrap; }
-  .metadata-editor-actions button { flex:1 1 auto; min-height:42px; }
   .metadata-editor-tabs { gap:5px; }
   .metadata-editor-tabs button { min-height:42px; padding:10px 12px; }
   .metadata-editor-fields { grid-template-columns:minmax(0,1fr); }
   .metadata-editor-field input:not([type="checkbox"]), .metadata-editor-field select, .metadata-editor-field textarea { min-height:42px; font-size:calc(16px * var(--font-scale)); }
   .metadata-editor-field textarea { min-height:92px; }
-  .metadata-editor-footer { position:sticky; bottom:0; z-index:4; margin:16px -16px -16px; padding:12px 16px; background:#121b2d; box-shadow:0 -8px 18px #080f1d88; }
-  .metadata-editor-footer button { min-height:44px; }
   .metadata-page-row { grid-template-columns:minmax(0,1fr); }
   .metadata-page-row > strong { padding-bottom:2px; }
   .select-files-actions { gap:8px; }
   .select-files-actions button { flex:1 1 0; justify-content:center; }
 }
 @media (max-width:380px) {
-  .detail-actions .valid-pill { width:100%; }
   .bulk-action-control select { flex:1 1 100%; max-width:none; }
-  .metadata-editor-actions button { flex-basis:100%; }
 }
 
 
@@ -926,43 +896,9 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     overscroll-behavior: contain;
   }
 
-  .metadata-editor-toolbar .metadata-editor-actions {
-    display: none;
-  }
-
-  .metadata-editor-footer > .primary-button {
-    display: none;
-  }
-
-  .metadata-top-actions {
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
-
-  .metadata-editor-actions-top {
-    position: relative;
-    width: max-content;
-    max-width: 100%;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .detail-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-}
-
-@media (max-width: 680px) {
-  .metadata-top-actions {
-    display: none;
-  }
 }
 
 
-.metadata-clear-button.is-busy { color:#f0c29f; border-color:#765238; background:#35271f; opacity:1; }
 @keyframes metadata-operation-spin { to { transform:rotate(360deg); } }
 
 
@@ -1129,17 +1065,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Advanced Actions dropdown in the main navigation. */
-.advanced-actions-dropdown { position:relative; }
-.advanced-actions-menu { position:absolute; z-index:35; top:calc(100% + 7px); right:0; min-width:190px; padding:6px; border:1px solid #394961; border-radius:8px; background:#172338; box-shadow:0 12px 30px #0008; }
-.advanced-actions-menu[hidden] { display:none; }
-.advanced-actions-menu-item { display:flex; width:100%; align-items:center; gap:9px; padding:9px 10px; border:0; border-radius:5px; color:#e6edf7; background:transparent; text-align:left; font:600 calc(11px * var(--font-scale)) Manrope,sans-serif; cursor:pointer; }
-.advanced-actions-menu-item:hover:not(:disabled) { background:#26364e; }
-.advanced-actions-menu-item.danger { color:#ffc0cb; }
-.advanced-actions-menu-item.danger:hover:not(:disabled) { color:#ffe0e6; background:#4a202d; }
-.advanced-actions-menu-item:disabled { opacity:.45; cursor:not-allowed; }
-@media (max-width:680px) { .advanced-actions-dropdown { flex:1; } .advanced-actions-dropdown > button { width:100%; justify-content:center; } .advanced-actions-menu { right:0; left:0; } }
-
 /* Shared Activity Center and compact header controls */
 .workspace-topbar{display:grid;grid-template-columns:minmax(190px,1fr) minmax(220px,auto) minmax(190px,1fr);align-items:center;gap:18px}.workspace-topbar>.activity-summary{justify-self:center;max-width:100%}.workspace-topbar>.menu-actions{justify-self:end}
 .brand-stack{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:0}.brand-title{display:flex;align-items:center;gap:10px}.brand-stack .connection{padding-left:38px;font-size:11px}
@@ -1211,8 +1136,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .metadata-editor-tabs button { min-height:38px; padding:8px 10px; font-size:calc(11px * var(--font-scale)); white-space:nowrap; }
   .metadata-editor-fields { grid-template-columns:minmax(0,1fr); }
   .metadata-editor-field.wide { grid-column:auto; }
-  .metadata-editor-footer { display:flex; flex-direction:row!important; align-items:center!important; justify-content:space-between; gap:10px; }
-  .metadata-editor-footer > button { width:auto!important; flex:0 0 auto; }
   .metadata-page-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
   .metadata-page-row > strong { grid-column:1 / -1; }
   .mobile-files-footer { display:none!important; }
@@ -1227,43 +1150,25 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .cover-column { grid-template-columns:minmax(96px,.65fr) minmax(0,1fr); gap:7px 9px; }
   .cover-inspection-details > div { align-items:flex-start; flex-direction:column; gap:2px; }
   .cover-inspection-details strong { text-align:left; }
-  .metadata-editor-footer { align-items:stretch!important; flex-direction:column!important; }
-  .metadata-editor-footer > button { width:100%!important; }
 }
 @media (min-width:681px) { .mobile-bottom-nav { display:none!important; } }
 
 
-/* Mobile Actions mode: select comics by tapping their full row. */
+/* Direct workspace actions switch the file list into multi-selection mode. */
 .mobile-selection-count { display:none; }
 @media (max-width:680px) {
-  .mobile-actions-mode .selected-file-row > input[type="checkbox"] { display:none; }
-  .mobile-actions-mode .selected-file-row { cursor:pointer; }
-  .mobile-actions-mode .selected-file-row.selected-for-action {
-    background:#342a2b;
-    box-shadow:inset 3px 0 #d97735;
-  }
-  .mobile-actions-mode .selected-file-row.selected-for-action .selected-file {
-    background:transparent;
-  }
-  .mobile-actions-mode .selected-file-row.selected-for-action .selected-file > svg:first-child {
-    color:#f0b183;
-  }
-  .mobile-actions-mode .bulk-action-control { display:none; }
-  .mobile-actions-mode .mobile-selection-count {
-    display:block;
-    flex:1 0 100%;
-    padding:2px 2px 4px;
-    color:#f0b183;
-    font-size:calc(12px * var(--font-scale));
-    font-weight:700;
-  }
+  .bulk-selection-mode .selected-file-row > input[type="checkbox"] { display:none; }
+  .bulk-selection-mode .selected-file-row { cursor:pointer; }
+  .bulk-selection-mode .selected-file-row.selected-for-action { background:#342a2b; box-shadow:inset 3px 0 #d97735; }
+  .bulk-selection-mode .selected-file-row.selected-for-action .selected-file { background:transparent; }
+  .bulk-selection-mode .selected-file-row.selected-for-action .selected-file > svg:first-child { color:#f0b183; }
+  .bulk-selection-mode .mobile-selection-count { display:block; flex:1 0 100%; padding:2px 2px 4px; color:#f0b183; font-size:calc(12px * var(--font-scale)); font-weight:700; }
 }
 
 
 /* Keep the mobile Home file list focused on opening and browsing comics. */
 @media (max-width:680px) {
   .selected-file-row > input[type="checkbox"] { display:none; }
-  .bulk-action-control { display:none; }
 }
 
 /* Mobile app viewport: pin the header and bottom navigation, scroll only the workspace body. */
@@ -1350,43 +1255,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   }
 }
 
-/* Mobile metadata save action: full-width dock directly above the bottom navigation. */
-@media (max-width:680px) {
-  .metadata-editor-footer {
-    position:fixed;
-    z-index:54;
-    right:0;
-    bottom:calc(62px + env(safe-area-inset-bottom));
-    left:0;
-    display:flex;
-    flex-direction:column;
-    align-items:stretch;
-    gap:8px;
-    margin:0;
-    padding:10px 12px;
-    border-top:1px solid #35445d;
-    background:#111b2d;
-    box-shadow:0 -8px 20px #05091488;
-  }
-
-  .metadata-editor-footer > span {
-    text-align:center;
-  }
-
-  .metadata-editor-footer > .primary-button {
-    display:flex;
-    width:100%;
-    min-height:48px;
-    flex:0 0 auto;
-    justify-content:center;
-  }
-
-  .comic-metadata > .metadata-editor {
-    padding-bottom:150px;
-  }
-}
-
-
 /* Mobile file picker: dock the Open action at the bottom of the picker. */
 @media (max-width:680px) {
   .picker-modal .picker-list {
@@ -1437,22 +1305,14 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Use all four equal columns only when the Actions navigation is displayed. */
+/* Main navigation shows three options plus the generated More control. */
 @media (max-width:680px) {
-  .mobile-bottom-nav.actions-open {
-    grid-template-columns:repeat(4,minmax(0,1fr));
-  }
+  .mobile-bottom-nav.main-menu { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
 
 
-/* Mobile Edit navigation owns Identify and Save actions, replacing their editor buttons. */
+/* The shared Edit and Edit Tags contexts use four navigation options. */
 @media (max-width:680px) {
-  .detail-heading .detail-actions > .primary-button,
-  .metadata-editor-actions .metadata-top-save-button,
-  .metadata-editor-actions-top > .primary-button,
-  .metadata-editor-footer {
-    display:none !important;
-  }
   .mobile-bottom-nav.edit-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .mobile-bottom-nav.tags-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
@@ -1464,27 +1324,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     display:none !important;
   }
 
-  .metadata-editor-actions .metadata-clear-button,
-  .metadata-editor-actions-top .metadata-clear-button,
-  .metadata-editor-actions .reject-tag-changes-button,
-  .metadata-editor-actions-top .reject-tag-changes-button,
-  .advanced-actions-menu-item.danger {
-    display:none !important;
-  }
 }
 
-
-/* Desktop Edit actions share the same handlers and submenu as mobile navigation. */
-@media (min-width:681px) {
-  /* Editor actions remain available inside the desktop Edit workspace. */
-  .desktop-edit-action-menu { display:flex; align-items:center; justify-content:center; gap:10px; margin:18px 0 2px; padding:12px 10px 2px; border-top:1px solid #2d3b52; }
-  .desktop-edit-action-menu button { display:inline-flex; min-width:112px; min-height:38px; align-items:center; justify-content:center; gap:8px; padding:8px 14px; border:1px solid #394961; border-radius:7px; color:#dce4ef; background:#172338; font:600 calc(12px * var(--font-scale)) "DM Sans",sans-serif; cursor:pointer; }
-  .desktop-edit-action-menu button:hover:not(:disabled) { background:#26364e; }
-  .desktop-edit-action-menu button:disabled { opacity:.4; cursor:not-allowed; }
-  .desktop-edit-action-menu:not(.tags-open) button:last-child { border-color:#8a5637; color:#fff0e4; background:#593923; }
-  .desktop-edit-action-menu.tags-open button:last-child { border-color:#914d50; color:#ffc0cb; background:#30202b; }
-}
-@media (max-width:680px) { .desktop-edit-action-menu { display:none !important; } }
 
 /* Keep modal close controls below mobile browser chrome as the viewport changes. */
 @media (max-width:680px) {
@@ -2004,3 +1845,17 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* Expandable Move results in Activity Center reuse the Auto Run disclosure layout. */
 .activity-job.activity-result.success .activity-job-icon{color:#78d7a6}
+
+
+/* Shared responsive workspace navigation and generated More overflow. */
+.workspace-more-container { position:relative; display:flex; align-items:center; }
+.workspace-more-menu { position:absolute; z-index:75; top:calc(100% + 8px); right:0; min-width:190px; padding:6px; border:1px solid #394961; border-radius:9px; background:#172338; box-shadow:0 12px 32px #05091499; }
+.workspace-more-menu button { display:flex; width:100%; min-height:40px; flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; padding:8px 11px; border:0; border-radius:6px; color:#c3cede; background:transparent; font:600 calc(12px * var(--font-scale)) "DM Sans",sans-serif; text-align:left; white-space:nowrap; cursor:pointer; }
+.workspace-more-menu button:hover:not(:disabled), .workspace-more-menu button.active { color:#f0b183; background:#d9773518; }
+.workspace-more-menu button:disabled { opacity:.4; cursor:not-allowed; }
+.workspace-more-container > button.active { color:#f0b183; background:#d9773518; }
+@media (max-width:680px) {
+  .mobile-bottom-nav .workspace-more-container { min-width:0; justify-content:center; }
+  .mobile-bottom-nav .workspace-more-container > button { width:100%; }
+  .mobile-bottom-nav .workspace-more-menu { top:auto; right:4px; bottom:calc(100% + 8px); min-width:180px; }
+}

@@ -50,7 +50,7 @@ Every section has:
 - Optional active-state identifier.
 - A section may reference the shared `back` option. Back returns to the previously active menu/navigation context; the active navigation context, not the option definition, determines the destination.
 
-A section is a named navigation context, not necessarily a separate application screen. Do not recreate the retired Actions section in the approved target model; its multi-file actions belong directly in Main. The approved target model includes Main, Edit, Edit Tags, and Desktop Workspace. The current production application still has an Actions context, but that separate section is intentionally retired in the target design because its actions are now directly in Main.
+A section is a named navigation context, not necessarily a separate application screen. Do not recreate the retired Actions section in the approved target model; its multi-file actions belong directly in Main. The approved model uses one shared Main section plus Edit and Edit Tags contextual sections. The current production application still has an Actions context, but that separate section is intentionally retired in the target design because its actions are now directly in Main.
 
 Sections must be addable, editable, reorderable and removable in the designer. Removing a section must not silently delete its options. The designer must warn about orphaned options and require an explicit resolution.
 
@@ -77,13 +77,13 @@ The same option must invoke the same action wherever it appears, including insid
 
 ## 6. Adaptive navigation rules
 
-The target design uses one shared set of option definitions for desktop and mobile.
+The target design uses one shared set of option definitions for desktop and mobile. The approved Main order is Home, Edit, Auto Run, Bulk Edit, Rename, Move. Edit context is Home, Identify, Tags, Save; Edit Tags context is Back, Reject Changes, Clear All Tags, Delete XML. More is generated from overflow and displays both its icon and the visible text label.
 
 Initial preferred visible counts:
 - Wide desktop: up to 5 options.
 - Mobile: up to 3 options.
 
-These counts are preferences, not guaranteed capacities. The mockup currently applies the 5-option desktop and 3-option mobile caps and generates More for the remainder. The eventual production implementation should additionally measure the actual available menu width and render the largest ordered prefix that safely fits, while reserving room for More whenever overflow exists.
+These counts are preferences, not guaranteed capacities. The mockup currently applies the 5-option desktop and 3-option mobile caps and generates More for the remainder. The production implementation currently applies the five-option desktop and three-option mobile caps at the desktop/mobile breakpoint. Pixel-by-pixel container-width measurement is not implemented. More is rendered only when the ordered list exceeds the active cap, and its visible label is “More” alongside the configured icon.
 
 Rules:
 - Preserve configured order.
@@ -91,7 +91,7 @@ Rules:
 - Put every remaining eligible option in More in its original order.
 - Never duplicate an option in both the visible row and More.
 - Never silently drop an eligible option.
-- Recalculate after viewport or container width changes.
+- Recalculate when the desktop/mobile breakpoint changes. Pixel-by-pixel container-width fitting is a separately tracked enhancement and must not be claimed as implemented.
 - Apply identical availability and action semantics across layouts.
 - Do not maintain separately authored desktop and mobile option lists.
 - Keep special contextual states, such as the Edit Tags submenu, explicit in the section/context model.
@@ -187,16 +187,16 @@ At the start of a new conversation:
 
 ## 12. Production migration requirements
 
-The eventual production migration must:
-- Treat `optionLibrary` as the approved migration source, preserving canonical IDs, labels, icons and action IDs.
-- Place the production library in the frontend navigation layer, not in a backend menu-definition service. Backend APIs remain responsible for domain operations and authorization.
+The production migration is implemented. Preserve these requirements for future menu-option changes:
+- Preserve canonical option IDs, labels, icons and action IDs in `frontend/src/navigation/menuOptionLibrary.ts`.
+- Keep presentation definitions in the frontend. Backend APIs remain responsible for domain operations and authorization.
 - Bind action IDs to existing frontend handlers and backend APIs, preserving current behavior rather than reimplementing operations.
 - Use one shared definition for desktop and mobile, with section references and context-specific availability overrides.
 - Keep Activity Center and Settings as header controls unless explicitly approved otherwise.
-- Implement responsive fitting and generated More behavior in the production renderer, with the mockup's 5/3 preferences as initial targets.
-- Retire duplicate menu definitions after consumers have migrated, so there is one production source of truth.
-- Add regression tests for option uniqueness, section references, action bindings, disabled conditions, desktop/mobile parity, ordering, and overflow.
-- Update the roadmap, action catalog and technical decisions in the same production PR.
+- Generate More in the renderer using the agreed five-option desktop and three-option mobile caps. More includes both its icon and text label.
+- Keep one production source of truth; do not recreate desktop/mobile option arrays.
+- Maintain regression tests for option uniqueness, action bindings, desktop/mobile parity, ordering, and overflow.
+- Update the roadmap, action catalog and technical decisions in the same PR when menu behavior changes.
 - Verify all existing handlers, API calls, tests, CI and repository integrity before reporting completion.
 
 ## 13. Explicit non-goals

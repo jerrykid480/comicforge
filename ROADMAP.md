@@ -247,3 +247,27 @@ Application CI run #52050600762 passed all seven jobs, including 516 backend tes
 ## ComicVine identification follow-up, 2026-12-27
 
 Completed in merged PR #401 (`1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`). The persistent Inspection setting `Use ComicVine name for Official Series` defaults OFF. OFF proposes the matched volume name in standard Series; ON preserves Series and proposes the matched name in OfficialSeries. OfficialSeries remains the preferred search field when populated. Manual Identify and Auto Run use the shared metadata builder, with regression coverage for both modes, Auto Run, defaults, and persistence.
+
+
+## Shared responsive workspace navigation
+
+**Implemented in PR #433; all required PR CI jobs passed.** Canonical option definitions and Main ordering are moved into `frontend/src/navigation/menuOptionLibrary.ts`; `frontend/src/navigation/menuActionRegistry.ts` binds stable action IDs to existing frontend handlers. Desktop and mobile render the same five options in the same order, with a five-option desktop cap and a three-option mobile cap. The generated **More** control includes its icon and visible text label, preserves overflow order, and highlights when the active workspace is in overflow. The obsolete Actions navigation mode and file-toolbar Actions dropdown/Start button are removed. Selecting Auto Run, Bulk Edit, Rename or Move directly activates that workspace and uses the existing file list for multi-selection. On mobile, users can select multiple comics first, then tap the active menu option again to open the tool. The existing Move modal is preserved and follows the same two-step selection/launch flow. Select All and Clear Selection are limited to multi-file action workspaces. Regression coverage verifies mobile overflow, desktop parity and direct selection. Pixel-by-pixel width measurement is not included; the responsive cap switches at the existing desktop/mobile breakpoint.
+
+
+## Production redesign migration
+
+The owner approved migrating the responsive ComicForge site redesign into the production application. This is a phased UI and integration migration, not a replacement of existing backend domain services or a new database architecture. See [Production Redesign Migration](docs/REDESIGN_MIGRATION.md) for the screen-by-screen integration map, data ownership rules, phase gates, and acceptance criteria. The first implementation phase is the shared Home/Edit/action navigation with a visible-text More overflow control; subsequent phases bring each redesigned workspace into production parity while retaining the existing real APIs, persistence, archive safety, and job behavior.
+
+
+## Edit navigation consolidation, 2026-12-27
+
+PR #433 removes the remaining duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save now dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. This cleanup is included in PR #433. The PR has passed all required CI jobs; production deployment awaits merge.
+
+
+Frontend CI follow-up resolved: Playwright navigation setup now follows the shared Edit context and multi-file selection behavior. The final PR #433 CI run passed.
+
+
+Mobile browser-test setup was corrected to use the Edit context already established by `openComic()`, rather than looking for a redundant Edit button. Home visibility, Tags submenu behavior, and save-time locking remain covered. The final PR #433 CI run passed.
+
+
+Live metadata-save integration coverage now targets Save in the canonical `.desktop-workspace-nav` instead of the retired detail toolbar. The real archive/API verification remains unchanged. The final PR #433 CI run passed.

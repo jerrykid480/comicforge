@@ -191,3 +191,19 @@ Accept known legacy ComicInfo field and page-attribute names case-insensitively 
 ## Bulk Edit completion dismissal
 
 Use the existing header X as the sole close control for Bulk Edit, including after processing completes. Do not show a separate Done button in the footer. Keep the X disabled while archive writes are active.
+
+
+## Approved responsive navigation and redesign migration
+
+- The shared Main menu order is Home, Edit, Auto Run, Bulk Edit, Rename, Move.
+- Desktop shows up to five options and mobile up to three. All remaining options are placed under More, which must show its icon and the visible text label. More indicates when the active destination is in overflow.
+- Desktop and mobile use one canonical frontend option library and action IDs, and render the same active Main, Edit or Edit Tags context. Only placement and responsive capacity differ.
+- The obsolete Actions context, file-toolbar Actions dropdown and separate Start button are removed. Multi-file tools are direct Main options and use the existing file list as the only selection source.
+- The frontend owns presentation and dispatches stable action IDs to existing handlers. The backend owns domain rules and operations. Do not move menu definitions to the backend.
+- Reuse existing backend APIs and database ownership. Do not add database tables or new stores merely to match the redesign.
+- The owner-approved full visual migration is tracked in `docs/REDESIGN_MIGRATION.md` and is delivered in independently testable phases.
+
+
+## Single Edit action surface, 2026-12-27
+
+The shared Edit navigation is the sole action surface for Home, Identify, Tags and Save. Do not reintroduce a detail-header toolbar, duplicate Save button in the metadata editor, fixed mobile Save dock, or legacy Actions dropdown. The metadata editor may show passive save state and errors, but operation triggers belong to the canonical menu and dispatch through the existing handlers.
