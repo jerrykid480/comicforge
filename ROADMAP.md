@@ -1,3 +1,5 @@
+**Mobile file-selection drawer, this PR:** Add an edge-mounted pull handle and left overlay drawer for small screens. Keep desktop's permanent side-by-side layout and reuse the existing file-selection panel and state.
+
 **Edit workspace header cleanup, this PR:** Remove series, issue, publisher, and year from the Edit workspace header. Keep the workspace label and use the metadata editor section as the place to view and edit comic metadata.
 
 **Edit workspace cover and metadata layout, this PR:** Removes the duplicate comic summary and groups the embedded cover preview with the existing five-tab metadata editor in one responsive section. Desktop places them side by side; mobile stacks them. No metadata behavior or API contract changes.
