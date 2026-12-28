@@ -108,7 +108,12 @@ export function normalizePages(metadata: ComicMetadata, pageNames: string[]): Co
 export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onDraftChange, onSaved, onOperationBusyChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const groups = Object.fromEntries((metadataContract?.groups ?? []).map((group) => [group.name, group.fields]));
-  const tabs = (metadataContract?.groups ?? []).map((group) => group.name);
+  const contractTabs = (metadataContract?.groups ?? []).map((group) => group.name);
+  const preferredTabOrder: Tab[] = ["Issue", "Credits", "Story & Content", "Notes & Sources", "Technical & Pages"];
+  const tabs = [
+    ...preferredTabOrder.filter((tab) => contractTabs.includes(tab)),
+    ...contractTabs.filter((tab) => !preferredTabOrder.includes(tab)),
+  ];
   const fieldDefinitions = Object.fromEntries((metadataContract?.fields ?? []).map((field) => [field.field, field]));
   const pageTypes = metadataContract?.page_types ?? [];
   const filenameDerivedFields = useMemo(
