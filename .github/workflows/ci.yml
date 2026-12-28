@@ -420,7 +420,7 @@ jobs:
           if [[ "$application_changed" == "true" ]]; then
             echo "Application files changed; relevant test and configuration jobs will run."
           else
-            echo "Only documentation files changed; application tests and configuration validation will be skipped."
+            echo "Only documentation files changed; backend/frontend test matrices and Docker image build will be skipped. Required lightweight branding and Compose checks still run."
           fi
           if [[ "$docker_image_changed" == "true" ]]; then
             echo "Docker image inputs changed; image validation/publishing will run."
