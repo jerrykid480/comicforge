@@ -227,7 +227,8 @@
       "description": "Return to the initial Home/file-selection view.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "edit",
@@ -237,7 +238,8 @@
       "description": "Open the Edit workspace for the active inspected comic.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "actions",
@@ -247,7 +249,8 @@
       "description": "Switch to the Actions context for multi-file operations.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "identify",
@@ -257,7 +260,8 @@
       "description": "Start the existing ComicVine identification workflow.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "tags",
@@ -267,7 +271,8 @@
       "description": "Open the nested Edit Tags context.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "save",
@@ -277,7 +282,8 @@
       "description": "Save pending metadata for the active comic.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "back-from-tags",
@@ -287,7 +293,8 @@
       "description": "Return from Edit Tags to Edit.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "reject-changes",
@@ -297,7 +304,8 @@
       "description": "Reject pending metadata changes.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "clear-all-tags",
@@ -307,7 +315,8 @@
       "description": "Clear all tags from the active ComicInfo.xml.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "delete-xml",
@@ -317,7 +326,8 @@
       "description": "Delete the active ComicInfo.xml through the guarded operation.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "auto-run",
@@ -327,7 +337,8 @@
       "description": "Start Auto Run for the selected comic files.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "bulk-edit",
@@ -337,7 +348,8 @@
       "description": "Open Bulk Edit for selected comics.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "rename",
@@ -347,7 +359,8 @@
       "description": "Open Rename for selected comics.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "move",
@@ -357,7 +370,8 @@
       "description": "Open Move for selected comics.",
       "overflowEligible": true,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "activity-center",
@@ -365,9 +379,10 @@
       "icon": "activity",
       "actionId": "open-activity-center",
       "description": "Open the Activity Center from the header.",
-      "overflowEligible": true,
+      "overflowEligible": false,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     },
     {
       "id": "settings",
@@ -375,9 +390,10 @@
       "icon": "settings",
       "actionId": "open-settings",
       "description": "Open application Settings from the header.",
-      "overflowEligible": true,
+      "overflowEligible": false,
       "desktopEligible": true,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "priority": 100
     }
   ],
   "actionRegistry": [
