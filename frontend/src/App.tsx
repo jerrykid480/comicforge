@@ -2194,8 +2194,16 @@ function AppContent() {
               ) : (
                 <>
                   <div className="column-heading detail-heading">
-                    <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split(/[\\/]/).pop()}</h2></div>
-                    
+                    <div>
+                      <p className="eyebrow">EDIT WORKSPACE</p>
+                      <h2>{activeResult.inspection.metadata.series?.trim()
+                        ? activeResult.inspection.metadata.series + (activeResult.inspection.metadata.issue_number?.trim() ? " #" + activeResult.inspection.metadata.issue_number : "")
+                        : activeResult.path.split(/[\\/]/).pop()}</h2>
+                      <p className="detail-heading-subtitle">{[
+                        activeResult.inspection.metadata.publisher?.trim(),
+                        activeResult.inspection.metadata.year?.trim(),
+                      ].filter(Boolean).join(" · ") || activeResult.path.split(/[\\/]/).pop()}</p>
+                    </div>
                   </div>
                   {activeResult.inspection.repairs_applied?.length ? <div className="inspection-repair-notice" role="status">
                 <strong>Metadata migration completed</strong>
@@ -2203,7 +2211,7 @@ function AppContent() {
                   ? "Embedded metadata was moved from its older storage container into the current ComicInfo.xml standard. The metadata was preserved."
                   : "Duplicate ComicInfo.xml entries were normalized, keeping the newest embedded metadata."}</span>
               </div> : null}
-              <div className="comic-detail-layout">
+              <div className="comic-summary-layout">
                     <div className="cover-column">
                       <div className={"large-cover-frame" + (loadedCoverPath === activeResult.path ? " cover-ready" : failedCoverPath === activeResult.path ? " cover-failed" : " cover-loading")} aria-busy={loadedCoverPath !== activeResult.path && failedCoverPath !== activeResult.path}>
                         {loadedCoverPath !== activeResult.path && (
@@ -2248,7 +2256,6 @@ function AppContent() {
                       <span>Embedded cover</span>
                       <div className="cover-inspection-details" aria-label="Archive details">
                         <div><span>Format</span><strong>{activeResult.inspection.archive_type.toUpperCase()}</strong></div>
-                        <div><span>Pages</span><strong>{activeResult.inspection.page_count}</strong></div>
                         <div><span>File size</span><strong>{formatSize(activeResult.inspection.file_size_bytes)}</strong></div>
                         <div><span>Metadata source</span><strong
                           className={activeResult.inspection.metadata_schema_valid === true ? "schema-status-valid" : activeResult.inspection.metadata_schema_valid === false ? "schema-status-invalid" : "schema-status-unknown"}
@@ -2260,9 +2267,17 @@ function AppContent() {
                         >{activeResult.inspection.metadata_source ?? "No ComicInfo.xml found"}</strong></div>
                       </div>
                     </div>
-                    <div className="comic-metadata">
-                      
-                      <MetadataEditor
+                    <div className="detail-facts" aria-label="Comic metadata summary">
+                      <div><span>Series</span><strong>{activeResult.inspection.metadata.series?.trim() || "Not set"}</strong></div>
+                      <div><span>Issue</span><strong>{activeResult.inspection.metadata.issue_number?.trim() ? "#" + activeResult.inspection.metadata.issue_number : "Not set"}</strong></div>
+                      <div><span>Year</span><strong>{activeResult.inspection.metadata.year?.trim() || "Not set"}</strong></div>
+                      <div><span>Publisher</span><strong>{activeResult.inspection.metadata.publisher?.trim() || "Not set"}</strong></div>
+                      <div><span>Writer</span><strong>{activeResult.inspection.metadata.writer?.trim() || "Not set"}</strong></div>
+                      <div><span>Pages</span><strong>{activeResult.inspection.page_count}</strong></div>
+                    </div>
+                  </div>
+                  <div className="comic-metadata">
+                    <MetadataEditor
                         key={activeResult.path}
                         path={activeResult.path}
                         productName={apiStatus?.product_name ?? "Application"}
@@ -2311,7 +2326,6 @@ function AppContent() {
                           }
                         }}
                       />
-                    </div>
                   </div>
                 </>
               )
