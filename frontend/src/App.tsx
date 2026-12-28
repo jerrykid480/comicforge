@@ -552,20 +552,18 @@ function AppContent() {
   useEffect(() => {
     const changed = previousWorkspaceSelectionKey.current !== selectedBulkPathsKey;
     previousWorkspaceSelectionKey.current = selectedBulkPathsKey;
-    if (!changed) return;
+    if (isDesktop || !changed) return;
     if (desktopSection === "auto-run") setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= MAX_BULK_COMIC_ITEMS);
     else if (desktopSection === "bulk-edit") setBulkEditOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
     else if (desktopSection === "rename") {
       const canOpen = selectedBulkCount > 0 && selectedPendingMetadataCount === 0;
       setRenameOpen(canOpen);
       if (canOpen) {
-        setRenamePreview([]);
-        setRenameFilenameOverrides({});
         setRenameError(null);
         void previewRenames();
       }
     }
-  }, [selectedBulkPathsKey, desktopSection, selectedBulkCount, selectedPendingMetadataCount]);
+  }, [isDesktop, selectedBulkPathsKey, desktopSection, selectedBulkCount, selectedPendingMetadataCount]);
 
   function returnToEditWorkspace() {
     if (workspaceNavigationLocked) return;
