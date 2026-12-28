@@ -1,6 +1,6 @@
 # Production Redesign Migration
 
-**Status:** Owner-approved. Phases 1 through 5 are implemented and merged. Phase 6 final control audit is in progress.  
+**Status:** Owner-approved. Phases 1 through 5 are merged. Phase 6 control audit and reusable Back navigation are implemented in PR #443, pending CI and merge.  
 **Design reference:** `mockups/site/index.html` and `mockups/menu-designer/`.  
 **Production source of truth:** Current frontend, backend APIs/services, database ownership records, and verified tests.
 
@@ -181,7 +181,9 @@ The control-by-control review is recorded in [REDESIGN_CONTROL_AUDIT.md](./REDES
 - [x] Review Architecture, Data Model, Decisions, Project Status and Roadmap. No API or database schema changes were needed for Phases 1 through 5; the control audit and status records are updated in this documentation PR.
 - [x] Verify the production baseline: PR #441 post-merge Application CI run #2111 passed all 12 jobs, including repository integrity, backend/frontend tests, production build, Docker and Compose validation.
 - [x] Fix the docs-only CI gate so all six required branch-protection contexts complete successfully while backend/frontend test matrices and Docker image builds remain skipped; lightweight branding and Compose checks still run.
-- [ ] Implement the approved reusable prior-context Back behavior before reusing the canonical `back` option outside the Edit Tags context. Production currently maps `navigate-back` to Tags-to-Edit only; this is explicitly documented in the action catalog and audit.
+- [x] Implement the approved reusable prior-context Back behavior. `createMenuContextHistory` records prior menu contexts, supports non-history replacement, and pops to the previous context with a Main fallback. Both the menu Back action and mobile browser Back use the same handler; reject/clear/delete tag actions return through that handler. Unit and Playwright regressions cover the shared behavior.
+
+Implementation is in PR #443. Existing production APIs and database schemas remain unchanged.
 
 ## Completion criteria
 
