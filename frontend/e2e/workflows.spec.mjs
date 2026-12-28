@@ -1681,6 +1681,34 @@ test("desktop workspace navigation shows the same five primary options without u
 });
 
 
+test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+  const nav = page.locator(".mobile-bottom-nav");
+
+  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await nav.getByRole("button", { name: "Auto Run", exact: true }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await nav.getByRole("button", { name: "Auto Run", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Auto Run" })).toBeVisible();
+  await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Auto Run" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Close Auto Run" }).click();
+
+  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await nav.getByRole("menuitem", { name: "Bulk Edit", exact: true }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await nav.getByRole("menuitem", { name: "Bulk Edit", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Bulk edit comics" })).toBeVisible();
+  await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Bulk edit comics" })).toHaveCount(0);
+});
+
 test("mobile Move waits for file selection before opening its existing workspace", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, { secondComic: true });
