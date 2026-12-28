@@ -1,4 +1,6 @@
-**Menu testing approach:** Treat menu order and placement as editable configuration, not workflow behavior. Unit tests cover canonical option metadata, unique IDs, marker validity, and generic responsive overflow semantics. Browser tests resolve an action whether it is in the primary row or More, then verify the action's behavior. Do not lock production menu order or fixed visible counts in workflow tests.\n\n**Edit workspace menu boundary:** The Edit workspace primary row is Identify, Tags, Save. Auto Run, Bulk Edit, Rename and Move are always grouped under More through the shared structural marker. Desktop and mobile use the same centralized menu definition. No action behavior or backend contract changes.
+**Menu testing approach:** Treat menu order and placement as editable configuration, not workflow behavior. Unit tests cover canonical option metadata, unique IDs, marker validity, and generic responsive overflow semantics. Browser tests resolve an action whether it is in the primary row or More, then verify the action's behavior. Do not lock production menu order or fixed visible counts in workflow tests.
+
+**Edit workspace menu boundary:** The Edit workspace primary row is Identify, Tags, Save. Auto Run, Bulk Edit, Rename and Move are always grouped under More through the shared structural marker. Desktop and mobile use the same centralized menu definition. No action behavior or backend contract changes.
 
 **Bulk Edit workspace menu boundary:** Start remains in the primary row. The More marker follows Start, so Edit, Auto Run, Rename and Move are always grouped under More in that order. Desktop and mobile share the same menu definition, with no action behavior or backend contract changes.
 
@@ -274,7 +276,9 @@ Implemented in PR #357:
 - Added regression coverage for brightness washout, different covers, saved-ID verification, OfficialSeries precedence, and filename completion.
 
 Application CI run #52050600762 passed all seven jobs, including 516 backend tests, six frontend identification tests, 33 browser tests, production build, repository integrity, Compose/branding validation, and Docker build/smoke test. Merged in PR #357 as `7e0e08fd882fa6665f3bff35dce9717cd014a2b9`; post-merge Application CI run #52051213934 passed all seven jobs.
-\n\n**Phase 2, shared archive-entry rules:** Completed and merged in PR #371 (`112601ceb6f0ed83dc78a516e0e70ddc15ea0927`). PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs.\n
+
+
+**Phase 2, shared archive-entry rules:** Completed and merged in PR #371 (`112601ceb6f0ed83dc78a516e0e70ddc15ea0927`). PR Application CI run #1770 and post-merge Application CI run #1771 passed all seven jobs.\n
 
 ## ComicVine identification follow-up, 2026-12-27
 
