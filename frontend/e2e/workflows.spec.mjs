@@ -776,6 +776,11 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Series");
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Issues");
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Review");
+
+  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeEnabled();
+  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await expect(workspace).toHaveCount(0);
+  await expect(page.locator(".metadata-empty-state strong")).toHaveText("Choose comics to edit");
 });
 
 
