@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type Props = {
   onClick: () => void | Promise<void>;
@@ -16,14 +16,17 @@ export default function StartButton({
   className = "",
 }: Props) {
   const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
   const isBusy = loading || starting;
 
   async function handleClick() {
-    if (disabled || isBusy) return;
+    if (disabled || isBusy || startingRef.current) return;
+    startingRef.current = true;
     setStarting(true);
     try {
       await onClick();
     } finally {
+      startingRef.current = false;
       setStarting(false);
     }
   }
