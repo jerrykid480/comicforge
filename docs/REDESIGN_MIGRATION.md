@@ -1,6 +1,6 @@
 undefinedundefined# Production Redesign Migration
 
-**Status:** Owner-approved, in progress.  
+**Status:** Owner-approved. Phases 1 through 5 are implemented and merged. Phase 6 final control audit is in progress.  
 **Design reference:** `mockups/site/index.html` and `mockups/menu-designer/`.  
 **Production source of truth:** Current frontend, backend APIs/services, database ownership records, and verified tests.
 
@@ -125,11 +125,14 @@ These are frontend presentation changes. Existing backend services and persisten
 - [x] Preserve Home, Edit, Tags, file selection and workspace navigation locks.
 - [x] E2E tests cover visible/overflow options, active state, mobile selection and desktop/mobile parity.
 
-### Phase 2: Home, file panel and Edit
-- [ ] Match the approved responsive shell, file panel, empty state, selection states and editor layout.
-- [ ] Connect every file/folder interaction to the existing mapped-folder APIs.
-- [ ] Match the five metadata groups and all production field controls.
-- [ ] Verify save, reject, cover replacement, page metadata, Official Series and pending-draft behavior.
+### Phase 2: Home, file panel and Edit, complete in merged PRs #434, #435 and #436
+
+The Home selection rows, empty state, responsive selection panel, summary-first Edit workspace and five-tab metadata editor are now on `main`. Production uses the existing mapped-folder and inspection APIs, backend-defined metadata groups and fields, and existing save/draft/cover/page/Official Series workflows. No mockup file-selection data or simulated metadata operations were migrated.
+
+- [x] Match the approved responsive shell, file panel, empty state, selection states and editor layout.
+- [x] Connect every file/folder interaction to the existing mapped-folder APIs.
+- [x] Match the five metadata groups and all production field controls.
+- [x] Verify save, reject, cover replacement, page metadata, Official Series and pending-draft behavior.
 
 ### Phase 3: Identify
 - [x] Keep the existing Series, Issues and Review stages and candidate layouts in the main Edit workspace.
@@ -166,12 +169,18 @@ Settings retains the three approved sections and their real production contracts
 - [x] Match Settings sections and connect controls to the existing settings/cache APIs.
 - [x] Verify Auto Migration and file-renaming preferences persist across page reloads.
 
+Merged in PR #441 (`c471c378444aa0220aa9bd704ceaf4907e0560eb`). Post-merge Application CI run #2111 passed all 12 jobs. No new backend endpoint, database table or persistence contract was introduced.
+
 ### Phase 6: Final parity and cleanup
-- [ ] Audit every interactive control in the prototype against a production handler/API.
-- [ ] Remove obsolete production UI paths only after replacement parity is tested.
-- [ ] Keep the prototype explicitly marked as demo-only or archive it after the owner accepts production parity.
-- [ ] Update Architecture, Data Model, Decisions, Project Status and Roadmap records for any actual API/schema changes.
-- [ ] Verify CI, repository integrity, Docker/Compose validation and production build before declaring completion.
+
+The control-by-control review is recorded in [REDESIGN_CONTROL_AUDIT.md](./REDESIGN_CONTROL_AUDIT.md). The approved prototype interactions map to existing production frontend handlers and backend APIs. File browsing, ComicVine candidate data, metadata edits, batch operations, activity records and settings are not simulated in production. The prototype remains explicitly demo-only under `mockups/site/`; its legacy Actions context is historical mockup code, not a production navigation path.
+
+- [x] Audit every interactive control in the prototype against a production handler/API and record intentional demo-only differences.
+- [x] Remove obsolete production UI paths only after replacement parity is tested. The retired Actions mode, duplicate toolbars, mobile-only batch overlays and obsolete Save controls are absent from the production navigation/workspaces.
+- [x] Keep the prototype explicitly marked as demo-only. Do not archive it until the owner accepts production parity.
+- [x] Review Architecture, Data Model, Decisions, Project Status and Roadmap. No API or database schema changes were needed for Phases 1 through 5; the control audit and status records are updated in this documentation PR.
+- [x] Verify the production baseline: PR #441 post-merge Application CI run #2111 passed all 12 jobs, including repository integrity, backend/frontend tests, production build, Docker and Compose validation.
+- [ ] Implement the approved reusable prior-context Back behavior before reusing the canonical `back` option outside the Edit Tags context. Production currently maps `navigate-back` to Tags-to-Edit only; this is explicitly documented in the action catalog and audit.
 
 ## Completion criteria
 
