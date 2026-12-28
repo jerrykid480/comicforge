@@ -77,7 +77,7 @@ The same option must invoke the same action wherever it appears, including insid
 
 ## 6. Adaptive navigation rules
 
-The target design uses one shared set of option definitions for desktop and mobile.
+The target design uses one shared set of option definitions for desktop and mobile. The approved Main order is Home, Edit, Auto Run, Bulk Edit, Rename, Move. Edit context is Home, Identify, Tags, Save; Edit Tags context is Back, Reject Changes, Clear All Tags, Delete XML. More is generated from overflow and displays both its icon and the visible text label.
 
 Initial preferred visible counts:
 - Wide desktop: up to 5 options.

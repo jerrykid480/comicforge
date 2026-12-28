@@ -43,8 +43,8 @@
 
 - The mockup now displays up to five desktop options and three mobile options, placing the remaining options in an automatically generated More menu while preserving order and action behavior.
 - The desktop workspace navigation group is centered.
-- The production option library is migrated to `frontend/src/navigation/menuOptionLibrary.ts`. It owns canonical option definitions and Main ordering; App binds the stable action IDs to existing handlers.
-- Desktop and mobile use the same Main option list, with five visible options on desktop and three on mobile. Overflow is generated as a labeled More control with an icon; More is highlighted when the active option is in the overflow list.
+- PR #432 migrates the production option library to `frontend/src/navigation/menuOptionLibrary.ts`. It owns canonical option definitions and Main ordering; App binds stable action IDs to existing handlers. This is not live on main until the PR passes CI and is merged.
+- The approved Main option order is Home, Edit, Auto Run, Bulk Edit, Rename, Move. Desktop and mobile use that same list, with five visible options on desktop and three on mobile. Overflow is generated as a labeled More control with an icon; More is highlighted when the active option is in the overflow list.
 - The obsolete Actions navigation context, file-toolbar Actions dropdown and Start button are removed. Directly selecting a multi-file workspace enables selection in the existing file list. On mobile, the active menu option is tapped again after selecting files to open its tool, preserving multi-select before launch. Select All and Clear Selection are shown only in those workspaces.
 - The renderer currently uses desktop/mobile breakpoints and the agreed 5/3 caps. Pixel-by-pixel width measurement is not implemented.
 - The ChatGPT Visual Menu Designer itself is recreated per conversation from this package.
@@ -52,7 +52,7 @@
 
 ## Production migration record
 
-The shared frontend menu library and responsive renderer are implemented on the production migration branch and are pending PR review and CI. The canonical library lives in the frontend navigation layer, desktop and mobile consume the same definitions, and existing handlers/APIs are retained. The backend does not own presentation definitions. Regression tests cover shared menu contents, More overflow and direct multi-file selection. Future option additions must update the library once and rely on generated responsive overflow.
+The shared frontend menu library and responsive renderer are under review in PR #432. CI must pass and the PR must merge before they are considered implemented on main. The canonical library lives in the frontend navigation layer, desktop and mobile consume the same definitions, and existing handlers/APIs are retained. The backend does not own presentation definitions. Regression tests cover shared menu contents, More overflow and direct multi-file selection. Future option additions must update the library once and rely on generated responsive overflow.
 
 ## Change control
 

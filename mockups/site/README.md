@@ -7,8 +7,8 @@ This standalone prototype explores a visual refresh while preserving the current
 - The approved production menu is one shared ordered list: Home, Edit, Auto Run, Bulk Edit, Rename, Move.
 - Desktop displays up to five options; mobile displays up to three. Remaining options are automatically grouped under **More**, preserving order. More includes both its icon and visible text label and is highlighted when its active destination is in overflow.
 - The current prototype's old Actions context is historical and is being retired. Production actions are direct menu options, not a separate Actions mode.
-- Main, Edit, Edit Tags, and Actions keep their existing contextual option order. The same option handlers are used whether an option appears directly or inside More.
-- This 5/3 overflow behavior is implemented in the mockup only. It does not change production navigation.
+- The Edit and Edit Tags contexts retain their existing option order. The old Actions context remains in this prototype as historical demo code only; it is not part of the approved target.
+- The shared 5/3 production navigation is being integrated in PR #432. This standalone prototype still contains demo-only interactions and must not be treated as the source of real operation behavior.
 
 ## Design constraints reflected in this revision
 

@@ -47,9 +47,9 @@ Each canonical option is defined once. The `more` option is a generated responsi
 
 ## Production navigation structure after the shared-menu migration
 
-- **Main:** Edit, Auto Run, Bulk Edit, Rename, Move. One ordered option list is rendered in both desktop and mobile navigation.
-- **Mobile Main:** The first three options are visible, with Rename and Move under a generated **More** control. More displays its icon and text label, and highlights when the active option is in the overflow list.
-- **Desktop Main:** All five options are visible. More is generated automatically if future options exceed the desktop cap.
+- **Main:** Home, Edit, Auto Run, Bulk Edit, Rename, Move. One ordered option list is rendered in both desktop and mobile navigation.
+- **Mobile Main:** Home, Edit and Auto Run are visible; Bulk Edit, Rename and Move are under a generated **More** control. More displays its icon and text label, and highlights when the active option is in the overflow list.
+- **Desktop Main:** Home, Edit, Auto Run, Bulk Edit and Rename are visible; Move is under More. More is generated automatically for remaining options.
 - **Edit:** Home, Identify, Tags, Save.
 - **Edit Tags:** Back, Reject Changes, Clear All Tags, Delete XML.
 - **Header:** Activity Center and Settings remain separate.
