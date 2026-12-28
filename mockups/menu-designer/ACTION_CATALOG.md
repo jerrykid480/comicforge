@@ -2,7 +2,7 @@
 
 This catalog is derived from `frontend/src/App.tsx` on the current baseline. It records what existing navigation controls do so the visual designer can refer to stable action IDs instead of inventing behavior.
 
-The action IDs below are stable design-contract identifiers referenced by the canonical `optionLibrary`. The mockup's `actionRegistry` documents these contracts but is not an executable API or production registry.
+The action IDs below are stable design-contract identifiers referenced by the canonical `optionLibrary`. The mockup's `actionRegistry` documents these contracts but is not an executable API or production registry. The generalized `navigate-back` contract is a design proposal, not a claim that production currently tracks and restores arbitrary prior menu contexts.
 
 | Action ID | Existing behavior | Important availability/behavior |
 |---|---|---|
@@ -12,7 +12,7 @@ The action IDs below are stable design-contract identifiers referenced by the ca
 | `start-identification` | Start the existing ComicVine identification workflow. | Requires an active inspected comic and no identification/workspace lock. |
 | `open-edit-tags-context` | Open the nested Tags menu within Edit. | This is a contextual submenu, not a separate top-level application area. |
 | `save-active-metadata` | Request save of pending metadata for the active comic. | Requires pending metadata changes and no save/workspace lock. |
-| `navigate-back` | Return to the previously active menu or navigation context. The active navigation context determines the destination. | Does not perform a metadata operation. |
+| `navigate-back` | Proposed reusable behavior: return to the previously active menu or navigation context. The active navigation context determines the destination. | Design contract only. Production currently has a Tags-to-Edit return behavior; generalized prior-context navigation is not yet implemented. Does not perform a metadata operation. |
 | `reject-active-metadata-changes` | Reject pending metadata changes for the active comic. | Requires pending changes. |
 | `clear-active-comicinfo-tags` | Clear all tags from the active ComicInfo.xml. | Requires a valid active ComicInfo.xml source. |
 | `delete-active-comicinfo-xml` | Delete the active ComicInfo.xml through the existing guarded operation. | Requires a valid active ComicInfo.xml source. |
