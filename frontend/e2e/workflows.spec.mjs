@@ -283,8 +283,9 @@ async function launchApp(page, options = {}) {
           { id: 3, event_type: "item_activity", payload: { item_id: 1, message: "Series matched" } },
           { id: 4, event_type: "item_activity", payload: { item_id: 1, message: "Issue candidates compared" } },
           { id: 5, event_type: "item_activity", payload: { item_id: 1, message: "Checking cover evidence" } },
+          { id: 6, event_type: "item_activity", payload: { item_id: 1, message: "Previous comic saved successfully" } },
         ],
-        next_after_id: 5,
+        next_after_id: 6,
         has_more: false,
         reset_required: false,
       });
