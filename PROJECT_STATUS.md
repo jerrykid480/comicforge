@@ -359,10 +359,10 @@ The user approved moving the responsive ComicForge redesign into the production 
 
 ## Edit navigation consolidation, 2026-12-27
 
-PR #433 removes the remaining duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save now dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. This cleanup is part of the in-review migration and is not yet deployed on main.
+PR #433 removes the remaining duplicate Edit actions: the old detail-header toolbar and empty mount, MetadataEditor's footer Save button, the fixed mobile Save dock, and obsolete Actions dropdown styling. Save now dispatches through the canonical Edit menu into MetadataEditor's existing save request and backend API path. The editor footer is passive unsaved-change status only. Playwright assertions cover absence of the retired controls. This cleanup is included in PR #433. The PR has passed all required CI jobs; production deployment awaits merge.
 
 
-Frontend CI follow-up: PR #433 browser tests now align their setup with the approved shared Edit context on desktop and mobile. Multi-file tests load all target comics before exercising selection, and busy-state tests assert the controls actually present in the active navigation context. Pending rerun of CI.
+PR #433 browser tests now align their setup with the approved shared Edit context on desktop and mobile. Multi-file tests load all target comics before exercising selection, and busy-state tests assert the controls actually present in the active navigation context. The final CI run passed all required jobs.
 
 
 The next CI run isolated two remaining mobile test setup errors: both tests redundantly clicked Edit after the shared `openComic()` helper had already entered Edit context. The tests now assert the active Identify control and exercise the existing Edit menu. Product behavior and navigation-lock assertions are unchanged; rerun CI.
