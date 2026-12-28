@@ -74,6 +74,17 @@ async function clickWorkspaceOption(page, label) {
   await option.click();
 }
 
+async function expectWorkspaceNavigationLock(page, locked) {
+  const buttons = workspaceNavigation(page).locator("button:visible");
+  await expect.poll(async () => {
+    const disabledStates = await buttons.evaluateAll((items) => items.map((item) => item.disabled));
+    if (!disabledStates.length) return false;
+    return locked
+      ? disabledStates.every(Boolean)
+      : disabledStates.some((disabled) => !disabled);
+  }).toBe(true);
+}
+
 async function startMobileWorkspaceAction(page, label) {
   if (label === "Edit" && !(await hasWorkspaceOption(page, label))) return;
   await clickWorkspaceOption(page, label);
@@ -931,10 +942,9 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await clickWorkspaceOption(page, "Start");
   await saveStarted;
-  const startOption = await workspaceOptionLocator(page, "Start");
-  await expect(startOption).toBeDisabled();
+  await expectWorkspaceNavigationLock(page, true);
   releaseSave();
-  await expect(startOption).toBeEnabled();
+  await expectWorkspaceNavigationLock(page, false);
 });
 
 test("Rename filename settings expand inline in the workspace", async ({ page }) => {
@@ -970,10 +980,9 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   const confirmation = page.getByRole("alertdialog", { name: "Rename selected comic files?" });
   await confirmation.getByRole("button", { name: "Rename Files" }).click();
   await renameStarted;
-  const startOption = await workspaceOptionLocator(page, "Start");
-  await expect(startOption).toBeDisabled();
+  await expectWorkspaceNavigationLock(page, true);
   releaseRename();
-  await expect(startOption).toBeEnabled();
+  await expectWorkspaceNavigationLock(page, false);
 });
 
 test("Move locks workspace navigation until browser path metadata is updated", async ({ page }) => {
@@ -996,10 +1005,9 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   const confirmation = page.getByRole("dialog", { name: "Move selected comics?" });
   if (await confirmation.count()) await confirmation.getByRole("button", { name: "Move comics" }).click();
   await moveStarted;
-  const startOption = await workspaceOptionLocator(page, "Start");
-  await expect(startOption).toBeDisabled();
+  await expectWorkspaceNavigationLock(page, true);
   releaseMove();
-  await expect(startOption).toBeEnabled();
+  await expectWorkspaceNavigationLock(page, false);
 });
 
 test("individual metadata save reports the archive method and priority in Activity Center", async ({ page }) => {
