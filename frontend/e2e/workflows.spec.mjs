@@ -153,7 +153,7 @@ test("Edit returns to a clean empty workspace when the file list is empty", asyn
   await launchApp(page);
   await startWorkspaceAction(page, "Auto Run");
   const nav = page.locator(".desktop-workspace-nav");
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
+  await expect(await workspaceOptionLocator(page, "Edit")).toBeEnabled();
   await startWorkspaceAction(page, "Edit");
 
   await expect(page.locator(".metadata-empty-state strong")).toHaveText("Choose comics to edit");
@@ -688,7 +688,7 @@ test("Auto Run uses configuration and activity panels without duplicating select
   await expect(autoRun.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(autoRun.locator(".auto-run-file-row")).toHaveCount(0);
   await expect(autoRun.getByText(comicPath, { exact: true })).toHaveCount(0);
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
+  await clickWorkspaceOption(page, "Start");
 
   await expect(autoRun.getByText("Run complete", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-summary")).toBeVisible();
@@ -707,7 +707,7 @@ test("Auto Run status labels are cleared when leaving its workspace", async ({ p
 
   const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
   await expect(autoRun).toBeVisible();
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
+  await clickWorkspaceOption(page, "Start");
 
   const fileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
   const statusLabel = fileRow.locator(".auto-run-file-status");
@@ -830,7 +830,7 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail an
   const coverActionRow = page.locator(".metadata-cover-action");
   await expect(coverActionRow).toHaveClass(/has-replacement/);
   // Save is a canonical Edit navigation option, not a detail-header toolbar action.
-  const saveButton = page.locator(".desktop-workspace-nav").getByRole("button", { name: "Save", exact: true });
+  const saveButton = await workspaceOptionLocator(page, "Save");
   await expect(saveButton).toBeEnabled();
   await saveButton.click();
   await expect.poll(() => coverPreview.getAttribute("src")).not.toBe(originalSrc);
@@ -853,13 +853,13 @@ test("individual metadata save locks workspace navigation until the archive writ
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Saved");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await clickWorkspaceOption(page, "Save");
   await saveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   for (const label of ["Identify", "Tags", "Save"]) await expect(nav.getByRole("button", { name: label, exact: true })).toBeDisabled();
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   releaseSave();
-  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeEnabled();
+  await expect(await workspaceOptionLocator(page, "Identify")).toBeEnabled();
 });
 
 test("Edit actions stay disabled during an individual metadata save without an Edit Back button", async ({ page }) => {
@@ -867,19 +867,19 @@ test("Edit actions stay disabled during an individual metadata save without an E
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
-  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
+  await expect(await workspaceOptionLocator(page, "Identify")).toBeVisible();
 
   let releaseSave, signalSaveStarted;
   const saveStarted = new Promise((resolve) => { signalSaveStarted = resolve; });
   const saveGate = new Promise((resolve) => { releaseSave = resolve; });
   await page.route("**/api/comics/save-metadata*", async (route) => { signalSaveStarted(); await saveGate; await route.fallback(); });
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Mobile Saved");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await clickWorkspaceOption(page, "Save");
   await saveStarted;
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeDisabled();
+  await expect(await workspaceOptionLocator(page, "Identify")).toBeDisabled();
   releaseSave();
-  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeEnabled();
+  await expect(await workspaceOptionLocator(page, "Identify")).toBeEnabled();
 });
 
 test("Bulk Edit uses five metadata tabs and preserves field selections across tabs", async ({ page }) => {
@@ -929,7 +929,7 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   const editor = page.getByRole("region", { name: "Bulk Edit Workspace" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
+  await clickWorkspaceOption(page, "Start");
   await saveStarted;
   const startOption = await workspaceOptionLocator(page, "Start");
   await expect(startOption).toBeDisabled();
@@ -966,7 +966,7 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   await openComic(page);
   await startWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
+  await clickWorkspaceOption(page, "Start");
   const confirmation = page.getByRole("alertdialog", { name: "Rename selected comic files?" });
   await confirmation.getByRole("button", { name: "Rename Files" }).click();
   await renameStarted;
@@ -992,7 +992,7 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   const workspace = page.getByRole("region", { name: "Move Workspace" });
   await expect(workspace.getByText("Destination: Batman")).toBeVisible();
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
+  await clickWorkspaceOption(page, "Start");
   const confirmation = page.getByRole("dialog", { name: "Move selected comics?" });
   if (await confirmation.count()) await confirmation.getByRole("button", { name: "Move comics" }).click();
   await moveStarted;
@@ -1007,7 +1007,7 @@ test("individual metadata save reports the archive method and priority in Activi
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await clickWorkspaceOption(page, "Save");
 
   const activityButton = page.getByRole("button", { name: /Open Activity Center/ });
   await activityButton.click();
@@ -1046,7 +1046,7 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await openComic(page);
 
   const nav = page.locator(".desktop-workspace-nav");
-  await nav.getByRole("button", { name: "Identify", exact: true }).click();
+  await clickWorkspaceOption(page, "Identify");
 
   const workspace = page.locator(".identify-workspace");
   await expect(workspace).toBeVisible();
@@ -1054,7 +1054,7 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(page.getByRole("dialog", { name: "Identify comic" })).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeVisible();
   await expect(page.locator(".metadata-editor")).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(await workspaceOptionLocator(page, "Identify")).toHaveAttribute("aria-current", "page");
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Series");
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Issues");
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Review");
@@ -1062,8 +1062,8 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close identification" }).click();
   await expect(workspace).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeEnabled();
+  await expect(await workspaceOptionLocator(page, "Tags")).toBeVisible();
+  await expect(await workspaceOptionLocator(page, "Identify")).toBeEnabled();
   await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
 });
 
@@ -1074,7 +1074,7 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   await openComic(page);
 
   const nav = page.locator(".mobile-bottom-nav");
-  await nav.getByRole("button", { name: "Identify", exact: true }).click();
+  await clickWorkspaceOption(page, "Identify");
   const workspace = page.locator(".identify-workspace");
   await expect(workspace).toBeVisible();
   await expect(workspace.getByRole("button", { name: "Close identification" })).toBeVisible();
@@ -1144,7 +1144,7 @@ test("Identify proposals remain available independently for multiple unsaved com
     if (!(await nav.getByRole("button", { name: "Identify", exact: true }).count())) {
       await nav.getByRole("button", { name: "Edit", exact: true }).click();
     }
-    await nav.getByRole("button", { name: "Identify", exact: true }).click();
+    await clickWorkspaceOption(page, "Identify");
     const dialog = page.locator(".identify-workspace");
     await dialog.locator(".series-result-card").filter({ hasText: volumeName }).click();
     const issue = dialog.getByRole("option", { name: /#1/ });
@@ -1185,7 +1185,7 @@ test("Title search preference includes Issue title in the initial query when ena
   const state = await launchApp(page);
   await openComic(page);
 
-  await page.getByRole("button", { name: "Identify", exact: true }).click();
+  await clickWorkspaceOption(page, "Identify");
   await expect.poll(() => state.requests.some((request) =>
     request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
   )).toBe(true);
@@ -1248,7 +1248,7 @@ test("Title search preference sits beside the Issue title label, persists, and c
   await expect(persistedSwitch).toBeVisible();
   await expect(persistedSwitch).not.toBeChecked();
 
-  await page.getByRole("button", { name: "Identify", exact: true }).click();
+  await clickWorkspaceOption(page, "Identify");
   await expect.poll(() => state.requests.some((request) =>
     request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
   )).toBe(true);
@@ -1290,7 +1290,7 @@ test("Official series editor saves the custom XML field without changing Series"
   await copySeries.click();
   await expect(officialSeries).toHaveValue("Batman");
   await officialSeries.fill("TMNT");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await clickWorkspaceOption(page, "Save");
 
   await expect.poll(() => state.requests.some((request) =>
     request.method === "POST"
@@ -1310,7 +1310,7 @@ test("manual ComicVine search prefers OfficialSeries and falls back to Series", 
   customInspection.metadata.official_series = "Teenage Mutant Ninja Turtles";
   const state = await launchApp(page, { inspection: customInspection });
   await openComic(page);
-  await page.getByRole("button", { name: "Identify", exact: true }).click();
+  await clickWorkspaceOption(page, "Identify");
 
   await expect.poll(() => state.requests.some((request) =>
     request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
@@ -1450,7 +1450,7 @@ test("bulk edit uses the header X to close after saving without a Done button", 
   const editor = page.getByRole("region", { name: "Bulk Edit Workspace" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
+  await clickWorkspaceOption(page, "Start");
 
   await expect(editor.getByText("Bulk edit complete")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
@@ -1468,7 +1468,7 @@ test("bulk edit asks for confirmation before clearing a selected field", async (
   const editor = page.getByRole("region", { name: "Bulk Edit Workspace" });
   await expect(editor).toBeVisible();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
+  await clickWorkspaceOption(page, "Start");
 
   const confirmation = page.getByRole("alertdialog", { name: "Clear metadata fields?" });
   await expect(confirmation).toBeVisible();
@@ -1488,9 +1488,9 @@ test("rename previews filenames and requires confirmation before applying", asyn
   const manualFilename = page.getByRole("textbox", { name: "New filename for Batman 001.cbz" });
   await expect(manualFilename).toHaveValue("Batman #001 (2024)");
   await manualFilename.fill("Batman Special Edition");
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Refresh Preview" }).click();
+  await clickWorkspaceOption(page, "Refresh Preview");
   await expect(manualFilename).toHaveValue("Batman Special Edition");
-  await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
+  await clickWorkspaceOption(page, "Start");
 
   const confirmation = page.getByRole("alertdialog", { name: "Rename selected comic files?" });
   await expect(confirmation).toBeVisible();
@@ -1583,7 +1583,7 @@ test("previously tagged unverified series is first in manual choices and exclude
   });
 
   await openComic(page);
-  await page.getByRole("button", { name: "Identify", exact: true }).click();
+  await clickWorkspaceOption(page, "Identify");
 
   const dialog = page.locator(".identify-workspace");
   await expect(dialog.getByRole("button", { name: "Close identification" })).toBeVisible();
@@ -1658,7 +1658,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await picker.getByRole("button", { name: "Use this folder" }).click();
 
   await expect(workspace.getByText("Destination: Batman")).toBeVisible();
-  const moveButton = page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" });
+  const moveButton = await workspaceOptionLocator(page, "Start");
   await expect(moveButton).toBeEnabled();
   await moveButton.click();
 
@@ -1677,7 +1677,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await expect(completed).toContainText("Moved");
   await expect(completed).toContainText("Moved to: Batman/Batman 001.cbz");
   await expect(completed.getByRole("button", { name: "Choose folder" })).toHaveCount(0);
-  await expect(page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" })).toBeDisabled();
+  await expect(await workspaceOptionLocator(page, "Start")).toBeDisabled();
   await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toHaveCount(0);
   await expect(page.locator(".selected-file-row")).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close Move workspace" }).click();
