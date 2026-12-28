@@ -2547,142 +2547,21 @@ function AppContent() {
             <div className="workspace-rename-content">
               <div className="modal-content">
                 <div className="rename-format-summary">
-                  <div><span>Filename format</span><strong>{renameFormat}</strong></div>
-                  <button className="secondary-button" onClick={() => setRenameFormatEditorOpen(true)}>Edit format</button>
+                  <div>
+                    <span>Filename format</span>
+                    <strong>{renameFormat}</strong>
+                    <small>Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</small>
+                  </div>
+                  <button
+                    className="secondary-button"
+                    aria-expanded={renameFormatEditorOpen}
+                    aria-controls="rename-format-editor"
+                    onClick={() => setRenameFormatEditorOpen((current) => !current)}
+                  >
+                    {renameFormatEditorOpen ? "Close settings" : "Filename settings"}
+                  </button>
                 </div>
-                <p className="cache-location">Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</p>
-                {renameError && <p className="error-message" role="alert">{renameError}</p>}
-                {renderRenamePreviewRows()}
-              </div>
-              <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span><button className="secondary-button" disabled={renameBusy || !bulkSelection.size} onClick={() => void previewRenames()}>{renameBusy ? "Working..." : "Refresh preview"}</button><button className="primary-button" disabled={renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)} onClick={() => setConfirmDialog("rename")}>Apply rename</button></footer>
-            </div>
-          </section>
-        </div>
-      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div> : <div className="workspace-tool-content"><MoveWorkspace
-          paths={selectedBulkPaths}
-          pendingCount={selectedPendingMetadataCount}
-          onClose={returnToEditWorkspace}
-          onMoved={handleMovedComics}
-          onOperationBusyChange={handleWorkspaceOperationBusyChange}
-        /></div>}
-          </section>
-        </section>
-        <nav className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
-          {renderContextualWorkspaceNavigation()}
-        </nav>
-      </section>
-
-
-
-      {pickerMode && (
-        <div className="modal-backdrop picker-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPickerMode(null); }}>
-          <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="picker-title">
-            <header className="modal-header">
-              <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="picker-title">{pickerMode === "files" ? "Open files" : "Open directory"}</h2><p className="modal-subtitle">Browsing inside the mapped /comics directory. CBZ metadata saves overwrite in place.</p></div>
-              <button type="button" className="icon-button" aria-label="Close file picker" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setPickerMode(null); }}><X size={19} /></button>
-            </header>
-            <div className="picker-location"><button onClick={() => void browseTo(".", 0, true)}>Comics root</button><span>/</span><strong>{pickerPath === "." ? " " : pickerPath}</strong></div>
-            <div className="picker-toolbar">
-              <button className="secondary-button" onClick={() => pickerBrowse?.parent && void browseTo(pickerBrowse.parent)} disabled={!pickerBrowse?.parent || pickerLoading}><ChevronLeft size={15} /> Parent</button>
-              <button className="secondary-button" onClick={() => void browseTo(pickerPath, 0, true)} disabled={pickerLoading}><RefreshCw size={14} /> Refresh</button>
-            </div>
-            {pickerError && <p className="error-message picker-error" role="alert">{pickerError}</p>}
-            <div className="picker-list">
-              {pickerLoading ? <p className="muted browser-message">Loading mapped directory...</p> : pickerBrowse?.entries.length ? pickerBrowse.entries.map((entry) => (
-                <div className={"file-row" + (entry.kind === "file" && pickerMode === "files" ? " selectable-file-row" + (pickerSelection.includes(entry.path) ? " selected" : "") : "")} key={entry.path} onClick={entry.kind === "file" && pickerMode === "files" ? () => togglePickerFile(entry.path) : undefined} onDoubleClick={entry.kind === "file" && pickerMode === "files" ? (event) => { event.preventDefault(); event.stopPropagation(); setPickerMode(null); void inspectPaths([entry.path]); } : undefined}>
-                  {entry.kind === "directory" ? (
-                    <><Folder size={18} className="folder-icon" /><button className="entry-name folder-link" onClick={() => void browseTo(entry.path)}>{entry.name}</button><span className="entry-size">Folder</span></>
-                  ) : pickerMode === "files" ? (
-                    <><input type="checkbox" aria-label={"Select " + entry.name} checked={pickerSelection.includes(entry.path)} onClick={(event) => event.stopPropagation()} onChange={() => togglePickerFile(entry.path)} /><FileArchive size={18} className="file-icon" /><span className="entry-name">{entry.name}</span><span className="entry-size">{formatSize(entry.size_bytes)}</span></>
-                  ) : <><span className="folder-spacer" /><FileArchive size={18} className="file-icon" /><span className="entry-name muted">{entry.name}</span></>}
-                </div>
-              )) : <p className="muted browser-message">No folders or supported comic files found here.</p>}
-            </div>
-            {pickerBrowse && (pickerOffset > 0 || pickerBrowse.has_more) && <div className="picker-toolbar">
-              <span className="muted">Showing {pickerOffset + 1}-{pickerOffset + pickerBrowse.entries.length} of {pickerBrowse.total}</span>
-              <button type="button" className="secondary-button" disabled={pickerOffset === 0 || pickerLoading} onClick={() => void browseTo(pickerPath, Math.max(0, pickerOffset - 200))}>Previous</button>
-              <button type="button" className="secondary-button" disabled={!pickerBrowse.has_more || pickerLoading} onClick={() => void browseTo(pickerPath, pickerOffset + 200)}>Next</button>
-            </div>}
-            <footer className="modal-footer picker-footer">
-              <span>{pickerMode === "files" ? pickerSelection.length + " file(s) selected" : "Current folder: " + (pickerPath === "." ? "Comics root" : pickerPath)}</span>
-              {pickerMode === "files" ? (
-                <button type="button" className="primary-button" disabled={!pickerSelection.length || inspecting} onClick={() => void inspectPaths(pickerSelection)}>{inspecting ? "Inspecting..." : "Open selected files"}</button>
-              ) : (
-                <div className="directory-open-actions">
-                  <label className="directory-recursive-option">
-                    <input type="checkbox" checked={recursiveFolderInspection} onChange={(event) => setRecursiveFolderInspection(event.target.checked)} disabled={pickerLoading || inspecting} />
-                    Include subfolders (recursive)
-                  </label>
-                  <button type="button" className="primary-button" disabled={pickerLoading || inspecting} onClick={() => void inspectDirectory()}>{inspecting ? "Inspecting..." : "Open this directory"}</button>
-                </div>
-              )}
-            </footer>
-          </section>
-        </div>
-      )}
-
-      {coverLightboxOpen && activeResult && (
-        <div
-          className="cover-lightbox-backdrop"
-          role="presentation"
-          onClick={(event) => { if (event.target === event.currentTarget) setCoverLightboxOpen(false); }}
-        >
-          <section
-            className="cover-lightbox"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Expanded comic cover preview"
-            onClick={(event) => { if (event.target === event.currentTarget) setCoverLightboxOpen(false); }}
-          >
-            <button type="button" className="icon-button cover-lightbox-close" aria-label="Close enlarged cover preview" onClick={() => setCoverLightboxOpen(false)}><X size={21} /></button>
-            <img
-              src={"/api/comics/cover-lightbox?path=" + encodeURIComponent(activeResult.path)}
-              alt={"Enlarged cover preview for " + activeResult.path.split("/").pop()}
-            />
-          </section>
-        </div>
-      )}
-      {renameFormatEditorOpen && (
-        <div className="modal-backdrop rename-format-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRenameFormatEditorOpen(false); }}>
-          <section className="detail-modal rename-format-modal" role="dialog" aria-modal="true" aria-labelledby="rename-format-title">
-            <header className="modal-header">
-              <div><p className="eyebrow">FILE NAMING</p><h2 id="rename-format-title">Edit filename format</h2><p className="modal-subtitle">Changes are saved to your application settings.</p></div>
-              <button className="icon-button" aria-label="Close filename format editor" onClick={() => setRenameFormatEditorOpen(false)}><X size={19} /></button>
-            </header>
-            <div className="modal-content settings-section">
-              <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }} /></label>
-              <div className="rename-padding-grid">
-                <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => { setIssuePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
-                <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => { setVolumePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
-              </div>
-              <div className="rename-field-tokens" aria-label="Insert filename fields">
-                <span>Insert field:</span>
-                {(["series", "year", "volume", "issue", "title", "publisher"] as const).map((field) => (
-                  <button key={field} type="button" className="rename-field-token" onClick={() => {
-                    const input = renameFormatInputRef.current;
-                    const start = input?.selectionStart ?? renameFormat.length;
-                    const end = input?.selectionEnd ?? start;
-                    const token = "{" + field + "}";
-                    const next = renameFormat.slice(0, start) + token + renameFormat.slice(end);
-                    setRenameFormat(next);
-                    setRenamePreview([]);
-                    window.requestAnimationFrame(() => {
-                      if (!input) return;
-                      input.focus();
-                      const cursor = start + token.length;
-                      input.setSelectionRange(cursor, cursor);
-                    });
-                  }}>{"{" + field + "}"}</button>
-                ))}
-              </div>
-              <p className="cache-location">Live example: <strong>{renameExample}</strong></p>
-              <p className="muted">The example uses the same formatting and filename-safety rules as an actual rename.</p>
-            </div>
-            <footer className="modal-footer"><span>Preview will need refreshing after changes.</span><button className="primary-button" onClick={() => setRenameFormatEditorOpen(false)}>Done</button></footer>
-          </section>
-        </div>
-      )}
-      {missedAutoRun && (
+                {missedAutoRun && (
         <div className="modal-backdrop missed-auto-run-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeMissedAutoRun(); }}>
           <section className="detail-modal missed-auto-run-modal" role="dialog" aria-modal="true" aria-labelledby="missed-auto-run-title">
             <header className="modal-header"><div><p className="eyebrow">AUTO RUN FINISHED</p><h2 id="missed-auto-run-title">Auto Run completed while you were away</h2><p className="modal-subtitle">{missedAutoRun.job.total_items} comics processed</p></div>
