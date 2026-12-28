@@ -477,6 +477,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .identify-footer { flex-wrap:wrap; }
 .identify-footer > span { flex:1; }
 @media (max-width:720px) {
+ .identify-workspace .identify-head { flex-wrap:wrap; align-items:center; }
+ .identify-workspace .identify-close { margin-left:auto; }
  .identify-workflow-steps, .identify-stage-content { padding-right:15px; padding-left:15px; }
  .identify-context-strip, .compact-activity { margin-right:15px; margin-left:15px; }
  .series-search-form, .issue-search-form { grid-template-columns:1fr; }
