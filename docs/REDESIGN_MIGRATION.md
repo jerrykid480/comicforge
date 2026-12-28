@@ -294,3 +294,8 @@ The Edit action remains enabled in each workspace menu unless the shared navigat
 ### Explicit More boundary in workspace menu definitions
 
 The canonical menu library supports a structural More marker within ordered workspace menu definitions. Auto Run and Bulk Edit keep Start and Edit as primary controls; Rename and Move keep Start, Refresh Preview and Edit as primary controls. Options after the marker are always placed in More, while primary controls can still move into More when measured width is insufficient. The marker is a placement boundary, not a visible option or action. Menus without a marker retain their existing measured-width behavior. Unit and desktop browser tests cover both modes. No backend, API, database or archive behavior changes.
+
+
+### File selection status label visibility
+
+Auto Run status labels displayed beside files in the shared selection list must remain fully readable. The file-list badge does not impose a fixed maximum width or clip text with ellipses. This preserves the full status label, including Unchanged, while the filename remains the flexible part of the row. Browser regression coverage asserts the status text and non-clipping styles.
