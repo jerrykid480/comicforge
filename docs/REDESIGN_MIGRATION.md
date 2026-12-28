@@ -187,3 +187,6 @@ The failed browser run exposed outdated test setup assumptions after the shared 
 
 
 The latest browser run confirmed that `openComic()` already enters the Edit context on mobile. Two mobile tests then attempted to click an Edit entry that correctly no longer exists in that context. Their setup now asserts the visible Identify control and tests the active Edit menu directly. The assertions for Home availability, Tags navigation, and save-time navigation locking remain intact.
+
+
+The live-browser metadata-save integration test still targeted the retired `.desktop-edit-action-menu-top` toolbar. It now clicks Save from `.desktop-workspace-nav`, the canonical Edit navigation rendered by the shared menu system. The test continues to verify the actual API-backed archive metadata write and resulting ComicInfo.xml content.
