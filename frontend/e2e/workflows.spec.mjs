@@ -773,8 +773,10 @@ test("Auto Run running view focuses on the current comic and keeps workspace nav
   await expect(autoRun.getByText("Done", { exact: true })).toBeVisible();
   await expect(autoRun.getByText("In Progress", { exact: true })).toBeVisible();
   await expect(autoRun.getByText("Pending", { exact: true })).toBeVisible();
+  await expect(autoRun.locator(".auto-run-running-stage").filter({ hasText: "Compare & Save" })).toContainText("Pending");
   await expect(autoRun.getByRole("heading", { name: "Live Activity" })).toBeVisible();
   await expect(autoRun.getByText("Checking cover evidence", { exact: true })).toBeVisible();
+  await expect(autoRun.getByText("Previous comic saved successfully", { exact: true })).toBeVisible();
   await expect(autoRun.getByText("Run configuration", { exact: true })).toHaveCount(0);
   await expect(autoRun.getByRole("progressbar")).toHaveCount(0);
   await expect(autoRun.getByText(/completed · \d+%/)).toHaveCount(0);
