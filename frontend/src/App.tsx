@@ -172,6 +172,7 @@ function AppContent() {
   const [workspaceStartRequest, setWorkspaceStartRequest] = useState(0);
   const [workspaceRefreshRequest, setWorkspaceRefreshRequest] = useState(0);
   const [workspaceStartDisabled, setWorkspaceStartDisabled] = useState(true);
+  const [workspaceRefreshDisabled, setWorkspaceRefreshDisabled] = useState(true);
   const [activeWorkspaceOperations, setActiveWorkspaceOperations] = useState<Set<string>>(() => new Set());
   const [missedAutoRun, setMissedAutoRun] = useState<{ job: any; items: any[] } | null>(null);
   const [unavailableAutoRunPaths, setUnavailableAutoRunPaths] = useState<Record<string, string>>({});
@@ -568,6 +569,7 @@ function AppContent() {
   function returnToEditWorkspace() {
     if (workspaceNavigationLocked) return;
     setWorkspaceStartDisabled(true);
+    setWorkspaceRefreshDisabled(true);
     if (identifyOpen) cancelIdentification();
     setDesktopSection("edit");
     navigateMenuContext("edit");
@@ -584,6 +586,7 @@ function AppContent() {
   function activateWorkspaceAction(action: "auto-run" | "bulk-edit" | "rename" | "move") {
     setMoreMenuOpen(false);
     setWorkspaceStartDisabled(true);
+    setWorkspaceRefreshDisabled(true);
     navigateMenuContext("main", false);
     setMobileFilesOpen(selectedBulkCount === 0);
     setDesktopSection(action);
@@ -1852,7 +1855,7 @@ function AppContent() {
         || (option.id === "identify" && (!activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen))
         || (option.id === "save" && (!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending))
         || (option.id === "start" && startDisabled)
-        || (option.id === "refresh-preview" && desktopSection === "rename" && renameBusy);
+        || (option.id === "refresh-preview" && (desktopSection === "rename" ? renameBusy || !bulkSelection.size : workspaceRefreshDisabled));
       if (option.id === "start") return <StartButton key={option.id}
         dataWorkspaceOption={option.id}
         className="workspace-menu-start"
@@ -2779,6 +2782,7 @@ function AppContent() {
           startRequest={workspaceStartRequest}
           refreshRequest={workspaceRefreshRequest}
           onStartAvailabilityChange={setWorkspaceStartDisabled}
+          onRefreshAvailabilityChange={setWorkspaceRefreshDisabled}
           onOperationBusyChange={handleWorkspaceOperationBusyChange}
         /></div>}
           </section>

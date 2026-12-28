@@ -38,10 +38,11 @@ type Props = {
   startRequest?: number;
   refreshRequest?: number;
   onStartAvailabilityChange?: (disabled: boolean) => void;
+  onRefreshAvailabilityChange?: (disabled: boolean) => void;
   modal?: boolean;
 };
 
-export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, onOperationBusyChange, startRequest = 0, refreshRequest = 0, onStartAvailabilityChange, modal = false }: Props) {
+export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, onOperationBusyChange, startRequest = 0, refreshRequest = 0, onStartAvailabilityChange, onRefreshAvailabilityChange, modal = false }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [rows, setRows] = useState<MoveRow[]>([]);
   const [completedRows, setCompletedRows] = useState<CompletedMoveRow[]>([]);
@@ -225,6 +226,9 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
   useEffect(() => {
     onStartAvailabilityChange?.(previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0);
   }, [previewBusy, moveBusy, rows, paths.length, readyCount, onStartAvailabilityChange]);
+  useEffect(() => {
+    onRefreshAvailabilityChange?.(previewBusy || moveBusy || !paths.length);
+  }, [previewBusy, moveBusy, paths.length, onRefreshAvailabilityChange]);
   const directoryEntries = browseResult?.entries.filter((entry) => entry.kind === "directory") ?? [];
 
   return (
