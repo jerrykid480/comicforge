@@ -3,6 +3,7 @@ import {
   useId,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -101,7 +102,7 @@ export function WorkspaceShell({
     onActivePanelChange?.(panel.id);
   };
 
-  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
     if (event.key === "ArrowRight") nextIndex = (index + 1) % panels.length;
     else if (event.key === "ArrowLeft") nextIndex = (index - 1 + panels.length) % panels.length;
@@ -197,7 +198,7 @@ export function WorkspaceShell({
               key={panel.id}
               id={panelId}
               role="tabpanel"
-              aria-labelledby={tabId}
+              aria-labelledby={!isWide && panels.length === 2 ? tabId : undefined}
               aria-label={panel.label}
               aria-hidden={hidden}
               hidden={hidden}
