@@ -466,7 +466,7 @@ test("mobile file selection opens as a left overlay drawer with an edge handle",
   await openComic(page);
 
   const panel = page.locator(".selected-files-panel");
-  const handle = page.getByRole("button", { name: "Open file selection" });
+  const handle = page.locator(".mobile-file-drawer-handle");
   const backdrop = page.getByRole("button", { name: "Close file selection" });
   await expect(panel).toBeHidden();
   await expect(handle).toBeVisible();
@@ -475,7 +475,8 @@ test("mobile file selection opens as a left overlay drawer with an edge handle",
   await handle.click();
   await expect(panel).toBeVisible();
   await expect(backdrop).toBeVisible();
-  await expect(handle).toHaveCount(0);
+  await expect(handle).toBeVisible();
+  await expect(handle).toHaveAttribute("aria-label", "Close file selection");
   await expect(page.locator(".metadata-panel")).toBeVisible();
   await expect.poll(async () => (await panel.boundingBox())?.x).toBe(0);
   const panelBounds = await panel.boundingBox();
@@ -486,6 +487,7 @@ test("mobile file selection opens as a left overlay drawer with an edge handle",
   await backdrop.click({ position: { x: 380, y: 420 } });
   await expect(panel).toBeHidden();
   await expect(handle).toBeVisible();
+  await expect(handle).toHaveAttribute("aria-label", "Open file selection");
 
   await handle.click();
   await panel.evaluate((element) => {
