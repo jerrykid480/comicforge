@@ -1443,7 +1443,7 @@ test("Activity Center separates dry-run Changes from Unchanged outcomes", async 
 
 test("responsive workspace navigation replaces Actions with a labeled More overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await launchApp(page);
+  await launchApp(page, { secondComic: true });
   const nav = page.locator(".mobile-bottom-nav");
 
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
