@@ -41,7 +41,7 @@ Every section has:
 - Stable unique `id`.
 - Human-readable `name`.
 - Short `purpose`.
-- No global `order`: each section controls display order through its `optionIds` array.
+- `order` among sections.
 - `context` describing when the section is active.
 - `optionIds` in display order, referencing canonical definitions in `optionLibrary`.
 - Optional `optionOverrides` keyed by option ID for context-specific availability or presentation differences. Overrides must not redefine the action.
@@ -62,13 +62,13 @@ Every canonical menu option has one definition in `optionLibrary` and has:
 - `icon` (Lucide kebab-case name).
 - No owning `sectionId`: a definition can be reused by multiple sections.
 - `actionId`, referring to a registered action.
-- `order`.
+- No owning `order`: each section controls display order through its `optionIds` array.
 - `description`.
 - `visibility` or availability conditions.
 - Default availability metadata; section-specific `disabledWhen` conditions belong in `sections[].optionOverrides[optionId]`.
 - Desktop and mobile eligibility.
 - `overflowEligible`.
-- `priority` for choosing what remains visible when space is constrained.
+- Optional `priority` for tie-breaking when space is constrained; configured section order remains the default.
 
 Options invoke registered application actions. The designer must not create arbitrary executable code or claim that an action exists when it is not present in the verified action catalog.
 
@@ -165,7 +165,6 @@ Workflow:
 4. Show a before/after summary and validate the draft.
 5. Export or prepare the complete updated JSON.
 6. With user approval, commit the configuration and related documentation through a branch and PR.
-7. When production migration is approved, move the canonical option definitions into the frontend navigation module, bind each action ID to the existing handler or API workflow, and make desktop/mobile renderers consume the same definitions. Do not copy the mockup JSON into runtime blindly.
 7. If production code changes are also requested, implement those separately in the same PR where appropriate, with tests and documentation.
 8. Verify CI and repository integrity. Never merge another person's PR without explicit authorization. Assistant-created PRs follow the project's established automatic-merge conditions.
 
