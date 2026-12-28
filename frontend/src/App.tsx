@@ -2443,15 +2443,7 @@ function AppContent() {
                         >{activeResult.inspection.metadata_source ?? "No ComicInfo.xml found"}</strong></div>
                       </div>
                     </div>
-                    <div className="detail-facts" aria-label="Comic metadata summary">
-                      <div><span>Series</span><strong>{activeResult.inspection.metadata?.series?.trim() || "Not set"}</strong></div>
-                      <div><span>Issue</span><strong>{activeResult.inspection.metadata?.issue_number?.trim() ? "#" + activeResult.inspection.metadata?.issue_number : "Not set"}</strong></div>
-                      <div><span>Year</span><strong>{activeResult.inspection.metadata?.year?.trim() || "Not set"}</strong></div>
-                      <div><span>Publisher</span><strong>{activeResult.inspection.metadata?.publisher?.trim() || "Not set"}</strong></div>
-                      <div><span>Writer</span><strong>{activeResult.inspection.metadata?.writer?.trim() || "Not set"}</strong></div>
-                      <div><span>Pages</span><strong>{activeResult.inspection.page_count}</strong></div>
-                    </div>
-                  </div>
+                    <section className="comic-metadata-section" aria-label="Comic metadata editor">
                   <div className="comic-metadata">
                     <MetadataEditor
                         key={activeResult.path}
@@ -2502,6 +2494,8 @@ function AppContent() {
                           }
                         }}
                       />
+                  </div>
+                    </section>
                   </div>
                 </>
               )
