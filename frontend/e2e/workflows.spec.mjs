@@ -18,14 +18,19 @@ const inspection = {
   file_size_bytes: 1024,
 };
 
-async function openComic(page, path = comicPath) {
+async function openComics(page, paths = [comicPath]) {
   await page.getByRole("button", { name: "Open files" }).click();
-  await page.getByRole("checkbox", { name: path }).check();
+  for (const path of paths) await page.getByRole("checkbox", { name: path }).check();
   await page.getByRole("button", { name: "Open selected files" }).click();
-  if ((page.viewportSize()?.width ?? 1280) <= 680) {
-    await page.locator(".mobile-bottom-nav").getByRole("button", { name: "Edit", exact: true }).click();
-  }
-  await expect(page.getByRole("heading", { name: path })).toBeVisible();
+  const nav = (page.viewportSize()?.width ?? 1280) <= 680
+    ? page.locator(".mobile-bottom-nav")
+    : page.locator(".desktop-workspace-nav");
+  await nav.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("heading", { name: paths[0] })).toBeVisible();
+}
+
+async function openComic(page, path = comicPath) {
+  await openComics(page, [path]);
 }
 
 async function startWorkspaceAction(page, label) {
@@ -538,11 +543,11 @@ test("individual metadata save locks workspace navigation until the archive writ
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await saveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
-  await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toBeDisabled();
-  await expect(nav.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
+  for (const label of ["Home", "Identify", "Tags", "Save"]) {
+    await expect(nav.getByRole("button", { name: label, exact: true })).toBeDisabled();
+  }
   releaseSave();
-  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeEnabled();
+  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeEnabled();
 });
 
 test("mobile Home navigation stays disabled during an individual metadata save", async ({ page }) => {
@@ -582,7 +587,7 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await saveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
-  await expect(nav.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeDisabled();
   releaseSave();
   await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeEnabled();
 });
@@ -603,7 +608,7 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   await renameStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
-  await expect(nav.getByRole("button", { name: "Move", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeDisabled();
   releaseRename();
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
 });
@@ -1505,7 +1510,7 @@ test("responsive workspace navigation replaces Actions with a labeled More overf
   await expect(page.locator(".bulk-action-control")).toHaveCount(0);
   await expect(page.locator(".advanced-actions-dropdown")).toHaveCount(0);
 
-  await openComic(page);
+  await openComics(page, [comicPath, secondComicPath]);
   await nav.getByRole("button", { name: "Home", exact: true }).click();
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
   await moreButton.click();
@@ -1552,8 +1557,9 @@ test("desktop workspace navigation shows the same five primary options without u
 test("mobile Move waits for file selection before opening its existing workspace", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, { secondComic: true });
-  await openComic(page);
+  await openComics(page, [comicPath, secondComicPath]);
   const nav = page.locator(".mobile-bottom-nav");
+  await nav.getByRole("button", { name: "Home", exact: true }).click();
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
 
   await moreButton.click();
