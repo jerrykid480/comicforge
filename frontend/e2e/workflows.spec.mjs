@@ -599,7 +599,7 @@ test("Auto Run uses configuration and activity panels without duplicating select
   await expect(autoRun.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(autoRun.locator(".auto-run-file-row")).toHaveCount(0);
   await expect(autoRun.getByText(comicPath, { exact: true })).toHaveCount(0);
-  await autoRun.getByRole("button", { name: "Start Auto Run" }).click();
+  await autoRun.getByRole("button", { name: "Start" }).click();
 
   await expect(autoRun.getByText("Run complete", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-summary")).toBeVisible();
@@ -618,7 +618,7 @@ test("Auto Run status labels are cleared when leaving its workspace", async ({ p
 
   const autoRun = page.getByRole("region", { name: "Auto Run" });
   await expect(autoRun).toBeVisible();
-  await autoRun.getByRole("button", { name: "Start Auto Run" }).click();
+  await autoRun.getByRole("button", { name: "Start" }).click();
 
   const fileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
   await expect(fileRow.locator(".auto-run-file-status")).toHaveText("Unmatched");
@@ -837,7 +837,7 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   const editor = page.getByRole("region", { name: "Bulk edit comics" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
-  await editor.getByRole("button", { name: "Apply to selected comics" }).click();
+  await editor.getByRole("button", { name: "Start" }).click();
   await saveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
@@ -878,7 +878,7 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   await startWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Rename");
-  await page.getByRole("button", { name: "Apply rename" }).click();
+  await page.getByRole("button", { name: "Start" }).click();
   const confirmation = page.getByRole("alertdialog", { name: "Rename selected comic files?" });
   await confirmation.getByRole("button", { name: "Rename Files" }).click();
   await renameStarted;
@@ -906,7 +906,7 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   const workspace = page.getByRole("region", { name: "Move selected comics" });
   await expect(workspace.getByText("Destination: Batman")).toBeVisible();
-  await workspace.getByRole("button", { name: /^Move/ }).click();
+  await workspace.getByRole("button", { name: "Start" }).click();
   const confirmation = page.getByRole("dialog", { name: "Move selected comics?" });
   if (await confirmation.count()) await confirmation.getByRole("button", { name: "Move comics" }).click();
   await moveStarted;
@@ -1367,7 +1367,7 @@ test("bulk edit uses the header X to close after saving without a Done button", 
   const editor = page.getByRole("region", { name: "Bulk edit comics" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
-  await editor.getByRole("button", { name: "Apply to selected comics" }).click();
+  await editor.getByRole("button", { name: "Start" }).click();
 
   await expect(editor.getByText("Bulk edit complete")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
@@ -1386,7 +1386,7 @@ test("bulk edit asks for confirmation before clearing a selected field", async (
   const editor = page.getByRole("region", { name: "Bulk edit comics" });
   await expect(editor).toBeVisible();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
-  await editor.getByRole("button", { name: "Apply to selected comics" }).click();
+  await editor.getByRole("button", { name: "Start" }).click();
 
   const confirmation = page.getByRole("alertdialog", { name: "Clear metadata fields?" });
   await expect(confirmation).toBeVisible();
@@ -1409,7 +1409,7 @@ test("rename previews filenames and requires confirmation before applying", asyn
   await manualFilename.fill("Batman Special Edition");
   await page.getByRole("button", { name: "Refresh preview" }).click();
   await expect(manualFilename).toHaveValue("Batman Special Edition");
-  await page.getByRole("button", { name: "Apply rename" }).click();
+  await page.getByRole("button", { name: "Start" }).click();
 
   const confirmation = page.getByRole("alertdialog", { name: "Rename selected comic files?" });
   await expect(confirmation).toBeVisible();
@@ -1577,7 +1577,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await picker.getByRole("button", { name: "Use this folder" }).click();
 
   await expect(workspace.getByText("Destination: Batman")).toBeVisible();
-  const moveButton = workspace.getByRole("button", { name: "Move 1 comic" });
+  const moveButton = workspace.getByRole("button", { name: "Start" });
   await expect(moveButton).toBeEnabled();
   await moveButton.click();
 
@@ -1596,7 +1596,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await expect(completed).toContainText("Moved");
   await expect(completed).toContainText("Moved to: Batman/Batman 001.cbz");
   await expect(completed.getByRole("button", { name: "Choose folder" })).toHaveCount(0);
-  await expect(workspace.getByRole("button", { name: /^Move/ })).toHaveCount(0);
+  await expect(workspace.getByRole("button", { name: "Start" })).toHaveCount(0);
   await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toHaveCount(0);
   await expect(page.locator(".selected-file-row")).toHaveCount(0);
   await workspace.getByRole("button", { name: "Close Move workspace" }).click();

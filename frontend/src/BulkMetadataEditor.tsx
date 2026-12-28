@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useActivity } from "./activity/ActivityContext";
 import ConfirmDialog from "./ConfirmDialog";
+import StartButton from "./components/actions/StartButton";
 import { CheckCircle2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { runBatch } from "./shared/batchProcessing";
@@ -227,9 +228,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
           {!finished && (
             <>
               <button className="secondary-button" onClick={onClose} disabled={saving}>Cancel</button>
-              <button className="primary-button" onClick={() => void applyChanges()} disabled={!selectedFields.size || saving}>
-                {saving ? "Saving..." : "Apply to selected comics"}
-              </button>
+              <StartButton onClick={applyChanges} disabled={!selectedFields.size || saving} loading={saving} loadingLabel="Applying..." />
             </>
           )}
         </footer>

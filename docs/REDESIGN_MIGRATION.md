@@ -17,6 +17,7 @@ This is a phased migration because the redesigned Home, Edit, Identify, action w
 ### Frontend
 
 Own presentation and interaction:
+- Shared workspace execution control: `frontend/src/components/actions/StartButton.tsx` owns the consistent Start label, primary-button presentation, disabled/loading state, and protection against repeated clicks while its handler is pending. Auto Run, Bulk Edit, Rename, and Move provide their own handlers and validation. Rename and Move retain their operation-specific confirmation dialogs; Bulk Edit retains its blank-field clearing confirmation. The component does not own business logic, API calls, navigation, or persistence.
 - Shared responsive navigation definitions, placement, More overflow, active/disabled states.
 - Home/file-selection panel and responsive workspace layout.
 - Metadata editor presentation, the five existing metadata groups, and local draft state.
