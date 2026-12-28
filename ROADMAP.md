@@ -1,3 +1,5 @@
+**Transferable workspace panel foundation:** Shared panel, heading, and scrollable-content primitives are established through Auto Run as the first consumer. Auto Run panel stacking responds to available container width. Activity Center remains the single owner of overall job progress; workspace content shows identification activity and results without duplicating job-level progress. Apply the shared primitives to Bulk Edit, Rename, Move, and Identify as those workspaces are redesigned, while keeping each workflow's controls and content specialized.
+
 **Identify workspace close control:** Use the shared icon-only X button style used elsewhere, retaining the accessible name and existing close behavior. Do not add a footer Cancel action or change Identify stage navigation.
 
 **Selected Files status-label layout correction, this PR:** Keep the filename/details column flexible, but do not apply its flex growth to the Auto Run status label. Status labels remain fully visible and separate from the inspection checkmark at desktop and mobile widths. Preserve existing selection controls, row behavior, paging, drawer, and swipe navigation.
