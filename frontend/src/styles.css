@@ -769,7 +769,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .selected-files-panel {
     position:fixed;
     inset:0 auto 0 0;
-    z-index:1001;
+    z-index:51;
     width:min(88vw, 360px);
     height:100dvh;
     max-height:100dvh;
@@ -784,7 +784,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     display:block;
     position:fixed;
     inset:0;
-    z-index:1000;
+    z-index:50;
     width:100%;
     height:100%;
     padding:0;
@@ -798,7 +798,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     position:fixed;
     left:0;
     top:50%;
-    z-index:999;
+    z-index:52;
     width:23px;
     height:104px;
     align-items:center;
