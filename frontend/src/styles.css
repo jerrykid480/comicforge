@@ -997,6 +997,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .auto-run-status-icon.changes, .auto-run-status-icon.queued { color:#f0b183; }
 .auto-run-status-icon.unmatched { color:#e5c27c; }
 .auto-run-status-icon.failed { color:#f29b9b; }
+.auto-run-file-status { flex:0 0 auto; max-width:90px; overflow:hidden; padding:3px 5px; border:1px solid #40506a; border-radius:5px; color:#aab7ca; font-size:calc(8px * var(--font-scale)); text-overflow:ellipsis; white-space:nowrap; }
+.auto-run-file-status.saved, .auto-run-file-status.unchanged { border-color:#347b5a; color:#83d7aa; }
+.auto-run-file-status.changes { border-color:#936137; color:#f0b183; }
+.auto-run-file-status.unmatched { border-color:#8c6d39; color:#e5c27c; }
+.auto-run-file-status.failed { border-color:#914d50; color:#f29b9b; }
+.auto-run-file-status.identifying { border-color:#936137; color:#f0b183; }
 .auto-run-spinner { animation:metadata-operation-spin 1s linear infinite; }
 .auto-run-summary { display:flex; flex-wrap:wrap; gap:7px 12px; margin-top:auto; padding:11px; border-top:1px solid #2d3b52; color:#aab7ca; font-size:calc(9px * var(--font-scale)); }
 .auto-run-summary strong { color:#e5eaf2; font-size:calc(12px * var(--font-scale)); }
