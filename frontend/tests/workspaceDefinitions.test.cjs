@@ -40,9 +40,9 @@ test("workspace definition validation rejects invalid panel counts and duplicate
   repeatedComponent.panels[1].componentIds = ["current-comic"];
   assert.ok(validateWorkspaceDefinitions([repeatedComponent]).some((error) => error.includes("places component more than once")));
 
-  const unknownComponent = structuredClone(WORKSPACE_DEFINITIONS[0]);
+  const unknownComponent = structuredClone(getWorkspaceDefinition("edit"));
   unknownComponent.panels[0].componentIds = ["activity"];
-  assert.ok(validateWorkspaceDefinitions([unknownComponent], new Set(["activity"])).length === 0);
+  assert.deepEqual(validateWorkspaceDefinitions([unknownComponent], new Set(["activity"])), []);
   assert.ok(validateWorkspaceDefinitions([unknownComponent], new Set()).some((error) => error.includes("unknown component")));
 
   const duplicateWorkspace = [WORKSPACE_DEFINITIONS[0], WORKSPACE_DEFINITIONS[0]];
