@@ -72,6 +72,23 @@ async function startWorkspaceAction(page, label) {
     .getByRole("menuitem", { name: label, exact: true }).click();
 }
 
+test("Edit Tags stays disabled until a comic is selected on desktop", async ({ page }) => {
+  await launchApp(page);
+  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeDisabled();
+  await openComic(page);
+  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeEnabled();
+});
+
+test("Edit Tags stays disabled until a comic is selected on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeDisabled();
+  await openComic(page);
+  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeEnabled();
+});
+
 async function launchApp(page, options = {}) {
   const state = {
     settings: {

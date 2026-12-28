@@ -1853,6 +1853,7 @@ function AppContent() {
       const disabled = workspaceNavigationLocked
         || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))
         || (option.id === "identify" && (!activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen))
+        || (option.id === "tags" && (!activeResultPath || !activeResult?.ok || !activeResult.inspection))
         || (option.id === "save" && (!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending))
         || (option.id === "start" && startDisabled)
         || (option.id === "refresh-preview" && (desktopSection === "rename" ? renameBusy || !bulkSelection.size : workspaceRefreshDisabled));

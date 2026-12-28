@@ -406,3 +406,6 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 
 
 **PR #449 live integration CI follow-up:** The full-stack metadata-save test now follows Edit-first startup. After opening a comic, it verifies the Edit contextual navigation and edits the already-visible metadata field directly, then saves through the canonical Save menu action. It continues to verify the persisted ComicInfo.xml metadata through the live API.
+
+
+**Edit Tags selection guard:** The Edit workspace Tags action is disabled until a valid comic is explicitly selected. The guard uses the active selected comic path and its successful inspection, not the first result fallback, so an empty or cleared selection cannot open tag actions against an unintended comic. Desktop and mobile browser regressions cover the disabled initial state and enabled selected-comic state. Frontend-only; no API, database, or archive behavior changes.
