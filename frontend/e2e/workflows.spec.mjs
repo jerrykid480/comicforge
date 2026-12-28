@@ -1127,9 +1127,13 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Series");
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Issues");
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Review");
+  const closeButton = workspace.getByRole("button", { name: "Close identification" });
+  await expect(closeButton).toHaveClass(/icon-button/);
+  await expect(closeButton).not.toContainText("Close");
+  await expect(closeButton.locator("svg")).toBeVisible();
 
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  await workspace.getByRole("button", { name: "Close identification" }).click();
+  await closeButton.click();
   await expect(workspace).toHaveCount(0);
   await expect(await workspaceOptionLocator(page, "Tags")).toBeVisible();
   await expect(await workspaceOptionLocator(page, "Identify")).toBeEnabled();

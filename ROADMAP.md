@@ -1,3 +1,5 @@
+**Identify workspace close control:** Use the shared icon-only X button style used elsewhere, retaining the accessible name and existing close behavior. Do not add a footer Cancel action or change Identify stage navigation.
+
 **Selected Files status-label layout correction, this PR:** Keep the filename/details column flexible, but do not apply its flex growth to the Auto Run status label. Status labels remain fully visible and separate from the inspection checkmark at desktop and mobile widths. Preserve existing selection controls, row behavior, paging, drawer, and swipe navigation.
 
 **Menu testing approach:** Treat menu order and placement as editable configuration, not workflow behavior. Unit tests cover canonical option metadata, unique IDs, marker validity, and generic responsive overflow semantics. Browser tests resolve an action whether it is in the primary row or More, then verify the action's behavior. Do not lock production menu order or fixed visible counts in workflow tests.

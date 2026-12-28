@@ -6,6 +6,7 @@ This is the current register of project decisions that should guide future work.
 
 | Topic | Decision | Status |
 |---|---|---|
+| Identify workspace dismissal | Use the shared icon-only X control used by other workspace and modal headers. Preserve the accessible name and existing close handler; do not add a text Close label or footer Cancel action. | Approved and implemented in this follow-up |
 | Selected Files row layout | Keep the filename/details column flexible, reserve natural width for Auto Run status labels, and keep the inspection checkmark separate. Status text must remain fully visible. Do not change selection controls, row activation, paging, the mobile drawer, or swipe navigation as part of layout fixes. | Approved and regression-tested in the Selected Files layout follow-up |
 | ComicVine request scheduling | Apply a persistent, endpoint-scoped rolling budget of 10 requests per 10 seconds and 200 requests per hour per normalized resource, matching the behavior observed in ComicTagger for a personal API key. Store request timestamps and a non-reversible API-key identity in the durable application database, not the disposable response cache. Count every outbound attempt, but not cache hits or coalesced requests. Keep adaptive provider backoff because the 10/10-second burst value is not an official ComicVine guarantee and other clients may share the key. | Approved and implemented in merged PR #403 |
 
