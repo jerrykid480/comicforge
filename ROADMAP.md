@@ -268,3 +268,6 @@ Frontend CI follow-up: update Playwright navigation setup for shared Edit contex
 
 
 Frontend CI follow-up: two mobile tests were corrected to use the Edit context already established by `openComic()`, rather than looking for a redundant Edit button. Home visibility, Tags submenu behavior, and save-time locking remain covered. Await full CI rerun.
+
+
+Live metadata-save integration coverage now targets Save in the canonical `.desktop-workspace-nav` instead of the retired detail toolbar. The real archive/API verification remains unchanged. Await full CI rerun.
