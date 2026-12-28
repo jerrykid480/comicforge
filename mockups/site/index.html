@@ -242,13 +242,16 @@ const current=()=>workspaceDefinitions[state.workspace];
 function orderedPanels(){const panels=current().panels;const ids=state.orders[state.workspace]||panels.map(p=>p.id);return ids.map(id=>panels.find(p=>p.id===id)).filter(Boolean)}
 function notify(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.remove("show"),1800)}
 function isNarrow(){return $("#workspaceStage").getBoundingClientRect().width<=700}
-function selectPanel(id){const panels=orderedPanels();if(!panels.some(p=>p.id===id))return;state.active[state.workspace]=id;renderPanels();renderInspector()}
-function renderPanels(){
+function selectPanel(id){const panels=orderedPanels();if(!panels.some(p=>p.id===id))return;state.active[state.workspace]=id;renderPanels(false);renderInspector()}
+function renderPanels(rebuild=true){
  const def=current(),panels=orderedPanels();const narrow=isNarrow();const active=state.active[state.workspace]||panels[0].id;
  $("#workspaceEyebrow").textContent=def.eyebrow;$("#workspaceTitle").textContent=def.title;$("#workspaceSubtitle").textContent=def.subtitle;$("#headerAction").textContent=def.action;$("#footerNote").textContent=def.footer;
  $("#workspaceTabs").innerHTML=panels.map((p,i)=>'<button type="button" role="tab" aria-selected="'+(p.id===active)+'" class="'+(p.id===active?'active':'')+'" data-panel-tab="'+p.id+'"><span class="tab-index">'+(i+1)+'</span>'+p.short+'</button>').join("");
- $("#workspaceBody").innerHTML=panels.map((p,i)=>'<section class="workspace-panel '+(p.id===active?'is-active':'')+'" data-panel-id="'+p.id+'" data-area="'+p.area+'" role="tabpanel" '+(narrow&&p.id!==active?'hidden':'')+'><div class="panel-head"><strong>'+p.title+'</strong><span class="panel-id">'+p.id+'</span></div><div class="panel-content">'+p.html+'</div></section>').join("");
- $("#workspaceBody").dataset.layout=def.panels.length===1?"single":"multi";
+ if(rebuild){
+  $("#workspaceBody").innerHTML=panels.map(p=>'<section class="workspace-panel" data-panel-id="'+p.id+'" data-area="'+p.area+'" role="tabpanel"><div class="panel-head"><strong>'+p.title+'</strong><span class="panel-id">'+p.id+'</span></div><div class="panel-content">'+p.html+'</div></section>').join("");
+  $("#workspaceBody").dataset.layout=def.panels.length===1?"single":"multi";
+ }
+ panels.forEach(p=>{const el=$("#workspaceBody").querySelector('[data-panel-id="'+p.id+'"]');if(el){el.hidden=narrow&&p.id!==active;el.classList.toggle("is-active",p.id===active)}});
  $("#workspaceTabs").querySelectorAll("[data-panel-tab]").forEach(b=>b.onclick=()=>selectPanel(b.dataset.panelTab));
  $("#prevPanel").disabled=panels.length<2;$("#nextPanel").disabled=panels.length<2;
  $("#deviceCaption").textContent=narrow?"Narrow workspace • swipe or tap a panel tab":"Wide workspace • panels arranged together";
@@ -260,7 +263,7 @@ function renderInspector(){
  $("#elementList").querySelectorAll("[data-order-up],[data-order-down]").forEach(b=>b.onclick=()=>{const ids=orderedPanels().map(p=>p.id),id=b.dataset.orderUp||b.dataset.orderDown,index=ids.indexOf(id),next=index+(b.dataset.orderUp?-1:1);if(next<0||next>=ids.length)return;[ids[index],ids[next]]=[ids[next],ids[index]];state.orders[state.workspace]=ids;renderPanels();renderInspector();notify("Narrow-screen panel order updated")});
 }
 function setWorkspace(id){state.workspace=id;const panels=orderedPanels();if(!panels.some(p=>p.id===state.active[id]))state.active[id]=panels[0].id;$("#workspacePicker").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.workspace===id));renderPanels();renderInspector()}
-function setSize(size){state.size=size;$("#previewDevice").dataset.size=size;document.querySelectorAll("[data-size]").forEach(b=>{if(b.tagName==="BUTTON")b.classList.toggle("active",b.dataset.size===size)});requestAnimationFrame(()=>{renderPanels();renderInspector()})}
+function setSize(size){state.size=size;$("#previewDevice").dataset.size=size;document.querySelectorAll("[data-size]").forEach(b=>{if(b.tagName==="BUTTON")b.classList.toggle("active",b.dataset.size===size)});requestAnimationFrame(()=>{renderPanels(false);renderInspector()})}
 function stepPanel(delta){const panels=orderedPanels(),index=panels.findIndex(p=>p.id===(state.active[state.workspace]||panels[0].id));selectPanel(panels[(index+delta+panels.length)%panels.length].id)}
 $("#workspacePicker").querySelectorAll("button").forEach(b=>b.onclick=()=>setWorkspace(b.dataset.workspace));
 document.querySelectorAll(".device-picker [data-size]").forEach(b=>b.onclick=()=>setSize(b.dataset.size));
@@ -269,7 +272,7 @@ let pointerStart=null;
 $("#workspaceStage").addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;pointerStart={x:e.clientX,y:e.clientY}});
 $("#workspaceStage").addEventListener("pointerup",e=>{if(!pointerStart)return;const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;pointerStart=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2)stepPanel(dx<0?1:-1)});
 $("#workspaceStage").addEventListener("keydown",e=>{if(e.key==="ArrowRight"){stepPanel(1)}else if(e.key==="ArrowLeft"){stepPanel(-1)}});
-const resizeObserver=new ResizeObserver(()=>{renderPanels()});resizeObserver.observe($("#workspaceStage"));
+const resizeObserver=new ResizeObserver(()=>{renderPanels(false)});resizeObserver.observe($("#workspaceStage"));
 setWorkspace("autorun");setSize("desktop");
 </script>
 </body>
