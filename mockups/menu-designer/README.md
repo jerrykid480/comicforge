@@ -7,7 +7,7 @@ This directory contains a development-only reference package for designing and m
 ## Files
 
 - [DESIGN_SPEC.md](./DESIGN_SPEC.md): The contract for recreating the interactive designer consistently.
-- [menu-config.json](./menu-config.json): The navigation baseline derived from the current production implementation, plus proposed adaptive-layout settings. It distinguishes current behavior from proposed behavior.
+- [menu-config.json](./menu-config.json): The canonical menu option library, section references, action contracts, responsive preferences and legacy ID aliases. It distinguishes mockup design state from production behavior.
 - [ACTION_CATALOG.md](./ACTION_CATALOG.md): Existing navigation actions, behavior, and availability conditions verified against the current source.
 - [DECISIONS.md](./DECISIONS.md): Approved design principles, current implementation facts, and unresolved implementation work.
 
@@ -21,6 +21,12 @@ This directory contains a development-only reference package for designing and m
 6. Keep designer edits separate from production implementation. A visual edit is a proposal until the user approves it.
 7. When a menu design is approved, update this directory and the relevant project records in the same PR as any production implementation.
 
+## Canonical library and future production migration
+
+`menu-config.json` is the single design-time source of truth for option definitions. Add or edit an option once in `optionLibrary`, then reference its ID from any section. Do not add duplicate definitions to represent reuse in another context. Keep context-specific disabled conditions in that section's `optionOverrides`.
+
+When production implementation is approved, migrate the definitions into the frontend navigation layer and bind action IDs to existing application handlers. Keep backend domain operations and APIs in the backend. Desktop and mobile should consume the same frontend definitions. Retire duplicate production menu definitions only after tests verify parity. This future migration is documented in `DESIGN_SPEC.md` and `DECISIONS.md`.
+
 ## CI and build isolation
 
 The repository's current `.github/workflows/ci.yml` classifies `mockups/*` as documentation-only. Changes confined to this directory still run repository-integrity and change-detection checks, but do not trigger application test/build jobs, Compose validation, or Docker image builds.
@@ -29,4 +35,4 @@ Keep all designer assets and documentation inside `mockups/menu-designer/`. Do n
 
 ## Status
 
-The package documents the current navigation and the proposed shared adaptive-menu model. It does not itself change ComicForge navigation. The designer is intended to be rendered interactively in ChatGPT, not shipped as a web application.
+The package now contains one canonical option definition per menu option. Sections reference option IDs, and context-specific conditions are stored separately. The action registry is descriptive only. This remains a mockup design artifact and does not change ComicForge navigation. The designer is intended to be rendered interactively in ChatGPT, not shipped as a web application.

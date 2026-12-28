@@ -41,9 +41,10 @@ Every section has:
 - Stable unique `id`.
 - Human-readable `name`.
 - Short `purpose`.
-- `order`.
+- `order` among sections.
 - `context` describing when the section is active.
-- `optionIds` in display order.
+- `optionIds` in display order, referencing canonical definitions in `optionLibrary`.
+- Optional `optionOverrides` keyed by option ID for context-specific availability or presentation differences. Overrides must not redefine the action.
 - `visibility` rules.
 - Desktop and mobile eligibility.
 - Optional active-state identifier.
@@ -54,20 +55,20 @@ Sections must be addable, editable, reorderable and removable in the designer. R
 
 ## 5. Option model
 
-Every option has:
+Every canonical menu option has one definition in `optionLibrary` and has:
 
 - Stable unique `id`.
 - `label`.
 - `icon` (Lucide kebab-case name).
-- `sectionId`.
+- No owning `sectionId`: a definition can be reused by multiple sections.
 - `actionId`, referring to a registered action.
-- `order`.
+- No owning `order`: each section controls display order through its `optionIds` array.
 - `description`.
 - `visibility` or availability conditions.
-- `disabledWhen` conditions where applicable.
+- Default availability metadata; section-specific `disabledWhen` conditions belong in `sections[].optionOverrides[optionId]`.
 - Desktop and mobile eligibility.
 - `overflowEligible`.
-- `priority` for choosing what remains visible when space is constrained.
+- Optional `priority` for tie-breaking when space is constrained; configured section order remains the default.
 
 Options invoke registered application actions. The designer must not create arbitrary executable code or claim that an action exists when it is not present in the verified action catalog.
 
@@ -143,9 +144,13 @@ Use a versioned JSON document with:
 - `schemaVersion`
 - `status`
 - `responsiveSettings`
-- `sections`
-- `options`
-- `registeredActions` (identifiers and references only, not executable source)
+- `sections` containing ordered `optionIds` references and context-specific overrides
+- `optionLibrary`, containing each canonical option exactly once
+- `actionRegistry`, containing stable action contracts and implementation status, never executable source
+- `headerControls`, referencing canonical option IDs for Activity Center and Settings
+- `idAliases`, mapping retired duplicate IDs to canonical IDs during migration
+
+A canonical option definition owns its stable ID, label, icon, action ID, description and layout eligibility. A section owns placement and context-specific conditions. The action registry owns action identity and its eventual production binding. Never duplicate option definitions to express placement in another menu. Never treat a design-contract action ID as an executable function.
 
 Keep stable IDs across edits. Use explicit status labels to distinguish verified current behavior from proposed target behavior. Do not convert a proposal into a claim about production behavior.
 
@@ -178,7 +183,21 @@ At the start of a new conversation:
 - Clearly label unsaved proposals.
 - Ask only for genuinely missing decisions.
 
-## 12. Explicit non-goals
+## 12. Production migration requirements
+
+The eventual production migration must:
+- Treat `optionLibrary` as the approved migration source, preserving canonical IDs, labels, icons and action IDs.
+- Place the production library in the frontend navigation layer, not in a backend menu-definition service. Backend APIs remain responsible for domain operations and authorization.
+- Bind action IDs to existing frontend handlers and backend APIs, preserving current behavior rather than reimplementing operations.
+- Use one shared definition for desktop and mobile, with section references and context-specific availability overrides.
+- Keep Activity Center and Settings as header controls unless explicitly approved otherwise.
+- Implement responsive fitting and generated More behavior in the production renderer, with the mockup's 5/3 preferences as initial targets.
+- Retire duplicate menu definitions after consumers have migrated, so there is one production source of truth.
+- Add regression tests for option uniqueness, section references, action bindings, disabled conditions, desktop/mobile parity, ordering, and overflow.
+- Update the roadmap, action catalog and technical decisions in the same production PR.
+- Verify all existing handlers, API calls, tests, CI and repository integrity before reporting completion.
+
+## 13. Explicit non-goals
 
 - No production route or UI for the designer.
 - No runtime import from ComicForge.

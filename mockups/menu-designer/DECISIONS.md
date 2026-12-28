@@ -5,7 +5,7 @@
 1. The Visual Menu Designer is a development aid recreated interactively in ChatGPT. It is not a feature in the ComicForge application.
 2. Store its reusable specification, menu baseline, action catalog and decisions under `mockups/menu-designer/`.
 3. Keep all files for this tool under `mockups/` so the current CI classifier treats changes as documentation-only.
-4. Maintain one shared menu-option definition for desktop and mobile in the target design.
+4. Maintain one canonical option library. Sections reference stable option IDs, and desktop/mobile reuse those same definitions.
 5. Use named sections/contexts so options, availability and behavior are easy to manage.
 6. Preferred visible option counts are five for wide desktop and three for mobile. Actual visible counts must adapt to available width.
 7. Overflow options are automatically grouped under More, preserving order and action behavior.
@@ -27,6 +27,15 @@
 - Actions mode reuses the existing comic list for multi-selection.
 - The current production implementation uses separate desktop and mobile navigation render paths.
 
+## Canonical option library decision
+
+- Each menu option is defined once in `menu-config.json` under `optionLibrary`, with a stable ID, label, icon, action ID, description and layout eligibility.
+- Sections contain ordered references to option IDs, not copied option records.
+- Context-specific disabled conditions belong to section-level overrides. They do not create duplicate option definitions or change the option's action.
+- `actionRegistry` is a design-time catalog of action contracts only. It is not executable code and does not claim that a production registry exists.
+- Activity Center and Settings are represented by canonical library entries but remain in the separate header-control placement list.
+- Legacy duplicate IDs are mapped to canonical IDs through `idAliases`.
+
 ## Implementation status
 
 - The mockup now displays up to five desktop options and three mobile options, placing the remaining options in an automatically generated More menu while preserving order and action behavior.
@@ -34,6 +43,11 @@
 - The production application still uses its existing separate desktop and mobile navigation paths. Shared definitions and adaptive More overflow are not implemented in production.
 - The ChatGPT Visual Menu Designer itself is recreated per conversation from this package.
 - A production action registry corresponding to the designer's stable action IDs remains outstanding.
+- The canonical library currently lives in the mockup design package only. Production migration is planned for the frontend navigation layer after design approval.
+
+## Production migration requirements
+
+When the mockup is approved for implementation, migrate the canonical library into a frontend navigation module. Reuse existing action handlers and backend APIs, do not move presentation definitions into the backend. Both desktop and mobile must consume the same option definitions. Add regression tests and update the relevant project roadmap and technical records in the same PR. Remove duplicate production menu definitions only after all consumers have migrated and parity is verified.
 
 ## Change control
 
