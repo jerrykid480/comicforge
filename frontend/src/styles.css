@@ -620,6 +620,10 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .selected-file-row .selected-file:hover { background:#202d43; }
 .bulk-edit-modal { width:min(1040px,100%); max-height:min(900px,calc(100vh - 48px)); }
 .bulk-edit-guidance { padding:13px 24px; border-bottom:1px solid #29364d; color:#aab7ca; background:#172338; font-size:calc(11px * var(--font-scale)); line-height:1.55; }
+.bulk-edit-tabs { display:flex; flex:0 0 auto; gap:5px; margin:0; padding:8px 18px 0; border-bottom:1px solid #29364d; overflow-x:auto; scrollbar-width:thin; }
+.bulk-edit-tabs button { flex:0 0 auto; min-height:38px; padding:8px 11px; border:1px solid transparent; border-radius:7px 7px 0 0; color:#9ba9bd; background:transparent; font:600 calc(11px * var(--font-scale)) "DM Sans",sans-serif; white-space:nowrap; cursor:pointer; }
+.bulk-edit-tabs button.active { border-color:#8b603d; border-bottom-color:#111b2d; color:#ffd0a9; background:#d9773518; }
+.bulk-edit-tabs button:disabled { cursor:wait; }
 .bulk-edit-fields { min-height:0; padding:16px 24px; overflow-y:auto; }
 .bulk-edit-group + .bulk-edit-group { margin-top:20px; padding-top:16px; border-top:1px solid #29364d; }
 .bulk-edit-group h3 { margin:0 0 10px; color:#e2e8f0; font:700 calc(13px * var(--font-scale)) Manrope,sans-serif; }
