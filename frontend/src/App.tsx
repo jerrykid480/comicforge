@@ -85,6 +85,7 @@ function AppContent() {
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
   const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [mobileMoveOpen, setMobileMoveOpen] = useState(false);
   const [desktopSection, setDesktopSection] = useState<"edit" | "auto-run" | "bulk-edit" | "rename" | "move">("edit");
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
@@ -476,6 +477,7 @@ function AppContent() {
     setDesktopSection("edit");
     setMobileNavActive("edit");
     setMoreMenuOpen(false);
+    setMobileMoveOpen(false);
     setMobileFilesOpen(false);
     setEditTagsMenuOpen(false);
     setBulkSelection(new Set());
@@ -1783,13 +1785,13 @@ function AppContent() {
   mobileBackStateRef.current = {
     identifyOpen, coverLightboxOpen, renameFormatEditorOpen, pickerMode,
     settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
-    renameOpen, bulkEditOpen, autoRunOpen, activityOpen, moreMenuOpen,
+    renameOpen, bulkEditOpen, autoRunOpen, activityOpen, moreMenuOpen, mobileMoveOpen,
     editTagsMenuOpen, mobileNavActive, mobileFilesOpen, workspaceNavigationLocked,
     cancelIdentification, returnToEditWorkspace,
     setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
     setSettingsOpen, setPendingSelectionPath, setPendingOpenRequest,
     setConfirmDialog, setRenameOpen, setBulkEditOpen, setAutoRunOpen,
-    setActivityOpen, setMoreMenuOpen, setEditTagsMenuOpen,
+    setActivityOpen, setMoreMenuOpen, setMobileMoveOpen, setEditTagsMenuOpen,
     setMobileNavActive, setMobileFilesOpen,
   };
 
@@ -1811,7 +1813,7 @@ function AppContent() {
         || state.pickerMode || state.settingsOpen || state.pendingSelectionPath
         || state.pendingOpenRequest || state.confirmDialog || state.renameOpen
         || state.bulkEditOpen || state.autoRunOpen || state.activityOpen
-        || state.moreMenuOpen || state.editTagsMenuOpen
+        || state.moreMenuOpen || state.mobileMoveOpen || state.editTagsMenuOpen
         || (state.mobileNavActive === "edit" && !state.mobileFilesOpen)
       );
       // Only keep the user inside the app when there is another in-app view
@@ -1832,6 +1834,7 @@ function AppContent() {
       else if (state.autoRunOpen) state.setAutoRunOpen(false);
       else if (state.activityOpen) state.setActivityOpen(false);
       else if (state.moreMenuOpen) state.setMoreMenuOpen(false);
+      else if (state.mobileMoveOpen) state.setMobileMoveOpen(false);
       else if (state.editTagsMenuOpen) state.setEditTagsMenuOpen(false);
       else if (state.mobileNavActive === "edit" && !state.mobileFilesOpen) {
         state.setMobileFilesOpen(true);
@@ -2412,7 +2415,7 @@ function AppContent() {
         <nav className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`} aria-label="Mobile navigation">
           {mobileNavActive === "edit" ? (
             <>
-              {!editTagsMenuOpen && renderMenuOptionButton("home", workspaceNavigationLocked, () => handleWorkspaceAction("home"))}
+              {!editTagsMenuOpen && renderMenuOptionButton("home", workspaceNavigationLocked)}
               {renderEditActionButtons()}
             </>
           ) : renderWorkspaceNavigation()}
@@ -2654,13 +2657,13 @@ function AppContent() {
           </section>
         </div>
       )}
-      {!isDesktop && desktopSection === "move" && (
-        <div className="modal-backdrop move-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) returnToEditWorkspace(); }}>
+      {!isDesktop && mobileMoveOpen && desktopSection === "move" && (
+        <div className="modal-backdrop move-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setMobileMoveOpen(false); }}>
           <MoveWorkspace
             modal
             paths={selectedBulkPaths}
             pendingCount={selectedPendingMetadataCount}
-            onClose={returnToEditWorkspace}
+            onClose={() => setMobileMoveOpen(false)}
             onMoved={handleMovedComics}
             onOperationBusyChange={handleWorkspaceOperationBusyChange}
           />
