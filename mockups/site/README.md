@@ -82,10 +82,12 @@ The shared shell should receive a workspace definition that identifies its heade
 
 ### Edit
 
-- Edit is included as a selectable workspace in the mockup.
-- It uses one full-area **Comic Metadata** panel. The five metadata groups, **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**, are tabs inside that panel, matching the established Edit grouping.
-- Switching metadata groups changes the content within the same panel. These group tabs are not workspace panels and do not participate in the shared panel swipe navigation.
-- The sample fields are illustrative. Preserve the production metadata contract and field-specific controls when mapping the real Edit workspace.
+- Edit remains a one-panel workspace with one full-area **Comic Metadata** panel. It does not display workspace panel tabs, pager controls, or swipe navigation.
+- The single panel now reflects the production Edit interface and visual language: comic identity header, metadata source color legend, five horizontal metadata-group tabs, two-column field layout, dark input/select/textarea controls, field-level helper controls, and the compact save footer.
+- The five groups retain the production order and names: **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**. Switching groups changes only the content inside the same panel.
+- The sample field inventory follows the backend ComicInfo metadata contract, including the Issue fields, all seven credit roles, story/content fields, notes and source fields, and technical metadata. The production-only **Official series name** editor is shown as a contextual field under Series. Page count is read-only; front-cover replacement and page-level metadata are represented in Technical & Pages.
+- Existing/new/replaced metadata colors and unsaved-change indicators are represented in the mockup. The controls demonstrate local presentation only: Save, cover replacement, ComicVine preference controls, and field edits do not call APIs or write archive metadata.
+- Sample values are fictional. Production metadata behavior, field options, validation, proposal selection, cover workflows, and save semantics remain owned by the real Edit implementation and are not reproduced as working backend operations in this static prototype.
 
 ### Bulk Edit
 
@@ -160,6 +162,7 @@ These are intentionally not decided by this mockup and must be answered during p
 The mockup is a standalone HTML page with no build step. Validate it by opening `index.html` in a browser and checking:
 
 - All six workspace examples can be selected, including Edit.
+- Edit remains a one-panel workspace at every preview width, with its five internal metadata tabs and production-style editable fields.
 - Desktop shows both panels for two-panel workspaces.
 - Narrow preview shows panel one as one complete screen and panel two as the other complete screen, with tabs and swipe navigation between those two screens only.
 - Identify’s Series, Issue, and Final Review stages stay inside panel two. Edit’s five metadata groups stay inside its single panel.
