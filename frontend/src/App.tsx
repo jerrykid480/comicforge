@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } fr
 import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, getResponsiveWorkspaceMenu, type MenuOptionId } from "./navigation/menuOptionLibrary";
+import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import MoveWorkspace from "./MoveWorkspace";
@@ -485,27 +486,59 @@ function AppContent() {
     if (fallbackIndex >= 0) setSelectedResultsPage(Math.floor(fallbackIndex / selectedResultsPageSize));
   }
 
-  function handleWorkspaceAction(action: WorkspaceAction) {
-    if (workspaceNavigationLocked) return;
-    const actionId = MENU_OPTION_LIBRARY[action].actionId;
-    if (actionId === "navigate-home") {
-      setMobileNavActive("home");
-      setMoreMenuOpen(false);
-      setMobileFilesOpen(true);
-      setEditTagsMenuOpen(false);
-      return;
-    }
-    if (actionId === "navigate-edit") {
-      returnToEditWorkspace();
-      return;
-    }
+  function activateWorkspaceAction(action: "auto-run" | "bulk-edit" | "rename" | "move") {
     setMoreMenuOpen(false);
     setMobileNavActive("home");
     setMobileFilesOpen(true);
     setEditTagsMenuOpen(false);
-    const workspaceAction = action as "auto-run" | "bulk-edit" | "rename" | "move";
-    setDesktopSection(workspaceAction);
-    startSelectedBulkAction(workspaceAction);
+    setDesktopSection(action);
+    startSelectedBulkAction(action);
+    setMobileMoveOpen(action === "move" && !isDesktop && selectedBulkCount > 0);
+  }
+
+  const menuActionRegistry = createMenuActionRegistry({
+    "navigate-home": () => {
+      setMobileNavActive("home");
+      setMoreMenuOpen(false);
+      setMobileMoveOpen(false);
+      setMobileFilesOpen(true);
+      setEditTagsMenuOpen(false);
+    },
+    "navigate-edit": returnToEditWorkspace,
+    "start-identification": () => { void startIdentify(); },
+    "open-edit-tags-context": () => setEditTagsMenuOpen(true),
+    "save-active-metadata": () => setEditSaveRequest((current) => current + 1),
+    "navigate-back": () => setEditTagsMenuOpen(false),
+    "reject-active-metadata-changes": () => {
+      setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" }));
+      setEditTagsMenuOpen(false);
+    },
+    "clear-active-comicinfo-tags": () => {
+      setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" }));
+      setEditTagsMenuOpen(false);
+    },
+    "delete-active-comicinfo-xml": () => {
+      setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" }));
+      setEditTagsMenuOpen(false);
+    },
+    "start-auto-run": () => activateWorkspaceAction("auto-run"),
+    "open-bulk-edit": () => activateWorkspaceAction("bulk-edit"),
+    "open-rename": () => activateWorkspaceAction("rename"),
+    "open-move": () => activateWorkspaceAction("move"),
+    "open-settings": () => {
+      setSettingsOpen(true);
+      setSettingsTab("cache");
+      void loadCacheStats();
+    },
+    "toggle-overflow-menu": () => setMoreMenuOpen((open) => !open),
+  });
+
+  const runMenuOption = (optionId: MenuOptionId) => {
+    dispatchMenuAction(menuActionRegistry, MENU_OPTION_LIBRARY[optionId].actionId);
+  };
+
+  function handleWorkspaceAction(action: WorkspaceAction) {
+    runMenuOption(action);
   }
   const handleMetadataDraftChange = useCallback((path: string, draft: PendingMetadataDraft | null) => {
     setPendingMetadataChanges((current) => {
@@ -1710,7 +1743,7 @@ function AppContent() {
         <button type="button" className={moreMenuOpen || overflow.some((option) => option.id === desktopSection) ? "active" : ""}
           aria-haspopup="menu" aria-expanded={moreMenuOpen}
           aria-current={overflow.some((option) => option.id === desktopSection) ? "page" : undefined}
-          disabled={workspaceNavigationLocked} onClick={() => setMoreMenuOpen((open) => !open)}>
+          disabled={workspaceNavigationLocked} onClick={() => runMenuOption("more")}>
           <MoreIcon size={18} /><span>{MORE_MENU_PRESENTATION.label}</span>
         </button>
         {moreMenuOpen && <div className="workspace-more-menu" role="menu" aria-label="More workspace options">
@@ -1722,24 +1755,24 @@ function AppContent() {
 
   const SettingsMenuIcon = MENU_OPTION_LIBRARY.settings.icon;
 
-  const renderMenuOptionButton = (optionId: MenuOptionId, disabled: boolean, onClick: () => void) => {
+  const renderMenuOptionButton = (optionId: MenuOptionId, disabled: boolean) => {
     const option = MENU_OPTION_LIBRARY[optionId];
     const Icon = option.icon;
-    return <button type="button" disabled={disabled} onClick={onClick}><Icon size={18} /><span>{option.label}</span></button>;
+    return <button type="button" disabled={disabled} onClick={() => runMenuOption(optionId)}><Icon size={18} /><span>{option.label}</span></button>;
   };
 
   const renderEditActionButtons = () => editTagsMenuOpen ? (
     <>
-      {renderMenuOptionButton("back", workspaceNavigationLocked, () => setEditTagsMenuOpen(false))}
-      {renderMenuOptionButton("reject-changes", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending, () => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "reject" })); setEditTagsMenuOpen(false); })}
-      {renderMenuOptionButton("clear-all-tags", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending, () => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "clear" })); setEditTagsMenuOpen(false); })}
-      {renderMenuOptionButton("delete-xml", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml", () => { setTagsActionRequest((current) => ({ id: (current?.id ?? 0) + 1, action: "delete" })); setEditTagsMenuOpen(false); })}
+      {renderMenuOptionButton("back", workspaceNavigationLocked)}
+      {renderMenuOptionButton("reject-changes", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending)}
+      {renderMenuOptionButton("clear-all-tags", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml" || savingAllPending)}
+      {renderMenuOptionButton("delete-xml", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || activeResult.inspection.metadata_source !== "ComicInfo.xml")}
     </>
   ) : (
     <>
-      {renderMenuOptionButton("identify", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy, () => { void startIdentify(); })}
-      {renderMenuOptionButton("tags", workspaceNavigationLocked, () => setEditTagsMenuOpen(true))}
-      {renderMenuOptionButton("save", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending, () => setEditSaveRequest((current) => current + 1))}
+      {renderMenuOptionButton("identify", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy)}
+      {renderMenuOptionButton("tags", workspaceNavigationLocked)}
+      {renderMenuOptionButton("save", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending)}
     </>
   );
 
@@ -1991,7 +2024,7 @@ function AppContent() {
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
           <ActivityCenter />
           <nav className="menu-actions" aria-label="Main menu">
-            <button className="icon-button header-icon-button" aria-label={MENU_OPTION_LIBRARY.settings.label} title={MENU_OPTION_LIBRARY.settings.label} disabled={workspaceNavigationLocked} onClick={() => { setSettingsOpen(true); setSettingsTab("cache"); void loadCacheStats(); }}><SettingsMenuIcon size={18} /></button>
+            <button className="icon-button header-icon-button" aria-label={MENU_OPTION_LIBRARY.settings.label} title={MENU_OPTION_LIBRARY.settings.label} disabled={workspaceNavigationLocked} onClick={() => runMenuOption("settings")}><SettingsMenuIcon size={18} /></button>
           </nav>
         </header>
 

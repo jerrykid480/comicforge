@@ -48,7 +48,7 @@
 - The obsolete Actions navigation context, file-toolbar Actions dropdown and Start button are removed. Directly selecting a multi-file workspace enables selection in the existing file list. Select All and Clear Selection are shown only in those workspaces.
 - The renderer currently uses desktop/mobile breakpoints and the agreed 5/3 caps. Pixel-by-pixel width measurement is not implemented.
 - The ChatGPT Visual Menu Designer itself is recreated per conversation from this package.
-- Production action contracts are bound by the frontend workspace dispatcher to existing operations. The backend continues to own domain operations and APIs.
+- `frontend/src/navigation/menuActionRegistry.ts` is the runtime action registry. App and Activity Center bind stable action IDs to existing component handlers, and dispatch fails loudly when a visible option has no handler. The backend continues to own domain operations and APIs.
 
 ## Production migration record
 

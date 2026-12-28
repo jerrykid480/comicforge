@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, CircleAlert, Clock3, ChevronDown, ChevronRight, X } from "lucide-react";
 import { MENU_OPTION_LIBRARY } from "../navigation/menuOptionLibrary";
+import { createMenuActionRegistry, dispatchMenuAction } from "../navigation/menuActionRegistry";
 
 const ActivityIcon = MENU_OPTION_LIBRARY["activity-center"].icon;
 import { useActivity } from "./ActivityContext";
@@ -30,6 +31,7 @@ export default function ActivityCenter(){
  const [jobDetails,setJobDetails]=useState<Record<string,JobSnapshot>>({});
  const [loadingJobs,setLoadingJobs]=useState<Record<string,boolean>>({});
  const [jobErrors,setJobErrors]=useState<Record<string,string>>({});
+ const menuActionRegistry=createMenuActionRegistry({ "open-activity-center":()=>{setOpen(true);void refreshActivities();} });
  const active=activities.filter(a=>a.status==="running");
  const autoRunHistory=activities.filter(a=>a.id.startsWith("auto-run-")&&a.status!=="running");
  const otherCompleted=activities.filter(a=>a.status!=="running"&&!a.id.startsWith("auto-run-"));
@@ -123,7 +125,7 @@ export default function ActivityCenter(){
   </article>;
  };
  return <>
- <button type="button" className={`activity-summary${activeCount?" is-running":""}`} onClick={()=>{setOpen(true);void refreshActivities();}} aria-label={`Open ${MENU_OPTION_LIBRARY["activity-center"].label}. ${activeCount?operationLabel:"No active operations"}`}>
+ <button type="button" className={`activity-summary${activeCount?" is-running":""}`} onClick={()=>dispatchMenuAction(menuActionRegistry,MENU_OPTION_LIBRARY["activity-center"].actionId)} aria-label={`Open ${MENU_OPTION_LIBRARY["activity-center"].label}. ${activeCount?operationLabel:"No active operations"}`}>
   <ActivityIcon size={16}/><span>{activeCount?operationLabel:"Activity"}</span><strong>{activeCount?`${activeCount} running`:needsAttention?`${needsAttention} need attention`:"No active work"}</strong>{latest?.progress!==null&&latest?.progress!==undefined&&<span className="activity-summary-percent">{latest.progress}%</span>}
  </button>
  {open&&createPortal(<div className="modal-backdrop activity-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
