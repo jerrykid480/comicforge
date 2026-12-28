@@ -29,13 +29,14 @@ The number of panels is a workspace-level decision. Do not create extra panels j
 - The content area uses the full remaining space below the header.
 - At wide widths, a two-panel workspace displays both panels together. Their relative widths may be configured where content needs justify it, but both belong to the same shared layout model.
 - At narrow widths, a two-panel workspace displays one panel at a time with a clear indication of the active panel and the available alternate panel.
-- Swiping left/right and selecting a tab change the active panel. The user must also be able to navigate without a touch gesture, such as by selecting the panel tab or using keyboard-accessible controls.
+- Swiping left/right and selecting a workspace panel tab change the active panel as one complete unit. All controls, cards, lists, and other content assigned to a panel stay together on that panel screen. The user must also be able to navigate without a touch gesture, such as by selecting the panel tab or using keyboard-accessible controls.
+- Internal navigation inside a panel, such as Identify’s three stages or Edit’s five metadata groups, changes only that panel’s content. It must never create additional workspace swipe destinations.
 - Switching panels must preserve panel state and user-entered values. Do not destroy and recreate panel content simply because the user changed tabs.
 - Each panel manages its own internal scrolling when its content exceeds the available height. The overall workspace should not become a stack of independently scrolling page regions.
 - The header and any truly persistent workspace-level controls remain available when switching panels.
 - Avoid duplicate controls or status information. In particular, Auto Run's overall job progress belongs in Activity Center. Do not add a second progress bar or duplicate job-level percentage inside the Auto Run workspace.
 
-The exact responsive breakpoint, panel proportions, transition animation, and final tab styling remain implementation/design details to verify against the real application shell and available workspace dimensions. The prototype's preview widths and threshold are illustrative, not approved production constants.
+The mockup determines wide/narrow presentation from the workspace container width. The exact production breakpoint, panel proportions, transition animation, and final tab styling remain implementation/design details to verify against the real application shell and available workspace dimensions. In the mockup, swipe gestures are recognized only when they begin and end within the same workspace panel, and vertical scrolling takes precedence over horizontal panel switching. The prototype's preview widths and threshold are illustrative, not approved production constants.
 
 ## Stable identity and configuration
 
@@ -47,6 +48,7 @@ The mockup demonstrates these IDs:
 |---|---|---|
 | Auto Run | `current-comic` | `identification-stages` |
 | Identify | `identify-current-activity` | `identify-three-stage-review` |
+| Edit | `edit-metadata` | None, one panel with five internal metadata-group tabs |
 | Bulk Edit | `bulk-fields` | `bulk-selection` |
 | Rename | `rename-preview` | None, one panel fills the content area |
 | Move | `move-destinations` | `move-options` |
@@ -77,6 +79,13 @@ The shared shell should receive a workspace definition that identifies its heade
 - Selecting a stage changes only the content inside panel two. The Current Comic and Activity panel remains in place. The three-stage navigation is independent of the shared workspace's wide/narrow two-panel navigation.
 - The final review is an acceptance checkpoint. Displaying a ComicVine candidate is not the same as accepting it or writing metadata to the archive.
 - The mockup uses fictional sample results and local interactions only. Production implementation must preserve the real search, filtering, candidate selection, evidence, cover comparison, and acceptance behavior discovered in the current Identify workflow.
+
+### Edit
+
+- Edit is included as a selectable workspace in the mockup.
+- It uses one full-area **Comic Metadata** panel. The five metadata groups, **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**, are tabs inside that panel, matching the established Edit grouping.
+- Switching metadata groups changes the content within the same panel. These group tabs are not workspace panels and do not participate in the shared panel swipe navigation.
+- The sample fields are illustrative. Preserve the production metadata contract and field-specific controls when mapping the real Edit workspace.
 
 ### Bulk Edit
 
@@ -150,9 +159,10 @@ These are intentionally not decided by this mockup and must be answered during p
 
 The mockup is a standalone HTML page with no build step. Validate it by opening `index.html` in a browser and checking:
 
-- All five workspace examples can be selected.
+- All six workspace examples can be selected, including Edit.
 - Desktop shows both panels for two-panel workspaces.
-- Narrow preview shows one panel at a time with tabs and swipe navigation.
+- Narrow preview shows panel one as one complete screen and panel two as the other complete screen, with tabs and swipe navigation between those two screens only.
+- Identify’s Series, Issue, and Final Review stages stay inside panel two. Edit’s five metadata groups stay inside its single panel.
 - Rename uses one full-area panel and does not show panel navigation.
 - Switching tabs preserves the rendered panel elements.
 - The preview can be resized using the provided width presets.
