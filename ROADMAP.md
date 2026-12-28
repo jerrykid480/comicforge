@@ -271,3 +271,10 @@ Mobile browser-test setup was corrected to use the Edit context already establis
 
 
 Live metadata-save integration coverage now targets Save in the canonical `.desktop-workspace-nav` instead of the retired detail toolbar. The real archive/API verification remains unchanged. The final PR #433 CI run passed.
+
+
+## Production redesign migration, Phase 1 complete and Phase 2 active
+
+PR #433 is merged as `be3f7106b8b623b36883f1efc0a93b593f505d42`. Post-merge Application CI run #2083 passed all 12 jobs. The canonical frontend menu library, action registry, shared desktop/mobile contextual menus, labeled More overflow, and legacy Actions/toolbar removal are in production.
+
+The Phase 2 Home/Edit audit confirms the existing file picker, mapped-folder APIs, inspection workflow, single selected-comics list, backend-defined metadata groups, and metadata save/draft integrations should be retained. A focused selection-heading correction now displays "Select File for Edit" in the single-comic workspace and "Select Files for Action" in multi-file workspaces on desktop and mobile, with Playwright regression coverage. Phase 2 remains in progress pending full visual parity review and workflow verification.
