@@ -469,9 +469,9 @@ test("mobile file selection opens as a left overlay drawer with an edge handle",
   await expect(backdrop).toBeVisible();
   await expect(handle).toHaveCount(0);
   await expect(page.locator(".metadata-panel")).toBeVisible();
+  await expect.poll(async () => (await panel.boundingBox())?.x).toBe(0);
   const panelBounds = await panel.boundingBox();
   expect(panelBounds).not.toBeNull();
-  expect(panelBounds.x).toBe(0);
   expect(panelBounds.width).toBeLessThanOrEqual(360);
   expect(panelBounds.width).toBeGreaterThan(300);
 
@@ -1919,7 +1919,8 @@ test("responsive workspace navigation measures mobile width and generates ordere
   await expect(page.locator(".selected-file-row").filter({ hasText: secondComicPath })).toHaveClass(/selected-for-action/);
   await expect(page.getByRole("button", { name: "Select All" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Clear Selection" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(1);
+  await expect(page.locator(".mobile-file-drawer-backdrop")).toBeVisible();
 
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("region", { name: "Move selected comics" })).toBeVisible();
@@ -2013,7 +2014,8 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(1);
+  await expect(page.locator(".mobile-file-drawer-backdrop")).toBeVisible();
 
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("region", { name: "Move selected comics" })).toBeVisible();
