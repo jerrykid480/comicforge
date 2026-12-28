@@ -63,3 +63,9 @@ The obsolete Actions context and file-toolbar Actions dropdown/Start button are 
 - The file list remains the single selection source. Selecting a direct workspace action changes row clicks into multi-selection; on mobile, tapping the active option again launches the selected tool after multi-select. There is no separate Actions context, dropdown or Start button.
 - Select All and Clear Selection are available in multi-file action workspaces and hidden in Edit.
 - Activity Center and Settings remain separate header controls. Edit and Edit Tags continue to use their existing contextual handlers.
+
+
+## Edit workspace navigation placement
+
+- **Edit workspace:** Identify, Tags and Save remain in the primary row. Auto Run, Bulk Edit, Rename and Move are always under More, in that order, using `MORE_MENU_MARKER` in `EDIT_WORKSPACE_MENU_OPTIONS`.
+- This is a placement-only change. The canonical option IDs, action IDs, availability rules and existing handlers are unchanged.
