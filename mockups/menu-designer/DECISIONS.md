@@ -76,3 +76,25 @@ The shared Edit navigation is the sole action surface for Home, Identify, Tags a
 ## Explicit More boundary
 
 Production menu definitions may include a structural More marker. Options before it are the responsive primary group; options after it are always in generated More, preserving order and action semantics. The marker is not a canonical option and cannot invoke an action. Existing menus without a marker continue to use width-based overflow only.
+
+
+## Edit workspace More boundary
+
+The Edit workspace uses the same structural More marker as Auto Run, Bulk Edit, Rename and Move. Identify, Tags and Save are the primary actions; Auto Run, Bulk Edit, Rename and Move are always placed in More, in that order. The marker is a placement boundary, not an option or action. This applies to the shared desktop/mobile workspace menu definition and preserves existing action dispatch and availability rules.
+
+## Bulk Edit workspace More boundary
+
+The Bulk Edit workspace keeps Start as its primary action. The structural More marker follows Start, placing Edit, Auto Run, Rename and Move in More in that order. This is a placement-only rule shared by desktop and mobile, preserving existing action dispatch and availability rules.
+
+## Rename workspace More boundary
+
+The Rename workspace keeps Start and Refresh Preview as its primary actions. The structural More marker follows Refresh Preview, placing Edit, Auto Run, Bulk Edit and Move in More in that order. This placement-only rule is shared by desktop and mobile and preserves existing action dispatch and availability rules.
+
+## Move workspace More boundary
+
+The Move workspace keeps Start and Refresh Preview as its primary actions. The structural More marker follows Refresh Preview, placing Edit, Auto Run, Bulk Edit and Rename in More in that order. This placement-only rule is shared by desktop and mobile and preserves existing action dispatch and availability rules.
+
+
+## Menu configuration and regression tests
+
+Menu order and placement are editable presentation configuration, not workflow contracts. Unit tests validate canonical option metadata, unique option/action identifiers, valid menu entries, and generic responsive overflow and explicit More-boundary semantics. They must not assert the literal order or primary/More grouping of production menus. Browser workflow tests resolve actions from either the primary navigation or the generated More menu, then verify the resulting action and state transition. They must not assert fixed visible counts, exact menu order, or that a particular action is always a direct button. A menu-layout-specific test is appropriate only when a particular placement is itself the approved feature under test, and should be limited to that explicit requirement.
