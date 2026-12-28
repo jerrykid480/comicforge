@@ -2,9 +2,9 @@
   "schemaVersion": 2,
   "status": {
     "baseline": "verified-current-production-navigation",
-    "adaptiveTarget": "implemented-in-PR",
+    "adaptiveTarget": "approved-responsive-menu-being-integrated-in-production",
     "lastVerifiedAgainst": "navigation/replace-actions-with-responsive-more branch, pending PR checks",
-    "optionLibrary": "canonical-library-in-production-branch",
+    "optionLibrary": "canonical-shared-definitions-migrated-to-production-frontend",
     "productionMigration": "implementation-in-review"
   },
   "responsiveSettings": {
@@ -27,7 +27,8 @@
       "The renderer adapts to desktop/mobile breakpoints, not pixel-by-pixel container width. Width measurement remains a separate future enhancement.",
       "Stable action IDs are bound by the App workspace dispatcher to existing application handlers.",
       "Runtime action handlers are bound by frontend/src/navigation/menuActionRegistry.ts; the backend remains responsible for domain operations and APIs.",
-      "On mobile, selecting a workspace action switches the file list into multi-select mode; tapping that active menu option again launches the selected tool, so the first selection does not prematurely cover the list."
+      "On mobile, selecting a workspace action switches the file list into multi-select mode; tapping that active menu option again launches the selected tool, so the first selection does not prematurely cover the list.",
+      "The shared Main menu includes Home, Edit, Auto Run, Bulk Edit, Rename and Move. Desktop displays up to five options and mobile up to three, with all remaining options under More."
     ]
   },
   "sections": [
@@ -38,6 +39,7 @@
       "context": "primary workspace navigation",
       "order": 1,
       "optionIds": [
+        "home",
         "edit",
         "auto-run",
         "bulk-edit",

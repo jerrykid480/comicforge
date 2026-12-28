@@ -1446,17 +1446,20 @@ test("responsive workspace navigation replaces Actions with a labeled More overf
   await launchApp(page, { secondComic: true });
   const nav = page.locator(".mobile-bottom-nav");
 
+  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Auto Run", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
   await expect(page.locator(".bulk-action-control")).toHaveCount(0);
 
   await openComic(page);
+  await nav.getByRole("button", { name: "Home", exact: true }).click();
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
   await moreButton.click();
   const overflow = nav.getByRole("menu", { name: "More workspace options" });
+  await expect(overflow.getByRole("menuitem", { name: "Bulk Edit", exact: true })).toBeVisible();
   await expect(overflow.getByRole("menuitem", { name: "Rename", exact: true })).toBeVisible();
   await expect(overflow.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
   await overflow.getByRole("menuitem", { name: "Rename", exact: true }).click();
@@ -1482,12 +1485,15 @@ test("responsive workspace navigation replaces Actions with a labeled More overf
 test("desktop workspace navigation shows the same five primary options without unnecessary overflow", async ({ page }) => {
   await launchApp(page);
   const nav = page.locator(".desktop-workspace-nav");
+  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Auto Run", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Move", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "Move", exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await expect(nav.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
 });
 

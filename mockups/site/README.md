@@ -1,12 +1,12 @@
 # ComicForge responsive site mockup
 
-This standalone prototype explores a visual refresh while preserving the current application's workflows. It is a design artifact only. File and folder selection use mock data; it does not implement real archive access, operating-system file selection, ComicVine requests, metadata writes, or file operations.
+This standalone prototype explores a visual refresh while preserving the current application's workflows. It is a design artifact only. The owner has approved migrating the design into production. This prototype remains demo-only and is not authoritative for real operations; production APIs and current backend behavior remain the source of truth. File and folder selection use mock data; it does not implement real archive access, operating-system file selection, ComicVine requests, metadata writes, or file operations.
 
 ## Responsive menu behavior
 
-- The desktop horizontal workspace menu displays up to five options at a time. The navigation group is centered across the available width.
-- The mobile bottom menu displays up to three options at a time.
-- Any remaining options are automatically grouped under **More**, in their original order. The More control is highlighted when the active destination is inside the overflow list.
+- The approved production menu is one shared ordered list: Home, Edit, Auto Run, Bulk Edit, Rename, Move.
+- Desktop displays up to five options; mobile displays up to three. Remaining options are automatically grouped under **More**, preserving order. More includes both its icon and visible text label and is highlighted when its active destination is in overflow.
+- The current prototype's old Actions context is historical and is being retired. Production actions are direct menu options, not a separate Actions mode.
 - Main, Edit, Edit Tags, and Actions keep their existing contextual option order. The same option handlers are used whether an option appears directly or inside More.
 - This 5/3 overflow behavior is implemented in the mockup only. It does not change production navigation.
 
@@ -14,12 +14,12 @@ This standalone prototype explores a visual refresh while preserving the current
 
 - Desktop and mobile use the exact same contextual menu items and state transitions. The menu is placed horizontally below the header on desktop and in the bottom navigation area on mobile. Only placement and responsive presentation differ. Settings remains a separate header control on both sizes.
 - Navigation follows the production contextual model:
-  - Main view: **Home**, **Edit**, **Actions**.
+  - Main view: **Home**, **Edit**, **Auto Run**, **Bulk Edit**, **Rename**, **Move**, with responsive overflow under **More**.
   - Edit view: **Home**, **Identify**, **Tags**, **Save**.
   - Tags submenu: **Back**, **Reject Changes**, **Clear All Tags**, **Delete XML**. Home is not placed inside this submenu.
-  - Actions view: **Home**, **Auto Run**, **Bulk Edit**, **Rename**, **Move**.
+  - There is no Actions view in the approved target design.
 - The desktop layout keeps the selected comic list beside the active workspace. Desktop workspace navigation exposes Edit, Auto Run, Bulk Edit, Rename, and Move. Settings remains available from the header control, matching the current app rather than adding a new navigation rail.
-- File selection has one primary location in the Home/file-selection workspace. The Actions workflow reuses the existing selection list and exposes Select All and Clear there. In multi-select mode, clicking a comic row toggles its selection and the row background/border color indicates selection; no checkboxes are shown. Auto Run, Bulk Edit, Rename, and Move are selected directly from the contextual workspace navigation, so there is no duplicate action dropdown or Start control. No duplicate Select Files buttons are scattered through other screens.
+- File selection has one primary location in the Home/file-selection workspace. Selecting Auto Run, Bulk Edit, Rename or Move directly activates multi-select in the existing selection list and exposes Select All and Clear there. In multi-select mode, clicking a comic row toggles its selection and the row background/border color indicates selection; no checkboxes are shown. Auto Run, Bulk Edit, Rename, and Move are selected directly from the contextual workspace navigation, so there is no duplicate action dropdown or Start control. No duplicate Select Files buttons are scattered through other screens.
 - Edit preserves the five metadata groups and their fields from the backend metadata contract: **Issue**, **Credits**, **Story & Content**, **Notes & Sources**, and **Technical & Pages**. The Series label has a pencil control that opens the separate Official series name editor, including the copy-from-Series action. The Issue title label has a magnifying-glass control that opens the ComicVine preference for including the issue title in searches. These controls are prototype interactions, not live application settings.
 - The Technical & Pages group retains front-cover replacement and page-level metadata. The ComicForge-owned Official Series extension remains associated with Series.
 - Identify now has a navigable three-stage prototype based on the production workflow: Series candidates (cover/list layout, search, result filtering, evidence and scores), Issues (issue list and selected-cover preview), and Review (local/provider cover comparison, match facts, and Use this match proposal). The Activity panel expands to show sample search steps. Candidate data and actions are fictional/demo-only; no ComicVine requests or archive writes occur.

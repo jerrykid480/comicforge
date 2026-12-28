@@ -500,11 +500,15 @@ function AppContent() {
 
   const menuActionRegistry = createMenuActionRegistry({
     "navigate-home": () => {
+      setDesktopSection("edit");
       setMobileNavActive("home");
       setMoreMenuOpen(false);
       setMobileMoveOpen(false);
       setMobileFilesOpen(true);
       setEditTagsMenuOpen(false);
+      setAutoRunOpen(false);
+      setBulkEditOpen(false);
+      setRenameOpen(false);
     },
     "navigate-edit": returnToEditWorkspace,
     "start-identification": () => { void startIdentify(); },
@@ -1732,9 +1736,14 @@ function AppContent() {
     const MoreIcon = MORE_MENU_PRESENTATION.icon;
     const renderOption = (option: typeof workspaceActionItems[number], inMenu = false) => {
       const Icon = option.icon;
+      const isActive = option.id === "home"
+        ? mobileNavActive === "home" && desktopSection === "edit"
+        : option.id === "edit"
+          ? mobileNavActive === "edit" && desktopSection === "edit"
+          : desktopSection === option.id;
       return <button key={option.id} type="button" role={inMenu ? "menuitem" : undefined}
-        className={desktopSection === option.id ? "active" : ""}
-        aria-current={desktopSection === option.id ? "page" : undefined}
+        className={isActive ? "active" : ""}
+        aria-current={isActive ? "page" : undefined}
         disabled={workspaceNavigationLocked || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))}
         onClick={() => handleWorkspaceAction(option.id as WorkspaceAction)}
       ><Icon size={18} /><span>{option.label}</span></button>;
@@ -1742,9 +1751,9 @@ function AppContent() {
     return <>
       {visible.map((option) => renderOption(option))}
       {overflow.length > 0 && <div className="workspace-more-container">
-        <button type="button" className={moreMenuOpen || overflow.some((option) => option.id === desktopSection) ? "active" : ""}
+        <button type="button" className={moreMenuOpen || overflow.some((option) => option.id === desktopSection || (option.id === "home" && mobileNavActive === "home") || (option.id === "edit" && mobileNavActive === "edit")) ? "active" : ""}
           aria-haspopup="menu" aria-expanded={moreMenuOpen}
-          aria-current={overflow.some((option) => option.id === desktopSection) ? "page" : undefined}
+          aria-current={overflow.some((option) => option.id === desktopSection || (option.id === "home" && mobileNavActive === "home") || (option.id === "edit" && mobileNavActive === "edit")) ? "page" : undefined}
           disabled={workspaceNavigationLocked} onClick={() => runMenuOption("more")}>
           <MoreIcon size={18} /><span>{MORE_MENU_PRESENTATION.label}</span>
         </button>
@@ -1772,6 +1781,7 @@ function AppContent() {
     </>
   ) : (
     <>
+      {renderMenuOptionButton("home", workspaceNavigationLocked)}
       {renderMenuOptionButton("identify", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || identifyBusy)}
       {renderMenuOptionButton("tags", workspaceNavigationLocked)}
       {renderMenuOptionButton("save", workspaceNavigationLocked || !activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending)}
