@@ -2786,7 +2786,7 @@ function AppContent() {
         </section>
         <nav ref={mobileWorkspaceNavRef}
           className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`}
-          style={!editTagsMenuOpen ? { gridTemplateColumns: `repeat(${workspaceMenuVisibleCount + (workspaceMenuVisibleCount < activeWorkspaceMenuOptions.length ? 1 : 0)}, minmax(0, 1fr))` } : undefined}
+          style={!editTagsMenuOpen ? { gridTemplateColumns: `repeat(${Math.min(workspaceMenuVisibleCount, activeWorkspaceMenuOptions.length) + (workspaceMenuVisibleCount < activeWorkspaceMenuOptions.length ? 1 : 0)}, minmax(0, 1fr))` } : undefined}
           aria-label="Mobile navigation">
           {renderContextualWorkspaceNavigation(true)}
         </nav>

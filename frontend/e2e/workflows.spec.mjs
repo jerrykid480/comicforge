@@ -591,7 +591,6 @@ test("Auto Run uses configuration and activity panels without duplicating select
   await openComic(page);
   await startWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await startWorkspaceAction(page, "Auto Run");
 
   const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
   await expect(autoRun.getByText("Run configuration", { exact: true })).toBeVisible();
@@ -1952,7 +1951,6 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await startMobileWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-  await startMobileWorkspaceAction(page, "Auto Run");
   const autoRunWorkspace = page.getByRole("region", { name: "Auto Run Workspace" });
   await expect(autoRunWorkspace).toBeVisible();
   await expect(autoRunWorkspace.getByText("Run configuration", { exact: true })).toBeVisible();
@@ -1965,7 +1963,6 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await startMobileWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-  await startMobileWorkspaceAction(page, "Bulk Edit");
   await expect(page.getByRole("region", { name: "Bulk Edit Workspace" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Bulk edit comics" })).toHaveCount(0);
