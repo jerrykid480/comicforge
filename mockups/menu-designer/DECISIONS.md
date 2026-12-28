@@ -76,3 +76,8 @@ The shared Edit navigation is the sole action surface for Home, Identify, Tags a
 ## Explicit More boundary
 
 Production menu definitions may include a structural More marker. Options before it are the responsive primary group; options after it are always in generated More, preserving order and action semantics. The marker is not a canonical option and cannot invoke an action. Existing menus without a marker continue to use width-based overflow only.
+
+
+## Edit workspace More boundary
+
+The Edit workspace uses the same structural More marker as Auto Run, Bulk Edit, Rename and Move. Identify, Tags and Save are the primary actions; Auto Run, Bulk Edit, Rename and Move are always placed in More, in that order. The marker is a placement boundary, not an option or action. This applies to the shared desktop/mobile workspace menu definition and preserves existing action dispatch and availability rules.
