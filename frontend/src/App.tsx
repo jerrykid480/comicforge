@@ -88,7 +88,7 @@ function AppContent() {
   const [inspecting, setInspecting] = useState(false);
   const [mobileFilesOpen, setMobileFilesOpen] = useState(false);
   const mobileFileDrawerTouchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit">(() => isDesktop ? "home" : "edit");
+  const [mobileNavActive, setMobileNavActive] = useState<"home" | "edit">("edit");
   useLayoutEffect(() => {
     const nav = isDesktop ? desktopWorkspaceNavRef.current : mobileWorkspaceNavRef.current;
     const measure = isDesktop ? desktopWorkspaceMeasureRef.current : mobileWorkspaceMeasureRef.current;

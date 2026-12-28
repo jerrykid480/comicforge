@@ -1983,6 +1983,9 @@ test("desktop workspace navigation measures available width and recalculates ove
   await page.setViewportSize({ width: 760, height: 900 });
   await launchApp(page);
   const nav = page.locator(".desktop-workspace-nav");
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
+  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Move", exact: true })).toHaveCount(0);
