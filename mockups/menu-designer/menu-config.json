@@ -1,9 +1,11 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "status": {
     "baseline": "verified-current-production-navigation",
     "adaptiveTarget": "implemented-in-mockup-only",
-    "lastVerifiedAgainst": "frontend/src/App.tsx on main at 161d4eb260b096d8747431cf9cc992dc76303f59"
+    "lastVerifiedAgainst": "frontend/src/App.tsx on main at 161d4eb260b096d8747431cf9cc992dc76303f59",
+    "optionLibrary": "canonical-shared-definitions-in-mockup-only",
+    "productionMigration": "planned-not-implemented"
   },
   "responsiveSettings": {
     "sharedOptionDefinitions": true,
@@ -20,9 +22,9 @@
       "showActiveDescendant": true
     },
     "notes": [
-      "The five and three item counts are proposed preferred maxima, not fixed widths.",
-      "Production currently has distinct desktop workspace navigation and mobile contextual navigation. This file records both current contexts while defining a shared-option target.",
-      "The mockup displays up to five desktop options and three mobile options, with the remainder generated under More. Production adaptive overflow remains unimplemented."
+      "The canonical optionLibrary defines each option once. Sections reference option IDs and hold only context-specific overrides.",
+      "The five and three item counts are preferred maxima. The mockup currently applies those caps and generates More; production width-aware fitting remains unimplemented.",
+      "actionRegistry records stable action contracts only. It does not contain executable handlers and is not a production action registry."
     ]
   },
   "sections": [
@@ -32,9 +34,25 @@
       "purpose": "Mobile primary navigation when no contextual Edit or Actions submenu is active.",
       "context": "mobileNavActive=home and mobileActionsOpen=false",
       "order": 1,
-      "optionIds": ["home", "edit", "actions"],
+      "optionIds": [
+        "home",
+        "edit",
+        "actions"
+      ],
       "desktopEligible": false,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "optionOverrides": {
+        "edit": {
+          "disabledWhen": [
+            "no-active-inspection"
+          ]
+        },
+        "actions": {
+          "disabledWhen": [
+            "no-loaded-results"
+          ]
+        }
+      }
     },
     {
       "id": "edit",
@@ -42,9 +60,35 @@
       "purpose": "Mobile Edit contextual navigation.",
       "context": "mobileNavActive=edit and editTagsMenuOpen=false",
       "order": 2,
-      "optionIds": ["home-from-edit", "identify", "tags", "save"],
+      "optionIds": [
+        "home",
+        "identify",
+        "tags",
+        "save"
+      ],
       "desktopEligible": false,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "optionOverrides": {
+        "identify": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-active-inspection",
+            "identification-busy"
+          ]
+        },
+        "tags": {
+          "disabledWhen": [
+            "workspace-locked"
+          ]
+        },
+        "save": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-pending-metadata",
+            "saving"
+          ]
+        }
+      }
     },
     {
       "id": "edit-tags",
@@ -52,9 +96,36 @@
       "purpose": "Nested tag-operation context within Edit.",
       "context": "editTagsMenuOpen=true",
       "order": 3,
-      "optionIds": ["back-from-tags", "reject-changes", "clear-all-tags", "delete-xml"],
+      "optionIds": [
+        "back-from-tags",
+        "reject-changes",
+        "clear-all-tags",
+        "delete-xml"
+      ],
       "desktopEligible": false,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "optionOverrides": {
+        "reject-changes": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-pending-metadata",
+            "saving"
+          ]
+        },
+        "clear-all-tags": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-active-comicinfo-xml",
+            "saving"
+          ]
+        },
+        "delete-xml": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-active-comicinfo-xml"
+          ]
+        }
+      }
     },
     {
       "id": "actions",
@@ -62,9 +133,45 @@
       "purpose": "Mobile multi-selection action navigation.",
       "context": "mobileActionsOpen=true",
       "order": 4,
-      "optionIds": ["home-from-actions", "auto-run", "bulk-edit", "rename", "move"],
+      "optionIds": [
+        "home",
+        "auto-run",
+        "bulk-edit",
+        "rename",
+        "move"
+      ],
       "desktopEligible": false,
-      "mobileEligible": true
+      "mobileEligible": true,
+      "optionOverrides": {
+        "auto-run": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-selection",
+            "selection-over-limit"
+          ]
+        },
+        "bulk-edit": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-selection",
+            "pending-metadata-in-selection"
+          ]
+        },
+        "rename": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-selection",
+            "pending-metadata-in-selection"
+          ]
+        },
+        "move": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-selection",
+            "pending-metadata-in-selection"
+          ]
+        }
+      }
     },
     {
       "id": "desktop-workspace",
@@ -72,56 +179,318 @@
       "purpose": "Desktop workspace navigation shown above the workspace.",
       "context": "desktop viewport",
       "order": 5,
-      "optionIds": ["desktop-edit", "auto-run", "bulk-edit", "rename", "move"],
+      "optionIds": [
+        "edit",
+        "auto-run",
+        "bulk-edit",
+        "rename",
+        "move"
+      ],
       "desktopEligible": true,
-      "mobileEligible": false
+      "mobileEligible": false,
+      "optionOverrides": {
+        "edit": {
+          "disabledWhen": [
+            "workspace-locked",
+            "no-active-inspection"
+          ]
+        },
+        "auto-run": {
+          "disabledWhen": [
+            "workspace-locked"
+          ]
+        },
+        "bulk-edit": {
+          "disabledWhen": [
+            "workspace-locked"
+          ]
+        },
+        "rename": {
+          "disabledWhen": [
+            "workspace-locked"
+          ]
+        },
+        "move": {
+          "disabledWhen": [
+            "workspace-locked"
+          ]
+        }
+      }
     }
   ],
-  "options": [
-    {"id":"home","label":"Home","icon":"house","sectionId":"main","actionId":"navigate-home","order":1,"overflowEligible":true},
-    {"id":"edit","label":"Edit","icon":"pencil","sectionId":"main","actionId":"navigate-edit","order":2,"overflowEligible":true,"disabledWhen":["no-active-inspection"]},
-    {"id":"actions","label":"Actions","icon":"ellipsis","sectionId":"main","actionId":"open-actions-context","order":3,"overflowEligible":true,"disabledWhen":["no-loaded-results"]},
-
-    {"id":"home-from-edit","label":"Home","icon":"house","sectionId":"edit","actionId":"navigate-home","order":1,"overflowEligible":true},
-    {"id":"identify","label":"Identify","icon":"sparkles","sectionId":"edit","actionId":"start-identification","order":2,"overflowEligible":true,"disabledWhen":["workspace-locked","no-active-inspection","identification-busy"]},
-    {"id":"tags","label":"Tags","icon":"tag","sectionId":"edit","actionId":"open-edit-tags-context","order":3,"overflowEligible":true,"disabledWhen":["workspace-locked"]},
-    {"id":"save","label":"Save","icon":"save","sectionId":"edit","actionId":"save-active-metadata","order":4,"overflowEligible":true,"disabledWhen":["workspace-locked","no-pending-metadata","saving"]},
-
-    {"id":"back-from-tags","label":"Back","icon":"chevron-left","sectionId":"edit-tags","actionId":"close-edit-tags-context","order":1,"overflowEligible":true},
-    {"id":"reject-changes","label":"Reject Changes","icon":"undo-2","sectionId":"edit-tags","actionId":"reject-active-metadata-changes","order":2,"overflowEligible":true,"disabledWhen":["workspace-locked","no-pending-metadata","saving"]},
-    {"id":"clear-all-tags","label":"Clear All Tags","icon":"eraser","sectionId":"edit-tags","actionId":"clear-active-comicinfo-tags","order":3,"overflowEligible":true,"disabledWhen":["workspace-locked","no-active-comicinfo-xml","saving"]},
-    {"id":"delete-xml","label":"Delete XML","icon":"trash-2","sectionId":"edit-tags","actionId":"delete-active-comicinfo-xml","order":4,"overflowEligible":true,"disabledWhen":["workspace-locked","no-active-comicinfo-xml"]},
-
-    {"id":"home-from-actions","label":"Home","icon":"house","sectionId":"actions","actionId":"navigate-home","order":1,"overflowEligible":true},
-    {"id":"auto-run","label":"Auto Run","icon":"play","sectionId":"actions","actionId":"start-auto-run","order":2,"overflowEligible":true,"disabledWhen":["workspace-locked","no-selection","selection-over-limit"]},
-    {"id":"bulk-edit","label":"Bulk Edit","icon":"pencil","sectionId":"actions","actionId":"open-bulk-edit","order":3,"overflowEligible":true,"disabledWhen":["workspace-locked","no-selection","pending-metadata-in-selection"]},
-    {"id":"rename","label":"Rename","icon":"file-archive","sectionId":"actions","actionId":"open-rename","order":4,"overflowEligible":true,"disabledWhen":["workspace-locked","no-selection","pending-metadata-in-selection"]},
-    {"id":"move","label":"Move","icon":"arrow-right-left","sectionId":"actions","actionId":"open-move","order":5,"overflowEligible":true,"disabledWhen":["workspace-locked","no-selection","pending-metadata-in-selection"]},
-
-    {"id":"desktop-edit","label":"Edit","icon":"pencil","sectionId":"desktop-workspace","actionId":"navigate-edit","order":1,"overflowEligible":true,"disabledWhen":["workspace-locked","no-active-inspection"]},
-    {"id":"desktop-auto-run","label":"Auto Run","icon":"play","sectionId":"desktop-workspace","actionId":"start-auto-run","order":2,"overflowEligible":true,"disabledWhen":["workspace-locked"]},
-    {"id":"desktop-bulk-edit","label":"Bulk Edit","icon":"pencil","sectionId":"desktop-workspace","actionId":"open-bulk-edit","order":3,"overflowEligible":true,"disabledWhen":["workspace-locked"]},
-    {"id":"desktop-rename","label":"Rename","icon":"file-archive","sectionId":"desktop-workspace","actionId":"open-rename","order":4,"overflowEligible":true,"disabledWhen":["workspace-locked"]},
-    {"id":"desktop-move","label":"Move","icon":"arrow-right-left","sectionId":"desktop-workspace","actionId":"open-move","order":5,"overflowEligible":true,"disabledWhen":["workspace-locked"]}
+  "optionLibrary": [
+    {
+      "id": "home",
+      "label": "Home",
+      "icon": "house",
+      "actionId": "navigate-home",
+      "description": "Return to the initial Home/file-selection view.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "edit",
+      "label": "Edit",
+      "icon": "pencil",
+      "actionId": "navigate-edit",
+      "description": "Open the Edit workspace for the active inspected comic.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "actions",
+      "label": "Actions",
+      "icon": "ellipsis",
+      "actionId": "open-actions-context",
+      "description": "Switch to the Actions context for multi-file operations.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "identify",
+      "label": "Identify",
+      "icon": "sparkles",
+      "actionId": "start-identification",
+      "description": "Start the existing ComicVine identification workflow.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "tags",
+      "label": "Tags",
+      "icon": "tag",
+      "actionId": "open-edit-tags-context",
+      "description": "Open the nested Edit Tags context.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "save",
+      "label": "Save",
+      "icon": "save",
+      "actionId": "save-active-metadata",
+      "description": "Save pending metadata for the active comic.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "back-from-tags",
+      "label": "Back",
+      "icon": "chevron-left",
+      "actionId": "close-edit-tags-context",
+      "description": "Return from Edit Tags to Edit.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "reject-changes",
+      "label": "Reject Changes",
+      "icon": "undo-2",
+      "actionId": "reject-active-metadata-changes",
+      "description": "Reject pending metadata changes.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "clear-all-tags",
+      "label": "Clear All Tags",
+      "icon": "eraser",
+      "actionId": "clear-active-comicinfo-tags",
+      "description": "Clear all tags from the active ComicInfo.xml.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "delete-xml",
+      "label": "Delete XML",
+      "icon": "trash-2",
+      "actionId": "delete-active-comicinfo-xml",
+      "description": "Delete the active ComicInfo.xml through the guarded operation.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "auto-run",
+      "label": "Auto Run",
+      "icon": "play",
+      "actionId": "start-auto-run",
+      "description": "Start Auto Run for the selected comic files.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "bulk-edit",
+      "label": "Bulk Edit",
+      "icon": "pencil",
+      "actionId": "open-bulk-edit",
+      "description": "Open Bulk Edit for selected comics.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "rename",
+      "label": "Rename",
+      "icon": "file-archive",
+      "actionId": "open-rename",
+      "description": "Open Rename for selected comics.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "move",
+      "label": "Move",
+      "icon": "arrow-right-left",
+      "actionId": "open-move",
+      "description": "Open Move for selected comics.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "activity-center",
+      "label": "Activity Center",
+      "icon": "activity",
+      "actionId": "open-activity-center",
+      "description": "Open the Activity Center from the header.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    },
+    {
+      "id": "settings",
+      "label": "Settings",
+      "icon": "settings",
+      "actionId": "open-settings",
+      "description": "Open application Settings from the header.",
+      "overflowEligible": true,
+      "desktopEligible": true,
+      "mobileEligible": true
+    }
   ],
-  "registeredActions": [
-    "navigate-home",
-    "navigate-edit",
-    "open-actions-context",
-    "start-identification",
-    "open-edit-tags-context",
-    "save-active-metadata",
-    "close-edit-tags-context",
-    "reject-active-metadata-changes",
-    "clear-active-comicinfo-tags",
-    "delete-active-comicinfo-xml",
-    "start-auto-run",
-    "open-bulk-edit",
-    "open-rename",
-    "open-move"
+  "actionRegistry": [
+    {
+      "id": "navigate-home",
+      "description": "Return to the initial Home/file-selection view.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "navigate-edit",
+      "description": "Open the Edit workspace for the active inspected comic.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "open-actions-context",
+      "description": "Switch to the Actions context for multi-file operations.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "start-identification",
+      "description": "Start the existing ComicVine identification workflow.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "open-edit-tags-context",
+      "description": "Open the nested Edit Tags context.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "save-active-metadata",
+      "description": "Save pending metadata for the active comic.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "close-edit-tags-context",
+      "description": "Return from Edit Tags to Edit.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "reject-active-metadata-changes",
+      "description": "Reject pending metadata changes.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "clear-active-comicinfo-tags",
+      "description": "Clear all tags from the active ComicInfo.xml.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "delete-active-comicinfo-xml",
+      "description": "Delete the active ComicInfo.xml through the guarded operation.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "start-auto-run",
+      "description": "Start Auto Run for the selected comic files.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "open-bulk-edit",
+      "description": "Open Bulk Edit for selected comics.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "open-rename",
+      "description": "Open Rename for selected comics.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "open-move",
+      "description": "Open Move for selected comics.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "open-activity-center",
+      "description": "Open the Activity Center from the header.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    },
+    {
+      "id": "open-settings",
+      "description": "Open application Settings from the header.",
+      "status": "verified-existing-behavior-design-contract-only",
+      "executionBinding": null
+    }
   ],
-  "separateHeaderControls": [
-    {"id":"activity-center","label":"Activity Center","actionId":"open-activity-center","status":"existing-header-control-not-workspace-menu"},
-    {"id":"settings","label":"Settings","actionId":"open-settings","status":"existing-header-control-not-workspace-menu"}
-  ]
+  "idAliases": {
+    "home-from-edit": "home",
+    "home-from-actions": "home",
+    "desktop-edit": "edit",
+    "desktop-auto-run": "auto-run",
+    "desktop-bulk-edit": "bulk-edit",
+    "desktop-rename": "rename",
+    "desktop-move": "move"
+  },
+  "headerControls": {
+    "optionIds": [
+      "activity-center",
+      "settings"
+    ]
+  }
 }
