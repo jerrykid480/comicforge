@@ -2175,7 +2175,7 @@ function AppContent() {
                 <>
                   <div className="column-heading detail-heading">
                     <div><p className="eyebrow">COMIC DETAILS</p><h2>{activeResult.path.split(/[\\/]/).pop()}</h2></div>
-                    <div className="detail-actions"><div id="metadata-editor-actions" className="metadata-top-actions" /></div>
+                    
                   </div>
                   {activeResult.inspection.repairs_applied?.length ? <div className="inspection-repair-notice" role="status">
                 <strong>Metadata migration completed</strong>
