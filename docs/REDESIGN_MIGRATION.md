@@ -117,13 +117,13 @@ These are frontend presentation changes. Existing backend services and persisten
 
 ## Phased delivery
 
-### Phase 1: Navigation and application shell
-- [ ] One production menu option library with stable IDs, labels, icons and action IDs.
-- [ ] Runtime action registry binds every visible option to an existing handler.
-- [ ] Shared desktop/mobile option order, active context menus and responsive More behavior.
-- [ ] Remove obsolete Actions mode and duplicate toolbar controls.
-- [ ] Preserve Home, Edit, Tags, file selection and workspace navigation locks.
-- [ ] E2E tests cover visible/overflow options, active state, mobile selection and desktop/mobile parity.
+### Phase 1: Navigation and application shell, complete in merged PR #433
+- [x] One production menu option library with stable IDs, labels, icons and action IDs.
+- [x] Runtime action registry binds every visible option to an existing handler.
+- [x] Shared desktop/mobile option order, active context menus and responsive More behavior.
+- [x] Remove obsolete Actions mode and duplicate toolbar controls.
+- [x] Preserve Home, Edit, Tags, file selection and workspace navigation locks.
+- [x] E2E tests cover visible/overflow options, active state, mobile selection and desktop/mobile parity..
 
 ### Phase 2: Home, file panel and Edit
 - [ ] Match the approved responsive shell, file panel, empty state, selection states and editor layout.
@@ -190,3 +190,10 @@ The latest browser run confirmed that `openComic()` already enters the Edit cont
 
 
 The live-browser metadata-save integration test still targeted the retired `.desktop-edit-action-menu-top` toolbar. It now clicks Save from `.desktop-workspace-nav`, the canonical Edit navigation rendered by the shared menu system. The test continues to verify the actual API-backed archive metadata write and resulting ComicInfo.xml content.
+
+
+## Phase 2 implementation audit, 2026-12-27
+
+The initial Home/Edit audit confirms that the production file panel already uses the mapped-folder picker and inspection APIs, keeps one selected-comics list, and preserves the five backend-defined metadata groups. The production metadata editor also retains its existing save, reject, cover replacement, page metadata, Official Series, and pending-draft integrations. Do not replace these working production flows with the mockup's simulated picker or demo state.
+
+The first confirmed Phase 2 parity defect was the selection-panel heading: desktop always displayed "Select files", even while the single-comic Edit workflow was active. The heading now follows the active workspace on both viewport sizes: "Select File for Edit" in Edit and "Select Files for Action" in multi-file workspaces. Playwright coverage verifies the desktop transition and mobile Edit label. This is a focused correction, not completion of Phase 2; visual comparison of the Home/file panel and editor remains in progress.
