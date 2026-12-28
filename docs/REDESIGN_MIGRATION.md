@@ -1,6 +1,6 @@
 # Production Redesign Migration
 
-**Status:** Owner-approved. Phases 1 through 5 are merged. Phase 6 control audit and reusable Back navigation are implemented in PR #443, pending CI and merge.  
+**Status:** Owner-approved. Phases 1 through 6 are complete and merged. Phase 6 control audit and reusable Back navigation were completed in PR #443 (`53e36b23ec09005bd5280d33813d82cc559690c1`). Post-merge Application CI run #2119 passed all 12 jobs.  
 **Design reference:** `mockups/site/index.html` and `mockups/menu-designer/`.  
 **Production source of truth:** Current frontend, backend APIs/services, database ownership records, and verified tests.
 
@@ -184,7 +184,7 @@ The control-by-control review is recorded in [REDESIGN_CONTROL_AUDIT.md](./REDES
 - [x] Fix the docs-only CI gate so all six required branch-protection contexts complete successfully while backend/frontend test matrices and Docker image builds remain skipped; lightweight branding and Compose checks still run.
 - [x] Implement the approved reusable prior-context Back behavior. `createMenuContextHistory` records prior menu contexts, supports non-history replacement, and pops to the previous context with a Main fallback. Both the menu Back action and mobile browser Back use the same handler; reject/clear/delete tag actions return through that handler. Unit and Playwright regressions cover the shared behavior.
 
-Implementation is in PR #443. Existing production APIs and database schemas remain unchanged.
+Completed in merged PR #443 (`53e36b23ec09005bd5280d33813d82cc559690c1`). Post-merge Application CI run #2119 passed all 12 jobs. Existing production APIs and database schemas remain unchanged.
 
 ## Completion criteria
 
