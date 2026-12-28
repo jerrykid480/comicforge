@@ -265,3 +265,9 @@ The header includes the Activity summary control, with a status indicator. Click
 - Matched the production compact control's rounded rectangular treatment, 42px height, border, spacing, colors, icon, and inline status presentation.
 - Removed the mock-only numeric bubble and restored the production-style Activity / operation label plus status text.
 - Kept the control centered at desktop and mobile widths. The expanded Activity Center behavior is unchanged.
+
+### Rename workspace production-layout alignment
+
+- Rename retains the current production embedded-workspace composition: its own title and close control, a filename-format summary, editable per-file filename previews with validation states, and the result count footer.
+- The entire Filename format summary is one full-width collapsed button. Activating it reveals the format input, issue and volume padding controls, insertable metadata tokens, and live example. The same button can collapse the settings again, and the Done control closes the expanded section.
+- No other Rename workflow or workspace structure is changed. Rename remains a single-panel workspace without swipe navigation. All records and controls are mockup-only and do not rename archive files.
