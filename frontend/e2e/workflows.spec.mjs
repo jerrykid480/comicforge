@@ -35,6 +35,18 @@ async function openComic(page, path = comicPath) {
   await openComics(page, [path]);
 }
 
+async function startMobileWorkspaceAction(page, label) {
+  const nav = page.locator(".mobile-bottom-nav");
+  const directOption = nav.getByRole("button", { name: label, exact: true });
+  if (await directOption.count()) {
+    await directOption.click();
+    return;
+  }
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await nav.getByRole("menu", { name: "More workspace options" })
+    .getByRole("menuitem", { name: label, exact: true }).click();
+}
+
 async function startWorkspaceAction(page, label) {
   const nav = page.locator(".desktop-workspace-nav");
   const directOption = nav.getByRole("button", { name: label, exact: true });
@@ -43,7 +55,7 @@ async function startWorkspaceAction(page, label) {
     return;
   }
 
-  // Move is intentionally placed under More at the desktop five-option limit.
+  // Move may be directly visible or in More, depending on the measured menu width.
   // From Edit, return to Main first because multi-file tools are Main options.
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
   if (!(await moreButton.count())) {
@@ -741,7 +753,8 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await saveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeDisabled();
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeDisabled();
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  if (await moreButton.count()) await expect(moreButton).toBeDisabled();
   releaseSave();
   await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeEnabled();
 });
@@ -783,7 +796,8 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   await renameStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeDisabled();
+  const moreButton = nav.getByRole("button", { name: "More", exact: true });
+  if (await moreButton.count()) await expect(moreButton).toBeDisabled();
   releaseRename();
   await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeEnabled();
 });
@@ -1817,15 +1831,12 @@ test("desktop and mobile render the same Edit and Edit Tags menu contexts", asyn
   }
 });
 
-test("responsive workspace navigation replaces Actions with a labeled More overflow", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("responsive workspace navigation measures mobile width and generates ordered More overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
   await launchApp(page, { secondComic: true });
   const nav = page.locator(".mobile-bottom-nav");
 
   await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Auto Run", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
   await expect(page.locator(".bulk-action-control")).toHaveCount(0);
@@ -1833,15 +1844,13 @@ test("responsive workspace navigation replaces Actions with a labeled More overf
 
   await openComics(page, [comicPath, secondComicPath]);
   await nav.getByRole("button", { name: "Home", exact: true }).click();
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await moreButton.click();
+  const directNames = await nav.locator("[data-workspace-visible-option]").allTextContents();
+  await nav.getByRole("button", { name: "More", exact: true }).click();
   const overflow = nav.getByRole("menu", { name: "More workspace options" });
-  await expect(overflow.getByRole("menuitem", { name: "Bulk Edit", exact: true })).toBeVisible();
-  await expect(overflow.getByRole("menuitem", { name: "Rename", exact: true })).toBeVisible();
-  await expect(overflow.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
-  await overflow.getByRole("menuitem", { name: "Rename", exact: true }).click();
+  const overflowNames = await overflow.getByRole("menuitem").allTextContents();
+  expect([...directNames, ...overflowNames].map((name) => name.trim())).toEqual(["Home", "Edit", "Auto Run", "Bulk Edit", "Rename", "Move"]);
+  await overflow.getByRole("menuitem", { name: "Move", exact: true }).click();
 
-  await expect(moreButton).toHaveClass(/active/);
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
@@ -1849,30 +1858,38 @@ test("responsive workspace navigation replaces Actions with a labeled More overf
   await expect(page.locator(".selected-file-row").filter({ hasText: secondComicPath })).toHaveClass(/selected-for-action/);
   await expect(page.getByRole("button", { name: "Select All" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Clear Selection" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Rename selected comics" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(0);
 
-  // The file list is used to select comics, then the same workspace view opens
-  // in the mobile detail pane rather than a second modal overlay.
-  await moreButton.click();
-  await nav.getByRole("menuitem", { name: "Rename", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Rename selected comics" })).toBeVisible();
+  await startMobileWorkspaceAction(page, "Move");
+  await expect(page.getByRole("region", { name: "Move selected comics" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
-  await expect(page.getByRole("dialog", { name: "Rename selected comics" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
 
-test("desktop workspace navigation shows the same five primary options without unnecessary overflow", async ({ page }) => {
+test("mobile workspace navigation expands to all fitting options after a width increase", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await launchApp(page);
+  const nav = page.locator(".mobile-bottom-nav");
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 680, height: 844 });
+  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(6);
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
+});
+
+test("desktop workspace navigation measures available width and recalculates overflow on resize", async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 900 });
   await launchApp(page);
   const nav = page.locator(".desktop-workspace-nav");
   await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Auto Run", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Bulk Edit", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Rename", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Move", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Move", exact: true })).toHaveCount(0);
   await nav.getByRole("button", { name: "More", exact: true }).click();
   await expect(nav.getByRole("menuitem", { name: "Move", exact: true })).toBeVisible();
+  await nav.getByRole("button", { name: "More", exact: true }).click();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect.poll(() => nav.locator("[data-workspace-visible-option]").count()).toBe(6);
+  await expect(nav.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
 });
 
@@ -1884,10 +1901,10 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   const nav = page.locator(".mobile-bottom-nav");
 
   await nav.getByRole("button", { name: "Home", exact: true }).click();
-  await nav.getByRole("button", { name: "Auto Run", exact: true }).click();
+  await startMobileWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-  await nav.getByRole("button", { name: "Auto Run", exact: true }).click();
+  await startMobileWorkspaceAction(page, "Auto Run");
   const autoRunWorkspace = page.getByRole("region", { name: "Auto Run" });
   await expect(autoRunWorkspace).toBeVisible();
   await expect(autoRunWorkspace.getByText("Run configuration", { exact: true })).toBeVisible();
@@ -1898,12 +1915,10 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await page.getByRole("button", { name: "Close Auto Run" }).click();
 
   await nav.getByRole("button", { name: "Home", exact: true }).click();
-  await nav.getByRole("button", { name: "More", exact: true }).click();
-  await nav.getByRole("menuitem", { name: "Bulk Edit", exact: true }).click();
+  await startMobileWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-  await nav.getByRole("button", { name: "More", exact: true }).click();
-  await nav.getByRole("menuitem", { name: "Bulk Edit", exact: true }).click();
+  await startMobileWorkspaceAction(page, "Bulk Edit");
   await expect(page.getByRole("region", { name: "Bulk edit comics" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Bulk edit comics" })).toHaveCount(0);
@@ -1916,11 +1931,9 @@ test("mobile Rename filename settings expand inside the shared workspace", async
 
   const nav = page.locator(".mobile-bottom-nav");
   await nav.getByRole("button", { name: "Home", exact: true }).click();
-  await nav.getByRole("button", { name: "More", exact: true }).click();
-  await nav.getByRole("menuitem", { name: "Rename", exact: true }).click();
+  await startMobileWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await nav.getByRole("button", { name: "More", exact: true }).click();
-  await nav.getByRole("menuitem", { name: "Rename", exact: true }).click();
+  await startMobileWorkspaceAction(page, "Rename");
 
   const workspace = page.getByRole("region", { name: "Rename selected comics" });
   await expect(workspace).toBeVisible();
@@ -1935,17 +1948,13 @@ test("mobile Move waits for file selection before opening its existing workspace
   await openComics(page, [comicPath, secondComicPath]);
   const nav = page.locator(".mobile-bottom-nav");
   await nav.getByRole("button", { name: "Home", exact: true }).click();
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-
-  await moreButton.click();
-  await nav.getByRole("menuitem", { name: "Move", exact: true }).click();
+  await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("region", { name: "Move selected comics" })).toHaveCount(0);
 
-  await moreButton.click();
-  await nav.getByRole("menuitem", { name: "Move", exact: true }).click();
+  await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("region", { name: "Move selected comics" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);

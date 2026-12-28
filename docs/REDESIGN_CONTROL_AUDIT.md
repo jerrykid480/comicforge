@@ -1,6 +1,6 @@
 # ComicForge redesign control audit
 
-**Baseline:** `main` at `f11e6b4b4087a60585cf31a4f34651375c81c44b`  
+**Baseline:** `main` at `8f6c88f5f3a5594fd61429f896e7a2eda5a9befa`  
 **Review date:** 2026-12-28  
 **Scope:** Interactive controls in `mockups/site/index.html` compared with production frontend handlers, backend APIs and persistence. The prototype remains a visual reference, not an operational specification.
 
@@ -9,7 +9,7 @@
 | Area | Prototype controls or interaction | Production implementation | Audit |
 |---|---|---|---|
 | Header | Brand, Activity Center summary, Settings | Product identity from application status; Activity Center component; canonical Settings menu option | Matched |
-| Main navigation | Home, Edit, Auto Run, Bulk Edit, Rename, Move, More | `MENU_OPTION_LIBRARY`, `MAIN_WORKSPACE_MENU_OPTIONS`, responsive renderer and App action registry | Matched. Desktop shows five, mobile three, remaining options appear in labeled More. |
+| Main navigation | Home, Edit, Auto Run, Bulk Edit, Rename, Move, More | `MENU_OPTION_LIBRARY`, `MAIN_WORKSPACE_MENU_OPTIONS`, width-measured renderer and App action registry | Matched. Desktop and mobile display the largest ordered set that fits; only remaining options appear in labeled More. |
 | Edit navigation | Home, Identify, Tags, Save; Tags submenu Back, Reject Changes, Clear All Tags, Delete XML | Canonical option IDs dispatch through existing App handlers into MetadataEditor save/draft/tag operations; Back uses shared menu-context history | Matched. Back is reusable across contexts and currently appears in Edit Tags. |
 | Home/file panel | Open files, open directory, browse/select comics, select all, clear selection, choose active comic | Existing mapped-folder picker, folder discovery, inspection APIs and one selected-comics list in App | Matched. No browser-local filesystem or mock file records are used in production. |
 | Edit summary/editor | Cover and archive summary, read-only facts, five metadata groups, field controls, Official Series editor/copy, issue-title ComicVine preference | Existing inspection result, backend metadata contract and MetadataEditor. Save/reject, page metadata, cover replacement, Official Series and pending drafts retain their existing API flows. | Matched. Backend remains authoritative for field definitions, enumerations and validation. |
@@ -22,7 +22,7 @@
 | Settings: Cache | Cache totals/category stats, per-category clear, cleanup, clear all and confirmation | Existing cache statistics and cache category/cleanup/delete endpoints | Matched. Cache data is not represented by local mock counters. |
 | Settings: File renaming | Format, issue/volume padding, token insertion, live example and save status | `GET/PUT /api/settings`, persistent SQLite settings and backend filename example | Matched. Reload-persistence coverage added in PR #441. |
 | Settings: Inspection | ComicVine Official Series destination and Auto Migration switches | `GET/PUT /api/settings`, existing settings store and inspection/identification handlers | Matched. Reload-persistence coverage for Auto Migration added in PR #441. |
-| Responsive behavior | Shared menu, mobile placement, More overflow, mobile detail-pane workspaces and Activity Center full-screen treatment | Shared option definitions and navigation renderer; same workspaces render on desktop/mobile; mobile Activity Center styling | Matched for the approved 5/3 responsive model. |
+| Responsive behavior | Shared menu, mobile placement, More overflow, mobile detail-pane workspaces and Activity Center full-screen treatment | Shared option definitions and navigation renderer; same workspaces render on desktop/mobile; mobile Activity Center styling | Updated in this PR. The production renderer measures actual available width and rendered option sizes, recalculates on resize/layout changes, and generates More only for options that do not fit. |
 
 ## Demo-only prototype behavior, intentionally not migrated
 
