@@ -1,3 +1,5 @@
+**Mobile drawer discoverability and Edit-first navigation, this PR:** Keep a labeled open/close edge handle visible in both drawer states, support left-edge open and drawer close swipes, start closed, and give the handle a brief reduced-motion-aware first-load bounce. Start in the Edit workspace action menu and remove Home from the main workspace menu, using Back to return to the main tool menu. Desktop remains side by side.
+
 **Mobile file-selection drawer, this PR:** Add an edge-mounted pull handle and left overlay drawer for small screens. Keep desktop's permanent side-by-side layout and reuse the existing file-selection panel and state.
 
 **Edit workspace header cleanup, this PR:** Remove series, issue, publisher, and year from the Edit workspace header. Keep the workspace label and use the metadata editor section as the place to view and edit comic metadata.

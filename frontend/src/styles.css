@@ -799,20 +799,33 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     left:-12px;
     top:50%;
     z-index:52;
-    width:23px;
-    height:104px;
+    width:30px;
+    height:112px;
     align-items:center;
     justify-content:center;
     padding:0;
-    border:1px solid #53637d;
+    border:1px solid #71829c;
     border-left:0;
-    border-radius:0 12px 12px 0;
-    color:#e5edf9;
-    background:linear-gradient(90deg,#1b2940,#2b3b55);
-    box-shadow:4px 3px 14px rgba(0,0,0,.34);
+    border-radius:0 14px 14px 0;
+    color:#f1f5fb;
+    background:linear-gradient(90deg,#1b2940,#354966);
+    box-shadow:4px 3px 14px rgba(0,0,0,.42);
     transform:translateY(-50%);
     cursor:pointer;
-    touch-action:manipulation;
+    touch-action:pan-y;
+    animation:mobile-drawer-handle-nudge 1.15s ease-in-out 2;
+  }
+  .mobile-file-drawer-handle.is-open { animation:none; }
+  .mobile-file-drawer-handle.is-open .mobile-file-drawer-grip svg { transform:rotate(180deg); }
+  .mobile-file-drawer-grip svg { transition:transform .18s ease; }
+  @keyframes mobile-drawer-handle-nudge {
+    0%, 100% { translate:0 0; }
+    30%, 70% { translate:8px 0; }
+    50% { translate:5px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-file-drawer-handle { animation:none; }
+    .mobile-file-drawer-grip svg { transition:none; }
   }
   .mobile-file-drawer-grip {
     display:grid;

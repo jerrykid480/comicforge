@@ -59,7 +59,7 @@ async function startWorkspaceAction(page, label) {
   // From Edit, return to Main first because multi-file tools are Main options.
   const moreButton = nav.getByRole("button", { name: "More", exact: true });
   if (!(await moreButton.count())) {
-    const homeButton = nav.getByRole("button", { name: "Home", exact: true });
+    const homeButton = nav.getByRole("button", { name: "Back", exact: true });
     if (await homeButton.count()) await homeButton.click();
   }
   const mainMenuOption = nav.getByRole("button", { name: label, exact: true });
@@ -506,7 +506,7 @@ test("mobile Edit keeps the cover and metadata in one section without the duplic
   expect(editorBounds.y).toBeGreaterThan(coverBounds.y + coverBounds.height - 1);
 });
 
-test("mobile Home keeps Open files and Open dir actions visible and usable", async ({ page }) => {
+test("mobile Edit-first navigation keeps Open files and Open dir actions visible and usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
   await expect(page.locator(".selected-files-heading h2")).toHaveText("Select File for Edit");
@@ -734,14 +734,14 @@ test("individual metadata save locks workspace navigation until the archive writ
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await saveStarted;
   const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  for (const label of ["Home", "Identify", "Tags", "Save"]) {
+  for (const label of ["Back", "Identify", "Tags", "Save"]) {
     await expect(nav.getByRole("button", { name: label, exact: true })).toBeDisabled();
   }
   releaseSave();
-  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeEnabled();
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeEnabled();
 });
 
-test("mobile Home navigation stays disabled during an individual metadata save", async ({ page }) => {
+test("mobile Back navigation stays disabled during an individual metadata save", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -755,10 +755,10 @@ test("mobile Home navigation stays disabled during an individual metadata save",
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Mobile Saved");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await saveStarted;
-  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeDisabled();
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeDisabled();
   await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeDisabled();
   releaseSave();
-  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeEnabled();
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeEnabled();
 });
 
 test("Bulk Edit uses five metadata tabs and preserves field selections across tabs", async ({ page }) => {
@@ -947,10 +947,10 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Issues");
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Review");
 
-  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeEnabled();
-  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeEnabled();
+  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await expect(workspace).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "Home", exact: true })).toHaveClass(/active/);
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveClass(/active/);
   await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
 });
 
@@ -1234,7 +1234,7 @@ test("Title search preference opens by tap on mobile and closes after outside ta
   await expect(titleSwitch).not.toBeVisible();
 });
 
-test("mobile Edit navigation keeps Home available outside the Tags submenu", async ({ page }) => {
+test("mobile Edit navigation keeps Back available outside the Tags submenu", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1242,7 +1242,7 @@ test("mobile Edit navigation keeps Home available outside the Tags submenu", asy
   const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
   await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
 
-  const home = mobileNav.getByRole("button", { name: "Home", exact: true });
+  const home = mobileNav.getByRole("button", { name: "Back", exact: true });
   await expect(home).toBeVisible();
   await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
   await mobileNav.getByRole("button", { name: "Tags", exact: true }).click();
@@ -1254,10 +1254,10 @@ test("mobile Edit navigation keeps Home available outside the Tags submenu", asy
   await home.click();
   await expect(page.getByRole("button", { name: "Open files", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open dir", exact: true })).toBeVisible();
-  await expect(mobileNav.getByRole("button", { name: "Home", exact: true })).toHaveClass(/active/);
+  await expect(mobileNav.getByRole("button", { name: "Back", exact: true })).toHaveClass(/active/);
 });
 
-test("Back follows the previous menu context after moving between Home and Edit", async ({ page }) => {
+test("Back follows the previous menu context between Edit and the main menu", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1265,7 +1265,7 @@ test("Back follows the previous menu context after moving between Home and Edit"
   const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
   await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
 
-  await mobileNav.getByRole("button", { name: "Home", exact: true }).click();
+  await mobileNav.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("button", { name: "Open files", exact: true })).toBeVisible();
   await mobileNav.getByRole("button", { name: "Edit", exact: true }).click();
   await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
@@ -1274,7 +1274,7 @@ test("Back follows the previous menu context after moving between Home and Edit"
   await expect(mobileNav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
   await mobileNav.getByRole("button", { name: "Back", exact: true }).click();
 
-  await expect(mobileNav.getByRole("button", { name: "Home", exact: true })).toBeVisible();
+  await expect(mobileNav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
   await expect(mobileNav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
   await expect(mobileNav.getByRole("button", { name: "Tags", exact: true })).toBeVisible();
 });
@@ -1871,13 +1871,13 @@ test("desktop and mobile render the same Edit and Edit Tags menu contexts", asyn
   await expect(page.locator(".metadata-editor-footer button")).toHaveCount(0);
   const editButton = mobileNav.getByRole("button", { name: "Edit", exact: true });
   if (await editButton.count()) await editButton.click();
-  for (const label of ["Home", "Identify", "Tags", "Save"]) {
+  for (const label of ["Back", "Identify", "Tags", "Save"]) {
     await expect(mobileNav.getByRole("button", { name: label, exact: true })).toHaveCount(1);
   }
 
   await page.setViewportSize({ width: 1280, height: 900 });
   const desktopNav = page.locator(".desktop-workspace-nav");
-  for (const label of ["Home", "Identify", "Tags", "Save"]) {
+  for (const label of ["Back", "Identify", "Tags", "Save"]) {
     await expect(desktopNav.getByRole("button", { name: label, exact: true })).toHaveCount(1);
   }
 
@@ -1897,19 +1897,19 @@ test("responsive workspace navigation measures mobile width and generates ordere
   await launchApp(page, { secondComic: true });
   const nav = page.locator(".mobile-bottom-nav");
 
-  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Actions", exact: true })).toHaveCount(0);
   await expect(page.locator(".bulk-action-control")).toHaveCount(0);
   await expect(page.locator(".advanced-actions-dropdown")).toHaveCount(0);
 
   await openComics(page, [comicPath, secondComicPath]);
-  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await nav.getByRole("button", { name: "Back", exact: true }).click();
   const directNames = await nav.locator("[data-workspace-visible-option]").allTextContents();
   await nav.getByRole("button", { name: "More", exact: true }).click();
   const overflow = nav.getByRole("menu", { name: "More workspace options" });
   const overflowNames = await overflow.getByRole("menuitem").allTextContents();
-  expect([...directNames, ...overflowNames].map((name) => name.trim())).toEqual(["Home", "Edit", "Auto Run", "Bulk Edit", "Rename", "Move"]);
+  expect([...directNames, ...overflowNames].map((name) => name.trim())).toEqual(["Edit", "Auto Run", "Bulk Edit", "Rename", "Move"]);
   await overflow.getByRole("menuitem", { name: "Move", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
@@ -1943,7 +1943,7 @@ test("desktop workspace navigation measures available width and recalculates ove
   await page.setViewportSize({ width: 760, height: 900 });
   await launchApp(page);
   const nav = page.locator(".desktop-workspace-nav");
-  await expect(nav.getByRole("button", { name: "Home", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Move", exact: true })).toHaveCount(0);
   await nav.getByRole("button", { name: "More", exact: true }).click();
@@ -1962,7 +1962,7 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await openComics(page, [comicPath, secondComicPath]);
   const nav = page.locator(".mobile-bottom-nav");
 
-  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await startMobileWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
@@ -1976,7 +1976,7 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await expect(page.getByRole("dialog", { name: "Auto Run" })).toHaveCount(0);
   await page.getByRole("button", { name: "Close Auto Run" }).click();
 
-  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await startMobileWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
@@ -1992,7 +1992,7 @@ test("mobile Rename filename settings expand inside the shared workspace", async
   await openComic(page);
 
   const nav = page.locator(".mobile-bottom-nav");
-  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await startMobileWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startMobileWorkspaceAction(page, "Rename");
@@ -2009,7 +2009,7 @@ test("mobile Move waits for file selection before opening its existing workspace
   await launchApp(page, { secondComic: true });
   await openComics(page, [comicPath, secondComicPath]);
   const nav = page.locator(".mobile-bottom-nav");
-  await nav.getByRole("button", { name: "Home", exact: true }).click();
+  await nav.getByRole("button", { name: "Back", exact: true }).click();
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
