@@ -412,3 +412,6 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 
 
 **Explicit More menu boundary:** The shared menu library supports a structural More marker. Workspace-specific menus place it after their primary controls: Start and Edit for Auto Run/Bulk Edit, and Start, Refresh Preview and Edit for Rename/Move. Options after the marker always render inside More; preceding options retain measured responsive overflow. The marker itself is not rendered or actionable. Unit and desktop browser regressions cover forced More placement and legacy responsive behavior. Frontend-only; no API, database, or archive changes.
+
+
+**File selection status labels:** Auto Run status badges in the shared file list no longer use a fixed maximum width or ellipsis clipping. Labels such as Unchanged remain fully readable at desktop and mobile widths. The Auto Run file-list browser regression asserts the status text and non-clipping styles. Frontend presentation only.
