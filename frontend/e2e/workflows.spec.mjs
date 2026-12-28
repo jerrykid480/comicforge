@@ -48,6 +48,11 @@ async function startWorkspaceAction(page, label) {
     const homeButton = nav.getByRole("button", { name: "Home", exact: true });
     if (await homeButton.count()) await homeButton.click();
   }
+  const mainMenuOption = nav.getByRole("button", { name: label, exact: true });
+  if (await mainMenuOption.count()) {
+    await mainMenuOption.click();
+    return;
+  }
   await nav.getByRole("button", { name: "More", exact: true }).click();
   await nav.getByRole("menu", { name: "More workspace options" })
     .getByRole("menuitem", { name: label, exact: true }).click();
@@ -733,7 +738,13 @@ test("Identify proposals remain available independently for multiple unsaved com
 
   const identifyAndApply = async (path, volumeName, expectedSeries) => {
     await page.locator(".selected-file").filter({ hasText: path }).click();
-    await page.getByRole("button", { name: "Identify", exact: true }).click();
+    const nav = (page.viewportSize()?.width ?? 1280) <= 680
+      ? page.locator(".mobile-bottom-nav")
+      : page.locator(".desktop-workspace-nav");
+    if (!(await nav.getByRole("button", { name: "Identify", exact: true }).count())) {
+      await nav.getByRole("button", { name: "Edit", exact: true }).click();
+    }
+    await nav.getByRole("button", { name: "Identify", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Identify comic" });
     await dialog.locator(".series-result-card").filter({ hasText: volumeName }).click();
     const issue = dialog.getByRole("option", { name: /#1/ });
@@ -859,8 +870,6 @@ test("Official series editor saves the custom XML field without changing Series"
   customInspection.metadata.official_series = "Teenage Mutant Ninja Turtles";
   const state = await launchApp(page, { inspection: customInspection });
   await openComic(page);
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-
   const editOfficialSeries = page.getByRole("button", { name: "Edit official series name" });
   await expect(editOfficialSeries).toBeVisible();
   await expect(editOfficialSeries).toHaveAttribute("aria-expanded", "false");
@@ -919,7 +928,6 @@ test("Title search preference opens by tap on mobile and closes after outside ta
   const state = await launchApp(page);
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const searchOptions = page.getByRole("button", { name: "ComicVine search options" });
   const titleSwitch = page.getByRole("switch", { name: "Include Issue title in ComicVine search" });
   await expect(searchOptions).toBeVisible();
