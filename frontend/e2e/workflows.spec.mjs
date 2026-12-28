@@ -347,9 +347,19 @@ async function launchApp(page, options = {}) {
 }
 
 
+test("file selection heading follows the active single-file or multi-file workspace", async ({ page }) => {
+  await launchApp(page);
+  const selectionHeading = page.locator(".selected-files-heading h2");
+  await expect(selectionHeading).toHaveText("Select File for Edit");
+
+  await startWorkspaceAction(page, "Auto Run");
+  await expect(selectionHeading).toHaveText("Select Files for Action");
+});
+
 test("mobile Home keeps Open files and Open dir actions visible and usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
+  await expect(page.locator(".selected-files-heading h2")).toHaveText("Select File for Edit");
 
   const openFiles = page.getByRole("button", { name: "Open files", exact: true });
   const openDirectory = page.getByRole("button", { name: "Open dir", exact: true });
