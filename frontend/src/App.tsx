@@ -1805,11 +1805,15 @@ function AppContent() {
             : option.id === "tags"
               ? editTagsMenuOpen
               : desktopSection === option.id;
+      const disabled = workspaceNavigationLocked
+        || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))
+        || (option.id === "identify" && (!activeResult?.ok || !activeResult.inspection || identifyBusy || identifyOpen))
+        || (option.id === "save" && (!activeResult?.ok || !activeResult.inspection || !pendingMetadataChanges[activeResult.path] || savingAllPending));
       return <button key={option.id} type="button" role={inMenu ? "menuitem" : undefined}
         data-workspace-visible-option={!inMenu ? option.id : undefined}
         className={isActive ? "active" : ""}
         aria-current={isActive ? "page" : undefined}
-        disabled={workspaceNavigationLocked || (option.id === "edit" && (!activeResult?.ok || !activeResult.inspection))}
+        disabled={disabled}
         onClick={() => { if (inMenu) setMoreMenuOpen(false); runMenuOption(option.id); }}
       ><Icon size={18} /><span>{option.label}</span></button>;
     };
