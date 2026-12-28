@@ -70,4 +70,5 @@ The obsolete Actions context and file-toolbar Actions dropdown/Start button are 
 - **Edit workspace:** Identify, Tags and Save remain in the primary row. Auto Run, Bulk Edit, Rename and Move are always under More, in that order, using `MORE_MENU_MARKER` in `EDIT_WORKSPACE_MENU_OPTIONS`.
 - **Bulk Edit workspace:** Start remains in the primary row. Edit, Auto Run, Rename and Move are always under More, in that order, using `MORE_MENU_MARKER` in `BULK_EDIT_WORKSPACE_MENU_OPTIONS`.
 - **Rename workspace:** Start and Refresh Preview remain in the primary row. Edit, Auto Run, Bulk Edit and Move are always under More, in that order, using `MORE_MENU_MARKER` in `RENAME_WORKSPACE_MENU_OPTIONS`.
+- **Move workspace:** Start and Refresh Preview remain in the primary row. Edit, Auto Run, Bulk Edit and Rename are always under More, in that order, using `MORE_MENU_MARKER` in `MOVE_WORKSPACE_MENU_OPTIONS`.
 - This is a placement-only change. The canonical option IDs, action IDs, availability rules and existing handlers are unchanged.
