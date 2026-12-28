@@ -929,12 +929,10 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await page.locator(".desktop-workspace-nav").getByRole("button", { name: "Start" }).click();
   await saveStarted;
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
-  await expect(moreButton).toBeDisabled();
+  const startOption = await workspaceOptionLocator(page, "Start");
+  await expect(startOption).toBeDisabled();
   releaseSave();
-  await expect(moreButton).toBeEnabled();
+  await expect(startOption).toBeEnabled();
 });
 
 test("Rename filename settings expand inline in the workspace", async ({ page }) => {
@@ -970,12 +968,10 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   const confirmation = page.getByRole("alertdialog", { name: "Rename selected comic files?" });
   await confirmation.getByRole("button", { name: "Rename Files" }).click();
   await renameStarted;
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
-  await expect(moreButton).toBeDisabled();
+  const startOption = await workspaceOptionLocator(page, "Start");
+  await expect(startOption).toBeDisabled();
   releaseRename();
-  await expect(moreButton).toBeEnabled();
+  await expect(startOption).toBeEnabled();
 });
 
 test("Move locks workspace navigation until browser path metadata is updated", async ({ page }) => {
@@ -998,12 +994,10 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   const confirmation = page.getByRole("dialog", { name: "Move selected comics?" });
   if (await confirmation.count()) await confirmation.getByRole("button", { name: "Move comics" }).click();
   await moveStarted;
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  await expect(moreButton).toBeVisible();
-  await expect(moreButton).toBeDisabled();
+  const startOption = await workspaceOptionLocator(page, "Start");
+  await expect(startOption).toBeDisabled();
   releaseMove();
-  await expect(moreButton).toBeEnabled();
+  await expect(startOption).toBeEnabled();
 });
 
 test("individual metadata save reports the archive method and priority in Activity Center", async ({ page }) => {
@@ -1367,19 +1361,18 @@ test("Edit navigation omits Back while the Tags submenu retains it", async ({ pa
   await expect(page.getByRole("button", { name: "Open dir", exact: true })).toBeVisible();
 });
 
-test("Tags Back returns to the seven-option Edit workspace menu", async ({ page }) => {
+test("Tags Back returns to the Edit workspace regardless of menu placement", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const nav = page.getByRole("navigation", { name: "Mobile navigation" });
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  await nav.getByRole("button", { name: "Tags", exact: true }).click();
+  await clickWorkspaceOption(page, "Tags");
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "Back", exact: true }).click();
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
-  await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeVisible();
-  await expect(nav.getByRole("button", { name: "More", exact: true })).toBeVisible();
+  expect(await hasWorkspaceOption(page, "Identify")).toBe(true);
+  expect(await hasWorkspaceOption(page, "Tags")).toBe(true);
 });
 
 test("Auto Migration setting is saved from the Inspection settings section", async ({ page }) => {
