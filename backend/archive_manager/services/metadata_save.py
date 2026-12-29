@@ -253,9 +253,6 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ArchiveInstallError as exc:
         staged_path.unlink(missing_ok=True)
@@ -264,17 +261,11 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
         raise HTTPException(status_code=500, detail="Unable to safely save or convert the comic archive") from exc
     except Exception:
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
         raise
 
 
@@ -357,9 +348,6 @@ def _delete_comicinfo(
         staged.unlink(missing_ok=True)
         if installed:
             destination.unlink(missing_ok=True)
-        if backup and backup.exists():
-            os.replace(backup, comic_path)
-            backup = None
         if isinstance(exc, CBZWriteError):
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         if isinstance(exc, OSError):
