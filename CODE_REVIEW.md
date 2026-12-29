@@ -880,3 +880,10 @@ Identify no longer renders its own activity button, expandable log, or local-com
 Action labels reflect the actual workflow: **Finding series**, **Choose series**, **Finding issues**, **Choose issue**, **Reviewing match**, **Preparing metadata**, **Metadata ready**, and concise failure states. Identify only prepares a metadata proposal here, it does not save ComicInfo.xml, so no save action is reported.
 
 **Regression coverage:** The multi-comic Identify browser workflow verifies the context strip and workspace Activity button are absent, all three existing workflow stages remain visible, the compact header reports the current Identify action, and Activity Center displays the original detailed search log. Existing Stage 3 viewport and multi-comic proposal assertions remain unchanged.
+
+
+## Compact workspace eyebrow headings
+
+The six primary workspace headers now use a single uppercase eyebrow label instead of a larger secondary workspace title. The labels are **INDIVIDUAL EDITING** (Edit), **COMICVINE IDENTIFICATION** (Identify), **BATCH IDENTIFY** (Auto Run), **BATCH METADATA EDITING** (Bulk Edit), **BATCH COMIC RENAMER** (Rename), and **FILE MANAGEMENT** (Move). Existing descriptive subtitles, close controls, workspace content, navigation, progress indicators, and behavior remain unchanged. The eyebrow labels retain the existing orange styling and provide the accessible name for the corresponding workspace regions where applicable.
+
+**Regression coverage:** Updated the workspace browser workflow assertions to expect the new labels and verify that the Edit workspace no longer renders the larger secondary title. Existing workflow actions and progress assertions remain in place.
