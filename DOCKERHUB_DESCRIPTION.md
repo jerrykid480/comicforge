@@ -10,6 +10,9 @@ ComicForge is a self-hosted comic archive inspection, identification, and metada
 - Search ComicVine for series and issues, review candidate details, and compare local and provider cover art.
 - Read saved ComicVine identifiers from ComicInfo notes and verify them against provider information.
 - Edit ComicInfo metadata for individual comics or in bulk.
+- Run background ComicVine identification on selected comics with Auto Run and per-comic results.
+- Rename selected archives with configurable, collision-checked previews.
+- Move selected comics into mapped library folders using saved Series-based destination history.
 - Save updated CBZ files with archive validation.
 - Convert a CBR to CBZ when saving metadata. The source CBR is removed only after the converted archive has been written and validated.
 - Cache provider responses and cover previews in persistent application storage.
@@ -22,7 +25,7 @@ ComicForge is actively developed. The current workflow is user-directed: you cho
 - **CBZ**: inspection, metadata editing, and validated in-place saving.
 - **CBR**: inspection and cover preview. Saving metadata creates a validated CBZ and then removes the original CBR. A same-name CBZ prevents conversion.
 - **CB7 and other archive formats are not currently supported**.
-- ComicVine identification is a guided, manual-review workflow. Candidate preselection and cover comparison assist the decision, but ComicForge does not automatically tag and save an entire library.
+- Manual Identify provides guided review; Auto Run processes a user-selected batch in the background with the existing identification safeguards. ComicForge does not scan the entire mapped library without a user-selected file or folder set.
 - ComicForge edits embedded ComicInfo metadata. It is not a comic reader or library server replacement.
 
 ## Install on Unraid
