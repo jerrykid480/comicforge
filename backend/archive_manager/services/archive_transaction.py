@@ -60,7 +60,6 @@ def install_staged_archive(
     )
     os.close(descriptor)
     rollback = Path(rollback_name)
-    rollback_owned = False
     original_moved = False
 
     try:
@@ -72,13 +71,11 @@ def install_staged_archive(
 
         try:
             os.link(destination, rollback)
-            rollback_owned = True
         except OSError as link_error:
             # Same-directory rename is the no-copy fallback on filesystems that
             # do not permit hard links. The original remains recoverable by name.
             try:
                 os.replace(destination, rollback)
-                rollback_owned = True
                 original_moved = True
             except OSError as preserve_error:
                 _remove_artifact(rollback, purpose="empty rollback placeholder")
@@ -92,14 +89,13 @@ def install_staged_archive(
             if original_moved:
                 try:
                     os.replace(rollback, destination)
-                    rollback_owned = False
                 except OSError as restore_error:
                     raise ArchiveInstallError(
                         f"Archive installation failed and restoring the original also failed: {restore_error}",
                         rollback,
                     ) from install_error
             else:
-                rollback_owned = not _remove_artifact(rollback, purpose="rollback")
+                _remove_artifact(rollback, purpose="rollback")
             raise
 
         try:
@@ -107,7 +103,6 @@ def install_staged_archive(
         except BaseException as validation_error:
             try:
                 os.replace(rollback, destination)
-                rollback_owned = False
             except OSError as restore_error:
                 raise ArchiveInstallError(
                     f"Installed archive validation failed and restoring the original also failed: {restore_error}",
@@ -115,7 +110,7 @@ def install_staged_archive(
                 ) from validation_error
             raise
 
-        rollback_owned = not _remove_artifact(rollback, purpose="rollback")
+        _remove_artifact(rollback, purpose="rollback")
         return result
     finally:
         _remove_artifact(staged, purpose="staged archive")
