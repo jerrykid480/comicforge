@@ -27,8 +27,8 @@ export type WorkspaceId = typeof WORKSPACE_IDS[number];
 export const WORKSPACE_PANEL_IDS = [
   "autorun-panel-current-identification",
   "autorun-panel-activity",
-  "identify-primary",
-  "identify-review",
+  "identify-panel-current-activity",
+  "identify-panel-review",
   "edit-main",
   "bulk-edit-main",
   "rename-main",
