@@ -1368,6 +1368,8 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   const identifyPanelTabs = identifyShell.getByRole("tab");
   await expect(identifyPanelTabs).toHaveCount(2);
   await expect(identifyPanelTabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(identifyPanelTabs.nth(0)).toContainText("Current Comic and Activity");
+  await expect(identifyPanelTabs.nth(1)).toContainText("Identification Review");
   await expect(identifyShell.locator('[data-workspace-panel-id="identify-panel-review"]')).toBeVisible();
   await identifyPanelTabs.nth(0).click();
   await expect(identifyShell.locator('[data-workspace-panel-id="identify-panel-current-activity"]')).toBeVisible();
