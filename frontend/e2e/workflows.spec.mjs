@@ -323,6 +323,7 @@ async function launchApp(page, options = {}) {
             { name: "Batman", path: "Batman", kind: "directory" },
             { name: "Custom", path: "Custom", kind: "directory" },
             { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
+            ...(options.secondComic ? [{ name: secondComicPath, path: secondComicPath, kind: "file", size_bytes: 1024 }] : []),
           ]
           : [
             { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
