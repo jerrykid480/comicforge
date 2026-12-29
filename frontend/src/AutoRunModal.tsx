@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, X, XCircle } from "lucide-react";
 import { useActivity } from "./activity/ActivityContext";
 import StartButton from "./components/actions/StartButton";
-import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
+import { useAppContract, type JobItemStatus } from "./shared/appContract";
 
 type RunMode = "normal" | "dry-run";
 type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Unmatched" | "Failed";
 type AutoRunFile = { path: string; inspection: any; startingMetadata?: Record<string, any>; startingSeriesYear?: string | null };
-type JobItem = { id: number; path: string; status: string; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string } | null };
+type JobItem = { id: number; path: string; status: JobItemStatus; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string } | null };
 type Props = {
   open: boolean;
   embedded?: boolean;
@@ -49,6 +49,8 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
 }
 
 export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange, startRequest = 0, onStartAvailabilityChange }: Props) {
+  const { contract: applicationContract } = useAppContract();
+  const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
   const { upsertActivity } = useActivity();
   const [mode, setMode] = useState<RunMode>("normal");
   const [started, setStarted] = useState(false);
@@ -234,8 +236,8 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
 
   async function startRun() {
     if (running || started || !files.length) return;
-    if (files.length > MAX_BULK_COMIC_ITEMS) {
-      setError(`Auto Run supports up to ${MAX_BULK_COMIC_ITEMS} comics per job.`);
+    if (files.length > maxBulkComicItems) {
+      setError(`Auto Run supports up to ${maxBulkComicItems} comics per job.`);
       return;
     }
     setError(null);
@@ -281,7 +283,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   }, [startRequest]);
 
   useEffect(() => {
-    onStartAvailabilityChange?.(!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent || started || running);
+    onStartAvailabilityChange?.(!files.length || files.length > maxBulkComicItems || loadingRecent || started || running);
   }, [files.length, loadingRecent, started, running, onStartAvailabilityChange]);
 
   const effectiveItems: JobItem[] = jobItems.length ? jobItems : files.map((file, index) => ({ id: -(index + 1), path: file.path, status: "pending" }));
@@ -349,8 +351,8 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
                 <small>Maximum 500 comics per job. Items are processed sequentially.</small>
               </div>
               {loadingRecent && <p className="muted" role="status">Checking for an active Auto Run job...</p>}
-              {files.length > MAX_BULK_COMIC_ITEMS && !started && (
-                <p className="error-message" role="status">Auto Run supports up to {MAX_BULK_COMIC_ITEMS} comics per job. Reduce the selection to continue.</p>
+              {files.length > maxBulkComicItems && !started && (
+                <p className="error-message" role="status">Auto Run supports up to {maxBulkComicItems} comics per job. Reduce the selection to continue.</p>
               )}
             </div>
           </section>
@@ -400,7 +402,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
         </div>
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
-          {!started && !embedded && <StartButton className="auto-run-start-button" onClick={startRun} disabled={!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent} loadingLabel="Starting Auto Run..." />}
+          {!started && !embedded && <StartButton className="auto-run-start-button" onClick={startRun} disabled={!files.length || files.length > maxBulkComicItems || loadingRecent} loadingLabel="Starting Auto Run..." />}
         </footer>
       </section>
     </div>

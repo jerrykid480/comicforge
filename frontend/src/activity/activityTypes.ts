@@ -1,3 +1,4 @@
+import type { JobItemStatus } from "../shared/appContract";
 export type ActivityStatus = "running" | "success" | "error" | "cancelled";
 export type AutoRunCounts = {
  saved:number;
@@ -11,7 +12,7 @@ export type AutoRunCounts = {
 export type AutoRunItem = {
  id:number;
  path:string;
- status:string;
+ status:JobItemStatus;
  error?:string|null;
  result?:Record<string,unknown>|null;
 };

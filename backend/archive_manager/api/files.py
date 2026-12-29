@@ -11,7 +11,7 @@ from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, extract_cover_lightbox, inspect_cbr, inspect_cbz
 from archive_manager.services.discovery_store import DiscoveryStore
@@ -26,6 +26,8 @@ from archive_manager.services.metadata_contract import metadata_field_contract
 from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
 from archive_manager.services.legacy_metadata import migrate_cbz_legacy_metadata
 from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
+from archive_manager.services.app_contract import DEFAULT_ISSUE_PADDING, DEFAULT_VOLUME_PADDING, RENAME_FORMAT_MAX_LENGTH, validate_rename_padding
+from archive_manager.services.file_fingerprint import file_fingerprint
 from archive_manager.services.rename import _rename_target, _build_rename_preview, rename_comics as _rename_comics
 from archive_manager.services.move import _build_move_preview, move_comics as _move_comics
 
@@ -60,16 +62,26 @@ class MetadataComparisonRequest(BaseModel):
 
 class RenameFilesRequest(BaseModel):
     paths: list[str] = Field(min_length=1, max_length=MAX_BULK_COMIC_ITEMS)
-    format: str = Field(min_length=1, max_length=240)
-    issue_padding: int = Field(default=3, ge=0, le=5)
-    volume_padding: int = Field(default=2, ge=0, le=5)
+    format: str = Field(min_length=1, max_length=RENAME_FORMAT_MAX_LENGTH)
+    issue_padding: int = Field(default=DEFAULT_ISSUE_PADDING, ge=0, le=5)
+    volume_padding: int = Field(default=DEFAULT_VOLUME_PADDING, ge=0, le=5)
     filename_overrides: dict[str, str] = Field(default_factory=dict, max_length=MAX_BULK_COMIC_ITEMS)
+
+    @field_validator("issue_padding", "volume_padding")
+    @classmethod
+    def validate_padding(cls, value: int) -> int:
+        return validate_rename_padding(value)
 
 
 class RenameExampleRequest(BaseModel):
-    format: str = Field(min_length=1, max_length=240)
-    issue_padding: int = Field(default=3, ge=0, le=5)
-    volume_padding: int = Field(default=2, ge=0, le=5)
+    format: str = Field(min_length=1, max_length=RENAME_FORMAT_MAX_LENGTH)
+    issue_padding: int = Field(default=DEFAULT_ISSUE_PADDING, ge=0, le=5)
+    volume_padding: int = Field(default=DEFAULT_VOLUME_PADDING, ge=0, le=5)
+
+    @field_validator("issue_padding", "volume_padding")
+    @classmethod
+    def validate_padding(cls, value: int) -> int:
+        return validate_rename_padding(value)
 
 
 class MoveFilesRequest(BaseModel):
@@ -414,11 +426,7 @@ def move_comics(request: MoveFilesRequest) -> dict[str, Any]:
 
 def _cover_cache_identity(comic_path: Path) -> tuple[str, str]:
     """Build a cache key and HTTP validator that change when the archive is replaced or edited."""
-    file_info = comic_path.stat()
-    fingerprint = (
-        f"{comic_path}:{file_info.st_dev}:{file_info.st_ino}:"
-        f"{file_info.st_size}:{file_info.st_mtime_ns}:{file_info.st_ctime_ns}"
-    )
+    fingerprint = f"{comic_path}:{file_fingerprint(comic_path)}"
     digest = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
     return digest, f'"{digest}"'
 

@@ -491,3 +491,8 @@ Approved scope: extract ComicVine orchestration into `services/identification_en
 Preserved behavior: Manual Identify and Auto Run remain distinct execution lifecycles and share the existing identification workflow decisions. Rename's path rollback, Move's multi-file no-overwrite hard-link transaction, and the Phase 4 single-archive transaction remain separate. API response contracts, ComicVine thresholds and saved-ID verification, cache/rate-limit behavior, job persistence/retry, and database schema are unchanged by design.
 
 **Verification:** Application CI #2540 passed all 10 jobs. Backend suite: 567 passed on Python 3.15. Frontend identification/unit and browser workflows passed on Node 22 and 26; full-stack browser integration passed on Node 26. Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test passed.
+
+
+## Shared application contract
+
+**Status: Implemented in the Phase 6 PR.** The backend exposes `GET /api/app-contract` as the source of truth for the 500-comic bulk limit, rename defaults and allowed padding values, and Auto Run job/item lifecycle states. The frontend consumes it through a typed loader with an offline fallback. Rename settings and rename requests now share the same padding validator. Cover preview ETags and local cover-hash cache keys reuse the existing lightweight file fingerprint service. Workspace action IDs remain frontend-owned. No database schema or existing API response shape was changed.

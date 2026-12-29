@@ -249,3 +249,13 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - Auto Run calls service functions directly. Manual Identify continues to use the HTTP API. Both continue to share the existing identification decision and metadata-proposal rules without collapsing their different execution lifecycles.
 - Preserve Rename's reverse-rename rollback, Move's no-overwrite hard-link transaction and rollback, and Phase 4's single-archive installation as separate operation-specific mechanisms.
 - Preserve ComicVine ranking, thresholds, saved-ID and cover verification, history writes, rate limiting, cache semantics, Auto Run job persistence/retry, API response shapes, and database schema.
+
+
+## Phase 6 shared application contract
+
+- Keep the backend as the source of truth for the 500-comic bulk limit, rename defaults, allowed padding values, and Auto Run job/item lifecycle statuses. Expose these through additive `GET /api/app-contract`.
+- The frontend consumes the contract through a typed loader and retains a safe static fallback so loading the contract is not required for the UI to start.
+- Keep issue and volume padding defaults at 3 and 2 digits. Allowed values remain 0, 2, 3, 4, and 5. Reject 1 consistently at Settings, rename preview/example, and rename apply boundaries.
+- Keep workspace action IDs in the frontend menu library. They describe frontend navigation actions and do not belong in a backend API contract.
+- Reuse `services/file_fingerprint.py` for both cover-preview HTTP cache identity and local cover-hash cache identity. Do not hash archive contents. Advance the local cover-cache algorithm version when its key representation changes.
+- Do not add OpenAPI code generation, dependencies, database migrations, or unrelated API/schema changes.

@@ -5,12 +5,13 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from archive_manager.services.app_settings import settings_store
+from archive_manager.services.app_contract import RENAME_FORMAT_MAX_LENGTH, validate_rename_padding
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
 
 class AppSettingsRequest(BaseModel):
-    rename_format: str | None = Field(default=None, min_length=1, max_length=240)
+    rename_format: str | None = Field(default=None, min_length=1, max_length=RENAME_FORMAT_MAX_LENGTH)
     issue_padding: int | None = Field(default=None, ge=0, le=5)
     volume_padding: int | None = Field(default=None, ge=0, le=5)
     identify_result_layout: Literal["grid", "list"] | None = None
@@ -21,9 +22,7 @@ class AppSettingsRequest(BaseModel):
     @field_validator("issue_padding", "volume_padding")
     @classmethod
     def validate_padding(cls, value: int) -> int:
-        if value not in {0, 2, 3, 4, 5}:
-            raise ValueError("Number padding must be None or between 2 and 5 digits.")
-        return value
+        return validate_rename_padding(value)
 
 
 @router.get("")

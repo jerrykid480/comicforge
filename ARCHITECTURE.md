@@ -56,6 +56,16 @@ The pinned upstream ComicInfo v2.0 XSD is not modified. Validation removes only 
 
 Manual Identify and Auto Run choose the trimmed `official_series` value first and fall back to `series`. The persistent `comicvine_match_to_official_series` application preference controls where an accepted ComicVine match is proposed: OFF (default) updates standard `series`; ON leaves `series` unchanged and updates `official_series`. The preference is stored in `/config/settings.sqlite3`, exposed under Settings → Inspection, and applied by the shared identification metadata builder for Manual Identify and Auto Run. The default is OFF for existing and new installations.
 
+## Shared application contract
+
+`services/app_contract.py` owns the backend-defined bulk operation limit, rename defaults and padding choices, and Auto Run job/item lifecycle states. `GET /api/app-contract` exposes those values to the frontend. The frontend's `shared/appContract.ts` loads the contract once and retains a static fallback for startup or API-loading failures. The fallback mirrors the backend defaults only for offline startup; runtime UI behavior uses the loaded contract when available.
+
+`services/job_contract.py` owns the job and item status sets used by the durable job database constraints and worker validation. The frontend uses the corresponding contract values for Activity Center classification and typed item statuses. Workspace menu action IDs remain frontend-owned in `navigation/menuOptionLibrary.ts`.
+
+Rename settings, preview/example requests, and rename execution share the same padding choices and validator. Issue and volume defaults remain 3 and 2 digits; accepted values are 0, 2, 3, 4, and 5. The API rejects 1 consistently.
+
+Both cover-preview ETags and local cover-hash cache keys use `services/file_fingerprint.py`, which records device, inode, size, modification time, and change time without reading archive contents. The local cover-cache key version changes when the key representation changes.
+
 ## Metadata field contract
 
 `services/metadata_contract.py` is the canonical application-level registry for supported ComicInfo fields, XML tag mappings, editor groups, control types, enumerated options, and scalar validation constraints. Both metadata editors load the same cached frontend contract from `GET /api/comics/metadata-fields`. The ComicInfo serializer derives its writable and recognized extension tag maps and scalar validation from that registry. The pinned ComicInfo v2.0 XSD remains authoritative for XML structure and final document validation. Computed PageCount is read-only and is not offered as an editable field.
@@ -80,6 +90,7 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | Route | Responsibility |
 |---|---|
 | `GET /api/health`, `GET /api/status` | Health and product/version/schema information |
+| `GET /api/app-contract` | Backend-owned bulk limits, rename defaults/validation choices, and Auto Run lifecycle values |
 | `GET /api/files` | Paginated browsing of the mapped library |
 | `GET /api/comics/discover-folder` | Create or page through a recursive folder-discovery snapshot |
 | `POST /api/comics/inspect-mapped` | Inspect selected mapped CBZ/CBR files |

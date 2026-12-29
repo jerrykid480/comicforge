@@ -15,6 +15,7 @@ from archive_manager.api.cache import router as cache_router, cache_store
 from archive_manager.api.providers import router as providers_router
 from archive_manager.api.settings import router as settings_router
 from archive_manager.api.jobs import router as jobs_router
+from archive_manager.api.app_contract import router as app_contract_router
 from archive_manager.product_identity import PRODUCT_NAME
 from archive_manager.services.application_errors import ApplicationError
 from archive_manager.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
@@ -89,6 +90,7 @@ app.include_router(cache_router)
 app.include_router(providers_router)
 app.include_router(settings_router)
 app.include_router(jobs_router)
+app.include_router(app_contract_router)
 
 
 @app.get("/api/health", tags=["system"])

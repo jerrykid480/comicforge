@@ -11,6 +11,7 @@ from archive_manager.services.application_errors import ApplicationError
 from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbr, inspect_cbz
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 from archive_manager.services.metadata_save import archive_write_lock
+from archive_manager.services.app_contract import validate_rename_padding
 
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
 RENAME_FIELDS = {"series", "year", "volume", "issue", "title", "publisher"}
@@ -18,8 +19,10 @@ _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/|?*]')
 
 
 def _pad_number(value: object, padding: int) -> str:
-    if padding not in {0, 2, 3, 4, 5}:
-        raise ApplicationError(status_code=400, detail="Number padding must be None or between 2 and 5 digits.")
+    try:
+        validate_rename_padding(padding)
+    except ValueError as exc:
+        raise ApplicationError(status_code=400, detail=str(exc)) from exc
     text_value = str(value or "").strip()
     return text_value if padding == 0 else text_value.zfill(padding)
 

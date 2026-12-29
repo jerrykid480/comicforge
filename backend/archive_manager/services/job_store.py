@@ -11,6 +11,7 @@ from typing import Any, Iterable, Mapping
 
 from .database import connect_database
 from .storage_paths import StoragePaths
+from .job_contract import JOB_STATUSES, JOB_ITEM_STATUSES, JOB_ITEM_RESULT_STATUSES, sql_values
 
 JOB_SCHEMA_VERSION = 1
 
@@ -63,11 +64,11 @@ class JobStore:
 
     def _migrate(self) -> None:
         migrations = [
-            """
+            f"""
             CREATE TABLE jobs (
                 id TEXT PRIMARY KEY,
                 status TEXT NOT NULL CHECK(status IN
-                    ('queued','running','completed','completed_with_errors','failed','cancel_requested','cancelled')),
+                    ({sql_values(JOB_STATUSES)})),
                 source TEXT NOT NULL CHECK(source IN ('selected_files','folder')),
                 options_json TEXT NOT NULL,
                 created_at TEXT NOT NULL,
@@ -80,14 +81,14 @@ class JobStore:
                 error TEXT
             )
             """,
-            """
+            f"""
             CREATE TABLE job_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
                 position INTEGER NOT NULL,
                 path TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN
-                    ('pending','running','saved','unchanged','unmatched','failed','skipped')),
+                    ({sql_values(JOB_ITEM_STATUSES)})),
                 snapshot_json TEXT NOT NULL DEFAULT '{}',
                 result_json TEXT,
                 file_fingerprint TEXT,
@@ -273,7 +274,7 @@ class JobStore:
         self, item_id: int, *, status: str, result: Mapping[str, Any] | None = None,
         error: str | None = None,
     ) -> None:
-        if status not in {"saved", "unchanged", "unmatched", "failed", "skipped"}:
+        if status not in JOB_ITEM_RESULT_STATUSES:
             raise ValueError("Unsupported completed item status")
         now = _now()
         with self._lock, self._connect() as connection:

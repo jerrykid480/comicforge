@@ -14,7 +14,7 @@ import { fetchComicVineIssueMetadata, identifyCrossVolume, loadComicVineIssues, 
 import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
-import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
+import { useAppContract } from "./shared/appContract";
 import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 
 
@@ -56,6 +56,8 @@ function formatSize(bytes = 0) {
 }
 
 function AppContent() {
+  const { contract: applicationContract } = useAppContract();
+  const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches);
   const [workspaceMenuVisibleCount, setWorkspaceMenuVisibleCount] = useState<number>(MAIN_WORKSPACE_MENU_OPTIONS.length);
@@ -229,10 +231,16 @@ function AppContent() {
 
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameFormatEditorOpen, setRenameFormatEditorOpen] = useState(false);
-  const [renameFormat, setRenameFormat] = useState("{series} #{issue} ({year})");
-  const [issuePadding, setIssuePadding] = useState("3");
-  const [volumePadding, setVolumePadding] = useState("2");
+  const [renameFormat, setRenameFormat] = useState(applicationContract.rename.default_format);
+  const [issuePadding, setIssuePadding] = useState(String(applicationContract.rename.default_issue_padding));
+  const [volumePadding, setVolumePadding] = useState(String(applicationContract.rename.default_volume_padding));
   const [renameSettingsLoaded, setRenameSettingsLoaded] = useState(false);
+  useEffect(() => {
+    if (renameSettingsLoaded) return;
+    setRenameFormat(applicationContract.rename.default_format);
+    setIssuePadding(String(applicationContract.rename.default_issue_padding));
+    setVolumePadding(String(applicationContract.rename.default_volume_padding));
+  }, [applicationContract, renameSettingsLoaded]);
   const [renameSettingsStatus, setRenameSettingsStatus] = useState<"loading" | "saving" | "saved" | "error">("loading");
   const [renamePreview, setRenamePreview] = useState<any[]>([]);
   const [renameFilenameOverrides, setRenameFilenameOverrides] = useState<Record<string, string>>({});
@@ -452,7 +460,7 @@ function AppContent() {
     // as the desktop selection becomes valid, rather than leaving the empty
     // state visible after the user selects comics.
     if (isDesktop && desktopSection === "auto-run" && !autoRunOpen
-        && selectedBulkCount > 0 && selectedBulkCount <= MAX_BULK_COMIC_ITEMS) {
+        && selectedBulkCount > 0 && selectedBulkCount <= maxBulkComicItems) {
       setAutoRunOpen(true);
     }
   }, [isDesktop, desktopSection, autoRunOpen, selectedBulkCount]);
@@ -484,7 +492,7 @@ function AppContent() {
       setBulkEditOpen(false);
       setRenameOpen(false);
       setAutoRunStatuses({});
-      setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= MAX_BULK_COMIC_ITEMS);
+      setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= maxBulkComicItems);
     } else if (action === "bulk-edit") {
       setAutoRunOpen(false);
       setRenameOpen(false);
@@ -510,7 +518,7 @@ function AppContent() {
     const changed = previousWorkspaceSelectionKey.current !== selectedBulkPathsKey;
     previousWorkspaceSelectionKey.current = selectedBulkPathsKey;
     if (isDesktop || !changed) return;
-    if (desktopSection === "auto-run") setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= MAX_BULK_COMIC_ITEMS);
+    if (desktopSection === "auto-run") setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= maxBulkComicItems);
     else if (desktopSection === "bulk-edit") setBulkEditOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
     else if (desktopSection === "rename") {
       const canOpen = selectedBulkCount > 0 && selectedPendingMetadataCount === 0;
@@ -1239,8 +1247,8 @@ function AppContent() {
       setPickerSelection((current) => current.filter((item) => item !== filePath));
       return;
     }
-    if (pickerSelection.length >= MAX_BULK_COMIC_ITEMS) {
-      setPickerError(`Select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+    if (pickerSelection.length >= maxBulkComicItems) {
+      setPickerError(`Select up to ${maxBulkComicItems} comics at a time.`);
       return;
     }
     setPickerSelection((current) => [...current, filePath]);
@@ -1339,8 +1347,8 @@ function AppContent() {
 
   async function inspectPaths(paths: string[], confirmed = false) {
     if (!paths.length) return;
-    if (paths.length > MAX_BULK_COMIC_ITEMS) {
-      setError(`Select no more than ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+    if (paths.length > maxBulkComicItems) {
+      setError(`Select no more than ${maxBulkComicItems} comics at a time.`);
       return;
     }
     if (pendingMetadataCount && !confirmed) {
@@ -1405,7 +1413,7 @@ function AppContent() {
         let hasMore = true;
         let discoverySessionId: string | null = null;
         try {
-          while (hasMore && offset < MAX_BULK_COMIC_ITEMS) {
+          while (hasMore && offset < maxBulkComicItems) {
             const query = new URLSearchParams({
               path: pickerPath,
               recursive: String(recursiveFolderInspection),
@@ -1426,7 +1434,7 @@ function AppContent() {
             discoverySessionId = String(payload.session_id ?? discoverySessionId ?? "");
             const pagePaths = payload.paths as string[];
             if (pagePaths.length) inspected.push(...await requestInspection(pagePaths));
-            hasMore = Boolean(payload.has_more) && offset + pagePaths.length < MAX_BULK_COMIC_ITEMS;
+            hasMore = Boolean(payload.has_more) && offset + pagePaths.length < maxBulkComicItems;
             offset += pagePaths.length;
             if (hasMore && !pagePaths.length) throw new Error("Folder discovery did not advance. Please refresh and try again.");
           }
@@ -1436,8 +1444,8 @@ function AppContent() {
             return;
           }
           completed = true;
-          if (total > MAX_BULK_COMIC_ITEMS) {
-            setError(`This folder contains more than ${MAX_BULK_COMIC_ITEMS} comics. The first ${MAX_BULK_COMIC_ITEMS} were inspected. Open a smaller folder to inspect the rest.`);
+          if (total > maxBulkComicItems) {
+            setError(`This folder contains more than ${maxBulkComicItems} comics. The first ${maxBulkComicItems} were inspected. Open a smaller folder to inspect the rest.`);
           }
         } catch (reason) {
           if (reason instanceof Error && reason.message === "DISCOVERY_SESSION_EXPIRED" && attempt === 0) {
@@ -2026,8 +2034,8 @@ function AppContent() {
                 const path = pendingSelectionPath;
                 const savedPath = await savePendingMetadataForSelection(path);
                 if (!savedPath) return;
-                if (bulkSelection.size >= MAX_BULK_COMIC_ITEMS) {
-                  setError(`You can select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+                if (bulkSelection.size >= maxBulkComicItems) {
+                  setError(`You can select up to ${maxBulkComicItems} comics at a time.`);
                 } else {
                   setBulkSelection((current) => new Set(current).add(savedPath));
                 }
@@ -2129,8 +2137,8 @@ function AppContent() {
             </> : settingsTab === "renaming" ? <div className="modal-content settings-section">
               <h3>Filename format</h3><p className="muted">Build filenames from ComicInfo metadata. The original archive extension is preserved.</p>
               <label className="metadata-editor-field">Format<input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => setRenameFormat(event.target.value)} placeholder="{series} #{issue} ({year})" /></label>
-              <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => setIssuePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
-              <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => setVolumePadding(event.target.value)}><option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option></select></label>
+              <label className="metadata-editor-field">Issue number padding<select value={issuePadding} onChange={(event) => setIssuePadding(event.target.value)}>{applicationContract.rename.padding_values.map((value) => <option key={value} value={String(value)}>{value === 0 ? "None" : `${value} digits`}</option>)}</select></label>
+              <label className="metadata-editor-field">Volume number padding<select value={volumePadding} onChange={(event) => setVolumePadding(event.target.value)}>{applicationContract.rename.padding_values.map((value) => <option key={value} value={String(value)}>{value === 0 ? "None" : `${value} digits`}</option>)}</select></label>
               <p className="cache-location">Settings: {renameSettingsStatus === "loading" ? "Loading..." : renameSettingsStatus === "saving" ? "Saving..." : renameSettingsStatus === "saved" ? "Saved" : "Save failed"}</p>
               <div className="rename-field-tokens" aria-label="Insert filename fields">
                 <span>Insert field:</span>
@@ -2246,14 +2254,14 @@ function AppContent() {
                 {desktopSection !== "edit" && <button type="button" className="secondary-button select-all-files-button selection-icon-button" title="Select All" aria-label="Select All" disabled={fileSelectionActionsDisabled} onClick={() => {
                   const validResults = results.filter((item) => item.ok && item.inspection);
                   if (desktopSection === "auto-run") {
-                    setBulkSelection(new Set(validResults.slice(0, MAX_BULK_COMIC_ITEMS).map((item) => item.path)));
-                    if (validResults.length > MAX_BULK_COMIC_ITEMS) setError(`Select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+                    setBulkSelection(new Set(validResults.slice(0, maxBulkComicItems).map((item) => item.path)));
+                    if (validResults.length > maxBulkComicItems) setError(`Select up to ${maxBulkComicItems} comics at a time.`);
                     setPendingSelectionPath(null);
                     return;
                   }
                   const cleanPaths = validResults.filter((item) => !pendingMetadataChanges[item.path]).map((item) => item.path);
-                  setBulkSelection(new Set(cleanPaths.slice(0, MAX_BULK_COMIC_ITEMS)));
-                  if (cleanPaths.length > MAX_BULK_COMIC_ITEMS) setError(`Select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+                  setBulkSelection(new Set(cleanPaths.slice(0, maxBulkComicItems)));
+                  if (cleanPaths.length > maxBulkComicItems) setError(`Select up to ${maxBulkComicItems} comics at a time.`);
                   const firstPending = validResults.find((item) => Boolean(pendingMetadataChanges[item.path]));
                   if (firstPending) setPendingSelectionPath(firstPending.path);
                 }}><ListChecks size={18} aria-hidden="true" /></button>}
@@ -2317,8 +2325,8 @@ function AppContent() {
                           setPendingSelectionPath(item.path);
                           return;
                         }
-                        if (bulkSelection.size >= MAX_BULK_COMIC_ITEMS) {
-                          setError(`You can select up to ${MAX_BULK_COMIC_ITEMS} comics at a time.`);
+                        if (bulkSelection.size >= maxBulkComicItems) {
+                          setError(`You can select up to ${maxBulkComicItems} comics at a time.`);
                         } else {
                           setBulkSelection((current) => new Set(current).add(item.path));
                         }
@@ -2661,7 +2669,7 @@ function AppContent() {
             clearIdentifiedMatchForPath(originalPath);
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
-        /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "All bulk comic actions support up to 500 comics at a time. Reduce the selection to continue." : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
+        /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > maxBulkComicItems ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > maxBulkComicItems ? "All bulk comic actions support up to 500 comics at a time. Reduce the selection to continue." : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
         <BulkMetadataEditor
           embedded
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
@@ -2724,12 +2732,12 @@ function AppContent() {
                     <div className="rename-padding-grid">
                       <label className="metadata-editor-field">Issue number padding
                         <select value={issuePadding} onChange={(event) => { setIssuePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}>
-                          <option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option>
+                          {applicationContract.rename.padding_values.map((value) => <option key={value} value={String(value)}>{value === 0 ? "None" : `${value} digits`}</option>)}
                         </select>
                       </label>
                       <label className="metadata-editor-field">Volume number padding
                         <select value={volumePadding} onChange={(event) => { setVolumePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}>
-                          <option value="0">None</option><option value="2">2 digits</option><option value="3">3 digits</option><option value="4">4 digits</option><option value="5">5 digits</option>
+                          {applicationContract.rename.padding_values.map((value) => <option key={value} value={String(value)}>{value === 0 ? "None" : `${value} digits`}</option>)}
                         </select>
                       </label>
                     </div>
