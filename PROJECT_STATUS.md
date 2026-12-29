@@ -444,3 +444,17 @@ Phase 4 is approved with expanded scope. It will audit temporary, staged, rollba
 The implementation may introduce a shared single-archive install/rollback helper only where the same safety contract genuinely applies. Existing archive-write locking, operation-specific validation, database boundaries, Move's multi-file hard-link rollback, and Rename's path-rename rollback remain separate. The goal is to avoid unnecessary full-archive copies and ensure successful or ordinarily failed operations do not leave orphaned temporary files.
 
 Recovery data must remain if restoration fails, with its exact location reported. No blanket deletion of hidden or temporary-looking files is allowed. Any audit of existing mapped-folder leftovers must distinguish active operations, safe-to-delete artifacts, and ambiguous recovery files. Failure-injection tests must verify original-byte preservation, cleanup, and recovery-artifact retention. Implementation and regression tests remain pending; no application code has changed in the scope-approval update.
+
+
+## Phase 4 implementation, archive lifecycle and filesystem hygiene
+
+Owner-approved scope is being implemented in the current Phase 4 pull request.
+
+- Added a shared single-archive staged installer. It uses a same-directory hard link to retain the original without copying its bytes, with a same-directory rename fallback for filesystems that do not support hard links.
+- Metadata Editor save/delete, Bulk Edit, Auto Run, and cover replacement continue to use their existing shared metadata-save paths. CBZ metadata save and delete now use the shared installer for rollback preservation and final-path validation. CBR-to-CBZ conversion remains a distinct path: install the new CBZ, validate it, then delete the source CBR.
+- Legacy metadata migration and duplicate ComicInfo repair now use the shared installer and validate the installed destination before discarding the original.
+- Move remains a multi-file hard-link transaction. Rename remains a path-only rename transaction. Neither copies complete archive contents.
+- Added failure-injection tests for successful cleanup, validation rollback, hard-link fallback, install failure, restoration failure and retained recovery data, plus metadata-save and duplicate-repair final-path validation.
+- Conversion and CBZ staging backends remain responsible for their own temporary files. Existing cleanup tests are retained.
+
+The implementation PR still requires CI and review. No existing mapped-folder files are scanned or automatically deleted. The unused safe_files.replace_file_atomically utility is not used by this implementation and has not been removed. Remaining review items include confirming its full production call graph, exercising the full backend suite/CI, and verifying cleanup behavior on supported mounted/network filesystems.
