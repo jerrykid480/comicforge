@@ -1435,9 +1435,12 @@ test("Identify proposals remain available independently for multiple unsaved com
     await dialog.locator(".series-result-card").filter({ hasText: volumeName }).click();
     const issue = dialog.getByRole("option", { name: /#1/ });
     await expect(issue).toBeVisible();
+    await expect(issue.locator("img")).toBeVisible();
     await issue.click();
     await dialog.getByRole("button", { name: "Review match", exact: true }).click();
-    await dialog.getByRole("button", { name: "Use this match", exact: true }).click();
+    await expect(dialog.locator(".review-cover-pair img")).toHaveCount(2);
+    await expect(dialog.getByText("This adds a proposal to the workspace only. The comic archive is not modified.")).toBeVisible();
+    await dialog.getByRole("button", { name: "Accept ComicVine Match", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue(expectedSeries);
     await expect(page.getByLabel("Use match").first()).toBeChecked();
