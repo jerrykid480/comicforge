@@ -306,7 +306,7 @@ The review findings and risks are:
 4. CR-004, incremental Auto Run polling and bounded event responses, resolved by merged PR #268.
 5. CR-005, explicit metadata migration controls and Activity Center reporting, resolved by merged PRs #277, #279, #281, and #285.
 6. CR-007, Auto Run file replacement fingerprinting, implemented by merged PR #283.
-7. CR-009, latest-finished Auto Run startup recovery, resolved by merged PR #275.
+7. CR-009, Auto Run startup recovery popup, originally implemented by PR #275 and later removed by PR #511.
 8. CR-010, browser-level React regression coverage, resolved by merged PR #287.
 9. CR-006, CR-008, and CR-011 are also resolved as recorded in their finding entries.
 10. CR-013, per-comic inspection error visibility, was implemented by PR #298 and then intentionally reverted by PR #300 at the owner's direction.
@@ -417,22 +417,22 @@ The queued and processing fingerprints use file size and `st_mtime_ns`. This cat
 
 The original finding described multiple missed completions, but Auto Run is processed sequentially and the application retains only the newest finished job. There is no need for a multi-notification queue or to scan a page of job history. The popup should inspect exactly the same single finished run that Activity Center retains.
 
-**Correction:** Merged PR [#275](https://github.com/jerrykid480/comicforge/pull/275), commit `757481efc086438599ac9e370ed16c06089e982c`, added a dedicated `GET /api/jobs/latest-finished` endpoint. It returns the newest retained terminal job and its item details from one database snapshot. Startup recovery requests that one record directly, then applies the existing last-active timestamp and one-time handled-job checks. Active and queued jobs remain available through the normal job-list endpoint and are unaffected.
+**Historical implementation:** Merged PR [#275](https://github.com/jerrykid480/comicforge/pull/275), commit `757481efc086438599ac9e370ed16c06089e982c`, added a dedicated `GET /api/jobs/latest-finished` endpoint and startup popup. This behavior was later intentionally removed in PR [#511](https://github.com/jerrykid480/comicforge/pull/511), including the endpoint, job-store query, and tests. Auto Run history remains available in Activity Center; active-run reconnection and in-session completion behavior remain.
 
-**Verification:** Regression tests cover selecting the latest finished job even when a newer active job exists, returning its full item snapshot, and the no-history case. PR Application CI run [#51754058831](https://github.com/jerrykid480/comicforge/actions/runs/51754058831) and post-merge Application CI run [#51754348457](https://github.com/jerrykid480/comicforge/actions/runs/51754348457) both passed all seven jobs, including backend, frontend, repository integrity, branding, Compose, and Docker build.
+**Historical verification:** The original implementation's regression tests covered latest-finished selection, item snapshots, and the no-history case. Those tests were correctly removed with the feature in PR #511. The replacement browser regression test verifies that startup does not request `/api/jobs/latest-finished` or display the retired popup.
 
-**Status:** Resolved by merged PR #275.
+**Status:** The original implementation was completed by PR #275. The feature was subsequently removed in merged PR [#511](https://github.com/jerrykid480/comicforge/pull/511), because the popup was no longer wanted. The endpoint and its dedicated tests are not part of the current application.
 
 ### CR-010: Frontend regression coverage does not exercise React workflows
 
 **Severity:** Medium test-coverage gap  
 **Area:** `frontend/package.json`, `frontend/tests`, CI frontend job
 
-The frontend test command currently compiles and runs identification-matching and product-provenance tests. The production build adds TypeScript compilation and Vite bundling, but does not exercise React interactions. Important workflows without browser-level regression coverage include metadata editing, bulk editing, rename, Auto Run recovery, and modal interactions.
+**Historical finding:** At the time of this review, the frontend unit command covered only identification matching and product provenance, and browser-level workflow coverage was limited. This gap was addressed by adding Playwright coverage and expanding the focused unit suite. The current `test:unit` command compiles and runs product provenance, metadata migration activity, menu context history, and menu option library tests. The Playwright suite covers the current workspace workflows.
 
 **Suggested correction:** Introduce a browser-level test foundation and add focused end-to-end coverage for the highest-risk user workflows. Keep tests deterministic and avoid making the entire suite dependent on external ComicVine services. Wire the tests into CI.
 
-**Status:** Resolved by merged PR [#287](https://github.com/jerrykid480/comicforge/pull/287), merge commit `8caf4f57927dc22888f4a1fe533a94a3658fa8ba`. Playwright browser tests cover Auto Migration settings persistence, the unsaved-metadata selection guard, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked, so the tests do not depend on ComicVine or an external comic library. The browser suite is wired into frontend CI. Post-merge Application CI run [#51770210438](https://github.com/jerrykid480/comicforge/actions/runs/51770210438) completed successfully with all seven jobs successful.
+**Status:** The initial Playwright foundation was added in merged PR [#287](https://github.com/jerrykid480/comicforge/pull/287). The browser suite has since expanded to cover current Edit, Identify, Auto Run, Bulk Edit, Rename, Move, responsive navigation, file selection, and Activity Center workflows. API responses are mocked for the workflow suite; the separate integration test exercises the real frontend/backend metadata-save path. The former latest-finished startup-recovery test was replaced by a regression test for the removed popup in PR #511.
 
 ### CR-011: Browser cover images could remain stale after archive replacement
 
@@ -503,7 +503,7 @@ Notable gaps identified during this review:
 
 ### Frontend
 
-The frontend Node test suites cover display-only Notes normalization and automatic migration activity summaries. Automatic identification selection is no longer duplicated in TypeScript: backend tests exercise the approved series/issue/cross-volume decision fixtures and provider responses, while backend metadata proposal tests cover complete Notes replacement. PR #287 adds Playwright browser-level coverage for Auto Migration settings persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview and confirmation, and latest-finished Auto Run startup recovery. The browser suite mocks API responses and does not call ComicVine. The Notes proposal acceptance interaction and the full 500-item selection interaction remain without dedicated browser-level coverage. The CI workflow installs a pinned Playwright version and Chromium, runs the browser suite, then builds the production frontend.
+The frontend unit suite runs four focused test files: product provenance, metadata migration activity summaries, menu context history, and menu option library behavior. Automatic identification selection is tested in the backend against the approved series/issue/cross-volume decision fixtures and provider responses. Playwright browser tests cover the current Edit, Identify, Auto Run, Bulk Edit, Rename, Move, file-selection, responsive-navigation, and Activity Center workflows. The workflow suite mocks API responses and does not call ComicVine; the separate full-stack integration test starts the real frontend/backend and verifies a persisted metadata save. The Notes proposal acceptance interaction and full 500-item selection interaction remain without dedicated browser-level coverage. CI installs pinned Playwright and Chromium, runs the browser suite, and builds the production frontend.
 
 ### CI verification at refreshed review
 
@@ -823,11 +823,11 @@ The Copy Series action was changed from its original button beside the Official 
 
 The owner approved findings 1, 2, and 6 for focused implementation.
 
-- **Finding 1, runtime coverage:** CI now tests backend dependencies and all backend tests on Python 3.11, 3.12, and 3.15, covering the declared minimum plus the existing and production runtimes. Frontend production builds, identification tests, and mocked Playwright workflows run on Node 22 and 26. The Node 26 job additionally runs the full-stack browser test on Python 3.15.
+- **Finding 1, runtime coverage (historical PR #409 configuration, superseded by PR #512):** the backend suite initially ran on Python 3.11, 3.12, and 3.15. Current backend CI runs only on Python 3.15, matching the Docker runtime. Frontend production builds, unit tests, and mocked Playwright workflows continue on Node 22 and 26. The Node 26 job additionally runs the full-stack browser test on Python 3.15.
 - **Finding 2, pHash calculation:** The 32 by 32 DCT cosine basis is precomputed once. Multiplication and accumulation order are retained. The existing ComicTagger-compatible golden hash remains, and new deterministic image cases compare the optimized hash bit-for-bit with the former implementation. No hash thresholds, image inputs, transformations, or identity-selection rules change.
 - **Finding 6, browser integration:** A dedicated Playwright configuration starts the real FastAPI backend and production Vite preview, using a copied synthetic CBZ fixture and isolated temporary config/comics directories. The browser opens the comic through the real mapped-folder API, edits Series, saves ComicInfo.xml, then re-inspects the archive through the real API to verify persisted XML and returned inspection data. Existing API-mocked Playwright tests remain unchanged and continue to cover the broader UI.
 
-**Validation:** Implemented in PR #409. Application CI run #52124627079 passed all 10 jobs, including backend tests on Python 3.11, 3.12, and 3.15; frontend build, identification tests, and mocked browser workflows on Node 22 and 26; the full-stack browser integration test on Python 3.15 and Node 26; repository integrity; configuration validation; Docker image build; and Docker smoke test. The earlier isolated DCT benchmark is not an end-to-end speed claim. No measured full ComicForge identification speedup is claimed until representative archive-level benchmarks are run.
+**Historical validation:** PR #409 originally passed its 10-job matrix, including backend tests on Python 3.11, 3.12, and 3.15. The later CI decision in PR #512 narrowed backend execution to Python 3.15 only, matching the Docker runtime; Node 22/26 frontend coverage and the Python 3.15/Node 26 full-stack integration remain. The earlier isolated DCT benchmark is not an end-to-end speed claim. No measured full ComicForge identification speedup is claimed until representative archive-level benchmarks are run.
 
 
 **Branch-protection compatibility:** The CI matrix is wrapped by aggregate checks retaining the repository's existing required contexts, `Backend tests` and `Frontend identification tests and build`. Each aggregate fails unless every matrix leg succeeds, so required-check enforcement remains effective.
