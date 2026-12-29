@@ -448,7 +448,7 @@ Recovery data must remain if restoration fails, with its exact location reported
 
 ## Phase 4 implementation, archive lifecycle and filesystem hygiene
 
-Initial Phase 4 implementation merged in PR #508. The phase remains In Progress for supported mounted/network filesystem validation and the explicit stale-artifact audit.
+Initial Phase 4 implementation merged in PR #508. The source-level stale-artifact audit and practical filesystem scope are complete in PR #510. Phase 4 is Complete.
 
 - Added a shared single-archive staged installer. It uses a same-directory hard link to retain the original without copying its bytes, with a same-directory rename fallback for filesystems that do not support hard links.
 - Metadata Editor save/delete, Bulk Edit, Auto Run, and cover replacement continue to use their existing shared metadata-save paths. CBZ metadata save and delete now use the shared installer for rollback preservation and final-path validation. CBR-to-CBZ conversion remains a distinct path: install the new CBZ, validate it, then delete the source CBR.
