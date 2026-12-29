@@ -1117,6 +1117,10 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await startWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   const editor = page.getByRole("region", { name: "Bulk Edit Workspace" });
+  const workspaceShell = page.locator('.workspace-shell[data-workspace-id="bulk-edit"]');
+  await expect(workspaceShell).toBeVisible();
+  await expect(workspaceShell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(workspaceShell.locator(".workspace-shell__navigation")).toHaveCount(0);
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await clickWorkspaceOption(page, "Start");
@@ -2185,6 +2189,9 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
   await expect(page.getByRole("region", { name: "Bulk Edit Workspace" })).toBeVisible();
+  const bulkWorkspaceShell = page.locator('.workspace-shell[data-workspace-id="bulk-edit"]');
+  await expect(bulkWorkspaceShell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(bulkWorkspaceShell.locator(".workspace-shell__navigation")).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Bulk edit comics" })).toHaveCount(0);
 });
