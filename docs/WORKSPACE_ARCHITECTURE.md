@@ -326,7 +326,7 @@ Run the production frontend TypeScript/Vite build, focused frontend tests, relev
 | Viewport breakpoint is reused | A desktop split view can contain a narrow workspace. | Use ResizeObserver on the workspace container. |
 | Auto Run progress is duplicated | Activity Center already owns job-level progress. | Keep Auto Run Activity as per-comic events only. |
 | Prototype implementation is copied directly | HTML strings and simulated actions cannot safely represent production workflows. | Registry maps IDs to real React components and typed adapters. |
-| Move enhancement is missed | Current component does not implement matching-series apply-to-all. | Add it to the dedicated Move migration acceptance criteria. |
+| Move apply-to-all affects unrelated comics | A destination override must not leak across different saved Series values or unselected archives. | Apply only to currently selected rows with the same trimmed, whitespace-collapsed, case-insensitive saved Series identity; cover casing and whitespace variants in browser regression tests. |
 | Layout persistence is overbuilt | No user-saved custom-layout requirement has been approved. | Use source-controlled definitions initially; treat persistent composition editing as a separate product decision. |
 
 ## Out of scope for this architecture phase
