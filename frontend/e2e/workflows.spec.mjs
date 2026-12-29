@@ -594,6 +594,10 @@ test("Edit workspace header does not repeat comic series, issue, publisher, or y
   await expect(heading.locator(".eyebrow")).toHaveText("COMIC EDITING");
   await expect(heading.locator("h2")).toHaveText("Edit Workspace");
   await expect(heading.locator(".detail-heading-subtitle")).toHaveCount(0);
+  const workspace = page.locator('.workspace-shell[data-workspace-id="edit"]');
+  await expect(workspace).toBeVisible();
+  await expect(workspace.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(workspace.locator(".workspace-shell__navigation")).toHaveCount(0);
   await expect(page.locator(".comic-metadata")).toBeVisible();
 });
 
