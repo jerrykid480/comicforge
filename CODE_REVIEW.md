@@ -928,3 +928,9 @@ The shared **Start** action in the workspace navigation receives a distinct oran
 The ComicForge-owned Official Series field is available in Bulk Edit under a dedicated **Series identity** tab. It remains separate from the standard ComicInfo v2.0 metadata groups and retains the existing OfficialSeries XML tag and save contract. Selecting the field applies the entered value to every selected comic through the existing metadata save endpoint. The individual Metadata Editor field grouping and all other bulk-editable fields remain unchanged.
 
 **Regression coverage:** Backend contract tests verify Official Series is included only in the Bulk Edit field groups. Browser coverage verifies the tab and field render, then checks that the selected value is included in the batch metadata save request.
+
+## Mobile file drawer handle follows the panel
+
+On mobile layouts, the file-selection drawer handle travels horizontally with the drawer edge. Opening the drawer moves the handle to the drawer's right edge; closing it returns the handle to its original position at the workspace's left edge. The existing handle appearance, arrow direction, drawer width, swipe gestures, backdrop, and file-selection behavior remain unchanged.
+
+**Regression coverage:** The mobile Move workflow verifies that the handle center aligns with the drawer's right edge while open and returns to the workspace's left edge after closing. The closed-position assertion is relative to the workspace container, so it remains valid when the mobile workspace layout shifts during the action flow.
