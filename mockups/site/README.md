@@ -24,6 +24,19 @@ The HTML provides local interactions for metadata tabs and per-comic draft field
 
 These are prototype interactions only. The file list and all comic data are fictional and fixed in the HTML. The demo does not call ComicForge APIs, open or inspect real archives, perform ComicVine searches, save metadata, start background Auto Run jobs, rename real files, move real files, or persist settings. Rename and Move can update the fictional in-page sample state to demonstrate their result views. All progress, validation, and results shown for those operations are local simulations. Buttons representing production operations must be understood as demonstrations, not successful real operations.
 
+
+### Reference cover artwork
+
+The Identify sample now displays real reference covers where an exact sample match is available: Batman #404, Uncanny X-Men #141, Astonishing X-Men #1, Saga Volume One, The Sandman #1, and Daredevil #227. These images are loaded from their original external image hosts, not bundled with the HTML. An internet connection is required, and hosts may block hotlinking. If an image cannot load, the card falls back to its labelled typographic placeholder. Other candidate records intentionally keep placeholders rather than showing unrelated cover art.
+
+Image source pages:
+- Batman #404: [DC Comics](https://www.dc.com/characters/batman)
+- Uncanny X-Men #141: [HipComic listing](https://www.hipcomic.com/listing/the-x-men-141-1981-gd-vg-signed-by-chris-claremont/15650634)
+- Astonishing X-Men #1: [MyComicShop listing](https://www.mycomicshop.com/search?TID=519041)
+- Saga Volume One: [Saga cover reference](https://getwallpapers.com/collection/saga-comic-wallpaper)
+- The Sandman #1: [Bloody Disgusting cover feature](https://bloody-disgusting.com/news/3251470/visions-of-horror-dave-mckeans-cover-for-the-sandman-1/)
+- Daredevil #227: [Comicmaniacs cover feature](https://comicmaniacsgr.blogspot.com/2018/10/daredevil-born-again-frank-miller.html)
+
 ## Production parity status
 
 The demo has not yet been verified as production-parity. The current comparison and outstanding gaps are tracked in [WORKSPACE_PARITY_AUDIT.md](WORKSPACE_PARITY_AUDIT.md). Production React components, controllers, API contracts, and project decisions remain authoritative for behavior.
