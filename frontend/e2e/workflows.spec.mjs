@@ -1236,7 +1236,10 @@ test("Identify proposals remain available independently for multiple unsaved com
     const issue = dialog.getByRole("option", { name: /#1/ });
     await expect(issue).toBeVisible();
     await issue.click();
-    await dialog.getByRole("button", { name: "Review match", exact: true }).click();
+    await expect(dialog.locator(".identify-head .eyebrow")).toHaveText("COMICVINE IDENTIFICATION");
+    await expect(dialog.getByRole("button", { name: "Back to series", exact: true })).toHaveCount(0);
+    await expect(dialog.locator(".identify-footer").getByRole("button")).toHaveCount(0);
+    await dialog.locator(".identify-head").getByRole("button", { name: "Review match", exact: true }).click();
     await expect(dialog.locator(".identify-head .eyebrow")).toHaveText("STEP 3 - Review candidate match");
     const reviewCovers = dialog.locator(".review-cover-pair > div");
     await expect(reviewCovers).toHaveCount(2);
