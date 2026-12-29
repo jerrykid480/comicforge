@@ -1774,7 +1774,6 @@ test("Move can apply a chosen destination to every selected comic in the same se
   await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
 
   await startWorkspaceAction(page, "Move");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   const workspace = page.getByRole("region", { name: "Move Workspace" });
   await expect(workspace.getByText("Batman → Saved/Batman")).toHaveCount(2);
   await workspace.getByRole("button", { name: "Choose destination folder" }).first().click();
