@@ -2400,7 +2400,7 @@ function AppContent() {
                         productName: apiStatus?.product_name ?? "Application",
                         proposedMetadata: identifiedMatches[activeResult.path]?.metadata ?? null,
                         selectedProposalFields: identifiedMatches[activeResult.path]?.selectedFields ?? null,
-                        onProposalSelectionChange: (fields) => updateIdentifiedMatchSelectionForPath(activeResult.path, fields),
+                        onProposalSelectionChange: (fields: string[]) => updateIdentifiedMatchSelectionForPath(activeResult.path, fields),
                         issueTitleSearchControl: <div ref={comicVineSearchOptionsRef} className={`comicvine-search-preference metadata-title-search-preference${comicVineSearchOptionsOpen ? " is-open" : ""}`}>
                           <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" aria-expanded={comicVineSearchOptionsOpen} aria-controls="comicvine-title-search-options" title="ComicVine search options" onClick={() => { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) setComicVineSearchOptionsOpen((open) => !open); }}><Search size={12} /></button>
                           <div id="comicvine-title-search-options" className="comicvine-search-preference-popover">
@@ -2417,7 +2417,7 @@ function AppContent() {
                         tagsActionRequest,
                         onDraftChange: handleActiveMetadataDraftChange,
                         onOperationBusyChange: handleWorkspaceOperationBusyChange,
-                        onSaved: async (inspection, savedPath, coverReplaced) => {
+                        onSaved: async (inspection: Inspection, savedPath?: string, coverReplaced?: boolean) => {
                           if (coverReplaced) {
                             setLoadedCoverPath(null);
                             setFailedCoverPath(null);
