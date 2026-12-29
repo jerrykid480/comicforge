@@ -20,11 +20,13 @@ class ArchiveInstallError(OSError):
         self.recovery_path = recovery_path
 
 
-def _remove_artifact(path: Path, *, purpose: str) -> None:
+def _remove_artifact(path: Path, *, purpose: str) -> bool:
     try:
         path.unlink(missing_ok=True)
+        return True
     except OSError:
         _LOGGER.warning("Unable to remove %s artifact at %s", purpose, path, exc_info=True)
+        return False
 
 
 def install_staged_archive(
@@ -58,18 +60,31 @@ def install_staged_archive(
     )
     os.close(descriptor)
     rollback = Path(rollback_name)
-    rollback.unlink()
+    rollback_owned = False
     original_moved = False
-    rollback_owned = True
 
     try:
         try:
-            os.link(destination, rollback)
+            rollback.unlink()
         except OSError:
+            _remove_artifact(rollback, purpose="empty rollback placeholder")
+            raise
+
+        try:
+            os.link(destination, rollback)
+            rollback_owned = True
+        except OSError as link_error:
             # Same-directory rename is the no-copy fallback on filesystems that
-            # do not permit hard links. The original is still recoverable by name.
-            os.replace(destination, rollback)
-            original_moved = True
+            # do not permit hard links. The original remains recoverable by name.
+            try:
+                os.replace(destination, rollback)
+                rollback_owned = True
+                original_moved = True
+            except OSError as preserve_error:
+                _remove_artifact(rollback, purpose="empty rollback placeholder")
+                raise OSError(
+                    f"Unable to preserve the original archive using a hard link or rename: {preserve_error}"
+                ) from link_error
 
         try:
             os.replace(staged, destination)
@@ -84,8 +99,7 @@ def install_staged_archive(
                         rollback,
                     ) from install_error
             else:
-                _remove_artifact(rollback, purpose="rollback")
-                rollback_owned = False
+                rollback_owned = not _remove_artifact(rollback, purpose="rollback")
             raise
 
         try:
@@ -101,12 +115,9 @@ def install_staged_archive(
                 ) from validation_error
             raise
 
-        _remove_artifact(rollback, purpose="rollback")
-        rollback_owned = False
+        rollback_owned = not _remove_artifact(rollback, purpose="rollback")
         return result
     finally:
         _remove_artifact(staged, purpose="staged archive")
-        # A rollback path is intentionally retained only when restoration failed.
-        # Other cleanup failures are logged with their exact path for diagnosis.
-        if not rollback_owned:
-            _remove_artifact(rollback, purpose="rollback")
+        # Keep rollback_owned artifacts only when restoration failed or cleanup
+        # itself failed. The warning above includes the exact remaining path.
