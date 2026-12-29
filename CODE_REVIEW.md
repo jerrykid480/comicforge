@@ -902,3 +902,10 @@ The orange Identify workspace eyebrow now reflects the active stage for the firs
 
 
 **Stage 2 action placement:** Removed both bottom navigation/action buttons from the Issues stage. The **Review match** action now sits in the workspace header immediately beside the close (X) control and remains disabled until an issue is selected. Selecting an issue only selects it; the user advances to Stage 3 with the header action. The footer retains its candidate count only. The browser workflow verifies the bottom buttons are absent and uses the header action to enter review.
+
+
+## Identify review action in the workspace header
+
+The Identify workspace keeps the Stage 2 **Review match** action in the header, grouped directly beside the close (X) control. In Stage 3, the same header position contains **Accept**, which applies the selected ComicVine match using the existing metadata proposal flow. The Stage 3 footer no longer contains **Back to issues** or a duplicate acceptance action. The footer retains its status text. Stage 2 and Stage 3 action prerequisites remain enforced, and the three-stage selection and review workflow is otherwise unchanged.
+
+**Regression coverage:** The multi-comic Identify browser workflow verifies that Stage 2 and Stage 3 each render exactly two header actions in the shared action group, that the Stage 3 back action and footer buttons are absent, that the review comparison and Accept action fit within the desktop viewport, and that Accept applies the proposed match through the existing flow.
