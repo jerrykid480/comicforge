@@ -323,7 +323,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const compareSaveStageStatus = !started ? "Pending" : compareSaveStarted ? "In Progress" : "Pending";
   const isComplete = started && !running;
   const workspaceComponentContext = {
-    fileName,
+    fileName: started ? fileName : "",
     path: currentItem?.path ?? null,
     inspection: currentInspection,
     seriesMatched,
