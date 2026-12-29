@@ -249,7 +249,7 @@ These are real React components under `frontend/src/workspaces/autoRun/component
 - [x] Add configuration validation and isolated shell tests.
 - [x] Keep workflow controllers and domain behavior outside the shell; register real React display components incrementally.
 
-### Phase 3: Auto Run pilot (implemented, PR under review)
+### Phase 3: Auto Run pilot (implemented and merged in PR #472)
 - [x] Extract `current-comic`, `identification-stages`, and `activity` as independently registered React display units.
 - [x] Render active and completed Auto Run jobs through the shared two-panel shell. Keep the pre-run configuration view intact.
 - [x] Keep Auto Run job controller, sequential processing, recovery, retry, and lifecycle ownership in `AutoRunModal`.
@@ -257,7 +257,7 @@ These are real React components under `frontend/src/workspaces/autoRun/component
 - [x] Keep the existing App-level navigation lock and status callbacks unchanged.
 - [x] Keep completion summaries and failed-item retry controls in the Activity panel.
 - [x] Add desktop and narrow-screen Auto Run integration coverage.
-- [ ] Complete CI review and merge the Auto Run pilot.
+- [x] Complete CI review and merge the Auto Run pilot.
 
 
 ### Phase 4: Identify (production migration implemented, PR validation pending)
