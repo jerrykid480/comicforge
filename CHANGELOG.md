@@ -2,6 +2,10 @@
 
 This file records user-visible changes verified from merged pull requests. It is not intended to duplicate every internal commit.
 
+## 2026-12-29
+
+- **PR #511, Remove the browser-closed Auto Run completion popup:** Auto Run continues in the backend when the browser is closed, but no startup popup or missed-completion request is shown when the user returns. Persistent job history and per-comic results remain available in Activity Center.
+
 ## 2026-12-25
 
 - **PR #291, Show previously tagged series in manual identification:** When a saved ComicVine series resolves but fails verification, it appears first in manual choices with its cover and failure reason. It is excluded from automatic selection and ordinary ranked results, but remains manually selectable.
