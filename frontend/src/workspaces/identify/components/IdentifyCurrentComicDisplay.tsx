@@ -8,7 +8,7 @@ export default function IdentifyCurrentComicDisplay({
   const coverUrl = activeResult?.path
     ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision
     : "";
-  const status = identifyError ? "Needs attention" : identifyBusy ? "Searching ComicVine" : "Review candidates";
+  const status = identifyError ? "Needs attention" : identifyBusy ? "Searching ComicVine" : "Ready to identify";
   return (
     <section className="identify-current-comic-display" aria-label="Current comic">
       <div className="identify-current-comic-card">
@@ -29,7 +29,6 @@ export default function IdentifyCurrentComicDisplay({
         <div className="identify-current-comic-fact"><small>Publisher</small><strong>{metadata.publisher || "Not available"}</strong></div>
         <div className="identify-current-comic-fact"><small>Embedded series</small><strong>{metadata.series || "Not tagged"}</strong></div>
       </div>
-      {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
     </section>
   );
 }
