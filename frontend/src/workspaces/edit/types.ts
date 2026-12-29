@@ -12,7 +12,7 @@ export interface EditMetadataDisplayProps {
     readonly inspection: ComicInspection;
   };
   readonly coverPreviewRevision: number;
-  readonly pageNames: readonly string[];
+  readonly pageNames: string[];
   readonly loadedCoverPath: string | null;
   readonly failedCoverPath: string | null;
   readonly formatSize: (bytes: number) => string;
