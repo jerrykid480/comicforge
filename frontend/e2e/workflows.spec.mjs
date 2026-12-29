@@ -1720,6 +1720,8 @@ test("Move previews XML series destinations and supports a per-comic folder over
 
   const workspace = page.getByRole("region", { name: "Move Workspace" });
   await expect(workspace.getByText("Batman → No saved destination")).toBeVisible();
+  await expect(workspace.locator(".move-preview-details .rename-conflict")).toHaveCount(0);
+  await expect(workspace.locator(".move-row-actions small")).toHaveCount(0);
   await workspace.getByRole("button", { name: "Choose destination folder" }).click();
 
   const picker = page.getByRole("dialog", { name: "Choose destination folder" });

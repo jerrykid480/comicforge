@@ -850,3 +850,10 @@ The Move destination picker now offers **Apply to all selected comics in this se
 **Regression coverage:** Added a browser workflow that selects two Batman comics, chooses a folder for one, and verifies both destination overrides are sent in the refreshed preview. The existing single-comic override and deselection cleanup tests remain in place. The folder-picker fixture also exposes the second selected comic at the comics root, ensuring the multi-select setup exercises the same file listing while folder browsing is enabled.
 
 **Test setup correction:** Opening the file picker loads both comics into the file list, but does not add them to the bulk-action selection. The regression test explicitly selects both rows after opening Move, then verifies the two-row preview and that choosing one destination sends overrides for both selected comics.
+
+
+## Compact Move destination rows
+
+The Move preview keeps the saved `Series → destination` pair and the folder icon action, while removing per-row inline validation text and status labels that duplicate the footer's ready/unchanged/attention counts. A row's validation detail remains available as the folder button's hover title, so it does not consume vertical space. The folder action uses a compact 30px transparent control with a subtle hover border instead of the prominent filled secondary-button treatment. Narrow layouts keep the folder icon beside the row content rather than stretching it to full width.
+
+**Regression coverage:** The Move preview browser workflow verifies that inline conflict text and per-row status labels are absent while the folder picker remains accessible by its existing button name. Existing Move destination, apply-to-series, preview-refresh, and completion workflows remain unchanged.
