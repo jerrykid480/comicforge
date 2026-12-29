@@ -841,3 +841,10 @@ A reported metadata-save failure showed that legacy lower-case elements such as 
 ## Bulk Edit completion control
 
 The completed Bulk Edit view previously replaced its footer actions with a Done button even though the header X already provided the same close action. Removed the duplicate button and retained the X as the sole close control after completion. The X remains disabled during archive writes, preserving the existing protection against closing while saves are in progress. A Playwright regression test exercises a successful save, confirms Done is absent, and closes through the X.
+
+
+## Move destination apply-to-series option
+
+The Move destination picker now offers **Apply to all selected comics in this series** when more than one selected comic shares the chosen comic's saved Series value. The option is enabled by default. Choosing a folder applies the same per-path destination override to those matching selected comics; unchecking it limits the override to the comic whose picker was opened. Comics without a saved Series value are never grouped together. Existing automatic preview refresh runs after the overrides change, so no separate preview refresh is required.
+
+**Regression coverage:** Added a browser workflow that selects two Batman comics, chooses a folder for one, and verifies both destination overrides are sent in the refreshed preview. The existing single-comic override and deselection cleanup tests remain in place.
