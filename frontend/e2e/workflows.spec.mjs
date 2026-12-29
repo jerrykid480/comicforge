@@ -1763,6 +1763,37 @@ test("Move previews XML series destinations and supports a per-comic folder over
 });
 
 
+test("Move can apply a chosen destination to every selected comic in the same series", async ({ page }) => {
+  const state = await launchApp(page, { moveFolderPicker: true, secondComic: true });
+  await page.getByRole("button", { name: "Open files" }).click();
+  const filePicker = page.getByRole("dialog", { name: "Open files" });
+  await filePicker.getByRole("checkbox", { name: comicPath }).check();
+  await filePicker.getByRole("checkbox", { name: secondComicPath }).check();
+  await filePicker.getByRole("button", { name: "Open selected files" }).click();
+  await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
+
+  await startWorkspaceAction(page, "Move");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  const workspace = page.getByRole("region", { name: "Move Workspace" });
+  await expect(workspace.getByText("Series: Batman")).toHaveCount(2);
+  await workspace.getByRole("button", { name: "Choose folder" }).first().click();
+
+  const picker = page.getByRole("dialog", { name: "Choose destination folder" });
+  const applyToSeries = picker.getByRole("checkbox", { name: "Apply to all selected comics in this series" });
+  await expect(applyToSeries).toBeChecked();
+  await picker.getByRole("button", { name: "Batman", exact: true }).click();
+  await picker.getByRole("button", { name: "Use this folder" }).click();
+
+  await expect(workspace.getByText("Destination: Batman")).toHaveCount(2);
+  await expect.poll(() => {
+    const previews = state.requests.filter((request) =>
+      request.method === "POST" && request.pathname === "/api/comics/move-preview"
+    );
+    const destinations = previews.at(-1)?.body?.destinations ?? {};
+    return destinations[comicPath] === "Batman" && destinations[secondComicPath] === "Batman";
+  }).toBe(true);
+});
+
 test("deselecting a comic clears its manual Move folder override", async ({ page }) => {
   const state = await launchApp(page, {
     moveFolderPicker: true,
