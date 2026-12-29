@@ -58,27 +58,6 @@ def _rename_target(
 
 
 
-def preview_rename_example(request: RenameExampleRequest) -> dict[str, str]:
-    """Render the Settings sample with the exact formatter used by real renames."""
-    sample_metadata = {
-        "series": "Batman",
-        "year": "2024",
-        "volume": "1",
-        "issue_number": "12",
-        "title": "The Dark Knight Returns",
-        "publisher": "DC Comics",
-    }
-    return {
-        "example": _rename_target(
-            Path("sample.cbz"),
-            request.format,
-            sample_metadata,
-            request.issue_padding,
-            request.volume_padding,
-        )
-    }
-
-
 def _manual_rename_target(source: Path, filename_stem: str) -> tuple[str | None, str | None]:
     """Validate a user-edited filename stem and retain the source archive extension."""
     stem = filename_stem.strip()
@@ -155,43 +134,43 @@ def _build_rename_preview(
 
 
 
-def preview_comic_renames(request: RenameFilesRequest) -> dict[str, Any]:
-    """Build a metadata-based rename preview without changing any files."""
-    return {"results": _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding, request.filename_overrides)}
-
-
-def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
+def rename_comics(
+    paths: list[str],
+    template: str,
+    issue_padding: int = 3,
+    volume_padding: int = 2,
+    filename_overrides: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Rename selected archives after rechecking all destinations for conflicts."""
-    with archive_write_lock():
-        preview = _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding, request.filename_overrides)
-        failures = [item for item in preview if not item["ok"]]
-        if failures:
-            return {"renamed": [], "results": preview, "ok": False}
-        operations: list[tuple[Path, Path]] = []
-        for item in preview:
-            source = safe_mapped_path(item["path"])
-            destination = safe_mapped_path(item["new_path"], must_exist=False)
+    preview = _build_rename_preview(paths, template, issue_padding, volume_padding, filename_overrides)
+    failures = [item for item in preview if not item["ok"]]
+    if failures:
+        return {"renamed": [], "results": preview, "ok": False}
+    operations: list[tuple[Path, Path]] = []
+    for item in preview:
+        source = safe_mapped_path(item["path"])
+        destination = safe_mapped_path(item["new_path"], must_exist=False)
+        if source == destination:
+            continue
+        if destination.exists():
+            raise ApplicationError(status_code=409, detail=f"Destination already exists: {item['new_name']}")
+        operations.append((source, destination))
+    completed: list[tuple[Path, Path]] = []
+    try:
+        for source, destination in operations:
             if source == destination:
-                continue
-            if destination.exists():
-                raise ApplicationError(status_code=409, detail=f"Destination already exists: {item['new_name']}")
-            operations.append((source, destination))
-        completed: list[tuple[Path, Path]] = []
-        try:
-            for source, destination in operations:
-                if source == destination:
-                    completed.append((source, destination))
-                    continue
-                os.rename(source, destination)
                 completed.append((source, destination))
-        except OSError as exc:
-            for source, destination in reversed(completed):
-                if source != destination and destination.exists() and not source.exists():
-                    os.rename(destination, source)
-            raise ApplicationError(status_code=500, detail="Rename failed. Completed changes were rolled back where possible.") from exc
-        renamed = [
-            {"old_path": old.relative_to(configured_root()).as_posix(),
-             "path": new.relative_to(configured_root()).as_posix()}
-            for old, new in completed
-        ]
-        return {"renamed": renamed, "results": preview, "ok": True}
+                continue
+            os.rename(source, destination)
+            completed.append((source, destination))
+    except OSError as exc:
+        for source, destination in reversed(completed):
+            if source != destination and destination.exists() and not source.exists():
+                os.rename(destination, source)
+        raise ApplicationError(status_code=500, detail="Rename failed. Completed changes were rolled back where possible.") from exc
+    renamed = [
+        {"old_path": old.relative_to(configured_root()).as_posix(),
+         "path": new.relative_to(configured_root()).as_posix()}
+        for old, new in completed
+    ]
+    return {"renamed": renamed, "results": preview, "ok": True}

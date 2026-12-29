@@ -266,7 +266,7 @@ Tracked code-review findings are resolved or have an explicitly accepted owner d
 - CR-005: Resolved by merged PR #277. The owner-approved Auto Migration behavior is implemented, including read-only inspection when Off, explicit migration choices, preservation of legacy metadata information, duplicate normalization, and reporting when automatic migration is On.
 - CR-007: Resolved by merged PR #283. Device/inode/size/mtime/ctime fingerprints protect Auto Run against same-size replacements that preserve modification time; regression coverage verifies rejection before inspection or writing.
 - CR-009: The original startup-recovery behavior was superseded and removed in PR #511. No latest-finished endpoint or browser-closed completion popup remains.
-- CR-010: Resolved by merged PR #287. Playwright browser tests cover Auto Migration setting persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. The browser suite runs in frontend CI; post-merge run #1322 passed all seven jobs.
+- CR-010: Resolved by merged PR #287. Playwright browser tests cover Auto Migration setting persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, and rename preview/confirmation. The former latest-finished startup-recovery assertion was removed with the feature in PR #511.
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 

@@ -126,7 +126,11 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 | `api/providers.py` | ComicVine request models, HTTP routes, and application-error response mapping |
 | `api/jobs.py` | Durable job creation, listing, item retry, and progress event endpoints |
 | `api/cache.py`, `api/settings.py` | Cache and preference endpoints |
-| `services/application_errors.py` | Framework-independent application errors mapped to HTTP responses at the FastAPI boundary |\n| `services/mapped_paths.py` | Resolve relative paths inside the configured comic root and reject traversal/symlinks |\n| `services/comic_inspection.py` | Inspect mapped archives and apply the existing safe legacy/duplicate metadata repair workflow |\n| `services/rename.py`, `services/move.py` | Rename and Move previews, validation, filesystem operations, and operation-specific rollback |\n| `services/identification_engine.py` | ComicVine identification orchestration, saved-ID/cover verification, candidate evidence, and issue retrieval |
+| `services/application_errors.py` | Framework-independent application errors mapped to HTTP responses at the FastAPI boundary |
+| `services/mapped_paths.py` | Resolve relative paths inside the configured comic root and reject traversal/symlinks |
+| `services/comic_inspection.py` | Inspect mapped archives and apply the existing safe legacy/duplicate metadata repair workflow |
+| `services/rename.py`, `services/move.py` | Rename and Move previews, validation, filesystem operations, and operation-specific rollback |
+| `services/identification_engine.py` | ComicVine identification orchestration, saved-ID/cover verification, candidate evidence, and issue retrieval |
 | `services/archive_safety.py` | Validate archive member names, symlinks, entry counts, and declared expansion costs |
 | `services/archive_inspector.py` | Read CBZ/CBR metadata, page order, cover candidates, and cover images |
 | `services/metadata_contract.py` | Canonical metadata field IDs, labels, XML mappings, editor groups, options, and scalar validation rules |
