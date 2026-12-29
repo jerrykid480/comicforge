@@ -363,3 +363,12 @@ Filesystem scope is intentionally practical: Phase 4 validates the standard CI/D
 The approved scope is limited to extracting ComicVine identification orchestration, mapped-comic inspection, Rename, and Move operations into service modules; removing FastAPI dependencies from the affected services; preserving API contracts and existing execution/transaction lifecycles; adding boundary and regression tests; and updating the architecture and project records in the same PR. `api/providers.py` and `api/files.py` remain API route modules. This phase does not authorize a generic filesystem framework, a database redesign, frontend redesign, or changes to matching thresholds and archive semantics.
 
 **Verification:** Application CI run #2540 passed all 10 jobs. Backend: 567 passed on Python 3.15. Frontend identification/unit and Playwright browser tests passed on Node 22 and 26; the full-stack browser integration passed on Node 26. Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test all passed.
+
+
+## Phase 6, shared application contract, 2026-12-29
+
+**Status: Complete in merged PR #515.** The backend-owned GET /api/app-contract now supplies the 500-item limit, Rename defaults and allowed padding values, and Auto Run job/item status sets. The frontend uses a typed contract loader with an offline startup fallback. Rename settings, API request validation, and service execution share the same padding validator; padding value 1 is rejected consistently. Cover-preview ETags and local cover-hash cache keys reuse services/file_fingerprint.py without reading archive contents. Workspace action IDs remain frontend-owned.
+
+No OpenAPI generation, dependencies, database schema changes, or existing API response-shape changes were introduced. Regression tests cover contract payloads, validation boundaries, defaults, cache identity, and service/API boundaries.
+
+**Verification:** PR Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, Node 22/26 frontend and browser tests, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge run #2552 passed all jobs; the post-merge smoke-test step was skipped by workflow design.
