@@ -961,7 +961,7 @@ test("Edit actions stay disabled during an individual metadata save without an E
   await expect(await workspaceOptionLocator(page, "Identify")).toBeEnabled();
 });
 
-test("Bulk Edit uses five metadata tabs and preserves field selections across tabs", async ({ page }) => {
+test("Bulk Edit uses six metadata tabs and preserves field selections across tabs", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Bulk Edit");
@@ -2235,6 +2235,8 @@ test("mobile Move waits for file selection before opening its existing workspace
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, { secondComic: true });
   await openComics(page, [comicPath, secondComicPath]);
+  const handle = page.locator(".mobile-file-drawer-handle");
+  const workspaceColumns = page.locator(".workspace-columns");
   const nav = page.locator(".mobile-bottom-nav");
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
@@ -2243,8 +2245,24 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("region", { name: "FILE MANAGEMENT" })).toHaveCount(1);
   await expect(page.locator(".mobile-file-drawer-backdrop")).toBeVisible();
 
-  await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
+  const drawer = page.locator(".selected-files-panel");
+  await expect.poll(async () => {
+    const drawerBox = await drawer.boundingBox();
+    const handleBox = await handle.boundingBox();
+    return drawerBox && handleBox
+      ? Math.abs(handleBox.x + handleBox.width / 2 - drawerBox.x - drawerBox.width)
+      : Number.POSITIVE_INFINITY;
+  }).toBeLessThan(2);
+
+  await handle.click();
   await expect(page.getByRole("region", { name: "FILE MANAGEMENT" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect.poll(async () => {
+    const columnsBox = await workspaceColumns.boundingBox();
+    const handleBox = await handle.boundingBox();
+    return columnsBox && handleBox
+      ? Math.abs(handleBox.x + handleBox.width / 2 - (columnsBox.x - 0.5))
+      : Number.POSITIVE_INFINITY;
+  }).toBeLessThan(2);
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
