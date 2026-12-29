@@ -341,3 +341,14 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 ## Auto Run workspace menu placement
 
 Approved and implemented in the current follow-up: Start remains the sole primary Auto Run workspace action. Edit, Bulk Edit, Rename and Move are always grouped under More in that order. This changes menu presentation only and does not alter workspace operations or action dispatch.
+
+
+## Phase 4, archive lifecycle and filesystem hygiene, audit update 2026-12-29
+
+**Status: In Progress.** The initial rollback-safe single-archive installer is merged in PR #508. The source-level stale-artifact inventory is now complete and documented in `CODE_REVIEW.md`.
+
+The audit identified the app-owned hidden staging and rollback prefixes, traced their normal cleanup and recovery-retention behavior, and confirmed that hidden-file filtering only hides artifacts from browsing. No mapped library folders were scanned or modified. No startup sweeper or age-based cleanup is safe: rollback artifacts can contain the only recoverable original, and staging files can belong to active operations. The policy remains to preserve ambiguous recovery data and report its path.
+
+Mounted-filesystem validation remains outstanding. Compose uses host bind mounts for `/comics` and `/config`, but the repository does not establish the actual host filesystem type or a complete compatibility matrix. CI covers its runner filesystem and simulated hard-link fallback only. Validate archive install, rollback, cleanup, and Move behavior on the deployment's actual intended filesystem types before marking Phase 4 Complete.
+
+Post-merge Application CI runs #2519 and #2521 both passed.
