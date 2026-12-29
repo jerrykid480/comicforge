@@ -348,7 +348,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
               )}
               <div className="auto-run-selection-summary">
                 <strong>{started ? effectiveItems.length : files.length} selected comic(s)</strong>
-                <small>Maximum 500 comics per job. Items are processed sequentially.</small>
+                <small>Maximum {maxBulkComicItems} comics per job. Items are processed sequentially.</small>
               </div>
               {loadingRecent && <p className="muted" role="status">Checking for an active Auto Run job...</p>}
               {files.length > maxBulkComicItems && !started && (
