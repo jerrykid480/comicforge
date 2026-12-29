@@ -1363,6 +1363,15 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   const workspace = page.locator(".identify-workspace");
   await expect(workspace).toBeVisible();
   await expect(workspace.getByRole("button", { name: "Close identification" })).toBeVisible();
+  const identifyShell = workspace.locator(".workspace-shell");
+  await expect(identifyShell).toHaveAttribute("data-layout", "narrow");
+  const identifyPanelTabs = identifyShell.getByRole("tab");
+  await expect(identifyPanelTabs).toHaveCount(2);
+  await expect(identifyPanelTabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(identifyShell.locator('[data-workspace-panel-id="identify-panel-review"]')).toBeVisible();
+  await identifyPanelTabs.nth(0).click();
+  await expect(identifyShell.locator('[data-workspace-panel-id="identify-panel-current-activity"]')).toBeVisible();
+  await expect(identifyShell.locator('[data-workspace-component-id="identify-activity"]')).toBeVisible();
   await workspace.getByRole("button", { name: "Close identification" }).click();
   await expect(workspace).toHaveCount(0);
   const editWorkspace = page.locator('.workspace-shell[data-workspace-id="edit"]');
