@@ -146,9 +146,9 @@ def test_delete_comicinfo_does_not_overwrite_existing_cbz_for_cbr(tmp_path: Path
     destination.write_bytes(b"existing cbz")
     monkeypatch.setattr(metadata_save, "safe_mapped_path", lambda _relative: source)
 
-    from fastapi import HTTPException
+    from archive_manager.services.application_errors import ApplicationError
 
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(ApplicationError) as error:
         metadata_save.delete_comicinfo("comic.cbr")
 
     assert error.value.status_code == 409

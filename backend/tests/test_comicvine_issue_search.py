@@ -348,10 +348,10 @@ def test_issue_metadata_returns_not_found_for_missing_issue(monkeypatch):
             return {"results": None}
 
     monkeypatch.setattr(providers, "ComicVineClient", lambda cache: DetailClient())
-    from fastapi import HTTPException
+    from archive_manager.services.application_errors import ApplicationError
     import pytest
 
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(ApplicationError) as error:
         providers.get_issue_metadata(providers.IssueMetadataRequest(issue_id=123))
     assert error.value.status_code == 404
 
