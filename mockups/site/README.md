@@ -20,7 +20,7 @@ The demo is self-contained in `index.html`. CSS, JavaScript, fictional sample da
 
 ## Demo interactions
 
-The HTML provides local interactions for metadata tabs and fields, page metadata, cover replacement staging, Official Series Edit/Copy, field-level Identify proposals, candidate grid/list and filtering, sample file selection, responsive file drawer, Bulk Edit field selection, blank-clear confirmation and per-comic progress, Auto Run mode configuration and simulated processing/retry, Rename format and filename editing, Move remembered/nested destinations and confirmation, and Activity Center status filters and operation details.
+The HTML provides local interactions for metadata tabs and fields, rich-text Summary, page metadata, cover replacement staging, Official Series Edit/Copy, field-level Identify proposals, two-panel candidate/review flow with grid/list and filtering, nested sample file selection, responsive file drawer, keyboard file navigation, Bulk Edit field selection/blank-clear confirmation/per-comic progress, Auto Run mode configuration and simulated processing/retry, Rename format and filename editing, Move remembered/nested destinations and confirmation, and Activity Center status filters and operation details.
 
 These are prototype interactions only. The file list and all comic data are fictional and fixed in the HTML. The demo does not call ComicForge APIs, open or inspect real archives, perform ComicVine searches, save metadata, start background Auto Run jobs, rename files, move files, or persist settings. All progress, validation, and results shown for those operations are local simulations. Buttons representing production operations must be understood as demonstrations, not successful real operations.
 
