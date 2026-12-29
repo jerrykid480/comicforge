@@ -349,7 +349,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .identified-proposal p { margin:8px 0 0; color:#dbe3ef; font-size:calc(12px * var(--font-scale)); line-height:1.6; overflow-wrap:anywhere; }
 .identified-proposal .muted { color:#9ba9bd; }
 /* Inline ComicVine identification workspace, rendered in the main editor panel. */
-.identify-workspace { min-width:0; display:flex; flex-direction:column; }
+.identify-workspace { min-width:0; min-height:560px; height:100%; display:flex; flex:1 1 auto; flex-direction:column; }
+.identify-workspace > .workspace-shell { min-height:560px; }
 .identify-workspace .identify-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:0 0 16px; border-bottom:1px solid #29364d; }
 .identify-workspace .identify-head h2 { margin:3px 0 5px; color:#e5eaf2; font:700 calc(21px * var(--font-scale)) Manrope,sans-serif; }
 .identify-workspace .identify-head p:last-child { margin:0; color:#91a0b5; font-size:calc(11px * var(--font-scale)); }

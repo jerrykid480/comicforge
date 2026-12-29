@@ -437,3 +437,10 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 ## Auto Run workspace menu placement, 2026-12-28
 
 The Auto Run workspace menu now keeps Start as its only primary action. Edit, Bulk Edit, Rename and Move are placed after the structural More marker and always appear under More in that order. This is a frontend presentation-only change; action IDs, handlers, selection behavior and backend operations are unchanged. A focused unit regression verifies the explicit boundary and resulting visible/overflow groups.
+
+
+## Shared responsive workspace migration, 2026-12-28
+
+PR #472 is merged and verified. Auto Run uses the shared responsive shell for its active and completed job view, with its existing job controller and Activity Center progress ownership preserved.
+
+PR #473 implements the Identify migration and has passed the full required Application CI. It registers Current Comic, Activity, and Three-Stage Review display units and uses the approved two-panel composition. Series, Issues, and Final Review remain together in the review panel. The App-owned Identify session, request cancellation/session identity, ComicVine rate-limit polling, per-comic proposal state, and explicit acceptance remain unchanged. Mobile panel-switching and existing workflow regression tests pass. Repository integrity and Docker image smoke tests pass. The PR is ready for merge.

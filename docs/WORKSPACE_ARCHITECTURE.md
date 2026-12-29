@@ -249,7 +249,7 @@ These are real React components under `frontend/src/workspaces/autoRun/component
 - [x] Add configuration validation and isolated shell tests.
 - [x] Keep workflow controllers and domain behavior outside the shell; register real React display components incrementally.
 
-### Phase 3: Auto Run pilot (implemented, PR under review)
+### Phase 3: Auto Run pilot (implemented and merged in PR #472)
 - [x] Extract `current-comic`, `identification-stages`, and `activity` as independently registered React display units.
 - [x] Render active and completed Auto Run jobs through the shared two-panel shell. Keep the pre-run configuration view intact.
 - [x] Keep Auto Run job controller, sequential processing, recovery, retry, and lifecycle ownership in `AutoRunModal`.
@@ -257,14 +257,17 @@ These are real React components under `frontend/src/workspaces/autoRun/component
 - [x] Keep the existing App-level navigation lock and status callbacks unchanged.
 - [x] Keep completion summaries and failed-item retry controls in the Activity panel.
 - [x] Add desktop and narrow-screen Auto Run integration coverage.
-- [ ] Complete CI review and merge the Auto Run pilot.
+- [x] Complete CI review and merge the Auto Run pilot.
 
 
-### Phase 4: Identify
-- Extract `identify-current-comic`, `identify-activity`, and `identify-three-stage-review`.
-- Define explicit typed props for the selected archive, activity, candidates, stage transitions, pending proposal, cancellation, and acceptance callbacks.
-- Preserve request abort/session identity safeguards, provider rate waits, candidate evidence, cover presentation, and confirmed-series history rules.
-- Keep Series, Issues, and Final Review inside the third component. Do not add a third workspace panel.
+### Phase 4: Identify (implemented in PR #473, CI passing)
+- [x] Register `identify-current-comic`, `identify-activity`, and `identify-three-stage-review` as independent React display units.
+- [x] Render Identify through the shared responsive workspace shell using the agreed two-panel composition.
+- [x] Keep the existing App-owned Identify session, request cancellation/session identity, provider polling, proposal state, and acceptance callbacks.
+- [x] Keep Series, Issues, and Final Review inside the review component. Preserve series evidence, candidate covers, issue cover preview, and local-versus-ComicVine Final Review.
+- [x] Start narrow layouts on the review panel and allow navigation to the Current Comic and Activity panel.
+- [x] Prevent the legacy selected-comic swipe handler from competing with workspace panel swipes.
+- [x] Complete regression review, repository integrity checks, and required CI; PR #473 is ready for merge.
 
 ### Phase 5: Single-panel workflows
 Migrate one workspace at a time:
