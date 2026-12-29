@@ -357,7 +357,7 @@ Implemented in merged PR #401 (`1c68eaa1c0f4d8a2f64d1e1762deb1f7cd51a57c`). The 
 Research completed against `main` at `7253463983e5ad625d40c625c31c1fed3fb407b2`, after confirming the open PR list was empty. Detailed findings, evidence, priorities, and recommendations are recorded in [CODE_REVIEW.md](CODE_REVIEW.md).
 
 Initial findings (the owner subsequently approved items 1, 2, and 6 for implementation):
-- Test coverage should include the production Python 3.15 runtime and Node 26 frontend test runtime, not only Python 3.12 and Node 22.
+- Runtime alignment is complete: PR #512 narrowed backend CI to Python 3.15, matching Docker; frontend coverage remains on Node 22 and 26. The full-stack integration runs with the production Python/Node combination.
 - The pHash DCT kernel has a promising precomputed-cosine optimization, but only an isolated synthetic microbenchmark has been run. End-to-end comic identification performance remains unmeasured.
 - Cover transformation generation and SQLite cache access/cleanup deserve representative memory and concurrency benchmarks.
 - Real CBR conversion coverage remains limited to a RAR5 parser fixture and mocked conversion tests; real RAR3/RAR4 fixtures and conversion benchmarks remain outstanding.
@@ -496,3 +496,12 @@ Preserved behavior: Manual Identify and Auto Run remain distinct execution lifec
 ## Shared application contract
 
 **Status: Implemented in the Phase 6 PR.** The backend exposes `GET /api/app-contract` as the source of truth for the 500-comic bulk limit, rename defaults and allowed padding values, and Auto Run job/item lifecycle states. The frontend consumes it through a typed loader with an offline fallback. Rename settings and rename requests now share the same padding validator. Cover preview ETags and local cover-hash cache keys reuse the existing lightweight file fingerprint service. Workspace action IDs remain frontend-owned. No database schema or existing API response shape was changed.
+
+
+## Phase 6, shared application contract, 2026-12-29
+
+**Status: Complete in merged PR #515.** The backend owns the shared application contract exposed by GET /api/app-contract: the 500-item operation limit, Rename filename defaults and padding choices, and Auto Run job/item lifecycle states. The frontend loads the contract with a startup fallback and uses typed item statuses. Rename settings, request validation, and service execution share one padding validator. Cover-preview ETags and local cover-hash cache keys reuse the common lightweight file fingerprint function. Workspace action IDs remain frontend-owned.
+
+No database schema, dependency, generated API client, full-archive hash, or existing API response-shape changes were introduced. Regression tests cover contract values, padding validation, defaults, cache fingerprint reuse, and service/API boundaries.
+
+**Verification:** PR Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, frontend identification/build and Playwright workflows on Node 22 and 26, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2552 passed all jobs; Docker image build/publish passed, and the post-merge smoke-test step was skipped by workflow design. The Phase 7 status-only correction in PR #516 passed documentation CI #2553 and post-merge CI #2554.
