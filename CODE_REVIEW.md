@@ -921,4 +921,4 @@ The shared **Start** action in the workspace navigation receives a distinct oran
 
 On mobile layouts, the file-selection drawer handle travels horizontally with the drawer edge. Opening the drawer moves the handle to its right edge; closing the drawer returns it to the viewport edge. The existing handle appearance, arrow direction, drawer width, swipe gestures, backdrop, and file-selection behavior remain unchanged.
 
-**Regression coverage:** The mobile Move workflow verifies that the handle center aligns with the drawer's right edge while open and returns to the viewport edge after closing.
+**Regression coverage:** The mobile Move workflow verifies that the handle center aligns with the drawer's right edge while open and returns to its measured initial closed position after closing.
