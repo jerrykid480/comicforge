@@ -101,7 +101,8 @@ FIELD_DEFINITIONS["official_series"] = {
     "multiline": False,
     "editable": True,
     "bulk_editable": True,
-    "comicforge_extension": True,}
+    "comicforge_extension": True,
+}
 
 # These legacy/draft extensions are readable but never written as v2.0 fields.
 READ_ONLY_EXTENSION_TAGS = {
@@ -120,7 +121,7 @@ for field, label, xml_tag in (
         "control": "readonly",
         "multiline": False,
         "editable": False,
-        "bulk_editable": True,
+        "bulk_editable": False,
         "read_only_extension": True,
     }
 
