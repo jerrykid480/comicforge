@@ -91,7 +91,7 @@ This is the current register of project decisions that should guide future work.
 
 - Bulk Edit changes only the fields selected in the bulk editor. A selected blank value clears that field after confirmation; unselected fields remain unchanged.
 - Auto Run continues in the backend if the browser is closed. No startup popup or missed-completion request is shown; durable results remain in Activity Center history.
-- Frontend CI includes deterministic Playwright browser regression tests for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked to keep these tests independent of ComicVine and an external comic library. This test foundation was merged in PR #287.
+- Frontend CI includes deterministic Playwright browser regression tests for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, and rename preview/confirmation. The former latest-finished startup-recovery assertion was removed with that feature in PR #511; its replacement verifies startup does not request the removed endpoint or display the browser-closed completion popup. API responses are mocked to keep these tests independent of ComicVine and an external comic library. This test foundation was merged in PR #287.
 
 ## Engineering quality and implementation review
 

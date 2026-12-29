@@ -96,7 +96,6 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `GET /api/providers/comicvine/status` | Provider configuration and usage information |
 | `POST /api/jobs` | Create a durable Auto Run job |
 | `GET /api/jobs`, `GET /api/jobs/{id}` | List jobs or return a consistent full job snapshot and event cursor |
-| `GET /api/jobs/latest-finished` | Return the single newest retained finished Auto Run and its full item snapshot for missed-completion recovery |
 | `GET /api/jobs/{id}/updates`, `GET /api/jobs/{id}/events` | Read bounded event pages after a cursor; updates include only changed item records |
 | `POST /api/jobs/{id}/items/{item_id}/retry` | Retry one failed item with a fresh baseline |
 | `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache`, `DELETE /api/cache/{category}` | Cache statistics, cleanup, and category clearing |
@@ -320,9 +319,9 @@ Auto Run fingerprints include the file's device, inode, size, modification time 
 - Auto Run progress events are persisted in SQLite.
 - The Activity Center is the history surface. The Auto Run screen is for the current run only. The Activity Center lists every running operation, including a running Auto Run, in its Active operations section with its current message, elapsed time, and progress percentage/bar. Finished Auto Run jobs appear separately in Auto Run history, which shows saved, unchanged, unmatched, failed, and skipped counts and loads per-comic results on demand from `GET /api/jobs/{job_id}`. Outcome labels reuse the Auto Run workspace's compact status-label styling. Each outcome count is a button that filters the expanded result list for that job; **Show all** clears the filter. Filtering is client-side against the already-loaded snapshot and does not alter durable job history or issue additional requests. The Activity Center does not show aggregate Running, Completed, or Needs attention counters at the top. The job-list endpoint includes aggregate per-outcome counts and is limited to 100 records, returning at most one finished job plus active/queued jobs. Ordinary operation notifications remain browser-session-only and can be dismissed or cleared without affecting durable Auto Run history. Refreshing replaces the Auto Run portion with the server's current snapshot, so stale local copies cannot override backend state.
 
-### Missed completion behavior
+### Browser-closed completion
 
-The app records a browser activity heartbeat in localStorage. When the app is reopened, it compares finished job timestamps with the previous active timestamp and can show the missed-completion notice. The notice reports saved, unchanged, unmatched, and failed results. Unmatched entries can restore their comic paths to the file selection; a missing file must remain an unavailable item rather than being silently restored as a valid selection.
+Closing the browser does not cancel Auto Run. No popup or startup recovery request is shown when a job finishes while the browser is closed. Durable results remain in the Activity Center and can be reviewed when the user returns.
 
 ## 6. Bulk editing, renaming, and editor state
 
@@ -345,7 +344,6 @@ All server-side persistent data is rooted under `/config`.
 | `/config/cache/discovery.sqlite3` | Browse and recursive-discovery snapshots | 10-minute inactivity TTL; maximum 4 browse sessions and 4 discovery sessions |
 | `/config/jobs/jobs.sqlite3` | Durable jobs, job items, snapshots, results, and events | Finished-job retention: 30 days and one job; active/queued jobs exempt |
 | Browser IndexedDB | Cached page-name data keyed by comic path | Browser-local, not part of the server backup |
-| Browser localStorage | Last-active heartbeat and handled missed-completion IDs | Browser-local |
 
 Cache category defaults:
 
@@ -395,7 +393,7 @@ The current workflow resolves the application version from the latest reachable 
 
 The Application CI workflow checks repository integrity, branding, backend tests, frontend tests/build, Compose configuration, and Docker build/publish. A change-detection job skips the Docker job when a push or pull request changes only Markdown files, files under `docs/`, or files under `.github/`; application, dependency, Docker, and other build-context changes still run it. Manual workflow dispatch always runs the Docker job. The repository, branding, backend, frontend, and Compose checks continue to run for documentation-only changes. The Docker job depends on change detection and all five validation jobs.
 
-The frontend test command runs the Node regression suites for identification matching and product provenance, followed by the Playwright browser regression suite and TypeScript/Vite production build. Playwright tests cover Auto Migration settings persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked so the browser suite does not depend on ComicVine or an external comic library.
+The frontend test command runs the Node regression suites for identification matching and product provenance, followed by the Playwright browser regression suite and TypeScript/Vite production build. Playwright tests cover Auto Migration settings persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and verify startup does not request the removed latest-finished endpoint or show a browser-closed completion popup. API responses are mocked so the browser suite does not depend on ComicVine or an external comic library.
 
 ### Main branch ruleset
 
