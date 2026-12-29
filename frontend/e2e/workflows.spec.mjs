@@ -1290,6 +1290,10 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   await expect(workspace.getByRole("button", { name: "Close identification" })).toBeVisible();
   await workspace.getByRole("button", { name: "Close identification" }).click();
   await expect(workspace).toHaveCount(0);
+  const editWorkspace = page.locator('.workspace-shell[data-workspace-id="edit"]');
+  await expect(editWorkspace).toBeVisible();
+  await expect(editWorkspace.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(editWorkspace.locator(".workspace-shell__navigation")).toHaveCount(0);
   await expect(page.locator(".metadata-editor")).toBeVisible();
 });
 
