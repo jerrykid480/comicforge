@@ -890,3 +890,6 @@ The six primary workspace headers now use a single uppercase eyebrow label inste
 
 
 The Bulk Edit footer no longer duplicates the header X with a Cancel button. The X remains the sole workspace close control and stays disabled during archive writes. The Cancel action inside the destructive clear-fields confirmation dialog remains, because it dismisses that confirmation rather than closing the workspace. Browser regression coverage verifies the footer Cancel button is absent and closes the completed editor through the X.
+
+
+**Full-stack integration coverage:** Updated the live-API metadata-save browser test to expect the approved **INDIVIDUAL EDITING** eyebrow and verify the removed secondary workspace title is absent. This keeps the full-stack test aligned with the compact Edit header while preserving its metadata-save and archive verification.
