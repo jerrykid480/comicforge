@@ -114,7 +114,7 @@ No dependency versions, ComicVine request behavior, cover-matching thresholds, a
 
 ## Code consolidation and architecture review
 
-**Status: Phases 1-5 are complete and merged (PRs #352, #371, #375, #508, #510, and #514). Phase 6 remains proposed and unauthorized. Phase 7's data-model design and application-database ownership implementation are complete in PR #373.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
+**Status: Phases 1-6 are complete and merged (PRs #352, #371, #375, #508, #510, #514, and #515). Phase 7 is complete as a design-only item, with its approved application-database ownership implementation completed separately in PR #373.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below for historical scope and constraints. No further Phase 7 implementation is outstanding or authorized by that design item.
 
 ### Mandatory execution rules
 
@@ -162,7 +162,7 @@ No dependency versions, ComicVine request behavior, cover-matching thresholds, a
 - Phase 4 was high-risk filesystem work and is complete within the acceptance scope documented in PR #510. No exhaustive mounted/network filesystem matrix or mapped-folder cleanup is required.
 - Phase 5 is the broadest layering refactor. Preserve API contracts and execution lifecycles.
 - Phase 6 must follow the established backend-owned metadata-contract pattern without adopting unapproved code generation.
-- Track each phase as Proposed, Approved, In Progress, or Complete. Phase 4 is Complete in PRs #508 and #510. Phase 5 is Complete in merged PR #514. Phase 6 is Complete in this PR. Phase 7 remains design-only. Completing one phase does not automatically authorize the next. The separate database ownership track does not automatically authorize any of Phases 3-6.
+- Track each phase as Proposed, Approved, In Progress, or Complete. Phase 4 is Complete in PRs #508 and #510. Phase 5 is Complete in PR #514. Phase 6 is Complete in PR #515. Phase 7 is Complete as a design-only item; its approved database ownership implementation is complete in PR #373. Phase 3, shared connection setup, is separately complete in PR #375. Completing one phase does not automatically authorize unrelated follow-up work.
 
 ## Current baseline
 
