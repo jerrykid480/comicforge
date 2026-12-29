@@ -85,7 +85,7 @@ def test_extracts_collection_range_only_from_explicit_contents_language() -> Non
 
 
 def test_collection_range_evidence_is_used_for_provider_issue_candidates(monkeypatch) -> None:
-    from archive_manager.api import providers
+    from archive_manager.services import identification_engine as providers
 
     class Client:
         def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
@@ -142,7 +142,7 @@ def test_issue_count_supports_collected_edition_when_range_is_not_listed() -> No
 
 
 def test_provider_issue_search_uses_explicit_collected_issue_count(monkeypatch) -> None:
-    from archive_manager.api import providers
+    from archive_manager.services import identification_engine as providers
 
     class Client:
         def list_volume_issues(self, volume_ids, *, issue_number=None, year=None, limit, offset):
@@ -183,7 +183,7 @@ def test_extracts_collection_range_from_summary_wording() -> None:
 
 
 def test_provider_issue_search_reads_collection_summary_and_does_not_year_filter(monkeypatch) -> None:
-    from archive_manager.api import providers
+    from archive_manager.services import identification_engine as providers
 
     observed = {}
 

@@ -352,7 +352,7 @@ def test_cross_volume_orchestration_does_not_search_without_year():
 
 
 def test_provider_and_identification_share_issue_number_normalization():
-    from archive_manager.api.providers import _normalize_issue_number
+    from archive_manager.services.identification_engine import _normalize_issue_number
 
     for value in ("001", "001.50A", "Special", None, "000"):
         assert _normalize_issue_number(value) == normalize_issue_number(value)

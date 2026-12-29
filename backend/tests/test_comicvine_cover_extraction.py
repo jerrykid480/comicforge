@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from archive_manager.api import providers
+from archive_manager.services import identification_engine as providers
 from archive_manager.services.cache_store import CacheStore
 from archive_manager.services.cover_hash import CoverHashes
 
