@@ -1734,11 +1734,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-@media (max-width: 680px) {
-}
 
-@media (max-width: 680px) {
-}
 
 /* Activity Center hierarchy, summaries, and expandable Auto Run results */
 .activity-modal{width:min(820px,94vw);max-height:min(86vh,900px)}
