@@ -327,8 +327,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .identify-workspace .identify-footer { display:flex; align-items:center; gap:10px; margin-top:2px; padding:14px 0 0; border-top:1px solid #29364d; }
 .identify-workspace .identify-footer > span { flex:1 1 auto; margin-right:auto; }
 
-@keyframes pulse { 50% { opacity:.35; } }
-
 .candidate-score { flex:0 0 auto; color:#e5a16c; font-size:calc(11px * var(--font-scale)); font-weight:700; }
 
 .identify-footer { flex-wrap:wrap; }
