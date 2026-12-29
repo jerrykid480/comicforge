@@ -39,7 +39,7 @@ export default function ActivityCenter(){
  const activeCount=activities.filter(a=>a.status==="running").length;
  const needsAttention=activities.filter(a=>a.status==="error").length;
  const latest=activities.filter(a=>a.status==="running").sort((a,b)=>b.updatedAt-a.updatedAt)[0];
- const operationLabel=activeCount===1?(latest?.title==="Identify"?latest.message:latest?.title)??"Activity":activeCount>1?`${activeCount} active operations`:"Activity";
+ const operationLabel=latest?.title==="Identify"?latest.message:activeCount===1?latest?.title??"Activity":activeCount>1?`${activeCount} active operations`:"Activity";
  const fetchJobSnapshot=async(jobId:string):Promise<JobSnapshot>=>{
   const response=await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
   if(!response.ok)throw new Error("Unable to load job details.");
