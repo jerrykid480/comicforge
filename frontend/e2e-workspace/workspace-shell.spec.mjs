@@ -123,7 +123,7 @@ test("narrow panel navigation exposes selected, hidden, and inert states accessi
   await page.setViewportSize({ width: 390, height: 844 });
   const shell = page.locator(".workspace-shell");
   const tabs = shell.getByRole("tab");
-  const panels = shell.getByRole("tabpanel");
+  const panels = shell.locator('[role="tabpanel"]');
 
   await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
   await expect(tabs.nth(0)).toHaveAttribute("tabindex", "0");
