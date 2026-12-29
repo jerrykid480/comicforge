@@ -10,11 +10,11 @@ export default function IdentifyThreeStageReview({
 }: IdentifyThreeStageReviewProps) {
   return (
     <>
-      <div className="identify-workflow-steps" role="tablist" aria-label="Identification stages">
-        <button type="button" role="tab" aria-selected={identifyStage === "series"} className={identifyStage === "series" ? "active" : selectedVolume ? "complete" : ""} onClick={() => setIdentifyStage("series")}>1 <span>Series</span></button>
-        <button type="button" role="tab" aria-selected={identifyStage === "issues"} className={identifyStage === "issues" ? "active" : selectedIssue ? "complete" : ""} disabled={!selectedVolume} onClick={() => setIdentifyStage("issues")}>2 <span>Issue</span></button>
-        <button type="button" role="tab" aria-selected={identifyStage === "review"} className={identifyStage === "review" ? "active" : ""} disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>3 <span>Final Review</span></button>
-      </div>
+      <nav className="identify-workflow-steps" aria-label="Identification stages">
+        <button type="button" aria-current={identifyStage === "series" ? "step" : undefined} className={identifyStage === "series" ? "active" : selectedVolume ? "complete" : ""} onClick={() => setIdentifyStage("series")}>1 <span>Series</span></button>
+        <button type="button" aria-current={identifyStage === "issues" ? "step" : undefined} className={identifyStage === "issues" ? "active" : selectedIssue ? "complete" : ""} disabled={!selectedVolume} onClick={() => setIdentifyStage("issues")}>2 <span>Issue</span></button>
+        <button type="button" aria-current={identifyStage === "review" ? "step" : undefined} className={identifyStage === "review" ? "active" : ""} disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>3 <span>Final Review</span></button>
+      </nav>
     <div className="identify-stage-content">
                   {identifyStage === "series" && <>
                     <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
