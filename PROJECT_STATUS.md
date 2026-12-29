@@ -435,3 +435,12 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 ## Auto Run workspace menu placement, 2026-12-28
 
 The Auto Run workspace menu now keeps Start as its only primary action. Edit, Bulk Edit, Rename and Move are placed after the structural More marker and always appear under More in that order. This is a frontend presentation-only change; action IDs, handlers, selection behavior and backend operations are unchanged. A focused unit regression verifies the explicit boundary and resulting visible/overflow groups.
+
+
+## Phase 4, archive lifecycle and filesystem hygiene, owner-approved 2026-12-29
+
+Phase 4 is approved with expanded scope. It will audit temporary, staged, rollback, backup, conversion, and destination-file lifecycles across Metadata Editor saves/deletes, Bulk Edit, Auto Run, Rename, Move, cover replacement, legacy metadata migration, and duplicate ComicInfo repair. Bulk Edit and Auto Run are traced through their shared metadata-save path.
+
+The implementation may introduce a shared single-archive install/rollback helper only where the same safety contract genuinely applies. Existing archive-write locking, operation-specific validation, database boundaries, Move's multi-file hard-link rollback, and Rename's path-rename rollback remain separate. The goal is to avoid unnecessary full-archive copies and ensure successful or ordinarily failed operations do not leave orphaned temporary files.
+
+Recovery data must remain if restoration fails, with its exact location reported. No blanket deletion of hidden or temporary-looking files is allowed. Any audit of existing mapped-folder leftovers must distinguish active operations, safe-to-delete artifacts, and ambiguous recovery files. Failure-injection tests must verify original-byte preservation, cleanup, and recovery-artifact retention. Implementation and regression tests remain pending; no application code has changed in the scope-approval update.
