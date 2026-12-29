@@ -12,6 +12,7 @@ export interface EditMetadataDisplayProps {
     readonly inspection: ComicInspection;
   };
   readonly coverPreviewRevision: number;
+  readonly pageNames: readonly string[];
   readonly loadedCoverPath: string | null;
   readonly failedCoverPath: string | null;
   readonly formatSize: (bytes: number) => string;
@@ -32,6 +33,8 @@ export function isEditMetadataDisplayProps(value: unknown): value is EditMetadat
     && Boolean((result as Record<string, unknown>).inspection)
     && typeof (result as Record<string, unknown>).inspection === "object"
     && typeof p.coverPreviewRevision === "number"
+    && Array.isArray(p.pageNames)
+    && p.pageNames.every((name) => typeof name === "string")
     && (typeof p.loadedCoverPath === "string" || p.loadedCoverPath === null)
     && (typeof p.failedCoverPath === "string" || p.failedCoverPath === null)
     && typeof p.formatSize === "function"
