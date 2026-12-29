@@ -1,4 +1,16 @@
-import type { BulkMetadataEditorProps } from "../../BulkMetadataEditor";
+import type { ComicInspection as Inspection } from "../../shared/comicTypes";
+
+export type BulkFile = { path: string; archiveType: string };
+
+export interface BulkMetadataEditorProps {
+  files: BulkFile[];
+  embedded?: boolean;
+  onClose: () => void;
+  onSaved: (originalPath: string, inspection: Inspection, savedPath?: string) => void | Promise<void>;
+  onOperationBusyChange?: (operationId: string, busy: boolean) => void;
+  startRequest?: number;
+  onStartAvailabilityChange?: (disabled: boolean) => void;
+}
 
 export function isBulkEditorDisplayProps(value: unknown): value is BulkMetadataEditorProps {
   if (!value || typeof value !== "object") return false;
