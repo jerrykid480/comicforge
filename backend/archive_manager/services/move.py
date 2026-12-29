@@ -12,6 +12,7 @@ from archive_manager.services.application_errors import ApplicationError
 from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbr, inspect_cbz
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 from archive_manager.services.move_history import get_move_destinations, record_move_destinations, normalize_move_series
+from archive_manager.services.metadata_save import archive_write_lock
 
 logger = logging.getLogger(__name__)
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -159,66 +160,67 @@ def move_comics(
     destination_overrides: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Move selected archives as one rollback-protected filesystem operation."""
-    preview = _build_move_preview(paths, destination_overrides)
-    if any(not item["ok"] for item in preview):
-        return {"moved": [], "results": preview, "ok": False}
+    with archive_write_lock():
+        preview = _build_move_preview(paths, destination_overrides)
+        if any(not item["ok"] for item in preview):
+            return {"moved": [], "results": preview, "ok": False}
 
-    operations: list[tuple[Path, Path, dict[str, Any]]] = []
-    for item in preview:
-        source = safe_mapped_path(item["path"])
-        destination = safe_mapped_path(item["new_path"], must_exist=False)
-        if source != destination:
-            if destination.exists():
-                raise ApplicationError(status_code=409, detail=f"Destination already exists: {destination.name}")
-            operations.append((source, destination, item))
+        operations: list[tuple[Path, Path, dict[str, Any]]] = []
+        for item in preview:
+            source = safe_mapped_path(item["path"])
+            destination = safe_mapped_path(item["new_path"], must_exist=False)
+            if source != destination:
+                if destination.exists():
+                    raise ApplicationError(status_code=409, detail=f"Destination already exists: {destination.name}")
+                operations.append((source, destination, item))
 
-    completed: list[tuple[Path, Path, dict[str, Any]]] = []
-    try:
-        for source, destination, item in operations:
-            _move_file_without_overwrite(source, destination)
-            completed.append((source, destination, item))
-    except OSError as exc:
-        rollback_failed = False
-        for source, destination, _item in reversed(completed):
-            try:
-                if destination.exists() and not source.exists():
-                    _rollback_move_link(source, destination)
-            except OSError:
-                rollback_failed = True
-        detail = (
-            "A destination filename appeared during the move. Completed changes were rolled back where possible."
-            if isinstance(exc, FileExistsError)
-            else "Move failed. Completed changes were rolled back where possible."
-        )
-        if rollback_failed:
-            detail += " One or more rollback operations also failed. Check the library paths."
-        status_code = 409 if isinstance(exc, FileExistsError) else 500
-        if not isinstance(exc, FileExistsError):
-            detail += " Check that the mapped filesystem supports hard links and that both folders are writable."
-        raise ApplicationError(status_code=status_code, detail=detail) from exc
-
-    root = configured_root()
-    moved = [
-        {"old_path": source.relative_to(root).as_posix(), "path": destination.relative_to(root).as_posix()}
-        for source, destination, _item in completed
-    ]
-    if completed:
+        completed: list[tuple[Path, Path, dict[str, Any]]] = []
         try:
-            # Include unchanged rows when deciding whether one series had
-            # conflicting destinations in this batch. They are part of the
-            # user's complete destination choice, even though no rename ran.
-            record_move_destinations(
-                (str(item.get("series") or ""), str(item["destination"]))
-                for item in preview
-                if item.get("series") and item.get("destination")
+            for source, destination, item in operations:
+                _move_file_without_overwrite(source, destination)
+                completed.append((source, destination, item))
+        except OSError as exc:
+            rollback_failed = False
+            for source, destination, _item in reversed(completed):
+                try:
+                    if destination.exists() and not source.exists():
+                        _rollback_move_link(source, destination)
+                except OSError:
+                    rollback_failed = True
+            detail = (
+                "A destination filename appeared during the move. Completed changes were rolled back where possible."
+                if isinstance(exc, FileExistsError)
+                else "Move failed. Completed changes were rolled back where possible."
             )
-        except Exception:
-            # The archive move is already committed. A history failure must
-            # not turn a successful filesystem operation into a false error.
-            logger.exception("Unable to update remembered comic move destinations")
-    return {
-        "moved": moved,
-        "unchanged": [item["path"] for item in preview if item["unchanged"]],
-        "results": preview,
-        "ok": True,
-    }
+            if rollback_failed:
+                detail += " One or more rollback operations also failed. Check the library paths."
+            status_code = 409 if isinstance(exc, FileExistsError) else 500
+            if not isinstance(exc, FileExistsError):
+                detail += " Check that the mapped filesystem supports hard links and that both folders are writable."
+            raise ApplicationError(status_code=status_code, detail=detail) from exc
+
+        root = configured_root()
+        moved = [
+            {"old_path": source.relative_to(root).as_posix(), "path": destination.relative_to(root).as_posix()}
+            for source, destination, _item in completed
+        ]
+        if completed:
+            try:
+                # Include unchanged rows when deciding whether one series had
+                # conflicting destinations in this batch. They are part of the
+                # user's complete destination choice, even though no rename ran.
+                record_move_destinations(
+                    (str(item.get("series") or ""), str(item["destination"]))
+                    for item in preview
+                    if item.get("series") and item.get("destination")
+                )
+            except Exception:
+                # The archive move is already committed. A history failure must
+                # not turn a successful filesystem operation into a false error.
+                logger.exception("Unable to update remembered comic move destinations")
+        return {
+            "moved": moved,
+            "unchanged": [item["path"] for item in preview if item["unchanged"]],
+            "results": preview,
+            "ok": True,
+        }

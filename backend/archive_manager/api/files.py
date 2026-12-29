@@ -396,11 +396,10 @@ def preview_comic_renames(request: RenameFilesRequest) -> dict[str, Any]:
 
 @router.post("/comics/rename")
 def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
-    with archive_write_lock():
-        return _rename_comics(
-            request.paths, request.format, request.issue_padding,
-            request.volume_padding, request.filename_overrides,
-        )
+    return _rename_comics(
+        request.paths, request.format, request.issue_padding,
+        request.volume_padding, request.filename_overrides,
+    )
 
 
 @router.post("/comics/move-preview")
@@ -410,8 +409,7 @@ def preview_comic_moves(request: MoveFilesRequest) -> dict[str, Any]:
 
 @router.post("/comics/move")
 def move_comics(request: MoveFilesRequest) -> dict[str, Any]:
-    with archive_write_lock():
-        return _move_comics(request.paths, request.destinations)
+    return _move_comics(request.paths, request.destinations)
 
 
 def _cover_cache_identity(comic_path: Path) -> tuple[str, str]:
