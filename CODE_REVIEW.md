@@ -1051,4 +1051,4 @@ The approved correction is a focused service-boundary extraction, not a general 
 
 **Non-negotiable preservation:** Keep existing API paths, request validation, response bodies/statuses, ComicVine ranking and thresholds, saved-ID and cover verification, history writes, rate limiting and cache semantics, Auto Run job lifecycle/retry/persistence, archive-write locking, Rename rollback, Move's no-overwrite same-filesystem hard-link transaction, and Phase 4's separate single-archive transaction. Do not add a generic filesystem abstraction or change database schemas.
 
-Regression coverage includes direct service tests, API error translation, Auto Run imports staying outside the API layer, mapped inspection parity, and existing Rename/Move rollback tests. Full validation is pending the Phase 5 PR's GitHub Actions results.
+Regression coverage includes service-level identification tests, API error translation, a guard against Auto Run/API coupling, existing mapped inspection tests, and existing Rename/Move rollback tests. Full validation is pending the Phase 5 PR's GitHub Actions results.
