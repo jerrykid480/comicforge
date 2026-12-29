@@ -893,3 +893,12 @@ The Bulk Edit footer no longer duplicates the header X with a Cancel button. The
 
 
 **Full-stack integration coverage:** Updated the live-API metadata-save browser test to expect the approved **INDIVIDUAL EDITING** eyebrow and verify the removed secondary workspace title is absent. This keeps the full-stack test aligned with the compact Edit header while preserving its metadata-save and archive verification.
+
+## Identify stage labels in the workspace eyebrow
+
+The orange Identify workspace eyebrow now reflects the active stage for the first and final steps: **STEP 1 - Choose the correct series** and **STEP 3 - Review candidate match**. The redundant stage-number eyebrow and heading are removed from those stage panels, while their explanatory text, candidate controls, comparison content, workflow navigation, and behavior remain unchanged. The middle Issues stage retains the general **COMICVINE IDENTIFICATION** eyebrow.
+
+**Regression coverage:** The Identify browser workflow asserts the initial Stage 1 eyebrow and the Stage 3 eyebrow after entering review.
+
+
+**Stage 2 action placement:** Removed both bottom navigation/action buttons from the Issues stage. The **Review match** action now sits in the workspace header immediately beside the close (X) control and remains disabled until an issue is selected. Selecting an issue only selects it; the user advances to Stage 3 with the header action. The footer retains its candidate count only. The browser workflow verifies the bottom buttons are absent and uses the header action to enter review.
