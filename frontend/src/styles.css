@@ -94,6 +94,9 @@ h2 { margin: 0; font-size: calc(20px * var(--font-scale)); }
 .secondary-button, .primary-button { border: 1px solid #d97735; color: #fff; background: #a94f20; }
 .secondary-button:hover:not(:disabled), .primary-button:hover:not(:disabled) { border-color: #f08a3c; background: #c45d24; }
 .secondary-button:disabled, .primary-button:disabled { opacity: .45; cursor: not-allowed; }
+.workspace-menu-start.is-ready { border-color:#f5a36c; color:#fff; background:#d97735; box-shadow:0 0 0 1px #d9773555,0 0 16px #d9773544; }
+.workspace-menu-start.is-ready:hover:not(:disabled) { border-color:#ffc092; background:#e98742; box-shadow:0 0 0 2px #d9773566,0 0 20px #d9773566; }
+.workspace-menu-start.is-ready:focus-visible { outline:2px solid #ffc092; outline-offset:2px; }
 .breadcrumb { display: flex; align-items: center; gap: 9px; margin: 18px 0 12px; padding-bottom: 14px; border-bottom: 1px solid #2a3549; color: #8392a8; font-size: calc(12px * var(--font-scale)); }
 .breadcrumb button { padding: 0; border: 0; color: #e6a16f; background: transparent; font: inherit; cursor: pointer; }
 .selection-toolbar { padding: 9px 2px; color: #9ba9bd; font-size: calc(11px * var(--font-scale)); }
