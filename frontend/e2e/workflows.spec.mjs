@@ -1711,7 +1711,7 @@ test("previously tagged unverified series is first in manual choices and exclude
   await expect(cards).toHaveCount(3);
   await expect(cards.nth(1)).toContainText("Batman (2016)");
   await expect(cards.nth(2)).toContainText("Batman (2025)");
-  await expect(dialog.getByRole("heading", { name: "Choose the correct series" })).toBeVisible();
+  await expect(dialog.locator(".identify-head .eyebrow")).toHaveText("STEP 1 - Choose the correct series");
 
   const comicVineSearchCount = state.requests.filter((request) =>
     request.pathname === "/api/providers/comicvine/search"
