@@ -38,7 +38,7 @@
 
 **Rename filename editing and Official Series copy control:** Completed in merged PR #402. Per-comic filename overrides remain local to the rename preview, preserve the source archive extension, and are revalidated by the backend before apply. The Series copy icon is visible only while the Official Series editor is expanded, beside its edit pencil.
 
-**TypeScript 7 CI compatibility correction:** Verified in merged PR #398. The focused `test:matching` script uses `--ignoreConfig` for file-list compiler invocations, while the production `tsc -b` build remains project-configured. Frontend tests, production build, and post-merge Application CI run #1852 passed.
+**TypeScript 7 CI compatibility correction:** Verified in merged PR #398. The focused frontend unit-test script (then named `test:matching`, now `test:unit`) uses `--ignoreConfig` for file-list compiler invocations, while the production `tsc -b` build remains project-configured. Frontend tests, production build, and post-merge Application CI run #1852 passed.
 
 **Frontend dependency compatibility:** Completed in merged PR #398. React, React DOM, and both React type packages are aligned on major version 19. TypeScript 7 CSS side-effect imports use an ambient declaration, and focused test compilation uses `--ignoreConfig`. PR CI run #1851 and post-merge Application CI run #1852 passed all seven jobs.
 
@@ -72,7 +72,7 @@
 
 **Status: Implemented in PR #409 and verified by Application CI run #52124627079, all 10 jobs passed.** Owner approved three findings from the post-upgrade engineering review:
 
-1. Runtime coverage: backend suite on Python 3.11, 3.12, and 3.15; frontend build, identification tests, and mocked Playwright suite on Node 22 and 26; full-stack browser integration on Python 3.15 and Node 26.
+1. Runtime coverage: the original PR #409 matrix ran the backend suite on Python 3.11, 3.12, and 3.15; frontend build, unit tests, and mocked Playwright suite on Node 22 and 26; full-stack browser integration on Python 3.15 and Node 26. **Current CI configuration was narrowed by merged PR #512:** backend tests now run only on Python 3.15, matching the Docker runtime. Node 22/26 frontend coverage and the Python 3.15/Node 26 full-stack integration remain unchanged.
 2. pHash optimization: precompute the fixed DCT cosine basis while preserving the original floating-point multiplication/accumulation order and exact hash bits. Existing thresholds and identification policy remain unchanged.
 3. Full-stack browser coverage: start the real FastAPI backend and production frontend preview, open a synthetic CBZ, save a metadata edit, and verify persisted ComicInfo.xml through the real API. Existing mocked Playwright workflows remain in place.
 
@@ -238,7 +238,7 @@ The cover replacement feature is complete, including its dedicated modal, select
 - PR #289: completed Activity Center XML create/update/delete reporting, affected comic identification, archive write/conversion method details, automatic/manual migration method reporting, and Bulk Edit method summaries. Post-merge Application CI run #1342 passed all seven jobs.
 - PR #293: separated stable archive method identifiers from priority metadata, with display labels composed in Activity Center and Bulk Edit. Merged as `986db9b23c0f553c454d3e412bbc9af458170cdc`; post-merge Application CI run #1369 passed all seven jobs.
 
-- PR #287: completed CR-010 with pinned Playwright browser regression tests for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. Browser API responses are mocked. The browser suite runs in frontend CI. Post-merge Application CI run #1322 passed all seven jobs.
+- PR #287: established the pinned Playwright browser regression suite for Auto Migration settings persistence, unsaved metadata selection protection, Bulk Edit clear-field confirmation, and rename preview/confirmation. It originally included a latest-finished Auto Run startup-recovery test, which was later removed with that feature in PR #511. Browser API responses are mocked. The suite has since expanded to cover current workspace workflows. Post-merge Application CI run #1322 passed all seven jobs.
 
 - PR #285: report successful automatic metadata migrations in the Activity Center for selected-file and folder inspection, including affected comic counts, filenames, and migration types. Failed and no-op inspections do not create entries. Added frontend regression tests for single/multiple migrations, duplicate normalization, and no-op/failed results. All seven PR Application CI jobs passed.
 
