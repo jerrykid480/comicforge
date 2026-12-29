@@ -4,7 +4,7 @@ import MoveDestinationsDisplay from "./workspaces/move/components/MoveDestinatio
 import type { BrowseResult, CompletedMoveRow, MoveRow, MoveWorkspaceProps, MovedPath } from "./workspaces/move/types";
 
 function normalizeMoveSeries(value: string | null | undefined): string {
-  return (value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  return (value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, onOperationBusyChange, startRequest = 0, refreshRequest = 0, onStartAvailabilityChange, onRefreshAvailabilityChange, modal = false }: MoveWorkspaceProps) {
