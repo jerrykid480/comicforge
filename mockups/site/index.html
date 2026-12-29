@@ -83,13 +83,13 @@ function selectedComics(){return comics.filter(c=>selected.has(c.id))}
 function renderFiles(){
  const list=document.getElementById("fileList"),summary=document.getElementById("selectionSummary"),context=document.getElementById("fileSidebarContext");
  if(!list||!summary||!context)return;
- const multi=page!=="edit";
- context.textContent=multi?"Select multiple comics for this workspace":"Select one comic to edit";
- summary.innerHTML='<strong>'+selected.size+' selected</strong><span>'+(multi?"Multi-selection enabled":"Edit uses one comic at a time")+'</span>';
+ const multi=["auto","bulk","rename","move"].includes(page);
+ context.textContent=multi?"Select multiple comics for this workspace":page==="edit"?"Select one comic to edit":"Choose a comic to return to Edit";
+ summary.innerHTML='<strong>'+selected.size+' selected</strong><span>'+(multi?"Multi-selection enabled":page==="edit"?"Edit uses one comic at a time":"Select a comic to edit")+'</span>';
  const groups=directoryFolders.map(folder=>({folder,items:comics.filter(comic=>comic.folder===folder)})).filter(group=>group.items.length);
  list.innerHTML=groups.map(group=>'<section class="file-folder-group"><div class="file-folder-heading"><span>▾</span>'+group.folder+'<small>'+group.items.length+'</small></div>'+group.items.map(comic=>'<div class="file-row '+(selected.has(comic.id)?"selected":"")+'" data-comic-row="'+comic.id+'" role="button" tabindex="0" aria-pressed="'+selected.has(comic.id)+'">'+(multi?'<input type="checkbox" class="file-row-check" data-comic-check="'+comic.id+'" '+(selected.has(comic.id)?"checked":"")+' aria-label="Select '+comic.title+'">':'<span class="file-row-current">'+(selected.has(comic.id)?"●":"○")+'</span>')+'<span class="cover '+comic.cls+'">'+comic.cover+'</span><span class="file-row-copy"><strong>'+comic.title+'</strong><small>'+comic.detail+'</small></span></div>').join("")+'</section>').join("");
  document.querySelectorAll("[data-comic-row]").forEach(row=>{
-  const selectRow=()=>{const id=Number(row.dataset.comicRow);if(page==="edit")selected=new Set([id]);else{if(selected.has(id))selected.delete(id);else selected.add(id)}render()};
+  const selectRow=()=>{const id=Number(row.dataset.comicRow);if(multi){if(selected.has(id))selected.delete(id);else selected.add(id)}else{selected=new Set([id]);if(page!=="edit"){page="edit";identifyOpen=false}}if(!multi&&innerWidth<=760)closeFiles();render()};
   row.onclick=e=>{if(e.target instanceof HTMLInputElement)return;selectRow()};
   row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectRow()}};
  });
