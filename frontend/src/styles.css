@@ -353,6 +353,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .identify-workspace .identify-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:0 0 16px; border-bottom:1px solid #29364d; }
 .identify-workspace .identify-head h2 { margin:3px 0 5px; color:#e5eaf2; font:700 calc(21px * var(--font-scale)) Manrope,sans-serif; }
 .identify-workspace .identify-head p:last-child { margin:0; color:#91a0b5; font-size:calc(11px * var(--font-scale)); }
+.identify-workspace .identify-head-actions { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+.identify-workspace .identify-head-actions .primary-button { white-space:nowrap; }
 .identify-workspace .identify-close { flex:0 0 auto; }
 .identify-workspace .identify-workflow-steps { padding:14px 0; }
 .identify-workspace .identify-context-strip { margin:13px 0; }
