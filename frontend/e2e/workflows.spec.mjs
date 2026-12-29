@@ -590,6 +590,11 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
     "Notes & Sources",
     "Technical & Pages",
   ]);
+  const fieldGrid = editor.locator('.edit-group-content:not([hidden]) .edit-metadata-fields');
+  await expect.poll(() => fieldGrid.evaluate((element) =>
+    getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
+  )).toBe(2);
+
   const groupTabs = editor.getByRole("tablist", { name: "Metadata groups" });
   const issueTab = groupTabs.getByRole("tab", { name: "Issue", exact: true });
   const creditsTab = groupTabs.getByRole("tab", { name: "Credits", exact: true });
@@ -604,6 +609,10 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
     element.style.flex = "0 0 560px";
   });
   await expect.poll(() => layout.evaluate((element) =>
+    getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
+  )).toBe(1);
+  const activeFieldGrid = editor.locator('.edit-group-content:not([hidden]) .edit-metadata-fields');
+  await expect.poll(() => activeFieldGrid.evaluate((element) =>
     getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
   )).toBe(1);
 });
