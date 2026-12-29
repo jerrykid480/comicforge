@@ -1,6 +1,16 @@
 # ComicForge responsive app demo
 
-This directory now contains the new, standalone, interactive app-wide design concept. Open [index.html](./index.html) in a browser.
+This directory contains the standalone, interactive app-wide design concept. The demo is a static website and runs its sample interactions entirely in the browser.
+
+## Open the interactive demo
+
+Once GitHub Pages is enabled for this repository, use the hosted preview:
+
+[ComicForge responsive demo](https://jerrykid480.github.io/comicforge/)
+
+The first deployment is published by the `.github/workflows/deploy-mockup-demo.yml` workflow. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Then run **Actions → Deploy responsive mockup demo → Run workflow**, or push a later change to `mockups/site`. The workflow publishes this directory only, not the ComicForge application or repository contents.
+
+For local use, open [index.html](./index.html) in a browser.
 
 ## Design direction
 
