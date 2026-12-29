@@ -26,9 +26,11 @@
 
 **Responsive and lifetime contract:** Measure the workspace container with ResizeObserver. Wide mode shows two panels side by side; narrow mode shows one complete panel with labeled navigation, not a vertical stack. Keep inactive panels mounted so state, scroll, and user input survive panel changes. Keep the header outside the swipe region. Do not duplicate desktop/mobile component trees.
 
-**Phase 2, this PR:** Add typed workspace/panel/component IDs, source-controlled definitions, typed React component registration, a reusable responsive one/two-panel shell, a registry-backed renderer, and isolated Playwright/unit coverage. The shell is not yet wired into App.tsx or production workspaces. The Auto Run pilot is the next migration phase.
+**Phase 2, merged in PR #471:** Add typed workspace/panel/component IDs, source-controlled definitions, typed React component registration, a reusable responsive one/two-panel shell, a registry-backed renderer, and isolated Playwright/unit coverage.
 
-**Phase status:** Phase 1 merged in PR #470. Phase 2 foundation under review. Production workspace migration has not started.
+**Phase 3 Auto Run pilot, this PR:** Register the real `current-comic`, `identification-stages`, and `activity` React components. Started and completed jobs use the shared two-panel shell, while the pre-run configuration remains intact. Preserve Auto Run job lifecycle ownership, Activity Center progress ownership, and the existing App navigation lock. Add desktop and narrow-screen integration coverage.
+
+**Phase status:** Phase 1 and Phase 2 merged. Phase 3 Auto Run pilot implemented and under review. Identify and the four single-panel workspaces have not yet migrated.
 
 ## Workspace navigation follow-up
 
