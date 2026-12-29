@@ -4,49 +4,35 @@
 
 **[Download ComicForge responsive demo (single HTML file)](https://github.com/jerrykid480/comicforge/raw/refs/heads/main/mockups/site/index.html)**
 
-Save the file, then open it in Chrome, Edge, Firefox, or Safari. It runs locally in the browser. No installation, web hosting, server, or internet connection is required after the file has been downloaded.
+Save the file, then open it in Chrome, Edge, Firefox, or Safari. It runs locally in the browser. No installation or web hosting is required.
 
-The demo is self-contained in `index.html`. Its CSS, JavaScript, sample data, and responsive layouts are included in that one file. The inline JavaScript has been syntax-checked after the fix.
+The demo is self-contained in `index.html`. CSS, JavaScript, fictional sample data, and responsive layouts are included in that one file.
 
-## Design direction
+## Approved workflow represented
 
-This is a fresh visual design, not a continuation of the former workspace-panel mockup. It keeps the six established workspaces, Edit, Identify, Auto Run, Bulk Edit, Rename, and Move, while redesigning the application shell and responsive behavior around the real day-to-day workflow.
+- **Edit is the default screen.** There is no separate Home page or Library workspace.
+- **Edit selects one comic at a time.** File browsing, folder shortcuts, and search are available as part of the file-selection experience.
+- **Identify is launched from Edit.** It is not a separate main-navigation destination. It opens a linked identification flow for the currently selected comic, guides the user through Series, Issue, and Final Review, then returns the pending match proposal to Edit. Accepting a match does not simulate an archive write.
+- **Metadata tabs are interactive** and contain the supported editable fields from ComicForge's metadata contract: Issue, Credits, Story & Content, Notes & Sources, and Technical & Pages.
+- **Official Series** has separate Edit and Copy Series actions. Edit reveals the Official Series field; Copy transfers the Series value into it.
+- **Auto Run, Bulk Edit, Rename, and Move** use multi-selection. Select All is available in those workspaces, not Edit.
+- **Activity Center** is available from the header, not as a main workspace.
+- The same content model reflows between wide and narrow screens. On narrow screens, Files opens in a drawer and Workspaces opens the five primary workspaces.
 
-## What the demo covers
+## Demo interactions
 
-- **File selection is a first-class part of the app.** On wide screens, the comic browser is a persistent left-hand pane with folder shortcuts, search, cover thumbnails, multi-select, selected count, and select-all. The selected set is shared by all workspace screens.
-- **On phones, file selection becomes a dedicated full-height drawer.** The Files action in the bottom navigation and the Choose folder action open it. The drawer has the same folder filters, search, comic rows, covers, and multi-selection as the desktop pane. It does not remain squeezed beside the workspace.
-- **Wide-screen application shell:** compact icon navigation rail, top app bar, persistent file browser, and a flexible workspace surface.
-- **Narrow-screen application shell:** simplified top bar, full-width workspace, and fixed bottom navigation for Home, Files, Activity, and Workspaces. The Workspaces destination opens the Home workspace chooser.
-- **All six existing workspaces** have representative interactive layouts and sample content.
-- **Responsive preview:** resize the browser to see the layout reflow. The breakpoint changes the application composition, not merely font sizes or panel padding.
-- **Local-only interactions:** selecting comics, filtering folders, searching, switching workspaces, editing sample fields, and opening the file drawer. No API calls or archive writes occur.
+Metadata tab switching, field editing, Official Series editing/copying, the linked Identify stages, returning a proposal to Edit, single/multiple file selection, folder filtering, search, and workspace navigation are interactive.
 
-## Workspace coverage
-
-| Workspace | Demonstrated content |
-|---|---|
-| Edit | Metadata fields and internal metadata-group tabs |
-| Identify | Current comic and series/issue/final-review stage concept |
-| Auto Run | Current comic, identification stages, and per-comic activity |
-| Bulk Edit | Field-level enablement and batch update concept |
-| Rename | Filename format and per-file validated preview |
-| Move | Destination selection and preview workflow |
-| Activity | Recent operation history and status |
+All content is fictional and local to the browser session. The demo does not call ComicForge APIs, inspect real archives, save real metadata, rename files, or move files. Buttons that represent production operations only demonstrate the interaction and show a local confirmation.
 
 ## Responsive principles
 
-1. File selection is always reachable without sacrificing workspace width.
-2. The same selected-file state is available to every workspace.
-3. Desktop uses persistent navigation and a persistent file browser when there is room.
-4. Narrow screens prioritize one task surface at a time. Files and workspace navigation are explicit destinations, not tiny sidebars.
+1. One semantic interface and component model serves wide and narrow layouts.
+2. Edit and Identify remain a connected single-comic workflow.
+3. File selection is shared by the workspaces, with single-selection behavior in Edit and multi-selection behavior in Auto Run, Bulk Edit, Rename, and Move.
+4. Narrow screens prioritize one task surface at a time. The file browser is a drawer, not a squeezed sidebar.
 5. Touch targets, spacing, and content width are designed for phones rather than scaled down from desktop.
-6. The design uses one semantic content model and responsive CSS, not separate desktop and mobile implementations.
-
-## Scope and safety
-
-This is a visual/product interaction prototype only. It uses fictional sample data and browser-session state. It does not access the ComicForge backend, read archives, modify metadata, rename or move files, or persist settings. The demo is not a production implementation specification. Before production work, inspect each existing workspace's real behavior, API contracts, validation, and operation lifecycle, then update the architecture and project records in the implementation PR.
 
 ## Local use
 
-If the download link above does not start a download, open [index.html](./index.html), use GitHub's **Download raw file** control, save it, and open the saved file in your browser.
+If the download link does not start a download, open [index.html](./index.html), use GitHub's **Download raw file** control, save it, and open the saved file in your browser.
