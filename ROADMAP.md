@@ -30,7 +30,7 @@
 
 **Phase 3 Auto Run pilot, this PR:** Register the real `current-comic`, `identification-stages`, and `activity` React components. Started and completed jobs use the shared two-panel shell, while the pre-run configuration remains intact. Preserve Auto Run job lifecycle ownership, Activity Center progress ownership, and the existing App navigation lock. Add desktop and narrow-screen integration coverage.
 
-**Phase status:** Phase 1 and Phase 2 merged. Phase 3 Auto Run and Phase 4 Identify are merged and post-merge verified. Phase 5 single-panel migrations are underway, starting with Bulk Edit, followed by Rename, Move, and Edit.
+**Phase status:** Phase 1 and Phase 2 merged. Phase 3 Auto Run and Phase 4 Identify are merged and post-merge verified. Phase 5 single-panel migrations are underway: Bulk Edit merged and passed post-merge Application CI run #2296 in PR #475; Rename is in progress in PR #476; Move and Edit remain pending.
 
 ## Workspace navigation follow-up
 
@@ -358,4 +358,6 @@ PR #472 merged the Auto Run production pilot. Auto Run now uses the shared respo
 
 PR #473 merged as e26d772. Post-merge Application CI run #52418764830 passed, including Node 22/26 frontend tests, Python 3.11/3.12/3.15 backend tests, browser workflow regression coverage, repository integrity, and Docker image smoke test. The agreed composition remains two panels: Current Comic plus Activity, and Three-Stage Review. Series, Issues, and Final Review remain inside the review component. Existing App-owned identification session state, cancellation/session identity, ComicVine rate-limit polling, proposal generation, and explicit acceptance remain in place. Mobile panel-navigation regression coverage passes.
 
-**Phase 5, Bulk Edit migration in this PR:** Register the existing `BulkMetadataEditor` as the `bulk-editor` display unit and render it through the shared single-panel shell. Keep its five metadata tabs internal. Preserve field-selection semantics, blank-field clearing confirmation, batch API calls, progress, per-file results, and App-owned selection/save callbacks. No backend API or metadata contract changes.
+**Phase 5, Bulk Edit:** PR #475 merged as `7b81773`; post-merge Application CI run #2296 passed. The existing `BulkMetadataEditor` uses the registered `bulk-editor` display unit and shared single-panel shell. Its five metadata tabs remain internal, with field-selection semantics, blank-field clearing confirmation, batch API calls, progress, per-file results, and App-owned selection/save callbacks preserved.
+
+**Phase 5, Rename in PR #476:** Extract the existing Rename workspace presentation into the registered `rename-preview` display unit and shared single-panel shell. Keep settings state and all preview/apply orchestration in App. Preserve the filename format editor and token insertion, live example, per-file overrides, server validation/conflict checks, confirmation, Activity reporting, selected-path synchronization, and page-name updates. No backend or archive behavior changes.
