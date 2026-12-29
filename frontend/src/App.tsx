@@ -2804,7 +2804,7 @@ function AppContent() {
                             const cursor = start + token.length;
                             input.setSelectionRange(cursor, cursor);
                           });
-                        }}>{ "{" + field + "}" }</button>
+                        }}>{"{" + field + "}"}</button>
                       ))}
                     </div>
                     <p className="cache-location">Live example: <strong>{renameExample}</strong></p>
