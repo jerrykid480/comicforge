@@ -1009,24 +1009,35 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await expectWorkspaceNavigationLock(page, false);
 });
 
-test("Rename filename settings expand inline in the workspace", async ({ page }) => {
+test("Rename filename formatter opens in a modal from the workspace header", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const workspace = page.getByRole("region", { name: "BATCH COMIC RENAMER" });
-  const settingsButton = workspace.getByRole("button", { name: "Filename settings" });
+  await expect(workspace.locator(".rename-format-summary")).toHaveCount(0);
+  const headerActions = workspace.locator(".rename-head-actions");
+  await expect(headerActions.getByRole("button")).toHaveCount(2);
+  const settingsButton = headerActions.getByRole("button", { name: "Open filename formatter" });
   await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
   await settingsButton.click();
 
-  const settings = workspace.locator("#rename-format-editor");
-  await expect(settings).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Filename formatter" });
+  await expect(dialog).toBeVisible();
+  const settings = dialog.locator("#rename-format-editor");
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} #{issue} ({year})");
   await expect(settings.locator(".rename-field-tokens")).toBeVisible();
   await expect(settings.locator(".cache-location").filter({ hasText: "Live example:" })).toBeVisible();
-  await expect(workspace.getByRole("dialog", { name: "Edit filename format" })).toHaveCount(0);
-  await expect(workspace.getByRole("button", { name: "Close settings" })).toHaveAttribute("aria-expanded", "true");
+  await expect(workspace).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(workspace).toBeVisible();
+
+  await settingsButton.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 test("Rename locks workspace navigation until all path updates finish", async ({ page }) => {
@@ -2165,9 +2176,13 @@ test("mobile Rename filename settings expand inside the shared workspace", async
 
   const workspace = page.getByRole("region", { name: "BATCH COMIC RENAMER" });
   await expect(workspace).toBeVisible();
-  await workspace.getByRole("button", { name: "Filename settings" }).click();
-  await expect(workspace.locator(".rename-format-editor")).toBeVisible();
-  await expect(workspace.getByRole("dialog", { name: "Edit filename format" })).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Open filename formatter" }).click();
+  const formatter = page.getByRole("dialog", { name: "Filename formatter" });
+  await expect(formatter).toBeVisible();
+  await expect(formatter.getByRole("textbox", { name: "Format" })).toBeVisible();
+  await expect(formatter.getByRole("button", { name: "Done" })).toBeVisible();
+  await formatter.getByRole("button", { name: "Done" }).click();
+  await expect(formatter).toHaveCount(0);
 });
 
 test("mobile Move waits for file selection before opening its existing workspace", async ({ page }) => {
