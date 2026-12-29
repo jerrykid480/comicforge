@@ -1720,7 +1720,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
 
   const workspace = page.getByRole("region", { name: "Move Workspace" });
   await expect(workspace.getByText("Batman → No saved destination")).toBeVisible();
-  await workspace.getByRole("button", { name: "Choose folder" }).click();
+  await workspace.getByRole("button", { name: "Choose destination folder" }).click();
 
   const picker = page.getByRole("dialog", { name: "Choose destination folder" });
   await expect(picker).toBeVisible();
@@ -1747,7 +1747,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await expect(completed).toContainText("Batman 001.cbz");
   await expect(completed).toContainText("Moved");
   await expect(completed).toContainText("Moved to: Batman/Batman 001.cbz");
-  await expect(completed.getByRole("button", { name: "Choose folder" })).toHaveCount(0);
+  await expect(completed.getByRole("button", { name: "Choose destination folder" })).toHaveCount(0);
   await expect(await workspaceOptionLocator(page, "Start")).toBeDisabled();
   await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toHaveCount(0);
   await expect(page.locator(".selected-file-row")).toHaveCount(0);
@@ -1777,7 +1777,7 @@ test("Move can apply a chosen destination to every selected comic in the same se
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   const workspace = page.getByRole("region", { name: "Move Workspace" });
   await expect(workspace.getByText("Batman → Saved/Batman")).toHaveCount(2);
-  await workspace.getByRole("button", { name: "Choose folder" }).first().click();
+  await workspace.getByRole("button", { name: "Choose destination folder" }).first().click();
 
   const picker = page.getByRole("dialog", { name: "Choose destination folder" });
   const applyToSeries = picker.getByRole("checkbox", { name: "Apply to all selected comics in this series" });
@@ -1807,7 +1807,7 @@ test("deselecting a comic clears its manual Move folder override", async ({ page
 
   const workspace = page.getByRole("region", { name: "Move Workspace" });
   await expect(workspace.getByText("Batman → Batman")).toBeVisible();
-  await workspace.getByRole("button", { name: "Choose folder" }).click();
+  await workspace.getByRole("button", { name: "Choose destination folder" }).click();
   const picker = page.getByRole("dialog", { name: "Choose destination folder" });
   await picker.getByRole("button", { name: "Custom", exact: true }).click();
   await picker.getByRole("button", { name: "Use this folder" }).click();
