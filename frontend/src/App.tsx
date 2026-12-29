@@ -32,7 +32,7 @@ type PendingOpenRequest = { kind: "files"; paths: string[] } | { kind: "director
 
 type IdentifySessionState = {
   sessionId: number; comicPath: string | null; open: boolean; busy: boolean;
-  error: string | null; log: string[]; stage: "series" | "issues" | "review";
+  error: string | null; stage: "series" | "issues" | "review";
   resultLayout: "grid" | "list"; seriesSearchQuery: string;
   seriesFilterOpen: boolean; seriesFilterQuery: string;
   seriesCandidates: any[]; previouslyTaggedCandidate: any | null; issueCandidates: any[]; selectedVolume: any | null;
@@ -42,7 +42,7 @@ type IdentifySessionState = {
 
 function createIdentifySession(sessionId = 0, comicPath: string | null = null): IdentifySessionState {
   return {
-    sessionId, comicPath, open: false, busy: false, error: null, log: [],
+    sessionId, comicPath, open: false, busy: false, error: null,
     stage: "series", resultLayout: "grid", seriesSearchQuery: "",
     seriesFilterOpen: false, seriesFilterQuery: "",
     seriesCandidates: [], previouslyTaggedCandidate: null, issueCandidates: [], selectedVolume: null, selectedIssue: null,
@@ -299,7 +299,6 @@ function AppContent() {
   }
   const setIdentifyBusy = (value: boolean) => setIdentifyField("busy", value);
   const setIdentifyError = (value: string | null) => setIdentifyField("error", value);
-  const setIdentifyLog = (value: string[] | ((current: string[]) => string[])) => setIdentifyField("log", value);
   const setIdentifyStage = (value: IdentifySessionState["stage"]) => setIdentifyField("stage", value);
   const setResultLayout = (value: IdentifySessionState["resultLayout"]) => setIdentifyField("resultLayout", value);
   const setSeriesSearchQuery = (value: string) => setIdentifyField("seriesSearchQuery", value);
@@ -874,7 +873,6 @@ function AppContent() {
   function addIdentifyLog(message: string) {
     const line = new Date().toLocaleTimeString() + "  " + message;
     identifyLogRef.current = [...identifyLogRef.current, line];
-    setIdentifyLog(identifyLogRef.current);
     const activityId = identifyActivityIdRef.current;
     if (activityId) updateActivity(activityId, { detail: identifyLogRef.current.join("\n") });
   }
