@@ -240,6 +240,26 @@ async function launchApp(page, options = {}) {
       const editor_groups = [groups[0], groups[1], groups[2], groups[4], groups[3]];
       return json({ schema_version: "2.0", groups: editor_groups, bulk_groups, fields: [...groups.flatMap(group => group.fields), officialSeriesField], page_types: ["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"], options: { format: ["Annual","Graphic Novel"], age_rating: ["Unknown","Teen"], black_and_white: ["Unknown","No","Yes"], manga: ["Unknown","No","Yes","YesAndRightToLeft"] } });
     }
+    if (pathname === "/api/app-contract") {
+      return json({
+        version: 1,
+        limits: { max_bulk_comic_items: 500 },
+        rename: {
+          default_format: "{series} #{issue} ({year})",
+          default_issue_padding: 3,
+          default_volume_padding: 2,
+          padding_values: [0, 2, 3, 4, 5],
+          format_max_length: 240,
+        },
+        auto_run: {
+          job_statuses: ["queued", "running", "completed", "completed_with_errors", "failed", "cancel_requested", "cancelled"],
+          active_job_statuses: ["queued", "running", "cancel_requested"],
+          terminal_job_statuses: ["completed", "completed_with_errors", "failed", "cancelled"],
+          error_job_statuses: ["completed_with_errors", "failed", "cancelled"],
+          item_statuses: ["pending", "running", "saved", "unchanged", "unmatched", "failed", "skipped"],
+        },
+      });
+    }
     if (pathname === "/api/status") {
       return json({
         name: "ComicForge",
