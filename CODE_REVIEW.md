@@ -864,3 +864,10 @@ The Move preview keeps the saved `Series → destination` pair and the folder ic
 Manual filename edits in the Rename workspace now refresh the selected-comic preview automatically after 400 ms without further typing. Rapid successive edits cancel the pending timer, so only the final filename state is sent to the rename-preview endpoint. The existing request sequence guard continues to prevent an older response from replacing a newer preview. Selection-triggered preview refresh and the explicit Refresh Preview action remain unchanged.
 
 **Regression coverage:** The Rename browser workflow enters two successive filename values and verifies that only one automatic preview request is sent for the final value before applying the rename.
+
+
+## Identify Stage 3 desktop layout
+
+Stage 3 of the Identify workspace keeps the existing review content and actions, but uses a more compact vertical layout on the desktop view. The local and ComicVine covers remain side by side, with reduced cover height and tighter spacing around the comparison, match facts, and footer so the **Use this match** action can remain visible without scrolling at the 1536 × 1024 desktop viewport. Stages 1 and 2, the identification workflow, and narrow-screen behavior are unchanged.
+
+**Regression coverage:** The multi-comic Identify workflow checks that both comparison cards and the primary review action fit within the 1024px viewport before accepting the match.

@@ -473,6 +473,19 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .review-match-facts strong { color:#f1c29e; font-size:calc(14px * var(--font-scale)); }
 .review-match-facts span, .review-safety-note { color:#91a0b5; font-size:calc(11px * var(--font-scale)); }
 .review-safety-note { margin:12px 0 0; }
+
+/* Stage 3 keeps both comparison covers and its primary action in the desktop view. */
+.identify-workspace.identify-review-stage .identify-head { padding-bottom:10px; }
+.identify-workspace.identify-review-stage .identify-workflow-steps { padding-top:10px; padding-bottom:10px; }
+.identify-workspace.identify-review-stage .identify-context-strip { margin-top:8px; margin-bottom:8px; padding-top:7px; padding-bottom:7px; }
+.identify-workspace.identify-review-stage .identify-stage-heading { margin-top:2px; margin-bottom:8px; }
+.identify-workspace.identify-review-stage .review-cover-pair { gap:12px; }
+.identify-workspace.identify-review-stage .review-cover-pair > div { gap:6px; padding:8px; }
+.identify-workspace.identify-review-stage .review-cover-pair img { width:100%; max-width:180px; height:180px; }
+.identify-workspace.identify-review-stage .review-match-facts { gap:4px; margin-top:8px; padding:9px; }
+.identify-workspace.identify-review-stage .review-safety-note { margin-top:7px; }
+.identify-workspace.identify-review-stage .identify-footer { padding-top:9px; }
+
 .identify-footer { flex-wrap:wrap; }
 .identify-footer > span { flex:1; }
 @media (max-width:720px) {

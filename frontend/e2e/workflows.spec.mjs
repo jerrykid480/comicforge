@@ -1159,6 +1159,7 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
 
 
 test("Identify proposals remain available independently for multiple unsaved comics", async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 1024 });
   const state = await launchApp(page, {
     secondComic: true,
     seriesSearchResponse: {
@@ -1222,7 +1223,16 @@ test("Identify proposals remain available independently for multiple unsaved com
     await expect(issue).toBeVisible();
     await issue.click();
     await dialog.getByRole("button", { name: "Review match", exact: true }).click();
-    await dialog.getByRole("button", { name: "Use this match", exact: true }).click();
+    const reviewCovers = dialog.locator(".review-cover-pair > div");
+    await expect(reviewCovers).toHaveCount(2);
+    const coverBounds = await reviewCovers.last().boundingBox();
+    const useMatch = dialog.getByRole("button", { name: "Use this match", exact: true });
+    const actionBounds = await useMatch.boundingBox();
+    expect(coverBounds).not.toBeNull();
+    expect(actionBounds).not.toBeNull();
+    expect(coverBounds.y + coverBounds.height).toBeLessThanOrEqual(1024);
+    expect(actionBounds.y + actionBounds.height).toBeLessThanOrEqual(1024);
+    await useMatch.click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue(expectedSeries);
     await expect(page.getByLabel("Use match").first()).toBeChecked();
