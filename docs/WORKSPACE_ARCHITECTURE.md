@@ -296,6 +296,9 @@ Each is a one-panel workspace and must not render panel navigation.
 - No duplicate component placement in one workspace.
 - One-panel configuration produces no panel navigation.
 
+### Phase 6 shell regression additions
+The existing shell suite is extended to explicitly verify that horizontal gestures originating in editable inputs and nested regions marked `data-workspace-no-swipe` do not change panels. It also verifies selected tab keyboard focusability, hidden panel `aria-hidden` and `inert` states, and reduced-motion transition behavior. These tests supplement the existing container-resize, mounted-state/scroll, keyboard, vertical-scroll, button, header, and single-panel coverage.
+
 ### Shell tests
 - Wide two-panel layout renders both panels side by side.
 - Narrow two-panel layout renders one whole panel at a time, never a vertical stack.
