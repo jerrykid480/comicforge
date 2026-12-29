@@ -2147,3 +2147,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .move-apply-all-option { padding:12px 16px; border-top:1px solid #34445b; border-bottom:1px solid #34445b; }
 .move-apply-all-option label { display:flex; align-items:flex-start; gap:9px; color:#dce5f2; font-size:calc(12px * var(--font-scale)); line-height:1.45; }
 .move-apply-all-option input { margin-top:2px; flex:0 0 auto; }
+
+.workspace-shell__component-slot > .workspace-move-panel { display:flex; width:100%; min-width:0; min-height:100%; flex:1 1 auto; flex-direction:column; }
+.workspace-shell__component-slot > .workspace-move-panel > .workspace-embedded-modal { display:flex; flex:1 1 auto; flex-direction:column; }
