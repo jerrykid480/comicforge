@@ -475,3 +475,29 @@ def test_cover_replacement_refuses_duplicate_member_paths(tmp_path: Path) -> Non
     with pytest.raises(CBZWriteError, match="duplicate file paths"):
         stage_cbz_cover_replacement(source, staged, "001.jpg", _jpeg_bytes())
     assert not staged.exists()
+
+
+def test_duplicate_comicinfo_repair_restores_original_if_installed_archive_fails_validation(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    import archive_manager.services.cbz_writer as writer_module
+    from archive_manager.services.cbz_writer import repair_cbz_multiple_comicinfo
+
+    source = tmp_path / "repair-validation-failure.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page bytes")
+        archive.writestr(ZipInfo("ComicInfo.xml", date_time=(2020, 1, 1, 0, 0, 0)), b"<ComicInfo><Series>Older</Series></ComicInfo>")
+        archive.writestr(ZipInfo("nested/ComicInfo.xml", date_time=(2024, 1, 1, 0, 0, 0)), b"<ComicInfo><Series>Newest</Series></ComicInfo>")
+    original = source.read_bytes()
+
+    def reject_installed_archive(*_args, **_kwargs):
+        raise CBZWriteError("simulated final-path validation failure")
+
+    monkeypatch.setattr(writer_module, "inspect_cbz", reject_installed_archive)
+
+    with pytest.raises(CBZWriteError, match="final-path validation failure"):
+        repair_cbz_multiple_comicinfo(source)
+
+    assert source.read_bytes() == original
+    assert list(tmp_path.glob(".archive-manager-repair-comicinfo-*.cbz")) == []
+    assert list(tmp_path.glob(".archive-manager-rollback-*.cbz")) == []
