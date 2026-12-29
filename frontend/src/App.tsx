@@ -375,7 +375,9 @@ function AppContent() {
       return;
     }
     const target = event.target as HTMLElement;
-    if (target.closest(".workspace-shell")) {
+    // Multi-panel shells own their horizontal panel gesture. Edit has one panel,
+    // so preserve its existing swipe-to-next-comic navigation inside the shell.
+    if (target.closest(".workspace-shell[data-panel-count='2']")) {
       mobileSwipeStartRef.current = null;
       return;
     }

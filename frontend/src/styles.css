@@ -2180,9 +2180,46 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   background: transparent;
 }
 .edit-workspace .workspace-shell__panel-content {
+  min-width: 0;
   overflow: auto;
+  container-type: inline-size;
 }
 .edit-workspace .workspace-shell__component-list {
   min-height: 100%;
   padding: 0;
+}
+
+
+/* Edit layout follows the actual workspace panel width, including narrow
+   desktop split panes where viewport media queries do not apply. */
+@container (max-width: 720px) {
+  .edit-workspace .comic-summary-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .edit-workspace .cover-column {
+    width: 100%;
+    max-width: 220px;
+    justify-self: center;
+  }
+  .edit-workspace .large-cover {
+    max-width: 190px;
+  }
+  .edit-workspace .metadata-editor-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .edit-workspace .metadata-editor-field.wide {
+    grid-column: auto;
+  }
+  .edit-workspace .metadata-page-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .edit-workspace .metadata-page-row > strong {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 460px) {
+  .edit-workspace .metadata-page-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

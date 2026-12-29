@@ -564,6 +564,11 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   const layout = page.locator(".comic-summary-layout");
   const cover = layout.locator(".cover-column");
   const editor = layout.locator(".comic-metadata");
+  const shell = page.locator('.workspace-shell[data-workspace-id="edit"]');
+  await expect(shell).toBeVisible();
+  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
+  await expect(shell.locator(".workspace-shell__header .detail-heading")).toBeVisible();
   await expect(page.locator(".detail-heading .eyebrow")).toHaveText("COMIC EDITING");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
   await expect(cover).toBeVisible();
@@ -583,6 +588,13 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
     "Notes & Sources",
     "Technical & Pages",
   ]);
+  await shell.locator(".workspace-shell__panel-content").evaluate((element) => {
+    element.style.width = "560px";
+    element.style.flex = "0 0 560px";
+  });
+  await expect.poll(() => layout.evaluate((element) =>
+    getComputedStyle(element).gridTemplateColumns.trim().split(/\\s+/).length
+  )).toBe(1);
 });
 
 
@@ -660,6 +672,10 @@ test("mobile Edit keeps the cover and metadata in one section without the duplic
   await launchApp(page);
   await openComic(page);
 
+  const shell = page.locator('.workspace-shell[data-workspace-id="edit"]');
+  await expect(shell).toBeVisible();
+  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
   const layout = page.locator(".comic-summary-layout");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
   await expect(layout.locator(".cover-column")).toBeVisible();
@@ -691,6 +707,26 @@ test("mobile drawer opens and closes with horizontal swipes", async ({ page }) =
   });
   await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".selected-files-panel")).toBeHidden();
+});
+
+test("mobile Edit preserves swipe-to-next-comic inside its one-panel shell", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+
+  const firstRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  const secondRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
+  await expect(firstRow).toHaveClass(/active/);
+
+  const layout = page.locator(".comic-summary-layout");
+  await layout.evaluate((element) => {
+    const start = new Touch({ identifier: 31, target: element, clientX: 280, clientY: 400 });
+    const end = new Touch({ identifier: 31, target: element, clientX: 145, clientY: 402 });
+    element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [start], changedTouches: [start] }));
+    element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [end] }));
+  });
+
+  await expect(secondRow).toHaveClass(/active/);
 });
 
 test("mobile Edit-first navigation keeps Open files and Open dir actions visible and usable", async ({ page }) => {
