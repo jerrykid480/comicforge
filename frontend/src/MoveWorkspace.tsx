@@ -278,7 +278,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
                       {row.error && <small className="rename-conflict">{row.error}</small>}
                     </div>
                     <div className="move-row-actions">
-                      <button type="button" className="secondary-button" disabled={previewBusy || moveBusy} onClick={() => openFolderPicker(row.path)}>Choose folder</button>
+                      <button type="button" className="secondary-button move-folder-button" aria-label="Choose destination folder" title="Choose destination folder" disabled={previewBusy || moveBusy} onClick={() => openFolderPicker(row.path)}><Folder size={16} aria-hidden="true" /></button>
                       <small className={row.unchanged ? "rename-unchanged" : row.ok ? "rename-ready" : "rename-conflict"}>{row.unchanged ? "Already there" : row.ok ? "Ready" : "Needs attention"}</small>
                     </div>
                   </div>
