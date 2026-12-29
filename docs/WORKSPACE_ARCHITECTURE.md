@@ -228,6 +228,7 @@ These are real React components under `frontend/src/workspaces/autoRun/component
 
 - Existing Auto Run lifecycle tests continue to cover configuration, job creation, current comic, stages, live activity, completion, result statuses, retries, and navigation locking.
 - New narrow-screen coverage verifies the current-comic/stages panel and Activity panel switch through the shared navigation while the workspace header and navigation lock remain intact.
+- A completed-job regression verifies failed-item retry is available from the Activity panel and re-enters the existing queued/running lifecycle.
 - The shared shell's isolated Playwright tests cover state and scroll preservation independently of Auto Run.
 
 ## Migration sequence
