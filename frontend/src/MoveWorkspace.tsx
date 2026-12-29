@@ -271,8 +271,9 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
                   <div className="rename-preview-row move-preview-row" key={row.path}>
                     <div className="move-preview-details">
                       <strong>{row.old_name || row.path.split("/").pop()}</strong>
-                      <span>Series: {row.series || "No saved Series value in ComicInfo.xml"}</span>
-                      <span>Destination: {row.destination || "Choose a destination folder"}</span>
+                      <span className="move-series-destination">
+                        {row.series || "No saved Series value in ComicInfo.xml"} <span aria-hidden="true">→</span> {row.remembered_destination || "No saved destination"}
+                      </span>
                       {row.new_path && <span>Proposed path: {row.new_path}</span>}
                       {row.error && <small className="rename-conflict">{row.error}</small>}
                     </div>
@@ -290,8 +291,9 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
                     <div className="rename-preview-row move-preview-row" key={row.path}>
                       <div className="move-preview-details">
                         <strong>{row.old_name}</strong>
-                        <span>Series: {row.series || "No saved Series value in ComicInfo.xml"}</span>
-                        <span>Destination: {row.destination || "Unknown"}</span>
+                        <span className="move-series-destination">
+                          {row.series || "No saved Series value in ComicInfo.xml"} <span aria-hidden="true">→</span> {row.destination || "Unknown"}
+                        </span>
                         <span>Moved to: {row.new_path}</span>
                       </div>
                       <div className="move-row-actions"><small className="rename-ready">Moved</small></div>
