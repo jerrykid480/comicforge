@@ -150,6 +150,7 @@ export function WorkspaceShell({
       ref={rootRef}
       className="workspace-shell"
       data-workspace-id={workspaceId}
+      data-panel-count={panels.length}
       data-layout={isWide ? "wide" : "narrow"}
       data-container-width={Math.round(containerWidth)}
     >
