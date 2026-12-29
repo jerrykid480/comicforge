@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, X, XCircle } from "lucide-react";
+import { X } from "lucide-react";
 import { useActivity } from "./activity/ActivityContext";
 import StartButton from "./components/actions/StartButton";
 import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
+import { AUTO_RUN_COMPONENT_REGISTRY } from "./workspaces/autoRun/autoRunComponentRegistry";
+import type { AutoRunJobItem } from "./workspaces/autoRun/types";
+import { WorkspaceRenderer } from "./workspaces/shell/WorkspaceRenderer";
+import { getWorkspaceDefinition } from "./workspaces/workspaceDefinitions";
 
 type RunMode = "normal" | "dry-run";
 type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Unmatched" | "Failed";
 type AutoRunFile = { path: string; inspection: any; startingMetadata?: Record<string, any>; startingSeriesYear?: string | null };
-type JobItem = { id: number; path: string; status: string; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string } | null };
+type JobItem = AutoRunJobItem;
 type Props = {
   open: boolean;
   embedded?: boolean;
@@ -21,16 +25,6 @@ type Props = {
   startRequest?: number;
   onStartAvailabilityChange?: (disabled: boolean) => void;
 };
-
-function StatusIcon({ status }: { status: RunStatus }) {
-  if (status === "Saved") return <CheckCircle2 size={15} className="auto-run-status-icon saved" aria-label="Saved" />;
-  if (status === "Changes") return <AlertCircle size={15} className="auto-run-status-icon changes" aria-label="Changes" />;
-  if (status === "Unchanged") return <MinusCircle size={15} className="auto-run-status-icon unchanged" aria-label="Unchanged" />;
-  if (status === "Unmatched") return <AlertTriangle size={15} className="auto-run-status-icon unmatched" aria-label="Unmatched" />;
-  if (status === "Failed") return <XCircle size={15} className="auto-run-status-icon failed" aria-label="Failed" />;
-  if (status === "Identifying") return <LoaderCircle size={15} className="auto-run-spinner" aria-label="Identifying" />;
-  return <Circle size={15} className="auto-run-status-icon queued" aria-label="Queued" />;
-}
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
@@ -48,6 +42,8 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   if (item.status === "unchanged") return "Unchanged";
   return "Queued";
 }
+
+const autoRunWorkspaceDefinition = getWorkspaceDefinition("auto-run");
 
 export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange, onJobCompleted, startRequest = 0, onStartAvailabilityChange }: Props) {
   const { upsertActivity } = useActivity();
@@ -321,6 +317,25 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const seriesStageStatus = seriesMatched || issuesStarted || compareSaveStarted ? "Done" : "In Progress";
   const issuesStageStatus = compareSaveStarted ? "Done" : issuesStarted ? "In Progress" : "Pending";
   const compareSaveStageStatus = compareSaveStarted ? "In Progress" : "Pending";
+  const isComplete = started && !running;
+  const workspaceComponentContext = {
+    fileName: currentItem?.path.split(/[\\/]/).pop() ?? "",
+    seriesMatched,
+    currentStageLabel: isComplete ? "Complete" : currentStageLabel,
+    running,
+    isComplete,
+    seriesStageStatus: isComplete ? "Done" : seriesStageStatus,
+    issuesStageStatus: isComplete ? "Done" : issuesStageStatus,
+    compareSaveStageStatus: isComplete ? "Done" : compareSaveStageStatus,
+    activity,
+    error,
+    started,
+    isDryRun,
+    counts,
+    failedItems: effectiveItems.filter((item) => item.status === "failed"),
+    retryingItemId,
+    onRetry: (item: JobItem) => { void retryItem(item); },
+  };
 
   useEffect(() => {
     if (!jobId || !started) return;
@@ -334,50 +349,38 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
 
   if (!open) return null;
 
+  const header = (
+    <header className="modal-header">
+      <div>
+        <p className="eyebrow">BATCH PROCESSING</p>
+        <h2 id="auto-run-title">Auto Run Workspace</h2>
+        <p className="modal-subtitle">
+          {isComplete ? "Complete" : running ? "Running" : isDryRun
+            ? "Dry Run, identify changes without writing to archives."
+            : "Normal Run, identify and save meaningful metadata changes."}
+        </p>
+      </div>
+      {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
+    </header>
+  );
+
   return (
     <div className={embedded ? "auto-run-embedded" : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
       <section className={"detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
-        <header className="modal-header">
-          <div><p className="eyebrow">BATCH PROCESSING</p><h2 id="auto-run-title">Auto Run Workspace</h2>
-            <p className="modal-subtitle">{running ? "Running" : isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
-          {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
-        </header>
-        {started && running ? (
-          <section className="workspace-panel auto-run-running-panel" aria-label="Current comic processing">
-            <div className="workspace-panel-heading auto-run-section-heading">
-              <strong>Current Comic</strong>
-              <span className="auto-run-running-state">Running</span>
-            </div>
-            <div className="auto-run-running-content">
-              <section className="auto-run-current-comic" aria-label="Current comic">
-                <p className="auto-run-running-eyebrow">CURRENT COMIC</p>
-                <h3>{currentItem?.path.split(/[\\/]/).pop() ?? "Preparing next comic"}</h3>
-                <p className="auto-run-current-match">{seriesMatched ? "Series matched" : "Matching series"}</p>
-                <strong className="auto-run-current-stage">{currentStageLabel}</strong>
-              </section>
-              <section className="auto-run-running-stages" aria-label="Identification stages">
-                <h3>Identification Stages</h3>
-                <div className="auto-run-running-stage" data-stage-status={seriesStageStatus.toLowerCase().replace(" ", "-")}>
-                  <strong>Series</strong><span>{seriesStageStatus}</span>
-                </div>
-                <div className="auto-run-running-stage" data-stage-status={issuesStageStatus.toLowerCase().replace(" ", "-")}>
-                  <strong>Issues</strong><span>{issuesStageStatus}</span>
-                </div>
-                <div className="auto-run-running-stage" data-stage-status={compareSaveStageStatus.toLowerCase().replace(" ", "-")}>
-                  <strong>Compare &amp; Save</strong><span>{compareSaveStageStatus}</span>
-                </div>
-              </section>
-              <section className="auto-run-running-activity" aria-label="Live activity">
-                <h3>Live Activity</h3>
-                <div className="auto-run-log" role="log" aria-live="polite">
-                  {activity.length ? activity.map((line, index) => <p key={index}>{line}</p>) : <p className="muted">Waiting for identification activity...</p>}
-                </div>
-              </section>
-              {error && <p className="error-message" role="alert">{error}</p>}
-            </div>
-          </section>
+        {started ? (
+          <div className="auto-run-active-shell">
+            <WorkspaceRenderer
+              definition={autoRunWorkspaceDefinition}
+              registry={AUTO_RUN_COMPONENT_REGISTRY}
+              componentContext={workspaceComponentContext}
+              header={header}
+              showPanelHeadings={false}
+            />
+          </div>
         ) : (
-        <div className="auto-run-columns">
+          <>
+            {header}
+            <div className="auto-run-columns">
           <section className="workspace-panel auto-run-config-column" aria-label="Run configuration">
             <div className="workspace-panel-heading auto-run-section-heading"><strong>Run configuration</strong><span>{started ? running ? "Running" : "Complete" : "Ready"}</span></div>
             <div className="workspace-panel-content auto-run-config-content">
@@ -450,7 +453,8 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
               </div>
             )}
           </section>
-        </div>
+            </div>
+          </>
         )}
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
