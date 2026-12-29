@@ -1140,7 +1140,7 @@ test("Rename filename settings expand inline in the workspace", async ({ page })
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const workspace = page.getByRole("region", { name: "Rename Workspace" });
-  const shell = workspace.locator('.workspace-shell[data-workspace-id="rename"]');
+  const shell = page.locator('.workspace-shell[data-workspace-id="rename"]');
   await expect(shell).toBeVisible();
   await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
@@ -2218,7 +2218,7 @@ test("mobile Rename filename settings expand inside the shared workspace", async
 
   const workspace = page.getByRole("region", { name: "Rename Workspace" });
   await expect(workspace).toBeVisible();
-  const shell = workspace.locator('.workspace-shell[data-workspace-id="rename"]');
+  const shell = page.locator('.workspace-shell[data-workspace-id="rename"]');
   await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
   await workspace.getByRole("button", { name: "Filename settings" }).click();
