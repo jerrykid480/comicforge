@@ -259,7 +259,7 @@ def test_migration_restores_original_if_staged_install_fails(tmp_path: Path, mon
     def fail_staged_install(source: str | Path, destination: str | Path) -> None:
         nonlocal calls
         calls += 1
-        if calls == 2:
+        if calls == 1:
             raise OSError("simulated staged install failure")
         original_replace(source, destination)
 
