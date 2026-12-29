@@ -1066,13 +1066,6 @@ The Phase 6 implementation consolidates the backend-owned application values tha
 - Workspace action IDs remain in the frontend menu library. They are navigation behavior, not backend application contract data.
 - No OpenAPI generation, dependencies, database schema changes, or existing response-shape changes were introduced.
 
-Regression coverage verifies the contract payload, allowed and rejected padding values across all request boundaries, preserved defaults, cover-cache fingerprint reuse, and the service/API dependency boundary. Full CI is required before merge.
+Regression coverage verifies the contract payload, allowed and rejected padding values across all request boundaries, preserved defaults, cover-cache fingerprint reuse, and the service/API dependency boundary.
 
-
-## Phase 6, shared application contract, 2026-12-29
-
-**Status: Complete in merged PR #515.** The backend owns the 500-item limit, Rename defaults/padding choices, and Auto Run job/item status sets through services/app_contract.py, services/job_contract.py, and GET /api/app-contract. The frontend consumes a typed contract with an offline fallback. Rename padding validation is consistent across settings, request models, and service execution. Cover-preview ETags and local cover-hash cache keys share services/file_fingerprint.py and perform no additional archive-content reads.
-
-The implementation preserves existing API response shapes, database schema, workspace action ownership, and job lifecycle behavior. No OpenAPI code generation or new dependency was added.
-
-**Verification:** PR Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, Node 22/26 frontend and browser suites, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2552 passed; Docker publish succeeded and the post-merge smoke-test step was skipped by workflow design. main was subsequently verified at 8b4c592048dd687d36e5290348eb0eaea5204069 after PR #516.
+**Status and verification:** Complete in merged PR #515. Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, Node 22/26 frontend and browser suites, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2552 passed; Docker publish succeeded and the post-merge smoke-test step was skipped by workflow design. The latest repository baseline is recorded at the top of this document.
