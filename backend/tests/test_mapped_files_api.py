@@ -1114,3 +1114,37 @@ def test_metadata_fields_endpoint_returns_shared_contract() -> None:
     assert contract["schema_version"] == "2.0"
     assert any(field["field"] == "community_rating" for field in contract["fields"])
     assert any(field["field"] == "black_and_white" for group in contract["groups"] if group["name"] == "Technical & Pages" for field in group["fields"])
+
+
+def test_metadata_save_final_validation_failure_restores_original_and_cleans_staging(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    from archive_manager.services import metadata_save
+    from archive_manager.services.cbz_writer import CBZWriteError
+
+    source = tmp_path / "rollback-validation.cbz"
+    make_cbz(source)
+    original = source.read_bytes()
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    original_validate = metadata_save.validate_cbz_integrity
+    calls = 0
+
+    def reject_final_path(path: Path, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise CBZWriteError("simulated final-path validation failure")
+        return original_validate(path, **kwargs)
+
+    monkeypatch.setattr(metadata_save, "validate_cbz_integrity", reject_final_path)
+
+    response = client.post("/api/comics/save-metadata", json={
+        "path": source.name,
+        "updates": {"series": "Changed Series"},
+    })
+
+    assert response.status_code == 422
+    assert "final-path validation failure" in response.json()["detail"]
+    assert source.read_bytes() == original
+    assert list(tmp_path.glob(".archive-manager-update-*.cbz")) == []
+    assert list(tmp_path.glob(".archive-manager-rollback-*.cbz")) == []
