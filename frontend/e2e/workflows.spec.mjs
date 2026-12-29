@@ -207,11 +207,6 @@ async function launchApp(page, options = {}) {
     requests: [],
   };
 
-  await page.addInitScript(() => {
-    localStorage.setItem("comicforge:last-active-at", "1");
-    localStorage.setItem("comicforge:handled-auto-run-completions", "[]");
-  });
-
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -254,9 +249,6 @@ async function launchApp(page, options = {}) {
         phase: "stable",
         comicinfo_schema_version: "2.0",
       });
-    }
-    if (pathname === "/api/jobs/latest-finished") {
-      return json(options.finishedRun ?? { job: null, items: [] });
     }
     if (pathname === "/api/jobs" && method === "POST" && options.autoRunCompleted) {
       return json({ job_id: "browser-test-job" });
@@ -1676,27 +1668,12 @@ test("rename previews filenames and requires confirmation before applying", asyn
   )).toBe(true);
 });
 
-test("startup recovery displays the latest finished Auto Run result", async ({ page }) => {
-  const finishedAt = new Date(Date.now() + 60_000).toISOString();
-  const state = await launchApp(page, {
-    finishedRun: {
-      job: { id: 42, status: "completed", finished_at: finishedAt, total_items: 2 },
-      items: [
-        { id: 1, path: "Batman 001.cbz", status: "saved" },
-        { id: 2, path: "Batman 002.cbz", status: "unmatched" },
-      ],
-    },
-  });
+test("startup does not show a missed Auto Run completion popup", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
 
-  const notice = page.getByRole("dialog", { name: "Auto Run completed while you were away" });
-  await expect(notice).toBeVisible();
-  await expect(notice.getByText("2 comics processed")).toBeVisible();
-  await expect(notice.getByText("XML saved")).toBeVisible();
-  await expect(notice.getByText("Not identified", { exact: true })).toBeVisible();
-  expect(state.requests.some((request) => request.pathname === "/api/jobs/latest-finished")).toBe(true);
-
-  await notice.getByRole("button", { name: "Close completion notice" }).click();
-  await expect(notice).not.toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Auto Run completed while you were away" })).not.toBeVisible();
+  expect(state.requests.some((request) => request.pathname === "/api/jobs/latest-finished")).toBe(false);
 });
 
 

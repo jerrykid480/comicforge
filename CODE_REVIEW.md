@@ -1023,3 +1023,10 @@ Validation passed:
 The standard CI/Docker path and failure handling are the required Phase 4 validation. An exhaustive host/network filesystem matrix is not required for ComicForge. The installer stages beside the archive and falls back to same-directory rename if hard-link preservation is unavailable. Move retains its documented same-filesystem hard-link requirement. No compatibility guarantee is made for unusual network or mounted filesystems beyond their own operation guarantees.
 
 No archive format, Move behavior, Rename behavior, API contract, metadata semantics, database boundary, or frontend behavior was changed by the Phase 4 follow-up.
+
+
+## Auto Run missed-completion popup removal, 2026-12-29
+
+Removed the startup check and modal that announced an Auto Run completed while the browser was closed. The dedicated `/api/jobs/latest-finished` endpoint and its single-use job-store snapshot query were removed with their tests because no other client consumed them. Persistent Auto Run records and item details remain available through the existing jobs history API and Activity Center. Active-job reconnection and the in-session Auto Run completion UI are unchanged.
+
+Regression coverage verifies startup does not request the missed-completion endpoint or render the modal. Existing Activity Center history and active-job recovery tests remain in place.
