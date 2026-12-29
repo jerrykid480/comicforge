@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import type { RenamePreviewDisplayProps } from "./types";
+import { X } from "lucide-react";
+import type { RenamePreviewDisplayProps } from "../types";
 
 export default function RenamePreviewDisplay({
   format,
@@ -24,7 +24,7 @@ export default function RenamePreviewDisplay({
   return (
     <div className="workspace-rename-panel">
       <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
-        <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename Workspace</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={busy} onClick={onClose}><span aria-hidden="true">×</span></button></header>
+        <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename Workspace</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={busy} onClick={onClose}><X size={19} /></button></header>
         <div className="workspace-rename-content">
           <div className="modal-content">
             <div className="rename-format-summary">
