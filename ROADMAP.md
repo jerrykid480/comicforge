@@ -30,7 +30,7 @@
 
 **Phase 3 Auto Run pilot, this PR:** Register the real `current-comic`, `identification-stages`, and `activity` React components. Started and completed jobs use the shared two-panel shell, while the pre-run configuration remains intact. Preserve Auto Run job lifecycle ownership, Activity Center progress ownership, and the existing App navigation lock. Add desktop and narrow-screen integration coverage.
 
-**Phase status, verified 2026-12-28:** Phases 1 through 5 are complete. The typed registry and shared shell are merged; Auto Run and Identify use the two-panel shell; Bulk Edit, Rename, Move, and Edit use the one-panel shell. PRs #475 through #478 are merged. The latest post-merge Application CI run is #2319 for commit `c9fcce5f9cc2cab3e22925d507620da4e13a3c20`; all 12 jobs passed. Phase 6 integration and cleanup is the remaining work.
+**Phase status, verified 2026-12-28:** Phases 1 through 5 are complete. The typed registry and shared shell are merged; Auto Run and Identify use the two-panel shell; Bulk Edit, Rename, Move, and Edit use the one-panel shell. PRs #475 through #478 are merged. PR #479 began Phase 6 and merged at `e381a8594b5353a69348171faf54caacc5c97bed`; post-merge Application CI #2322 passed all 12 jobs. Phase 6 integration and cleanup is in progress. The first reference audit confirmed that Auto Run's pre-run layout and shared panel primitives remain active, while direct-child wrapper selectors for the shell-rendered Bulk Edit, Rename, and Move components are inert. PR #480 removes only those no-op selectors.
 
 ## Workspace navigation follow-up
 
