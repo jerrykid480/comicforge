@@ -479,6 +479,20 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-official-series-copy:disabled { color: #64748b; cursor: not-allowed; }
 .edit-field input, .edit-field textarea, .edit-field select, .edit-page-row > input, .edit-page-row > select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #35445c; border-radius: 7px; color: #e5eaf2; background: #0b1424; font: calc(12px * var(--font-scale)) "DM Sans",sans-serif; }
 .edit-field textarea { resize: vertical; line-height: 1.5; }
+.edit-summary-editor {
+  min-height:112px;
+  padding:10px 12px;
+  border:1px solid #35445c;
+  border-radius:6px;
+  color:#e5eaf2;
+  background:#0b1424;
+  overflow-y:auto;
+  line-height:1.5;
+}
+.edit-summary-editor:focus { border-color:#d97735; outline:none; }
+.edit-summary-editor.metadata-value-existing { color:#9ba9bd; }
+.edit-summary-editor.metadata-value-new { color:#299d62; }
+.edit-summary-editor.metadata-value-replaced { color:#c58a32; }
 .edit-field input:focus, .edit-field textarea:focus, .edit-field select:focus, .edit-page-row input:focus, .edit-page-row select:focus { border-color: #d97735; outline: none; }
 .edit-demo-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid #29364d; }
 .edit-pages-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 22px 0 10px; }

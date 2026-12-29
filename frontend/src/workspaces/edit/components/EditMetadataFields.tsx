@@ -567,7 +567,7 @@ export default function EditMetadataFields({ path, productName, metadata, metada
                     ? field === "summary"
                       ? <div
                           id={`metadata-field-${field}`}
-                          className={`metadata-summary-editor ${valueClass(field)}`}
+                          className={`edit-summary-editor ${valueClass(field)}`}
                           role="textbox"
                           aria-labelledby={`metadata-label-${field}`}
                           aria-multiline="true"
