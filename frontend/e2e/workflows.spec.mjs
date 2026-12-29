@@ -1213,6 +1213,8 @@ test("Rename filename settings expand inline in the workspace", async ({ page })
   const workspace = page.getByRole("region", { name: "Rename Workspace" });
   const shell = page.locator('.workspace-shell[data-workspace-id="rename"]');
   await expect(shell).toBeVisible();
+  await expect(workspace.locator(".detail-modal")).toHaveCount(0);
+  await expect(workspace.locator(".rename-workspace-footer")).toContainText("ready to rename");
   await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
   await expect.poll(() => shell.locator(".workspace-shell__panel").evaluate(
