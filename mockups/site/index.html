@@ -182,7 +182,7 @@ function openFiles(){filesDrawerOpen=true;document.getElementById("fileSidebar")
 function closeFiles(){filesDrawerOpen=false;document.getElementById("fileSidebar").classList.remove("drawer-open");document.getElementById("fileDrawerBackdrop").classList.remove("open")}
 function selectedNames(){return comics.filter(c=>selected.has(c.id)).map(c=>c.title)}
 function markEditPending(){const active=selectedComics()[0];if(active){pendingEditComicIds.add(active.id);editPendingChanges=true}}
-function saveEditDemo(){const active=selectedComics()[0];if(active)pendingEditComicIds.delete(active.id);if(proposalComicId===active?.id){proposalReady=false;proposalComicId=null;proposedMetadata={};selectedProposalFields.clear()}editPendingChanges=false;pageMetadataTouched=false;notify("Demo changes saved in this preview only. No archive was changed.");render()}
+function saveEditDemo(){const active=selectedComics()[0];if(active)pendingEditComicIds.delete(active.id);if(proposalComicId===active?.id){proposalReady=false;proposalComicId=null;proposedMetadata={};selectedProposalFields.clear()}editPendingChanges=false;pageMetadataTouched=false;recordDemoActivity("edit","Edit","Metadata draft reviewed for "+(active?.title||"comic"),"success","Demo save only. No archive was changed.");notify("Demo changes saved in this preview only. No archive was changed.");render()}
 function renderMetadataField(field){
  const [key,label,control,options]=field,baseline=metadataValues[key]??"",value=baseline,wide=control==="textarea"?" wide":"";
  const input=control==="select"?'<select data-field="'+key+'"><option value="">Not set</option>'+options.map(o=>'<option value="'+o+'" '+(value===o?"selected":"")+'>'+o+'</option>').join("")+'</select>':control==="textarea"?'<textarea data-field="'+key+'">'+value+'</textarea>':'<input data-field="'+key+'" value="'+value+'">';
@@ -242,12 +242,12 @@ function startAutoRunDemo(){
  if(!files.length){notify("Select one or more comics in the file list first.");return}
  if(files.length>500){notify("Auto Run supports up to 500 comics per job.");return}
  if(autoRunTimer)clearTimeout(autoRunTimer);
- autoRunQueue=files.slice();autoRunIndex=-1;autoRunItems=files.map(comic=>({comic,status:"Queued",error:""}));autoRunEvents=[];autoRunCounts={saved:0,changes:0,unchanged:0,unmatched:0,failed:0};autoRunState="running";autoActivePanel="current";render();autoRunTimer=setTimeout(processAutoRunDemoItem,450);
+ dismissedActivityIds.delete("auto-run-live");autoRunQueue=files.slice();autoRunIndex=-1;autoRunItems=files.map(comic=>({comic,status:"Queued",error:""}));autoRunEvents=[];autoRunCounts={saved:0,changes:0,unchanged:0,unmatched:0,failed:0};autoRunState="running";autoActivePanel="current";render();autoRunTimer=setTimeout(processAutoRunDemoItem,450);
 }
 function processAutoRunDemoItem(){
  if(autoRunState!=="running")return;
  const next=autoRunIndex+1;
- if(next>=autoRunQueue.length){autoRunState="complete";autoRunEvents.unshift("Auto Run completed. Review the per-comic outcomes below.");autoRunTimer=null;render();return}
+ if(next>=autoRunQueue.length){autoRunState="complete";autoRunEvents.unshift("Auto Run completed. Review the per-comic outcomes below.");autoRunTimer=null;dismissedActivityIds.delete("auto-run-live");render();return}
  autoRunIndex=next;const comic=autoRunQueue[next];autoRunItems=autoRunItems.map(item=>item.comic.id===comic.id?{...item,status:"Identifying"}:item);
  autoRunEvents.unshift("Opening "+comic.title+".cbz","Matching series candidates for "+comic.title);
  render();
@@ -285,7 +285,7 @@ function runBulkDemo(){
  if(!fields.length||!files.length)return;
  if(clearing.length&&!confirm("This will clear "+clearing.join(", ")+" on "+files.length+" selected comics. Continue?"))return;
  if(bulkApplyTimer)clearTimeout(bulkApplyTimer);
- bulkApplyState="running";bulkProgress=0;bulkResults=files.map(comic=>({comic,status:"Queued",error:""}));render();bulkApplyTimer=setTimeout(processBulkDemoItem,350);
+ dismissedActivityIds.delete("bulk-edit-live");bulkApplyState="running";bulkProgress=0;bulkResults=files.map(comic=>({comic,status:"Queued",error:""}));render();bulkApplyTimer=setTimeout(processBulkDemoItem,350);
 }
 function processBulkDemoItem(){
  if(bulkApplyState!=="running")return;
@@ -404,7 +404,7 @@ function openMoveConfirmation(){if(selectedComics().some(comic=>pendingEditComic
 function confirmMoveDemo(){
  const files=selectedComics(),rows=files.map(comic=>({comic,destination:moveDestinations[comic.id]??rememberedMoveDestinations[comic.series||""]??comic.folder}));
  rows.filter(row=>row.destination!==row.comic.folder).forEach(row=>{completedMoves.unshift({name:row.comic.title+".cbz",series:row.comic.series||"Unknown",destination:row.destination==="."?"/Comics":"/Comics/"+row.destination});visibleComicIds.delete(row.comic.id);selected.delete(row.comic.id)});
- moveConfirmOpen=false;render();notify("Move completed in demo only. No files were moved.");
+ moveConfirmOpen=false;dismissedActivityIds.delete("move-live");render();notify("Move completed in demo only. No files were moved.");
 }
 function notify(t){const n=document.createElement("div");n.className="toast";n.textContent=t;document.body.append(n);setTimeout(()=>n.remove(),2200)}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
@@ -419,7 +419,7 @@ document.getElementById("movePickerParent").onclick=()=>{movePickerPath=parentMo
 document.getElementById("movePickerRefresh").onclick=renderMovePicker;
 document.getElementById("moveApplySeries").onchange=e=>{moveApplySeries=e.target.checked};
 document.getElementById("useMoveFolder").onclick=chooseMoveFolder;
-document.getElementById("settings").onclick=()=>notify("Settings panel concept");document.getElementById("startAction").onclick=()=>{if(page==="rename"){if(!renamePreview.length||renamePreview.some(item=>!item.ok)||!renamePreview.some(item=>item.ok&&!item.unchanged)||renamePreviewStale)return;if(confirm("Apply the displayed filename changes in this demo?"))notify("Rename applied in demo only. No files were changed.")}else notify("Demo metadata saved locally")};document.getElementById("refreshRenameAction").onclick=()=>refreshRenamePreview();
+document.getElementById("settings").onclick=()=>notify("Settings panel concept");document.getElementById("startAction").onclick=()=>{if(page==="rename"){if(!renamePreview.length||renamePreview.some(item=>!item.ok)||!renamePreview.some(item=>item.ok&&!item.unchanged)||renamePreviewStale)return;if(confirm("Apply the displayed filename changes in this demo?")){recordDemoActivity("rename","Rename",renamePreview.filter(item=>item.ok&&!item.unchanged).length+" filename(s) updated in the demo","success",renamePreview.map(item=>item.oldName+" → "+item.newName).join("\n"));notify("Rename applied in demo only. No files were changed.")}}else notify("Demo metadata saved locally")};document.getElementById("refreshRenameAction").onclick=()=>refreshRenamePreview();
 window.addEventListener("resize",()=>{if(innerWidth>760)closeFiles()});
 renderFiles();render();
 </script>
