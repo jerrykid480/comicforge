@@ -987,6 +987,7 @@ function AppContent() {
       ? providerQueryBase + " " + searchYear
       : providerQueryBase;
     finishIdentifyActivity("cancelled", "Identification restarted");
+    identifyAbortRef.current?.abort();
     identifyLogRef.current = [];
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
@@ -1045,8 +1046,10 @@ function AppContent() {
       if (payload.search_skipped_for_verified_saved_id) addIdentifyLog("A saved ComicVine volume ID was verified and included.");
       if (previousTag) addIdentifyLog("The previously tagged series is shown first for manual comparison because its saved ID did not pass verification.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
-      if (!manualCandidates.length && !previousTag) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else if (!(await tryAutoSelectSeries(manualCandidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) {
+      if (!manualCandidates.length && !previousTag) {
+        addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
+        setIdentifyActivityAction("No series found");
+      } else if (!(await tryAutoSelectSeries(manualCandidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) {
         addIdentifyLog("Select the correct series to search its issue records.");
         setIdentifyActivityAction(manualCandidates.length ? "Choose series" : "No series found");
       }
