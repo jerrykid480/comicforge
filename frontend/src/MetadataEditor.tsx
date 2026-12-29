@@ -186,7 +186,9 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     return () => URL.revokeObjectURL(url);
   }, [replacementCover]);
 
-  useEffect(() => {
+  // Install document-level paste and keyboard handlers before the open dialog
+  // can be interacted with, including immediately after reopening it.
+  useLayoutEffect(() => {
     if (!replaceCoverOpen) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const handleKeyDown = (event: KeyboardEvent) => {
