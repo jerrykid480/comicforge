@@ -1477,9 +1477,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Desktop batch tools live inside the right workspace column. */
 @media (min-width:681px) {
   .workspace-tool-content { display:flex; flex:1 1 auto; min-height:0; width:100%; }
-  .workspace-tool-content > .auto-run-embedded,
-  .workspace-tool-content > .bulk-edit-embedded,
-  .workspace-tool-content > .workspace-rename-panel { display:flex; flex:1 1 auto; min-height:0; width:100%; position:static; inset:auto; padding:0; background:transparent; align-items:stretch; justify-content:stretch; }
+  .workspace-tool-content > .auto-run-embedded { display:flex; flex:1 1 auto; min-height:0; width:100%; position:static; inset:auto; padding:0; background:transparent; align-items:stretch; justify-content:stretch; }
   .workspace-tool-content .workspace-embedded-modal { width:100%; max-width:none; max-height:none; height:100%; min-height:0; margin:0; box-shadow:none; }
   .workspace-tool-content .workspace-rename-content { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; overflow:hidden; border:1px solid #2d3b52; border-radius:10px; background:#101a2b; }
   .workspace-tool-content .workspace-rename-content > .modal-content { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
@@ -1496,10 +1494,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     flex-direction:column;
     gap:10px;
   }
-  .workspace-tool-content > .auto-run-embedded,
-  .workspace-tool-content > .bulk-edit-embedded,
-  .workspace-tool-content > .workspace-rename-panel,
-  .workspace-tool-content > .workspace-move-panel {
+  .workspace-tool-content > .auto-run-embedded {
     display:flex;
     width:100%;
     min-width:0;
