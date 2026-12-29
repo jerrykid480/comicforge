@@ -114,5 +114,4 @@ def install_staged_archive(
         return result
     finally:
         _remove_artifact(staged, purpose="staged archive")
-        # Keep rollback_owned artifacts only when restoration failed or cleanup
-        # itself failed. The warning above includes the exact remaining path.
+        # Recovery artifacts are retained only when restoration failed.
