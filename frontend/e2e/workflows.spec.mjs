@@ -1338,7 +1338,7 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(currentActivityPanel.locator('[data-workspace-component-id="identify-activity"]')).toBeVisible();
   await expect(reviewPanel).toBeVisible();
   await expect(reviewPanel.locator('[data-workspace-component-id="identify-three-stage-review"]')).toBeVisible();
-  await expect(currentActivityPanel.getByRole("heading", { name: "Activity" })).toBeVisible();
+  await expect(currentActivityPanel.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
   const closeButton = workspace.getByRole("button", { name: "Close identification" });
   await expect(closeButton).toHaveClass(/icon-button/);
   await expect(closeButton).not.toContainText("Close");
@@ -1416,6 +1416,7 @@ test("Identify proposals remain available independently for multiple unsaved com
           issue_number: "1",
           name: "Test Issue",
           cover_date: "2024-01-01",
+          image: { small_url: "https://example.test/covers/batman-issue-1.jpg" },
         },
       }],
     }),
@@ -2404,14 +2405,17 @@ test("mobile Identify switches between the current comic/activity and three-stag
   const shell = workspace.locator('.workspace-shell[data-workspace-id="identify"]');
   await expect(shell).toBeVisible();
   const reviewTab = shell.getByRole("tab", { name: /Identification Review/ });
-  const currentTab = shell.getByRole("tab", { name: /Current Comic & Activity/ });
+  const currentTab = shell.getByRole("tab", { name: /Current Comic and Activity/ });
   await expect(reviewTab).toHaveAttribute("aria-selected", "true");
   await expect(shell.locator(".identify-workflow-steps")).toBeVisible();
 
   await currentTab.click();
   await expect(currentTab).toHaveAttribute("aria-selected", "true");
-  await expect(shell.locator(".identify-context-strip")).toBeVisible();
-  await expect(shell.getByRole("button", { name: /Activity/ })).toBeVisible();
+  const currentActivityPanel = shell.locator('[data-workspace-panel-id="identify-panel-current-activity"]');
+  await expect(currentActivityPanel).toBeVisible();
+  await expect(currentActivityPanel.locator('[data-workspace-component-id="identify-current-comic"]')).toBeVisible();
+  await expect(currentActivityPanel.locator('[data-workspace-component-id="identify-activity"]')).toBeVisible();
+  await expect(currentActivityPanel.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
 
   await reviewTab.click();
   await expect(reviewTab).toHaveAttribute("aria-selected", "true");
