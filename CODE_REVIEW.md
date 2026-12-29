@@ -958,3 +958,40 @@ The current metadata save/delete code has its own rollback preservation and clea
 - Confirm the unused `safe_files.replace_file_atomically` call graph and tests before deciding whether to remove it.
 
 No application code has changed in this approval/documentation update. Implementation remains pending review of the complete call graph and existing tests.
+
+
+## Phase 4 implementation review, archive lifecycle and filesystem hygiene
+
+Implementation is in progress in the current PR. The shared installer is deliberately limited to single-archive replacement, and callers retain their current staging, validation, locking, API and database responsibilities.
+
+### Lifecycle map
+
+| Workflow | Artifact lifecycle | Transaction and cleanup rule |
+|---|---|---|
+| Metadata Editor save | .archive-manager-update-* staged CBZ; cover replacement may additionally create .archive-manager-cover-* | Staging helpers own intermediate files. For existing CBZs, shared installer retains original by hard link or same-directory rename, installs and validates, then removes rollback data. On validation failure it restores the original. |
+| Metadata Editor delete tags | .archive-manager-delete-tags-* staged CBZ | Existing CBZ uses shared installer and final-path validation. CBR conversion keeps the source until converted CBZ validation succeeds, then deletes the CBR. |
+| Bulk Edit and Auto Run | No independent archive transaction; both reach the metadata-save service | Inherit the metadata-save lifecycle. No duplicate transaction implementation added. |
+| Cover replacement | Uses metadata-save staging; CBR cover conversion may create a second cover-stage file | Intermediate cover stage is removed in a finally block. Existing CBZ install uses shared transaction; CBR source is retained until converted destination validation succeeds. |
+| Legacy metadata migration | .archive-manager-legacy-migration-* staged CBZ | Streamed rebuild, validation, shared install, final-path validation, rollback cleanup. The outer finally removes the staged path on all exits. |
+| Duplicate ComicInfo repair | .archive-manager-repair-comicinfo-* staged CBZ | Shared install now retains original, validates installed path, restores on validation failure, and cleans stage. |
+| Move | No staged archive copy; destination hard link is created, then source link is removed | Existing multi-file completed-operation rollback remains separate. Source/destination must share a filesystem. |
+| Rename | No staged archive copy; filesystem path rename only | Existing reverse-rename rollback remains separate. |
+| CBZ/CBR staging backends | Sibling temporary conversion/patch files, including .archive-manager-stage-*, .archive-manager-cbr-convert-*, and delete-tag temporaries | Existing staging helpers clean temporary outputs on exception and transfer the completed file to the caller-owned stage path on success. Existing backend cleanup regressions remain. |
+
+### Shared installer behavior and regression coverage
+
+services/archive_transaction.py retains the original archive by same-directory hard link, avoiding a full archive copy. If hard links are unavailable, it uses a same-directory rename fallback. It installs the staged file and runs the caller's validator against the final path. If validation fails, it restores the original. If restoration fails, it leaves the only recoverable original at the reported path and raises ArchiveInstallError. The helper owns and cleans the staged path.
+
+The current PR integrates this mechanism into CBZ metadata save, CBZ metadata deletion, legacy migration, and duplicate ComicInfo repair. CBR-to-CBZ conversion is intentionally separate because its source and destination paths differ; the original CBR remains until the new CBZ has passed validation.
+
+New tests cover successful stage/rollback cleanup, final validation rollback, unsupported-hard-link fallback, installation failure, restoration failure with retained recovery data, metadata-save final-path validation failure, and duplicate-repair final-path validation failure. The legacy migration regression now verifies hard-link preservation rather than requiring an unconditional rename.
+
+### Remaining audit and verification
+
+- The full test suite and CI have not yet been run for this branch.
+- Verify the complete repository call graph for safe_files.replace_file_atomically. The utility has tests and copies the staged archive into another full-size temporary file, but this PR does not use it. It is not removed until all production references are conclusively checked.
+- Cleanup failure from the OS is logged with the remaining artifact path. It is not safe to claim that a file can always be removed when the filesystem refuses unlink.
+- No mapped library folders are scanned or cleaned. No ambiguous hidden or recovery files are automatically deleted.
+- Filesystem behavior on network/mounted filesystems must be validated in CI or supported deployment environments; the rename fallback is included for filesystems without hard-link support.
+
+No Move, Rename, archive format, API contract, metadata semantics, database boundary, or frontend behavior was intentionally changed.
