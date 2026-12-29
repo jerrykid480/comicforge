@@ -657,7 +657,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .settings-section .metadata-editor-field { margin-top:5px; }
 .settings-section .metadata-editor-field input { width:100%; min-height:38px; padding:9px 11px; border:1px solid #35445c; border-radius:7px; color:#e5eaf2; background:#0b1424; font:calc(12px * var(--font-scale)) "DM Sans",sans-serif; }
 .settings-section code, 
-.rename-preview-list { display:grid; gap:7px; margin-top:18px; }
+.rename-preview-list { display:grid; gap:7px; margin-top:14px; }
 .rename-preview-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 12px; border:1px solid #2d3b52; border-radius:8px; background:#172338; }
 .rename-preview-row > div { min-width:0; display:grid; gap:5px; }
 .rename-preview-row strong, .rename-preview-row span { overflow-wrap:anywhere; font-size:calc(11px * var(--font-scale)); }
@@ -685,7 +685,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .rename-workspace-header .modal-subtitle { margin:0; color:#91a0b5; font-size:calc(11px * var(--font-scale)); line-height:1.5; }
 .rename-workspace-content { flex:1 1 auto; min-height:0; overflow:auto; padding:18px 24px; }
 .rename-workspace-controls { display:grid; gap:12px; }
-.rename-workspace-footer { display:flex; flex:0 0 auto; align-items:center; justify-content:flex-end; padding:13px 24px; border-top:1px solid #2a3549; color:#aab7ca; font-size:calc(11px * var(--font-scale)); }
+.rename-workspace-footer { display:flex; flex:0 0 auto; align-items:center; justify-content:flex-start; padding:13px 24px; border-top:1px solid #2a3549; color:#aab7ca; font-size:calc(11px * var(--font-scale)); }
 .rename-format-summary { display:flex; width:100%; align-items:center; justify-content:space-between; gap:14px; padding:13px 14px; border:1px solid #34435b; border-radius:8px; color:#e5eaf2; background:#172338; text-align:left; cursor:pointer; }
 .rename-format-summary:hover { border-color:#526783; background:#1b2a42; }
 .rename-format-summary:focus-visible { outline:2px solid #d97735; outline-offset:2px; }
