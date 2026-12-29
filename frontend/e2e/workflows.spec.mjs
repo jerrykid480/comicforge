@@ -261,9 +261,9 @@ async function launchApp(page, options = {}) {
       return json({ job_id: "browser-test-job" });
     }
     if (pathname === "/api/jobs/browser-test-job/updates" && options.autoRunCompleted) {
-      const status = options.autoRunStatus ?? "unmatched";
+      const status = options.autoRunRetried ? "running" : options.autoRunStatus ?? "unmatched";
       return json({
-        job: { id: "browser-test-job", status: "completed", options: { dry_run: false, remove_completed_from_selection: false } },
+        job: { id: "browser-test-job", status: options.autoRunRetried ? "running" : "completed", options: { dry_run: false, remove_completed_from_selection: false } },
         items: [{ id: 1, path: comicPath, status, ...(status === "failed" ? { error: "Mock processing failure." } : {}) }],
         events: [],
         next_after_id: 0,
@@ -272,6 +272,7 @@ async function launchApp(page, options = {}) {
       });
     }
     if (pathname === "/api/jobs/browser-test-job/items/1/retry" && method === "POST" && options.autoRunCompleted) {
+      options.autoRunRetried = true;
       return json({ status: "queued" });
     }
     if (pathname === "/api/jobs/browser-test-job" && method === "GET" && options.autoRunCompleted) {
