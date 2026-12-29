@@ -463,7 +463,7 @@ function AppContent() {
         && selectedBulkCount > 0 && selectedBulkCount <= maxBulkComicItems) {
       setAutoRunOpen(true);
     }
-  }, [isDesktop, desktopSection, autoRunOpen, selectedBulkCount]);
+  }, [isDesktop, desktopSection, autoRunOpen, selectedBulkCount, maxBulkComicItems]);
 
   useEffect(() => {
     // Bulk Edit can be opened before files are selected. Open it when the
@@ -528,7 +528,7 @@ function AppContent() {
         void previewRenames();
       }
     }
-  }, [isDesktop, selectedBulkPathsKey, desktopSection, selectedBulkCount, selectedPendingMetadataCount]);
+  }, [isDesktop, selectedBulkPathsKey, desktopSection, selectedBulkCount, selectedPendingMetadataCount, maxBulkComicItems]);
 
   function returnToEditWorkspace() {
     if (workspaceNavigationLocked) return;

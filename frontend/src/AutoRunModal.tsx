@@ -284,7 +284,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
 
   useEffect(() => {
     onStartAvailabilityChange?.(!files.length || files.length > maxBulkComicItems || loadingRecent || started || running);
-  }, [files.length, loadingRecent, started, running, onStartAvailabilityChange]);
+  }, [files.length, loadingRecent, started, running, maxBulkComicItems, onStartAvailabilityChange]);
 
   const effectiveItems: JobItem[] = jobItems.length ? jobItems : files.map((file, index) => ({ id: -(index + 1), path: file.path, status: "pending" }));
   const isDryRun = jobItems.length ? mode === "dry-run" : mode === "dry-run";
