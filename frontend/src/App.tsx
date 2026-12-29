@@ -2408,6 +2408,7 @@ function AppContent() {
         <section className={"identify-workspace" + (identifyStage === "review" ? " identify-review-stage" : "")} aria-labelledby="identify-title">
             <header className="identify-head">
               <div><p className="eyebrow" id="identify-title">{identifyStage === "series" ? "STEP 1 - Choose the correct series" : identifyStage === "review" ? "STEP 3 - Review candidate match" : "COMICVINE IDENTIFICATION"}</p><p>Review candidates and confirm the correct ComicVine issue.</p></div>
+              {identifyStage === "issues" && <button type="button" className="primary-button" disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>Review match</button>}
               <button type="button" className="icon-button identify-close" aria-label="Close identification" title="Close identification" onClick={cancelIdentification}><X size={19} /></button>
             </header>
 
@@ -2496,9 +2497,7 @@ function AppContent() {
             </div>
             <footer className="identify-footer">
               <span>{identifyStage === "series" ? (normalizedSeriesFilterQuery ? filteredSeriesCandidates.length + " of " + seriesCandidates.length + " series candidates" : seriesCandidates.length + " series candidates") : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : "Ready to propose issue ID " + selectedIssue?.id}</span>
-              {identifyStage === "issues" && <button className="secondary-button" onClick={() => setIdentifyStage("series")}>Back to series</button>}
               {identifyStage === "review" && <button className="secondary-button" onClick={() => setIdentifyStage("issues")}>Back to issues</button>}
-              {identifyStage === "issues" && <button className="primary-button" disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>Review match</button>}
               {identifyStage === "review" && <button className="primary-button" disabled={!selectedVolume || !selectedIssue || identifyBusy} onClick={applyIdentifiedMatch}>Use this match</button>}
             </footer>
         </section>
