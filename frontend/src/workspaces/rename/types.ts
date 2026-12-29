@@ -3,10 +3,10 @@ import type { RefObject } from "react";
 export type RenamePreviewItem = {
   path: string;
   old_name?: string;
-  new_name?: string;
+  new_name?: string | null;
   ok: boolean;
   unchanged?: boolean;
-  error?: string;
+  error?: string | null;
 };
 
 export type RenameSettingsStatus = "loading" | "saving" | "saved" | "error";
@@ -41,9 +41,9 @@ export function isRenamePreviewDisplayProps(value: unknown): value is RenamePrev
     return typeof row.path === "string"
       && typeof row.ok === "boolean"
       && (row.old_name === undefined || typeof row.old_name === "string")
-      && (row.new_name === undefined || typeof row.new_name === "string")
+      && (row.new_name === undefined || row.new_name === null || typeof row.new_name === "string")
       && (row.unchanged === undefined || typeof row.unchanged === "boolean")
-      && (row.error === undefined || typeof row.error === "string");
+      && (row.error === undefined || row.error === null || typeof row.error === "string");
   });
   return typeof p.format === "string"
     && typeof p.issuePadding === "string"
