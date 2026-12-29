@@ -33,7 +33,7 @@ type PendingOpenRequest = { kind: "files"; paths: string[] } | { kind: "director
 type IdentifySessionState = {
   sessionId: number; comicPath: string | null; open: boolean; busy: boolean;
   error: string | null; log: string[]; stage: "series" | "issues" | "review";
-  resultLayout: "grid" | "list"; activityOpen: boolean; seriesSearchQuery: string;
+  resultLayout: "grid" | "list"; seriesSearchQuery: string;
   seriesFilterOpen: boolean; seriesFilterQuery: string;
   seriesCandidates: any[]; previouslyTaggedCandidate: any | null; issueCandidates: any[]; selectedVolume: any | null;
   selectedIssue: any | null; savedIssueId: number | null; issueSearchNumber: string;
@@ -43,7 +43,7 @@ type IdentifySessionState = {
 function createIdentifySession(sessionId = 0, comicPath: string | null = null): IdentifySessionState {
   return {
     sessionId, comicPath, open: false, busy: false, error: null, log: [],
-    stage: "series", resultLayout: "grid", activityOpen: false, seriesSearchQuery: "",
+    stage: "series", resultLayout: "grid", seriesSearchQuery: "",
     seriesFilterOpen: false, seriesFilterQuery: "",
     seriesCandidates: [], previouslyTaggedCandidate: null, issueCandidates: [], selectedVolume: null, selectedIssue: null,
     savedIssueId: null, issueSearchNumber: "", collectedRangeHint: false,
@@ -250,10 +250,8 @@ function AppContent() {
   const identifyOpen = identifySession.open;
   const identifyBusy = identifySession.busy;
   const identifyError = identifySession.error;
-  const identifyLog = identifySession.log;
   const identifyStage = identifySession.stage;
   const resultLayout = identifySession.resultLayout;
-  const activityOpen = identifySession.activityOpen;
   const seriesSearchQuery = identifySession.seriesSearchQuery;
   const seriesFilterOpen = identifySession.seriesFilterOpen;
   const seriesFilterQuery = identifySession.seriesFilterQuery;
@@ -304,7 +302,6 @@ function AppContent() {
   const setIdentifyLog = (value: string[] | ((current: string[]) => string[])) => setIdentifyField("log", value);
   const setIdentifyStage = (value: IdentifySessionState["stage"]) => setIdentifyField("stage", value);
   const setResultLayout = (value: IdentifySessionState["resultLayout"]) => setIdentifyField("resultLayout", value);
-  const setActivityOpen = (value: boolean | ((current: boolean) => boolean)) => setIdentifyField("activityOpen", value);
   const setSeriesSearchQuery = (value: string) => setIdentifyField("seriesSearchQuery", value);
   const setSeriesFilterOpen = (value: boolean) => setIdentifyField("seriesFilterOpen", value);
   const setSeriesFilterQuery = (value: string) => setIdentifyField("seriesFilterQuery", value);
@@ -318,6 +315,8 @@ function AppContent() {
   const [identifiedMatches, setIdentifiedMatches] = useState<Record<string, IdentifiedMatch>>({});
   const identifyAbortRef = useRef<AbortController | null>(null);
   const identifySessionIdRef = useRef(0);
+  const identifyActivityIdRef = useRef<string | null>(null);
+  const identifyLogRef = useRef<string[]>([]);
   const activeResult = results.find((item) => item.path === activeResultPath) ?? results[0] ?? null;
   const normalizedSeriesFilterQuery = seriesFilterQuery.trim().toLocaleLowerCase();
   const filteredSeriesCandidates = normalizedSeriesFilterQuery
@@ -860,8 +859,24 @@ function AppContent() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [pickerMode, settingsOpen, renameOpen, renameFormatEditorOpen]);
 
+  function setIdentifyActivityAction(message: string) {
+    const activityId = identifyActivityIdRef.current;
+    if (activityId) updateActivity(activityId, { message, detail: identifyLogRef.current.join("\n") });
+  }
+
+  function finishIdentifyActivity(status: "success" | "error" | "cancelled", message: string) {
+    const activityId = identifyActivityIdRef.current;
+    if (!activityId) return;
+    finishActivity(activityId, status, message, identifyLogRef.current.join("\n"));
+    identifyActivityIdRef.current = null;
+  }
+
   function addIdentifyLog(message: string) {
-    setIdentifyLog((current) => [...current, new Date().toLocaleTimeString() + "  " + message]);
+    const line = new Date().toLocaleTimeString() + "  " + message;
+    identifyLogRef.current = [...identifyLogRef.current, line];
+    setIdentifyLog(identifyLogRef.current);
+    const activityId = identifyActivityIdRef.current;
+    if (activityId) updateActivity(activityId, { detail: identifyLogRef.current.join("\n") });
   }
 
   function isCurrentIdentifyRequest(sessionId: number, controller: AbortController) {
@@ -869,6 +884,7 @@ function AppContent() {
   }
 
   function resetIdentifySession() {
+    finishIdentifyActivity("cancelled", "Identification closed");
     identifyAbortRef.current?.abort();
     identifySessionIdRef.current += 1;
     identifyAbortRef.current = null;
@@ -970,7 +986,8 @@ function AppContent() {
     const providerQuery = /^(?:19|20)\d{2}$/.test(searchYear) && !providerQueryBase.includes(searchYear)
       ? providerQueryBase + " " + searchYear
       : providerQueryBase;
-    identifyAbortRef.current?.abort();
+    finishIdentifyActivity("cancelled", "Identification restarted");
+    identifyLogRef.current = [];
     const sessionId = ++identifySessionIdRef.current;
     const controller = new AbortController();
     identifyAbortRef.current = controller;
@@ -981,6 +998,7 @@ function AppContent() {
       ...createIdentifySession(sessionId, activeResult.path), open: true, busy: true,
       seriesSearchQuery: query, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
     });
+    identifyActivityIdRef.current = startActivity("Identify", "Finding series");
     addIdentifyLog("Using metadata extracted when the file was opened.");
     addIdentifyLog("Checking saved ComicVine identifiers in Notes.");
     if (collectedRange) addIdentifyLog("ComicInfo Number is a contained-issue range. It will not be compared with ComicVine publication issue numbers.");
@@ -1028,7 +1046,10 @@ function AppContent() {
       if (previousTag) addIdentifyLog("The previously tagged series is shown first for manual comparison because its saved ID did not pass verification.");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
       if (!manualCandidates.length && !previousTag) addIdentifyLog("No series candidates were found. Try correcting the series name in ComicInfo.xml.");
-      else if (!(await tryAutoSelectSeries(manualCandidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) addIdentifyLog("Select the correct series to search its issue records.");
+      else if (!(await tryAutoSelectSeries(manualCandidates, payload, issueNumber, sessionId, controller)) && isCurrentIdentifyRequest(sessionId, controller)) {
+        addIdentifyLog("Select the correct series to search its issue records.");
+        setIdentifyActivityAction(manualCandidates.length ? "Choose series" : "No series found");
+      }
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -1036,6 +1057,7 @@ function AppContent() {
         const message = reason instanceof Error ? reason.message : "Unable to identify this comic.";
         setIdentifyError(message);
         addIdentifyLog("Search failed: " + message);
+        setIdentifyActivityAction("Search failed");
       }
     } finally {
       if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
@@ -1056,6 +1078,7 @@ function AppContent() {
     setSelectedVolume(null);
     setIssueCandidates([]);
     setSelectedIssue(null);
+    setIdentifyActivityAction("Finding series");
     addIdentifyLog("Searching ComicVine series again using: " + query);
     try {
       const metadata = getIdentifyMetadata(activeResult);
@@ -1085,13 +1108,17 @@ function AppContent() {
       setSeriesCandidates(manualCandidates);
       addIdentifyLog("Re-search returned " + manualCandidates.length + " ranked series candidate(s).");
       if (payload.warnings?.length) payload.warnings.forEach((warning: string) => addIdentifyLog("Warning: " + warning));
-      if (manualCandidates.length) await tryAutoSelectSeries(manualCandidates, payload, issueSearchNumber, sessionId, controller);
+      if (manualCandidates.length) {
+        const selectedAutomatically = await tryAutoSelectSeries(manualCandidates, payload, issueSearchNumber, sessionId, controller);
+        if (!selectedAutomatically && isCurrentIdentifyRequest(sessionId, controller)) setIdentifyActivityAction("Choose series");
+      } else setIdentifyActivityAction("No series found");
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to search this series.";
       setIdentifyError(message);
       addIdentifyLog("Re-search failed: " + message);
+      setIdentifyActivityAction("Search failed");
     } finally {
       if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
     }
@@ -1110,6 +1137,7 @@ function AppContent() {
     setIssueCandidates([]);
     setIdentifyError(null);
     setIdentifyBusy(true);
+    setIdentifyActivityAction("Finding issues");
     const controller = requestController ?? new AbortController();
     if (!requestController) {
       identifyAbortRef.current?.abort();
@@ -1148,12 +1176,14 @@ function AppContent() {
       } else {
         addIdentifyLog("No issue number was supplied. Choose a publication manually, especially for collected editions.");
       }
+      setIdentifyActivityAction(payload.automatic_selection ? "Reviewing match" : candidates.length ? "Choose issue" : "No issues found");
     } catch (reason) {
       if (!isCurrentIdentifyRequest(sessionId, controller)) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       const message = reason instanceof Error ? reason.message : "Unable to load issue records.";
       setIdentifyError(message);
       addIdentifyLog("Issue lookup failed: " + message);
+      setIdentifyActivityAction("Issue search failed");
     } finally {
       if (isCurrentIdentifyRequest(sessionId, controller)) setIdentifyBusy(false);
     }
@@ -1171,6 +1201,7 @@ function AppContent() {
     const volume = selectedVolume;
     const issue = selectedIssue;
     setIdentifyBusy(true);
+    setIdentifyActivityAction("Preparing metadata");
     addIdentifyLog("Building the shared ComicVine metadata proposal and retrieving creator credits.");
     try {
       const payload = await fetchComicVineIssueMetadata({
@@ -1191,11 +1222,13 @@ function AppContent() {
           enrichmentError,
         },
       }));
+      finishIdentifyActivity("success", "Metadata ready");
       resetIdentifySession();
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to build the metadata proposal.";
       setIdentifyError(message);
       addIdentifyLog("Metadata proposal failed: " + message);
+      setIdentifyActivityAction("Metadata failed");
     } finally {
       setIdentifyBusy(false);
     }
@@ -1953,13 +1986,13 @@ function AppContent() {
   mobileBackStateRef.current = {
     identifyOpen, coverLightboxOpen, renameFormatEditorOpen, pickerMode,
     settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
-    renameOpen, bulkEditOpen, autoRunOpen, activityOpen, moreMenuOpen, desktopSection,
+    renameOpen, bulkEditOpen, autoRunOpen, moreMenuOpen, desktopSection,
     editTagsMenuOpen, mobileNavActive, mobileFilesOpen, workspaceNavigationLocked,
     cancelIdentification, returnToEditWorkspace, navigateBackMenuContext, navigateMenuContext,
     setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
     setSettingsOpen, setPendingSelectionPath, setPendingOpenRequest,
     setConfirmDialog, setRenameOpen, setBulkEditOpen, setAutoRunOpen,
-    setActivityOpen, setMoreMenuOpen, setMobileFilesOpen,
+    setMoreMenuOpen, setMobileFilesOpen,
   };
 
   useEffect(() => {
@@ -1979,7 +2012,7 @@ function AppContent() {
         state.identifyOpen || state.coverLightboxOpen || state.renameFormatEditorOpen
         || state.pickerMode || state.settingsOpen || state.pendingSelectionPath
         || state.pendingOpenRequest || state.confirmDialog
-        || state.activityOpen || state.moreMenuOpen || state.editTagsMenuOpen
+        || state.moreMenuOpen || state.editTagsMenuOpen
         || (state.desktopSection !== "edit" && !state.mobileFilesOpen)
         || (state.mobileNavActive === "edit" && !state.mobileFilesOpen)
       );
@@ -1996,7 +2029,6 @@ function AppContent() {
       else if (state.pendingSelectionPath) state.setPendingSelectionPath(null);
       else if (state.pendingOpenRequest) state.setPendingOpenRequest(null);
       else if (state.confirmDialog) state.setConfirmDialog(null);
-      else if (state.activityOpen) state.setActivityOpen(false);
       else if (state.moreMenuOpen) state.setMoreMenuOpen(false);
       else if (state.desktopSection !== "edit" && !state.mobileFilesOpen) state.returnToEditWorkspace();
       else if (state.editTagsMenuOpen) state.navigateBackMenuContext();
@@ -2386,16 +2418,6 @@ function AppContent() {
             {comicVineRateWait && <p className="muted" role="status">
               ComicVine {comicVineRateWait.resource} request limit reached. Pausing for approximately {Math.ceil(comicVineRateWait.wait_seconds)} seconds. Identification will resume automatically.
             </p>}
-            <div className="identify-context-strip">
-              <img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision : ""} alt="Local comic cover" />
-              <div><span>IDENTIFYING LOCAL COMIC</span><strong>{activeResult?.path.split("/").pop()}</strong><small>{String(activeResult?.inspection?.metadata?.series ?? "Series not tagged")} · #{String(activeResult?.inspection?.metadata?.issue_number ?? issueSearchNumber ?? "?")}</small></div>
-              <button className="activity-toggle" onClick={() => setActivityOpen((open) => !open)} aria-expanded={activityOpen}><span className={identifyBusy ? "working-pulse" : "status-dot online"} />{identifyBusy ? "Working" : "Activity"} <small>{identifyLog.length}</small></button>
-            </div>
-            {activityOpen && <div className="identify-status compact-activity">
-              <div className="identify-status-title">{identifyBusy ? "Searching ComicVine..." : identifyError ? "Identification needs attention" : "Search activity"}</div>
-              <div className="identify-progress"><span className={identifyBusy ? "progress-indeterminate" : ""} /></div>
-              <div className="identify-log" role="log" aria-live="polite">{identifyLog.map((line, index) => <p key={index}>{line}</p>)}</div>
-            </div>}
             {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
             <div className="identify-stage-content">
               {identifyStage === "series" && <>
