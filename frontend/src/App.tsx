@@ -2407,7 +2407,7 @@ function AppContent() {
             {desktopSection === "edit" ? identifyOpen ? (
         <section className={"identify-workspace" + (identifyStage === "review" ? " identify-review-stage" : "")} aria-labelledby="identify-title">
             <header className="identify-head">
-              <div><p className="eyebrow">COMICVINE IDENTIFICATION</p><h2 id="identify-title">Identify Workspace</h2><p>Review candidates and confirm the correct ComicVine issue.</p></div>
+              <div><p className="eyebrow" id="identify-title">COMICVINE IDENTIFICATION</p><p>Review candidates and confirm the correct ComicVine issue.</p></div>
               <button type="button" className="icon-button identify-close" aria-label="Close identification" title="Close identification" onClick={cancelIdentification}><X size={19} /></button>
             </header>
 
@@ -2511,8 +2511,7 @@ function AppContent() {
                 <>
                   <div className="column-heading detail-heading">
                     <div>
-                      <p className="eyebrow">COMIC EDITING</p>
-                      <h2 id="edit-workspace-title">Edit Workspace</h2>
+                      <p className="eyebrow">INDIVIDUAL EDITING</p>
                     </div>
                   </div>
                   {activeResult.inspection.repairs_applied?.length ? <div className="inspection-repair-notice" role="status">
@@ -2747,7 +2746,7 @@ function AppContent() {
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
           <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
-            <header className="modal-header"><div><p className="eyebrow">FILE MANAGEMENT</p><h2 id="rename-title">Rename Workspace</h2><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button></header>
+            <header className="modal-header"><div><p className="eyebrow" id="rename-title">BATCH COMIC RENAMER</p><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button></header>
             <div className="workspace-rename-content">
               <div className="modal-content">
                 <div className="rename-format-summary">
