@@ -127,7 +127,7 @@ function chooseMoveFolder(){
  const comic=comics.find(c=>c.id===moveTargetId);if(!comic)return;
  const destination=movePickerPath==="."?".":movePickerPath;
  const series=comic.series||comic.folder;
- const matching=selectedComics().filter(c=>(c.folder==="Batman"?"Batman":c.folder)===series);
+ const matching=selectedComics().filter(c=>(c.series||c.folder)===series);
  moveDestinations[comic.id]=destination;
  if(moveApplySeries&&matching.length>1)matching.forEach(c=>moveDestinations[c.id]=destination);
  document.getElementById("movePickerOverlay").classList.remove("open");render();
