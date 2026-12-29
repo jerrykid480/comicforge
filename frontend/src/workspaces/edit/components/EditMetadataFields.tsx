@@ -650,7 +650,7 @@ export default function EditMetadataFields({ path, productName, metadata, metada
                   <ImagePlus size={15} /> Replace Cover
                 </button>
               </div>
-              <div className="field-grid">
+              <div className="edit-metadata-fields field-grid">
                 <label className="edit-field">
                   <span className="metadata-field-label">Black and white{hasProposal("black_and_white") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("black_and_white")} onChange={(event) => toggleProposal("black_and_white", event.target.checked)} /> Use match</span>}</span>
                   <select className={valueClass("black_and_white")} value={draft.black_and_white ?? String(metadata?.black_and_white ?? "Unknown")} onChange={(event) => updateField("black_and_white", event.target.value)}>
