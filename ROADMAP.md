@@ -385,7 +385,7 @@ The approved rebuild direction uses `mockups/site` as the presentation and panel
 
 - [x] Auto Run (PR #482, merged as `6199688`): centralize all production display registrations, rebuild Current Comic, Identification Stages, and Activity from the mockup, use the exact mockup panel IDs, keep one shared shell across pre-run/running/completed states, and retire the per-workspace registries and obsolete Auto Run layout.
 - [ ] Identify (PR #484): use `identify-panel-current-activity` with `identify-current-comic` and `identify-activity`, and `identify-panel-review` with `identify-three-stage-review`. Rebuild the mockup presentation while preserving candidate covers, selection, stage transitions, provider limits, proposal confirmation, and archive save boundaries.
-- [ ] Rename, Move, and Bulk Edit: rebuild each workspace independently from its mockup component definitions after Auto Run establishes the production catalog pattern.
+- [ ] Rename, Move, and Bulk Edit: rebuild each workspace independently from its mockup component definitions after Identify is complete, using the central production catalog.
 - [ ] Verify every rebuild with desktop/mobile and container-width regressions, state lifetime, API/workflow tests, repository integrity, and same-PR project documentation.
 
 
