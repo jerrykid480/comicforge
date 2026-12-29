@@ -5,7 +5,7 @@ import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
 import { createMenuContextHistory } from "./navigation/menuContextHistory";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
-import type { PendingMetadataDraft } from "./MetadataEditor";
+import type { PendingMetadataDraft } from "./workspaces/edit/metadataTypes";
 import StartButton from "./components/actions/StartButton";
 import AutoRunModal from "./AutoRunModal";
 import { fetchComicVineIssueMetadata, identifyCrossVolume, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
@@ -1308,7 +1308,7 @@ function AppContent() {
 
   async function updateStoredInspection(path: string, nextPath: string, inspection: Inspection) {
     // Install the authoritative save response before awaiting IndexedDB. This
-    // lets MetadataEditor reset its local draft against the saved metadata in
+    // lets EditMetadataFields resets its local draft against the saved metadata in
     // the same render that clears the pending-draft entry.
     setResults((current) => current.map((item) => item.path === path
       ? { ...item, path: nextPath, inspection: { ...inspection, pages: [] } }
@@ -2398,7 +2398,7 @@ function AppContent() {
                       onOpenCover: () => { if (loadedCoverPath === activeResult.path) setCoverLightboxOpen(true); },
                       onCoverLoad: () => setLoadedCoverPath(activeResult.path),
                       onCoverError: () => setFailedCoverPath(activeResult.path),
-                      metadataEditorProps: {
+                      metadataFieldsProps: {
                         productName: apiStatus?.product_name ?? "Application",
                         proposedMetadata: identifiedMatches[activeResult.path]?.metadata ?? null,
                         selectedProposalFields: identifiedMatches[activeResult.path]?.selectedFields ?? null,

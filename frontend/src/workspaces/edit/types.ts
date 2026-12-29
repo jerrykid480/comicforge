@@ -1,12 +1,12 @@
-import type { MetadataEditorProps } from "../../MetadataEditor";
+import type { EditMetadataFieldsProps } from "./metadataTypes";
 import type { ComicInspection } from "../../shared/comicTypes";
 
-export type EditMetadataEditorProps = Omit<
-  MetadataEditorProps,
+export type EditMetadataFieldsOptions = Omit<
+  EditMetadataFieldsProps,
   "path" | "archiveType" | "metadata" | "metadataSource" | "filenameDerivedFields" | "pageNames" | "coverEntry"
 >;
 
-export interface EditMetadataDisplayProps {
+export interface EditWorkspaceDisplayProps {
   readonly activeResult: {
     readonly path: string;
     readonly inspection: ComicInspection;
@@ -19,14 +19,14 @@ export interface EditMetadataDisplayProps {
   readonly onOpenCover: () => void;
   readonly onCoverLoad: () => void;
   readonly onCoverError: () => void;
-  readonly metadataEditorProps: EditMetadataEditorProps;
+  readonly metadataFieldsProps: EditMetadataFieldsOptions;
 }
 
-export function isEditMetadataDisplayProps(value: unknown): value is EditMetadataDisplayProps {
+export function isEditWorkspaceDisplayProps(value: unknown): value is EditWorkspaceDisplayProps {
   if (!value || typeof value !== "object") return false;
   const p = value as Record<string, unknown>;
   const result = p.activeResult;
-  const editor = p.metadataEditorProps;
+  const editor = p.metadataFieldsProps;
   return Boolean(result)
     && typeof result === "object"
     && typeof (result as Record<string, unknown>).path === "string"

@@ -190,7 +190,7 @@ test("Edit returns to a clean empty workspace when the file list is empty", asyn
   await startWorkspaceAction(page, "Edit");
 
   await expect(page.locator(".metadata-empty-state strong")).toHaveText("Choose comics to edit");
-  await expect(page.locator(".comic-summary-layout")).toHaveCount(0);
+  await expect(page.locator(".edit-workspace-layout")).toHaveCount(0);
   await expect(page.locator(".selected-file-row")).toHaveCount(0);
 });
 
@@ -561,9 +561,9 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   await launchApp(page);
   await openComic(page);
 
-  const layout = page.locator(".comic-summary-layout");
-  const cover = layout.locator(".cover-column");
-  const editor = layout.locator(".comic-metadata");
+  const layout = page.locator(".edit-workspace-layout");
+  const cover = layout.locator(".edit-comic-identity");
+  const editor = layout.locator(".edit-metadata-content");
   const shell = page.locator('.workspace-shell[data-workspace-id="edit"]');
   await expect(shell).toBeVisible();
   await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
@@ -573,6 +573,8 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
   await expect(cover).toBeVisible();
   await expect(editor).toBeVisible();
+  await expect(layout.locator(".edit-comic-title")).toHaveText("Batman #1");
+  await expect(layout.locator(".edit-source-legend")).toBeVisible();
 
   const coverBounds = await cover.boundingBox();
   const editorBounds = await editor.boundingBox();
@@ -581,18 +583,36 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   expect(Math.abs(editorBounds.y - coverBounds.y)).toBeLessThan(80);
   expect(editorBounds.x).toBeGreaterThan(coverBounds.x + coverBounds.width - 1);
 
-  await expect(editor.locator(".metadata-editor-tabs button")).toHaveText([
+  await expect(editor.locator(".edit-group-nav button")).toHaveText([
     "Issue",
     "Credits",
     "Story & Content",
     "Notes & Sources",
     "Technical & Pages",
   ]);
+  const fieldGrid = editor.locator('.edit-group-content:not([hidden]) .edit-metadata-fields');
+  await expect.poll(() => fieldGrid.evaluate((element) =>
+    getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
+  )).toBe(2);
+
+  const groupTabs = editor.getByRole("tablist", { name: "Metadata groups" });
+  const issueTab = groupTabs.getByRole("tab", { name: "Issue", exact: true });
+  const creditsTab = groupTabs.getByRole("tab", { name: "Credits", exact: true });
+  await issueTab.focus();
+  await issueTab.press("ArrowRight");
+  await expect(creditsTab).toHaveAttribute("aria-selected", "true");
+  await expect(creditsTab).toBeFocused();
+  await creditsTab.press("End");
+  await expect(groupTabs.getByRole("tab", { name: "Technical & Pages", exact: true })).toHaveAttribute("aria-selected", "true");
   await shell.locator(".workspace-shell__panel-content").evaluate((element) => {
     element.style.width = "560px";
     element.style.flex = "0 0 560px";
   });
   await expect.poll(() => layout.evaluate((element) =>
+    getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
+  )).toBe(1);
+  const activeFieldGrid = editor.locator('.edit-group-content:not([hidden]) .edit-metadata-fields');
+  await expect.poll(() => activeFieldGrid.evaluate((element) =>
     getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
   )).toBe(1);
 });
@@ -610,7 +630,7 @@ test("Edit workspace header does not repeat comic series, issue, publisher, or y
   await expect(workspace).toBeVisible();
   await expect(workspace.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(workspace.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect(page.locator(".comic-metadata")).toBeVisible();
+  await expect(page.locator(".edit-metadata-content")).toBeVisible();
 });
 
 test("desktop keeps file selection beside the workspace without a drawer handle", async ({ page }) => {
@@ -676,12 +696,12 @@ test("mobile Edit keeps the cover and metadata in one section without the duplic
   await expect(shell).toBeVisible();
   await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
-  const layout = page.locator(".comic-summary-layout");
+  const layout = page.locator(".edit-workspace-layout");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
-  await expect(layout.locator(".cover-column")).toBeVisible();
-  await expect(layout.locator(".comic-metadata")).toBeVisible();
-  const coverBounds = await layout.locator(".cover-column").boundingBox();
-  const editorBounds = await layout.locator(".comic-metadata").boundingBox();
+  await expect(layout.locator(".edit-comic-identity")).toBeVisible();
+  await expect(layout.locator(".edit-metadata-content")).toBeVisible();
+  const coverBounds = await layout.locator(".edit-comic-identity").boundingBox();
+  const editorBounds = await layout.locator(".edit-metadata-content").boundingBox();
   expect(coverBounds).not.toBeNull();
   expect(editorBounds).not.toBeNull();
   expect(editorBounds.y).toBeGreaterThan(coverBounds.y + coverBounds.height - 1);
@@ -718,7 +738,7 @@ test("mobile Edit preserves swipe-to-next-comic inside its one-panel shell", asy
   const secondRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
   await expect(firstRow).toHaveClass(/active/);
 
-  const layout = page.locator(".comic-summary-layout");
+  const layout = page.locator(".edit-workspace-layout");
   await layout.evaluate((element) => {
     const start = new Touch({ identifier: 31, target: element, clientX: 280, clientY: 400 });
     const end = new Touch({ identifier: 31, target: element, clientX: 145, clientY: 402 });
@@ -956,7 +976,7 @@ test("Replace Cover accepts modal-wide paste without focus and preserves browse 
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
-  await page.getByRole("button", { name: "Technical & Pages" }).click();
+  await page.getByRole("tab", { name: "Technical & Pages" }).click();
   await page.getByRole("button", { name: "Replace Cover" }).click();
   const modal = page.getByRole("dialog", { name: "Replace Cover" });
   await expect(modal).toBeVisible();
@@ -1050,9 +1070,9 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail an
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
-  await page.getByRole("button", { name: "Technical & Pages" }).click();
+  await page.getByRole("tab", { name: "Technical & Pages" }).click();
 
-  const coverPreview = page.locator("img.cover-preview.large-cover");
+  const coverPreview = page.locator("img.cover-preview.edit-cover-image");
   const originalSrc = await coverPreview.getAttribute("src");
   await page.getByRole("button", { name: "Replace Cover" }).click();
   const modal = page.getByRole("dialog", { name: "Replace Cover" });
@@ -1334,7 +1354,7 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   await expect(editWorkspace).toBeVisible();
   await expect(editWorkspace.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(editWorkspace.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect(page.locator(".metadata-editor")).toBeVisible();
+  await expect(page.locator(".edit-metadata-editor")).toBeVisible();
 });
 
 
