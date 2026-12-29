@@ -853,7 +853,7 @@ The completed Bulk Edit view previously replaced its footer actions with a Done 
 
 **Regression coverage:** Updated the desktop Edit layout test to assert the new identity/metadata composition, two-column field grid, and editor root. Updated the mobile Edit test to assert the single-panel stacked narrow layout and one-column fields. Added keyboard navigation assertions for the five tabs. All 67 browser workflow tests passed on both Node 22 and Node 26, including save, cover paste/browse/drag-drop, cover refresh, Tags navigation, swipe-to-next-comic, and live API/archive integration.
 
-**Merge gate:** Pre-merge checks are complete and green. PR #480 remains a separate open Phase 6 cleanup PR and has not been merged or modified by this rebuild. After PR #481 merges, verify the merge commit, repository integrity, and post-merge workflows before starting Rename.
+**Merge gate:** Pre-merge checks are complete and green. At the time of that PR #481 merge review, PR #480 remained a separate cleanup PR. It was subsequently closed unmerged and was not included in the Auto Run or Identify rebuilds. After PR #481 merges, verify the merge commit, repository integrity, and post-merge workflows before starting Rename.
 
 
 ## Identify workspace mockup-led rebuild review, PR #484
