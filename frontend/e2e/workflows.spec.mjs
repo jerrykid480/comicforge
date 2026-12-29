@@ -495,7 +495,7 @@ async function launchApp(page, options = {}) {
           return {
             path,
             old_name: filename,
-            series: "Batman",
+            series: options.moveSeriesByPath?.[path] ?? "Batman",
             remembered_destination: rememberedDestination,
             destination,
             new_path: destination ? `${destination}/${filename}` : null,
@@ -1899,7 +1899,11 @@ test("Move previews XML series destinations and supports a per-comic folder over
 
 
 test("Move folder choice applies to every selected comic in the matching series and refreshes preview automatically", async ({ page }) => {
-  const state = await launchApp(page, { moveFolderPicker: true, secondComic: true });
+  const state = await launchApp(page, {
+    moveFolderPicker: true,
+    secondComic: true,
+    moveSeriesByPath: { [comicPath]: "Batman", [secondComicPath]: "  batman   " },
+  });
   await openComics(page, [comicPath, secondComicPath]);
   await startWorkspaceAction(page, "Move");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
