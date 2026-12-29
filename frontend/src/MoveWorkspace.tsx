@@ -52,6 +52,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
   const [error, setError] = useState<string | null>(null);
   const [confirmMove, setConfirmMove] = useState(false);
   const [pickerForPath, setPickerForPath] = useState<string | null>(null);
+  const [applyToAllInSeries, setApplyToAllInSeries] = useState(true);
   const [browsePath, setBrowsePath] = useState(".");
   const [browseResult, setBrowseResult] = useState<BrowseResult | null>(null);
   const [browseOffset, setBrowseOffset] = useState(0);
@@ -148,6 +149,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
 
   function openFolderPicker(path: string) {
     setPickerForPath(path);
+    setApplyToAllInSeries(true);
     setBrowsePath(".");
     setBrowseResult(null);
     setBrowseOffset(0);
@@ -157,7 +159,20 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
 
   function chooseCurrentFolder() {
     if (!pickerForPath) return;
-    setOverrides((current) => ({ ...current, [pickerForPath]: browsePath }));
+    const sourceRow = rows.find((row) => row.path === pickerForPath);
+    const matchingSeriesPaths = sourceRow?.series?.trim()
+      ? rows
+          .filter((row) => row.series?.trim().toLocaleLowerCase() === sourceRow.series?.trim().toLocaleLowerCase())
+          .map((row) => row.path)
+      : [pickerForPath];
+    const pathsToUpdate = applyToAllInSeries && matchingSeriesPaths.length > 1
+      ? matchingSeriesPaths
+      : [pickerForPath];
+    setOverrides((current) => {
+      const next = { ...current };
+      for (const path of pathsToUpdate) next[path] = browsePath;
+      return next;
+    });
     setPickerForPath(null);
   }
 
@@ -337,6 +352,12 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
             </div>}
             <footer className="modal-footer picker-footer">
               <span>Destination: {browsePath === "." ? "Comics root" : browsePath}</span>
+              {rows.filter((row) => row.path !== pickerForPath && row.series?.trim() && row.series.trim().toLocaleLowerCase() === rows.find((item) => item.path === pickerForPath)?.series?.trim().toLocaleLowerCase()).length > 0 && (
+                <label className="move-apply-series-option">
+                  <input type="checkbox" checked={applyToAllInSeries} onChange={(event) => setApplyToAllInSeries(event.target.checked)} />
+                  Apply to all selected comics in this series
+                </label>
+              )}
               <button type="button" className="primary-button" disabled={browseBusy} onClick={chooseCurrentFolder}>Use this folder</button>
             </footer>
           </section>
