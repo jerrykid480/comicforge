@@ -1853,6 +1853,9 @@ test("Move previews XML series destinations and supports a per-comic folder over
   const shell = page.locator('.workspace-shell[data-workspace-id="move"]');
   await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
+  await expect.poll(() => shell.locator(".workspace-shell__panel").evaluate(
+    (panel) => panel.getBoundingClientRect().width / panel.closest(".workspace-shell").getBoundingClientRect().width,
+  )).toBeGreaterThan(0.9);
   await expect(workspace.getByText("Series: Batman")).toBeVisible();
   await expect(workspace.getByText("Destination: Choose a destination folder")).toBeVisible();
   await workspace.getByRole("button", { name: "Choose folder" }).click();
