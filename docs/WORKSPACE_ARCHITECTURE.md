@@ -1,13 +1,13 @@
 # Production workspace architecture discovery
 
-**Status:** Production workspace migration in progress  
+**Status:** Phase 6 integration audit and evidence-backed cleanup in progress  
 **Baseline:** Phase 1 discovery at `573682dfe023ac96ce6ea73432f71c8142714869`  
 **Scope:** Production React workspace composition, reusable display components, responsive panel shell, state ownership, migration sequence, and regression strategy.  
-**Implementation status:** Phase 1 architecture and Phase 2 shell foundation are merged. Phase 3 Auto Run and Phase 4 Identify are merged and post-merge verified. Phase 5 Bulk Edit is merged and post-merge verified by Application CI run #2296; Rename merged in PR #476 and post-merge Application CI run #2300 passed; Move merged in PR #477 and post-merge Application CI run #2305 passed. Edit is being migrated in PR #478.
+**Implementation status:** Phases 1 through 5 are complete. Auto Run, Identify, Edit, Bulk Edit, Rename, and Move are migrated to the shared shell. PR #479 began Phase 6 and merged as `e381a8594b5353a69348171faf54caacc5c97bed`; post-merge Application CI #2322 passed all 12 jobs.
 
 ## Executive finding
 
-ComicForge has working workspace-specific UI and domain workflows. The typed production component registry and shared one/two-panel workspace shell are now in place. Auto Run, Identify, Bulk Edit, Rename, and Move are migrated and post-merge verified; Edit is the final Phase 5 workspace migration in PR #478.
+ComicForge has working workspace-specific UI and domain workflows. The typed production component registry and shared one/two-panel workspace shell are in place. All six workspaces, Auto Run, Identify, Edit, Bulk Edit, Rename, and Move, are migrated and post-merge verified. Phase 6 is auditing integration boundaries and removing only demonstrably obsolete layout rules.
 
 The current implementation is a hybrid:
 - `App.tsx` owns the main application layout, workspace navigation, selected-comic context, most Identify workflow state and rendering, Rename settings state and preview/apply orchestration, and integration callbacks; the registered `RenamePreviewDisplay` owns the Rename workspace presentation.
@@ -280,8 +280,8 @@ Migrate one workspace at a time:
 Each is a one-panel workspace and must not render panel navigation.
 
 ### Phase 6: Integration and cleanup
-**Status, started 2026-12-28:** Phases 1 through 5 are merged. Initial audit confirms that Auto Run's embedded pre-run configuration remains an active workflow, so its layout must not be removed merely because the active-run display now uses the shared shell. The legacy Auto Run layout and shared panel primitives require reference-by-reference verification before cleanup. The current shell regression suite covers wide/narrow layout, container resizing, state and scroll retention, keyboard navigation, basic horizontal/vertical swipes, single-panel mode, and header exclusion. Remaining acceptance gaps are to be verified against the full workflow tests before changing runtime code.
-- Remove superseded workspace-specific layout duplication only after each migrated workspace passes regression coverage.
+**Status, in progress 2026-12-28:** Phases 1 through 5 are merged. PR #479 began Phase 6, and post-merge Application CI #2322 passed all 12 jobs. The source audit confirms that Auto Run's embedded pre-run configuration remains active, so its modal/configuration layout and the shared panel primitives must be retained. It also confirms that Bulk Edit, Rename, and Move are rendered beneath `WorkspaceShell` by `WorkspaceRenderer`, making the old direct-child wrapper selectors for those three components inert. PR #480 removes only those no-op selectors. The Move component's inner `.workspace-move-panel` and `.workspace-move-content` styles remain in use and are retained.
+- Remove superseded workspace-specific layout duplication only after each migrated workspace passes regression coverage. PR #480 removes the verified no-op direct-child selectors for Bulk Edit, Rename, and Move; their descendant/component layout rules remain.
 - Consolidate panel styles and remove obsolete Auto Run modal-only layout rules where no longer used.
 - Verify desktop split view, resized desktop, narrow tablet, phone, and constrained parent containers.
 - Verify workspace switching, selection changes, operation locks, Activity Center, and return navigation.
