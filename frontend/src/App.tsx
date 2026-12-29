@@ -8,7 +8,6 @@ import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
 import MoveWorkspace from "./MoveWorkspace";
 import StartButton from "./components/actions/StartButton";
-import BulkMetadataEditor from "./BulkMetadataEditor";
 import AutoRunModal from "./AutoRunModal";
 import { fetchComicVineIssueMetadata, identifyCrossVolume, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
 import ConfirmDialog from "./ConfirmDialog";
@@ -19,6 +18,7 @@ import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivi
 import { WorkspaceRenderer } from "./workspaces/shell/WorkspaceRenderer";
 import { getWorkspaceDefinition } from "./workspaces/workspaceDefinitions";
 import { IDENTIFY_COMPONENT_REGISTRY } from "./workspaces/identify/identifyComponentRegistry";
+import { BULK_EDIT_COMPONENT_REGISTRY } from "./workspaces/bulkEdit/bulkEditComponentRegistry";
 
 
 type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
@@ -2601,36 +2601,41 @@ function AppContent() {
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
         /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "All bulk comic actions support up to 500 comics at a time. Reduce the selection to continue." : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
-        <BulkMetadataEditor
-          embedded
-          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
-            path: item.path,
-            archiveType: item.inspection!.archive_type,
-          }))}
-          onClose={() => { setBulkEditOpen(false); returnToEditWorkspace(); }}
-          startRequest={workspaceStartRequest}
-          onStartAvailabilityChange={setWorkspaceStartDisabled}
-          onOperationBusyChange={handleWorkspaceOperationBusyChange}
-          onSaved={async (originalPath, inspection, savedPath) => {
-            clearIdentifiedMatchForPath(originalPath);
-            const nextPath = savedPath ?? originalPath;
-            setPendingMetadataChanges((current) => {
-              if (!(originalPath in current) && !(nextPath in current)) return current;
-              const next = { ...current };
-              delete next[originalPath];
-              delete next[nextPath];
-              return next;
-            });
-            await updateStoredInspection(originalPath, nextPath, inspection);
-            setBulkSelection((current) => {
-              const next = new Set(current);
-              next.delete(originalPath);
-              next.add(nextPath);
-              return next;
-            });
-            if (activeResultPath === originalPath) setActiveResultPath(nextPath);
-            setSaveFlash(true);
-            window.setTimeout(() => setSaveFlash(false), 1100);
+        <WorkspaceRenderer
+          definition={getWorkspaceDefinition("bulk-edit")}
+          registry={BULK_EDIT_COMPONENT_REGISTRY}
+          showPanelHeadings={false}
+          componentContext={{
+            embedded: true,
+            files: results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
+              path: item.path,
+              archiveType: item.inspection!.archive_type,
+            })),
+            onClose: () => { setBulkEditOpen(false); returnToEditWorkspace(); },
+            startRequest: workspaceStartRequest,
+            onStartAvailabilityChange: setWorkspaceStartDisabled,
+            onOperationBusyChange: handleWorkspaceOperationBusyChange,
+            onSaved: async (originalPath, inspection, savedPath) => {
+              clearIdentifiedMatchForPath(originalPath);
+              const nextPath = savedPath ?? originalPath;
+              setPendingMetadataChanges((current) => {
+                if (!(originalPath in current) && !(nextPath in current)) return current;
+                const next = { ...current };
+                delete next[originalPath];
+                delete next[nextPath];
+                return next;
+              });
+              await updateStoredInspection(originalPath, nextPath, inspection);
+              setBulkSelection((current) => {
+                const next = new Set(current);
+                next.delete(originalPath);
+                next.add(nextPath);
+                return next;
+              });
+              if (activeResultPath === originalPath) setActiveResultPath(nextPath);
+              setSaveFlash(true);
+              window.setTimeout(() => setSaveFlash(false), 1100);
+            },
           }}
         />
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
