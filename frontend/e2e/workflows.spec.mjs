@@ -190,7 +190,7 @@ test("Edit returns to a clean empty workspace when the file list is empty", asyn
   await startWorkspaceAction(page, "Edit");
 
   await expect(page.locator(".metadata-empty-state strong")).toHaveText("Choose comics to edit");
-  await expect(page.locator(".comic-summary-layout")).toHaveCount(0);
+  await expect(page.locator(".edit-workspace-layout")).toHaveCount(0);
   await expect(page.locator(".selected-file-row")).toHaveCount(0);
 });
 
@@ -561,9 +561,9 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   await launchApp(page);
   await openComic(page);
 
-  const layout = page.locator(".comic-summary-layout");
-  const cover = layout.locator(".cover-column");
-  const editor = layout.locator(".comic-metadata");
+  const layout = page.locator(".edit-workspace-layout");
+  const cover = layout.locator(".edit-comic-identity");
+  const editor = layout.locator(".edit-metadata-content");
   const shell = page.locator('.workspace-shell[data-workspace-id="edit"]');
   await expect(shell).toBeVisible();
   await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
@@ -573,6 +573,8 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
   await expect(cover).toBeVisible();
   await expect(editor).toBeVisible();
+  await expect(layout.locator(".edit-comic-title")).toHaveText("Batman #1");
+  await expect(layout.locator(".edit-source-legend")).toBeVisible();
 
   const coverBounds = await cover.boundingBox();
   const editorBounds = await editor.boundingBox();
@@ -581,7 +583,7 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   expect(Math.abs(editorBounds.y - coverBounds.y)).toBeLessThan(80);
   expect(editorBounds.x).toBeGreaterThan(coverBounds.x + coverBounds.width - 1);
 
-  await expect(editor.locator(".metadata-editor-tabs button")).toHaveText([
+  await expect(editor.locator(".edit-group-nav button")).toHaveText([
     "Issue",
     "Credits",
     "Story & Content",
@@ -610,7 +612,7 @@ test("Edit workspace header does not repeat comic series, issue, publisher, or y
   await expect(workspace).toBeVisible();
   await expect(workspace.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(workspace.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect(page.locator(".comic-metadata")).toBeVisible();
+  await expect(page.locator(".edit-metadata-content")).toBeVisible();
 });
 
 test("desktop keeps file selection beside the workspace without a drawer handle", async ({ page }) => {
@@ -676,12 +678,12 @@ test("mobile Edit keeps the cover and metadata in one section without the duplic
   await expect(shell).toBeVisible();
   await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
-  const layout = page.locator(".comic-summary-layout");
+  const layout = page.locator(".edit-workspace-layout");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
-  await expect(layout.locator(".cover-column")).toBeVisible();
-  await expect(layout.locator(".comic-metadata")).toBeVisible();
-  const coverBounds = await layout.locator(".cover-column").boundingBox();
-  const editorBounds = await layout.locator(".comic-metadata").boundingBox();
+  await expect(layout.locator(".edit-comic-identity")).toBeVisible();
+  await expect(layout.locator(".edit-metadata-content")).toBeVisible();
+  const coverBounds = await layout.locator(".edit-comic-identity").boundingBox();
+  const editorBounds = await layout.locator(".edit-metadata-content").boundingBox();
   expect(coverBounds).not.toBeNull();
   expect(editorBounds).not.toBeNull();
   expect(editorBounds.y).toBeGreaterThan(coverBounds.y + coverBounds.height - 1);
@@ -718,7 +720,7 @@ test("mobile Edit preserves swipe-to-next-comic inside its one-panel shell", asy
   const secondRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
   await expect(firstRow).toHaveClass(/active/);
 
-  const layout = page.locator(".comic-summary-layout");
+  const layout = page.locator(".edit-workspace-layout");
   await layout.evaluate((element) => {
     const start = new Touch({ identifier: 31, target: element, clientX: 280, clientY: 400 });
     const end = new Touch({ identifier: 31, target: element, clientX: 145, clientY: 402 });
@@ -1334,7 +1336,7 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   await expect(editWorkspace).toBeVisible();
   await expect(editWorkspace.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(editWorkspace.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect(page.locator(".metadata-editor")).toBeVisible();
+  await expect(page.locator(".edit-metadata-editor")).toBeVisible();
 });
 
 

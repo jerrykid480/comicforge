@@ -841,3 +841,16 @@ A reported metadata-save failure showed that legacy lower-case elements such as 
 ## Bulk Edit completion control
 
 The completed Bulk Edit view previously replaced its footer actions with a Done button even though the header X already provided the same close action. Removed the duplicate button and retained the X as the sole close control after completion. The X remains disabled during archive writes, preserving the existing protection against closing while saves are in progress. A Playwright regression test exercises a successful save, confirms Done is absent, and closes through the X.
+
+
+## Mockup-led Edit workspace rebuild review, 2026-12-28
+
+**Status: Implementation in progress; verification is not complete.** The approved mockup defines one Edit workspace panel with comic identity and cover beside the metadata fields on wide containers. The five metadata groups remain internal tabs. The shared workspace shell, header, one-panel definition, and stable `edit-metadata` registry ID are retained.
+
+**Implementation boundary:** Replaced the old `EditMetadataDisplay.tsx` wrapper with `EditWorkspaceDisplay.tsx` and a new `EditMetadataFields.tsx` component. App still owns selected-comic state, pending-draft aggregation, save/Tags request signals, ComicVine proposal selection, cover refresh, and post-save synchronization. The new field component retains the existing metadata contract, save and cover-save endpoints, page metadata editing, Official Series proposal behavior, staged cover replacement, tag actions, and confirmation behavior. No backend, API, database, or archive-service changes are included.
+
+**Legacy cleanup:** Deleted the superseded `frontend/src/workspaces/edit/components/EditMetadataDisplay.tsx` and `frontend/src/MetadataEditor.tsx` from the working branch. Replaced Edit-specific legacy layout and tab/page CSS selectors with the new component classes after checking that the old selectors were no longer referenced by the new JSX. The generic `.metadata-editor-field` style remains because Settings and Rename still use it. The `edit-metadata` registry ID remains stable, so workspace definitions and menu action wiring do not need a migration.
+
+**Regression coverage:** Updated the desktop Edit layout test to assert the new identity/metadata composition and the new editor root. Updated the mobile Edit test to assert the single-panel stacked narrow layout. Existing five-tab, save, cover paste/browse/drag-drop, cover-refresh, Tags navigation, swipe-to-next-comic, and live API/archive integration tests remain in the suite.
+
+**Outstanding verification:** TypeScript/Vite build, focused Edit browser workflows, full frontend workflow suite, live metadata-save integration, required Application CI, repository integrity, and final diff review have not yet been run on this branch. Do not declare Edit complete or begin Rename until these checks pass. PR #480 remains a separate open Phase 6 cleanup PR and has not been merged or modified by this rebuild.
