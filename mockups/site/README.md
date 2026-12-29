@@ -15,7 +15,7 @@ The demo is self-contained in `index.html`. CSS, JavaScript, fictional sample da
 - **Identify is launched from Edit.** It is not a separate main-navigation destination. It opens a linked identification flow for the currently selected comic, guides the user through Series, Issue, and Final Review, then returns the pending match proposal to Edit. Accepting a match does not simulate an archive write.
 - **Metadata tabs are interactive** and contain the supported editable fields from ComicForge's metadata contract: Issue, Credits, Story & Content, Notes & Sources, and Technical & Pages.
 - **Official Series** has separate Edit and Copy Series actions. Edit reveals the Official Series field; Copy transfers the Series value into it.
-- **Auto Run, Bulk Edit, Rename, and Move** use multi-selection. Select All is available in those workspaces, not Edit.
+- **Auto Run, Bulk Edit, Rename, and Move** use multi-selection through the file picker's checkboxes. Edit remains single-selection.
 - **Move follows the production destination workflow.** Each selected comic has its own destination preview and folder picker. Choosing a folder refreshes the preview immediately, and matching selected comics can receive the same destination through the apply-to-series option. Apply is demo-only.
 - **Activity Center** is available from the header, not as a main workspace.
 - **Rename follows the production preview workflow.** It exposes the filename format editor, issue and volume padding, insertable format fields, a generated example, per-comic editable filename stems, and a fixed archive extension. Apply is a demo-only confirmation.
