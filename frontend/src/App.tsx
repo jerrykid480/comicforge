@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
+import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Menu, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT_WORKSPACE_MENU_OPTIONS, MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, MORE_MENU_MARKER, MOVE_WORKSPACE_MENU_OPTIONS, RENAME_WORKSPACE_MENU_OPTIONS, getResponsiveWorkspaceMenu, type MenuEntry, type MenuOption, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
@@ -847,12 +847,14 @@ function AppContent() {
   useEffect(() => {
     if (!pickerMode && !settingsOpen && !renameOpen) return;
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setPickerMode(null);
-        closeSettings();
-        setRenameOpen(false);
+      if (event.key !== "Escape") return;
+      if (renameFormatEditorOpen) {
         setRenameFormatEditorOpen(false);
+        return;
       }
+      if (pickerMode) setPickerMode(null);
+      if (settingsOpen) closeSettings();
+      if (renameOpen) setRenameOpen(false);
     }
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
@@ -2747,28 +2749,29 @@ function AppContent() {
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
           <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
-            <header className="modal-header"><div><p className="eyebrow" id="rename-title">BATCH COMIC RENAMER</p><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><button className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button></header>
+            <header className="modal-header"><div><p className="eyebrow" id="rename-title">BATCH COMIC RENAMER</p><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><div className="rename-head-actions">
+              <button type="button" className="icon-button" aria-label="Open filename formatter" aria-haspopup="dialog" aria-expanded={renameFormatEditorOpen} aria-controls="rename-format-editor" onClick={() => setRenameFormatEditorOpen(true)}><Menu size={19} /></button>
+              <button type="button" className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameFormatEditorOpen(false); setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button>
+            </div></header>
             <div className="workspace-rename-content">
               <div className="modal-content">
-                <div className="rename-format-summary">
-                  <div>
-                    <span>Filename format</span>
-                    <strong>{renameFormat}</strong>
-                    <small>Issue padding: {issuePadding === "0" ? "None" : issuePadding + " digits"} · Volume padding: {volumePadding === "0" ? "None" : volumePadding + " digits"}</small>
-                  </div>
-                  <button
-                    className="secondary-button"
-                    aria-expanded={renameFormatEditorOpen}
-                    aria-controls="rename-format-editor"
-                    onClick={() => setRenameFormatEditorOpen((current) => !current)}
-                  >
-                    {renameFormatEditorOpen ? "Close settings" : "Filename settings"}
-                  </button>
-                </div>
-                {renameFormatEditorOpen && (
+                {renameError && <p className="error-message" role="alert">{renameError}</p>}
+                {renderRenamePreviewRows()}
+              </div>
+              <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span></footer>
+            </div>
+          </section>
+          {renameFormatEditorOpen && (
+            <div className="modal-backdrop rename-format-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRenameFormatEditorOpen(false); }}>
+              <section className="detail-modal rename-format-modal" role="dialog" aria-modal="true" aria-labelledby="rename-format-title">
+                <header className="modal-header">
+                  <div><p className="eyebrow">RENAME SETTINGS</p><h2 id="rename-format-title">Filename formatter</h2><p className="modal-subtitle">Customize the filename pattern and number padding.</p></div>
+                  <button type="button" className="icon-button" aria-label="Close filename formatter" onClick={() => setRenameFormatEditorOpen(false)}><X size={19} /></button>
+                </header>
+                <div className="modal-content">
                   <div className="rename-format-editor" id="rename-format-editor">
                     <label className="metadata-editor-field">Format
-                      <input ref={renameFormatInputRef} value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }} />
+                      <input ref={renameFormatInputRef} autoFocus value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }} />
                     </label>
                     <div className="rename-padding-grid">
                       <label className="metadata-editor-field">Issue number padding
@@ -2801,20 +2804,17 @@ function AppContent() {
                             const cursor = start + token.length;
                             input.setSelectionRange(cursor, cursor);
                           });
-                        }}>{"{" + field + "}"}</button>
+                        }}>{ "{" + field + "}" }</button>
                       ))}
                     </div>
                     <p className="cache-location">Live example: <strong>{renameExample}</strong></p>
                     <p className="muted">The example uses the same formatting and filename-safety rules as an actual rename.</p>
-                    <div className="rename-format-done"><button type="button" className="secondary-button" onClick={() => setRenameFormatEditorOpen(false)}>Done</button></div>
                   </div>
-                )}
-                {renameError && <p className="error-message" role="alert">{renameError}</p>}
-                {renderRenamePreviewRows()}
-              </div>
-              <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span></footer>
+                </div>
+                <footer className="modal-footer"><span>Changes save automatically.</span><button type="button" className="secondary-button" onClick={() => setRenameFormatEditorOpen(false)}>Done</button></footer>
+              </section>
             </div>
-          </section>
+          )}
         </div>
       ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div> : <div className="workspace-tool-content"><MoveWorkspace
           paths={selectedBulkPaths}
