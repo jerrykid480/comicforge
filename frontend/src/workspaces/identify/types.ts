@@ -15,8 +15,6 @@ export interface IdentifyActivityDisplayProps {
   readonly identifyBusy: boolean;
   readonly identifyError: string | null;
   readonly identifyLog: readonly string[];
-  readonly activityOpen: boolean;
-  readonly setActivityOpen: (value: boolean | ((current: boolean) => boolean)) => void;
 }
 
 export interface IdentifyThreeStageReviewProps {
@@ -69,8 +67,7 @@ export function isIdentifyActivityDisplayProps(value: unknown): value is Identif
     && typeof p.identifyBusy === "boolean"
     && (typeof p.identifyError === "string" || p.identifyError === null)
     && Array.isArray(p.identifyLog)
-    && typeof p.activityOpen === "boolean"
-    && typeof p.setActivityOpen === "function";
+    && Array.isArray(p.identifyLog) && p.identifyLog.every((line) => typeof line === "string");
 }
 
 export function isIdentifyThreeStageReviewProps(value: unknown): value is IdentifyThreeStageReviewProps {
