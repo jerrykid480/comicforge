@@ -219,28 +219,30 @@ def test_migration_streams_retained_members_without_reading_them_whole(tmp_path:
         assert bytes(copied) == payload
 
 
-def test_migration_renames_original_for_rollback_instead_of_copying(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    path = tmp_path / "rename-rollback.cbz"
+def test_migration_preserves_original_with_a_hard_link_without_copying(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from archive_manager.services import archive_transaction
+
+    path = tmp_path / "hardlink-rollback.cbz"
     _make_cbz(path, {
         "pages/001.jpg": b"page",
         "legacy.xml": b"<comet><title>Imported title</title></comet>",
     })
-    original_replace = legacy_metadata.os.replace
-    replacements: list[tuple[Path, Path]] = []
+    original_link = archive_transaction.os.link
+    links: list[tuple[Path, Path]] = []
 
-    def record_replace(source: str | Path, destination: str | Path) -> None:
-        replacements.append((Path(source), Path(destination)))
-        original_replace(source, destination)
+    def record_link(source: str | Path, destination: str | Path, **kwargs: object) -> None:
+        links.append((Path(source), Path(destination)))
+        original_link(source, destination, **kwargs)
 
-    monkeypatch.setattr(legacy_metadata.os, "replace", record_replace)
+    monkeypatch.setattr(archive_transaction.os, "link", record_link)
     result = migrate_cbz_legacy_metadata(path)
 
     assert result["migrated"] is True
-    assert len(replacements) == 2
-    assert replacements[0][0] == path
-    assert replacements[0][1] != path
-    assert replacements[1][1] == path
-    assert not replacements[0][1].exists()
+    assert len(links) == 1
+    assert links[0][0] == path
+    assert links[0][1].parent == path.parent
+    assert not links[0][1].exists()
+    assert list(tmp_path.glob(".archive-manager-rollback-*.cbz")) == []
 
 
 def test_migration_restores_original_if_staged_install_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -257,7 +259,7 @@ def test_migration_restores_original_if_staged_install_fails(tmp_path: Path, mon
     def fail_staged_install(source: str | Path, destination: str | Path) -> None:
         nonlocal calls
         calls += 1
-        if calls == 2:
+        if calls == 1:
             raise OSError("simulated staged install failure")
         original_replace(source, destination)
 

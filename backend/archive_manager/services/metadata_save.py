@@ -13,6 +13,7 @@ from typing import Any, Callable
 
 from fastapi import HTTPException
 
+from archive_manager.services.archive_transaction import ArchiveInstallError, install_staged_archive
 from archive_manager.services.cbz_writer import (
     CBZWriteError,
     stage_cbz_metadata_update,
@@ -30,23 +31,6 @@ from archive_manager.services.comicinfo_xml import FIELD_TAGS, MAX_COMICINFO_BYT
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
 _ARCHIVE_WRITE_LOCK = threading.RLock()
-
-
-def _preserve_archive_for_rollback(source: Path) -> Path:
-    """Retain the original inode without copying the complete archive."""
-    descriptor, rollback_name = tempfile.mkstemp(
-        prefix=".archive-manager-rollback-", suffix=source.suffix, dir=source.parent,
-    )
-    os.close(descriptor)
-    rollback = Path(rollback_name)
-    rollback.unlink()
-    try:
-        os.link(source, rollback)
-    except OSError:
-        # Some mounted filesystems do not support hard links. A same-directory
-        # rename is the safe fallback and keeps the original bytes intact.
-        os.replace(source, rollback)
-    return rollback
 
 
 def _verify_embedded_metadata(
@@ -148,7 +132,6 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
     os.close(descriptor)
     staged_path = Path(temporary_name)
     staged_path.unlink()
-    rollback_path: Path | None = None
     installed_conversion_path = False
     try:
         original_stat = comic_path.stat()
@@ -211,8 +194,6 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         _verify_embedded_metadata(staged_path, inspection, updates)
 
         staged_size = staged_path.stat().st_size
-        if not converting_cbr:
-            rollback_path = _preserve_archive_for_rollback(comic_path)
         if converting_cbr:
             try:
                 os.link(staged_path, destination_path)
@@ -229,20 +210,16 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             comic_path.unlink()
             installed_conversion_path = False
         else:
-            os.replace(staged_path, comic_path)
-            saved_path = comic_path
-            try:
-                inspection = validate_cbz_integrity(saved_path, verify_crc=False)
-                _verify_embedded_metadata(saved_path, inspection, updates)
-            except Exception:
-                if rollback_path is not None and rollback_path.exists():
-                    os.replace(rollback_path, comic_path)
-                    rollback_path = None
-                raise
+            def validate_installed(path: Path) -> dict[str, Any]:
+                installed_inspection = validate_cbz_integrity(path, verify_crc=False)
+                _verify_embedded_metadata(path, installed_inspection, updates)
+                return installed_inspection
 
-        if rollback_path is not None:
-            rollback_path.unlink(missing_ok=True)
-            rollback_path = None
+            inspection = install_staged_archive(
+                staged_path, comic_path, validator=validate_installed,
+            )
+            assert inspection is not None
+            saved_path = comic_path
         relative_saved_path = saved_path.relative_to(configured_root()).as_posix()
         inspection["path"] = relative_saved_path
         inspection["file_size_bytes"] = staged_size
@@ -271,33 +248,24 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
         raise
     except CBZWriteError as exc:
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ArchiveInstallError as exc:
+        staged_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
     except OSError as exc:
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
         raise HTTPException(status_code=500, detail="Unable to safely save or convert the comic archive") from exc
     except Exception:
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        if rollback_path is not None and rollback_path.exists():
-            os.replace(rollback_path, comic_path)
-            rollback_path = None
         raise
 
 
@@ -319,7 +287,6 @@ def _delete_comicinfo(
     os.close(descriptor)
     staged = Path(temp_name)
     staged.unlink()
-    backup: Path | None = None
     installed = False
     try:
         original_stat = comic_path.stat()
@@ -335,8 +302,6 @@ def _delete_comicinfo(
         inspection = validate_cbz_integrity(staged, verify_crc=converting_cbr)
         if inspection.get("metadata_source") == "ComicInfo.xml":
             raise CBZWriteError("ComicInfo.xml remains in the staged archive")
-        if not converting_cbr:
-            backup = _preserve_archive_for_rollback(comic_path)
         if converting_cbr:
             os.link(staged, destination)
             installed = True
@@ -348,20 +313,17 @@ def _delete_comicinfo(
             installed = False
             saved_path = destination
         else:
-            os.replace(staged, comic_path)
-            saved_path = comic_path
-            try:
-                inspection = validate_cbz_integrity(saved_path, verify_crc=False)
-                if inspection.get("metadata_source") == "ComicInfo.xml":
+            def validate_installed(path: Path) -> dict[str, Any]:
+                installed_inspection = validate_cbz_integrity(path, verify_crc=False)
+                if installed_inspection.get("metadata_source") == "ComicInfo.xml":
                     raise CBZWriteError("ComicInfo.xml remains in the updated archive")
-            except Exception:
-                if backup and backup.exists():
-                    os.replace(backup, comic_path)
-                    backup = None
-                raise
-        if backup:
-            backup.unlink(missing_ok=True)
-            backup = None
+                return installed_inspection
+
+            inspection = install_staged_archive(
+                staged, comic_path, validator=validate_installed,
+            )
+            assert inspection is not None
+            saved_path = comic_path
         saved_relative = saved_path.relative_to(configured_root()).as_posix()
         inspection["path"] = saved_relative
         return {
@@ -378,17 +340,14 @@ def _delete_comicinfo(
         staged.unlink(missing_ok=True)
         if installed:
             destination.unlink(missing_ok=True)
-        if backup and backup.exists():
-            os.replace(backup, comic_path)
-            backup = None
         raise
+    except ArchiveInstallError as exc:
+        staged.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
     except Exception as exc:
         staged.unlink(missing_ok=True)
         if installed:
             destination.unlink(missing_ok=True)
-        if backup and backup.exists():
-            os.replace(backup, comic_path)
-            backup = None
         if isinstance(exc, CBZWriteError):
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         if isinstance(exc, OSError):

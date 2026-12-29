@@ -16,6 +16,7 @@ from xml.etree import ElementTree as ET
 from defusedxml import ElementTree as SafeET
 
 from archive_manager.services.archive_safety import validate_archive_entries
+from archive_manager.services.archive_transaction import install_staged_archive
 from archive_manager.services.archive_entries import archive_member_path, comicinfo_entries
 from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
@@ -449,33 +450,23 @@ def _legacy_kind(raw: bytes, name: str) -> tuple[str | None, dict[str, Any]]:
 
 
 def _install_staged_archive(staged: Path, source: Path) -> None:
-    """Install a validated archive while retaining the original by rename, not copy."""
-    descriptor, rollback_name = tempfile.mkstemp(
-        prefix=f".{source.name}.legacy-migration-rollback-", suffix=".cbz", dir=source.parent,
-    )
-    os.close(descriptor)
-    rollback = Path(rollback_name)
+    """Install a validated migration while preserving the original without copying it."""
+    def validate_installed(path: Path) -> None:
+        with zipfile.ZipFile(path, "r") as check:
+            bad = check.testzip()
+            if bad:
+                raise LegacyMetadataError(f"Migrated archive failed CRC validation: {bad}")
+            matches = comicinfo_entries(check.infolist())
+            if len(matches) != 1:
+                raise LegacyMetadataError("Migrated archive must contain exactly one ComicInfo.xml")
+            xml = check.read(matches[0])
+            read_comicinfo_xml(xml)
+        with path.open("rb") as stream:
+            inspection = inspect_cbz(stream, source.name)
+        if inspection.get("metadata_schema_valid") is not True:
+            raise LegacyMetadataError("Generated ComicInfo.xml did not pass ComicInfo v2.0 validation")
 
-    try:
-        # mkstemp reserves a unique rollback name. os.replace atomically
-        # replaces that empty placeholder with the original archive.
-        os.replace(source, rollback)
-    except OSError:
-        rollback.unlink(missing_ok=True)
-        raise
-    try:
-        os.replace(staged, source)
-    except OSError as install_error:
-        try:
-            os.replace(rollback, source)
-        except OSError as rollback_error:
-            raise LegacyMetadataError(
-                f"Unable to install migrated archive or restore the original; "
-                f"the original is preserved at {rollback}: {rollback_error}"
-            ) from install_error
-        raise
-
-    rollback.unlink(missing_ok=True)
+    install_staged_archive(staged, source, validator=validate_installed)
 
 
 def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> dict[str, Any]:
