@@ -857,3 +857,10 @@ The Move destination picker now offers **Apply to all selected comics in this se
 The Move preview keeps the saved `Series → destination` pair and the folder icon action, while removing per-row inline validation text and status labels that duplicate the footer's ready/unchanged/attention counts. A row's validation detail remains available as the folder button's hover title, so it does not consume vertical space. The folder action uses a compact 30px transparent control with a subtle hover border instead of the prominent filled secondary-button treatment. Narrow layouts keep the folder icon beside the row content rather than stretching it to full width.
 
 **Regression coverage:** The Move preview browser workflow verifies that inline conflict text and per-row status labels are absent while the folder picker remains accessible by its existing button name. Existing Move destination, apply-to-series, preview-refresh, and completion workflows remain unchanged.
+
+
+## Debounced Rename preview updates
+
+Manual filename edits in the Rename workspace now refresh the selected-comic preview automatically after 400 ms without further typing. Rapid successive edits cancel the pending timer, so only the final filename state is sent to the rename-preview endpoint. The existing request sequence guard continues to prevent an older response from replacing a newer preview. Selection-triggered preview refresh and the explicit Refresh Preview action remain unchanged.
+
+**Regression coverage:** The Rename browser workflow enters two successive filename values and verifies that only one automatic preview request is sent for the final value before applying the rename.

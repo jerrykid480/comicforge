@@ -1558,8 +1558,18 @@ test("rename previews filenames and requires confirmation before applying", asyn
   await expect(page.getByRole("heading", { name: "Rename Workspace" })).toBeVisible();
   const manualFilename = page.getByRole("textbox", { name: "New filename for Batman 001.cbz" });
   await expect(manualFilename).toHaveValue("Batman #001 (2024)");
+  const previewsBeforeTyping = state.requests.filter((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/rename-preview"
+  ).length;
+  await manualFilename.fill("Batman Special");
   await manualFilename.fill("Batman Special Edition");
-  await clickWorkspaceOption(page, "Refresh Preview");
+  await expect.poll(() => state.requests.filter((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/rename-preview"
+      && request.body?.filename_overrides?.[comicPath] === "Batman Special Edition"
+  ).length).toBe(1);
+  expect(state.requests.filter((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/rename-preview"
+  ).length - previewsBeforeTyping).toBe(1);
   await expect(manualFilename).toHaveValue("Batman Special Edition");
   await clickWorkspaceOption(page, "Start");
 
