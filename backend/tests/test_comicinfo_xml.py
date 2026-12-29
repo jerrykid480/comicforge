@@ -252,7 +252,7 @@ def test_metadata_contract_matches_supported_comicinfo_fields() -> None:
     assert "page_count" not in grouped
     official_series = next(field for field in contract["fields"] if field["field"] == "official_series")
     assert official_series["editable"] is True
-    assert official_series["bulk_editable"] is False
+    assert official_series["bulk_editable"] is True
     assert "official_series" not in grouped
 
 
