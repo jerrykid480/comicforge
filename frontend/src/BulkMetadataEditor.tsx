@@ -7,6 +7,7 @@ import { useMetadataFieldContract } from "./shared/metadataContract";
 import { runBatch } from "./shared/batchProcessing";
 
 import type { BulkMetadataEditorProps } from "./workspaces/bulkEdit/types";
+import type { ComicInspection as Inspection } from "./shared/comicTypes";
 
 export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: BulkMetadataEditorProps) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
