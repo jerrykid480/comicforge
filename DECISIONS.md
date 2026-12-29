@@ -218,3 +218,8 @@ The shared Edit navigation is the sole action surface for Home, Identify, Tags a
 ## Explicit More menu boundary
 
 Workspace menu definitions may include the structural `MORE_MENU_MARKER` between options. Options before the marker remain in the responsive primary row and may move into More only when measured width requires it. Every eligible option after the marker is always placed in More, even when the primary row has unused space. The marker is not a menu option and has no action, icon, or rendered button. Menus without a marker retain the existing measured-width behavior. The shared frontend renderer owns this placement rule; no backend or persistence changes are required.
+
+
+## Edit workspace migration boundary
+
+The Edit workspace is a presentation migration only. Register the existing cover/archive summary and `MetadataEditor` as the `edit-metadata` display in the shared one-panel shell. Keep App-owned save requests, Tags actions, pending drafts, ComicVine proposal selection, selected paths, cover-preview refresh, and post-save callbacks in App. Keep metadata field state, the five metadata tabs, Official Series editing, page metadata, cover replacement staging, and metadata save/confirmation behavior in the existing `MetadataEditor`. Do not duplicate editor state, introduce a second metadata API path, or move archive/domain operations into the shell.
