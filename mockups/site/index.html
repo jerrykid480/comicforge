@@ -91,7 +91,7 @@ function renderFiles(){
  document.querySelectorAll("[data-comic-row]").forEach(row=>{
   const selectRow=()=>{const id=Number(row.dataset.comicRow);if(multi){if(selected.has(id))selected.delete(id);else selected.add(id)}else{selected=new Set([id]);if(page!=="edit"){page="edit";identifyOpen=false}}if(!multi&&innerWidth<=760)closeFiles();render()};
   row.onclick=e=>{if(e.target instanceof HTMLInputElement)return;selectRow()};
-  row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectRow()}};
+  row.onkeydown=e=>{if(e.target instanceof HTMLInputElement)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();selectRow()}};
  });
  document.querySelectorAll("[data-comic-check]").forEach(input=>input.onchange=()=>{const id=Number(input.dataset.comicCheck);input.checked?selected.add(id):selected.delete(id);render()});
 }
