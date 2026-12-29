@@ -326,7 +326,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     <div className={embedded ? "auto-run-embedded" : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
       <section className={"detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
         <header className="modal-header">
-          <div><p className="eyebrow">BATCH PROCESSING</p><h2 id="auto-run-title">Auto Run Workspace</h2>
+          <div><p className="eyebrow" id="auto-run-title">BATCH IDENTIFY</p>
             <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
           {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
         </header>
