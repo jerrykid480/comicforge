@@ -3,7 +3,8 @@ import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -15,6 +16,7 @@ from archive_manager.api.providers import router as providers_router
 from archive_manager.api.settings import router as settings_router
 from archive_manager.api.jobs import router as jobs_router
 from archive_manager.product_identity import PRODUCT_NAME
+from archive_manager.services.application_errors import ApplicationError
 from archive_manager.services.comicinfo_schema import COMICINFO_SCHEMA_VERSION
 from archive_manager.services.storage_paths import APPLICATION_ID
 from archive_manager.services.job_store import JobStore
@@ -67,6 +69,11 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan,
 )
+
+@app.exception_handler(ApplicationError)
+async def application_error_handler(_request: Request, exc: ApplicationError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
 
 app.add_middleware(
     CORSMiddleware,

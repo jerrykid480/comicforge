@@ -1,10 +1,10 @@
 """Cache management endpoints for the settings workspace."""
 from fastapi import APIRouter, HTTPException
 
-from archive_manager.services.cache_store import CacheStore, DEFAULT_TTLS_DAYS
+from archive_manager.services.cache_store import DEFAULT_TTLS_DAYS
+from archive_manager.services.cache import cache_store
 
 router = APIRouter(prefix="/api/cache", tags=["cache"])
-cache_store = CacheStore()
 
 
 @router.get("")

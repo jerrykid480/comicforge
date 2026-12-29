@@ -1,4 +1,4 @@
-from archive_manager.api import providers
+from archive_manager.services import identification_engine as providers
 
 
 class FakeClient:
@@ -348,10 +348,10 @@ def test_issue_metadata_returns_not_found_for_missing_issue(monkeypatch):
             return {"results": None}
 
     monkeypatch.setattr(providers, "ComicVineClient", lambda cache: DetailClient())
-    from fastapi import HTTPException
+    from archive_manager.services.application_errors import ApplicationError
     import pytest
 
-    with pytest.raises(HTTPException) as error:
+    with pytest.raises(ApplicationError) as error:
         providers.get_issue_metadata(providers.IssueMetadataRequest(issue_id=123))
     assert error.value.status_code == 404
 
@@ -637,3 +637,13 @@ def test_issue_metadata_lookup_without_manual_confirmation_does_not_record_serie
 
     assert find_series("Batman", "DC Comics") == []
 
+
+
+def test_api_maps_identification_application_errors_to_http_responses():
+    from fastapi.testclient import TestClient
+    from archive_manager.main import app
+
+    response = TestClient(app).post("/api/providers/comicvine/issue-metadata", json={"issue_id": 123, "selected_volume": {"id": 1}})
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Selected volume and issue must be supplied together."}

@@ -233,7 +233,7 @@ See [README.md](README.md) for installation and user-facing instructions. See [A
 - PR #277: explicit inspection metadata migration controls, Off-by-default Auto Migration setting, read-only inspection previews, explicit migration actions, and migration reporting. Merged as `4fadae625bf55f2f127431be1b8f7d92022e4209`; all seven required PR CI jobs passed.
 
 - PR #273 limits durable and displayed Auto Run history to the most recent finished run, while retaining all active/queued jobs.
-- PR #275 adds a dedicated latest-finished-job lookup so the missed-completion popup requests exactly that one retained run, independent of newer active jobs. PR and post-merge CI passed all seven jobs.
+- Historical behavior: PR #275 added a latest-finished-job lookup for the startup popup. The endpoint, query, popup, and related tests were later removed in PR #511. Activity Center history and active-run reconnection remain.
 - PR #270 aligned XML save and deletion activity displays, with post-merge CI passing.
 - PR #269 fixed outside-image lightbox dismissal.
 - PR #268 completed CR-004 incremental Auto Run polling and bounded event responses.
@@ -265,8 +265,8 @@ Tracked code-review findings are resolved or have an explicitly accepted owner d
 - CR-004: Resolved by merged PR #268. Auto Run uses incremental changed-item updates, bounded 200-event pages with cursor recovery, and per-write enforcement of the 2,000-event per-job retention cap.
 - CR-005: Resolved by merged PR #277. The owner-approved Auto Migration behavior is implemented, including read-only inspection when Off, explicit migration choices, preservation of legacy metadata information, duplicate normalization, and reporting when automatic migration is On.
 - CR-007: Resolved by merged PR #283. Device/inode/size/mtime/ctime fingerprints protect Auto Run against same-size replacements that preserve modification time; regression coverage verifies rejection before inspection or writing.
-- CR-009: Resolved by merged PR #275. Startup recovery requests the single retained finished Auto Run directly through `GET /api/jobs/latest-finished`; PR and post-merge CI both passed all seven jobs.
-- CR-010: Resolved by merged PR #287. Playwright browser tests cover Auto Migration setting persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. The browser suite runs in frontend CI; post-merge run #1322 passed all seven jobs.
+- CR-009: The original startup-recovery behavior was superseded and removed in PR #511. No latest-finished endpoint or browser-closed completion popup remains.
+- CR-010: Resolved by merged PR #287. Playwright browser tests cover Auto Migration setting persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, and rename preview/confirmation. The former latest-finished startup-recovery assertion was removed with the feature in PR #511.
 
 Resolved findings are also recorded in CODE_REVIEW.md: CR-006 (required main-branch CI checks), CR-008 (cache disk-size reporting), and CR-011 (stale browser cover images).
 
@@ -480,3 +480,14 @@ The repository call-graph audit checked all 49 backend production Python modules
 - Validation passed: PR #508 Application CI #2518, including 567 Python 3.11 backend tests, Python 3.12/3.15 backend jobs, Node 22/26 frontend/browser jobs, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2519 and #2521 passed. PR #510 documentation CI #2522 passed.
 
 No exhaustive host/network filesystem compatibility matrix is required for this application. Unusual network or mounted filesystems remain subject to their own hard-link and rename guarantees. Phase 4 is complete within this documented scope.
+
+
+## Phase 5, service/API layering, 2026-12-29
+
+**Status: Complete in merged PR #514.** Implementation was developed on branch `refactor/phase-5-service-boundaries`, based on main commit `0efa7c248842e2bc4403bcd543841ab5df461c95`.
+
+Approved scope: extract ComicVine orchestration into `services/identification_engine.py`; move mapped-comic inspection, Rename, and Move operations into service modules; remove API/FastAPI dependencies from affected services using framework-independent application errors; keep API request validation, routes, and response mapping in `api/providers.py` and `api/files.py`; and add regression tests plus architecture documentation.
+
+Preserved behavior: Manual Identify and Auto Run remain distinct execution lifecycles and share the existing identification workflow decisions. Rename's path rollback, Move's multi-file no-overwrite hard-link transaction, and the Phase 4 single-archive transaction remain separate. API response contracts, ComicVine thresholds and saved-ID verification, cache/rate-limit behavior, job persistence/retry, and database schema are unchanged by design.
+
+**Verification:** Application CI #2540 passed all 10 jobs. Backend suite: 567 passed on Python 3.15. Frontend identification/unit and browser workflows passed on Node 22 and 26; full-stack browser integration passed on Node 26. Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test passed.

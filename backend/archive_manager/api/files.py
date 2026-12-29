@@ -4,16 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import logging
 import os
-import re
 import stat
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
-from archive_manager.api.settings import settings_store
 from pydantic import BaseModel, Field
 
 from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, extract_cover_lightbox, inspect_cbr, inspect_cbz
@@ -22,15 +19,16 @@ from archive_manager.api.cache import cache_store
 from archive_manager.api.progress import stream_with_progress
 from archive_manager.services.series_grouping import group_inspected_comics
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
+from archive_manager.services.comic_inspection import inspect_mapped_comics as inspect_mapped_comics_service
 from archive_manager.services.metadata_save import delete_comicinfo, save_comic_metadata, archive_write_lock
 from archive_manager.services.metadata_comparison import compare_metadata
 from archive_manager.services.metadata_contract import metadata_field_contract
 from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
+from archive_manager.services.legacy_metadata import migrate_cbz_legacy_metadata
 from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
-from archive_manager.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
-from archive_manager.services.move_history import get_move_destinations, record_move_destinations, normalize_move_series
+from archive_manager.services.rename import _rename_target, _build_rename_preview, rename_comics as _rename_comics
+from archive_manager.services.move import _build_move_preview, move_comics as _move_comics
 
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["comics"])
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -79,8 +77,6 @@ class MoveFilesRequest(BaseModel):
     destinations: dict[str, str] = Field(default_factory=dict)
 
 
-RENAME_FIELDS = {"series", "year", "volume", "issue", "title", "publisher"}
-_INVALID_FILENAME_CHARS = re.compile(r'[<>:"/|?*]')
 
 
 @router.get("/comics/metadata-fields")
@@ -202,85 +198,9 @@ def discover_mapped_folder(
 
 @router.post("/comics/inspect-mapped")
 def inspect_mapped_comics(request: InspectMappedRequest) -> dict[str, Any]:
-    """Inspect selected files directly from the mapped folder without uploading them."""
-    results = []
-    for relative_path in request.paths:
-        try:
-            comic_path = safe_mapped_path(relative_path)
-            if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
-                raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
-            if not stat.S_ISREG(comic_path.stat().st_mode):
-                raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
-            migration = None
-            repair_types: list[str] = []
-            repairs_applied: list[str] = []
-            if comic_path.suffix.casefold() == ".cbz":
-                auto_repair = bool(settings_store.read()[0].get("auto_repair", False))
-                try:
-                    with archive_write_lock():
-                        preview = migrate_cbz_legacy_metadata(comic_path, dry_run=True)
-                        if preview.get("duplicate_comicinfo"):
-                            repair_types.append("duplicate_comicinfo")
-                        if preview.get("needs_repair"):
-                            repair_types.append("legacy_metadata")
-                        if auto_repair:
-                            if preview.get("duplicate_comicinfo"):
-                                duplicate_result = repair_cbz_multiple_comicinfo(comic_path)
-                                repairs_applied.append("duplicate_comicinfo")
-                            migration = migrate_cbz_legacy_metadata(comic_path)
-                            if migration.get("migrated"):
-                                repairs_applied.append("legacy_metadata")
-                        else:
-                            migration = preview
-                except LegacyMetadataError as migration_error:
-                    migration = {"migrated": False, "error": str(migration_error)}
-            inspector = inspect_cbz if comic_path.suffix.casefold() == ".cbz" else inspect_cbr
-            with comic_path.open("rb") as stream:
-                result = inspector(
-                    stream,
-                    comic_path.name,
-                    **({"allow_duplicate_comicinfo": True} if comic_path.suffix.casefold() == ".cbz" else {}),
-                )
-            if migration is not None and migration.get("migrated"):
-                result["legacy_metadata_migration"] = migration
-            elif migration is not None and migration.get("needs_repair"):
-                result["legacy_metadata_preview"] = migration
-                result["metadata"] = migration.get("metadata") or result.get("metadata")
-                result["metadata_source"] = "Legacy embedded metadata (not migrated)"
-                result["metadata_schema_valid"] = None
-            if repair_types and not auto_repair:
-                result["repair_required"] = True
-                result["repair_types"] = repair_types
-            if repairs_applied:
-                result["repairs_applied"] = repairs_applied
-                result["repair_methods"] = [
-                    {
-                        "type": repair_type,
-                        "method": (
-                            "CBZ copy-and-patch"
-                            if repair_type == "duplicate_comicinfo"
-                            else "Streamed ZIP rebuild"
-                        ),
-                        "priority": "Preferred",
-                    }
-                    for repair_type in repairs_applied
-                ]
-                if "duplicate_comicinfo" in repairs_applied:
-                    result["comicinfo_repair"] = duplicate_result.get("comicinfo_repair")
-            result["path"] = relative_path
-            result["file_size_bytes"] = comic_path.stat().st_size
-            results.append({"path": relative_path, "ok": True, "inspection": result})
-        except (HTTPException, ArchiveInspectionError, CBZWriteError, OSError) as exc:
-            detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
-            results.append({"path": relative_path, "ok": False, "error": detail})
-        except Exception:
-            logger.exception("Unexpected error inspecting mapped comic %s", relative_path)
-            results.append({
-                "path": relative_path,
-                "ok": False,
-                "error": "Unexpected inspection error. Check the server logs for details.",
-            })
-    return {"results": results}
+    """Inspect selected mapped archives without uploading them."""
+    return inspect_mapped_comics_service(request.paths)
+
 
 @router.post("/comics/inspect-folder")
 def inspect_mapped_folder(request: InspectFolderRequest) -> dict[str, Any]:
@@ -455,401 +375,41 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest, progress: bool = Fa
     )
 
 
-def _pad_number(value: object, padding: int) -> str:
-    if padding not in {0, 2, 3, 4, 5}:
-        raise HTTPException(status_code=400, detail="Number padding must be None or between 2 and 5 digits.")
-    text_value = str(value or "").strip()
-    return text_value if padding == 0 else text_value.zfill(padding)
-
-
-def _rename_target(
-    source: Path,
-    template: str,
-    metadata: dict[str, Any] | None,
-    issue_padding: int = 3,
-    volume_padding: int = 2,
-) -> str:
-    values = {
-        "series": str((metadata or {}).get("series") or ""),
-        "year": str((metadata or {}).get("year") or ""),
-        "volume": _pad_number((metadata or {}).get("volume"), volume_padding),
-        "issue": _pad_number((metadata or {}).get("issue_number") or (metadata or {}).get("number"), issue_padding),
-        "title": str((metadata or {}).get("title") or ""),
-        "publisher": str((metadata or {}).get("publisher") or ""),
-    }
-    fields = re.findall(r"\{([^{}]+)\}", template)
-    if not fields or any(field not in RENAME_FIELDS for field in fields):
-        raise HTTPException(status_code=400, detail="Use supported filename fields: {series}, {year}, {volume}, {issue}, {title}, {publisher}.")
-    if re.search(r"\{[^{}]*\}", re.sub(r"\{(?:series|year|volume|issue|title|publisher)\}", "", template)):
-        raise HTTPException(status_code=400, detail="The filename format contains an unsupported field.")
-    rendered = template
-    for field, value in values.items():
-        rendered = rendered.replace("{" + field + "}", value)
-    rendered = re.sub(r"\s+", " ", rendered).strip(" .")
-    rendered = _INVALID_FILENAME_CHARS.sub("", rendered).replace("\\", "")
-    rendered = re.sub(r"[\x00-\x1f]", "", rendered).strip(" .")
-    rendered = re.sub(r"[. ]+$", "", rendered)
-    if not rendered:
-        raise HTTPException(status_code=422, detail="The filename format produced an empty name. Check the comic metadata.")
-    if rendered in {".", ".."} or len(rendered) > 220:
-        raise HTTPException(status_code=422, detail="The generated filename is invalid or too long.")
-    return rendered + source.suffix.lower()
-
-
-
 @router.post("/comics/rename-example")
 def preview_rename_example(request: RenameExampleRequest) -> dict[str, str]:
-    """Render the Settings sample with the exact formatter used by real renames."""
+    """Render the Settings sample with the production filename formatter."""
     sample_metadata = {
-        "series": "Batman",
-        "year": "2024",
-        "volume": "1",
-        "issue_number": "12",
-        "title": "The Dark Knight Returns",
-        "publisher": "DC Comics",
+        "series": "Batman", "year": "2024", "volume": "1",
+        "issue_number": "12", "title": "The Dark Knight Returns", "publisher": "DC Comics",
     }
-    return {
-        "example": _rename_target(
-            Path("sample.cbz"),
-            request.format,
-            sample_metadata,
-            request.issue_padding,
-            request.volume_padding,
-        )
-    }
-
-
-def _manual_rename_target(source: Path, filename_stem: str) -> tuple[str | None, str | None]:
-    """Validate a user-edited filename stem and retain the source archive extension."""
-    stem = filename_stem.strip()
-    if not stem:
-        return None, "Filename cannot be empty."
-    if (
-        stem in {".", ".."}
-        or "/" in stem
-        or "\\" in stem
-        or _INVALID_FILENAME_CHARS.search(stem)
-        or any(ord(character) < 32 for character in stem)
-        or stem.endswith((".", " "))
-    ):
-        return None, "Filename contains invalid characters."
-    if len(stem) > 220:
-        return None, "Filename is too long."
-    return stem + source.suffix.lower(), None
-
-
-def _build_rename_preview(
-    paths: list[str],
-    template: str,
-    issue_padding: int = 3,
-    volume_padding: int = 2,
-    filename_overrides: dict[str, str] | None = None,
-) -> list[dict[str, Any]]:
-    preview: list[dict[str, Any]] = []
-    destinations: set[str] = set()
-    overrides = filename_overrides or {}
-    if set(overrides).difference(paths):
-        raise HTTPException(status_code=400, detail="Filename overrides must refer to selected comic paths.")
-    for relative in paths:
-        source = safe_mapped_path(relative)
-        if not source.is_file() or source.suffix.casefold() not in COMIC_EXTENSIONS:
-            raise HTTPException(status_code=400, detail=f"{relative} is not a supported comic archive.")
-        if relative in overrides:
-            new_name, validation_error = _manual_rename_target(source, overrides[relative])
-            if validation_error:
-                preview.append({
-                    "path": relative,
-                    "old_name": source.name,
-                    "new_name": None,
-                    "ok": False,
-                    "unchanged": False,
-                    "error": validation_error,
-                })
-                continue
-            assert new_name is not None
-        else:
-            inspector = inspect_cbz if source.suffix.casefold() == ".cbz" else inspect_cbr
-            try:
-                with source.open("rb") as stream:
-                    inspection = inspector(stream, source.name)
-            except (ArchiveInspectionError, OSError) as exc:
-                preview.append({"path": relative, "old_name": source.name, "ok": False, "error": str(exc)})
-                continue
-            new_name = _rename_target(source, template, inspection.get("metadata"), issue_padding, volume_padding)
-        destination = source.with_name(new_name)
-        target_relative = destination.relative_to(configured_root()).as_posix()
-        collision = destination.exists() and destination != source
-        duplicate = str(destination).casefold() in destinations
-        destinations.add(str(destination).casefold())
-        unchanged = destination == source
-        preview.append({
-            "path": relative,
-            "new_path": target_relative,
-            "old_name": source.name,
-            "new_name": new_name,
-            "ok": not collision and not duplicate,
-            "unchanged": unchanged,
-            "error": "A file with this name already exists." if collision else "Multiple selected files would receive this name." if duplicate else None,
-        })
-    return preview
-
+    return {"example": _rename_target(Path("sample.cbz"), request.format, sample_metadata,
+                                      request.issue_padding, request.volume_padding)}
 
 
 @router.post("/comics/rename-preview")
 def preview_comic_renames(request: RenameFilesRequest) -> dict[str, Any]:
-    """Build a metadata-based rename preview without changing any files."""
-    return {"results": _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding, request.filename_overrides)}
+    return {"results": _build_rename_preview(
+        request.paths, request.format, request.issue_padding,
+        request.volume_padding, request.filename_overrides,
+    )}
 
 
 @router.post("/comics/rename")
 def rename_comics(request: RenameFilesRequest) -> dict[str, Any]:
-    """Rename selected archives after rechecking all destinations for conflicts."""
-    with archive_write_lock():
-        preview = _build_rename_preview(request.paths, request.format, request.issue_padding, request.volume_padding, request.filename_overrides)
-        failures = [item for item in preview if not item["ok"]]
-        if failures:
-            return {"renamed": [], "results": preview, "ok": False}
-        operations: list[tuple[Path, Path]] = []
-        for item in preview:
-            source = safe_mapped_path(item["path"])
-            destination = safe_mapped_path(item["new_path"], must_exist=False)
-            if source == destination:
-                continue
-            if destination.exists():
-                raise HTTPException(status_code=409, detail=f"Destination already exists: {item['new_name']}")
-            operations.append((source, destination))
-        completed: list[tuple[Path, Path]] = []
-        try:
-            for source, destination in operations:
-                if source == destination:
-                    completed.append((source, destination))
-                    continue
-                os.rename(source, destination)
-                completed.append((source, destination))
-        except OSError as exc:
-            for source, destination in reversed(completed):
-                if source != destination and destination.exists() and not source.exists():
-                    os.rename(destination, source)
-            raise HTTPException(status_code=500, detail="Rename failed. Completed changes were rolled back where possible.") from exc
-        renamed = [
-            {"old_path": old.relative_to(configured_root()).as_posix(),
-             "path": new.relative_to(configured_root()).as_posix()}
-            for old, new in completed
-        ]
-        return {"renamed": renamed, "results": preview, "ok": True}
+    return _rename_comics(
+        request.paths, request.format, request.issue_padding,
+        request.volume_padding, request.filename_overrides,
+    )
 
-
-
-def _build_move_preview(
-    paths: list[str],
-    destination_overrides: dict[str, str] | None = None,
-) -> list[dict[str, Any]]:
-    """Resolve saved XML series destinations and validate every move target."""
-    overrides = destination_overrides or {}
-    inspected_items: list[dict[str, Any]] = []
-    series_names: list[str] = []
-
-    # Inspect archives first, then fetch all remembered destinations in one
-    # SQLite query. This keeps a 500-comic preview from opening 500 connections.
-    for relative in paths:
-        source = safe_mapped_path(relative)
-        if not source.is_file() or source.suffix.casefold() not in COMIC_EXTENSIONS:
-            raise HTTPException(status_code=400, detail=f"{relative} is not a supported comic archive.")
-        if not stat.S_ISREG(source.stat().st_mode):
-            raise HTTPException(status_code=400, detail=f"{relative} is not a regular comic archive.")
-        inspector = inspect_cbz if source.suffix.casefold() == ".cbz" else inspect_cbr
-        try:
-            with source.open("rb") as stream:
-                inspection = inspector(stream, source.name)
-        except (ArchiveInspectionError, OSError) as exc:
-            inspected_items.append({
-                "path": relative, "source": source, "series": None,
-                "inspection_error": str(exc),
-            })
-            continue
-
-        metadata = inspection.get("metadata")
-        derived = set(inspection.get("filename_derived_fields") or [])
-        series = ""
-        if inspection.get("metadata_source") == "ComicInfo.xml" and "series" not in derived:
-            if isinstance(metadata, dict):
-                series = str(metadata.get("series") or "").strip()
-        if series:
-            series_names.append(series)
-        inspected_items.append({
-            "path": relative, "source": source, "series": series or None,
-            "inspection_error": None,
-        })
-
-    remembered_by_key = get_move_destinations(series_names)
-    preview: list[dict[str, Any]] = []
-    targets: set[str] = set()
-    for item in inspected_items:
-        relative = item["path"]
-        source = item["source"]
-        series = item["series"]
-        if item["inspection_error"]:
-            preview.append({
-                "path": relative, "old_name": source.name, "series": None,
-                "remembered_destination": None, "destination": overrides.get(relative),
-                "new_path": None, "ok": False, "unchanged": False,
-                "error": item["inspection_error"],
-            })
-            continue
-
-        remembered = remembered_by_key.get(normalize_move_series(series)) if series else None
-        remembered_path = remembered.get("destination") if remembered else None
-        destination_relative = overrides.get(relative) or remembered_path
-        if not destination_relative:
-            preview.append({
-                "path": relative, "old_name": source.name, "series": series,
-                "remembered_destination": remembered_path, "destination": None,
-                "new_path": None, "ok": False, "unchanged": False,
-                "error": "Choose a destination folder. No saved destination exists for this ComicInfo series.",
-            })
-            continue
-
-        try:
-            destination_dir = safe_mapped_path(destination_relative)
-            if not destination_dir.is_dir():
-                raise HTTPException(status_code=400, detail="Destination must be an existing folder.")
-            if source.stat().st_dev != destination_dir.stat().st_dev:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Source and destination are on different filesystems. Move requires both folders to share a filesystem.",
-                )
-            target = destination_dir / source.name
-            target_relative = target.relative_to(configured_root()).as_posix()
-            safe_mapped_path(target_relative, must_exist=False)
-        except HTTPException as exc:
-            preview.append({
-                "path": relative, "old_name": source.name, "series": series,
-                "remembered_destination": remembered_path, "destination": destination_relative,
-                "new_path": None, "ok": False, "unchanged": False, "error": str(exc.detail),
-            })
-            continue
-
-        unchanged = target == source
-        target_key = str(target).casefold()
-        duplicate = target_key in targets
-        targets.add(target_key)
-        collision = target.exists() and not unchanged
-        error = (
-            "Multiple selected comics would be moved to the same destination filename."
-            if duplicate else
-            "A comic with this filename already exists in the destination folder."
-            if collision else None
-        )
-        preview.append({
-            "path": relative,
-            "old_name": source.name,
-            "series": series,
-            "remembered_destination": remembered_path,
-            "destination": destination_relative,
-            "new_path": target_relative,
-            "ok": not duplicate and not collision,
-            "unchanged": unchanged,
-            "error": error,
-        })
-    return preview
 
 @router.post("/comics/move-preview")
 def preview_comic_moves(request: MoveFilesRequest) -> dict[str, Any]:
-    """Preview destinations without changing files or destination history."""
     return {"results": _build_move_preview(request.paths, request.destinations)}
-
-
-def _move_file_without_overwrite(source: Path, destination: Path) -> None:
-    """Move a regular archive without the overwrite race of os.rename.
-
-    Source and destination are validated to be on the same filesystem. Creating
-    the destination hard link is atomic and fails if any path already exists.
-    The source name is removed only after that link succeeds.
-    """
-    os.link(source, destination, follow_symlinks=False)
-    try:
-        os.unlink(source)
-    except OSError:
-        try:
-            os.unlink(destination)
-        except OSError:
-            logger.exception("Unable to remove a staged destination link after source unlink failed")
-        raise
-
-
-def _rollback_move_link(source: Path, destination: Path) -> None:
-    """Restore the original name without overwriting a path created meanwhile."""
-    os.link(destination, source, follow_symlinks=False)
-    os.unlink(destination)
 
 
 @router.post("/comics/move")
 def move_comics(request: MoveFilesRequest) -> dict[str, Any]:
-    """Move selected archives as one rollback-protected filesystem operation."""
-    with archive_write_lock():
-        preview = _build_move_preview(request.paths, request.destinations)
-        if any(not item["ok"] for item in preview):
-            return {"moved": [], "results": preview, "ok": False}
-
-        operations: list[tuple[Path, Path, dict[str, Any]]] = []
-        for item in preview:
-            source = safe_mapped_path(item["path"])
-            destination = safe_mapped_path(item["new_path"], must_exist=False)
-            if source != destination:
-                if destination.exists():
-                    raise HTTPException(status_code=409, detail=f"Destination already exists: {destination.name}")
-                operations.append((source, destination, item))
-
-        completed: list[tuple[Path, Path, dict[str, Any]]] = []
-        try:
-            for source, destination, item in operations:
-                _move_file_without_overwrite(source, destination)
-                completed.append((source, destination, item))
-        except OSError as exc:
-            rollback_failed = False
-            for source, destination, _item in reversed(completed):
-                try:
-                    if destination.exists() and not source.exists():
-                        _rollback_move_link(source, destination)
-                except OSError:
-                    rollback_failed = True
-            detail = (
-                "A destination filename appeared during the move. Completed changes were rolled back where possible."
-                if isinstance(exc, FileExistsError)
-                else "Move failed. Completed changes were rolled back where possible."
-            )
-            if rollback_failed:
-                detail += " One or more rollback operations also failed. Check the library paths."
-            status_code = 409 if isinstance(exc, FileExistsError) else 500
-            if not isinstance(exc, FileExistsError):
-                detail += " Check that the mapped filesystem supports hard links and that both folders are writable."
-            raise HTTPException(status_code=status_code, detail=detail) from exc
-
-        root = configured_root()
-        moved = [
-            {"old_path": source.relative_to(root).as_posix(), "path": destination.relative_to(root).as_posix()}
-            for source, destination, _item in completed
-        ]
-        if completed:
-            try:
-                # Include unchanged rows when deciding whether one series had
-                # conflicting destinations in this batch. They are part of the
-                # user's complete destination choice, even though no rename ran.
-                record_move_destinations(
-                    (str(item.get("series") or ""), str(item["destination"]))
-                    for item in preview
-                    if item.get("series") and item.get("destination")
-                )
-            except Exception:
-                # The archive move is already committed. A history failure must
-                # not turn a successful filesystem operation into a false error.
-                logger.exception("Unable to update remembered comic move destinations")
-        return {
-            "moved": moved,
-            "unchanged": [item["path"] for item in preview if item["unchanged"]],
-            "results": preview,
-            "ok": True,
-        }
+    return _move_comics(request.paths, request.destinations)
 
 
 def _cover_cache_identity(comic_path: Path) -> tuple[str, str]:

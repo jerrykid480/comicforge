@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `5cf4d20dad6807226c97347c946c2e8b13adab22`  
-**Reviewed:** 2026-12-27 (America/Phoenix), baseline refreshed after merged PR #403  
+**Phase 5 base commit:** `main` at `0efa7c248842e2bc4403bcd543841ab5df461c95`; resulting service/API boundaries are implemented in merged PR #514  
+**Reviewed:** 2026-12-29 (America/Phoenix), baseline refreshed after merged PR #513  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -10,7 +10,7 @@ This guide describes the code at the audit baseline. Verify the current branch a
 
 ComicForge is a single-container, self-hosted web application for inspecting comic archives, identifying issues with ComicVine, editing embedded ComicInfo metadata, and running background identification jobs.
 
-- Backend: Python 3.12, FastAPI, Pydantic, SQLite, Pillow, lxml/defusedxml, and rarfile with 7-Zip support for RAR archives.
+- Backend: Python 3.15, FastAPI, Pydantic, SQLite, Pillow, lxml/defusedxml, and rarfile with 7-Zip support for RAR archives.
 - Frontend: React, TypeScript, Vite, and Lucide icons.
 - Production serves the compiled frontend from FastAPI's `frontend-dist` directory.
 - The normal browser workflow uses mapped files under `/comics`. The browser does not upload the library.
@@ -32,7 +32,7 @@ The status endpoint exposes the active in-process wait. Manual Identify polls th
 
 ## Shared identification and metadata comparison
 
-`services/identification_workflow.py` owns the common series/issue selection and cross-volume identification orchestration. The manual workflow calls `/api/providers/comicvine/cross-volume`; Auto Run calls the same orchestration service directly with its provider-search adapter. Both paths therefore use the same candidate qualification, bounded issue batch, and conservative cross-volume selection. Manual review remains interactive, while Auto Run retains its durable job lifecycle.
+`services/identification_engine.py` owns ComicVine provider orchestration, saved-ID verification, cover verification, volume/issue searches, and cross-volume orchestration. `api/providers.py` retains request validation, HTTP routes, and translation of application errors into HTTP responses. Auto Run calls the identification engine directly and no longer imports API route functions. Manual Identify continues through the API. Both execution paths use `services/identification_workflow.py` for shared series/issue selection and metadata proposal rules, while retaining their distinct interactive and durable-job lifecycles.
 
 The manual Identify modal's Stage 3 **Use this match** action calls `/api/providers/comicvine/issue-metadata` to validate the selected issue/volume and build a metadata proposal. That explicit action records the selected volume in `comicvine_series` history after ID/relationship validation, before optional issue-detail enrichment. It does not save the archive or write ComicInfo.xml. Generic issue metadata lookups and candidate browsing do not record history. The later metadata-save path retains its existing history write for successful archive-save workflows.
 
@@ -96,7 +96,6 @@ On shutdown it stops the worker and cancels the maintenance tasks. If the proces
 | `GET /api/providers/comicvine/status` | Provider configuration and usage information |
 | `POST /api/jobs` | Create a durable Auto Run job |
 | `GET /api/jobs`, `GET /api/jobs/{id}` | List jobs or return a consistent full job snapshot and event cursor |
-| `GET /api/jobs/latest-finished` | Return the single newest retained finished Auto Run and its full item snapshot for missed-completion recovery |
 | `GET /api/jobs/{id}/updates`, `GET /api/jobs/{id}/events` | Read bounded event pages after a cursor; updates include only changed item records |
 | `POST /api/jobs/{id}/items/{item_id}/retry` | Retry one failed item with a fresh baseline |
 | `GET /api/cache`, `POST /api/cache/cleanup`, `DELETE /api/cache`, `DELETE /api/cache/{category}` | Cache statistics, cleanup, and category clearing |
@@ -122,11 +121,15 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 
 | Module | Responsibility |
 |---|---|
-| `api/files.py` | Library browsing, discovery, inspection, metadata save/delete, rename, and cover HTTP endpoints |
-| `api/providers.py` | ComicVine request models, search orchestration, saved-ID verification, candidate evidence, and issue retrieval |
+| `api/files.py` | Library browsing, discovery, metadata save/delete, cover endpoints, request validation, and HTTP response handling |
+| `api/providers.py` | ComicVine request models, HTTP routes, and application-error response mapping |
 | `api/jobs.py` | Durable job creation, listing, item retry, and progress event endpoints |
 | `api/cache.py`, `api/settings.py` | Cache and preference endpoints |
+| `services/application_errors.py` | Framework-independent application errors mapped to HTTP responses at the FastAPI boundary |
 | `services/mapped_paths.py` | Resolve relative paths inside the configured comic root and reject traversal/symlinks |
+| `services/comic_inspection.py` | Inspect mapped archives and apply the existing safe legacy/duplicate metadata repair workflow |
+| `services/rename.py`, `services/move.py` | Rename and Move previews, validation, filesystem operations, and operation-specific rollback |
+| `services/identification_engine.py` | ComicVine identification orchestration, saved-ID/cover verification, candidate evidence, and issue retrieval |
 | `services/archive_safety.py` | Validate archive member names, symlinks, entry counts, and declared expansion costs |
 | `services/archive_inspector.py` | Read CBZ/CBR metadata, page order, cover candidates, and cover images |
 | `services/metadata_contract.py` | Canonical metadata field IDs, labels, XML mappings, editor groups, options, and scalar validation rules |
@@ -144,15 +147,15 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 | `services/series_grouping.py` | Group inspected files by likely series |
 | `services/collection_candidate_evidence.py`, `collected_edition_numbering.py` | Compare collected-edition issue ranges and counts |
 | `services/comicvine_notes.py`, `identification_history.py` | Read saved ComicVine IDs/provenance and retain confirmed series history |
-| `services/auto_run_processor.py` | Backend Auto Run identification, decision, and save pipeline |
+| `services/auto_run_processor.py` | Backend Auto Run pipeline using service-layer inspection, identification, metadata comparison, and save operations; it does not import API routes |
 | `services/job_store.py`, `job_worker.py` | SQLite job persistence, claiming, recovery, sequential processing, and retention |
-| `services/cache_store.py`, `discovery_store.py` | Persistent provider/cover cache and short-lived directory snapshots |
+| `services/cache.py`, `cache_store.py`, `discovery_store.py` | Shared cache instance, SQLite cache implementation, and short-lived directory snapshots |
 | `services/app_settings.py`, `storage_paths.py` | SQLite-backed preferences and canonical persistent paths |
 
 ### Frontend module guide
 
 - `src/main.tsx`: React entry point.
-- `src/App.tsx`: primary application orchestrator. It owns library browsing, selection, editor navigation, identification sessions, settings, rename and Move navigation, pending drafts, missed Auto Run completion detection, and responsive workspace behavior.
+- `src/App.tsx`: primary application orchestrator. It owns library browsing, selection, editor navigation, identification sessions, settings, rename and Move navigation, pending drafts, active-job reconnection, and responsive workspace behavior.
 - `src/MoveWorkspace.tsx`: Move preview/apply work area, per-comic destination overrides, and mapped-folder selection.
 - `src/MetadataEditor.tsx`: single-comic metadata and page editing, proposals, save, clear, discard, and ComicInfo deletion.
 - `src/BulkMetadataEditor.tsx`: sequential per-comic bulk metadata updates.
@@ -279,7 +282,7 @@ The expanded cover comparison ranks the strongest qualifying result first: a com
 
 ## 5. Auto Run lifecycle
 
-Finished-job history retains only the newest terminal run. The Activity Center uses the regular job list, which includes active/queued work plus that one finished run. Startup recovery calls `GET /api/jobs/latest-finished` directly, so it checks exactly the same saved run without paging through job history.
+Finished-job history retains only the newest terminal run. The Activity Center uses the regular job list, which includes active/queued work plus that one finished run. There is no startup missed-completion endpoint or popup. If the browser is closed, the backend job continues and its result remains available in Activity Center history when the user returns.
 
 
 Auto Run is a durable backend job, not a browser-only loop.
@@ -316,9 +319,9 @@ Auto Run fingerprints include the file's device, inode, size, modification time 
 - Auto Run progress events are persisted in SQLite.
 - The Activity Center is the history surface. The Auto Run screen is for the current run only. The Activity Center lists every running operation, including a running Auto Run, in its Active operations section with its current message, elapsed time, and progress percentage/bar. Finished Auto Run jobs appear separately in Auto Run history, which shows saved, unchanged, unmatched, failed, and skipped counts and loads per-comic results on demand from `GET /api/jobs/{job_id}`. Outcome labels reuse the Auto Run workspace's compact status-label styling. Each outcome count is a button that filters the expanded result list for that job; **Show all** clears the filter. Filtering is client-side against the already-loaded snapshot and does not alter durable job history or issue additional requests. The Activity Center does not show aggregate Running, Completed, or Needs attention counters at the top. The job-list endpoint includes aggregate per-outcome counts and is limited to 100 records, returning at most one finished job plus active/queued jobs. Ordinary operation notifications remain browser-session-only and can be dismissed or cleared without affecting durable Auto Run history. Refreshing replaces the Auto Run portion with the server's current snapshot, so stale local copies cannot override backend state.
 
-### Missed completion behavior
+### Browser-closed completion
 
-The app records a browser activity heartbeat in localStorage. When the app is reopened, it compares finished job timestamps with the previous active timestamp and can show the missed-completion notice. The notice reports saved, unchanged, unmatched, and failed results. Unmatched entries can restore their comic paths to the file selection; a missing file must remain an unavailable item rather than being silently restored as a valid selection.
+Closing the browser does not cancel Auto Run. No popup or startup recovery request is shown when a job finishes while the browser is closed. Durable results remain in the Activity Center and can be reviewed when the user returns.
 
 ## 6. Bulk editing, renaming, and editor state
 
@@ -341,7 +344,6 @@ All server-side persistent data is rooted under `/config`.
 | `/config/cache/discovery.sqlite3` | Browse and recursive-discovery snapshots | 10-minute inactivity TTL; maximum 4 browse sessions and 4 discovery sessions |
 | `/config/jobs/jobs.sqlite3` | Durable jobs, job items, snapshots, results, and events | Finished-job retention: 30 days and one job; active/queued jobs exempt |
 | Browser IndexedDB | Cached page-name data keyed by comic path | Browser-local, not part of the server backup |
-| Browser localStorage | Last-active heartbeat and handled missed-completion IDs | Browser-local |
 
 Cache category defaults:
 
@@ -391,7 +393,7 @@ The current workflow resolves the application version from the latest reachable 
 
 The Application CI workflow checks repository integrity, branding, backend tests, frontend tests/build, Compose configuration, and Docker build/publish. A change-detection job skips the Docker job when a push or pull request changes only Markdown files, files under `docs/`, or files under `.github/`; application, dependency, Docker, and other build-context changes still run it. Manual workflow dispatch always runs the Docker job. The repository, branding, backend, frontend, and Compose checks continue to run for documentation-only changes. The Docker job depends on change detection and all five validation jobs.
 
-The frontend test command runs the Node regression suites for identification matching and product provenance, followed by the Playwright browser regression suite and TypeScript/Vite production build. Playwright tests cover Auto Migration settings persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and latest-finished Auto Run startup recovery. API responses are mocked so the browser suite does not depend on ComicVine or an external comic library.
+The frontend test command runs the Node regression suites for identification matching and product provenance, followed by the Playwright browser regression suite and TypeScript/Vite production build. Playwright tests cover Auto Migration settings persistence, unsaved-metadata selection protection, Bulk Edit clear-field confirmation, rename preview/confirmation, and verify startup does not request the removed latest-finished endpoint or show a browser-closed completion popup. API responses are mocked so the browser suite does not depend on ComicVine or an external comic library.
 
 ### Main branch ruleset
 
@@ -402,7 +404,7 @@ The active `Protect Main` ruleset requires pull requests and prevents non-fast-f
 - Do not require login for the current single-user LAN deployment without new approval.
 - Do not preserve arbitrary unknown ComicInfo XML elements or root attributes.
 - Keep Auto Run history in the Activity Center, not on the Auto Run screen.
-- Keep the polished missed-completion notice and its X close control. Do not add bottom Close or Review Results buttons.
+- Do not show a popup for Auto Run completion that occurs while the browser is closed. Keep durable results in Activity Center history, active-run reconnection, and the in-session completion UI.
 - Unsaved metadata warnings must not interfere with Auto Run.
 - ComicInfo save and deletion activities use the same display pattern: show the operation title and progress bar without a redundant changing progress message, then show the resulting archive path on success. Do not display the comic path while the operation is still running.
 - The editor lightbox uses a separately cached high-resolution cover endpoint, not an enlarged thumbnail.
@@ -415,12 +417,12 @@ The active `Protect Main` ruleset requires pull requests and prevents non-fast-f
 | Archive inspection or safety | `archive_inspector.py`, `archive_safety.py`, `mapped_paths.py`, related backend tests |
 | ComicInfo serialization/schema | `comicinfo_xml.py`, schema files, `comicinfo_schema.py`, `test_comicinfo_xml.py` |
 | Metadata save/delete/CBR conversion | `metadata_save.py`, `cbz_writer.py`, `files.py`, save/delete/writer tests |
-| ComicVine search/ranking | `providers.py`, `comicvine.py`, `candidate_ranking.py`, `identification_matching.py` |
+| ComicVine search/ranking | `services/identification_engine.py`, `api/providers.py`, `comicvine.py`, `candidate_ranking.py`, `identification_matching.py` |
 | Cover verification | `cover_hash.py`, `cover_matching.py`, archive inspector tests |
 | Auto Run/recovery/history | `auto_run_processor.py`, `job_store.py`, `job_worker.py`, `api/jobs.py`, `AutoRunModal.tsx` |
 | Activity Center | `ActivityContext.tsx`, `ActivityCenter.tsx`, `App.tsx` |
 | Bulk edit | `BulkMetadataEditor.tsx`, `batchProcessing.ts`, `MetadataEditor.tsx` |
-| Rename | `App.tsx`, `api/files.py`, rename helpers/tests |
+| Rename | `services/rename.py`, `api/files.py`, rename tests |
 | Persistent settings/cache | `app_settings.py`, `cache_store.py`, `discovery_store.py`, `storage_paths.py` |
 | Product identity | `branding.json`, `product_identity.py`, and identity tests |
 
