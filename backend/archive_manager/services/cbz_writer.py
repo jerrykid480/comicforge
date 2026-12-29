@@ -669,6 +669,7 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
         }
         return inspection
     except Exception as exc:
+        temporary.unlink(missing_ok=True)
         if isinstance(exc, CBZWriteError):
             raise
         raise CBZWriteError(f"Unable to repair duplicate ComicInfo.xml safely: {exc}") from exc
