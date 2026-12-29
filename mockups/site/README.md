@@ -18,11 +18,11 @@ The demo is self-contained in `index.html`. CSS, JavaScript, fictional sample da
 - **Narrow screens use a slide-out file drawer** for the same comic list. The Files control opens it. Selecting one comic in Edit closes the drawer; batch workspaces keep it open while multiple comics are selected.
 - **Move follows the production destination workflow.** Each selected comic has its own destination preview and folder picker. Choosing a folder refreshes the preview immediately, and matching selected comics can receive the same destination through the apply-to-series option. Apply is demo-only.
 - **Activity Center** is available from the header, not as a main workspace.
-- **Rename follows the production preview workflow.** It exposes the filename format editor, issue and volume padding, insertable format fields, a generated example, per-comic editable filename stems, and a fixed archive extension. Apply is a demo-only confirmation.
+- **Rename mirrors the production Rename workspace.** It uses the production default format (`{series} #{issue} ({year})`), issue and volume padding defaults, a collapsible format summary/editor, cursor-position field insertion, a live example, a fixed `.cbz` extension, and the production-style header, close action, and footer. Format or padding changes require Refresh Preview. Each row reports Ready, Unchanged, or a validation/conflict error. Editing an individual filename marks it unvalidated until Refresh Preview is used. Settings are labeled demo-only and are not persisted; Apply is a demo-only confirmation.
 
 ## Demo interactions
 
-Metadata tab switching, field editing, Official Series editing/copying, the linked Identify stages, returning a proposal to Edit, persistent wide-screen comic selection, the narrow-screen file drawer, full five-tab Bulk Edit field selection and preview, rename format and filename editing, move destination selection, apply-to-series, and workspace navigation are interactive.
+Metadata tab switching, field editing, Official Series editing/copying, the linked Identify stages, returning a proposal to Edit, persistent wide-screen comic selection, the narrow-screen file drawer, full five-tab Bulk Edit field selection and preview, rename format editing, cursor-position token insertion, live examples, refreshable validation and conflict states, per-comic filename editing, move destination selection, apply-to-series, and workspace navigation are interactive.
 
 All content is fictional and local to the browser session. The demo does not call ComicForge APIs, inspect real archives, save real metadata, rename files, or move files. Buttons that represent production operations only demonstrate the interaction and show a local confirmation.
 
