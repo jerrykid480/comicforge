@@ -916,3 +916,9 @@ The Identify workspace keeps the Stage 2 **Review match** action in the header, 
 The shared **Start** action in the workspace navigation receives a distinct orange highlight only while its existing availability checks allow it to be clicked. This applies consistently to Auto Run, Bulk Edit, Rename, and Move, including the responsive overflow menu and mobile navigation. The highlight is removed automatically when Start becomes disabled or busy. No operation prerequisites, availability rules, or execution behavior change.
 
 **Regression coverage:** Browser workflows assert that Start is enabled and carries the ready-state class when Auto Run, Bulk Edit, Rename, and Move each reach their existing valid start state. The shared component and responsive menu markup remain unchanged beyond the ready-state class.
+
+## Mobile file drawer handle follows the panel
+
+On mobile layouts, the file-selection drawer handle travels horizontally with the drawer edge. Opening the drawer moves the handle to its right edge; closing the drawer returns it to the viewport edge. The existing handle appearance, arrow direction, drawer width, swipe gestures, backdrop, and file-selection behavior remain unchanged.
+
+**Regression coverage:** The mobile Move workflow verifies that the handle center aligns with the drawer's right edge while open and returns to the viewport edge after closing.
