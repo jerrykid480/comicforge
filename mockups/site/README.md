@@ -8,33 +8,44 @@ Save the file, then open it in Chrome, Edge, Firefox, or Safari. It runs locally
 
 The demo is self-contained in `index.html`. CSS, JavaScript, fictional sample data, and responsive layouts are included in that one file.
 
-## Approved workflow represented
+## Intended workflow and layout
 
-- **Edit is the default screen.** There is no separate Home page or Library workspace.
-- **File selection follows the production picker model.** The always-visible library/search sidebar and folder shortcut tabs are removed. Choose files opens a mapped-directory browser with root and parent navigation, refresh, folder entry, file checkboxes, double-click to open one comic, and an explicit Open selected files action. Edit enforces one selected comic; Auto Run, Bulk Edit, Rename, and Move allow multiple selected comics.
-- **Identify is launched from Edit.** It is not a separate main-navigation destination. It opens a linked identification flow for the currently selected comic, guides the user through Series, Issue, and Final Review, then returns the pending match proposal to Edit. Accepting a match does not simulate an archive write.
-- **Metadata tabs are interactive** and contain the supported editable fields from ComicForge's metadata contract: Issue, Credits, Story & Content, Notes & Sources, and Technical & Pages.
-- **Official Series** has separate Edit and Copy Series actions. Edit reveals the Official Series field; Copy transfers the Series value into it.
-- **Auto Run, Bulk Edit, Rename, and Move** use multi-selection through the file picker's checkboxes. Edit remains single-selection.
-- **Move follows the production destination workflow.** Each selected comic has its own destination preview and folder picker. Choosing a folder refreshes the preview immediately, and matching selected comics can receive the same destination through the apply-to-series option. Apply is demo-only.
-- **Activity Center** is available from the header, not as a main workspace.
-- **Rename follows the production preview workflow.** It exposes the filename format editor, issue and volume padding, insertable format fields, a generated example, per-comic editable filename stems, and a fixed archive extension. Apply is a demo-only confirmation.
+- **Edit is the starting workspace.** There is no separate Home or Library workspace.
+- **Identify is linked to Edit.** It opens in the context of one selected comic and returns a pending sample proposal to Edit. Accepting a sample match does not write to an archive.
+- **The file list is persistent on wide screens** and becomes a slide-out drawer on narrow screens. Open files and Open dir use the same mapped-directory sample picker. Edit selects one comic; Auto Run, Bulk Edit, Rename, and Move support multi-selection. Batch workspaces include Select All and Clear Selection, with a 500-comic selection cap.
+- **Edit and Bulk Edit use five metadata groups.** Issue, Credits, Story & Content, Notes & Sources, and Technical & Pages are represented in the demo. Production's Bulk Edit obtains its own group definitions from the backend metadata contract and omits read-only/non-bulk fields.
+- **Auto Run and Identify use two workspace panels.** The demo represents the Current Comic/Activity and Identification Review compositions, including narrow-screen panel switching. Their API-backed workflows remain simulated.
+- **Rename and Move** show sample filename/destination workflows. Their real production validation, settings persistence, archive operations, and path synchronization are not performed by the demo.
+- **Activity Center** is a header-level destination, not a main workspace.
 
 ## Demo interactions
 
-Metadata tab switching, field editing, Official Series editing/copying, the linked Identify stages, returning a proposal to Edit, production-style single/multiple file selection, directory navigation, rename format and filename editing, move destination selection, apply-to-series, and workspace navigation are interactive.
+The HTML provides local interactions for metadata tabs and per-comic draft fields, rich-text Summary, page metadata, cover replacement staging with local image preview, image decoding/type/size checks and drag-and-drop, Official Series Edit/Copy, field-level Identify proposals, two-panel candidate/review flow with active-comic-specific sample series and issue catalogs, stylized cover placeholders (not real cover art), grid/list and filtering, nested sample file selection, 100-result file-list pages, inspected status labels, responsive file drawer, keyboard file navigation, Bulk Edit field selection/blank-clear confirmation/per-comic progress, Auto Run mode configuration and simulated processing/retry, Rename format and filename editing with local sample filename updates, Move remembered/nested destinations with confirmation and sample result rows, and Activity Center operation filters, per-comic Auto Run outcome counts/filters, expandable operation details, simulated active-job progress bars, and elapsed/finished durations.
 
-All content is fictional and local to the browser session. The demo does not call ComicForge APIs, inspect real archives, save real metadata, rename files, or move files. Buttons that represent production operations only demonstrate the interaction and show a local confirmation.
+These are prototype interactions only. The file list and all comic data are fictional and fixed in the HTML. The demo does not call ComicForge APIs, open or inspect real archives, perform ComicVine searches, save metadata, start background Auto Run jobs, rename real files, move real files, or persist settings. Rename and Move can update the fictional in-page sample state to demonstrate their result views. All progress, validation, and results shown for those operations are local simulations. Buttons representing production operations must be understood as demonstrations, not successful real operations.
+
+
+### Reference cover artwork
+
+The Identify sample now displays real reference covers where an exact sample match is available: Batman #404, Uncanny X-Men #141, Astonishing X-Men #1, Saga Volume One, The Sandman #1, and Daredevil #227. These images are loaded from their original external image hosts, not bundled with the HTML. An internet connection is required, and hosts may block hotlinking. If an image cannot load, the card falls back to its labelled typographic placeholder. Other candidate records intentionally keep placeholders rather than showing unrelated cover art.
+
+Image source pages:
+- Batman #404: [DC Comics](https://www.dc.com/characters/batman)
+- Uncanny X-Men #141: [HipComic listing](https://www.hipcomic.com/listing/the-x-men-141-1981-gd-vg-signed-by-chris-claremont/15650634)
+- Astonishing X-Men #1: [MyComicShop listing](https://www.mycomicshop.com/search?TID=519041)
+- Saga Volume One: [Saga cover reference](https://getwallpapers.com/collection/saga-comic-wallpaper)
+- The Sandman #1: [Bloody Disgusting cover feature](https://bloody-disgusting.com/news/3251470/visions-of-horror-dave-mckeans-cover-for-the-sandman-1/)
+- Daredevil #227: [Comicmaniacs cover feature](https://comicmaniacsgr.blogspot.com/2018/10/daredevil-born-again-frank-miller.html)
+
+## Production parity status
+
+The demo has not yet been verified as production-parity. The current comparison and outstanding gaps are tracked in [WORKSPACE_PARITY_AUDIT.md](WORKSPACE_PARITY_AUDIT.md). Production React components, controllers, API contracts, and project decisions remain authoritative for behavior.
 
 ## Responsive principles
 
 1. One semantic interface and component model serves wide and narrow layouts.
 2. Edit and Identify remain a connected single-comic workflow.
-3. File selection is shared by the workspaces, with single-selection behavior in Edit and multi-selection behavior in Auto Run, Bulk Edit, Rename, and Move.
-4. File browsing is a modal mapped-directory picker on wide and narrow screens, not a persistent library or comic-tab sidebar.
-5. Narrow screens prioritize one task surface at a time. The file picker remains a focused overlay instead of a squeezed sidebar.
-6. Touch targets, spacing, and content width are designed for phones rather than scaled down from desktop.
-
-## Local use
-
-If the download link does not start a download, open [index.html](./index.html), use GitHub's **Download raw file** control, save it, and open the saved file in your browser.
+3. The comic list remains visible beside the workspace on wide screens and slides out on narrow screens.
+4. Edit uses single selection; Auto Run, Bulk Edit, Rename, and Move use multi-selection.
+5. Auto Run and Identify preserve their production two-panel compositions, with narrow-screen panel navigation. The single-panel workspaces do not add unnecessary panel navigation.
+6. The demo must remain honest about operations that are simulated rather than connected to production services.
