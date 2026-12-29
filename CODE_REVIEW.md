@@ -870,3 +870,14 @@ The completed Bulk Edit view previously replaced its footer actions with a Done 
 
 
 **CI regression follow-up, 2026-12-29:** Application CI #2357 on the initial Identify revision exposed three stale browser assertions in the existing end-to-end suite, reproduced identically on Node 22 and Node 26. The desktop assertion used a non-exact accessible heading name and matched both the panel title and the Activity subheading. The multi-comic proposal fixture asserted that an issue image existed but omitted image data from its mocked ComicVine issue. The mobile test still expected the pre-rebuild panel label, context strip, and collapsible Activity button. Corrected the tests to use exact heading matching, provide a cover URL in the issue fixture, and assert the new stable panel/component IDs and always-visible Activity display. No production workflow behavior was changed in this follow-up. The corrected revision requires a fresh full Application CI run before merge.
+
+
+## Rename mockup-led rebuild review, in progress
+
+**Scope:** Replace the legacy embedded-modal presentation registered as `rename-preview` with the one-panel composition in `mockups/site/index.html`. Do not move API requests, settings persistence, preview/apply orchestration, confirmation, Activity, or path synchronization into the display component.
+
+**Implementation risks:** Preserve the App-owned preview request counter so stale responses cannot overwrite a newer preview. Manual filename edits must remain invalid until Refresh Preview validates them again. Start must remain disabled while any preview row is invalid, while no changed row is ready, or while an operation is busy. Apply-time conflicts must continue to return an updated preview for review. Preserve extension handling, unchanged rows, and disabled filename inputs for rows without a usable source filename.
+
+**Regression gates:** Desktop and mobile browser workflows must verify one-panel shell composition, collapsed and expanded settings, token insertion, manual filename overrides, preview refresh, explicit confirmation, apply payload, and navigation locking through path synchronization. Full Application CI and repository integrity checks are required before merge.
+
+**Cleanup boundary:** Remove only Rename-exclusive modal selectors and obsolete presentation wrappers after repository-wide reference checks. Retain shared modal styles used elsewhere and all existing API/backend/archive behavior.
