@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `8b4c592048dd687d36e5290348eb0eaea5204069`. Phases 5 and 6 are complete in merged PRs #514 and #515.  
-**Reviewed:** 2026-12-29 (America/Phoenix), after PR #516.  
+**Current baseline:** `main` at `1cb6bb4e8b28f113b0555adb32492e2f6e180dfb`. Phases 5 and 6 are complete in merged PRs #514 and #515.  
+**Reviewed:** 2026-12-29 (America/Phoenix), after PR #520.  
 **Purpose:** Describe the implemented system. Verify `main` and source before relying on details that may change.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
