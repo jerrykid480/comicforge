@@ -1,10 +1,10 @@
-# Post-upgrade engineering review, 2026-12-27
+# Post-upgrade engineering review and implementation record
 
-**Status: Research complete; owner-approved findings 1, 2, and 6 implemented in PR #409.** Subsequent focused fixes were also reviewed and merged in PRs #401, #402, #410, and #411. Remaining recommendations are not authorization for implementation; see ROADMAP.md.
+**Original review:** 2026-12-27. The findings below preserve the evidence and decisions from that review; they are historical unless explicitly updated by a later implementation record.
 
-**Repository baseline:** `main` at `7253463983e5ad625d40c625c31c1fed3fb407b2`. The open pull-request list was empty, including Dependabot PRs. The frontend dependency graph is locked in `frontend/package-lock.json`; the backend has compatible version ranges in `backend/pyproject.toml` and `backend/requirements.txt`, but no committed lock file.
+**Original review baseline:** `main` at `7253463983e5ad625d40c625c31c1fed3fb407b2`. At that time, the open PR list was empty. The frontend dependency graph was locked in `frontend/package-lock.json`; backend dependencies used compatible version ranges without a committed lock file.
 
-**Current verification context:** `main` is at `94a86543517d8efb99c4cfc143cd5d598b19aafc`. Post-merge Application CI run [#52133929780](https://github.com/jerrykid480/comicforge/actions/runs/52133929780) completed successfully on that exact commit, with all 12 jobs passing. The open PR list was empty when checked on 2026-12-27. The actual image deployed by the owner cannot be established from repository state alone.
+**Current repository verification:** `main` is at `8b4c592048dd687d36e5290348eb0eaea5204069`. Phase 6 is complete in PR #515. Its PR Application CI run [#2551](https://github.com/jerrykid480/comicforge/actions/runs/52634822800) passed all 10 jobs; post-merge run [#2552](https://github.com/jerrykid480/comicforge/actions/runs/52635637034) passed all 10 jobs. The documentation-only Phase 7 status correction in PR #516 passed run [#2553](https://github.com/jerrykid480/comicforge/actions/runs/52637007162), and post-merge documentation run #2554 passed. The actual image deployed by the owner cannot be established from repository state alone.
 
 ## ComicInfo save reconstruction review, 2026-12-27
 
@@ -795,7 +795,7 @@ The Copy Series action was changed from its original button beside the Official 
 
 **Observed duplication:** Application, provider cache, Discovery, and Jobs connection methods independently opened SQLite connections with the same 30-second timeout, `sqlite3.Row` row factory, and 30,000-millisecond busy timeout. The application settings, ComicVine history, and Move history services already share the application database connection function.
 
-**Root-cause and boundary review:** The duplicated setup is limited to those three common options. The stores intentionally differ after connection creation: provider cache enables WAL and requests incremental auto-vacuum during initialization; however, because WAL is enabled first, SQLite reports effective `PRAGMA auto_vacuum=0` (NONE) on a fresh database. This pre-existing ordering is outside Phase 3 and remains unchanged. Discovery enables WAL and foreign keys; Jobs enables WAL, foreign keys, and `synchronous=FULL`; the application database enables WAL during explicit schema initialization. Each store owns its path, schema lifecycle, locks, connection scope, and transaction behavior. Discovery and Jobs use explicit transaction boundaries, including `BEGIN IMMEDIATE`, that must not move into a generic helper.
+**Root-cause and boundary review at the Phase 3 baseline:** The duplicated setup is limited to those three common options. At that time, provider-cache initialization enabled WAL before requesting incremental auto-vacuum, leaving fresh databases at `NONE`. That behavior was subsequently corrected in PR #378, which configures auto-vacuum before WAL and verifies fresh and existing WAL databases. The current initialization order is documented in `ARCHITECTURE.md` and `docs/DATA_MODEL.md`. Discovery enables WAL and foreign keys; Jobs enables WAL, foreign keys, and `synchronous=FULL`; the application database enables WAL during explicit schema initialization. Each store owns its path, schema lifecycle, locks, connection scope, and transaction behavior. Discovery and Jobs use explicit transaction boundaries, including `BEGIN IMMEDIATE`, that must not move into a generic helper.
 
 **Chosen approach:** Add `services/database.py` with one `connect_database(path)` function that opens the supplied path using the common timeout, sets `sqlite3.Row`, and applies the common busy timeout. Application, cache, Discovery, and Jobs connection functions delegate to it, then apply their existing store-specific PRAGMAs unchanged. The application settings, identification-history, and Move-history services continue to use `connect_application_database()`, which delegates to the shared helper while retaining application path selection and initialization ownership.
 
@@ -1067,3 +1067,12 @@ The Phase 6 implementation consolidates the backend-owned application values tha
 - No OpenAPI generation, dependencies, database schema changes, or existing response-shape changes were introduced.
 
 Regression coverage verifies the contract payload, allowed and rejected padding values across all request boundaries, preserved defaults, cover-cache fingerprint reuse, and the service/API dependency boundary. Full CI is required before merge.
+
+
+## Phase 6, shared application contract, 2026-12-29
+
+**Status: Complete in merged PR #515.** The backend owns the 500-item limit, Rename defaults/padding choices, and Auto Run job/item status sets through services/app_contract.py, services/job_contract.py, and GET /api/app-contract. The frontend consumes a typed contract with an offline fallback. Rename padding validation is consistent across settings, request models, and service execution. Cover-preview ETags and local cover-hash cache keys share services/file_fingerprint.py and perform no additional archive-content reads.
+
+The implementation preserves existing API response shapes, database schema, workspace action ownership, and job lifecycle behavior. No OpenAPI code generation or new dependency was added.
+
+**Verification:** PR Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, Node 22/26 frontend and browser suites, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2552 passed; Docker publish succeeded and the post-merge smoke-test step was skipped by workflow design. main was subsequently verified at 8b4c592048dd687d36e5290348eb0eaea5204069 after PR #516.
