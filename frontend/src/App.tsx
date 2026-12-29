@@ -2436,7 +2436,7 @@ function AppContent() {
                       },
                     }}
                   />
-                </div>                </>
+                </div>
               )
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Choose comics to edit</strong><span>Open comic archives, then select a comic from the file list to inspect its cover and embedded metadata.</span></div>
