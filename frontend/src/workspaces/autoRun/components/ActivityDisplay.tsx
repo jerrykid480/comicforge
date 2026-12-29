@@ -26,7 +26,10 @@ export interface ActivityDisplayProps {
 function isJobItem(value: unknown): value is AutoRunJobItem {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
-  return typeof item.id === "number" && typeof item.path === "string" && typeof item.status === "string";
+  return typeof item.id === "number"
+    && typeof item.path === "string"
+    && typeof item.status === "string"
+    && (item.error === undefined || item.error === null || typeof item.error === "string");
 }
 
 function isCounts(value: unknown): value is AutoRunResultCounts {
