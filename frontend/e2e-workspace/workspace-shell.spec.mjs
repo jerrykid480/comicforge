@@ -106,4 +106,8 @@ test("single-panel workspaces do not show panel navigation", async ({ page }) =>
   await expect(shell.getByRole("tabpanel")).toHaveCount(1);
   await expect(shell.getByRole("tablist")).toHaveCount(0);
   await expect(shell.getByRole("tabpanel")).toBeVisible();
+  const columns = await shell.locator(".workspace-shell__panel-viewport").evaluate(
+    (element) => getComputedStyle(element).gridTemplateColumns,
+  );
+  expect(columns.trim().split(/\\s+/)).toHaveLength(1);
 });
