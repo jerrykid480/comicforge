@@ -27,6 +27,10 @@ test("approved workspace definitions preserve panel and component composition", 
     ["activity"],
   ]);
   const identify = getWorkspaceDefinition("identify");
+  assert.deepEqual(identify.panels.map((panel) => panel.label), [
+    "Current Comic and Activity",
+    "Identification Review",
+  ]);
   assert.deepEqual(identify.panels.map((panel) => panel.id), [
     "identify-panel-current-activity",
     "identify-panel-review",
