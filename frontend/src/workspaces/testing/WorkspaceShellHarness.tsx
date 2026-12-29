@@ -10,6 +10,10 @@ function FirstPanel() {
         Increment {count}
       </button>
       <div data-testid="swipe-surface" style={{ minHeight: 48, padding: 12 }}>Swipe surface</div>
+      <input data-testid="swipe-input" aria-label="Swipe test input" defaultValue="Editable value" />
+      <div data-testid="nested-scroll" data-workspace-no-swipe style={{ height: 100, overflow: "auto" }}>
+        <div style={{ width: 700, height: 180 }}>Nested scrollable content</div>
+      </div>
       <div style={{ height: 1100, padding: 12 }}>Scrollable panel content</div>
     </>
   );
