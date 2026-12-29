@@ -16,11 +16,7 @@ import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
 import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 import { WorkspaceRenderer } from "./workspaces/shell/WorkspaceRenderer";
 import { getWorkspaceDefinition } from "./workspaces/workspaceDefinitions";
-import { IDENTIFY_COMPONENT_REGISTRY } from "./workspaces/identify/identifyComponentRegistry";
-import { BULK_EDIT_COMPONENT_REGISTRY } from "./workspaces/bulkEdit/bulkEditComponentRegistry";
-import { RENAME_COMPONENT_REGISTRY } from "./workspaces/rename/renameComponentRegistry";
-import { MOVE_COMPONENT_REGISTRY } from "./workspaces/move/moveComponentRegistry";
-import { EDIT_COMPONENT_REGISTRY } from "./workspaces/edit/editComponentRegistry";
+import { WORKSPACE_COMPONENT_REGISTRY } from "./workspaces/workspaceComponentCatalog";
 
 
 type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
@@ -2351,7 +2347,7 @@ function AppContent() {
         <div className="identify-workspace">
               <WorkspaceRenderer
                 definition={getWorkspaceDefinition("identify")}
-                registry={IDENTIFY_COMPONENT_REGISTRY}
+                registry={WORKSPACE_COMPONENT_REGISTRY}
                 componentContext={{
               activeResult, coverPreviewRevision, issueSearchNumber, identifyBusy, identifyError, identifyLog,
               identifyStage, setIdentifyStage, comicVineRateWait, activityOpen, setActivityOpen, seriesSearchQuery, setSeriesSearchQuery,
@@ -2378,7 +2374,7 @@ function AppContent() {
                 <div className="edit-workspace">
                   <WorkspaceRenderer
                     definition={getWorkspaceDefinition("edit")}
-                    registry={EDIT_COMPONENT_REGISTRY}
+                    registry={WORKSPACE_COMPONENT_REGISTRY}
                     showPanelHeadings={false}
                     header={
                       <div className="column-heading detail-heading">
@@ -2521,7 +2517,7 @@ function AppContent() {
         /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > MAX_BULK_COMIC_ITEMS ? "All bulk comic actions support up to 500 comics at a time. Reduce the selection to continue." : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
         <WorkspaceRenderer
           definition={getWorkspaceDefinition("bulk-edit")}
-          registry={BULK_EDIT_COMPONENT_REGISTRY}
+          registry={WORKSPACE_COMPONENT_REGISTRY}
           showPanelHeadings={false}
           componentContext={{
             embedded: true,
@@ -2559,7 +2555,7 @@ function AppContent() {
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
         <WorkspaceRenderer
           definition={getWorkspaceDefinition("rename")}
-          registry={RENAME_COMPONENT_REGISTRY}
+          registry={WORKSPACE_COMPONENT_REGISTRY}
           showPanelHeadings={false}
           componentContext={{
             format: renameFormat,
@@ -2597,7 +2593,7 @@ function AppContent() {
       ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div> : <div className="workspace-tool-content">
         <WorkspaceRenderer
           definition={getWorkspaceDefinition("move")}
-          registry={MOVE_COMPONENT_REGISTRY}
+          registry={WORKSPACE_COMPONENT_REGISTRY}
           showPanelHeadings={false}
           componentContext={{
             paths: selectedBulkPaths,
