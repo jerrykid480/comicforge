@@ -1120,7 +1120,7 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
 
   const workspace = page.locator(".identify-workspace");
   await expect(workspace).toBeVisible();
-  await expect(workspace.getByRole("heading", { name: "COMICVINE IDENTIFICATION" })).toBeVisible();
+  await expect(workspace.locator(".identify-head .eyebrow")).toHaveText("COMICVINE IDENTIFICATION");
   await expect(page.getByRole("dialog", { name: "Identify comic" })).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeVisible();
   await expect(page.locator(".metadata-editor")).toHaveCount(0);
