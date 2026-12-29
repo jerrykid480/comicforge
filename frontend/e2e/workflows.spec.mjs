@@ -2186,6 +2186,10 @@ test("mobile Move waits for file selection before opening its existing workspace
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, { secondComic: true });
   await openComics(page, [comicPath, secondComicPath]);
+  const handle = page.locator(".mobile-file-drawer-handle");
+  const initialHandleBox = await handle.boundingBox();
+  expect(initialHandleBox).not.toBeNull();
+  const closedHandleCenter = initialHandleBox.x + initialHandleBox.width / 2;
   const nav = page.locator(".mobile-bottom-nav");
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
@@ -2195,7 +2199,6 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.locator(".mobile-file-drawer-backdrop")).toBeVisible();
 
   const drawer = page.locator(".selected-files-panel");
-  const handle = page.locator(".mobile-file-drawer-handle");
   await expect.poll(async () => {
     const drawerBox = await drawer.boundingBox();
     const handleBox = await handle.boundingBox();
@@ -2209,7 +2212,9 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect.poll(async () => {
     const handleBox = await handle.boundingBox();
-    return handleBox ? Math.abs(handleBox.x + handleBox.width / 2) : Number.POSITIVE_INFINITY;
+    return handleBox
+      ? Math.abs(handleBox.x + handleBox.width / 2 - closedHandleCenter)
+      : Number.POSITIVE_INFINITY;
   }).toBeLessThan(2);
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
