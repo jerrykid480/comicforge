@@ -35,10 +35,10 @@ Production workspace composition is defined by `frontend/src/workspaces/workspac
 1. Rebuild Edit's visible identity and metadata information around the production editor contract, including page and cover controls, proposal and pending-draft states.
 2. Rebuild Identify's candidate and issue review displays with cover-bearing sample data, evidence, filtering/layout controls, and activity states.
 3. Rebuild Auto Run as the production two-panel configuration/running/completed flow, including simulated lifecycle and retry states.
-4. Align Bulk Edit to the production `bulk_groups` contract and add clear confirmation, progress, per-file outcomes, and accurate demo-only completion.
+4. Bulk Edit's group order, tab labels, and 38 editable fields now match the production `bulk_groups` contract. Add selected-blank clear confirmation, batch progress, per-file outcomes, and accurate demo-only completion.
 5. Keep Rename's production presentation but make all format, preview, conflict, and confirmation transitions internally consistent and explicitly simulated.
 6. Rebuild Move's nested folder browsing, preview validation states, pending-change guard, confirmation, and completed-result presentation with sample data.
-7. Expand Activity Center and shared file selection to represent production information and interaction states.
+7. Expand Activity Center. Shared file selection now has Open files/Open dir, Select All/Clear Selection, 500-item selection limits, and the correct single/multi-selection distinction; remaining gaps are listed above.
 8. Keep the README truthful: this single-file demo cannot inspect or modify real files, call ComicForge APIs, or run background jobs.
 
 ## Verification boundary
