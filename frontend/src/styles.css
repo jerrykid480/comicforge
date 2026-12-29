@@ -2257,3 +2257,14 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .issue-browser-item small { grid-column:2; }
   .issue-browser-item>img { width:38px; height:52px; }
 }
+
+/* Keep issue cover, issue number, description, date, and selection mark in a stable row layout. */
+.issue-browser-item { grid-template-columns:48px minmax(0,1fr) 18px; grid-template-rows:auto auto auto; }
+.issue-browser-item>img { grid-column:1; grid-row:1 / 4; }
+.issue-browser-item>strong { grid-column:2; grid-row:1; }
+.issue-browser-item>span { grid-column:2; grid-row:2; }
+.issue-browser-item>small { grid-column:2; grid-row:3; }
+.issue-browser-item>svg { grid-column:3; grid-row:1 / 4; }
+@container (max-width:390px) {
+  .issue-browser-item { grid-template-columns:42px minmax(0,1fr) 16px; }
+}
