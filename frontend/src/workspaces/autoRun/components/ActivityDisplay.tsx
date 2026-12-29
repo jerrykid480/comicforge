@@ -23,6 +23,12 @@ export interface ActivityDisplayProps {
   readonly onRetry: (item: AutoRunJobItem) => void;
 }
 
+function isJobItem(value: unknown): value is AutoRunJobItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "number" && typeof item.path === "string" && typeof item.status === "string";
+}
+
 function isCounts(value: unknown): value is AutoRunResultCounts {
   if (!value || typeof value !== "object") return false;
   const counts = value as Record<string, unknown>;
@@ -41,6 +47,7 @@ export function isActivityDisplayProps(value: unknown): value is ActivityDisplay
     && typeof props.isDryRun === "boolean"
     && isCounts(props.counts)
     && Array.isArray(props.failedItems)
+    && props.failedItems.every(isJobItem)
     && (typeof props.retryingItemId === "number" || props.retryingItemId === null)
     && typeof props.onRetry === "function";
 }
