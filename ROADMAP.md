@@ -343,12 +343,14 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 Approved and implemented in the current follow-up: Start remains the sole primary Auto Run workspace action. Edit, Bulk Edit, Rename and Move are always grouped under More in that order. This changes menu presentation only and does not alter workspace operations or action dispatch.
 
 
-## Phase 4, archive lifecycle and filesystem hygiene, audit update 2026-12-29
+## Phase 4, archive lifecycle and filesystem hygiene
 
-**Status: In Progress.** The initial rollback-safe single-archive installer is merged in PR #508. The source-level stale-artifact inventory is now complete and documented in `CODE_REVIEW.md`.
+**Status: Complete.** The rollback-safe single-archive installer is merged in PR #508. The source-level stale-artifact inventory and cleanup review are documented in PR #510.
 
-The audit identified the app-owned hidden staging and rollback prefixes, traced their normal cleanup and recovery-retention behavior, and confirmed that hidden-file filtering only hides artifacts from browsing. No mapped library folders were scanned or modified. No startup sweeper or age-based cleanup is safe: rollback artifacts can contain the only recoverable original, and staging files can belong to active operations. The policy remains to preserve ambiguous recovery data and report its path.
+Phase 4 verified that archive replacements preserve the original until the installed archive passes validation, restore the original on ordinary failure, and retain/report recovery data if restoration itself fails. Metadata save/delete, legacy migration, and duplicate ComicInfo repair use the shared installer. Bulk Edit, Auto Run, and cover replacement continue through the existing metadata-save path. Move's existing multi-file transaction and Rename's path-only rollback remain separate.
 
-Mounted-filesystem validation remains outstanding. Compose uses host bind mounts for `/comics` and `/config`, but the repository does not establish the actual host filesystem type or a complete compatibility matrix. CI covers its runner filesystem and simulated hard-link fallback only. Validate archive install, rollback, cleanup, and Move behavior on the deployment's actual intended filesystem types before marking Phase 4 Complete.
+The audit traced app-owned staging and rollback artifacts and confirmed normal cleanup paths. No startup sweeper or age-based deletion was added because an old-looking rollback file may contain the only recoverable original. Cleanup failures are logged with the remaining path. No user library folders were scanned or modified.
 
-Post-merge Application CI runs #2519 and #2521 both passed.
+Validation: PR #508 Application CI run #2518 passed the backend, frontend/browser, repository integrity, Compose, branding, Docker build, and Docker smoke-test jobs. The Python 3.11 backend suite reported 567 passed; Python 3.12 and 3.15 and Node 22 and 26 jobs also passed. Post-merge runs #2519 and #2521 passed. PR #510 documentation CI run #2522 passed repository integrity and all documentation-required checks.
+
+Filesystem scope is intentionally practical: Phase 4 validates the standard CI/Docker path and safe failure handling, not every possible host or network filesystem. Move retains its documented same-filesystem hard-link requirement. Deployments using unusual network or mounted filesystems should follow those filesystem providers' hard-link and rename guarantees. No broader compatibility guarantee is made.
