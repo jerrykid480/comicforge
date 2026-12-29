@@ -1727,7 +1727,8 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await picker.getByRole("button", { name: "Batman", exact: true }).click();
   await picker.getByRole("button", { name: "Use this folder" }).click();
 
-  await expect(workspace.getByText("Batman → Batman")).toBeVisible();
+  await expect(workspace.getByText("Batman → No saved destination")).toBeVisible();
+  await expect(workspace.getByText("Proposed path: Batman/Batman 001.cbz")).toBeVisible();
   const moveButton = await workspaceOptionLocator(page, "Start");
   await expect(moveButton).toBeEnabled();
   await moveButton.click();
