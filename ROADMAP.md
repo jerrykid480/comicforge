@@ -30,7 +30,7 @@
 
 **Phase 3 Auto Run pilot, this PR:** Register the real `current-comic`, `identification-stages`, and `activity` React components. Started and completed jobs use the shared two-panel shell, while the pre-run configuration remains intact. Preserve Auto Run job lifecycle ownership, Activity Center progress ownership, and the existing App navigation lock. Add desktop and narrow-screen integration coverage.
 
-**Phase status:** Phase 1 and Phase 2 merged. Phase 3 Auto Run and Phase 4 Identify are merged and post-merge verified. Phase 5 single-panel migrations are underway: Bulk Edit merged and passed post-merge Application CI run #2296 in PR #475; Rename is in progress in PR #476; Move and Edit remain pending.
+**Phase status:** Phase 1 and Phase 2 merged. Phase 3 Auto Run and Phase 4 Identify are merged and post-merge verified. Phase 5 single-panel migrations are underway: Bulk Edit merged and passed post-merge Application CI run #2296 in PR #475; Rename merged in PR #476 and post-merge Application CI run #2300 passed; Move is in progress in PR #477; Edit remains pending.
 
 ## Workspace navigation follow-up
 
@@ -360,4 +360,9 @@ PR #473 merged as e26d772. Post-merge Application CI run #52418764830 passed, in
 
 **Phase 5, Bulk Edit:** PR #475 merged as `7b81773`; post-merge Application CI run #2296 passed. The existing `BulkMetadataEditor` uses the registered `bulk-editor` display unit and shared single-panel shell. Its five metadata tabs remain internal, with field-selection semantics, blank-field clearing confirmation, batch API calls, progress, per-file results, and App-owned selection/save callbacks preserved.
 
-**Phase 5, Rename in PR #476:** Extract the existing Rename workspace presentation into the registered `rename-preview` display unit and shared single-panel shell. Keep settings state and all preview/apply orchestration in App. Preserve the filename format editor and token insertion, live example, per-file overrides, server validation/conflict checks, confirmation, Activity reporting, selected-path synchronization, and page-name updates. No backend or archive behavior changes.
+**Phase 5, Rename:** PR #476 merged as `b7060b8`; post-merge Application CI run #2300 passed. The registered `rename-preview` display uses the shared single-panel shell, with settings state and preview/apply orchestration retained in App. The filename format editor, token insertion, live example, per-file overrides, validation, confirmation, Activity reporting, selected-path synchronization, and page-name updates remain unchanged.
+
+
+**Phase 5, Rename:** PR #476 merged as `b7060b8`; post-merge Application CI run #2300 passed all jobs.
+
+**Phase 5, Move in PR #477:** Register the Move workspace in the shared single-panel shell and extract its presentation into the reusable `MoveDestinationsDisplay`. Keep preview/apply API orchestration, directory browsing, confirmation, Activity reporting, selected-path synchronization, rollback, and archive operations in the existing Move controller. Choosing a folder continues to trigger automatic preview refresh. Add an opt-in folder-picker checkbox to apply that folder to all selected comics with the same saved ComicInfo.xml Series value. No backend or archive API changes.

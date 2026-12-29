@@ -6,7 +6,6 @@ import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuA
 import { createMenuContextHistory } from "./navigation/menuContextHistory";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
 import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
-import MoveWorkspace from "./MoveWorkspace";
 import StartButton from "./components/actions/StartButton";
 import AutoRunModal from "./AutoRunModal";
 import { fetchComicVineIssueMetadata, identifyCrossVolume, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
@@ -20,6 +19,7 @@ import { getWorkspaceDefinition } from "./workspaces/workspaceDefinitions";
 import { IDENTIFY_COMPONENT_REGISTRY } from "./workspaces/identify/identifyComponentRegistry";
 import { BULK_EDIT_COMPONENT_REGISTRY } from "./workspaces/bulkEdit/bulkEditComponentRegistry";
 import { RENAME_COMPONENT_REGISTRY } from "./workspaces/rename/renameComponentRegistry";
+import { MOVE_COMPONENT_REGISTRY } from "./workspaces/move/moveComponentRegistry";
 
 
 type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
@@ -2651,17 +2651,24 @@ function AppContent() {
             onClose: () => { setRenameOpen(false); returnToEditWorkspace(); },
           }}
         />
-      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div> : <div className="workspace-tool-content"><MoveWorkspace
-          paths={selectedBulkPaths}
-          pendingCount={selectedPendingMetadataCount}
-          onClose={returnToEditWorkspace}
-          onMoved={handleMovedComics}
-          startRequest={workspaceStartRequest}
-          refreshRequest={workspaceRefreshRequest}
-          onStartAvailabilityChange={setWorkspaceStartDisabled}
-          onRefreshAvailabilityChange={setWorkspaceRefreshDisabled}
-          onOperationBusyChange={handleWorkspaceOperationBusyChange}
-        /></div>}
+      ) : <div className="workspace-tool-empty"><FileArchive size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to rename" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Rename could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Rename uses saved metadata fields to build filenames. Save or reject the pending changes for the selected comics, then open Rename again." : "Try opening Rename again."}</span></div>}</div> : <div className="workspace-tool-content">
+        <WorkspaceRenderer
+          definition={getWorkspaceDefinition("move")}
+          registry={MOVE_COMPONENT_REGISTRY}
+          showPanelHeadings={false}
+          componentContext={{
+            paths: selectedBulkPaths,
+            pendingCount: selectedPendingMetadataCount,
+            onClose: returnToEditWorkspace,
+            onMoved: handleMovedComics,
+            startRequest: workspaceStartRequest,
+            refreshRequest: workspaceRefreshRequest,
+            onStartAvailabilityChange: setWorkspaceStartDisabled,
+            onRefreshAvailabilityChange: setWorkspaceRefreshDisabled,
+            onOperationBusyChange: handleWorkspaceOperationBusyChange,
+          }}
+        />
+      </div>}
           </section>
         </section>
         <nav ref={mobileWorkspaceNavRef}

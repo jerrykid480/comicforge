@@ -8,6 +8,7 @@ const {
 } = require("../.test-build/workspace/workspaceDefinitions.js");
 const { WORKSPACE_COMPONENT_IDS } = require("../.test-build/workspace/workspaceTypes.js");
 const { isRenamePreviewDisplayProps } = require("../.test-build/workspace/rename/types.js");
+const { isMoveWorkspaceProps } = require("../.test-build/workspace/move/types.js");
 const {
   defineWorkspaceComponent,
   createWorkspaceComponentRegistry,
@@ -30,6 +31,7 @@ test("approved workspace definitions preserve panel and component composition", 
     assert.equal(getWorkspaceDefinition(id).panels.length, 1, `${id} remains a one-panel workspace`);
   }
   assert.deepEqual(getWorkspaceDefinition("bulk-edit").panels.map((panel) => panel.componentIds), [["bulk-editor"]]);
+  assert.deepEqual(getWorkspaceDefinition("move").panels.map((panel) => panel.componentIds), [["move-destinations"]]);
   assert.deepEqual(getWorkspaceDefinition("rename").panels.map((panel) => panel.componentIds), [["rename-preview"]]);
   assert.equal(WORKSPACE_COMPONENT_IDS.length, 10);
 });
@@ -111,4 +113,19 @@ test("Rename display contract accepts nullable server preview fields and rejects
   };
   assert.equal(isRenamePreviewDisplayProps(props), true);
   assert.equal(isRenamePreviewDisplayProps({ ...props, preview: [{ ok: true }] }), false);
+});
+
+
+test("Move workspace component contract validates workflow callbacks and selection", () => {
+  const props = {
+    paths: ["Batman 001.cbz", "Batman 002.cbz"],
+    pendingCount: 0,
+    onClose() {},
+    onMoved() {},
+    startRequest: 0,
+    refreshRequest: 0,
+  };
+  assert.equal(isMoveWorkspaceProps(props), true);
+  assert.equal(isMoveWorkspaceProps({ ...props, paths: ["Batman 001.cbz", 42] }), false);
+  assert.equal(isMoveWorkspaceProps({ ...props, onMoved: null }), false);
 });
