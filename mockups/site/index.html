@@ -62,10 +62,10 @@
 .rename-format-chevron{flex:0 0 auto;color:var(--muted);font-size:17px}
 .rename-format-editor{display:grid;gap:12px;margin-top:10px;padding:13px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .rename-format-editor .metadata-editor-field{display:flex;min-width:0;flex-direction:column;gap:6px;color:var(--muted);font-size:11px}
-.rename-format-editor .metadata-editor-field input,.rename-format-editor .metadata-editor-field select{width:100%;min-height:38px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;color:var(--text);background:var(--bg);font:12px inherit}
+.rename-format-editor .metadata-editor-field input,.rename-format-editor .metadata-editor-field select{width:100%;min-height:38px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;color:var(--text);background:var(--bg);font:12px "DM Sans",sans-serif}
 .rename-padding-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .rename-field-tokens{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0;color:var(--muted);font-size:11px}
-.rename-field-token{padding:5px 9px;border:1px solid var(--line);border-radius:6px;color:var(--text);background:var(--panel);font:600 11px inherit;cursor:pointer}
+.rename-field-token{padding:5px 9px;border:1px solid var(--line);border-radius:6px;color:var(--text);background:var(--panel);font:600 11px "DM Sans",sans-serif;cursor:pointer}
 .rename-format-done{display:flex;justify-content:flex-end}
 .rename-preview-list{display:grid;gap:7px;margin-top:2px}
 .rename-preview-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
@@ -73,7 +73,7 @@
 .rename-preview-row strong{overflow-wrap:anywhere;font-size:11px}
 .rename-preview-names{width:100%}
 .rename-preview-edit{display:flex;align-items:center;gap:7px;min-width:0}
-.rename-preview-edit input{flex:1 1 auto;min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:5px;color:var(--text);background:var(--bg);font:11px inherit}
+.rename-preview-edit input{flex:1 1 auto;min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:5px;color:var(--text);background:var(--bg);font:11px "DM Sans",sans-serif}
 .rename-preview-extension{flex:0 0 auto;color:var(--muted)}
 .rename-preview-row small{flex:0 0 auto;max-width:35%;text-align:right;font-size:10px}
 .rename-unchanged{color:var(--muted)}.rename-ready{color:#66c79a}.rename-conflict{color:#e4a06f}
@@ -156,8 +156,8 @@ function renameName(comic){const values={series:comic.series||comic.folder,year:
 function cleanRenameStem(value){return String(value).replace(/[\\\\/:*?"<>|]/g," ").replace(/\\s+/g," ").trim().replace(/[. ]+$/g,"")}
 function refreshRenamePreview(){
  const files=selectedComics(),prepared=files.map(comic=>{const oldName=comic.title+".cbz",stem=cleanRenameStem(renameName(comic)),newName=stem+".cbz";return {comic,path:"/Comics/"+comic.folder+"/"+oldName,oldName,newName,stem}});
- const counts=new Map();prepared.forEach(row=>{const key=row.newName.toLocaleLowerCase();counts.set(key,(counts.get(key)||0)+1)});
- renamePreview=prepared.map(row=>{const override=renameOverrides[row.comic.id];const value=override===undefined?row.stem:override;const newName=value+".cbz";const duplicate=(counts.get(row.newName.toLocaleLowerCase())||0)>1;const existing=comics.some(other=>other.id!==row.comic.id&&other.folder===row.comic.folder&&(other.title+".cbz").toLocaleLowerCase()===newName.toLocaleLowerCase());const unchanged=newName===row.oldName;let error="";if(!value.trim())error="Filename cannot be empty.";else if(/[\\\\/:*?"<>|]/.test(value))error="Filename contains characters that are not allowed.";else if(duplicate)error="Another selected comic would have the same filename.";else if(existing)error="A file with this name already exists in the destination folder.";return {...row,value,newName,unchanged,ok:!error,error}});
+ const proposedNames=prepared.map(row=>(renameOverrides[row.comic.id]===undefined?row.stem:renameOverrides[row.comic.id])+".cbz");const counts=new Map();proposedNames.forEach(name=>{const key=name.toLocaleLowerCase();counts.set(key,(counts.get(key)||0)+1)});
+ renamePreview=prepared.map(row=>{const override=renameOverrides[row.comic.id];const value=override===undefined?row.stem:override;const newName=value+".cbz";const duplicate=(counts.get(newName.toLocaleLowerCase())||0)>1;const existing=comics.some(other=>other.id!==row.comic.id&&other.folder===row.comic.folder&&(other.title+".cbz").toLocaleLowerCase()===newName.toLocaleLowerCase());const unchanged=newName===row.oldName;let error="";if(!value.trim())error="Filename cannot be empty.";else if(/[\\\\/:*?"<>|]/.test(value))error="Filename contains characters that are not allowed.";else if(duplicate)error="Another selected comic would have the same filename.";else if(existing)error="A file with this name already exists in the destination folder.";return {...row,value,newName,unchanged,ok:!error,error}});
  renamePreviewStale=false;renameError="";render();
 }
 function rename(){
