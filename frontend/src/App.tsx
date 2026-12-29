@@ -1949,7 +1949,7 @@ function AppContent() {
         state.identifyOpen || state.coverLightboxOpen || state.renameFormatEditorOpen
         || state.pickerMode || state.settingsOpen || state.pendingSelectionPath
         || state.pendingOpenRequest || state.confirmDialog
-        || state.activityOpen || state.moreMenuOpen || state.editTagsMenuOpen
+        || state.moreMenuOpen || state.editTagsMenuOpen
         || (state.desktopSection !== "edit" && !state.mobileFilesOpen)
         || (state.mobileNavActive === "edit" && !state.mobileFilesOpen)
       );
