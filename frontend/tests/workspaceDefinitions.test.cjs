@@ -7,6 +7,7 @@ const {
   getWorkspaceDefinition,
 } = require("../.test-build/workspace/workspaceDefinitions.js");
 const { WORKSPACE_COMPONENT_IDS } = require("../.test-build/workspace/workspaceTypes.js");
+const { isRenamePreviewDisplayProps } = require("../.test-build/workspace/rename/types.js");
 const {
   defineWorkspaceComponent,
   createWorkspaceComponentRegistry,
@@ -29,6 +30,7 @@ test("approved workspace definitions preserve panel and component composition", 
     assert.equal(getWorkspaceDefinition(id).panels.length, 1, `${id} remains a one-panel workspace`);
   }
   assert.deepEqual(getWorkspaceDefinition("bulk-edit").panels.map((panel) => panel.componentIds), [["bulk-editor"]]);
+  assert.deepEqual(getWorkspaceDefinition("rename").panels.map((panel) => panel.componentIds), [["rename-preview"]]);
   assert.equal(WORKSPACE_COMPONENT_IDS.length, 10);
 });
 
@@ -79,4 +81,34 @@ test("component registry rejects duplicate registrations and reports missing com
     "current-comic",
     "identification-stages",
   ]);
+});
+
+
+test("Rename display contract accepts nullable server preview fields and rejects malformed rows", () => {
+  const props = {
+    format: "{series} #{issue}",
+    issuePadding: "3",
+    volumePadding: "0",
+    settingsStatus: "saved",
+    example: "Batman #001",
+    error: null,
+    preview: [
+      { path: "Batman/Issue 1.cbz", old_name: "Issue 1.cbz", new_name: "Batman #001.cbz", ok: true, unchanged: false, error: null },
+      { path: "Batman/Issue 2.cbz", old_name: "Issue 2.cbz", new_name: null, ok: false, unchanged: false, error: "Invalid filename." },
+      { path: "Batman/Issue 3.cbz", old_name: "Issue 3.cbz", ok: false, error: "Archive inspection failed." },
+    ],
+    filenameOverrides: {},
+    busy: false,
+    selectedCount: 3,
+    formatEditorOpen: false,
+    formatInputRef: {},
+    setFormatEditorOpen() {},
+    onFormatChange() {},
+    onIssuePaddingChange() {},
+    onVolumePaddingChange() {},
+    onFilenameChange() {},
+    onClose() {},
+  };
+  assert.equal(isRenamePreviewDisplayProps(props), true);
+  assert.equal(isRenamePreviewDisplayProps({ ...props, preview: [{ ok: true }] }), false);
 });
