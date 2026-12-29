@@ -160,8 +160,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
       <section className={"detail-modal bulk-edit-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="bulk-edit-title">
         <header className="modal-header">
           <div>
-            <p className="eyebrow">BATCH METADATA EDITING</p>
-            <h2 id="bulk-edit-title">Bulk Edit Workspace</h2>
+            <p className="eyebrow" id="bulk-edit-title">BATCH METADATA EDITING</p>
             <p className="modal-subtitle">Apply the same selected metadata fields to {files.length} comics.</p>
           </div>
           <button className="icon-button" aria-label="Close bulk editor" onClick={onClose} disabled={saving}><X size={19} /></button>
@@ -240,7 +239,6 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
           <span>{selectedFields.size} field(s) selected</span>
           {!finished && (
             <>
-              <button className="secondary-button" onClick={onClose} disabled={saving}>Cancel</button>
               {!embedded && <StartButton onClick={applyChanges} disabled={!selectedFields.size || saving} loading={saving} loadingLabel="Applying..." />}
             </>
           )}
