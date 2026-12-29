@@ -90,7 +90,7 @@ export default function MoveDestinationsDisplay({
       )}
 
       {pickerForPath && (
-        <div className="modal-backdrop picker-backdrop move-folder-picker-backdrop" role="presentation">
+        <div className="modal-backdrop picker-backdrop move-folder-picker-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !browseBusy) onClosePicker(); }}>
           <section className="detail-modal picker-modal" role="dialog" aria-modal="true" aria-labelledby="move-folder-picker-title">
             <header className="modal-header">
               <div><p className="eyebrow">MAPPED COMIC DIRECTORY</p><h2 id="move-folder-picker-title">Choose destination folder</h2><p className="modal-subtitle">Choose an existing folder inside the mapped /comics directory.</p></div>
