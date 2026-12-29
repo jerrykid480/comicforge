@@ -1850,6 +1850,9 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const workspace = page.getByRole("region", { name: "Move Workspace" });
+  const shell = page.locator('.workspace-shell[data-workspace-id="move"]');
+  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
   await expect(workspace.getByText("Series: Batman")).toBeVisible();
   await expect(workspace.getByText("Destination: Choose a destination folder")).toBeVisible();
   await workspace.getByRole("button", { name: "Choose folder" }).click();
@@ -1892,6 +1895,40 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await moveActivity.getByRole("button").click();
   await expect(moveActivity.locator(".activity-job-details")).toContainText("Batman 001.cbz");
   await expect(moveActivity.locator(".activity-job-details")).toContainText("Batman/Batman 001.cbz");
+});
+
+
+test("Move folder choice applies to every selected comic in the matching series and refreshes preview automatically", async ({ page }) => {
+  const state = await launchApp(page, { moveFolderPicker: true, secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+  await startWorkspaceAction(page, "Move");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+
+  const workspace = page.getByRole("region", { name: "Move Workspace" });
+  await expect(workspace.getByText("Series: Batman").first()).toBeVisible();
+  const previewsBeforeFolderChoice = state.requests.filter((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/move-preview"
+  ).length;
+
+  await workspace.getByRole("button", { name: "Choose folder" }).first().click();
+  const picker = page.getByRole("dialog", { name: "Choose destination folder" });
+  const applyAll = picker.getByRole("checkbox", { name: 'Apply this folder to all 2 selected comics in series "Batman"' });
+  await expect(applyAll).toBeVisible();
+  await applyAll.check();
+  await picker.getByRole("button", { name: "Batman", exact: true }).click();
+  await picker.getByRole("button", { name: "Use this folder" }).click();
+
+  await expect.poll(() => state.requests.filter((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/move-preview"
+  ).length).toBeGreaterThan(previewsBeforeFolderChoice);
+  await expect.poll(() => {
+    const preview = state.requests.filter((request) =>
+      request.method === "POST" && request.pathname === "/api/comics/move-preview"
+    ).at(-1);
+    return [preview?.body?.destinations?.[comicPath], preview?.body?.destinations?.[secondComicPath]];
+  }).toEqual(["Batman", "Batman"]);
+  await expect(workspace.getByText("Destination: Batman")).toHaveCount(2);
 });
 
 
@@ -2167,6 +2204,9 @@ test("mobile workspace actions remain usable at narrow and wider widths", async 
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("region", { name: "Move Workspace" })).toHaveCount(1);
+  const shell = page.locator('.workspace-shell[data-workspace-id="move"]');
+  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
 
   await page.setViewportSize({ width: 680, height: 844 });
   await expect(page.getByRole("region", { name: "Move Workspace" })).toBeVisible();
