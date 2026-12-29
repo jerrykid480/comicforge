@@ -1,5 +1,3 @@
-**Auto Run mockup-led rebuild, completed in PR #482:** The central component catalog is established. Auto Run uses the mockup's exact two-panel composition and the same shared shell before, during, and after execution. Activity Center remains the owner of overall job progress. Existing job lifecycle and archive behavior are preserved.
-
 **Identify workspace close control:** Use the shared icon-only X button style used elsewhere, retaining the accessible name and existing close behavior. Do not add a footer Cancel action or change Identify stage navigation.
 
 **Selected Files status-label layout correction, this PR:** Keep the filename/details column flexible, but do not apply its flex growth to the Auto Run status label. Status labels remain fully visible and separate from the inspection checkmark at desktop and mobile widths. Preserve existing selection controls, row behavior, paging, drawer, and swipe navigation.
@@ -13,24 +11,6 @@
 **Rename workspace menu boundary:** Start and Refresh Preview remain in the primary row. The More marker follows Refresh Preview, so Edit, Auto Run, Bulk Edit and Move are always grouped under More in that order. Desktop and mobile share the same menu definition, with no action behavior or backend contract changes.
 
 **Move workspace menu boundary:** Start and Refresh Preview remain in the primary row. The More marker now follows Refresh Preview, so Edit, Auto Run, Bulk Edit and Rename are always grouped under More in that order. Desktop and mobile share the same menu definition, with no action behavior or backend contract changes.
-
-## Reusable workspace architecture migration
-
-**Phase 1 discovery, merged in PR #470:** Audit the production React workspace implementation and establish the component registry, panel composition, responsive shell, state-lifetime, API ownership, and migration contracts in `docs/WORKSPACE_ARCHITECTURE.md`.
-
-**Approved initial architecture:** Use stable workspace, panel-slot, and display-component IDs. Keep the initial workspace definitions in source-controlled TypeScript and resolve component IDs to real React components through typed adapters. The shared shell owns responsive panel presentation only. Do not add user-persisted layouts, a workspace configuration API, or a new database without a separate approved product requirement.
-
-**Approved composition:** Auto Run has two panels: `current-comic` plus `identification-stages`, then `activity`. Identify has two panels: `identify-current-comic` plus `identify-activity`, then `identify-three-stage-review`. Edit, Bulk Edit, Rename, and Move each have one panel. Identify's Series, Issues, and Final Review stages and Edit/Bulk Edit metadata tabs remain internal navigation.
-
-**Migration order after Phase 1:** typed registry and shared shell; Auto Run pilot; Identify extraction; Bulk Edit; Rename; Move; Edit; integration cleanup. Preserve existing workflow controllers, backend validation, APIs, storage, archive operations, and job lifecycle. Move migration must include immediate preview refresh after folder selection and apply-to-all for selected comics with the same matching series.
-
-**Responsive and lifetime contract:** Measure the workspace container with ResizeObserver. Wide mode shows two panels side by side; narrow mode shows one complete panel with labeled navigation, not a vertical stack. Keep inactive panels mounted so state, scroll, and user input survive panel changes. Keep the header outside the swipe region. Do not duplicate desktop/mobile component trees.
-
-**Phase 2, merged in PR #471:** Add typed workspace/panel/component IDs, source-controlled definitions, typed React component registration, a reusable responsive one/two-panel shell, a registry-backed renderer, and isolated Playwright/unit coverage.
-
-**Phase 3 Auto Run pilot, this PR:** Register the real `current-comic`, `identification-stages`, and `activity` React components. Started and completed jobs use the shared two-panel shell, while the pre-run configuration remains intact. Preserve Auto Run job lifecycle ownership, Activity Center progress ownership, and the existing App navigation lock. Add desktop and narrow-screen integration coverage.
-
-**Phase status, verified 2026-12-28:** Phases 1 through 5 are complete. The typed registry and shared shell are merged; Auto Run and Identify use the two-panel shell; Bulk Edit, Rename, Move, and Edit use the one-panel shell. PRs #475 through #478 are merged. PR #479 began Phase 6 and merged at `e381a8594b5353a69348171faf54caacc5c97bed`; post-merge Application CI #2322 passed all 12 jobs. Phase 6 integration and cleanup is in progress. The first reference audit confirmed that Auto Run's pre-run layout and shared panel primitives remain active, while direct-child wrapper selectors for the shell-rendered Bulk Edit, Rename, and Move components are inert. PR #480 removes only those no-op selectors.
 
 ## Workspace navigation follow-up
 
@@ -350,42 +330,3 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 ## Auto Run workspace menu placement
 
 Approved and implemented in the current follow-up: Start remains the sole primary Auto Run workspace action. Edit, Bulk Edit, Rename and Move are always grouped under More in that order. This changes menu presentation only and does not alter workspace operations or action dispatch.
-
-
-## Shared responsive workspace migration, 2026-12-28
-
-PR #472 merged the Auto Run production pilot. Auto Run now uses the shared responsive shell for its active and completed job view, while its existing controller and Activity Center job-progress ownership remain unchanged.
-
-PR #473 merged as e26d772. Post-merge Application CI run #52418764830 passed, including Node 22/26 frontend tests, Python 3.11/3.12/3.15 backend tests, browser workflow regression coverage, repository integrity, and Docker image smoke test. The agreed composition remains two panels: Current Comic plus Activity, and Three-Stage Review. Series, Issues, and Final Review remain inside the review component. Existing App-owned identification session state, cancellation/session identity, ComicVine rate-limit polling, proposal generation, and explicit acceptance remain in place. Mobile panel-navigation regression coverage passes.
-
-**Phase 5, Bulk Edit:** PR #475 merged as `7b81773`; post-merge Application CI run #2296 passed. The existing `BulkMetadataEditor` uses the registered `bulk-editor` display unit and shared single-panel shell. Its five metadata tabs remain internal, with field-selection semantics, blank-field clearing confirmation, batch API calls, progress, per-file results, and App-owned selection/save callbacks preserved.
-
-**Phase 5, Rename:** PR #476 merged as `b7060b8`; post-merge Application CI run #2300 passed. The registered `rename-preview` display uses the shared single-panel shell, with settings state and preview/apply orchestration retained in App. The filename format editor, token insertion, live example, per-file overrides, validation, confirmation, Activity reporting, selected-path synchronization, and page-name updates remain unchanged.
-
-
-**Phase 5, Rename:** PR #476 merged as `b7060b8`; post-merge Application CI run #2300 passed all jobs.
-
-**Phase 5, Move:** PR #477 merged as `3c5e274`; post-merge Application CI run #2305 passed all 12 jobs. The registered `move-destinations` display uses the shared one-panel shell, with presentation extracted into `MoveDestinationsDisplay`. The existing Move controller retains preview/apply, directory browsing, confirmation, Activity, selected-path synchronization, rollback, and archive operations. Folder selection refreshes preview automatically, and the folder picker supports opt-in apply-to-all for selected comics sharing the same saved ComicInfo.xml Series value. No backend or archive API changes.
-
-**Phase 5, Edit in PR #478:** The initial Edit migration into the shared one-panel shell is complete and post-merge verified. The later mockup-led follow-up rebuilds the Edit display as `EditWorkspaceDisplay` plus `EditMetadataFields`, with comic identity beside the metadata fields and the five tabs retained internally. The old top-level `MetadataEditor.tsx` and wrapper are removed on the follow-up branch after reference review.
-
-**Edit state-lifetime regression correction, PR #478:** Pass the existing `pageNames` array reference directly from the Edit display adapter into `MetadataEditor`. Do not clone it during render: the editor uses the page-name input as an initialization dependency, and a fresh array on every parent render re-runs its initialization effect, clearing staged cover replacements during the paste workflow. The existing Replace Cover browser regression covers paste, browse, drag-and-drop, and cleanup; rerun it with the full browser suite before merge.
-
-
-## Mockup-led workspace rebuild, Edit completed
-
-The approved source of truth for workspace appearance is `mockups/site`. Production components and services remain the source of truth for working behavior, API contracts, metadata serialization, archive operations, and job lifecycle. Rebuild each workspace as a coherent component rather than accumulating wrappers around legacy layouts. After the replacement passes workflow regressions, remove only files, registrations, styles, and references exclusive to the retired implementation. Keep shared shell infrastructure and behavior still used elsewhere.
-
-**Edit, completed:** PR #481 was squash-merged as `91bce90f1b4e26e94406f75ed5f3486097b2f297`. The one-panel display uses `EditWorkspaceDisplay` and `EditMetadataFields`, with comic identity and cover beside the five-tab metadata editor. App retains save requests, Tags actions, proposal selection, selected-comic state, and post-save synchronization. Post-merge Application CI #2334 passed.
-
-## Mockup-led workspace component rebuilds
-
-The approved rebuild direction uses `mockups/site` as the presentation and panel-composition reference, while production workflows remain the source of truth for behavior and data contracts. Rebuild each workspace independently as fresh registered production components, then remove obsolete presentation wrappers, CSS, registrations, and references after repository-wide audits and regression tests. Keep the shared shell and business/workflow logic.
-
-- [x] Auto Run (PR #482, merged as `6199688`): centralize all production display registrations, rebuild Current Comic, Identification Stages, and Activity from the mockup, use exact mockup panel IDs, keep one shared shell across pre-run/running/completed states, and retire the per-workspace registries and obsolete Auto Run layout.
-- [x] Identify (PR #484, merged as `0732696`): exact mockup panel IDs and component composition, cover-led Series and Issue selection, Final Review comparison, and legacy Identify presentation cleanup. Post-merge Application CI run #2360 passed all 12 jobs on `0732696bb10c2eda57687bb141a3c120a5e53c77`.
-- [ ] Rename (in progress on `workspace/rename-mockup-rebuild`): rebuild the one-panel `rename-preview` display from `mockups/site`, preserve App-owned preview/apply, validation, filename overrides, confirmation, Activity, path synchronization, and settings behavior, then remove obsolete Rename-only presentation wrappers and styles after reference checks.
-- [ ] Move and Bulk Edit: rebuild each workspace independently from its mockup component definitions after Rename is complete, using the central production catalog.
-- [ ] Verify every rebuild with desktop/mobile and container-width regressions, state lifetime, API/workflow tests, repository integrity, and same-PR project documentation.
-
-**Identify rebuild, completed:** PR #484 was squash-merged as `0732696bb10c2eda57687bb141a3c120a5e53c77`. The two-panel composition uses `identify-panel-current-activity` and `identify-panel-review`; the three-stage review remains inside panel two. Candidate cover selection, ComicVine request/session ownership, proposal confirmation, and the Edit archive-save boundary are preserved. Obsolete Identify-only presentation styles and state were removed after reference checks. Post-merge Application CI run #2360 passed all 12 jobs.

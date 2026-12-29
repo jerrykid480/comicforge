@@ -190,7 +190,7 @@ test("Edit returns to a clean empty workspace when the file list is empty", asyn
   await startWorkspaceAction(page, "Edit");
 
   await expect(page.locator(".metadata-empty-state strong")).toHaveText("Choose comics to edit");
-  await expect(page.locator(".edit-workspace-layout")).toHaveCount(0);
+  await expect(page.locator(".comic-summary-layout")).toHaveCount(0);
   await expect(page.locator(".selected-file-row")).toHaveCount(0);
 });
 
@@ -261,47 +261,11 @@ async function launchApp(page, options = {}) {
       return json({ job_id: "browser-test-job" });
     }
     if (pathname === "/api/jobs/browser-test-job/updates" && options.autoRunCompleted) {
-      const status = options.autoRunRetried ? "running" : options.autoRunStatus ?? "unmatched";
       return json({
-        job: { id: "browser-test-job", status: options.autoRunRetried ? "running" : "completed", options: { dry_run: false, remove_completed_from_selection: false } },
-        items: [{ id: 1, path: comicPath, status, ...(status === "failed" ? { error: "Mock processing failure." } : {}) }],
+        job: { id: "browser-test-job", status: "completed", options: { dry_run: false, remove_completed_from_selection: false } },
+        items: [{ id: 1, path: comicPath, status: options.autoRunStatus ?? "unmatched" }],
         events: [],
         next_after_id: 0,
-        has_more: false,
-        reset_required: false,
-      });
-    }
-    if (pathname === "/api/jobs/browser-test-job/items/1/retry" && method === "POST" && options.autoRunCompleted) {
-      options.autoRunRetried = true;
-      return json({ status: "queued" });
-    }
-    if (pathname === "/api/jobs/browser-test-job" && method === "GET" && options.autoRunCompleted) {
-      return json({
-        job: { id: "browser-test-job", status: "queued", options: { dry_run: false, remove_completed_from_selection: false } },
-        items: [{ id: 1, path: comicPath, status: "pending" }],
-        events: [],
-        last_event_id: 0,
-        next_after_id: 0,
-        has_more: false,
-        reset_required: false,
-      });
-    }
-    if (pathname === "/api/jobs" && method === "POST" && options.autoRunRunning) {
-      return json({ job_id: "active-test-job" });
-    }
-    if (pathname === "/api/jobs/active-test-job/updates" && options.autoRunRunning) {
-      return json({
-        job: { id: "active-test-job", status: "running", options: { dry_run: false, remove_completed_from_selection: false } },
-        items: [{ id: 1, path: comicPath, status: "running" }],
-        events: [
-          { id: 1, event_type: "item_started", payload: { item_id: 1 } },
-          { id: 2, event_type: "item_activity", payload: { item_id: 1, message: "Series candidates retrieved" } },
-          { id: 3, event_type: "item_activity", payload: { item_id: 1, message: "Series matched" } },
-          { id: 4, event_type: "item_activity", payload: { item_id: 1, message: "Issue candidates compared" } },
-          { id: 5, event_type: "item_activity", payload: { item_id: 1, message: "Checking cover evidence" } },
-          { id: 6, event_type: "item_activity", payload: { item_id: 1, message: "Previous comic saved successfully" } },
-        ],
-        next_after_id: 6,
         has_more: false,
         reset_required: false,
       });
@@ -359,7 +323,6 @@ async function launchApp(page, options = {}) {
             { name: "Batman", path: "Batman", kind: "directory" },
             { name: "Custom", path: "Custom", kind: "directory" },
             { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
-            ...(options.secondComic ? [{ name: secondComicPath, path: secondComicPath, kind: "file", size_bytes: 1024 }] : []),
           ]
           : [
             { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
@@ -496,7 +459,7 @@ async function launchApp(page, options = {}) {
           return {
             path,
             old_name: filename,
-            series: options.moveSeriesByPath?.[path] ?? "Batman",
+            series: "Batman",
             remembered_destination: rememberedDestination,
             destination,
             new_path: destination ? `${destination}/${filename}` : null,
@@ -561,20 +524,13 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   await launchApp(page);
   await openComic(page);
 
-  const layout = page.locator(".edit-workspace-layout");
-  const cover = layout.locator(".edit-comic-identity");
-  const editor = layout.locator(".edit-metadata-content");
-  const shell = page.locator('.workspace-shell[data-workspace-id="edit"]');
-  await expect(shell).toBeVisible();
-  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect(shell.locator(".workspace-shell__header .detail-heading")).toBeVisible();
+  const layout = page.locator(".comic-summary-layout");
+  const cover = layout.locator(".cover-column");
+  const editor = layout.locator(".comic-metadata");
   await expect(page.locator(".detail-heading .eyebrow")).toHaveText("COMIC EDITING");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
   await expect(cover).toBeVisible();
   await expect(editor).toBeVisible();
-  await expect(layout.locator(".edit-comic-title")).toHaveText("Batman #1");
-  await expect(layout.locator(".edit-source-legend")).toBeVisible();
 
   const coverBounds = await cover.boundingBox();
   const editorBounds = await editor.boundingBox();
@@ -583,38 +539,13 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   expect(Math.abs(editorBounds.y - coverBounds.y)).toBeLessThan(80);
   expect(editorBounds.x).toBeGreaterThan(coverBounds.x + coverBounds.width - 1);
 
-  await expect(editor.locator(".edit-group-nav button")).toHaveText([
+  await expect(editor.locator(".metadata-editor-tabs button")).toHaveText([
     "Issue",
     "Credits",
     "Story & Content",
     "Notes & Sources",
     "Technical & Pages",
   ]);
-  const fieldGrid = editor.locator('.edit-group-content:not([hidden]) .edit-metadata-fields');
-  await expect.poll(() => fieldGrid.evaluate((element) =>
-    getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
-  )).toBe(2);
-
-  const groupTabs = editor.getByRole("tablist", { name: "Metadata groups" });
-  const issueTab = groupTabs.getByRole("tab", { name: "Issue", exact: true });
-  const creditsTab = groupTabs.getByRole("tab", { name: "Credits", exact: true });
-  await issueTab.focus();
-  await issueTab.press("ArrowRight");
-  await expect(creditsTab).toHaveAttribute("aria-selected", "true");
-  await expect(creditsTab).toBeFocused();
-  await creditsTab.press("End");
-  await expect(groupTabs.getByRole("tab", { name: "Technical & Pages", exact: true })).toHaveAttribute("aria-selected", "true");
-  await shell.locator(".workspace-shell__panel-content").evaluate((element) => {
-    element.style.width = "560px";
-    element.style.flex = "0 0 560px";
-  });
-  await expect.poll(() => layout.evaluate((element) =>
-    getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
-  )).toBe(1);
-  const activeFieldGrid = editor.locator('.edit-group-content:not([hidden]) .edit-metadata-fields');
-  await expect.poll(() => activeFieldGrid.evaluate((element) =>
-    getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
-  )).toBe(1);
 });
 
 
@@ -626,11 +557,7 @@ test("Edit workspace header does not repeat comic series, issue, publisher, or y
   await expect(heading.locator(".eyebrow")).toHaveText("COMIC EDITING");
   await expect(heading.locator("h2")).toHaveText("Edit Workspace");
   await expect(heading.locator(".detail-heading-subtitle")).toHaveCount(0);
-  const workspace = page.locator('.workspace-shell[data-workspace-id="edit"]');
-  await expect(workspace).toBeVisible();
-  await expect(workspace.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(workspace.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect(page.locator(".edit-metadata-content")).toBeVisible();
+  await expect(page.locator(".comic-metadata")).toBeVisible();
 });
 
 test("desktop keeps file selection beside the workspace without a drawer handle", async ({ page }) => {
@@ -692,16 +619,12 @@ test("mobile Edit keeps the cover and metadata in one section without the duplic
   await launchApp(page);
   await openComic(page);
 
-  const shell = page.locator('.workspace-shell[data-workspace-id="edit"]');
-  await expect(shell).toBeVisible();
-  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
-  const layout = page.locator(".edit-workspace-layout");
+  const layout = page.locator(".comic-summary-layout");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
-  await expect(layout.locator(".edit-comic-identity")).toBeVisible();
-  await expect(layout.locator(".edit-metadata-content")).toBeVisible();
-  const coverBounds = await layout.locator(".edit-comic-identity").boundingBox();
-  const editorBounds = await layout.locator(".edit-metadata-content").boundingBox();
+  await expect(layout.locator(".cover-column")).toBeVisible();
+  await expect(layout.locator(".comic-metadata")).toBeVisible();
+  const coverBounds = await layout.locator(".cover-column").boundingBox();
+  const editorBounds = await layout.locator(".comic-metadata").boundingBox();
   expect(coverBounds).not.toBeNull();
   expect(editorBounds).not.toBeNull();
   expect(editorBounds.y).toBeGreaterThan(coverBounds.y + coverBounds.height - 1);
@@ -727,26 +650,6 @@ test("mobile drawer opens and closes with horizontal swipes", async ({ page }) =
   });
   await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".selected-files-panel")).toBeHidden();
-});
-
-test("mobile Edit preserves swipe-to-next-comic inside its one-panel shell", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await launchApp(page, { secondComic: true });
-  await openComics(page, [comicPath, secondComicPath]);
-
-  const firstRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
-  const secondRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
-  await expect(firstRow).toHaveClass(/active/);
-
-  const layout = page.locator(".edit-workspace-layout");
-  await layout.evaluate((element) => {
-    const start = new Touch({ identifier: 31, target: element, clientX: 280, clientY: 400 });
-    const end = new Touch({ identifier: 31, target: element, clientX: 145, clientY: 402 });
-    element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [start], changedTouches: [start] }));
-    element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [end] }));
-  });
-
-  await expect(secondRow).toHaveClass(/active/);
 });
 
 test("mobile Edit-first navigation keeps Open files and Open dir actions visible and usable", async ({ page }) => {
@@ -814,107 +717,19 @@ test("Auto Run uses configuration and activity panels without duplicating select
 
   const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
   await expect(autoRun.getByText("Run configuration", { exact: true })).toBeVisible();
-  await expect(autoRun.locator(".workspace-shell")).toBeVisible();
-  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-current-identification"]')).toBeVisible();
-  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toBeVisible();
-  await expect(autoRun.getByRole("heading", { name: "Current Comic Activity" })).toBeVisible();
   await expect(autoRun.getByText("1 selected comic(s)", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(autoRun.locator(".auto-run-file-row")).toHaveCount(0);
   await expect(autoRun.getByText(comicPath, { exact: true })).toHaveCount(0);
   await clickWorkspaceOption(page, "Start");
 
+  await expect(autoRun.getByText("Run complete", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-summary")).toBeVisible();
-  await expect(autoRun.getByRole("progressbar")).toHaveCount(0);
-  await expect(autoRun.getByText(/completed · \d+%/)).toHaveCount(0);
-  await expect(autoRun.locator(".workspace-panel")).toHaveCount(2);
-  await expect(autoRun.locator(".workspace-panel-heading")).toHaveCount(2);
   await expect.poll(() => state.requests.some((request) =>
     request.method === "POST" && request.pathname === "/api/jobs"
       && request.body?.items?.[0]?.path === comicPath
       && request.body?.options?.dry_run === false
   )).toBe(true);
-});
-
-test("Auto Run completed Activity panel can retry a failed comic", async ({ page }) => {
-  await launchApp(page, { autoRunCompleted: true, autoRunStatus: "failed" });
-  await openComic(page);
-  await startWorkspaceAction(page, "Auto Run");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await clickWorkspaceOption(page, "Start");
-
-  const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
-  const failedList = autoRun.locator(".auto-run-failed-list");
-  await expect(failedList).toBeVisible();
-  await expect(failedList.getByText("Mock processing failure.")).toBeVisible();
-  page.on("dialog", (dialog) => dialog.accept());
-  await failedList.getByRole("button", { name: "Retry" }).click();
-
-  await expect(autoRun.locator(".auto-run-running-state")).toHaveText("Running");
-  await expectWorkspaceNavigationLock(page, true);
-});
-
-test("Auto Run running view focuses on the current comic and keeps workspace navigation locked", async ({ page }) => {
-  await launchApp(page, { autoRunRunning: true });
-  await openComic(page);
-  await startWorkspaceAction(page, "Auto Run");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await clickWorkspaceOption(page, "Start");
-
-  const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
-  await expect(autoRun).toBeVisible();
-  await expect(autoRun.locator(".auto-run-running-state")).toHaveText("Running");
-  await expect(autoRun.getByText("Current Comic", { exact: true })).toBeVisible();
-  const currentFileName = comicPath.split(/[\\/]/).pop();
-  await expect(autoRun.locator(".auto-run-current-comic").getByRole("heading", { name: currentFileName })).toBeVisible();
-  await expect(autoRun.locator(".auto-run-activity-summary").getByText(currentFileName, { exact: true })).toBeVisible();
-  await expect(autoRun.locator(".auto-run-current-comic").getByText("Series matched", { exact: true })).toBeVisible();
-  await expect(autoRun.getByText("Checking issues", { exact: true })).toBeVisible();
-  await expect(autoRun.getByRole("heading", { name: "Identification Stages" })).toBeVisible();
-  await expect(autoRun.locator(".auto-run-running-stage")).toHaveCount(3);
-  await expect(autoRun.getByText("Done", { exact: true })).toBeVisible();
-  await expect(autoRun.getByText("In Progress", { exact: true })).toBeVisible();
-  await expect(autoRun.getByText("Pending", { exact: true })).toBeVisible();
-  await expect(autoRun.locator(".auto-run-running-stage").filter({ hasText: "Compare & Save" })).toContainText("Pending");
-  await expect(autoRun.getByRole("heading", { name: "Current Comic Activity" })).toBeVisible();
-  await expect(autoRun.getByText("Checking cover evidence", { exact: true })).toBeVisible();
-  await expect(autoRun.getByText("Previous comic saved successfully", { exact: true })).toBeVisible();
-  await expect(autoRun.getByText("Run configuration", { exact: true })).toHaveCount(0);
-  await expect(autoRun.getByRole("progressbar")).toHaveCount(0);
-  await expect(autoRun.getByText(/completed · \d+%/)).toHaveCount(0);
-  await expect(autoRun.locator(".workspace-shell")).toHaveAttribute("data-layout", "wide");
-  await expect(autoRun.getByRole("tablist")).toHaveCount(0);
-  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-current-identification"]')).toBeVisible();
-  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toBeVisible();
-  await expectWorkspaceNavigationLock(page, true);
-});
-
-test("Auto Run active workspace uses narrow shared panel navigation", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await launchApp(page, { autoRunRunning: true });
-  await openComic(page);
-  await startWorkspaceAction(page, "Auto Run");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await clickWorkspaceOption(page, "Start");
-  await page.locator(".mobile-file-drawer-handle.is-open").click();
-
-  const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
-  const shell = autoRun.locator(".workspace-shell");
-  const currentPanel = shell.locator('[data-workspace-panel-id="autorun-panel-current-identification"]');
-  const activityPanel = shell.locator('[data-workspace-panel-id="autorun-panel-activity"]');
-  await expect(shell).toHaveAttribute("data-layout", "narrow");
-  await expect(autoRun.getByRole("tablist")).toBeVisible();
-  await expect(currentPanel).toBeVisible();
-  await expect(activityPanel).toBeHidden();
-  await expect(currentPanel.getByText("Current Comic", { exact: true })).toBeVisible();
-  await expect(currentPanel.getByRole("heading", { name: "Identification Stages" })).toBeVisible();
-
-  await autoRun.getByRole("tab", { name: /Activity/ }).click();
-  await expect(activityPanel).toBeVisible();
-  await expect(currentPanel).toBeHidden();
-  await expect(activityPanel.getByRole("heading", { name: "Current Comic Activity" })).toBeVisible();
-  await expect(autoRun.getByRole("heading", { name: "Auto Run Workspace" })).toBeVisible();
-  await expectWorkspaceNavigationLock(page, true);
 });
 
 test("Auto Run status labels are cleared when leaving its workspace", async ({ page }) => {
@@ -982,7 +797,7 @@ test("Replace Cover accepts modal-wide paste without focus and preserves browse 
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
-  await page.getByRole("tab", { name: "Technical & Pages" }).click();
+  await page.getByRole("button", { name: "Technical & Pages" }).click();
   await page.getByRole("button", { name: "Replace Cover" }).click();
   const modal = page.getByRole("dialog", { name: "Replace Cover" });
   await expect(modal).toBeVisible();
@@ -1003,16 +818,12 @@ test("Replace Cover accepts modal-wide paste without focus and preserves browse 
   await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
   await expect(reopened.locator(".modal-footer").getByText("No replacement selected")).toBeVisible();
   const unexpectedChooser = page.waitForEvent("filechooser", { timeout: 300 }).then(() => true).catch(() => false);
-  const pasteHandled = await page.evaluate(() => {
+  await page.evaluate(() => {
     const transfer = new DataTransfer();
     transfer.items.add(new File(["pasted immediately"], "pasted-immediately.png", { type: "image/png" }));
-    const pasteEvent = new Event("paste", { bubbles: true, cancelable: true });
-    Object.defineProperty(pasteEvent, "clipboardData", { value: transfer });
-    document.dispatchEvent(pasteEvent);
-    return pasteEvent.defaultPrevented;
+    document.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: transfer }));
   });
   expect(await unexpectedChooser).toBe(false);
-  expect(pasteHandled).toBe(true);
   await expect(reopened.getByText("Selected: pasted-immediately.png")).toBeVisible();
   await page.evaluate(() => {
     const target = document.querySelector(".replace-cover-dropzone");
@@ -1076,9 +887,9 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail an
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
-  await page.getByRole("tab", { name: "Technical & Pages" }).click();
+  await page.getByRole("button", { name: "Technical & Pages" }).click();
 
-  const coverPreview = page.locator("img.cover-preview.edit-cover-image");
+  const coverPreview = page.locator("img.cover-preview.large-cover");
   const originalSrc = await coverPreview.getAttribute("src");
   await page.getByRole("button", { name: "Replace Cover" }).click();
   const modal = page.getByRole("dialog", { name: "Replace Cover" });
@@ -1188,13 +999,6 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await startWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   const editor = page.getByRole("region", { name: "Bulk Edit Workspace" });
-  const workspaceShell = page.locator('.workspace-shell[data-workspace-id="bulk-edit"]');
-  await expect(workspaceShell).toBeVisible();
-  await expect(workspaceShell.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(workspaceShell.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect.poll(() => workspaceShell.locator(".workspace-shell__panel").evaluate(
-    (panel) => panel.getBoundingClientRect().width / panel.closest(".workspace-shell").getBoundingClientRect().width,
-  )).toBeGreaterThan(0.9);
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await clickWorkspaceOption(page, "Start");
@@ -1211,19 +1015,8 @@ test("Rename filename settings expand inline in the workspace", async ({ page })
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const workspace = page.getByRole("region", { name: "Rename Workspace" });
-  const shell = page.locator('.workspace-shell[data-workspace-id="rename"]');
-  await expect(shell).toBeVisible();
-  await expect(workspace.locator(".detail-modal")).toHaveCount(0);
-  await expect(workspace.locator(".rename-workspace-footer")).toContainText("ready to rename");
-  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect.poll(() => shell.locator(".workspace-shell__panel").evaluate(
-    (panel) => panel.getBoundingClientRect().width / panel.closest(".workspace-shell").getBoundingClientRect().width,
-  )).toBeGreaterThan(0.9);
   const settingsButton = workspace.getByRole("button", { name: "Filename settings" });
   await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
-  await expect(settingsButton).toContainText("Filename format");
-  await expect(settingsButton).toContainText("{series} #{issue} ({year})");
   await settingsButton.click();
 
   const settings = workspace.locator("#rename-format-editor");
@@ -1232,7 +1025,7 @@ test("Rename filename settings expand inline in the workspace", async ({ page })
   await expect(settings.locator(".rename-field-tokens")).toBeVisible();
   await expect(settings.locator(".cache-location").filter({ hasText: "Live example:" })).toBeVisible();
   await expect(workspace.getByRole("dialog", { name: "Edit filename format" })).toHaveCount(0);
-  await expect(settingsButton).toHaveAttribute("aria-expanded", "true");
+  await expect(workspace.getByRole("button", { name: "Close settings" })).toHaveAttribute("aria-expanded", "true");
 });
 
 test("Rename locks workspace navigation until all path updates finish", async ({ page }) => {
@@ -1332,17 +1125,8 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await expect(page.locator(".metadata-editor")).toHaveCount(0);
   await expect(await workspaceOptionLocator(page, "Identify")).toHaveAttribute("aria-current", "page");
   await expect(workspace.locator(".identify-workflow-steps")).toContainText("Series");
-  await expect(workspace.locator(".identify-workflow-steps")).toContainText("Issue");
-  await expect(workspace.locator(".identify-workflow-steps")).toContainText("Final Review");
-  const identifyShell = workspace.locator(".workspace-shell");
-  const currentActivityPanel = identifyShell.locator('[data-workspace-panel-id="identify-panel-current-activity"]');
-  const reviewPanel = identifyShell.locator('[data-workspace-panel-id="identify-panel-review"]');
-  await expect(currentActivityPanel).toBeVisible();
-  await expect(currentActivityPanel.locator('[data-workspace-component-id="identify-current-comic"]')).toBeVisible();
-  await expect(currentActivityPanel.locator('[data-workspace-component-id="identify-activity"]')).toBeVisible();
-  await expect(reviewPanel).toBeVisible();
-  await expect(reviewPanel.locator('[data-workspace-component-id="identify-three-stage-review"]')).toBeVisible();
-  await expect(currentActivityPanel.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
+  await expect(workspace.locator(".identify-workflow-steps")).toContainText("Issues");
+  await expect(workspace.locator(".identify-workflow-steps")).toContainText("Review");
   const closeButton = workspace.getByRole("button", { name: "Close identification" });
   await expect(closeButton).toHaveClass(/icon-button/);
   await expect(closeButton).not.toContainText("Close");
@@ -1367,24 +1151,9 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   const workspace = page.locator(".identify-workspace");
   await expect(workspace).toBeVisible();
   await expect(workspace.getByRole("button", { name: "Close identification" })).toBeVisible();
-  const identifyShell = workspace.locator(".workspace-shell");
-  await expect(identifyShell).toHaveAttribute("data-layout", "narrow");
-  const identifyPanelTabs = identifyShell.getByRole("tab");
-  await expect(identifyPanelTabs).toHaveCount(2);
-  await expect(identifyPanelTabs.nth(1)).toHaveAttribute("aria-selected", "true");
-  await expect(identifyPanelTabs.nth(0)).toContainText("Current Comic and Activity");
-  await expect(identifyPanelTabs.nth(1)).toContainText("Identification Review");
-  await expect(identifyShell.locator('[data-workspace-panel-id="identify-panel-review"]')).toBeVisible();
-  await identifyPanelTabs.nth(0).click();
-  await expect(identifyShell.locator('[data-workspace-panel-id="identify-panel-current-activity"]')).toBeVisible();
-  await expect(identifyShell.locator('[data-workspace-component-id="identify-activity"]')).toBeVisible();
   await workspace.getByRole("button", { name: "Close identification" }).click();
   await expect(workspace).toHaveCount(0);
-  const editWorkspace = page.locator('.workspace-shell[data-workspace-id="edit"]');
-  await expect(editWorkspace).toBeVisible();
-  await expect(editWorkspace.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(editWorkspace.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect(page.locator(".edit-metadata-editor")).toBeVisible();
+  await expect(page.locator(".metadata-editor")).toBeVisible();
 });
 
 
@@ -1420,7 +1189,6 @@ test("Identify proposals remain available independently for multiple unsaved com
           issue_number: "1",
           name: "Test Issue",
           cover_date: "2024-01-01",
-          image: { small_url: "https://example.test/covers/batman-issue-1.jpg" },
         },
       }],
     }),
@@ -1451,12 +1219,9 @@ test("Identify proposals remain available independently for multiple unsaved com
     await dialog.locator(".series-result-card").filter({ hasText: volumeName }).click();
     const issue = dialog.getByRole("option", { name: /#1/ });
     await expect(issue).toBeVisible();
-    await expect(issue.locator("img")).toBeVisible();
     await issue.click();
     await dialog.getByRole("button", { name: "Review match", exact: true }).click();
-    await expect(dialog.locator(".review-cover-pair img")).toHaveCount(2);
-    await expect(dialog.getByText("This adds a proposal to the workspace only. The comic archive is not modified.")).toBeVisible();
-    await dialog.getByRole("button", { name: "Accept ComicVine Match", exact: true }).click();
+    await dialog.getByRole("button", { name: "Use this match", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue(expectedSeries);
     await expect(page.getByLabel("Use match").first()).toBeChecked();
@@ -1953,12 +1718,6 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const workspace = page.getByRole("region", { name: "Move Workspace" });
-  const shell = page.locator('.workspace-shell[data-workspace-id="move"]');
-  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await expect.poll(() => shell.locator(".workspace-shell__panel").evaluate(
-    (panel) => panel.getBoundingClientRect().width / panel.closest(".workspace-shell").getBoundingClientRect().width,
-  )).toBeGreaterThan(0.9);
   await expect(workspace.getByText("Series: Batman")).toBeVisible();
   await expect(workspace.getByText("Destination: Choose a destination folder")).toBeVisible();
   await workspace.getByRole("button", { name: "Choose folder" }).click();
@@ -2001,44 +1760,6 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await moveActivity.getByRole("button").click();
   await expect(moveActivity.locator(".activity-job-details")).toContainText("Batman 001.cbz");
   await expect(moveActivity.locator(".activity-job-details")).toContainText("Batman/Batman 001.cbz");
-});
-
-
-test("Move folder choice applies to every selected comic in the matching series and refreshes preview automatically", async ({ page }) => {
-  const state = await launchApp(page, {
-    moveFolderPicker: true,
-    secondComic: true,
-    moveSeriesByPath: { [comicPath]: "Batman", [secondComicPath]: "  batman   " },
-  });
-  await openComics(page, [comicPath, secondComicPath]);
-  await startWorkspaceAction(page, "Move");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-
-  const workspace = page.getByRole("region", { name: "Move Workspace" });
-  await expect(workspace.getByText("Series: Batman").first()).toBeVisible();
-  const previewsBeforeFolderChoice = state.requests.filter((request) =>
-    request.method === "POST" && request.pathname === "/api/comics/move-preview"
-  ).length;
-
-  await workspace.getByRole("button", { name: "Choose folder" }).first().click();
-  const picker = page.getByRole("dialog", { name: "Choose destination folder" });
-  const applyAll = picker.getByRole("checkbox", { name: 'Apply this folder to all 2 selected comics in series "Batman"' });
-  await expect(applyAll).toBeVisible();
-  await applyAll.check();
-  await picker.getByRole("button", { name: "Batman", exact: true }).click();
-  await picker.getByRole("button", { name: "Use this folder" }).click();
-
-  await expect.poll(() => state.requests.filter((request) =>
-    request.method === "POST" && request.pathname === "/api/comics/move-preview"
-  ).length).toBeGreaterThan(previewsBeforeFolderChoice);
-  await expect.poll(() => {
-    const preview = state.requests.filter((request) =>
-      request.method === "POST" && request.pathname === "/api/comics/move-preview"
-    ).at(-1);
-    return [preview?.body?.destinations?.[comicPath], preview?.body?.destinations?.[secondComicPath]];
-  }).toEqual(["Batman", "Batman"]);
-  await expect(workspace.getByText("Destination: Batman")).toHaveCount(2);
 });
 
 
@@ -2314,9 +2035,6 @@ test("mobile workspace actions remain usable at narrow and wider widths", async 
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("region", { name: "Move Workspace" })).toHaveCount(1);
-  const shell = page.locator('.workspace-shell[data-workspace-id="move"]');
-  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
 
   await page.setViewportSize({ width: 680, height: 844 });
   await expect(page.getByRole("region", { name: "Move Workspace" })).toBeVisible();
@@ -2339,10 +2057,6 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await expect(autoRunWorkspace).toBeVisible();
   await expect(autoRunWorkspace.getByText("Run configuration", { exact: true })).toBeVisible();
   await expect(autoRunWorkspace.locator(".auto-run-config-column")).toBeVisible();
-  await expect(autoRunWorkspace.locator(".workspace-shell")).toBeVisible();
-  await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-current-identification"]')).toBeVisible();
-  await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toHaveCount(1);
-  await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toBeHidden();
   await expect(autoRunWorkspace.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Auto Run" })).toHaveCount(0);
@@ -2353,9 +2067,6 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
   await expect(page.getByRole("region", { name: "Bulk Edit Workspace" })).toBeVisible();
-  const bulkWorkspaceShell = page.locator('.workspace-shell[data-workspace-id="bulk-edit"]');
-  await expect(bulkWorkspaceShell.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(bulkWorkspaceShell.locator(".workspace-shell__navigation")).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Bulk edit comics" })).toHaveCount(0);
 });
@@ -2372,14 +2083,8 @@ test("mobile Rename filename settings expand inside the shared workspace", async
 
   const workspace = page.getByRole("region", { name: "Rename Workspace" });
   await expect(workspace).toBeVisible();
-  const shell = page.locator('.workspace-shell[data-workspace-id="rename"]');
-  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
-  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
-  const settingsButton = workspace.getByRole("button", { name: "Filename settings" });
-  await expect(settingsButton).toContainText("Filename format");
-  await settingsButton.click();
+  await workspace.getByRole("button", { name: "Filename settings" }).click();
   await expect(workspace.locator(".rename-format-editor")).toBeVisible();
-  await expect(settingsButton).toHaveAttribute("aria-expanded", "true");
   await expect(workspace.getByRole("dialog", { name: "Edit filename format" })).toHaveCount(0);
 });
 
@@ -2399,32 +2104,4 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("region", { name: "Move Workspace" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
-});
-
-
-test("mobile Identify switches between the current comic/activity and three-stage review panels", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await launchApp(page);
-  await openComic(page);
-  await clickWorkspaceOption(page, "Identify");
-
-  const workspace = page.locator(".identify-workspace");
-  const shell = workspace.locator('.workspace-shell[data-workspace-id="identify"]');
-  await expect(shell).toBeVisible();
-  const reviewTab = shell.getByRole("tab", { name: /Identification Review/ });
-  const currentTab = shell.getByRole("tab", { name: /Current Comic and Activity/ });
-  await expect(reviewTab).toHaveAttribute("aria-selected", "true");
-  await expect(shell.locator(".identify-workflow-steps")).toBeVisible();
-
-  await currentTab.click();
-  await expect(currentTab).toHaveAttribute("aria-selected", "true");
-  const currentActivityPanel = shell.locator('[data-workspace-panel-id="identify-panel-current-activity"]');
-  await expect(currentActivityPanel).toBeVisible();
-  await expect(currentActivityPanel.locator('[data-workspace-component-id="identify-current-comic"]')).toBeVisible();
-  await expect(currentActivityPanel.locator('[data-workspace-component-id="identify-activity"]')).toBeVisible();
-  await expect(currentActivityPanel.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
-
-  await reviewTab.click();
-  await expect(reviewTab).toHaveAttribute("aria-selected", "true");
-  await expect(shell.locator(".identify-workflow-steps")).toBeVisible();
 });

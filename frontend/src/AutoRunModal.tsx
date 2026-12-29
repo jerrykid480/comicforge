@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, X, XCircle } from "lucide-react";
 import { useActivity } from "./activity/ActivityContext";
 import StartButton from "./components/actions/StartButton";
 import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
-import { WORKSPACE_COMPONENT_REGISTRY } from "./workspaces/workspaceComponentCatalog";
-import type { ComicInspection } from "./shared/comicTypes";
-import type { AutoRunJobItem } from "./workspaces/autoRun/types";
-import { WorkspaceRenderer } from "./workspaces/shell/WorkspaceRenderer";
-import { getWorkspaceDefinition } from "./workspaces/workspaceDefinitions";
 
 type RunMode = "normal" | "dry-run";
 type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Unmatched" | "Failed";
-type AutoRunFile = { path: string; inspection: ComicInspection; startingMetadata?: Record<string, any>; startingSeriesYear?: string | null };
-type JobItem = AutoRunJobItem;
+type AutoRunFile = { path: string; inspection: any; startingMetadata?: Record<string, any>; startingSeriesYear?: string | null };
+type JobItem = { id: number; path: string; status: string; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string } | null };
 type Props = {
   open: boolean;
   embedded?: boolean;
@@ -26,6 +21,16 @@ type Props = {
   startRequest?: number;
   onStartAvailabilityChange?: (disabled: boolean) => void;
 };
+
+function StatusIcon({ status }: { status: RunStatus }) {
+  if (status === "Saved") return <CheckCircle2 size={15} className="auto-run-status-icon saved" aria-label="Saved" />;
+  if (status === "Changes") return <AlertCircle size={15} className="auto-run-status-icon changes" aria-label="Changes" />;
+  if (status === "Unchanged") return <MinusCircle size={15} className="auto-run-status-icon unchanged" aria-label="Unchanged" />;
+  if (status === "Unmatched") return <AlertTriangle size={15} className="auto-run-status-icon unmatched" aria-label="Unmatched" />;
+  if (status === "Failed") return <XCircle size={15} className="auto-run-status-icon failed" aria-label="Failed" />;
+  if (status === "Identifying") return <LoaderCircle size={15} className="auto-run-spinner" aria-label="Identifying" />;
+  return <Circle size={15} className="auto-run-status-icon queued" aria-label="Queued" />;
+}
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
@@ -43,8 +48,6 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   if (item.status === "unchanged") return "Unchanged";
   return "Queued";
 }
-
-const autoRunWorkspaceDefinition = getWorkspaceDefinition("auto-run");
 
 export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange, onJobCompleted, startRequest = 0, onStartAvailabilityChange }: Props) {
   const { upsertActivity } = useActivity();
@@ -306,49 +309,6 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const completed = statuses.filter((value) => ["Saved", "Changes", "Unchanged", "Unmatched", "Failed"].includes(value)).length;
   const progress = effectiveItems.length ? Math.round(completed / effectiveItems.length * 100) : 0;
   const activeItem = effectiveItems.find((item) => item.status === "running");
-  const currentItem = activeItem ?? effectiveItems.find((item) => ["queued", "pending"].includes(item.status));
-  const currentFile = currentItem ? files.find((file) => file.path === currentItem.path) : undefined;
-  const currentInspection = (currentItem?.result?.inspection as ComicInspection | undefined) ?? currentFile?.inspection ?? null;
-  const fileName = currentItem?.path.split(/[\\/]/).pop() ?? "";
-  const activitySignals = activity.map((line) => line.toLowerCase());
-  const currentStageSignal = [...activitySignals].reverse().find((line) => !line.includes("previous comic")
-    && /(series|issue|cover|compare|saving metadata|writing metadata)/.test(line)) ?? "";
-  const issuesStarted = /issue|cover evidence/.test(currentStageSignal);
-  const compareSaveStarted = /compare\s*(?:&|and)\s*save|comparing metadata|saving metadata|writing metadata|metadata save/.test(currentStageSignal);
-  const seriesMatched = activitySignals.some((line) => /series.*matched|matched.*series/.test(line))
-    || issuesStarted || compareSaveStarted;
-  const currentStageLabel = !started ? "Ready to start" : compareSaveStarted ? "Comparing and saving" : issuesStarted ? "Checking issues" : "Matching series";
-  const seriesStageStatus = !started ? "Pending" : seriesMatched || issuesStarted || compareSaveStarted ? "Done" : "In Progress";
-  const issuesStageStatus = !started ? "Pending" : compareSaveStarted ? "Done" : issuesStarted ? "In Progress" : "Pending";
-  const compareSaveStageStatus = !started ? "Pending" : compareSaveStarted ? "In Progress" : "Pending";
-  const isComplete = started && !running;
-  const workspaceComponentContext = {
-    fileName: started ? fileName : "",
-    path: currentItem?.path ?? null,
-    inspection: currentInspection,
-    seriesMatched,
-    currentStageLabel: isComplete ? "Complete" : currentStageLabel,
-    running,
-    isComplete,
-    started,
-    mode,
-    selectedCount: started ? effectiveItems.length : files.length,
-    maxItems: MAX_BULK_COMIC_ITEMS,
-    loadingRecent,
-    removeCompletedFromSelection,
-    onModeChange: setMode,
-    onRemoveCompletedChange: setRemoveCompletedFromSelection,
-    seriesStageStatus: isComplete ? "Done" : seriesStageStatus,
-    issuesStageStatus: isComplete ? "Done" : issuesStageStatus,
-    compareSaveStageStatus: isComplete ? "Done" : compareSaveStageStatus,
-    activity,
-    error,
-    isDryRun,
-    counts,
-    failedItems: effectiveItems.filter((item) => item.status === "failed"),
-    retryingItemId,
-    onRetry: (item: JobItem) => { void retryItem(item); },
-  };
 
   useEffect(() => {
     if (!jobId || !started) return;
@@ -362,26 +322,93 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
 
   if (!open) return null;
 
-  const header = (
-    <header className="modal-header">
-      <div>
-        <p className="eyebrow">BATCH PROCESSING</p>
-        <h2 id="auto-run-title">Auto Run Workspace</h2>
-        <p className="modal-subtitle">
-          {isComplete ? "Complete" : running ? "Running" : isDryRun
-            ? "Dry Run, identify changes without writing to archives."
-            : "Normal Run, identify and save meaningful metadata changes."}
-        </p>
-      </div>
-      {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
-    </header>
-  );
-
   return (
     <div className={embedded ? "auto-run-embedded" : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
       <section className={"detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
-        <div className="auto-run-workspace-shell">
-          <WorkspaceRenderer definition={autoRunWorkspaceDefinition} registry={WORKSPACE_COMPONENT_REGISTRY} componentContext={workspaceComponentContext} header={header} showPanelHeadings={false} />
+        <header className="modal-header">
+          <div><p className="eyebrow">BATCH PROCESSING</p><h2 id="auto-run-title">Auto Run Workspace</h2>
+            <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
+          {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
+        </header>
+        <div className="auto-run-columns">
+          <section className="auto-run-config-column" aria-label="Run configuration">
+            <div className="auto-run-section-heading"><strong>Run configuration</strong><span>{started ? running ? "Running" : "Complete" : "Ready"}</span></div>
+            <div className="auto-run-config-content">
+              <p>Choose how ComicForge handles this batch before starting.</p>
+              <div className="auto-run-mode-switch">
+                <button type="button" className={mode === "normal" ? "active" : ""} disabled={started || loadingRecent} onClick={() => setMode("normal")}>Normal Run</button>
+                <button type="button" className={mode === "dry-run" ? "active" : ""} disabled={started || loadingRecent} onClick={() => setMode("dry-run")}>Dry Run</button>
+              </div>
+              <div className="auto-run-mode-description">
+                {isDryRun
+                  ? "Dry Run identifies and reports proposed changes without writing to comic archives."
+                  : "Normal Run identifies comics and saves meaningful metadata changes."}
+              </div>
+              {!started ? (
+                <label className="auto-run-cleanup-option">
+                  <input type="checkbox" checked={removeCompletedFromSelection} onChange={(event) => setRemoveCompletedFromSelection(event.target.checked)} disabled={loadingRecent} />
+                  Remove Saved and Unchanged comics from the selected list as they complete
+                </label>
+              ) : (
+                <p className="auto-run-config-status">
+                  {running
+                    ? "Auto Run is active. Comics are processed sequentially, one at a time."
+                    : "This job has finished. Results remain available in Activity Center."}
+                </p>
+              )}
+              <div className="auto-run-selection-summary">
+                <strong>{started ? effectiveItems.length : files.length} selected comic(s)</strong>
+                <small>Maximum 500 comics per job. Items are processed sequentially.</small>
+              </div>
+              {loadingRecent && <p className="muted" role="status">Checking for an active Auto Run job...</p>}
+              {files.length > MAX_BULK_COMIC_ITEMS && !started && (
+                <p className="error-message" role="status">Auto Run supports up to {MAX_BULK_COMIC_ITEMS} comics per job. Reduce the selection to continue.</p>
+              )}
+            </div>
+          </section>
+          <section className="auto-run-activity-column" aria-label="Identification activity">
+            <div className="auto-run-section-heading">
+              <strong>{activeItem ? activeItem.path.split(/[\\/]/).pop() : started ? "Activity" : "Identification activity"}</strong>
+              <span>{running ? "Working" : started ? "Complete" : "Ready"}</span>
+            </div>
+            {started && (
+              <div className="auto-run-overall-progress">
+                <div><strong>{running ? "Processing comics in background" : "Run complete"}</strong><span>{completed} of {effectiveItems.length} completed · {progress}%</span></div>
+                <div className="auto-run-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: progress + "%" }} /></div>
+              </div>
+            )}
+            <div className="auto-run-stage-list">
+              <div className={running ? "active" : started ? "complete" : ""}><span>1</span><strong>Series</strong></div>
+              <div className={started && !running ? "complete" : ""}><span>2</span><strong>Issues</strong></div>
+              <div className={started && !running ? "complete" : ""}><span>3</span><strong>Compare and save</strong></div>
+            </div>
+            <div className="auto-run-log" role="log" aria-live="polite">
+              {activity.length ? activity.map((line, index) => <p key={index}>{line}</p>) : <p className="muted">{started ? "Progress details are saved as each comic completes." : "Start Auto Run to see the identification activity for each comic."}</p>}
+            </div>
+            {error && <p className="error-message" role="alert">{error}</p>}
+            {started && !running && (
+              <div className="auto-run-summary">
+                {isDryRun ? <span><StatusIcon status="Changes" /><strong>{counts.changes}</strong> Changes</span> : <span><StatusIcon status="Saved" /><strong>{counts.saved}</strong> Saved</span>}
+                <span><StatusIcon status="Unchanged" /><strong>{counts.unchanged}</strong> Unchanged</span>
+                <span><StatusIcon status="Unmatched" /><strong>{counts.unmatched}</strong> Unmatched</span>
+                <span><StatusIcon status="Failed" /><strong>{counts.failed}</strong> Failed</span>
+              </div>
+            )}
+            {started && !running && effectiveItems.some((item) => item.status === "failed") && (
+              <div className="auto-run-failed-list" aria-label="Failed comics">
+                <strong>Failed items</strong>
+                {effectiveItems.filter((item) => item.status === "failed").map((item) => {
+                  const name = item.path.split(/[\\/]/).pop() ?? item.path;
+                  return (
+                    <div className="auto-run-failed-item" key={item.id}>
+                      <div><strong>{name}</strong><small>{item.error ?? "Processing failed."}</small></div>
+                      <button type="button" className="secondary-button auto-run-retry-button" disabled={retryingItemId !== null} onClick={() => void retryItem(item)}>{retryingItemId === item.id ? "Queuing..." : "Retry"}</button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
