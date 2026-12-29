@@ -14,6 +14,8 @@ from pathlib import Path
 import rarfile
 from zipremove import ZipFile as RepackingZipFile
 
+from archive_manager.services.archive_transaction import install_staged_archive
+
 from archive_manager.services.archive_safety import UnsafeArchiveError, validate_archive_entries
 from archive_manager.services.archive_entries import (
     archive_member_path,
@@ -611,7 +613,7 @@ def stage_cbr_without_comicinfo(
 
 
 def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]:
-    """Keep the newest ComicInfo.xml, normalize it to the archive root, and replace atomically.
+    """Keep the newest ComicInfo.xml, normalize it to the archive root, and replace safely.
 
     Archive timestamps determine age. If timestamps tie, the later archive
     entry wins. Every existing ComicInfo.xml copy is removed and the selected
@@ -633,12 +635,10 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
             validate_archive_entries(entries)
             metadata = [
                 (index, info) for index, info in enumerate(entries)
-                if not info.is_dir()
-                and is_comicinfo_entry(info)
+                if not info.is_dir() and is_comicinfo_entry(info)
             ]
             if len(metadata) < 2:
                 raise CBZWriteError("Archive does not contain multiple ComicInfo.xml files")
-
             newest_index, newest_info = max(
                 metadata, key=lambda item: (tuple(item[1].date_time), item[0]),
             )
@@ -651,15 +651,17 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
                 newest_xml = member.read(MAX_COMICINFO_BYTES + 1)
             if len(newest_xml) > MAX_COMICINFO_BYTES:
                 raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-
             _stage_cbz_copy_patch(source, temporary, newest_xml)
 
-        with temporary.open("rb") as stream:
-            inspection = inspect_cbz(stream, source.name)
-        if inspection.get("metadata_source") != "ComicInfo.xml" or not inspection.get("metadata"):
-            raise CBZWriteError("Newest ComicInfo.xml could not be read after normalization")
+        def validate_installed(path: Path) -> dict[str, object]:
+            with path.open("rb") as stream:
+                installed_inspection = inspect_cbz(stream, source.name)
+            if installed_inspection.get("metadata_source") != "ComicInfo.xml" or not installed_inspection.get("metadata"):
+                raise CBZWriteError("Newest ComicInfo.xml could not be read after normalization")
+            return installed_inspection
 
-        os.replace(temporary, source)
+        inspection = install_staged_archive(temporary, source, validator=validate_installed)
+        assert inspection is not None
         inspection["comicinfo_repair"] = {
             "removed": removed_names,
             "kept": newest_info.filename,
@@ -667,10 +669,9 @@ def repair_cbz_multiple_comicinfo(archive_path: str | Path) -> dict[str, object]
         }
         return inspection
     except Exception as exc:
-        temporary.unlink(missing_ok=True)
         if isinstance(exc, CBZWriteError):
             raise
-        raise CBZWriteError(f"Unable to repair duplicate ComicInfo.xml entries safely: {exc}") from exc
+        raise CBZWriteError(f"Unable to repair duplicate ComicInfo.xml safely: {exc}") from exc
 
 
 def validate_cbz_integrity(
