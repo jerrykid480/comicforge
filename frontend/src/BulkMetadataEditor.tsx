@@ -239,7 +239,6 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
           <span>{selectedFields.size} field(s) selected</span>
           {!finished && (
             <>
-              <button className="secondary-button" onClick={onClose} disabled={saving}>Cancel</button>
               {!embedded && <StartButton onClick={applyChanges} disabled={!selectedFields.size || saving} loading={saving} loadingLabel="Applying..." />}
             </>
           )}
