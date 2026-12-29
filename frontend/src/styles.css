@@ -2083,3 +2083,46 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .auto-run-current-comic { padding:12px; }
   .auto-run-current-comic h3 { font-size:calc(17px * var(--font-scale)); }
 }
+
+
+/* Bulk Edit is rendered as a registered single-panel workspace. Keep its editor
+   frame fixed while the metadata fields and results own the available scroll area. */
+.workspace-tool-content .workspace-shell {
+  min-height: 0;
+}
+.workspace-tool-content .workspace-shell__panel-viewport {
+  padding: 0;
+}
+.workspace-tool-content .workspace-shell__component-list {
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+}
+.workspace-tool-content .workspace-shell__component-slot {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.workspace-tool-content .bulk-edit-embedded {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.workspace-tool-content .bulk-edit-modal {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: none;
+}
+.workspace-tool-content .bulk-edit-fields {
+  min-height: 0;
+  flex: 1 1 auto;
+}
