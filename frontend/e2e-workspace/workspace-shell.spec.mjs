@@ -95,6 +95,12 @@ test("horizontal touch swipes change panels but vertical gestures and controls d
   await swipe(shell.getByTestId("increment"), { x: 320, y: 300 }, { x: 160, y: 300 });
   await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
 
+  await swipe(shell.getByTestId("swipe-input"), { x: 320, y: 300 }, { x: 160, y: 300 });
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+
+  await swipe(shell.getByTestId("nested-scroll"), { x: 320, y: 300 }, { x: 160, y: 300 });
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+
   await swipe(shell.getByTestId("workspace-header"), { x: 320, y: 300 }, { x: 160, y: 300 });
   await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
 });
@@ -110,4 +116,34 @@ test("single-panel workspaces do not show panel navigation", async ({ page }) =>
     (element) => getComputedStyle(element).gridTemplateColumns,
   );
   expect(columns.trim().split(/\s+/)).toHaveLength(1);
+});
+
+
+test("narrow panel navigation exposes selected, hidden, and inert states accessibly", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const shell = page.locator(".workspace-shell");
+  const tabs = shell.getByRole("tab");
+  const panels = shell.getByRole("tabpanel");
+
+  await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.nth(0)).toHaveAttribute("tabindex", "0");
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "false");
+  await expect(tabs.nth(1)).toHaveAttribute("tabindex", "-1");
+  await expect(panels.nth(0)).toHaveAttribute("aria-hidden", "false");
+  await expect(panels.nth(1)).toHaveAttribute("aria-hidden", "true");
+  await expect(panels.nth(1)).toHaveAttribute("inert", "");
+
+  await tabs.nth(1).click();
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.nth(1)).toHaveAttribute("tabindex", "0");
+  await expect(panels.nth(0)).toHaveAttribute("aria-hidden", "true");
+  await expect(panels.nth(0)).toHaveAttribute("inert", "");
+  await expect(panels.nth(1)).toHaveAttribute("aria-hidden", "false");
+});
+
+test("workspace panel transitions respect reduced-motion preferences", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const panel = page.locator(".workspace-shell__panel").first();
+  const duration = await panel.evaluate((element) => getComputedStyle(element).transitionDuration);
+  expect(duration.split(",").every((value) => Number.parseFloat(value) === 0)).toBe(true);
 });
