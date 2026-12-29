@@ -1120,7 +1120,7 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
 
   const workspace = page.locator(".identify-workspace");
   await expect(workspace).toBeVisible();
-  await expect(workspace.locator(".identify-head .eyebrow")).toHaveText("COMICVINE IDENTIFICATION");
+  await expect(workspace.locator(".identify-head .eyebrow")).toHaveText("STEP 1 - Choose the correct series");
   await expect(page.getByRole("dialog", { name: "Identify comic" })).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeVisible();
   await expect(page.locator(".metadata-editor")).toHaveCount(0);
@@ -1237,6 +1237,7 @@ test("Identify proposals remain available independently for multiple unsaved com
     await expect(issue).toBeVisible();
     await issue.click();
     await dialog.getByRole("button", { name: "Review match", exact: true }).click();
+    await expect(dialog.locator(".identify-head .eyebrow")).toHaveText("STEP 3 - Review candidate match");
     const reviewCovers = dialog.locator(".review-cover-pair > div");
     await expect(reviewCovers).toHaveCount(2);
     const coverBounds = await reviewCovers.last().boundingBox();
