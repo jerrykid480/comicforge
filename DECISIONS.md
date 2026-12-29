@@ -215,3 +215,14 @@ The shared Edit navigation is the sole action surface for Home, Identify, Tags a
 ## Explicit More menu boundary
 
 Workspace menu definitions may include the structural `MORE_MENU_MARKER` between options. Options before the marker remain in the responsive primary row and may move into More only when measured width requires it. Every eligible option after the marker is always placed in More, even when the primary row has unused space. The marker is not a menu option and has no action, icon, or rendered button. Menus without a marker retain the existing measured-width behavior. The shared frontend renderer owns this placement rule; no backend or persistence changes are required.
+
+
+## Phase 4 archive lifecycle and cleanup policy, 2026-12-29
+
+- Use the shared single-archive installer for staged archive replacement where its rollback contract applies. Preserve operation-specific staging, validation, locking, and database responsibilities.
+- Keep Move's multi-file hard-link transaction and Rename's path-only rollback separate.
+- Remove operation-owned staging files on success and ordinary failure. If restoration fails, retain the recovery artifact and report its exact path.
+- Do not add startup or age-based deletion of hidden artifacts. A rollback artifact may contain the only recoverable original, and a staged file may belong to an active operation.
+- Keep Move's documented requirement that source and destination share a filesystem supporting hard links.
+- Phase 4 acceptance is based on regression coverage and the standard CI/Docker validation path. An exhaustive host/network filesystem compatibility matrix is not required; do not claim unverified compatibility with unusual mounts.
+- Phase 4 was completed in PRs #508 and #510 after the implementation, cleanup inventory, and CI verification passed.

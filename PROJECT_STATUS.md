@@ -448,7 +448,7 @@ Recovery data must remain if restoration fails, with its exact location reported
 
 ## Phase 4 implementation, archive lifecycle and filesystem hygiene
 
-Initial Phase 4 implementation merged in PR #508. The phase remains In Progress for supported mounted/network filesystem validation and the explicit stale-artifact audit.
+Initial Phase 4 implementation merged in PR #508. The source-level stale-artifact audit and practical filesystem scope are complete in PR #510. Phase 4 is Complete.
 
 - Added a shared single-archive staged installer. It uses a same-directory hard link to retain the original without copying its bytes, with a same-directory rename fallback for filesystems that do not support hard links.
 - Metadata Editor save/delete, Bulk Edit, Auto Run, and cover replacement continue to use their existing shared metadata-save paths. CBZ metadata save and delete now use the shared installer for rollback preservation and final-path validation. CBR-to-CBZ conversion remains a distinct path: install the new CBZ, validate it, then delete the source CBR.
@@ -457,9 +457,24 @@ Initial Phase 4 implementation merged in PR #508. The phase remains In Progress 
 - Added failure-injection tests for successful cleanup, validation rollback, hard-link fallback, install failure, restoration failure and retained recovery data, plus metadata-save and duplicate-repair final-path validation.
 - Conversion and CBZ staging backends remain responsible for their own temporary files. Existing cleanup tests are retained.
 
-PR #508 merged as commit 22580b128300ddee8207a6b1d0360bd957ab790e. Application CI run #2518 passed all jobs, including 567 backend tests on Python 3.11, backend matrices on Python 3.12 and 3.15, frontend/browser tests on Node 22 and 26, repository integrity, Compose, branding, Docker build and smoke test. The post-merge Application CI run #2519 is being verified separately. No existing mapped-folder files were scanned or automatically deleted. The unused safe_files.replace_file_atomically utility and its isolated tests were removed after the production call-graph audit. Remaining Phase 4 work is limited to validating cleanup and rollback behavior on supported mounted/network filesystems and carrying out the explicitly separate stale-artifact audit without deleting ambiguous recovery files.
+PR #508 merged as commit 22580b128300ddee8207a6b1d0360bd957ab790e. Application CI run #2518 passed all jobs, including 567 backend tests on Python 3.11, backend matrices on Python 3.12 and 3.15, frontend/browser tests on Node 22 and 26, repository integrity, Compose, branding, Docker build and smoke test. The post-merge Application CI run #2519 completed successfully. No existing mapped-folder files were scanned or automatically deleted. The unused safe_files.replace_file_atomically utility and its isolated tests were removed after the production call-graph audit. The source-level stale-artifact audit and practical filesystem review are complete in PR #510. Phase 4 does not require a matrix of every host or network filesystem.
 
 
 ### Unused full-copy replacement utility removed
 
 The repository call-graph audit checked all 49 backend production Python modules. No production module referenced safe_files.replace_file_atomically or sha256_file; the only references were the utility's own isolated test file. Both the unused utility and those isolated tests are removed in the Phase 4 PR. Active archive workflows use their existing staging code and the shared rollback-safe installer instead.
+
+
+### Phase 4 completion, 2026-12-29
+
+**Status: Complete.** PR #508 delivered the shared rollback-safe single-archive installer and regression tests. PR #510 completed the source-level stale-artifact audit and corrected the phase acceptance criteria to the practical Docker application scope.
+
+- Archive staging, install, final-path validation, ordinary rollback, and recovery-artifact retention are covered by regression tests.
+- Metadata save/delete, legacy migration, and duplicate ComicInfo repair use the shared installer. Bulk Edit, Auto Run, and cover replacement use the existing metadata-save path.
+- Move retains its separate multi-file hard-link transaction. Rename retains its path-only rollback.
+- App-owned staging and rollback prefixes were inventoried. Normal cleanup paths were traced. No startup sweeper or age-based deletion was introduced because ambiguous rollback data must be preserved.
+- No mapped comic folders were scanned, cleaned, or modified.
+- The shared installer uses same-directory operations and has a rename fallback when hard-link preservation is unavailable. Move continues to require source and destination on the same filesystem with hard-link support, as documented.
+- Validation passed: PR #508 Application CI #2518, including 567 Python 3.11 backend tests, Python 3.12/3.15 backend jobs, Node 22/26 frontend/browser jobs, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2519 and #2521 passed. PR #510 documentation CI #2522 passed.
+
+No exhaustive host/network filesystem compatibility matrix is required for this application. Unusual network or mounted filesystems remain subject to their own hard-link and rename guarantees. Phase 4 is complete within this documented scope.

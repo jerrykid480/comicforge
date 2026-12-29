@@ -341,3 +341,16 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 ## Auto Run workspace menu placement
 
 Approved and implemented in the current follow-up: Start remains the sole primary Auto Run workspace action. Edit, Bulk Edit, Rename and Move are always grouped under More in that order. This changes menu presentation only and does not alter workspace operations or action dispatch.
+
+
+## Phase 4, archive lifecycle and filesystem hygiene
+
+**Status: Complete.** The rollback-safe single-archive installer is merged in PR #508. The source-level stale-artifact inventory and cleanup review are documented in PR #510.
+
+Phase 4 verified that archive replacements preserve the original until the installed archive passes validation, restore the original on ordinary failure, and retain/report recovery data if restoration itself fails. Metadata save/delete, legacy migration, and duplicate ComicInfo repair use the shared installer. Bulk Edit, Auto Run, and cover replacement continue through the existing metadata-save path. Move's existing multi-file transaction and Rename's path-only rollback remain separate.
+
+The audit traced app-owned staging and rollback artifacts and confirmed normal cleanup paths. No startup sweeper or age-based deletion was added because an old-looking rollback file may contain the only recoverable original. Cleanup failures are logged with the remaining path. No user library folders were scanned or modified.
+
+Validation: PR #508 Application CI run #2518 passed the backend, frontend/browser, repository integrity, Compose, branding, Docker build, and Docker smoke-test jobs. The Python 3.11 backend suite reported 567 passed; Python 3.12 and 3.15 and Node 22 and 26 jobs also passed. Post-merge runs #2519 and #2521 passed. PR #510 documentation CI run #2522 passed repository integrity and all documentation-required checks.
+
+Filesystem scope is intentionally practical: Phase 4 validates the standard CI/Docker path and safe failure handling, not every possible host or network filesystem. Move retains its documented same-filesystem hard-link requirement. Deployments using unusual network or mounted filesystems should follow those filesystem providers' hard-link and rename guarantees. No broader compatibility guarantee is made.
