@@ -26,7 +26,8 @@ export function ActivityProvider({children}:{children:ReactNode}) {
     };
     const active=contract.auto_run.active_job_statuses.includes(job.status as JobStatus);
     const processed=Math.max(0,total-counts.pending-counts.running);
-    const status:ActivityStatus=active?"running":contract.auto_run.error_job_statuses.includes(job.status as JobStatus)||counts.failed>0?"error":"success";
+    const terminal=contract.auto_run.terminal_job_statuses.includes(job.status as JobStatus);
+    const status:ActivityStatus=active?"running":contract.auto_run.error_job_statuses.includes(job.status as JobStatus)||counts.failed>0?"error":terminal?"success":"running";
     const created=timestamp(job.started_at??job.created_at);
     const updated=timestamp(job.updated_at??job.finished_at??job.created_at,created);
     const finishedAt=job.finished_at?timestamp(job.finished_at):null;

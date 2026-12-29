@@ -20,6 +20,12 @@ test("application contract fallback includes the persisted Auto Run lifecycle", 
   assert.deepEqual(FALLBACK_APP_CONTRACT.auto_run.active_job_statuses, [
     "queued", "running", "cancel_requested",
   ]);
+  assert.deepEqual(FALLBACK_APP_CONTRACT.auto_run.terminal_job_statuses, [
+    "completed", "completed_with_errors", "failed", "cancelled",
+  ]);
+  assert.deepEqual(FALLBACK_APP_CONTRACT.auto_run.error_job_statuses, [
+    "completed_with_errors", "failed", "cancelled",
+  ]);
   assert.deepEqual(FALLBACK_APP_CONTRACT.auto_run.item_statuses, [
     "pending", "running", "saved", "unchanged", "unmatched", "failed", "skipped",
   ]);
