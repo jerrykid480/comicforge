@@ -204,15 +204,15 @@ export function WorkspaceShell({
               aria-hidden={hidden}
               hidden={hidden}
               inert={hidden}
-              className="workspace-shell__panel"
+              className="workspace-panel workspace-shell__panel"
               data-workspace-panel-id={panel.id}
             >
               {showPanelHeadings && (
-                <div className="workspace-shell__panel-heading">
+                <div className="workspace-shell__panel-heading workspace-panel-heading">
                   <h2>{panel.label}</h2>
                 </div>
               )}
-              <div className="workspace-shell__panel-content">{panel.content}</div>
+              <div className="workspace-shell__panel-content workspace-panel-content">{panel.content}</div>
             </section>
           );
         })}
