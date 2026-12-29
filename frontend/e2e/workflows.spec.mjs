@@ -1140,6 +1140,13 @@ test("Rename filename settings expand inline in the workspace", async ({ page })
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const workspace = page.getByRole("region", { name: "Rename Workspace" });
+  const shell = workspace.locator('.workspace-shell[data-workspace-id="rename"]');
+  await expect(shell).toBeVisible();
+  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
+  await expect.poll(() => shell.locator(".workspace-shell__panel").evaluate(
+    (panel) => panel.getBoundingClientRect().width / panel.closest(".workspace-shell").getBoundingClientRect().width,
+  )).toBeGreaterThan(0.9);
   const settingsButton = workspace.getByRole("button", { name: "Filename settings" });
   await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
   await settingsButton.click();
@@ -2211,6 +2218,9 @@ test("mobile Rename filename settings expand inside the shared workspace", async
 
   const workspace = page.getByRole("region", { name: "Rename Workspace" });
   await expect(workspace).toBeVisible();
+  const shell = workspace.locator('.workspace-shell[data-workspace-id="rename"]');
+  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
   await workspace.getByRole("button", { name: "Filename settings" }).click();
   await expect(workspace.locator(".rename-format-editor")).toBeVisible();
   await expect(workspace.getByRole("dialog", { name: "Edit filename format" })).toHaveCount(0);
