@@ -23,11 +23,11 @@ Regression coverage verifies case-insensitive legacy fields, complete tree recon
 **Priority: High**
 
 - `backend/pyproject.toml` declares `requires-python = ">=3.11"`.
-- The backend CI job tests Python 3.12.
+- Backend CI now runs the complete test suite on Python 3.15 only, matching the Docker runtime.
 - The Docker runtime is based on `python:3.15-slim-trixie`.
-- Frontend CI runs Node 22. The Docker frontend build uses `node:26-alpine`.
-- The Docker smoke test runs the Python 3.15 application and checks startup, health, storage ownership, and frontend assets, but does not run the backend test suite under Python 3.15.
-- The Docker build compiles the frontend under Node 26, but the frontend unit and browser tests run under Node 22.
+- Frontend CI retains its Node 22 and 26 matrix. The Docker frontend build uses `node:26-alpine`.
+- The Docker smoke test checks startup, health, storage ownership, and frontend assets; the separate backend CI job now runs the full test suite under Python 3.15.
+- Frontend unit and browser tests run under both Node 22 and 26.
 
 Python 3.15 is a stable bug-fix release line, and Node 26 is Active LTS. Python 3.12 remains supported in security-fix status, and Node 22 remains in Maintenance LTS. These are supported versions, not inherently inappropriate upgrades. References: [Python version status](https://devguide.python.org/versions/), [Python 3.15 release](https://docs.python.org/3.15/whatsnew/3.15.html), and [Node.js release schedule](https://github.com/nodejs/Release#release-schedule).
 
