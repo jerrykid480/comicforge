@@ -117,7 +117,7 @@ export function EditMetadataDisplay({
               metadata={inspection.metadata}
               metadataSource={inspection.metadata_source}
               filenameDerivedFields={inspection.filename_derived_fields ?? []}
-              pageNames={[...pageNames]}
+              pageNames={pageNames}
               coverEntry={inspection.cover_entry ?? null}
               {...metadataEditorProps}
             />
