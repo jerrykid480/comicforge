@@ -21,18 +21,11 @@ This document records the working procedure for changes to `jerrykid480/comicfor
 
 ## CI and repository integrity
 
-The current CI workflow is `.github/workflows/ci.yml`. At the baseline it includes these jobs:
+The workflow definition in `.github/workflows/ci.yml` is the source of truth for CI jobs and dependencies. Application CI currently includes repository integrity, change detection, branding and Compose validation, backend tests, frontend identification/unit/browser tests and build, full-stack integration, and conditional Docker build/smoke/publish work. The exact jobs vary by event and changed-file classification.
 
-1. Repository integrity
-2. Validate branding configuration
-3. Backend tests
-4. Frontend identification tests and build
-5. Validate Compose configuration
-6. Build Docker image and publish when eligible
+Documentation-only changes skip application test matrices and Docker image builds by design, while repository integrity, change detection, branding, Compose validation, and required aggregate gate jobs still run. Application changes run the relevant tests and Docker validation.
 
-The repository-integrity job checks required paths, a minimum tracked-file count, and an unusually large PR deletion threshold. The Docker job depends on the integrity, branding, backend, frontend, and Compose jobs.
-
-**Required checks:** The active `Protect Main` ruleset (ID `30473577`) currently requires all six jobs listed above, in addition to requiring pull requests and preventing non-fast-forward updates. Verify the actual PR checks, diff, review comments, prerequisites, and repository-integrity result before merging. Repository Auto-merge may be used only when its behavior is consistent with these required checks and the owner-authorized merge procedure below.
+Required status-check names and branch-protection rules can change. Verify the active repository ruleset and actual PR check suite rather than relying on a static list in this document. Before merging, inspect the complete diff, review comments, prerequisites, conflicts, and repository-integrity result.
 
 ## Merge authorization
 
