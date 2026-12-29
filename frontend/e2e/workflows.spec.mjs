@@ -1038,6 +1038,16 @@ test("Rename filename formatter opens in a modal from the workspace header", asy
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toHaveCount(0);
+
+  await settingsButton.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close filename formatter" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await settingsButton.click();
+  await expect(dialog).toBeVisible();
+  await page.locator(".rename-format-backdrop").click({ position: { x: 2, y: 2 } });
+  await expect(dialog).toHaveCount(0);
 });
 
 test("Rename locks workspace navigation until all path updates finish", async ({ page }) => {
@@ -2164,7 +2174,7 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await expect(page.getByRole("dialog", { name: "Bulk edit comics" })).toHaveCount(0);
 });
 
-test("mobile Rename filename settings expand inside the shared workspace", async ({ page }) => {
+test("mobile Rename filename formatter opens in a modal", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
   await openComic(page);
