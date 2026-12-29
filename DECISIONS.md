@@ -226,3 +226,8 @@ Workspace menu definitions may include the structural `MORE_MENU_MARKER` between
 - Keep Move's documented requirement that source and destination share a filesystem supporting hard links.
 - Phase 4 acceptance is based on regression coverage and the standard CI/Docker validation path. An exhaustive host/network filesystem compatibility matrix is not required; do not claim unverified compatibility with unusual mounts.
 - Phase 4 was completed in PRs #508 and #510 after the implementation, cleanup inventory, and CI verification passed.
+
+
+## Auto Run completion after browser closure
+
+Do not open a blocking or modal completion notice when the user returns after an Auto Run finished while the browser was closed. Auto Run results remain available in Activity Center under Auto Run history. Keep the active-run reconnection behavior and the in-session Auto Run completion experience unchanged.
