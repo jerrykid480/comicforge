@@ -865,7 +865,9 @@ test("Auto Run running view focuses on the current comic and keeps workspace nav
   await expect(autoRun).toBeVisible();
   await expect(autoRun.locator(".auto-run-running-state")).toHaveText("Running");
   await expect(autoRun.getByText("Current Comic", { exact: true })).toBeVisible();
-  await expect(autoRun.getByText(comicPath.split(/[\\/]/).pop(), { exact: true })).toBeVisible();
+  const currentFileName = comicPath.split(/[\\/]/).pop();
+  await expect(autoRun.locator(".auto-run-current-comic").getByRole("heading", { name: currentFileName })).toBeVisible();
+  await expect(autoRun.locator(".auto-run-activity-summary").getByText(currentFileName, { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-current-comic").getByText("Series matched", { exact: true })).toBeVisible();
   await expect(autoRun.getByText("Checking issues", { exact: true })).toBeVisible();
   await expect(autoRun.getByRole("heading", { name: "Identification Stages" })).toBeVisible();
