@@ -1923,13 +1923,13 @@ function AppContent() {
   mobileBackStateRef.current = {
     identifyOpen, coverLightboxOpen, renameFormatEditorOpen, pickerMode,
     settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
-    renameOpen, bulkEditOpen, autoRunOpen, activityOpen, moreMenuOpen, desktopSection,
+    renameOpen, bulkEditOpen, autoRunOpen, moreMenuOpen, desktopSection,
     editTagsMenuOpen, mobileNavActive, mobileFilesOpen, workspaceNavigationLocked,
     cancelIdentification, returnToEditWorkspace, navigateBackMenuContext, navigateMenuContext,
     setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
     setSettingsOpen, setPendingSelectionPath, setPendingOpenRequest,
     setConfirmDialog, setRenameOpen, setBulkEditOpen, setAutoRunOpen,
-    setActivityOpen, setMoreMenuOpen, setMobileFilesOpen,
+    setMoreMenuOpen, setMobileFilesOpen,
   };
 
   useEffect(() => {
@@ -1966,7 +1966,6 @@ function AppContent() {
       else if (state.pendingSelectionPath) state.setPendingSelectionPath(null);
       else if (state.pendingOpenRequest) state.setPendingOpenRequest(null);
       else if (state.confirmDialog) state.setConfirmDialog(null);
-      else if (state.activityOpen) state.setActivityOpen(false);
       else if (state.moreMenuOpen) state.setMoreMenuOpen(false);
       else if (state.desktopSection !== "edit" && !state.mobileFilesOpen) state.returnToEditWorkspace();
       else if (state.editTagsMenuOpen) state.navigateBackMenuContext();
