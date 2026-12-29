@@ -728,6 +728,8 @@ test("Auto Run uses configuration and activity panels without duplicating select
   await startButton.click();
 
   await expect(autoRun.getByText("Run complete", { exact: true })).toBeVisible();
+  await expect(startButton).toBeDisabled();
+  await expect(startButton).toHaveCSS("box-shadow", "none");
   await expect(autoRun.locator(".auto-run-summary")).toBeVisible();
   await expect.poll(() => state.requests.some((request) =>
     request.method === "POST" && request.pathname === "/api/jobs"
