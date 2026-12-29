@@ -5,6 +5,9 @@ export interface IdentifyCurrentComicDisplayProps {
   readonly activeResult: any | null;
   readonly coverPreviewRevision: number;
   readonly issueSearchNumber: string;
+  readonly seriesSearchQuery: string;
+  readonly identifyBusy: boolean;
+  readonly identifyError: string | null;
 }
 
 export interface IdentifyActivityDisplayProps {
@@ -53,7 +56,10 @@ export function isIdentifyCurrentComicDisplayProps(value: unknown): value is Ide
   const p = value as Record<string, unknown>;
   return isObjectOrNull(p.activeResult)
     && typeof p.coverPreviewRevision === "number"
-    && typeof p.issueSearchNumber === "string";
+    && typeof p.issueSearchNumber === "string"
+    && typeof p.seriesSearchQuery === "string"
+    && typeof p.identifyBusy === "boolean"
+    && (typeof p.identifyError === "string" || p.identifyError === null);
 }
 
 export function isIdentifyActivityDisplayProps(value: unknown): value is IdentifyActivityDisplayProps {
