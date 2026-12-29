@@ -2232,7 +2232,7 @@ function AppContent() {
 
         {error && <p className="error-message" role="alert">{error}</p>}
         <section
-          className={"workspace-columns" + (workspaceNavigationLocked ? " auto-run-locked" : "")}
+          className={"workspace-columns" + (workspaceNavigationLocked ? " auto-run-locked" : "") + (!isDesktop && mobileFilesOpen ? " mobile-file-drawer-open" : "")}
           onTouchStart={(event: TouchEvent<HTMLElement>) => {
             if (isDesktop || workspaceNavigationLocked || !event.touches.length) return;
             const touch = event.touches[0];
