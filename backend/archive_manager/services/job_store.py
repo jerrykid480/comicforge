@@ -89,7 +89,7 @@ class JobStore:
                 path TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN
                     ({sql_values(JOB_ITEM_STATUSES)})),
-                snapshot_json TEXT NOT NULL DEFAULT '{}',
+                snapshot_json TEXT NOT NULL DEFAULT '{{}}',
                 result_json TEXT,
                 file_fingerprint TEXT,
                 error TEXT,
