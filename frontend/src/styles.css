@@ -2038,7 +2038,13 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   border-radius:9px;
   background:#0e192a;
 }
-.auto-run-running-stages h3,
+.auto-run-running-stages h3 {
+  margin:0;
+  padding:11px 13px;
+  border-bottom:1px solid #2d3b52;
+  color:#e5eaf2;
+  font-size:calc(12px * var(--font-scale));
+}
 .auto-run-running-activity h3 {
   margin:0;
   padding:0;
