@@ -828,8 +828,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     background:linear-gradient(90deg,#1b2940,#2b3b55);
     box-shadow:4px 3px 14px rgba(0,0,0,.34);
     transform:translateY(-50%);
+    transition:left .22s ease;
     cursor:pointer;
     touch-action:manipulation;
+  }
+  .workspace-columns.mobile-file-drawer-open .mobile-file-drawer-handle {
+    left:calc(min(88vw + 12px, 360px) - 35px);
   }
   .mobile-file-drawer-grip {
     display:grid;
