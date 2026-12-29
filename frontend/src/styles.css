@@ -2212,3 +2212,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 @container (max-width:390px) {
   .issue-browser-item>.issue-cover-placeholder { width:38px; height:52px; }
 }
+
+.issue-browser-item>.issue-cover-placeholder { grid-column:1; grid-row:1 / 4; }
+.issue-browser-item>span:not(.issue-cover-placeholder) { grid-column:2; grid-row:2; }
