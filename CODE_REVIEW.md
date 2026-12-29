@@ -909,3 +909,10 @@ The orange Identify workspace eyebrow now reflects the active stage for the firs
 The Identify workspace keeps the Stage 2 **Review match** action in the header, grouped directly beside the close (X) control. In Stage 3, the same header position contains **Accept**, which applies the selected ComicVine match using the existing metadata proposal flow. The Stage 3 footer no longer contains **Back to issues** or a duplicate acceptance action. The footer retains its status text. Stage 2 and Stage 3 action prerequisites remain enforced, and the three-stage selection and review workflow is otherwise unchanged.
 
 **Regression coverage:** The multi-comic Identify browser workflow verifies that Stage 2 and Stage 3 each render exactly two header actions in the shared action group, that the Stage 3 back action and footer buttons are absent, that the review comparison and Accept action fit within the desktop viewport, and that Accept applies the proposed match through the existing flow.
+
+
+## Ready-state highlight for workspace Start actions
+
+The shared **Start** action in the workspace navigation receives a distinct orange highlight only while its existing availability checks allow it to be clicked. This applies consistently to Auto Run, Bulk Edit, Rename, and Move, including the responsive overflow menu and mobile navigation. The highlight is removed automatically when Start becomes disabled or busy. No operation prerequisites, availability rules, or execution behavior change.
+
+**Regression coverage:** Browser workflows assert that Start is enabled and carries the ready-state class when Auto Run, Bulk Edit, Rename, and Move each reach their existing valid start state. The shared component and responsive menu markup remain unchanged beyond the ready-state class.

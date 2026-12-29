@@ -1910,7 +1910,7 @@ function AppContent() {
         || (option.id === "refresh-preview" && (desktopSection === "rename" ? renameBusy || !bulkSelection.size : workspaceRefreshDisabled));
       if (option.id === "start") return <StartButton key={option.id}
         dataWorkspaceOption={option.id}
-        className="workspace-menu-start"
+        className={`workspace-menu-start${disabled ? "" : " is-ready"}`}
         disabled={disabled}
         loading={desktopSection === "auto-run" ? autoRunRunning : desktopSection === "rename" ? renameBusy : activeWorkspaceOperations.size > 0}
         loadingLabel="Starting..."
