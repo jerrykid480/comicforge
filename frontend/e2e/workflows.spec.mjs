@@ -1218,6 +1218,20 @@ test("Identify proposals remain available independently for multiple unsaved com
     }
     await clickWorkspaceOption(page, "Identify");
     const dialog = page.locator(".identify-workspace");
+    await expect(dialog.locator(".series-result-card").first()).toBeVisible();
+    await expect(dialog.locator(".identify-context-strip")).toHaveCount(0);
+    await expect(dialog.locator(".activity-toggle")).toHaveCount(0);
+    await expect(dialog.locator(".identify-workflow-steps")).toContainText("Series");
+    await expect(dialog.locator(".identify-workflow-steps")).toContainText("Issues");
+    await expect(dialog.locator(".identify-workflow-steps")).toContainText("Review");
+    const activityButton = page.locator(".activity-summary");
+    await expect(activityButton).toContainText("Choose series");
+    await activityButton.click();
+    const activityCenter = page.getByRole("dialog", { name: "Activity Center" });
+    const identifyActivity = activityCenter.locator(".activity-item").filter({ hasText: "Identify" }).first();
+    await expect(identifyActivity).toContainText("Choose series");
+    await expect(identifyActivity.locator(".activity-detail")).toContainText("Using metadata extracted when the file was opened.");
+    await activityCenter.getByRole("button", { name: "Close Activity Center" }).click();
     await dialog.locator(".series-result-card").filter({ hasText: volumeName }).click();
     const issue = dialog.getByRole("option", { name: /#1/ });
     await expect(issue).toBeVisible();

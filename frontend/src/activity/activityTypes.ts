@@ -1,4 +1,4 @@
-export type ActivityStatus = "running" | "success" | "error";
+export type ActivityStatus = "running" | "success" | "error" | "cancelled";
 export type AutoRunCounts = {
  saved:number;
  unchanged:number;
