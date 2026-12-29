@@ -215,3 +215,13 @@ The shared Edit navigation is the sole action surface for Home, Identify, Tags a
 ## Explicit More menu boundary
 
 Workspace menu definitions may include the structural `MORE_MENU_MARKER` between options. Options before the marker remain in the responsive primary row and may move into More only when measured width requires it. Every eligible option after the marker is always placed in More, even when the primary row has unused space. The marker is not a menu option and has no action, icon, or rendered button. Menus without a marker retain the existing measured-width behavior. The shared frontend renderer owns this placement rule; no backend or persistence changes are required.
+
+
+## Phase 4 stale-artifact policy and mounted-filesystem validation, 2026-12-29
+
+- Inventory app-owned hidden archive artifacts by their explicit `.archive-manager-*` prefixes and trace creation, ownership, success cleanup, failure cleanup, and recovery retention.
+- Do not add a startup sweeper or delete files based only on age or hidden filename. A rollback artifact can contain the only recoverable original after restoration fails; staged artifacts may belong to an active operation.
+- Keep rollback artifacts when restoration fails and report the exact recovery path. Cleanup failures must remain visible in logs with the leftover path.
+- Do not scan or clean user library folders automatically as part of this audit.
+- The staged installer uses same-directory hard-link preservation with same-directory rename fallback. CI tests the fallback by simulating hard-link failure, but this is not a claim of compatibility with every network or mounted filesystem.
+- Phase 4 cannot be marked Complete until the deployment's actual filesystem types are known and archive install, rollback, cleanup, and Move semantics are validated there.
