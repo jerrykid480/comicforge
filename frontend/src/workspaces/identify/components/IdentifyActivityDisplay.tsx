@@ -1,4 +1,4 @@
-import type { IdentifyWorkspaceComponentProps } from "../types";
+import type { IdentifyActivityDisplayProps } from "../types";
 
 export default function IdentifyActivityDisplay({
   comicVineRateWait,

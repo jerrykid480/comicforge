@@ -1,18 +1,27 @@
 export type IdentifyStage = "series" | "issues" | "review";
 export type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
 
-export interface IdentifyWorkspaceComponentProps {
+export interface IdentifyCurrentComicDisplayProps {
   readonly activeResult: any | null;
   readonly coverPreviewRevision: number;
   readonly issueSearchNumber: string;
+}
+
+export interface IdentifyActivityDisplayProps {
+  readonly comicVineRateWait: ComicVineRateWait;
   readonly identifyBusy: boolean;
   readonly identifyError: string | null;
   readonly identifyLog: readonly string[];
-  readonly identifyStage: IdentifyStage;
-  readonly setIdentifyStage: (value: IdentifyStage) => void;
-  readonly comicVineRateWait: ComicVineRateWait;
   readonly activityOpen: boolean;
   readonly setActivityOpen: (value: boolean | ((current: boolean) => boolean)) => void;
+}
+
+export interface IdentifyThreeStageReviewProps {
+  readonly activeResult: any | null;
+  readonly coverPreviewRevision: number;
+  readonly identifyBusy: boolean;
+  readonly identifyStage: IdentifyStage;
+  readonly setIdentifyStage: (value: IdentifyStage) => void;
   readonly seriesSearchQuery: string;
   readonly setSeriesSearchQuery: (value: string) => void;
   readonly rerunSeriesSearch: () => Promise<void>;
@@ -35,20 +44,37 @@ export interface IdentifyWorkspaceComponentProps {
   readonly applyIdentifiedMatch: () => Promise<void>;
 }
 
-export function isIdentifyWorkspaceComponentProps(value: unknown): value is IdentifyWorkspaceComponentProps {
+function isObjectOrNull(value: unknown): boolean {
+  return value === null || typeof value === "object";
+}
+
+export function isIdentifyCurrentComicDisplayProps(value: unknown): value is IdentifyCurrentComicDisplayProps {
   if (!value || typeof value !== "object") return false;
   const p = value as Record<string, unknown>;
-  return (p.activeResult === null || typeof p.activeResult === "object")
+  return isObjectOrNull(p.activeResult)
     && typeof p.coverPreviewRevision === "number"
-    && typeof p.issueSearchNumber === "string"
+    && typeof p.issueSearchNumber === "string";
+}
+
+export function isIdentifyActivityDisplayProps(value: unknown): value is IdentifyActivityDisplayProps {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Record<string, unknown>;
+  return (p.comicVineRateWait === null || typeof p.comicVineRateWait === "object")
     && typeof p.identifyBusy === "boolean"
     && (typeof p.identifyError === "string" || p.identifyError === null)
     && Array.isArray(p.identifyLog)
+    && typeof p.activityOpen === "boolean"
+    && typeof p.setActivityOpen === "function";
+}
+
+export function isIdentifyThreeStageReviewProps(value: unknown): value is IdentifyThreeStageReviewProps {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Record<string, unknown>;
+  return isObjectOrNull(p.activeResult)
+    && typeof p.coverPreviewRevision === "number"
+    && typeof p.identifyBusy === "boolean"
     && (p.identifyStage === "series" || p.identifyStage === "issues" || p.identifyStage === "review")
     && typeof p.setIdentifyStage === "function"
-    && (p.comicVineRateWait === null || typeof p.comicVineRateWait === "object")
-    && typeof p.activityOpen === "boolean"
-    && typeof p.setActivityOpen === "function"
     && typeof p.seriesSearchQuery === "string"
     && typeof p.setSeriesSearchQuery === "function"
     && typeof p.rerunSeriesSearch === "function"
@@ -58,15 +84,15 @@ export function isIdentifyWorkspaceComponentProps(value: unknown): value is Iden
     && typeof p.setSeriesFilterQuery === "function"
     && (p.resultLayout === "grid" || p.resultLayout === "list")
     && typeof p.setResultLayout === "function"
-    && (p.previouslyTaggedCandidate === null || typeof p.previouslyTaggedCandidate === "object")
-    && (p.selectedVolume === null || typeof p.selectedVolume === "object")
+    && isObjectOrNull(p.previouslyTaggedCandidate)
+    && isObjectOrNull(p.selectedVolume)
     && typeof p.loadIssuesForVolume === "function"
     && Array.isArray(p.filteredSeriesCandidates)
     && typeof p.normalizedSeriesFilterQuery === "string"
     && Array.isArray(p.seriesCandidates)
     && typeof p.collectedRangeHint === "boolean"
     && Array.isArray(p.issueCandidates)
-    && (p.selectedIssue === null || typeof p.selectedIssue === "object")
+    && isObjectOrNull(p.selectedIssue)
     && typeof p.setSelectedIssue === "function"
     && typeof p.applyIdentifiedMatch === "function";
 }

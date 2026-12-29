@@ -1,5 +1,5 @@
 import { CheckCircle2, Filter, Search, X } from "lucide-react";
-import type { IdentifyWorkspaceComponentProps } from "../types";
+import type { IdentifyThreeStageReviewProps } from "../types";
 
 export default function IdentifyThreeStageReview({
   identifyStage, setIdentifyStage, identifyBusy, seriesSearchQuery, setSeriesSearchQuery,
