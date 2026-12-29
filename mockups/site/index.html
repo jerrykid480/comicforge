@@ -253,7 +253,7 @@ function processAutoRunDemoItem(){
  render();
  autoRunTimer=setTimeout(()=>{
   let outcome;
-  if(comic.id===6)outcome="failed";else if(comic.id===5)outcome="unmatched";else if(comic.id===2)outcome="unchanged";else outcome=autoRunMode==="dry-run"?"changes":"saved";
+  if(comic.id===6&&!(autoRunItems.find(item=>item.comic.id===comic.id)?.retryCount>0))outcome="failed";else if(comic.id===5)outcome="unmatched";else if(comic.id===2)outcome="unchanged";else outcome=autoRunMode==="dry-run"?"changes":"saved";
   const status={saved:"Saved",changes:"Changes",unchanged:"Unchanged",unmatched:"Unmatched",failed:"Failed"}[outcome];
   autoRunCounts[outcome]++;autoRunItems=autoRunItems.map(item=>item.comic.id===comic.id?{...item,status,error:outcome==="failed"?"Sample processing error. Retry is available from this result.":""}:item);
   autoRunEvents.unshift(outcome==="failed"?"Failed to process "+comic.title:outcome==="unmatched"?"No confident match found for "+comic.title:outcome==="unchanged"?comic.title+" has no metadata changes":autoRunMode==="dry-run"?"Proposed metadata changes found for "+comic.title:"Metadata saved for "+comic.title);
@@ -264,7 +264,7 @@ function processAutoRunDemoItem(){
 function retryAutoRunFailures(){
  const failed=autoRunItems.filter(item=>item.status==="Failed");
  if(!failed.length)return;
- failed.forEach(item=>{autoRunCounts.failed=Math.max(0,autoRunCounts.failed-1);item.status="Queued";item.error=""});
+ failed.forEach(item=>{autoRunCounts.failed=Math.max(0,autoRunCounts.failed-1);item.retryCount=(item.retryCount||0)+1;item.status="Queued";item.error=""});
  autoRunQueue=failed.map(item=>item.comic);autoRunIndex=-1;autoRunState="running";autoRunEvents.unshift("Retrying "+failed.length+" failed comic(s) using the current sample data.");render();autoRunTimer=setTimeout(processAutoRunDemoItem,450);
 }
 function auto(){
@@ -351,7 +351,7 @@ document.querySelectorAll("[data-auto-panel-select]").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("[data-activity-filter]").forEach(b=>b.onclick=()=>{activityFilter=b.dataset.activityFilter;render()});
 document.querySelectorAll("[data-activity-expand]").forEach(b=>b.onclick=()=>{expandedActivityId=expandedActivityId===b.dataset.activityExpand?null:b.dataset.activityExpand;render()});
 document.querySelectorAll("[data-activity-dismiss]").forEach(b=>b.onclick=()=>{dismissedActivityIds.add(b.dataset.activityDismiss);render()});
-const clearActivity=document.getElementById("clearCompletedActivity");if(clearActivity)clearActivity.onclick=()=>{demoActivityHistory=demoActivityHistory.filter(item=>item.status==="running");dismissedActivityIds.add("auto-run-live");dismissedActivityIds.add("bulk-edit-live");dismissedActivityIds.add("move-live");render()};
+const clearActivity=document.getElementById("clearCompletedActivity");if(clearActivity)clearActivity.onclick=()=>{demoActivityHistory=demoActivityHistory.filter(item=>item.status==="running");if(autoRunState==="complete")dismissedActivityIds.add("auto-run-live");if(bulkApplyState==="complete")dismissedActivityIds.add("bulk-edit-live");dismissedActivityIds.add("move-live");render()};
 const refreshActivity=document.getElementById("refreshActivity");if(refreshActivity)refreshActivity.onclick=()=>render();
 const retryActivity=document.getElementById("activityRetryFailed");if(retryActivity)retryActivity.onclick=retryAutoRunFailures;
 document.querySelectorAll("[data-bulk-tab]").forEach(b=>b.onclick=()=>{bulkTab=b.dataset.bulkTab;bulkPreviewOpen=false;render()});
