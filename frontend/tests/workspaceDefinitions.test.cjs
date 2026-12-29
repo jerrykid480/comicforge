@@ -18,6 +18,10 @@ const {
 test("approved workspace definitions preserve panel and component composition", () => {
   assert.deepEqual(validateWorkspaceDefinitions(WORKSPACE_DEFINITIONS), []);
   const autoRun = getWorkspaceDefinition("auto-run");
+  assert.deepEqual(autoRun.panels.map((panel) => panel.id), [
+    "autorun-panel-current-identification",
+    "autorun-panel-activity",
+  ]);
   assert.deepEqual(autoRun.panels.map((panel) => panel.componentIds), [
     ["current-comic", "identification-stages"],
     ["activity"],
