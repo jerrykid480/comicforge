@@ -564,6 +564,11 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
   const layout = page.locator(".comic-summary-layout");
   const cover = layout.locator(".cover-column");
   const editor = layout.locator(".comic-metadata");
+  const shell = page.locator('.workspace-shell[data-workspace-id="edit"]');
+  await expect(shell).toBeVisible();
+  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
+  await expect(shell.locator(".workspace-shell__header .detail-heading")).toBeVisible();
   await expect(page.locator(".detail-heading .eyebrow")).toHaveText("COMIC EDITING");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
   await expect(cover).toBeVisible();
@@ -583,6 +588,13 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
     "Notes & Sources",
     "Technical & Pages",
   ]);
+  await shell.locator(".workspace-shell__panel-content").evaluate((element) => {
+    element.style.width = "560px";
+    element.style.flex = "0 0 560px";
+  });
+  await expect.poll(() => layout.evaluate((element) =>
+    getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
+  )).toBe(1);
 });
 
 
@@ -594,6 +606,10 @@ test("Edit workspace header does not repeat comic series, issue, publisher, or y
   await expect(heading.locator(".eyebrow")).toHaveText("COMIC EDITING");
   await expect(heading.locator("h2")).toHaveText("Edit Workspace");
   await expect(heading.locator(".detail-heading-subtitle")).toHaveCount(0);
+  const workspace = page.locator('.workspace-shell[data-workspace-id="edit"]');
+  await expect(workspace).toBeVisible();
+  await expect(workspace.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(workspace.locator(".workspace-shell__navigation")).toHaveCount(0);
   await expect(page.locator(".comic-metadata")).toBeVisible();
 });
 
@@ -656,6 +672,10 @@ test("mobile Edit keeps the cover and metadata in one section without the duplic
   await launchApp(page);
   await openComic(page);
 
+  const shell = page.locator('.workspace-shell[data-workspace-id="edit"]');
+  await expect(shell).toBeVisible();
+  await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
   const layout = page.locator(".comic-summary-layout");
   await expect(layout.locator(".detail-facts")).toHaveCount(0);
   await expect(layout.locator(".cover-column")).toBeVisible();
@@ -687,6 +707,26 @@ test("mobile drawer opens and closes with horizontal swipes", async ({ page }) =
   });
   await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".selected-files-panel")).toBeHidden();
+});
+
+test("mobile Edit preserves swipe-to-next-comic inside its one-panel shell", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+
+  const firstRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  const secondRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
+  await expect(firstRow).toHaveClass(/active/);
+
+  const layout = page.locator(".comic-summary-layout");
+  await layout.evaluate((element) => {
+    const start = new Touch({ identifier: 31, target: element, clientX: 280, clientY: 400 });
+    const end = new Touch({ identifier: 31, target: element, clientX: 145, clientY: 402 });
+    element.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [start], changedTouches: [start] }));
+    element.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [end] }));
+  });
+
+  await expect(secondRow).toHaveClass(/active/);
 });
 
 test("mobile Edit-first navigation keeps Open files and Open dir actions visible and usable", async ({ page }) => {
@@ -937,12 +977,16 @@ test("Replace Cover accepts modal-wide paste without focus and preserves browse 
   await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
   await expect(reopened.locator(".modal-footer").getByText("No replacement selected")).toBeVisible();
   const unexpectedChooser = page.waitForEvent("filechooser", { timeout: 300 }).then(() => true).catch(() => false);
-  await page.evaluate(() => {
+  const pasteHandled = await page.evaluate(() => {
     const transfer = new DataTransfer();
     transfer.items.add(new File(["pasted immediately"], "pasted-immediately.png", { type: "image/png" }));
-    document.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: transfer }));
+    const pasteEvent = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(pasteEvent, "clipboardData", { value: transfer });
+    document.dispatchEvent(pasteEvent);
+    return pasteEvent.defaultPrevented;
   });
   expect(await unexpectedChooser).toBe(false);
+  expect(pasteHandled).toBe(true);
   await expect(reopened.getByText("Selected: pasted-immediately.png")).toBeVisible();
   await page.evaluate(() => {
     const target = document.querySelector(".replace-cover-dropzone");
@@ -1286,6 +1330,10 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   await expect(workspace.getByRole("button", { name: "Close identification" })).toBeVisible();
   await workspace.getByRole("button", { name: "Close identification" }).click();
   await expect(workspace).toHaveCount(0);
+  const editWorkspace = page.locator('.workspace-shell[data-workspace-id="edit"]');
+  await expect(editWorkspace).toBeVisible();
+  await expect(editWorkspace.locator(".workspace-shell__panel")).toHaveCount(1);
+  await expect(editWorkspace.locator(".workspace-shell__navigation")).toHaveCount(0);
   await expect(page.locator(".metadata-editor")).toBeVisible();
 });
 

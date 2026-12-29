@@ -5,7 +5,7 @@ import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
 import { createMenuContextHistory } from "./navigation/menuContextHistory";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
-import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
+import type { PendingMetadataDraft } from "./MetadataEditor";
 import StartButton from "./components/actions/StartButton";
 import AutoRunModal from "./AutoRunModal";
 import { fetchComicVineIssueMetadata, identifyCrossVolume, loadComicVineIssues, searchComicVineSeries } from "./shared/comicVineApi";
@@ -20,6 +20,7 @@ import { IDENTIFY_COMPONENT_REGISTRY } from "./workspaces/identify/identifyCompo
 import { BULK_EDIT_COMPONENT_REGISTRY } from "./workspaces/bulkEdit/bulkEditComponentRegistry";
 import { RENAME_COMPONENT_REGISTRY } from "./workspaces/rename/renameComponentRegistry";
 import { MOVE_COMPONENT_REGISTRY } from "./workspaces/move/moveComponentRegistry";
+import { EDIT_COMPONENT_REGISTRY } from "./workspaces/edit/editComponentRegistry";
 
 
 type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
@@ -374,7 +375,9 @@ function AppContent() {
       return;
     }
     const target = event.target as HTMLElement;
-    if (target.closest(".workspace-shell")) {
+    // Multi-panel shells own their horizontal panel gesture. Edit has one panel,
+    // so preserve its existing swipe-to-next-comic navigation inside the shell.
+    if (target.closest(".workspace-shell[data-panel-count='2']")) {
       mobileSwipeStartRef.current = null;
       return;
     }
@@ -2343,7 +2346,7 @@ function AppContent() {
             )}
           </aside>
 
-          <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
+          <section className={"metadata-panel" + (saveFlash ? " save-flash" : "") + (desktopSection === "edit" && !identifyOpen && activeResult?.ok && activeResult.inspection ? " edit-metadata-panel" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
             {desktopSection === "edit" ? identifyOpen ? (
         <div className="identify-workspace">
               <WorkspaceRenderer
@@ -2372,91 +2375,35 @@ function AppContent() {
               !activeResult.ok || !activeResult.inspection ? (
                 <div className="metadata-empty-state"><p className="error-message">{activeResult.error ?? "Inspection failed."}</p></div>
               ) : (
-                <>
-                  <div className="column-heading detail-heading">
-                    <div>
-                      <p className="eyebrow">COMIC EDITING</p>
-                      <h2 id="edit-workspace-title">Edit Workspace</h2>
-                    </div>
-                  </div>
-                  {activeResult.inspection.repairs_applied?.length ? <div className="inspection-repair-notice" role="status">
-                <strong>Metadata migration completed</strong>
-                <span>{activeResult.inspection.repairs_applied.includes("legacy_metadata")
-                  ? "Embedded metadata was moved from its older storage container into the current ComicInfo.xml standard. The metadata was preserved."
-                  : "Duplicate ComicInfo.xml entries were normalized, keeping the newest embedded metadata."}</span>
-              </div> : null}
-              <div className="comic-summary-layout">
-                    <div className="cover-column">
-                      <div className={"large-cover-frame" + (loadedCoverPath === activeResult.path ? " cover-ready" : failedCoverPath === activeResult.path ? " cover-failed" : " cover-loading")} aria-busy={loadedCoverPath !== activeResult.path && failedCoverPath !== activeResult.path}>
-                        {loadedCoverPath !== activeResult.path && (
-                          <div className="cover-loading-placeholder" role="status" aria-label={failedCoverPath === activeResult.path ? "Comic cover unavailable" : "Loading comic cover"}>
-                            <svg viewBox="0 0 220 300" aria-hidden="true">
-                              <rect className="placeholder-page" x="1" y="1" width="218" height="298" rx="8" />
-                              <path className="placeholder-top" d="M1 9 Q1 1 9 1 H211 Q219 1 219 9 V54 H1Z" />
-                              <text className="placeholder-brand" x="110" y="35" textAnchor="middle">COMICFORGE</text>
-                              <path className="placeholder-panel" d="M24 76 L196 76 L184 224 L36 224Z" />
-                              <path className="placeholder-book" d="M78 120 Q110 99 142 120 V185 Q110 164 78 185Z" />
-                              <path className="placeholder-book-line" d="M110 119 V179" />
-                              {failedCoverPath !== activeResult.path && <circle className="placeholder-orbit" cx="110" cy="153" r="57" />}
-                              <text className="placeholder-loading-text" x="110" y="260" textAnchor="middle">{failedCoverPath === activeResult.path ? "COVER UNAVAILABLE" : "LOADING COVER"}</text>
-                              {failedCoverPath !== activeResult.path && (
-                                <>
-                                  <rect className="placeholder-progress-track" x="54" y="273" width="112" height="4" rx="2" />
-                                  <rect className="placeholder-progress" x="54" y="273" width="42" height="4" rx="2" />
-                                </>
-                              )}
-                            </svg>
-                          </div>
-                        )}
-                        <img
-                          className="cover-preview large-cover"
-                          src={"/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision}
-                          alt={"Cover preview for " + activeResult.path.split("/").pop()}
-                          role="button"
-                          tabIndex={loadedCoverPath === activeResult.path ? 0 : -1}
-                          aria-label="View larger cover preview"
-                          aria-haspopup="dialog"
-                          onClick={() => { if (loadedCoverPath === activeResult.path) setCoverLightboxOpen(true); }}
-                          onKeyDown={(event) => {
-                            if ((event.key === "Enter" || event.key === " ") && loadedCoverPath === activeResult.path) {
-                              event.preventDefault();
-                              setCoverLightboxOpen(true);
-                            }
-                          }}
-                          onLoad={() => setLoadedCoverPath(activeResult.path)}
-                          onError={() => setFailedCoverPath(activeResult.path)}
-                        />
+                <div className="edit-workspace">
+                  <WorkspaceRenderer
+                    definition={getWorkspaceDefinition("edit")}
+                    registry={EDIT_COMPONENT_REGISTRY}
+                    showPanelHeadings={false}
+                    header={
+                      <div className="column-heading detail-heading">
+                        <div>
+                          <p className="eyebrow">COMIC EDITING</p>
+                          <h2 id="edit-workspace-title">Edit Workspace</h2>
+                        </div>
                       </div>
-                      <span>Embedded cover</span>
-                      <div className="cover-inspection-details" aria-label="Archive details">
-                        <div><span>Format</span><strong>{activeResult.inspection.archive_type.toUpperCase()}</strong></div>
-                        <div><span>File size</span><strong>{formatSize(activeResult.inspection.file_size_bytes)}</strong></div>
-                        <div><span>Metadata source</span><strong
-                          className={activeResult.inspection.metadata_schema_valid === true ? "schema-status-valid" : activeResult.inspection.metadata_schema_valid === false ? "schema-status-invalid" : "schema-status-unknown"}
-                          title={activeResult.inspection.metadata_schema_valid === true
-                            ? "Green: ComicInfo.xml validates against Comicsmith's current ComicInfo v2.0 schema."
-                            : activeResult.inspection.metadata_schema_valid === false
-                              ? "Red: ComicInfo.xml does not validate against Comicsmith's current ComicInfo v2.0 schema."
-                              : "No ComicInfo.xml is available to validate."}
-                        >{activeResult.inspection.metadata_source ?? "No ComicInfo.xml found"}</strong></div>
-                      </div>
-                    </div>
-                    <section className="comic-metadata-section" aria-label="Comic metadata editor">
-                  <div className="comic-metadata">
-                    <MetadataEditor
-                        key={activeResult.path}
-                        path={activeResult.path}
-                        productName={apiStatus?.product_name ?? "Application"}
-                        archiveType={activeResult.inspection.archive_type}
-                        metadata={activeResult.inspection.metadata}
-                        metadataSource={activeResult.inspection.metadata_source}
-                        filenameDerivedFields={activeResult.inspection.filename_derived_fields ?? []}
-                        pageNames={activePageNames}
-                        coverEntry={activeResult.inspection.cover_entry ?? null}
-                        proposedMetadata={identifiedMatches[activeResult.path]?.metadata ?? null}
-                        selectedProposalFields={identifiedMatches[activeResult.path]?.selectedFields ?? null}
-                        onProposalSelectionChange={(fields) => updateIdentifiedMatchSelectionForPath(activeResult.path, fields)}
-                        issueTitleSearchControl={<div ref={comicVineSearchOptionsRef} className={`comicvine-search-preference metadata-title-search-preference${comicVineSearchOptionsOpen ? " is-open" : ""}`}>
+                    }
+                    componentContext={{
+                      activeResult: { path: activeResult.path, inspection: activeResult.inspection },
+                      coverPreviewRevision,
+                      pageNames: activePageNames,
+                      loadedCoverPath,
+                      failedCoverPath,
+                      formatSize,
+                      onOpenCover: () => { if (loadedCoverPath === activeResult.path) setCoverLightboxOpen(true); },
+                      onCoverLoad: () => setLoadedCoverPath(activeResult.path),
+                      onCoverError: () => setFailedCoverPath(activeResult.path),
+                      metadataEditorProps: {
+                        productName: apiStatus?.product_name ?? "Application",
+                        proposedMetadata: identifiedMatches[activeResult.path]?.metadata ?? null,
+                        selectedProposalFields: identifiedMatches[activeResult.path]?.selectedFields ?? null,
+                        onProposalSelectionChange: (fields: string[]) => updateIdentifiedMatchSelectionForPath(activeResult.path, fields),
+                        issueTitleSearchControl: <div ref={comicVineSearchOptionsRef} className={`comicvine-search-preference metadata-title-search-preference${comicVineSearchOptionsOpen ? " is-open" : ""}`}>
                           <button type="button" className="comicvine-search-preference-trigger" aria-label="ComicVine search options" aria-expanded={comicVineSearchOptionsOpen} aria-controls="comicvine-title-search-options" title="ComicVine search options" onClick={() => { if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) setComicVineSearchOptionsOpen((open) => !open); }}><Search size={12} /></button>
                           <div id="comicvine-title-search-options" className="comicvine-search-preference-popover">
                             <label>
@@ -2465,14 +2412,14 @@ function AppContent() {
                             </label>
                             {comicVineSearchPreferenceError && <p role="alert">{comicVineSearchPreferenceError}</p>}
                           </div>
-                        </div>}
-                        seriesYear={identifiedMatches[activeResult.path] ? String(identifiedMatches[activeResult.path].volume?.start_year ?? "") : null}
-                        pendingDraft={pendingMetadataChanges[activeResult.path] ?? null}
-                        saveRequest={editSaveRequest}
-                        tagsActionRequest={tagsActionRequest}
-                        onDraftChange={handleActiveMetadataDraftChange}
-                        onOperationBusyChange={handleWorkspaceOperationBusyChange}
-                        onSaved={async (inspection, savedPath, coverReplaced) => {
+                        </div>,
+                        seriesYear: identifiedMatches[activeResult.path] ? String(identifiedMatches[activeResult.path].volume?.start_year ?? "") : null,
+                        pendingDraft: pendingMetadataChanges[activeResult.path] ?? null,
+                        saveRequest: editSaveRequest,
+                        tagsActionRequest,
+                        onDraftChange: handleActiveMetadataDraftChange,
+                        onOperationBusyChange: handleWorkspaceOperationBusyChange,
+                        onSaved: async (inspection: Inspection, savedPath?: string, coverReplaced?: boolean) => {
                           if (coverReplaced) {
                             setLoadedCoverPath(null);
                             setFailedCoverPath(null);
@@ -2486,16 +2433,12 @@ function AppContent() {
                           window.setTimeout(() => setSaveFlash(false), 1100);
                           if (savedPath && savedPath !== activeResult.path) {
                             setActiveResultPath(savedPath);
-
-                          } else {
-
                           }
-                        }}
-                      />
-                  </div>
-                    </section>
-                  </div>
-                </>
+                        },
+                      },
+                    }}
+                  />
+                </div>
               )
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Choose comics to edit</strong><span>Open comic archives, then select a comic from the file list to inspect its cover and embedded metadata.</span></div>

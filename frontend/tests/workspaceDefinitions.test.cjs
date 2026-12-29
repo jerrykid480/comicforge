@@ -30,6 +30,7 @@ test("approved workspace definitions preserve panel and component composition", 
   for (const id of ["edit", "bulk-edit", "rename", "move"]) {
     assert.equal(getWorkspaceDefinition(id).panels.length, 1, `${id} remains a one-panel workspace`);
   }
+  assert.deepEqual(getWorkspaceDefinition("edit").panels.map((panel) => panel.componentIds), [["edit-metadata"]]);
   assert.deepEqual(getWorkspaceDefinition("bulk-edit").panels.map((panel) => panel.componentIds), [["bulk-editor"]]);
   assert.deepEqual(getWorkspaceDefinition("move").panels.map((panel) => panel.componentIds), [["move-destinations"]]);
   assert.deepEqual(getWorkspaceDefinition("rename").panels.map((panel) => panel.componentIds), [["rename-preview"]]);
