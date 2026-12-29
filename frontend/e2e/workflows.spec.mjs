@@ -1062,7 +1062,7 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   await startWorkspaceAction(page, "Move");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   const workspace = page.getByRole("region", { name: "Move Workspace" });
-  await expect(workspace.getByText("Destination: Batman")).toBeVisible();
+  await expect(workspace.getByText("Batman → Batman")).toBeVisible();
   await clickWorkspaceOption(page, "Start");
   const confirmation = page.getByRole("dialog", { name: "Move selected comics?" });
   if (await confirmation.count()) await confirmation.getByRole("button", { name: "Move comics" }).click();
@@ -1719,8 +1719,8 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const workspace = page.getByRole("region", { name: "Move Workspace" });
-  await expect(workspace.getByText("Series: Batman")).toBeVisible();
-  await expect(workspace.getByText("Destination: Choose a destination folder")).toBeVisible();
+  await expect(workspace.getByText("Batman → No saved destination")).toBeVisible();
+  await expect(workspace.getByText("Batman → No saved destination")).toBeVisible();
   await workspace.getByRole("button", { name: "Choose folder" }).click();
 
   const picker = page.getByRole("dialog", { name: "Choose destination folder" });
@@ -1728,7 +1728,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await picker.getByRole("button", { name: "Batman", exact: true }).click();
   await picker.getByRole("button", { name: "Use this folder" }).click();
 
-  await expect(workspace.getByText("Destination: Batman")).toBeVisible();
+  await expect(workspace.getByText("Batman → Batman")).toBeVisible();
   const moveButton = await workspaceOptionLocator(page, "Start");
   await expect(moveButton).toBeEnabled();
   await moveButton.click();
@@ -1765,7 +1765,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
 
 
 test("Move can apply a chosen destination to every selected comic in the same series", async ({ page }) => {
-  const state = await launchApp(page, { moveFolderPicker: true, secondComic: true });
+  const state = await launchApp(page, { moveFolderPicker: true, secondComic: true, moveRememberedDestination: "Saved/Batman" });
   await page.getByRole("button", { name: "Open files" }).click();
   const filePicker = page.getByRole("dialog", { name: "Open files" });
   await filePicker.getByRole("checkbox", { name: comicPath }).check();
@@ -1776,7 +1776,7 @@ test("Move can apply a chosen destination to every selected comic in the same se
   await startWorkspaceAction(page, "Move");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   const workspace = page.getByRole("region", { name: "Move Workspace" });
-  await expect(workspace.getByText("Series: Batman")).toHaveCount(2);
+  await expect(workspace.getByText("Batman → Saved/Batman")).toHaveCount(2);
   await workspace.getByRole("button", { name: "Choose folder" }).first().click();
 
   const picker = page.getByRole("dialog", { name: "Choose destination folder" });
@@ -1785,7 +1785,7 @@ test("Move can apply a chosen destination to every selected comic in the same se
   await picker.getByRole("button", { name: "Batman", exact: true }).click();
   await picker.getByRole("button", { name: "Use this folder" }).click();
 
-  await expect(workspace.getByText("Destination: Batman")).toHaveCount(2);
+  await expect(workspace.getByText("Batman → Batman")).toHaveCount(2);
   await expect.poll(() => {
     const previews = state.requests.filter((request) =>
       request.method === "POST" && request.pathname === "/api/comics/move-preview"
@@ -1806,19 +1806,19 @@ test("deselecting a comic clears its manual Move folder override", async ({ page
   await selectedComic.click();
 
   const workspace = page.getByRole("region", { name: "Move Workspace" });
-  await expect(workspace.getByText("Destination: Batman")).toBeVisible();
+  await expect(workspace.getByText("Batman → Batman")).toBeVisible();
   await workspace.getByRole("button", { name: "Choose folder" }).click();
   const picker = page.getByRole("dialog", { name: "Choose destination folder" });
   await picker.getByRole("button", { name: "Custom", exact: true }).click();
   await picker.getByRole("button", { name: "Use this folder" }).click();
-  await expect(workspace.getByText("Destination: Custom", { exact: true })).toBeVisible();
+  await expect(workspace.getByText("Batman → Batman", { exact: true })).toBeVisible();
 
   await expect(workspace.getByRole("button", { name: /Clear override|Use saved destination/ })).toHaveCount(0);
   await selectedComic.click();
   await expect(workspace.getByText("Select comics to move")).toBeVisible();
 
   await selectedComic.click();
-  await expect(workspace.getByText("Destination: Batman")).toBeVisible();
+  await expect(workspace.getByText("Batman → Batman")).toBeVisible();
   const previews = state.requests.filter((request) =>
     request.method === "POST" && request.pathname === "/api/comics/move-preview"
   );
