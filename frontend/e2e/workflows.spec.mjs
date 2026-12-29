@@ -240,9 +240,10 @@ async function launchApp(page, options = {}) {
         { name: "Notes & Sources", bulk_title: "Notes & Sources", fields: makeFields("Notes & Sources", [["notes","Notes","textarea",true],["web","Web URL"],["community_rating","Community rating (0 to 5)"]]) },
         { name: "Technical & Pages", bulk_title: "Technical", fields: makeFields("Technical & Pages", [["black_and_white","Black and white","select",false,["Unknown","No","Yes"]],["manga","Manga","select",false,["Unknown","No","Yes","YesAndRightToLeft"]],["scan_information","Scan information","textarea",true]]) },
       ];
-      const bulk_groups = groups.map(group => ({ title: group.bulk_title, fields: group.fields }));
+      const officialSeriesField = { field: "official_series", label: "Official series name", group: "Series identity", xml_tag: "OfficialSeries", control: "text", multiline: false, editable: true, bulk_editable: true, comicforge_extension: true };
+      const bulk_groups = [...groups.map(group => ({ title: group.bulk_title, fields: group.fields })), { title: "Series identity", fields: [officialSeriesField] }];
       const editor_groups = [groups[0], groups[1], groups[2], groups[4], groups[3]];
-      return json({ schema_version: "2.0", groups: editor_groups, bulk_groups, fields: [...groups.flatMap(group => group.fields), { field: "official_series", label: "Official series name", group: "Series identity", xml_tag: "OfficialSeries", control: "text", multiline: false, editable: true, bulk_editable: false, comicforge_extension: true }], page_types: ["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"], options: { format: ["Annual","Graphic Novel"], age_rating: ["Unknown","Teen"], black_and_white: ["Unknown","No","Yes"], manga: ["Unknown","No","Yes","YesAndRightToLeft"] } });
+      return json({ schema_version: "2.0", groups: editor_groups, bulk_groups, fields: [...groups.flatMap(group => group.fields), officialSeriesField], page_types: ["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"], options: { format: ["Annual","Graphic Novel"], age_rating: ["Unknown","Teen"], black_and_white: ["Unknown","No","Yes"], manga: ["Unknown","No","Yes","YesAndRightToLeft"] } });
     }
     if (pathname === "/api/status") {
       return json({
@@ -969,7 +970,7 @@ test("Bulk Edit uses five metadata tabs and preserves field selections across ta
   const editor = page.getByRole("region", { name: "BATCH METADATA EDITING" });
   const tabs = editor.getByRole("tablist", { name: "Bulk edit metadata groups" });
   const issueTab = tabs.getByRole("tab", { name: "Issue", exact: true });
-  await expect(tabs.getByRole("tab")).toHaveCount(5);
+  await expect(tabs.getByRole("tab")).toHaveCount(6);
   await expect(issueTab).toHaveAttribute("aria-selected", "true");
   await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" })).toBeVisible();
   await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Writer" })).toHaveCount(0);
@@ -993,6 +994,29 @@ test("Bulk Edit uses five metadata tabs and preserves field selections across ta
   await issueTab.click();
   await expect(issueTitle.locator('input:not([type="checkbox"])')).toHaveValue("Preserved across tabs");
   await expect(issueTitle.locator('input[type="checkbox"]')).toBeChecked();
+});
+
+
+test("Bulk Edit exposes Official Series and sends it in the metadata update", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Bulk Edit");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+
+  const editor = page.getByRole("region", { name: "BATCH METADATA EDITING" });
+  const tabs = editor.getByRole("tablist", { name: "Bulk edit metadata groups" });
+  await tabs.getByRole("tab", { name: "Series identity", exact: true }).click();
+  const officialSeries = editor.locator(".bulk-edit-field").filter({ hasText: "Official series name" });
+  await expect(officialSeries).toBeVisible();
+  await officialSeries.locator('input[type="checkbox"]').check();
+  await officialSeries.locator('input:not([type="checkbox"])').fill("Batman Official");
+  const startButton = await workspaceOptionLocator(page, "Start");
+  await expect(startButton).toBeEnabled();
+  await startButton.click();
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+      && request.body?.updates?.official_series === "Batman Official"
+  )).toBe(true);
 });
 
 test("Bulk Edit locks workspace navigation during its archive writes", async ({ page }) => {
