@@ -814,6 +814,10 @@ test("Auto Run uses configuration and activity panels without duplicating select
 
   const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
   await expect(autoRun.getByText("Run configuration", { exact: true })).toBeVisible();
+  await expect(autoRun.locator(".workspace-shell")).toBeVisible();
+  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-current-identification"]')).toBeVisible();
+  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toBeVisible();
+  await expect(autoRun.getByRole("heading", { name: "Current Comic Activity" })).toBeVisible();
   await expect(autoRun.getByText("1 selected comic(s)", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(autoRun.locator(".auto-run-file-row")).toHaveCount(0);
