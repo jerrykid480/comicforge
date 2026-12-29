@@ -1,6 +1,12 @@
 # ComicForge responsive app demo
 
-This directory now contains the new, standalone, interactive app-wide design concept. Open [index.html](./index.html) in a browser.
+## Download the interactive demo
+
+**[Download ComicForge responsive demo (single HTML file)](https://github.com/jerrykid480/comicforge/raw/refs/heads/main/mockups/site/index.html)**
+
+Save the file, then open it in Chrome, Edge, Firefox, or Safari. It runs locally in the browser. No installation, web hosting, server, or internet connection is required after the file has been downloaded.
+
+The demo is self-contained in `index.html`. Its CSS, JavaScript, sample data, and responsive layouts are included in that one file.
 
 ## Design direction
 
@@ -41,12 +47,6 @@ This is a fresh visual design, not a continuation of the former workspace-panel 
 
 This is a visual/product interaction prototype only. It uses fictional sample data and browser-session state. It does not access the ComicForge backend, read archives, modify metadata, rename or move files, or persist settings. The demo is not a production implementation specification. Before production work, inspect each existing workspace's real behavior, API contracts, validation, and operation lifecycle, then update the architecture and project records in the implementation PR.
 
-## Validation checklist
+## Local use
 
-- At desktop widths, confirm the navigation rail, file-selection pane, and workspace are simultaneously usable.
-- Search and filter the file list, select and deselect multiple comics, and confirm the selected count changes.
-- Switch among all six workspaces and confirm the same selected-file set remains available.
-- At phone widths, confirm the file pane disappears from the grid and opens as a full-height drawer from Files or Choose folder.
-- In the drawer, search, change folders, and select files. Confirm the drawer closes cleanly and the selected count remains correct.
-- Confirm the bottom navigation remains available and does not cover workspace content.
-- Test intermediate widths, not only the desktop and phone presets.
+If the download link above does not start a download, open [index.html](./index.html), use GitHub's **Download raw file** control, save it, and open the saved file in your browser.
