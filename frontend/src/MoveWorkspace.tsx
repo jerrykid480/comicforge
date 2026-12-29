@@ -251,8 +251,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
       <section className="detail-modal rename-modal workspace-embedded-modal" role={modal ? "dialog" : "region"} aria-modal={modal || undefined} aria-labelledby="move-title">
         <header className="modal-header">
           <div>
-            <p className="eyebrow">FILE MANAGEMENT</p>
-            <h2 id="move-title">Move Workspace</h2>
+            <p className="eyebrow" id="move-title">FILE MANAGEMENT</p>
             <p className="modal-subtitle">Destinations are suggested from each comic's saved ComicInfo.xml Series value. Moving does not change metadata.</p>
           </div>
           <button type="button" className="icon-button" aria-label="Close Move workspace" disabled={moveBusy} onClick={onClose}><X size={19} /></button>
