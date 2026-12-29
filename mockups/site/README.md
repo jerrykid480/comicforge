@@ -33,7 +33,7 @@ All content is fictional and local to the browser session. The demo does not cal
 3. File selection is shared by the workspaces, with single-selection behavior in Edit and multi-selection behavior in Auto Run, Bulk Edit, Rename, and Move.
 4. File browsing is a modal mapped-directory picker on wide and narrow screens, not a persistent library or comic-tab sidebar.
 5. Narrow screens prioritize one task surface at a time. The file picker remains a focused overlay instead of a squeezed sidebar.
-5. Touch targets, spacing, and content width are designed for phones rather than scaled down from desktop.
+6. Touch targets, spacing, and content width are designed for phones rather than scaled down from desktop.
 
 ## Local use
 
