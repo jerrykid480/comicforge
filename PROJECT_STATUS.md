@@ -458,3 +458,8 @@ Owner-approved scope is being implemented in the current Phase 4 pull request.
 - Conversion and CBZ staging backends remain responsible for their own temporary files. Existing cleanup tests are retained.
 
 The implementation PR still requires CI and review. No existing mapped-folder files are scanned or automatically deleted. The unused safe_files.replace_file_atomically utility is not used by this implementation and has not been removed. Remaining review items include confirming its full production call graph, exercising the full backend suite/CI, and verifying cleanup behavior on supported mounted/network filesystems.
+
+
+### Unused full-copy replacement utility removed
+
+The repository call-graph audit checked all 49 backend production Python modules. No production module referenced safe_files.replace_file_atomically or sha256_file; the only references were the utility's own isolated test file. Both the unused utility and those isolated tests are removed in the Phase 4 PR. Active archive workflows use their existing staging code and the shared rollback-safe installer instead.
