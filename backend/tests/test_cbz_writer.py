@@ -480,6 +480,8 @@ def test_cover_replacement_refuses_duplicate_member_paths(tmp_path: Path) -> Non
 def test_duplicate_comicinfo_repair_restores_original_if_installed_archive_fails_validation(
     tmp_path: Path, monkeypatch,
 ) -> None:
+    from zipfile import ZipInfo
+
     import archive_manager.services.cbz_writer as writer_module
     from archive_manager.services.cbz_writer import repair_cbz_multiple_comicinfo
 
