@@ -9,6 +9,12 @@ export default function IdentifyThreeStageReview({
   issueCandidates, selectedIssue, setSelectedIssue, activeResult, coverPreviewRevision, applyIdentifiedMatch,
 }: IdentifyWorkspaceComponentProps) {
   return (
+    <>
+      <div className="identify-workflow-steps" aria-label="Identification steps">
+        <button className={identifyStage === "series" ? "active" : selectedVolume ? "complete" : ""} onClick={() => setIdentifyStage("series")}>1 <span>Series</span></button>
+        <button className={identifyStage === "issues" ? "active" : selectedIssue ? "complete" : ""} disabled={!selectedVolume} onClick={() => setIdentifyStage("issues")}>2 <span>Issues</span></button>
+        <button className={identifyStage === "review" ? "active" : ""} disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>3 <span>Review</span></button>
+      </div>
     <div className="identify-stage-content">
                   {identifyStage === "series" && <>
                     <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
@@ -90,5 +96,6 @@ export default function IdentifyThreeStageReview({
                   {identifyStage === "issues" && <button className="primary-button" disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>Review match</button>}
                   {identifyStage === "review" && <button className="primary-button" disabled={!selectedVolume || !selectedIssue || identifyBusy} onClick={applyIdentifiedMatch}>Use this match</button>}
                 </footer>
+    </>
   );
 }

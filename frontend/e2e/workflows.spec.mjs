@@ -2223,3 +2223,28 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
+
+
+test("mobile Identify switches between the current comic/activity and three-stage review panels", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await openComic(page);
+  await clickWorkspaceOption(page, "Identify");
+
+  const workspace = page.locator(".identify-workspace");
+  const shell = workspace.locator('.workspace-shell[data-workspace-id="identify"]');
+  await expect(shell).toBeVisible();
+  const reviewTab = shell.getByRole("tab", { name: /Identification Review/ });
+  const currentTab = shell.getByRole("tab", { name: /Current Comic & Activity/ });
+  await expect(reviewTab).toHaveAttribute("aria-selected", "true");
+  await expect(shell.locator(".identify-workflow-steps")).toBeVisible();
+
+  await currentTab.click();
+  await expect(currentTab).toHaveAttribute("aria-selected", "true");
+  await expect(shell.locator(".identify-context-strip")).toBeVisible();
+  await expect(shell.getByRole("button", { name: /Activity/ })).toBeVisible();
+
+  await reviewTab.click();
+  await expect(reviewTab).toHaveAttribute("aria-selected", "true");
+  await expect(shell.locator(".identify-workflow-steps")).toBeVisible();
+});

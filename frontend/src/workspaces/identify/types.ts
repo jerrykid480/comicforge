@@ -9,6 +9,7 @@ export interface IdentifyWorkspaceComponentProps {
   readonly identifyError: string | null;
   readonly identifyLog: readonly string[];
   readonly identifyStage: IdentifyStage;
+  readonly setIdentifyStage: (value: IdentifyStage) => void;
   readonly comicVineRateWait: ComicVineRateWait;
   readonly activityOpen: boolean;
   readonly setActivityOpen: (value: boolean | ((current: boolean) => boolean)) => void;
@@ -44,6 +45,7 @@ export function isIdentifyWorkspaceComponentProps(value: unknown): value is Iden
     && (typeof p.identifyError === "string" || p.identifyError === null)
     && Array.isArray(p.identifyLog)
     && (p.identifyStage === "series" || p.identifyStage === "issues" || p.identifyStage === "review")
+    && typeof p.setIdentifyStage === "function"
     && (p.comicVineRateWait === null || typeof p.comicVineRateWait === "object")
     && typeof p.activityOpen === "boolean"
     && typeof p.setActivityOpen === "function"

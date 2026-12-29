@@ -2376,7 +2376,7 @@ function AppContent() {
                 registry={IDENTIFY_COMPONENT_REGISTRY}
                 componentContext={{
               activeResult, coverPreviewRevision, issueSearchNumber, identifyBusy, identifyError, identifyLog,
-              identifyStage, comicVineRateWait, activityOpen, setActivityOpen, seriesSearchQuery, setSeriesSearchQuery,
+              identifyStage, setIdentifyStage, comicVineRateWait, activityOpen, setActivityOpen, seriesSearchQuery, setSeriesSearchQuery,
               rerunSeriesSearch, seriesFilterOpen, setSeriesFilterOpen, seriesFilterQuery, setSeriesFilterQuery,
               resultLayout, setResultLayout, previouslyTaggedCandidate, selectedVolume, loadIssuesForVolume,
               filteredSeriesCandidates, normalizedSeriesFilterQuery, seriesCandidates, collectedRangeHint,
