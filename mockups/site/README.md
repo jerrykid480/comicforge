@@ -11,18 +11,18 @@ The demo is self-contained in `index.html`. CSS, JavaScript, fictional sample da
 ## Approved workflow represented
 
 - **Edit is the default screen.** There is no separate Home page or Library workspace.
-- **File selection follows the production picker model.** The always-visible library/search sidebar and folder shortcut tabs are removed. Choose files opens a mapped-directory browser with root and parent navigation, refresh, folder entry, file checkboxes, double-click to open one comic, and an explicit Open selected files action. Edit enforces one selected comic; Auto Run, Bulk Edit, Rename, and Move allow multiple selected comics.
+- **The comic file list stays visible on wide screens**, alongside the active workspace, matching production's persistent file-list layout. The list shows comics grouped by their mapped folder, with the active comic highlighted in Edit. Selecting a row in Edit opens that one comic. In Auto Run, Bulk Edit, Rename, and Move, row selection toggles multi-selection. There is no repeated Select Files / Select Comic action and no separate library/search tab strip.
 - **Identify is launched from Edit.** It is not a separate main-navigation destination. It opens a linked identification flow for the currently selected comic, guides the user through Series, Issue, and Final Review, then returns the pending match proposal to Edit. Accepting a match does not simulate an archive write.
 - **Metadata tabs are interactive** and contain the supported editable fields from ComicForge's metadata contract: Issue, Credits, Story & Content, Notes & Sources, and Technical & Pages.
 - **Official Series** has separate Edit and Copy Series actions. Edit reveals the Official Series field; Copy transfers the Series value into it.
-- **Auto Run, Bulk Edit, Rename, and Move** use multi-selection through the file picker's checkboxes. Edit remains single-selection.
+- **Narrow screens use a slide-out file drawer** for the same comic list. The Files control opens it, and choosing a comic closes it automatically when switching workspaces.
 - **Move follows the production destination workflow.** Each selected comic has its own destination preview and folder picker. Choosing a folder refreshes the preview immediately, and matching selected comics can receive the same destination through the apply-to-series option. Apply is demo-only.
 - **Activity Center** is available from the header, not as a main workspace.
 - **Rename follows the production preview workflow.** It exposes the filename format editor, issue and volume padding, insertable format fields, a generated example, per-comic editable filename stems, and a fixed archive extension. Apply is a demo-only confirmation.
 
 ## Demo interactions
 
-Metadata tab switching, field editing, Official Series editing/copying, the linked Identify stages, returning a proposal to Edit, production-style single/multiple file selection, directory navigation, rename format and filename editing, move destination selection, apply-to-series, and workspace navigation are interactive.
+Metadata tab switching, field editing, Official Series editing/copying, the linked Identify stages, returning a proposal to Edit, persistent wide-screen comic selection, the narrow-screen file drawer, full five-tab Bulk Edit field selection and preview, rename format and filename editing, move destination selection, apply-to-series, and workspace navigation are interactive.
 
 All content is fictional and local to the browser session. The demo does not call ComicForge APIs, inspect real archives, save real metadata, rename files, or move files. Buttons that represent production operations only demonstrate the interaction and show a local confirmation.
 
