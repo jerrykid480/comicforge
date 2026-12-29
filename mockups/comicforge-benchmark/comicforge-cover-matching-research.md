@@ -1,13 +1,15 @@
 # ComicForge cover identification: research and benchmark
 
+> **Historical research snapshot:** This benchmark records an earlier implementation and test-data state. It is not the current matching specification, and its recommendations are not approved implementation direction. Current ComicVine matching uses only transformations of the ComicInfo-aware front cover against the issue's primary image, as documented in [ARCHITECTURE.md](../../ARCHITECTURE.md) and implemented in the current services. Verify source and current decisions before using any benchmark conclusion.
+
 ## Summary
 
-- **The current implementation does not accept the real photograph.** Against the clean cover it scores aHash 8, dHash 6, pHash 14 and returns `inconclusive`. pHash misses both the strong limit (8) and the probable limit (12).
+- **At the benchmark baseline, the implementation did not accept the real photograph.** Against the clean cover it scores aHash 8, dHash 6, pHash 14 and returns `inconclusive`. pHash misses both the strong limit (8) and the probable limit (12).
 - **It false-accepted nothing here**, but it rejects much that it should not. Of 30 generated versions of the photo it matched 4, called 17 inconclusive, and declared **9 a `strong_mismatch`**.
 - **SIFT plus a homography alone is not safe.** It recovers the true cover, and it also accepts both Photoshop composites (`cover-11`, `cover-12`). ORB and AKAZE do the same.
 - **Adding a block-by-block comparison after alignment removed those false accepts.** With SIFT: 28 of 30 generated positives matched, 2 inconclusive, no false accept in any stratum.
 - **Nothing tested can tell colour variants apart.** A hue-shifted copy and a black-and-white copy of the cover are accepted by the current hashes and by the proposed check.
-- **Recommendation:** keep the hashes, add SIFT + homography + block agreement as a second stage, and run it in log-only mode until real photographs validate it. There is **one** real independent positive in this data.
+- **Historical recommendation at the time:** keep the hashes, add SIFT + homography + block agreement as a second stage, and run it in log-only mode until real photographs validate it. This proposal was not established as current project direction. There is **one** real independent positive in this data.
 
 ## Before you rely on this
 

@@ -10,7 +10,9 @@ ComicForge is a self-hosted comic archive inspection, identification, and metada
 - Search ComicVine for series and issues, review candidate details, and compare local and provider cover art.
 - Read saved ComicVine identifiers from ComicInfo notes and verify them against provider information.
 - Edit ComicInfo metadata for individual comics or in bulk.
-- Select comics and move them into mapped library folders. Move suggests the last destination used for the saved ComicInfo.xml Series and allows a different folder per comic.
+- Run background ComicVine identification on selected comics with Auto Run, including a dry-run option and per-comic results.
+- Rename selected archives with a configurable filename format and editable, collision-checked previews.
+- Move selected comics into mapped library folders. Move suggests the last destination used for the saved ComicInfo.xml Series and allows a different folder per comic.
 - Save updated CBZ files with archive validation.
 - Optionally replace the existing front-cover image during the same metadata save, retaining its archive filename and reading-order position.
 - Convert a CBR to CBZ when saving metadata. The source CBR is removed only after the converted archive has been written and validated.
@@ -24,7 +26,7 @@ ComicForge is actively developed. The current workflow is user-directed: you cho
 - **CBZ**: inspection, metadata editing, optional cover replacement during save, and validated in-place saving.
 - **CBR**: inspection and cover preview. Saving metadata creates a validated CBZ and then removes the original CBR. A same-name CBZ prevents conversion. Optional cover replacement follows the same conversion transaction.
 - **CB7 and other archive formats are not currently supported**.
-- ComicVine identification is a guided, manual-review workflow. Candidate preselection and cover comparison assist the decision, but ComicForge does not automatically tag and save an entire library.
+- Manual Identify provides guided review before applying a match. Auto Run can process a user-selected batch in the background, using the existing identification safeguards. It does not scan the entire mapped library without a user-selected file or folder set.
 - ComicForge edits embedded ComicInfo metadata. It is not a comic reader or library server replacement.
 
 
@@ -39,7 +41,8 @@ ComicForge is actively developed. The current workflow is user-directed: you cho
 7. Edit metadata individually or select multiple comics for bulk editing.
 8. In an individual editor, open Technical & Pages and choose **Replace Cover** to open the cover dialog. Use **Browse Image** to open the file picker, drag and drop an image, or press Ctrl+V / Cmd+V anywhere in the open Replace Cover dialog to paste an image from the clipboard. No preliminary click or focus action is required. Closing the dialog keeps the selected replacement; use Remove pending replacement to clear it.
 9. Save the changes.
-10. To move comics, select them in the file list, choose **Move** in the Actions area, review each proposed destination, and use **Choose folder** to override any row. Move uses the saved ComicInfo.xml Series value, so save pending metadata changes when prompted. 
+10. To run Auto Run, select comics, open **Auto Run**, choose Normal Run or Dry Run, review the options, and start the job. Results remain available in Activity Center.
+11. To rename or move comics, select them and open the corresponding workspace from navigation. Review the preview and conflicts before starting. Move uses the saved ComicInfo.xml Series value, so save pending metadata changes when prompted. Use **Choose folder** to override an individual destination. 
 
 ## Metadata and archive safety
 

@@ -1,8 +1,8 @@
 # ComicForge Architecture and Developer Guide
 
-**Phase 5 base commit:** `main` at `0efa7c248842e2bc4403bcd543841ab5df461c95`; resulting service/API boundaries are implemented in merged PR #514  
-**Reviewed:** 2026-12-29 (America/Phoenix), baseline refreshed after merged PR #513  
-**Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
+**Current baseline:** `main` at `1cb6bb4e8b28f113b0555adb32492e2f6e180dfb`. Phases 5 and 6 are complete in merged PRs #514 and #515.  
+**Reviewed:** 2026-12-29 (America/Phoenix), after PR #520.  
+**Purpose:** Describe the implemented system. Verify `main` and source before relying on details that may change.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
 
@@ -379,7 +379,7 @@ At the PR #372 baseline, durable ComicVine series history (`comicvine_series`) a
 
 The owner has approved implementation using a fresh Docker `/config` and does not need old user data retained. No copy-forward migration is included. PR #373 implements the ownership move without changing retention, normalization, transaction, or API behavior.
 
-`services/database.py` centralizes only the common SQLite connection defaults: `sqlite3.connect(path, timeout=30)`, `sqlite3.Row`, and `PRAGMA busy_timeout=30000`. Each owning store retains its own path selection, schema initialization, and additional PRAGMAs. Preserve Jobs WAL, foreign keys, and `synchronous=FULL`; Discovery WAL and foreign keys; provider-cache WAL and its existing auto-vacuum behavior. Cache initialization requests `INCREMENTAL` after the connection has enabled WAL, so a fresh database currently reports effective `PRAGMA auto_vacuum=0` (NONE). This pre-existing ordering is not changed by Phase 3. Application WAL remains enabled during schema initialization. Locks, connection lifetimes, transaction scopes, and explicit `BEGIN IMMEDIATE` operations remain local to their stores. The helper does not create directories, run DDL, manage transactions, or close connections.
+`services/database.py` centralizes only the common SQLite connection defaults: `sqlite3.connect(path, timeout=30)`, `sqlite3.Row`, and `PRAGMA busy_timeout=30000`. Each owning store retains its own path selection, schema initialization, and additional PRAGMAs. Jobs retains WAL, foreign keys, and `synchronous=FULL`; Discovery retains WAL and foreign keys; provider cache configures incremental auto-vacuum before enabling WAL. PR #378 corrected the earlier initialization order and added coverage for fresh and existing WAL databases. The owner verified the deployed cache database reports `PRAGMA auto_vacuum=2` (INCREMENTAL). Application WAL remains enabled during schema initialization. Locks, connection lifetimes, transaction scopes, and explicit `BEGIN IMMEDIATE` operations remain local to their stores. The helper does not create directories, run DDL, manage transactions, or close connections.
 
 ## 8. Deployment and CI
 

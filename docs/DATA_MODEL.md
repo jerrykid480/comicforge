@@ -24,8 +24,6 @@
 | Auto Run jobs | `/config/jobs/jobs.sqlite3` | Durable jobs, items, snapshots, results, and events. Schema version 1, WAL, foreign keys, `synchronous=FULL`, 30-second busy timeout, interrupted-job recovery, and bounded retention. |
 | Browser inspection cache | IndexedDB `comicforge-inspection-cache` | `pageNames` keyed by comic path. Rename moves the key; inspection reset clears the store. It is browser-local, not a backend SQLite database. |
 
-Other browser-local heartbeat and missed-completion bookkeeping remains in localStorage and is not part of the backend database design.
-
 ### Ownership defect at the pre-implementation baseline
 
 `comicvine_series` is durable identification history with a 365-day inactivity expiry. `series_move_destinations` is durable remembered Move destination history with no current time-based expiry. At the PR #372 baseline, both were created and accessed by their service connection functions in the same SQLite file as disposable provider cache entries.
@@ -126,7 +124,7 @@ Do not homogenize SQLite settings simply because the stores use the same library
 - Preserve WAL where currently enabled and verify the effective journal mode for each store.
 - Preserve `foreign_keys=ON` for jobs and discovery, where relational cascades are used.
 - Preserve `synchronous=FULL` for jobs.
-- Preserve the current provider-cache auto-vacuum behavior and cache size/eviction policy. `CacheStore` currently requests `INCREMENTAL` after its connection has enabled WAL, which leaves the effective auto-vacuum setting at `NONE` on a fresh database. Phase 3 does not change that pre-existing ordering.
+- Preserve provider-cache incremental auto-vacuum and its cache size/eviction policy. PR #378 corrected initialization to request `INCREMENTAL` before enabling WAL and added fresh-database and existing-WAL-database coverage. The owner verified the deployed cache database reports `PRAGMA auto_vacuum=2`.
 - Preserve row factories, locks, connection lifetimes, transaction scopes, and explicit `BEGIN IMMEDIATE` operations.
 - Do not introduce cross-database transactions. The target keeps writes within each owning database.
 - `services/database.py` centralizes only the identical low-level defaults: `sqlite3.connect(path, timeout=30)`, `sqlite3.Row`, and `PRAGMA busy_timeout=30000`. Each store applies its own additional PRAGMAs after opening the connection. The helper does not choose paths, create directories, initialize schemas, manage locks, begin/commit transactions, or close connections. Store-specific settings and transaction ownership remain in the calling store.
