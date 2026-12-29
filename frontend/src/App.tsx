@@ -2356,7 +2356,7 @@ function AppContent() {
               filteredSeriesCandidates, normalizedSeriesFilterQuery, seriesCandidates, collectedRangeHint,
               issueCandidates, selectedIssue, setSelectedIssue, applyIdentifiedMatch,
             }}
-                initialActivePanelId="identify-review"
+                initialActivePanelId="identify-panel-review"
                 header={
                   <header className="identify-head">
                     <div><p className="eyebrow">COMICVINE IDENTIFICATION</p><h2 id="identify-title">Identify Workspace</h2><p>Review candidates and confirm the correct ComicVine issue.</p></div>
