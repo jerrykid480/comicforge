@@ -262,7 +262,7 @@ function auto(){
 }
 function renderBulkField(field){
  const [key,label,control,options]=field,enabled=bulkSelectedFields.has(key),value=bulkValues[key]??"",wide=control==="textarea"?" wide":"";
- const input=control==="select"?'<select data-bulk-field="'+key+'" '+(!enabled?"disabled":"")+'><option value="">Clear this field</option>'+options.map(o=>'<option value="'+o+'" '+(value===o?"selected":"")+'>'+o+'</option>').join("")+'</select>':control==="textarea"?'<textarea rows="3" data-bulk-field="'+key+'" '+(!enabled?"disabled":"")+' placeholder="Leave blank to clear">'+value+'</textarea>':'<input data-bulk-field="'+key+'" value="'+value+'" '+(!enabled?"disabled":"")+' placeholder="Leave blank to clear">';
+ const input=control==="select"?'<select data-bulk-field="'+key+'" '+(!enabled||bulkApplyState!=="idle"?"disabled":"")+'><option value="">Clear this field</option>'+options.map(o=>'<option value="'+o+'" '+(value===o?"selected":"")+'>'+o+'</option>').join("")+'</select>':control==="textarea"?'<textarea rows="3" data-bulk-field="'+key+'" '+(!enabled?"disabled":"")+' placeholder="Leave blank to clear">'+value+'</textarea>':'<input data-bulk-field="'+key+'" value="'+value+'" '+(!enabled?"disabled":"")+' placeholder="Leave blank to clear">';
  return '<div class="field bulk-field'+wide+'"><label class="bulk-field-label"><input type="checkbox" data-bulk-enable="'+key+'" '+(enabled?"checked":"")+'> '+label+'</label>'+input+'</div>';
 }
 function runBulkDemo(){
