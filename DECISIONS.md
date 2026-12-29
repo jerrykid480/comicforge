@@ -239,3 +239,14 @@ The production component catalog is centralized in `frontend/src/workspaces/work
 Auto Run follows the mockup's exact panel IDs: `autorun-panel-current-identification` contains `current-comic` followed by `identification-stages`, and `autorun-panel-activity` contains `activity`. The same shared shell and component tree render before, during, and after execution. Before execution, the Current Comic component presents run configuration and selection summary; during and after execution it presents the current comic, cover, available identification facts, and status. Activity presents per-comic events, completion outcomes, and failed-item retry. Activity Center remains the sole owner of overall job progress and percentage.
 
 This supersedes the earlier Auto Run layout decision that kept pre-run configuration outside the shared shell and switched to the shell only after a job started. Existing sequential processing, job recovery, API contracts, metadata/archive writes, selection updates, retry safeguards, and navigation locking remain unchanged.
+
+
+## Identify mockup-led workspace rebuild (approved 2026-12-28)
+
+Use `mockups/site` as the presentation and composition source of truth, and the existing production Identify workflow as the source of truth for behavior and data contracts.
+
+The exact workspace panel IDs are `identify-panel-current-activity` and `identify-panel-review`. Panel one contains the independently registered `identify-current-comic` and `identify-activity` components in that order. Panel two contains `identify-three-stage-review`. Series, Issue, and Final Review are internal stages within panel two, never additional workspace panels.
+
+Keep ComicVine search orchestration, rate-limit handling, request cancellation/session identity, candidate ranking/evidence, selected series and issue state, per-comic pending proposal state, and save orchestration in the existing workflow controller. The explicit Final Review acceptance action prepares the pending metadata proposal for Edit. It does not write to the comic archive; archive writes remain under the existing Edit save workflow.
+
+Display components own presentation only. The shared shell owns responsive panel layout and navigation. Keep the same component tree at wide and narrow widths, preserve mounted inactive panels and their state, and do not add a third panel or a user-persisted layout system.

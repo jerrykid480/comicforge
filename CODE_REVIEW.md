@@ -853,4 +853,20 @@ The completed Bulk Edit view previously replaced its footer actions with a Done 
 
 **Regression coverage:** Updated the desktop Edit layout test to assert the new identity/metadata composition, two-column field grid, and editor root. Updated the mobile Edit test to assert the single-panel stacked narrow layout and one-column fields. Added keyboard navigation assertions for the five tabs. All 67 browser workflow tests passed on both Node 22 and Node 26, including save, cover paste/browse/drag-drop, cover refresh, Tags navigation, swipe-to-next-comic, and live API/archive integration.
 
-**Merge gate:** Pre-merge checks are complete and green. PR #480 remains a separate open Phase 6 cleanup PR and has not been merged or modified by this rebuild. After PR #481 merges, verify the merge commit, repository integrity, and post-merge workflows before starting Rename.
+**Merge gate:** Pre-merge checks are complete and green. At the time of that PR #481 merge review, PR #480 remained a separate cleanup PR. It was subsequently closed unmerged and was not included in the Auto Run or Identify rebuilds. After PR #481 merges, verify the merge commit, repository integrity, and post-merge workflows before starting Rename.
+
+
+## Identify workspace mockup-led rebuild review, PR #484
+
+**Scope:** Frontend Identify workspace presentation, exact panel identity, responsive composition, and regression coverage. No backend, ComicVine API, persistence, or archive-write changes.
+
+**Verified baseline:** `main` at `16d2962edcb6831b075f99f4ce288f0e48070c59`, with no open pull requests at audit time. The central catalog already registered the three Identify components. The workspace definition still used legacy panel IDs `identify-primary` and `identify-review`, while `mockups/site/index.html` specifies `identify-panel-current-activity` and `identify-panel-review`.
+
+**Implementation boundary:** Keep App-owned ComicVine request orchestration, provider rate-limit handling, abort/session identity, candidate selection, selected-volume/issue state, per-comic pending proposals, and Edit save behavior. Rebuild only the display components and presentation styles. Remove the obsolete context-strip, collapsible-activity, progress, legacy comparison, and legacy candidate-list selectors after confirming no production source references. Remove the Identify-session activity-collapse state and its setter; keep the separate global Activity Center modal state untouched. Final Review acceptance prepares the pending metadata proposal and does not write the archive.
+
+**Regression focus:** Assert exact panel IDs and component placement; verify Current Comic and Activity coexist in panel one; verify the three internal review stages remain in panel two; cover-led series candidates; issue thumbnails and selected cover preview; local/provider cover comparison; explicit proposal acceptance; desktop and narrow shell navigation; and preservation of proposal/save boundaries.
+
+**Review limitation:** Required PR CI will provide test execution. Local test execution is not available through the GitHub repository editing connection, so report actual CI results rather than claiming local test runs.
+
+
+**CI regression follow-up, 2026-12-29:** Application CI #2357 on the initial Identify revision exposed three stale browser assertions in the existing end-to-end suite, reproduced identically on Node 22 and Node 26. The desktop assertion used a non-exact accessible heading name and matched both the panel title and the Activity subheading. The multi-comic proposal fixture asserted that an issue image existed but omitted image data from its mocked ComicVine issue. The mobile test still expected the pre-rebuild panel label, context strip, and collapsible Activity button. Corrected the tests to use exact heading matching, provide a cover URL in the issue fixture, and assert the new stable panel/component IDs and always-visible Activity display. No production workflow behavior was changed in this follow-up. The corrected revision requires a fresh full Application CI run before merge.

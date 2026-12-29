@@ -34,7 +34,7 @@ type PendingOpenRequest = { kind: "files"; paths: string[] } | { kind: "director
 type IdentifySessionState = {
   sessionId: number; comicPath: string | null; open: boolean; busy: boolean;
   error: string | null; log: string[]; stage: "series" | "issues" | "review";
-  resultLayout: "grid" | "list"; activityOpen: boolean; seriesSearchQuery: string;
+  resultLayout: "grid" | "list"; seriesSearchQuery: string;
   seriesFilterOpen: boolean; seriesFilterQuery: string;
   seriesCandidates: any[]; previouslyTaggedCandidate: any | null; issueCandidates: any[]; selectedVolume: any | null;
   selectedIssue: any | null; savedIssueId: number | null; issueSearchNumber: string;
@@ -44,7 +44,7 @@ type IdentifySessionState = {
 function createIdentifySession(sessionId = 0, comicPath: string | null = null): IdentifySessionState {
   return {
     sessionId, comicPath, open: false, busy: false, error: null, log: [],
-    stage: "series", resultLayout: "grid", activityOpen: false, seriesSearchQuery: "",
+    stage: "series", resultLayout: "grid", seriesSearchQuery: "",
     seriesFilterOpen: false, seriesFilterQuery: "",
     seriesCandidates: [], previouslyTaggedCandidate: null, issueCandidates: [], selectedVolume: null, selectedIssue: null,
     savedIssueId: null, issueSearchNumber: "", collectedRangeHint: false,
@@ -254,7 +254,6 @@ function AppContent() {
   const identifyLog = identifySession.log;
   const identifyStage = identifySession.stage;
   const resultLayout = identifySession.resultLayout;
-  const activityOpen = identifySession.activityOpen;
   const seriesSearchQuery = identifySession.seriesSearchQuery;
   const seriesFilterOpen = identifySession.seriesFilterOpen;
   const seriesFilterQuery = identifySession.seriesFilterQuery;
@@ -305,7 +304,6 @@ function AppContent() {
   const setIdentifyLog = (value: string[] | ((current: string[]) => string[])) => setIdentifyField("log", value);
   const setIdentifyStage = (value: IdentifySessionState["stage"]) => setIdentifyField("stage", value);
   const setResultLayout = (value: IdentifySessionState["resultLayout"]) => setIdentifyField("resultLayout", value);
-  const setActivityOpen = (value: boolean | ((current: boolean) => boolean)) => setIdentifyField("activityOpen", value);
   const setSeriesSearchQuery = (value: string) => setIdentifyField("seriesSearchQuery", value);
   const setSeriesFilterOpen = (value: boolean) => setIdentifyField("seriesFilterOpen", value);
   const setSeriesFilterQuery = (value: string) => setIdentifyField("seriesFilterQuery", value);
@@ -1925,13 +1923,13 @@ function AppContent() {
   mobileBackStateRef.current = {
     identifyOpen, coverLightboxOpen, renameFormatEditorOpen, pickerMode,
     settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
-    renameOpen, bulkEditOpen, autoRunOpen, activityOpen, moreMenuOpen, desktopSection,
+    renameOpen, bulkEditOpen, autoRunOpen, moreMenuOpen, desktopSection,
     editTagsMenuOpen, mobileNavActive, mobileFilesOpen, workspaceNavigationLocked,
     cancelIdentification, returnToEditWorkspace, navigateBackMenuContext, navigateMenuContext,
     setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
     setSettingsOpen, setPendingSelectionPath, setPendingOpenRequest,
     setConfirmDialog, setRenameOpen, setBulkEditOpen, setAutoRunOpen,
-    setActivityOpen, setMoreMenuOpen, setMobileFilesOpen,
+    setMoreMenuOpen, setMobileFilesOpen,
   };
 
   useEffect(() => {
@@ -1951,7 +1949,7 @@ function AppContent() {
         state.identifyOpen || state.coverLightboxOpen || state.renameFormatEditorOpen
         || state.pickerMode || state.settingsOpen || state.pendingSelectionPath
         || state.pendingOpenRequest || state.confirmDialog
-        || state.activityOpen || state.moreMenuOpen || state.editTagsMenuOpen
+        || state.moreMenuOpen || state.editTagsMenuOpen
         || (state.desktopSection !== "edit" && !state.mobileFilesOpen)
         || (state.mobileNavActive === "edit" && !state.mobileFilesOpen)
       );
@@ -1968,7 +1966,6 @@ function AppContent() {
       else if (state.pendingSelectionPath) state.setPendingSelectionPath(null);
       else if (state.pendingOpenRequest) state.setPendingOpenRequest(null);
       else if (state.confirmDialog) state.setConfirmDialog(null);
-      else if (state.activityOpen) state.setActivityOpen(false);
       else if (state.moreMenuOpen) state.setMoreMenuOpen(false);
       else if (state.desktopSection !== "edit" && !state.mobileFilesOpen) state.returnToEditWorkspace();
       else if (state.editTagsMenuOpen) state.navigateBackMenuContext();
@@ -2350,13 +2347,13 @@ function AppContent() {
                 registry={WORKSPACE_COMPONENT_REGISTRY}
                 componentContext={{
               activeResult, coverPreviewRevision, issueSearchNumber, identifyBusy, identifyError, identifyLog,
-              identifyStage, setIdentifyStage, comicVineRateWait, activityOpen, setActivityOpen, seriesSearchQuery, setSeriesSearchQuery,
+              identifyStage, setIdentifyStage, comicVineRateWait, seriesSearchQuery, setSeriesSearchQuery,
               rerunSeriesSearch, seriesFilterOpen, setSeriesFilterOpen, seriesFilterQuery, setSeriesFilterQuery,
               resultLayout, setResultLayout, previouslyTaggedCandidate, selectedVolume, loadIssuesForVolume,
               filteredSeriesCandidates, normalizedSeriesFilterQuery, seriesCandidates, collectedRangeHint,
               issueCandidates, selectedIssue, setSelectedIssue, applyIdentifiedMatch,
             }}
-                initialActivePanelId="identify-review"
+                initialActivePanelId="identify-panel-review"
                 header={
                   <header className="identify-head">
                     <div><p className="eyebrow">COMICVINE IDENTIFICATION</p><h2 id="identify-title">Identify Workspace</h2><p>Review candidates and confirm the correct ComicVine issue.</p></div>

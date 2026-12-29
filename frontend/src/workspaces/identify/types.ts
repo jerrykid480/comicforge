@@ -5,6 +5,9 @@ export interface IdentifyCurrentComicDisplayProps {
   readonly activeResult: any | null;
   readonly coverPreviewRevision: number;
   readonly issueSearchNumber: string;
+  readonly seriesSearchQuery: string;
+  readonly identifyBusy: boolean;
+  readonly identifyError: string | null;
 }
 
 export interface IdentifyActivityDisplayProps {
@@ -12,8 +15,6 @@ export interface IdentifyActivityDisplayProps {
   readonly identifyBusy: boolean;
   readonly identifyError: string | null;
   readonly identifyLog: readonly string[];
-  readonly activityOpen: boolean;
-  readonly setActivityOpen: (value: boolean | ((current: boolean) => boolean)) => void;
 }
 
 export interface IdentifyThreeStageReviewProps {
@@ -53,7 +54,10 @@ export function isIdentifyCurrentComicDisplayProps(value: unknown): value is Ide
   const p = value as Record<string, unknown>;
   return isObjectOrNull(p.activeResult)
     && typeof p.coverPreviewRevision === "number"
-    && typeof p.issueSearchNumber === "string";
+    && typeof p.issueSearchNumber === "string"
+    && typeof p.seriesSearchQuery === "string"
+    && typeof p.identifyBusy === "boolean"
+    && (typeof p.identifyError === "string" || p.identifyError === null);
 }
 
 export function isIdentifyActivityDisplayProps(value: unknown): value is IdentifyActivityDisplayProps {
@@ -62,9 +66,7 @@ export function isIdentifyActivityDisplayProps(value: unknown): value is Identif
   return (p.comicVineRateWait === null || typeof p.comicVineRateWait === "object")
     && typeof p.identifyBusy === "boolean"
     && (typeof p.identifyError === "string" || p.identifyError === null)
-    && Array.isArray(p.identifyLog)
-    && typeof p.activityOpen === "boolean"
-    && typeof p.setActivityOpen === "function";
+    && Array.isArray(p.identifyLog) && p.identifyLog.every((line) => typeof line === "string");
 }
 
 export function isIdentifyThreeStageReviewProps(value: unknown): value is IdentifyThreeStageReviewProps {
