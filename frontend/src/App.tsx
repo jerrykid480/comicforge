@@ -2615,7 +2615,7 @@ function AppContent() {
             startRequest: workspaceStartRequest,
             onStartAvailabilityChange: setWorkspaceStartDisabled,
             onOperationBusyChange: handleWorkspaceOperationBusyChange,
-            onSaved: async (originalPath, inspection, savedPath) => {
+            onSaved: async (originalPath: string, inspection: Inspection, savedPath?: string) => {
               clearIdentifiedMatchForPath(originalPath);
               const nextPath = savedPath ?? originalPath;
               setPendingMetadataChanges((current) => {
