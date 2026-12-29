@@ -9,9 +9,7 @@
     "test:matching": "tsc --ignoreConfig src/shared/productProvenance.ts --target ES2020 --module commonjs --outDir .test-build --skipLibCheck --strict && tsc --ignoreConfig src/activity/metadataMigrationActivity.ts --target ES2020 --module commonjs --outDir .test-build --rootDir src/activity --skipLibCheck --strict && node -e \"require('node:fs').writeFileSync('.test-build/package.json', JSON.stringify({type:'commonjs'}))\" && tsc --ignoreConfig src/navigation/menuContextHistory.ts --target ES2020 --module commonjs --outDir .test-build --rootDir src/navigation --skipLibCheck --strict && tsc --ignoreConfig src/navigation/menuOptionLibrary.ts --target ES2020 --module commonjs --outDir .test-build --rootDir src/navigation --skipLibCheck --strict && node --test tests/productProvenance.test.cjs tests/metadataMigrationActivity.test.cjs tests/menuContextHistory.test.cjs tests/menuOptionLibrary.test.cjs",
     "test:e2e": "playwright test",
     "preview": "vite preview",
-    "test:e2e:integration": "playwright test --config=playwright.integration.config.mjs",
-    "test:workspace": "tsc --ignoreConfig src/workspaces/workspaceTypes.ts src/workspaces/workspaceDefinitions.ts src/workspaces/workspaceComponentRegistry.ts src/workspaces/rename/types.ts src/workspaces/move/types.ts --target ES2020 --module commonjs --outDir .test-build/workspace --rootDir src/workspaces --skipLibCheck --strict --esModuleInterop && node -e \"require('node:fs').writeFileSync('.test-build/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests/workspaceDefinitions.test.cjs",
-    "test:e2e:workspace": "playwright test --config=playwright.workspace.config.mjs"
+    "test:e2e:integration": "playwright test --config=playwright.integration.config.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",

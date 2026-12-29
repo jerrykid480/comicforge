@@ -1,10 +1,3 @@
-**Shared responsive workspace migration, verified 2026-12-28:** Phases 1 through 5 are complete and merged. The central production component catalog and all six workspace shell migrations are in `main`. Edit was rebuilt from the mockup in PR #481, Auto Run was rebuilt from the mockup and central catalog in PR #482, and PR #483 recorded Auto Run completion. PR #480 was closed unmerged and is not part of the current implementation. Identify was rebuilt from the mockup in PR #484 and is complete. Rename is the current mockup-led rebuild, using the exact `rename-preview` component ID.
-
-**Mockup-led workspace rebuild, Edit completed:** PR #481 was squash-merged as `91bce90f1b4e26e94406f75ed5f3486097b2f297`. The one-panel Edit workspace was rebuilt from `mockups/site`, with comic identity and cover beside the metadata editor at wider widths and a container-responsive composition at narrow widths. Existing metadata save, cover replacement, Tags actions, proposal state, and archive workflows were preserved. Post-merge Application CI #2334 passed.
-
-
-**Auto Run mockup-led rebuild, completed:** PR #482 was squash-merged as `619968817afb1bac050c3f729149e8ce6e114183`; PR #483 recorded completion. The central catalog contains all ten production display components, Auto Run uses the exact mockup panel IDs, and the same two-panel shell is used before, during, and after execution. Job creation, sequential processing, polling, recovery, save synchronization, retry safeguards, navigation locking, and Activity Center progress ownership remain intact. Post-merge Application CI passed.
-
 **Identify workspace close control, this PR:** Replaced the text-labeled secondary Close button with the shared icon-only X control used by other workspace and modal headers. The existing accessible name, close handler, and workspace behavior are preserved; desktop browser coverage verifies the shared icon-button treatment.
 
 **Selected Files status-label layout correction, this PR:** Narrowed the row's flexible text-column selector to `.selected-file-copy`, so status labels retain their natural width and the inspection checkmark keeps its reserved space. Added desktop and mobile browser coverage for a full `Unchanged` label beside the checkmark. Selection controls, row activation, paging, the mobile drawer, and swipe navigation are unchanged.
@@ -442,32 +435,3 @@ Phase 2 Home/Edit is complete in PRs #434 through #436. Phase 6 control audit is
 ## Auto Run workspace menu placement, 2026-12-28
 
 The Auto Run workspace menu now keeps Start as its only primary action. Edit, Bulk Edit, Rename and Move are placed after the structural More marker and always appear under More in that order. This is a frontend presentation-only change; action IDs, handlers, selection behavior and backend operations are unchanged. A focused unit regression verifies the explicit boundary and resulting visible/overflow groups.
-
-
-## Shared responsive workspace migration, 2026-12-28
-
-PR #472 is merged and verified. Auto Run uses the shared responsive shell for its active and completed job view, with its existing job controller and Activity Center progress ownership preserved.
-
-PR #473 merged as e26d772 and post-merge Application CI run #52418764830 passed. It registers Current Comic, Activity, and Three-Stage Review display units and uses the approved two-panel composition. Series, Issues, and Final Review remain together in the review panel. The App-owned Identify session, request cancellation/session identity, ComicVine rate-limit polling, per-comic proposal state, and explicit acceptance remain unchanged. Mobile panel-switching and existing workflow regression tests pass. Repository integrity and Docker image smoke tests pass.
-
-PR #475 merged as `7b81773` and post-merge Application CI run #2296 passed. The existing `BulkMetadataEditor` is registered as `bulk-editor` and rendered through the shared one-panel shell. Its workflow state, metadata contract, API calls, blank-field confirmation, progress, per-file results, and App callbacks remain owned by the existing component and App integration. Five metadata tabs remain internal navigation, and one-panel layout omits panel navigation.
-
-PR #476 completed the initial Rename migration into the shared one-panel shell through the registered `rename-preview` display unit. The current mockup-led rebuild replaces the legacy embedded-modal presentation with the approved one-panel layout. App continues to own settings, preview/apply requests, filename overrides, conflict handling, Activity reporting, selected-path updates, and inspection page-name synchronization. No backend API or archive-operation changes are included.
-
-
-**Shared responsive workspace migration, Phase 5:** Rename merged in PR #476 as `b7060b8`; post-merge Application CI run #2300 passed. Move merged in PR #477 as `3c5e274`; post-merge Application CI run #2305 passed all 12 jobs. The Move controller retains preview/apply, folder browsing, confirmation, Activity, rollback, and archive path synchronization. Its presentation is registered as `move-destinations` in the shared one-panel shell through `MoveDestinationsDisplay`. Folder selection automatically refreshes preview, and the folder picker supports opt-in apply-to-all for selected comics sharing the same saved Series value. No backend or archive API behavior changed.
-
-PR #478 completed the initial Edit migration into the shared one-panel shell. The mockup-led follow-up rebuild is tracked separately above: the old `MetadataEditor.tsx` and display wrapper are replaced on the current working branch by `EditWorkspaceDisplay` and `EditMetadataFields`, with comic identity beside the metadata editor and the five tabs retained internally.
-
-**Edit state-lifetime regression correction, PR #478:** Pass the existing `pageNames` array reference directly from the Edit display adapter into `MetadataEditor`. Do not clone it during render: the editor uses the page-name input as an initialization dependency, and a fresh array on every parent render re-runs its initialization effect, clearing staged cover replacements during the paste workflow. The existing Replace Cover browser regression covers paste, browse, drag-and-drop, and cleanup; rerun it with the full browser suite before merge.
-
-
-## Auto Run mockup-led rebuild, completed
-
-PR #482 was squash-merged as `619968817afb1bac050c3f729149e8ce6e114183`. Post-merge Application CI run #52447343265 passed all jobs, including repository integrity, Node 22 and Node 26 frontend/browser/full-stack tests, backend tests on Python 3.11, 3.12, and 3.15, Compose and branding validation, frontend identification tests/build, and Docker build validation.
-
-The production component catalog now centralizes all ten existing workspace display registrations. Auto Run uses the mockup panel IDs `autorun-panel-current-identification` and `autorun-panel-activity`, with Current Comic and Identification Stages in the first panel and Activity in the second. The same shared shell is used before, during, and after a job. Pre-run configuration remains available in the first panel; the running view shows the current comic cover and available inspection metadata. Activity displays per-comic events and completion outcomes, while Activity Center remains the only owner of overall job progress. Existing job creation, sequential processing, polling, recovery, status callbacks, save synchronization, retry endpoint, and navigation lock are preserved.
-
-**Identify mockup-led rebuild, completed:** PR #484 merged as `0732696bb10c2eda57687bb141a3c120a5e53c77`. Exact panel IDs and component composition match the mockup. Candidate cover selection, ComicVine session ownership, proposal confirmation, and the Edit archive-save boundary are preserved. Obsolete Identify-only presentation styles and state were removed after reference checks. Post-merge Application CI run #2360 passed all 12 jobs.
-
-**Current workspace:** Rename mockup-led rebuild is in progress on `workspace/rename-mockup-rebuild`. The exact registered display ID remains `rename-preview`; the rebuild replaces only the legacy embedded-modal presentation while preserving the App-owned Rename workflow.

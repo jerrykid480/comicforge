@@ -209,12 +209,6 @@ jobs:
       - name: Run identification regression tests
         working-directory: frontend
         run: npm run test:matching
-      - name: Run workspace registry tests
-        working-directory: frontend
-        run: npm run test:workspace
-      - name: Run responsive workspace shell browser tests
-        working-directory: frontend
-        run: npm run test:e2e:workspace
       - name: Run browser workflow regression tests
         working-directory: frontend
         run: npm run test:e2e
