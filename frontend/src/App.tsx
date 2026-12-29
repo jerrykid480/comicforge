@@ -1767,6 +1767,15 @@ function AppContent() {
     }
   }
 
+  // Batch rapid manual filename edits into one backend preview request.
+  useEffect(() => {
+    if (!renameOpen || !Object.keys(renameFilenameOverrides).length || !bulkSelection.size) return;
+    const timeout = window.setTimeout(() => {
+      void previewRenames();
+    }, 400);
+    return () => window.clearTimeout(timeout);
+  }, [renameFilenameOverrides, renameOpen]);
+
   async function applyRenames() {
     const paths = [...bulkSelection];
     if (!paths.length || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)) return;
