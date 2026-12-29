@@ -51,7 +51,7 @@ test("approved workspace definitions preserve panel and component composition", 
 
 test("workspace definition validation rejects invalid panel counts and duplicate identifiers", () => {
   const tooManyPanels = structuredClone(WORKSPACE_DEFINITIONS[0]);
-  tooManyPanels.panels.push({ id: "identify-primary", label: "Third", componentIds: ["activity"] });
+  tooManyPanels.panels.push({ id: "third-panel", label: "Third", componentIds: ["activity"] });
   assert.ok(validateWorkspaceDefinitions([tooManyPanels]).some((error) => error.includes("one or two panels")));
 
   const repeatedComponent = structuredClone(WORKSPACE_DEFINITIONS[0]);
