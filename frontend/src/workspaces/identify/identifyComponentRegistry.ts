@@ -2,7 +2,7 @@ import { createWorkspaceComponentRegistry, defineWorkspaceComponent } from "../w
 import IdentifyActivityDisplay from "./components/IdentifyActivityDisplay";
 import IdentifyCurrentComicDisplay from "./components/IdentifyCurrentComicDisplay";
 import IdentifyThreeStageReview from "./components/IdentifyThreeStageReview";
-import { isIdentifyThreeStageReviewProps } from "./types";
+import { isIdentifyActivityDisplayProps, isIdentifyCurrentComicDisplayProps, isIdentifyThreeStageReviewProps } from "./types";
 
 export const IDENTIFY_COMPONENT_REGISTRY = createWorkspaceComponentRegistry([
   defineWorkspaceComponent({

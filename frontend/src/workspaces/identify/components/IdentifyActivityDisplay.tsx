@@ -7,7 +7,7 @@ export default function IdentifyActivityDisplay({
   identifyLog,
   activityOpen,
   setActivityOpen,
-}: IdentifyWorkspaceComponentProps) {
+}: IdentifyActivityDisplayProps) {
   return (
     <section className="identify-activity" aria-label="Identification activity">
       <button className="activity-toggle" onClick={() => setActivityOpen((open) => !open)} aria-expanded={activityOpen}>

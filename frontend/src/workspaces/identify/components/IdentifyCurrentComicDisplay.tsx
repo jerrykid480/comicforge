@@ -4,7 +4,7 @@ export default function IdentifyCurrentComicDisplay({
   activeResult,
   coverPreviewRevision,
   issueSearchNumber,
-}: IdentifyWorkspaceComponentProps) {
+}: IdentifyCurrentComicDisplayProps) {
   const metadata = activeResult?.inspection?.metadata ?? {};
   return (
     <div className="identify-current-comic">

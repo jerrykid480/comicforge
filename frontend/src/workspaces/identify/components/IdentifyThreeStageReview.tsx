@@ -7,7 +7,7 @@ export default function IdentifyThreeStageReview({
   resultLayout, setResultLayout, previouslyTaggedCandidate, selectedVolume, loadIssuesForVolume,
   filteredSeriesCandidates, normalizedSeriesFilterQuery, seriesCandidates, collectedRangeHint,
   issueCandidates, selectedIssue, setSelectedIssue, activeResult, coverPreviewRevision, applyIdentifiedMatch,
-}: IdentifyWorkspaceComponentProps) {
+}: IdentifyThreeStageReviewProps) {
   return (
     <>
       <div className="identify-workflow-steps" aria-label="Identification steps">
