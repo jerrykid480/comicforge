@@ -162,15 +162,15 @@ function openFilePicker(mode){
 function renderFilePicker(){
  const pathLabel=document.getElementById("filePickerPathLabel"),entries=document.getElementById("filePickerEntries"),count=document.getElementById("filePickerCount"),summary=document.getElementById("filePickerSummary"),confirm=document.getElementById("confirmFilePicker");
  pathLabel.textContent=filePickerPath==="."?"":filePickerPath;document.getElementById("filePickerParent").disabled=filePickerPath===".";
- const files=comics.filter(comic=>filePickerPath!=="."&&comic.folder===filePickerPath);
+ const files=comics.filter(comic=>filePickerPath!=="."&&comic.folder===filePickerPath),directoryFiles=comics.filter(comic=>filePickerPath==="."||comic.folder===filePickerPath||comic.folder.startsWith(filePickerPath+"/"));
  const folders=moveDirectoryTree[filePickerPath]||[];
  let html=folders.map(folder=>'<div class="picker-entry folder-entry" role="button" tabindex="0" data-file-folder="'+folder+'"><span>📁</span><strong>'+folder+'</strong><small>Folder</small></div>').join("");
  if(filePickerMode==="files"&&filePickerPath!==".")html+=files.map(comic=>'<label class="picker-entry"><input type="checkbox" data-picker-comic="'+comic.id+'" '+(filePickerSelected.has(comic.id)?"checked":"")+'><span><strong>'+comic.title+'</strong><small>'+comic.folder+' · '+comic.detail+'</small></span><small>CBZ</small></label>').join("");
  if(filePickerMode==="directory"&&filePickerPath!==".")html='<div class="picker-entry"><span>📁</span><strong>'+filePickerPath+'</strong><small>Current directory</small></div>'+html;
  if(!html)html='<p class="muted" style="padding:14px">No folders or comic archives in this location.</p>';
- entries.innerHTML=html;count.textContent=filePickerMode==="files"?filePickerSelected.size+" selected":files.length+" comic(s) found";
+ entries.innerHTML=html;count.textContent=filePickerMode==="files"?filePickerSelected.size+" selected":directoryFiles.length+" comic(s) found";
  summary.textContent=filePickerMode==="files"?"Select one or more comic archives.":"The current directory and its comics will be loaded into the file list.";
- confirm.disabled=filePickerMode==="files"?!filePickerSelected.size:filePickerPath==="."&&!comics.length;
+ confirm.disabled=filePickerMode==="files"?!filePickerSelected.size:!directoryFiles.length;
  entries.querySelectorAll("[data-file-folder]").forEach(row=>row.onclick=()=>{filePickerPath=row.dataset.fileFolder;renderFilePicker()});
  entries.querySelectorAll("[data-picker-comic]").forEach(input=>input.onchange=()=>{const id=Number(input.dataset.pickerComic);if(input.checked&&filePickerSelected.size>=500){input.checked=false;notify("Select up to 500 comics at a time.");return}input.checked?filePickerSelected.add(id):filePickerSelected.delete(id);renderFilePicker()});
 }
