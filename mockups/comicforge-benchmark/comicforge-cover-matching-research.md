@@ -1,5 +1,7 @@
 # ComicForge cover identification: research and benchmark
 
+> **Historical research snapshot:** This benchmark records an earlier implementation and test-data state. It is not the current matching specification, and its recommendations are not approved implementation direction. Current ComicVine matching uses only transformations of the ComicInfo-aware front cover against the issue's primary image, as documented in [ARCHITECTURE.md](../../ARCHITECTURE.md) and implemented in the current services. Verify source and current decisions before using any benchmark conclusion.
+
 ## Summary
 
 - **The current implementation does not accept the real photograph.** Against the clean cover it scores aHash 8, dHash 6, pHash 14 and returns `inconclusive`. pHash misses both the strong limit (8) and the probable limit (12).
