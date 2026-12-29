@@ -814,6 +814,10 @@ test("Auto Run uses configuration and activity panels without duplicating select
 
   const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
   await expect(autoRun.getByText("Run configuration", { exact: true })).toBeVisible();
+  await expect(autoRun.locator(".workspace-shell")).toBeVisible();
+  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-current-identification"]')).toBeVisible();
+  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toBeVisible();
+  await expect(autoRun.getByRole("heading", { name: "Current Comic Activity" })).toBeVisible();
   await expect(autoRun.getByText("1 selected comic(s)", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(autoRun.locator(".auto-run-file-row")).toHaveCount(0);
@@ -861,7 +865,9 @@ test("Auto Run running view focuses on the current comic and keeps workspace nav
   await expect(autoRun).toBeVisible();
   await expect(autoRun.locator(".auto-run-running-state")).toHaveText("Running");
   await expect(autoRun.getByText("Current Comic", { exact: true })).toBeVisible();
-  await expect(autoRun.getByText(comicPath.split(/[\\/]/).pop(), { exact: true })).toBeVisible();
+  const currentFileName = comicPath.split(/[\\/]/).pop();
+  await expect(autoRun.locator(".auto-run-current-comic").getByRole("heading", { name: currentFileName })).toBeVisible();
+  await expect(autoRun.locator(".auto-run-activity-summary").getByText(currentFileName, { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-current-comic").getByText("Series matched", { exact: true })).toBeVisible();
   await expect(autoRun.getByText("Checking issues", { exact: true })).toBeVisible();
   await expect(autoRun.getByRole("heading", { name: "Identification Stages" })).toBeVisible();
@@ -870,7 +876,7 @@ test("Auto Run running view focuses on the current comic and keeps workspace nav
   await expect(autoRun.getByText("In Progress", { exact: true })).toBeVisible();
   await expect(autoRun.getByText("Pending", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-running-stage").filter({ hasText: "Compare & Save" })).toContainText("Pending");
-  await expect(autoRun.getByRole("heading", { name: "Live Activity" })).toBeVisible();
+  await expect(autoRun.getByRole("heading", { name: "Current Comic Activity" })).toBeVisible();
   await expect(autoRun.getByText("Checking cover evidence", { exact: true })).toBeVisible();
   await expect(autoRun.getByText("Previous comic saved successfully", { exact: true })).toBeVisible();
   await expect(autoRun.getByText("Run configuration", { exact: true })).toHaveCount(0);
@@ -878,8 +884,8 @@ test("Auto Run running view focuses on the current comic and keeps workspace nav
   await expect(autoRun.getByText(/completed · \d+%/)).toHaveCount(0);
   await expect(autoRun.locator(".workspace-shell")).toHaveAttribute("data-layout", "wide");
   await expect(autoRun.getByRole("tablist")).toHaveCount(0);
-  await expect(autoRun.locator('[data-workspace-panel-id="auto-run-primary"]')).toBeVisible();
-  await expect(autoRun.locator('[data-workspace-panel-id="auto-run-activity"]')).toBeVisible();
+  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-current-identification"]')).toBeVisible();
+  await expect(autoRun.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toBeVisible();
   await expectWorkspaceNavigationLock(page, true);
 });
 
@@ -894,8 +900,8 @@ test("Auto Run active workspace uses narrow shared panel navigation", async ({ p
 
   const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
   const shell = autoRun.locator(".workspace-shell");
-  const currentPanel = shell.locator('[data-workspace-panel-id="auto-run-primary"]');
-  const activityPanel = shell.locator('[data-workspace-panel-id="auto-run-activity"]');
+  const currentPanel = shell.locator('[data-workspace-panel-id="autorun-panel-current-identification"]');
+  const activityPanel = shell.locator('[data-workspace-panel-id="autorun-panel-activity"]');
   await expect(shell).toHaveAttribute("data-layout", "narrow");
   await expect(autoRun.getByRole("tablist")).toBeVisible();
   await expect(currentPanel).toBeVisible();
@@ -906,7 +912,7 @@ test("Auto Run active workspace uses narrow shared panel navigation", async ({ p
   await autoRun.getByRole("tab", { name: /Activity/ }).click();
   await expect(activityPanel).toBeVisible();
   await expect(currentPanel).toBeHidden();
-  await expect(activityPanel.getByRole("heading", { name: "Live Activity" })).toBeVisible();
+  await expect(activityPanel.getByRole("heading", { name: "Current Comic Activity" })).toBeVisible();
   await expect(autoRun.getByRole("heading", { name: "Auto Run Workspace" })).toBeVisible();
   await expectWorkspaceNavigationLock(page, true);
 });
@@ -2305,6 +2311,10 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await expect(autoRunWorkspace).toBeVisible();
   await expect(autoRunWorkspace.getByText("Run configuration", { exact: true })).toBeVisible();
   await expect(autoRunWorkspace.locator(".auto-run-config-column")).toBeVisible();
+  await expect(autoRunWorkspace.locator(".workspace-shell")).toBeVisible();
+  await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-current-identification"]')).toBeVisible();
+  await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toHaveCount(1);
+  await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toBeHidden();
   await expect(autoRunWorkspace.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Auto Run" })).toHaveCount(0);

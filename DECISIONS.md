@@ -230,3 +230,12 @@ Edit is one workspace panel, not two. On wide containers, the comic identity and
 ## Shared workspace Phase 6 integration and cleanup
 
 Phase 6 is limited to evidence-backed integration cleanup and cross-workspace regression coverage after the six production workspaces have migrated. Preserve the source-controlled workspace definitions, typed component registry, shared responsive shell, and existing workflow-controller ownership. Do not remove Auto Run's embedded configuration layout while it remains in use before a job starts. Remove legacy styles or wrappers only after repository-wide reference checks and workflow tests demonstrate they are unused. Preserve desktop two-panel composition, narrow panel navigation, mounted inactive panels, state and scroll lifetime, swipe exclusions, menu behavior, Activity Center ownership, and all existing API, database, archive, and job lifecycle contracts. Do not introduce user-persisted layouts or a workspace configuration API.
+
+
+## Auto Run mockup-led rebuild and central component catalog
+
+The production component catalog is centralized in `frontend/src/workspaces/workspaceComponentCatalog.ts`. It is the single typed registry for the stable display-component IDs used by all six workspaces. Workspace definitions continue to own panel composition and ordering; workflow controllers continue to own typed context, APIs, job state, and archive operations. Per-workspace registry modules are retired once all imports use the central catalog.
+
+Auto Run follows the mockup's exact panel IDs: `autorun-panel-current-identification` contains `current-comic` followed by `identification-stages`, and `autorun-panel-activity` contains `activity`. The same shared shell and component tree render before, during, and after execution. Before execution, the Current Comic component presents run configuration and selection summary; during and after execution it presents the current comic, cover, available identification facts, and status. Activity presents per-comic events, completion outcomes, and failed-item retry. Activity Center remains the sole owner of overall job progress and percentage.
+
+This supersedes the earlier Auto Run layout decision that kept pre-run configuration outside the shared shell and switched to the shell only after a job started. Existing sequential processing, job recovery, API contracts, metadata/archive writes, selection updates, retry safeguards, and navigation locking remain unchanged.

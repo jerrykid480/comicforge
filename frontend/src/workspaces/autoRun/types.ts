@@ -1,3 +1,5 @@
+import type { ComicInspection } from "../../shared/comicTypes";
+
 export type AutoRunJobItem = {
   id: number;
   path: string;
@@ -5,7 +7,7 @@ export type AutoRunJobItem = {
   error?: string | null;
   result?: {
     activity?: string[];
-    inspection?: any;
+    inspection?: ComicInspection;
     path?: string;
     outcome?: string;
   } | null;

@@ -3,14 +3,15 @@ import { X } from "lucide-react";
 import { useActivity } from "./activity/ActivityContext";
 import StartButton from "./components/actions/StartButton";
 import { MAX_BULK_COMIC_ITEMS } from "./shared/limits";
-import { AUTO_RUN_COMPONENT_REGISTRY } from "./workspaces/autoRun/autoRunComponentRegistry";
+import { WORKSPACE_COMPONENT_REGISTRY } from "./workspaces/workspaceComponentCatalog";
+import type { ComicInspection } from "./shared/comicTypes";
 import type { AutoRunJobItem } from "./workspaces/autoRun/types";
 import { WorkspaceRenderer } from "./workspaces/shell/WorkspaceRenderer";
 import { getWorkspaceDefinition } from "./workspaces/workspaceDefinitions";
 
 type RunMode = "normal" | "dry-run";
 type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Unmatched" | "Failed";
-type AutoRunFile = { path: string; inspection: any; startingMetadata?: Record<string, any>; startingSeriesYear?: string | null };
+type AutoRunFile = { path: string; inspection: ComicInspection; startingMetadata?: Record<string, any>; startingSeriesYear?: string | null };
 type JobItem = AutoRunJobItem;
 type Props = {
   open: boolean;
@@ -306,6 +307,9 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const progress = effectiveItems.length ? Math.round(completed / effectiveItems.length * 100) : 0;
   const activeItem = effectiveItems.find((item) => item.status === "running");
   const currentItem = activeItem ?? effectiveItems.find((item) => ["queued", "pending"].includes(item.status));
+  const currentFile = currentItem ? files.find((file) => file.path === currentItem.path) : undefined;
+  const currentInspection = (currentItem?.result?.inspection as ComicInspection | undefined) ?? currentFile?.inspection ?? null;
+  const fileName = currentItem?.path.split(/[\\/]/).pop() ?? "";
   const activitySignals = activity.map((line) => line.toLowerCase());
   const currentStageSignal = [...activitySignals].reverse().find((line) => !line.includes("previous comic")
     && /(series|issue|cover|compare|saving metadata|writing metadata)/.test(line)) ?? "";
@@ -313,23 +317,32 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const compareSaveStarted = /compare\s*(?:&|and)\s*save|comparing metadata|saving metadata|writing metadata|metadata save/.test(currentStageSignal);
   const seriesMatched = activitySignals.some((line) => /series.*matched|matched.*series/.test(line))
     || issuesStarted || compareSaveStarted;
-  const currentStageLabel = compareSaveStarted ? "Comparing and saving" : issuesStarted ? "Checking issues" : "Matching series";
-  const seriesStageStatus = seriesMatched || issuesStarted || compareSaveStarted ? "Done" : "In Progress";
-  const issuesStageStatus = compareSaveStarted ? "Done" : issuesStarted ? "In Progress" : "Pending";
-  const compareSaveStageStatus = compareSaveStarted ? "In Progress" : "Pending";
+  const currentStageLabel = !started ? "Ready to start" : compareSaveStarted ? "Comparing and saving" : issuesStarted ? "Checking issues" : "Matching series";
+  const seriesStageStatus = !started ? "Pending" : seriesMatched || issuesStarted || compareSaveStarted ? "Done" : "In Progress";
+  const issuesStageStatus = !started ? "Pending" : compareSaveStarted ? "Done" : issuesStarted ? "In Progress" : "Pending";
+  const compareSaveStageStatus = !started ? "Pending" : compareSaveStarted ? "In Progress" : "Pending";
   const isComplete = started && !running;
   const workspaceComponentContext = {
-    fileName: currentItem?.path.split(/[\\/]/).pop() ?? "",
+    fileName: started ? fileName : "",
+    path: currentItem?.path ?? null,
+    inspection: currentInspection,
     seriesMatched,
     currentStageLabel: isComplete ? "Complete" : currentStageLabel,
     running,
     isComplete,
+    started,
+    mode,
+    selectedCount: started ? effectiveItems.length : files.length,
+    maxItems: MAX_BULK_COMIC_ITEMS,
+    loadingRecent,
+    removeCompletedFromSelection,
+    onModeChange: setMode,
+    onRemoveCompletedChange: setRemoveCompletedFromSelection,
     seriesStageStatus: isComplete ? "Done" : seriesStageStatus,
     issuesStageStatus: isComplete ? "Done" : issuesStageStatus,
     compareSaveStageStatus: isComplete ? "Done" : compareSaveStageStatus,
     activity,
     error,
-    started,
     isDryRun,
     counts,
     failedItems: effectiveItems.filter((item) => item.status === "failed"),
@@ -367,74 +380,9 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   return (
     <div className={embedded ? "auto-run-embedded" : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
       <section className={"detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
-        {started ? (
-          <div className="auto-run-active-shell">
-            <WorkspaceRenderer
-              definition={autoRunWorkspaceDefinition}
-              registry={AUTO_RUN_COMPONENT_REGISTRY}
-              componentContext={workspaceComponentContext}
-              header={header}
-              showPanelHeadings={false}
-            />
-          </div>
-        ) : (
-          <>
-            {header}
-            <div className="auto-run-columns">
-          <section className="workspace-panel auto-run-config-column" aria-label="Run configuration">
-            <div className="workspace-panel-heading auto-run-section-heading"><strong>Run configuration</strong><span>{started ? running ? "Running" : "Complete" : "Ready"}</span></div>
-            <div className="workspace-panel-content auto-run-config-content">
-              <p>Choose how ComicForge handles this batch before starting.</p>
-              <div className="auto-run-mode-switch">
-                <button type="button" className={mode === "normal" ? "active" : ""} disabled={started || loadingRecent} onClick={() => setMode("normal")}>Normal Run</button>
-                <button type="button" className={mode === "dry-run" ? "active" : ""} disabled={started || loadingRecent} onClick={() => setMode("dry-run")}>Dry Run</button>
-              </div>
-              <div className="auto-run-mode-description">
-                {isDryRun
-                  ? "Dry Run identifies and reports proposed changes without writing to comic archives."
-                  : "Normal Run identifies comics and saves meaningful metadata changes."}
-              </div>
-              {!started ? (
-                <label className="auto-run-cleanup-option">
-                  <input type="checkbox" checked={removeCompletedFromSelection} onChange={(event) => setRemoveCompletedFromSelection(event.target.checked)} disabled={loadingRecent} />
-                  Remove Saved and Unchanged comics from the selected list as they complete
-                </label>
-              ) : (
-                <p className="auto-run-config-status">
-                  {running
-                    ? "Auto Run is active. Comics are processed sequentially, one at a time."
-                    : "This job has finished. Results remain available in Activity Center."}
-                </p>
-              )}
-              <div className="auto-run-selection-summary">
-                <strong>{started ? effectiveItems.length : files.length} selected comic(s)</strong>
-                <small>Maximum 500 comics per job. Items are processed sequentially.</small>
-              </div>
-              {loadingRecent && <p className="muted" role="status">Checking for an active Auto Run job...</p>}
-              {files.length > MAX_BULK_COMIC_ITEMS && !started && (
-                <p className="error-message" role="status">Auto Run supports up to {MAX_BULK_COMIC_ITEMS} comics per job. Reduce the selection to continue.</p>
-              )}
-            </div>
-          </section>
-          <section className="workspace-panel auto-run-activity-column" aria-label="Identification activity">
-            <div className="workspace-panel-heading auto-run-section-heading">
-              <strong>{activeItem ? activeItem.path.split(/[\\/]/).pop() : started ? "Activity" : "Identification activity"}</strong>
-              <span>{running ? "Working" : started ? "Complete" : "Ready"}</span>
-            </div>
-            <div className="auto-run-stage-list">
-              <div className={running ? "active" : started ? "complete" : ""}><span>1</span><strong>Series</strong></div>
-              <div className={started && !running ? "complete" : ""}><span>2</span><strong>Issues</strong></div>
-              <div className={started && !running ? "complete" : ""}><span>3</span><strong>Compare and save</strong></div>
-            </div>
-            <div className="auto-run-log" role="log" aria-live="polite">
-              {activity.length ? activity.map((line, index) => <p key={index}>{line}</p>) : <p className="muted">{started ? "Progress details are saved as each comic completes." : "Start Auto Run to see the identification activity for each comic."}</p>}
-            </div>
-            {error && <p className="error-message" role="alert">{error}</p>}
-
-          </section>
-            </div>
-          </>
-        )}
+        <div className="auto-run-workspace-shell">
+          <WorkspaceRenderer definition={autoRunWorkspaceDefinition} registry={WORKSPACE_COMPONENT_REGISTRY} componentContext={workspaceComponentContext} header={header} showPanelHeadings={false} />
+        </div>
         <footer className="modal-footer auto-run-footer">
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
           {!started && !embedded && <StartButton className="auto-run-start-button" onClick={startRun} disabled={!files.length || files.length > MAX_BULK_COMIC_ITEMS || loadingRecent} loadingLabel="Starting Auto Run..." />}

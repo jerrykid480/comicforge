@@ -363,3 +363,10 @@ Every runtime PR must include:
 7. Post-merge verification before dependent work begins.
 
 **Edit state-lifetime regression correction, PR #478:** Pass the existing `pageNames` array reference directly from the Edit display adapter into `MetadataEditor`. Do not clone it during render: the editor uses the page-name input as an initialization dependency, and a fresh array on every parent render re-runs its initialization effect, clearing staged cover replacements during the paste workflow. The existing Replace Cover browser regression covers paste, browse, drag-and-drop, and cleanup; rerun it with the full browser suite before merge.
+
+
+## Central production component catalog
+
+The production workspace system uses one catalog at `frontend/src/workspaces/workspaceComponentCatalog.ts`. It registers the stable component IDs for Auto Run, Identify, Edit, Bulk Edit, Rename, and Move through the existing typed registration helper. The helper retains runtime context validation and duplicate-ID rejection. Workspace definitions choose component IDs and order them within stable panel IDs. The shell remains responsible for responsive presentation, panel navigation, mounted inactive panels, and scroll containment. The workflow owner supplies component props and retains all API, job, selection, persistence, and archive responsibilities.
+
+Auto Run's mockup-defined panel IDs are `autorun-panel-current-identification` and `autorun-panel-activity`. The first panel contains `current-comic` followed by `identification-stages`; the second contains `activity`. The same two-panel shell renders in the pre-run, running, and completed states. Pre-run configuration is owned by the Current Comic display component rather than a separate legacy column layout. Overall job progress and percentage remain exclusively in Activity Center.

@@ -9,12 +9,12 @@ export const WORKSPACE_DEFINITIONS = [
     label: "Auto Run",
     panels: [
       {
-        id: "auto-run-primary",
+        id: "autorun-panel-current-identification",
         label: "Current Comic & Identification Stages",
         componentIds: ["current-comic", "identification-stages"],
       },
       {
-        id: "auto-run-activity",
+        id: "autorun-panel-activity",
         label: "Activity",
         componentIds: ["activity"],
       },
