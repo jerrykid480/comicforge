@@ -448,7 +448,7 @@ Recovery data must remain if restoration fails, with its exact location reported
 
 ## Phase 4 implementation, archive lifecycle and filesystem hygiene
 
-Owner-approved scope is being implemented in the current Phase 4 pull request.
+Initial Phase 4 implementation merged in PR #508. The phase remains In Progress for supported mounted/network filesystem validation and the explicit stale-artifact audit.
 
 - Added a shared single-archive staged installer. It uses a same-directory hard link to retain the original without copying its bytes, with a same-directory rename fallback for filesystems that do not support hard links.
 - Metadata Editor save/delete, Bulk Edit, Auto Run, and cover replacement continue to use their existing shared metadata-save paths. CBZ metadata save and delete now use the shared installer for rollback preservation and final-path validation. CBR-to-CBZ conversion remains a distinct path: install the new CBZ, validate it, then delete the source CBR.
@@ -457,7 +457,7 @@ Owner-approved scope is being implemented in the current Phase 4 pull request.
 - Added failure-injection tests for successful cleanup, validation rollback, hard-link fallback, install failure, restoration failure and retained recovery data, plus metadata-save and duplicate-repair final-path validation.
 - Conversion and CBZ staging backends remain responsible for their own temporary files. Existing cleanup tests are retained.
 
-The implementation PR still requires CI and review. No existing mapped-folder files are scanned or automatically deleted. The unused safe_files.replace_file_atomically utility is not used by this implementation and has not been removed. Remaining review items include confirming its full production call graph, exercising the full backend suite/CI, and verifying cleanup behavior on supported mounted/network filesystems.
+PR #508 merged as commit 22580b128300ddee8207a6b1d0360bd957ab790e. Application CI run #2518 passed all jobs, including 567 backend tests on Python 3.11, backend matrices on Python 3.12 and 3.15, frontend/browser tests on Node 22 and 26, repository integrity, Compose, branding, Docker build and smoke test. The post-merge Application CI run #2519 is being verified separately. No existing mapped-folder files were scanned or automatically deleted. The unused safe_files.replace_file_atomically utility and its isolated tests were removed after the production call-graph audit. Remaining Phase 4 work is limited to validating cleanup and rollback behavior on supported mounted/network filesystems and carrying out the explicitly separate stale-artifact audit without deleting ambiguous recovery files.
 
 
 ### Unused full-copy replacement utility removed
