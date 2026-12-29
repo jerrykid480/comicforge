@@ -25,12 +25,12 @@ export const WORKSPACE_DEFINITIONS = [
     label: "Identify",
     panels: [
       {
-        id: "identify-primary",
+        id: "identify-panel-current-activity",
         label: "Current Comic & Activity",
         componentIds: ["identify-current-comic", "identify-activity"],
       },
       {
-        id: "identify-review",
+        id: "identify-panel-review",
         label: "Identification Review",
         componentIds: ["identify-three-stage-review"],
       },
