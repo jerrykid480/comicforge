@@ -1,3 +1,5 @@
+**Python CI runtime alignment, this PR:** Backend tests now run only on Python 3.15, matching the Docker runtime. The lightweight branding validation job also uses Python 3.15. Python 3.11 and 3.12 backend test legs are removed. Node 22/26 frontend tests, browser workflows, full-stack integration, and all other CI checks are unchanged. The package metadata minimum (`requires-python >=3.11`) is intentionally unchanged.
+
 **Identify workspace close control, this PR:** Replaced the text-labeled secondary Close button with the shared icon-only X control used by other workspace and modal headers. The existing accessible name, close handler, and workspace behavior are preserved; desktop browser coverage verifies the shared icon-button treatment.
 
 **Selected Files status-label layout correction, this PR:** Narrowed the row's flexible text-column selector to `.selected-file-copy`, so status labels retain their natural width and the inspection checkmark keeps its reserved space. Added desktop and mobile browser coverage for a full `Unchanged` label beside the checkmark. Selection controls, row activation, paging, the mobile drawer, and swipe navigation are unchanged.

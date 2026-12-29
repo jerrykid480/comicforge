@@ -231,3 +231,8 @@ Workspace menu definitions may include the structural `MORE_MENU_MARKER` between
 ## Auto Run completion after browser closure
 
 Do not open a blocking or modal completion notice when the user returns after an Auto Run finished while the browser was closed. Auto Run results remain available in Activity Center under Auto Run history. Keep the active-run reconnection behavior and the in-session Auto Run completion experience unchanged.
+
+
+## Backend CI Python runtime
+
+Run the full backend test suite only on Python 3.15, matching the Docker runtime. Use Python 3.15 for lightweight Python-based CI validation as well. Keep the existing Node 22/26 frontend matrix. Do not add older Python test jobs unless support for those runtimes becomes an explicit project requirement. The package metadata declaration `requires-python >=3.11` remains unchanged and is not a statement that CI tests every permitted version.
