@@ -182,7 +182,7 @@ function applyFilePicker(){
  let ids=filePickerMode==="files"?[...filePickerSelected]:comics.filter(comic=>filePickerPath==="."||comic.folder===filePickerPath||comic.folder.startsWith(filePickerPath+"/")).map(comic=>comic.id);
  if(ids.length>500){ids=ids.slice(0,500);notify("The selection was limited to 500 comics.")}
  visibleComicIds.clear();ids.forEach(id=>visibleComicIds.add(id));
- if(page==="edit"&&ids.length)activeComicId=ids[0];selected.clear();
+ if(ids.length)activeComicId=ids[0];selected.clear();
  identifyOpen=false;proposalReady=false;filePickerMode=null;document.getElementById("filePickerOverlay").classList.remove("open");
  if(page==="rename"){renamePreview=[];renamePreviewStale=true;refreshRenamePreview()}else render();
 }
