@@ -722,7 +722,10 @@ test("Auto Run uses configuration and activity panels without duplicating select
   await expect(autoRun.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(autoRun.locator(".auto-run-file-row")).toHaveCount(0);
   await expect(autoRun.getByText(comicPath, { exact: true })).toHaveCount(0);
-  await clickWorkspaceOption(page, "Start");
+  const startButton = await workspaceOptionLocator(page, "Start");
+  await expect(startButton).toBeEnabled();
+  await expect(startButton).toHaveClass(/is-ready/);
+  await startButton.click();
 
   await expect(autoRun.getByText("Run complete", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-summary")).toBeVisible();
@@ -1002,7 +1005,10 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   const editor = page.getByRole("region", { name: "BATCH METADATA EDITING" });
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
-  await clickWorkspaceOption(page, "Start");
+  const startButton = await workspaceOptionLocator(page, "Start");
+  await expect(startButton).toBeEnabled();
+  await expect(startButton).toHaveClass(/is-ready/);
+  await startButton.click();
   await saveStarted;
   await expectWorkspaceNavigationLock(page, true);
   releaseSave();
@@ -1038,7 +1044,10 @@ test("Rename locks workspace navigation until all path updates finish", async ({
   await openComic(page);
   await startWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await clickWorkspaceOption(page, "Start");
+  const startButton = await workspaceOptionLocator(page, "Start");
+  await expect(startButton).toBeEnabled();
+  await expect(startButton).toHaveClass(/is-ready/);
+  await startButton.click();
   const confirmation = page.getByRole("alertdialog", { name: "Rename selected comic files?" });
   await confirmation.getByRole("button", { name: "Rename Files" }).click();
   await renameStarted;
@@ -1780,6 +1789,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await expect(workspace.getByText("Proposed path: Batman/Batman 001.cbz")).toBeVisible();
   const moveButton = await workspaceOptionLocator(page, "Start");
   await expect(moveButton).toBeEnabled();
+  await expect(moveButton).toHaveClass(/is-ready/);
   await moveButton.click();
 
   const confirmation = page.getByRole("dialog", { name: "Move selected comics?" });
