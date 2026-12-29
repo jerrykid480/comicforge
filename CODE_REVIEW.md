@@ -1039,7 +1039,7 @@ The backend test suite now runs once on Python 3.15, matching the Docker runtime
 
 ## Phase 5 service/API layering, 2026-12-29
 
-**Status: Owner-approved, implementation in progress.** The current source audit confirmed that Auto Run imported request models and orchestration functions from `api/providers.py`, and mapped-comic inspection from `api/files.py`. Rename and Move preview/execution logic also lived in `api/files.py`. Service modules `mapped_paths.py` and `metadata_save.py` raised FastAPI `HTTPException` directly.
+**Status: Complete in merged PR #514.** The current source audit confirmed that Auto Run imported request models and orchestration functions from `api/providers.py`, and mapped-comic inspection from `api/files.py`. Rename and Move preview/execution logic also lived in `api/files.py`. Service modules `mapped_paths.py` and `metadata_save.py` raised FastAPI `HTTPException` directly.
 
 The approved correction is a focused service-boundary extraction, not a general backend rewrite:
 
@@ -1051,4 +1051,4 @@ The approved correction is a focused service-boundary extraction, not a general 
 
 **Non-negotiable preservation:** Keep existing API paths, request validation, response bodies/statuses, ComicVine ranking and thresholds, saved-ID and cover verification, history writes, rate limiting and cache semantics, Auto Run job lifecycle/retry/persistence, archive-write locking, Rename rollback, Move's no-overwrite same-filesystem hard-link transaction, and Phase 4's separate single-archive transaction. Do not add a generic filesystem abstraction or change database schemas.
 
-Regression coverage includes service-level identification tests, API error translation, a guard against Auto Run/API coupling, existing mapped inspection tests, and existing Rename/Move rollback tests. Full validation is pending the Phase 5 PR's GitHub Actions results.
+Regression coverage includes service-level identification tests, API error translation, a guard against Auto Run/API coupling, existing mapped inspection tests, and existing Rename/Move rollback tests. **Validation:** Application CI run #2540 passed all 10 jobs. The backend suite reported 567 passed on Python 3.15. Frontend identification/unit and Playwright browser tests passed on Node 22 and 26, and the full-stack browser integration passed on Node 26. Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test passed. The PR had no unresolved review threads and no merge conflicts.

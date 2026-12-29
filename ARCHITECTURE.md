@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Audit baseline:** `main` at `0efa7c248842e2bc4403bcd543841ab5df461c95`  
+**Phase 5 base commit:** `main` at `0efa7c248842e2bc4403bcd543841ab5df461c95`; resulting service/API boundaries are implemented in merged PR #514  
 **Reviewed:** 2026-12-29 (America/Phoenix), baseline refreshed after merged PR #513  
 **Purpose:** Explain the implemented system so future work can resume from repository facts rather than conversation memory.
 

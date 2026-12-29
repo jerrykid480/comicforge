@@ -114,7 +114,7 @@ No dependency versions, ComicVine request behavior, cover-matching thresholds, a
 
 ## Code consolidation and architecture review
 
-**Status: Phases 1-4 are complete and merged (PRs #352, #371, #375, #508, and #510). Phase 5 is owner-approved and in progress. Phase 6 remains proposed and unauthorized. Phase 7's data-model design and application-database ownership implementation are complete in PR #373.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
+**Status: Phases 1-5 are complete and merged (PRs #352, #371, #375, #508, #510, and #514). Phase 6 remains proposed and unauthorized. Phase 7's data-model design and application-database ownership implementation are complete in PR #373.** The seven-phase code-review proposal supplied on 2026-12-26 remains recorded below with its scope and constraints. Each implementation phase requires its own pull request. Do not combine phases or change behavior outside the active scope.
 
 ### Mandatory execution rules
 
@@ -148,7 +148,7 @@ No dependency versions, ComicVine request behavior, cover-matching thresholds, a
 
    **Acceptance:** Every reviewed workflow has a documented file-lifecycle map; every created artifact has a clear owner and cleanup/retention rule; successful operations leave no unnecessary temporary or rollback copies; ordinary failures leave the original archive intact and no orphaned temporary files; rollback failures retain recoverable data and report its location; no unrelated archive format, API, metadata, Move, Rename, or database behavior changes.
 
-5. **Service/API layering. Owner-approved 2026-12-29; implementation in progress.** Move ComicVine orchestration to `services/identification_engine.py`; keep request validation, HTTP routes, and response mapping in `api/providers.py`. Extract mapped-comic inspection, Rename, and Move operations into services. Replace service-layer FastAPI exceptions with application errors and map them at the API boundary. Preserve API responses, archive transaction differences, and distinct Manual Identify/Auto Run lifecycles.
+5. **Service/API layering. Complete in merged PR #514.** ComicVine orchestration now lives in `services/identification_engine.py`; `api/providers.py` retains HTTP routes and error mapping. Mapped-comic inspection, Rename, and Move operations live in services. Framework-independent application errors are mapped at the API boundary. Existing API responses, archive transaction differences, and distinct Manual Identify/Auto Run lifecycles are preserved.
 
 6. **Shared application contract.** Investigate duplicated bulk limits, rename defaults/ranges, job statuses/terminal states, workspace action IDs, and file-fingerprint calculations. Consider a backend-owned `GET /api/app-contract` consumed by the frontend, following the existing metadata contract pattern. Define frontend types once and make the cover-cache identity reuse the existing fingerprint function. OpenAPI-generated TypeScript types are only a proposal and require owner approval before adoption. Preserve startup/loading fallback behavior and existing API contracts.
 
@@ -162,7 +162,7 @@ No dependency versions, ComicVine request behavior, cover-matching thresholds, a
 - Phase 4 was high-risk filesystem work and is complete within the acceptance scope documented in PR #510. No exhaustive mounted/network filesystem matrix or mapped-folder cleanup is required.
 - Phase 5 is the broadest layering refactor. Preserve API contracts and execution lifecycles.
 - Phase 6 must follow the established backend-owned metadata-contract pattern without adopting unapproved code generation.
-- Track each phase as Proposed, Approved, In Progress, or Complete. Phase 4 is Complete in PRs #508 and #510. Phase 5 is owner-approved and In Progress as of 2026-12-29. Phase 6 remains Proposed and unauthorized. Completing one phase does not automatically authorize the next. The separate database ownership track does not automatically authorize any of Phases 3-6.
+- Track each phase as Proposed, Approved, In Progress, or Complete. Phase 4 is Complete in PRs #508 and #510. Phase 5 is Complete in merged PR #514. Phase 6 remains Proposed and unauthorized. Completing one phase does not automatically authorize the next. The separate database ownership track does not automatically authorize any of Phases 3-6.
 
 ## Current baseline
 
@@ -358,8 +358,8 @@ Filesystem scope is intentionally practical: Phase 4 validates the standard CI/D
 
 ## Phase 5 implementation, 2026-12-29
 
-**Status: In Progress.** The owner authorized the service/API layering phase. The implementation is being developed on branch `refactor/phase-5-service-boundaries` from current `main` commit `0efa7c248842e2bc4403bcd543841ab5df461c95`.
+**Status: Complete in merged PR #514.** The implementation was developed from `main` commit `0efa7c248842e2bc4403bcd543841ab5df461c95` on branch `refactor/phase-5-service-boundaries`.
 
 The approved scope is limited to extracting ComicVine identification orchestration, mapped-comic inspection, Rename, and Move operations into service modules; removing FastAPI dependencies from the affected services; preserving API contracts and existing execution/transaction lifecycles; adding boundary and regression tests; and updating the architecture and project records in the same PR. `api/providers.py` and `api/files.py` remain API route modules. This phase does not authorize a generic filesystem framework, a database redesign, frontend redesign, or changes to matching thresholds and archive semantics.
 
-Implementation and CI verification are pending. Do not mark Phase 5 complete until the full diff, backend tests, frontend build, required GitHub Actions checks, and repository integrity have been verified.
+**Verification:** Application CI run #2540 passed all 10 jobs. Backend: 567 passed on Python 3.15. Frontend identification/unit and Playwright browser tests passed on Node 22 and 26; the full-stack browser integration passed on Node 26. Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test all passed.

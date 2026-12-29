@@ -484,10 +484,10 @@ No exhaustive host/network filesystem compatibility matrix is required for this 
 
 ## Phase 5, service/API layering, 2026-12-29
 
-**Status: In Progress, owner-approved.** Implementation is being developed on branch `refactor/phase-5-service-boundaries`, based on current main commit `0efa7c248842e2bc4403bcd543841ab5df461c95`.
+**Status: Complete in merged PR #514.** Implementation was developed on branch `refactor/phase-5-service-boundaries`, based on main commit `0efa7c248842e2bc4403bcd543841ab5df461c95`.
 
 Approved scope: extract ComicVine orchestration into `services/identification_engine.py`; move mapped-comic inspection, Rename, and Move operations into service modules; remove API/FastAPI dependencies from affected services using framework-independent application errors; keep API request validation, routes, and response mapping in `api/providers.py` and `api/files.py`; and add regression tests plus architecture documentation.
 
 Preserved behavior: Manual Identify and Auto Run remain distinct execution lifecycles and share the existing identification workflow decisions. Rename's path rollback, Move's multi-file no-overwrite hard-link transaction, and the Phase 4 single-archive transaction remain separate. API response contracts, ComicVine thresholds and saved-ID verification, cache/rate-limit behavior, job persistence/retry, and database schema are unchanged by design.
 
-**Verification pending:** Do not mark this phase complete until the complete PR diff, backend test suite, frontend build, repository integrity, and all required GitHub Actions jobs pass.
+**Verification:** Application CI #2540 passed all 10 jobs. Backend suite: 567 passed on Python 3.15. Frontend identification/unit and browser workflows passed on Node 22 and 26; full-stack browser integration passed on Node 26. Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test passed.
