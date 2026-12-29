@@ -14,6 +14,7 @@ from archive_manager.services.app_contract import (
     RENAME_PADDING_VALUES,
 )
 from archive_manager.services.job_store import JobStore
+from archive_manager.services.rename import _build_rename_preview, _rename_target, rename_comics
 from archive_manager.services.job_contract import (
     JOB_ACTIVE_STATUSES,
     JOB_ERROR_STATUSES,
@@ -68,6 +69,20 @@ def test_rename_request_defaults_match_persisted_settings_defaults():
     assert (request.issue_padding, request.volume_padding) == (3, 2)
     assert (example.issue_padding, example.volume_padding) == (3, 2)
 
+
+
+def test_rename_service_defaults_match_the_application_contract():
+    assert _rename_target.__defaults__ == (DEFAULT_ISSUE_PADDING, DEFAULT_VOLUME_PADDING)
+    assert _build_rename_preview.__defaults__ == (
+        DEFAULT_ISSUE_PADDING,
+        DEFAULT_VOLUME_PADDING,
+        None,
+    )
+    assert rename_comics.__defaults__ == (
+        DEFAULT_ISSUE_PADDING,
+        DEFAULT_VOLUME_PADDING,
+        None,
+    )
 
 
 def test_job_database_status_constraints_use_the_contract(tmp_path):
