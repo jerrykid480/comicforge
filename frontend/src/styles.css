@@ -752,7 +752,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .rename-format-summary button { width:100%; }
   .rename-format-done button { width:100%; }
 }
-.large-cover-frame .large-cover { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; min-height: 0; border: 0; border-radius: 0; opacity: 0; transition: opacity 180ms ease; }
 .cover-loading-placeholder { position: absolute; inset: 0; display: grid; place-items: center; }
 .cover-loading-placeholder svg { display: block; width: 100%; height: 100%; }
 .placeholder-page { fill: #111c30; stroke: #35445d; stroke-width: 2; }
@@ -767,10 +766,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .placeholder-progress { fill: #d97735; animation: cover-progress 1.6s ease-in-out infinite; }
 @keyframes cover-orbit { to { transform: rotate(360deg); } }
 @keyframes cover-progress { 0% { transform: translateX(0); opacity: .65; } 50% { transform: translateX(70px); opacity: 1; } 100% { transform: translateX(0); opacity: .65; } }
-@media (prefers-reduced-motion: reduce) { .placeholder-orbit, .placeholder-progress { animation: none; } .large-cover-frame .large-cover { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .placeholder-orbit, .placeholder-progress { animation: none; } .edit-cover-frame .edit-cover-image { transition: none; } }
 
 /* A failed cover request leaves a calm, static unavailable state. */
-.large-cover-frame.cover-failed .placeholder-orbit,
+.edit-cover-frame.cover-failed .placeholder-orbit,
+.edit-cover-frame.cover-failed .placeholder-progress { animation:none; }
+
 /* Pending metadata edits remain visible in the file list until saved or discarded. */
 .selected-file-row.pending-save { background: #173329; box-shadow: inset 3px 0 #43bd85; }
 .selected-file-row.pending-save.active { background: #1b3a30; box-shadow: inset 3px 0 #43bd85; }
@@ -1583,8 +1584,8 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .workspace-tool-empty span { max-width:420px; line-height:1.55; }
 
 
-/* Expand the embedded comic cover without cropping it. */
-.large-cover-frame.cover-ready .large-cover:focus-visible {
+/* Keep the rebuilt Edit cover preview keyboard-visible. */
+.edit-cover-frame.cover-ready .edit-cover-image:focus-visible {
   outline: 3px solid #f0b183;
   outline-offset: -3px;
 }
