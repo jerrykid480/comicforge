@@ -261,10 +261,25 @@ async function launchApp(page, options = {}) {
       return json({ job_id: "browser-test-job" });
     }
     if (pathname === "/api/jobs/browser-test-job/updates" && options.autoRunCompleted) {
+      const status = options.autoRunStatus ?? "unmatched";
       return json({
         job: { id: "browser-test-job", status: "completed", options: { dry_run: false, remove_completed_from_selection: false } },
-        items: [{ id: 1, path: comicPath, status: options.autoRunStatus ?? "unmatched" }],
+        items: [{ id: 1, path: comicPath, status, ...(status === "failed" ? { error: "Mock processing failure." } : {}) }],
         events: [],
+        next_after_id: 0,
+        has_more: false,
+        reset_required: false,
+      });
+    }
+    if (pathname === "/api/jobs/browser-test-job/items/1/retry" && method === "POST" && options.autoRunCompleted) {
+      return json({ status: "queued" });
+    }
+    if (pathname === "/api/jobs/browser-test-job" && method === "GET" && options.autoRunCompleted) {
+      return json({
+        job: { id: "browser-test-job", status: "queued", options: { dry_run: false, remove_completed_from_selection: false } },
+        items: [{ id: 1, path: comicPath, status: "pending" }],
+        events: [],
+        last_event_id: 0,
         next_after_id: 0,
         has_more: false,
         reset_required: false,
@@ -753,6 +768,24 @@ test("Auto Run uses configuration and activity panels without duplicating select
       && request.body?.items?.[0]?.path === comicPath
       && request.body?.options?.dry_run === false
   )).toBe(true);
+});
+
+test("Auto Run completed Activity panel can retry a failed comic", async ({ page }) => {
+  await launchApp(page, { autoRunCompleted: true, autoRunStatus: "failed" });
+  await openComic(page);
+  await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await clickWorkspaceOption(page, "Start");
+
+  const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
+  const failedList = autoRun.locator(".auto-run-failed-list");
+  await expect(failedList).toBeVisible();
+  await expect(failedList.getByText("Mock processing failure.")).toBeVisible();
+  page.on("dialog", (dialog) => dialog.accept());
+  await failedList.getByRole("button", { name: "Retry" }).click();
+
+  await expect(autoRun.locator(".auto-run-running-state")).toHaveText("Running");
+  await expectWorkspaceNavigationLock(page, true);
 });
 
 test("Auto Run running view focuses on the current comic and keeps workspace navigation locked", async ({ page }) => {
