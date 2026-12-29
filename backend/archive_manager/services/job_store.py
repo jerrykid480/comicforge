@@ -11,7 +11,7 @@ from typing import Any, Iterable, Mapping
 
 from .database import connect_database
 from .storage_paths import StoragePaths
-from .job_contract import JOB_STATUSES, JOB_ITEM_STATUSES, JOB_ITEM_RESULT_STATUSES, sql_values
+from .job_contract import JOB_STATUSES, JOB_ITEM_STATUSES, JOB_ITEM_RESULT_STATUSES, JOB_ITEM_COMPLETED_STATUSES, sql_values
 
 JOB_SCHEMA_VERSION = 1
 
@@ -210,11 +210,11 @@ class JobStore:
                 self._append_event(connection, item["job_id"], "item_interrupted",
                                    {"item_id": item["id"], "recovery_required": True}, now)
             connection.execute(
-                """UPDATE jobs SET status='queued', updated_at=?,
+                f"""UPDATE jobs SET status='queued', updated_at=?,
                    completed_items=(
                        SELECT COUNT(*) FROM job_items
                        WHERE job_items.job_id=jobs.id
-                         AND job_items.status IN ('saved','unchanged','unmatched','skipped')
+                         AND job_items.status IN ({sql_values(JOB_ITEM_COMPLETED_STATUSES)})
                    ),
                    failed_items=(
                        SELECT COUNT(*) FROM job_items
@@ -291,9 +291,9 @@ class JobStore:
                  error, now, now, item_id),
             )
             connection.execute(
-                """UPDATE jobs SET completed_items=(
+                f"""UPDATE jobs SET completed_items=(
                        SELECT COUNT(*) FROM job_items WHERE job_id=?
-                       AND status IN ('saved','unchanged','unmatched','skipped')
+                       AND status IN ({sql_values(JOB_ITEM_COMPLETED_STATUSES)})
                    ), failed_items=(
                        SELECT COUNT(*) FROM job_items WHERE job_id=? AND status='failed'
                    ), updated_at=? WHERE id=?""",
@@ -358,9 +358,9 @@ class JobStore:
                  file_fingerprint, now, item_id),
             )
             connection.execute(
-                """UPDATE jobs SET status='queued', finished_at=NULL, error=NULL,
+                f"""UPDATE jobs SET status='queued', finished_at=NULL, error=NULL,
                    completed_items=(SELECT COUNT(*) FROM job_items WHERE job_id=?
-                     AND status IN ('saved','unchanged','unmatched','skipped')),
+                     AND status IN ({sql_values(JOB_ITEM_COMPLETED_STATUSES)})),
                    failed_items=(SELECT COUNT(*) FROM job_items WHERE job_id=?
                      AND status='failed'), updated_at=? WHERE id=?""",
                 (job_id, job_id, now, job_id),
