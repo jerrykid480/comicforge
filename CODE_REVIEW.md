@@ -909,3 +909,10 @@ The orange Identify workspace eyebrow now reflects the active stage for the firs
 The Identify workspace keeps the Stage 2 **Review match** action in the header, grouped directly beside the close (X) control. In Stage 3, the same header position contains **Accept**, which applies the selected ComicVine match using the existing metadata proposal flow. The Stage 3 footer no longer contains **Back to issues** or a duplicate acceptance action. The footer retains its status text. Stage 2 and Stage 3 action prerequisites remain enforced, and the three-stage selection and review workflow is otherwise unchanged.
 
 **Regression coverage:** The multi-comic Identify browser workflow verifies that Stage 2 and Stage 3 each render exactly two header actions in the shared action group, that the Stage 3 back action and footer buttons are absent, that the review comparison and Accept action fit within the desktop viewport, and that Accept applies the proposed match through the existing flow.
+
+
+## Rename filename formatter modal
+
+The Rename workspace no longer displays the filename pattern or formatter controls inline above the preview. Its header places a hamburger icon button immediately beside the existing close (X) control. The hamburger opens a modal dialog containing the existing format pattern input, issue and volume number padding, insertable metadata tokens, settings save status, and live filename example. The formatter retains the existing automatic settings persistence and preview invalidation behavior. The modal closes through Done, its own X, backdrop click, or Escape; Escape closes the formatter first without closing the Rename workspace. The Rename preview and apply workflow remain unchanged.
+
+**Regression coverage:** Desktop browser coverage verifies the header action group, hidden inline formatter, modal contents, automatic modal dismissal on Escape without closing Rename, and Done dismissal. Mobile browser coverage verifies the same modal opens from the header and remains usable at a narrow viewport.
