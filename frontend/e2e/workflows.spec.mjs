@@ -829,7 +829,7 @@ test("Auto Run active workspace uses narrow shared panel navigation", async ({ p
   await startWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await clickWorkspaceOption(page, "Start");
-  await page.getByRole("button", { name: "Close file selection" }).click();
+  await page.locator(".mobile-file-drawer-handle.is-open").click();
 
   const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
   const shell = autoRun.locator(".workspace-shell");
