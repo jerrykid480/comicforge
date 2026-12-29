@@ -133,9 +133,24 @@ function chooseMoveFolder(){
  document.getElementById("movePickerOverlay").classList.remove("open");render();
 }
 function notify(t){const n=document.createElement("div");n.className="toast";n.textContent=t;document.body.append(n);setTimeout(()=>n.remove(),2200)}
-document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));document.getElementById("identifyAction").onclick=()=>{if(!selected.size){notify("Select one comic in Edit first");return}identifyOpen=true;identifyStage="series";selectedSeries=null;selectedIssue=null;render()};document.getElementById("activityButton").onclick=()=>go("activity");
-document.querySelectorAll("[data-folder]").forEach(b=>b.addEventListener("click",()=>{folder=b.dataset.folder;document.querySelectorAll(".folder").forEach(x=>x.classList.toggle("active",x===b));document.getElementById("path").textContent="/ Comics / "+folder;renderFiles()}));
-document.getElementById("search").addEventListener("input",renderFiles);document.getElementById("selectAll").onclick=()=>{if(page==="edit"||identifyOpen)return;comics.filter(c=>folder==="All"||c.folder===folder).forEach(c=>selected.add(c.id));renderFiles();render()};document.getElementById("selectFiles").onclick=openFiles;document.getElementById("openPicker").onclick=openFiles;document.getElementById("mobileFiles").onclick=openFiles;document.getElementById("closeDrawer").onclick=closeFiles;document.getElementById("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeFiles()});const fileSlot=document.createElement("div");fileSlot.id="fileSlot";document.querySelector(".layout").insertBefore(fileSlot,document.querySelector(".workspace"));fileSlot.append(document.getElementById("library"));document.getElementById("settings").onclick=()=>notify("Settings panel concept");document.getElementById("startAction").onclick=()=>notify("Demo metadata saved locally");
-window.addEventListener("resize",()=>{if(innerWidth>760){closeFiles();fileSlot.append(document.getElementById("library"))}});renderFiles();render();
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
+document.getElementById("identifyAction").onclick=()=>{if(!selected.size){notify("Select one comic in Edit first");return}if(selected.size>1)selected=new Set([selected.values().next().value]);identifyOpen=true;identifyStage="series";selectedSeries=null;selectedIssue=null;render()};
+document.getElementById("activityButton").onclick=()=>go("activity");
+document.getElementById("selectFiles").onclick=openFiles;document.getElementById("openPicker").onclick=openFiles;document.getElementById("mobileFiles").onclick=openFiles;
+document.getElementById("closeFilePicker").onclick=closeFiles;document.getElementById("openSelectedFiles").onclick=acceptFileSelection;
+document.getElementById("filePickerOverlay").addEventListener("click",e=>{if(e.target.id==="filePickerOverlay")closeFiles()});
+document.getElementById("pickerRoot").onclick=()=>{pickerPath=".";renderPicker()};
+document.getElementById("pickerParent").onclick=()=>{pickerPath=".";renderPicker()};
+document.getElementById("pickerRefresh").onclick=renderPicker;
+document.getElementById("closeMovePicker").onclick=()=>document.getElementById("movePickerOverlay").classList.remove("open");
+document.getElementById("movePickerOverlay").addEventListener("click",e=>{if(e.target.id==="movePickerOverlay")document.getElementById("movePickerOverlay").classList.remove("open")});
+document.getElementById("movePickerRoot").onclick=()=>{movePickerPath=".";renderMovePicker()};
+document.getElementById("movePickerParent").onclick=()=>{movePickerPath=".";renderMovePicker()};
+document.getElementById("movePickerRefresh").onclick=renderMovePicker;
+document.getElementById("moveApplySeries").onchange=e=>{moveApplySeries=e.target.checked};
+document.getElementById("useMoveFolder").onclick=chooseMoveFolder;
+document.getElementById("settings").onclick=()=>notify("Settings panel concept");document.getElementById("startAction").onclick=()=>notify("Demo metadata saved locally");
+window.addEventListener("resize",()=>{if(innerWidth>760)closeFiles()});
+renderFiles();render();
 </script>
 </body></html>
