@@ -5,22 +5,11 @@ import StartButton from "./components/actions/StartButton";
 import { CheckCircle2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { runBatch } from "./shared/batchProcessing";
+
+import type { BulkMetadataEditorProps } from "./workspaces/bulkEdit/types";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 
-type BulkFile = { path: string; archiveType: string };
-type Props = {
-  files: BulkFile[];
-  embedded?: boolean;
-  onClose: () => void;
-  onSaved: (originalPath: string, inspection: Inspection, savedPath?: string) => void | Promise<void>;
-  onOperationBusyChange?: (operationId: string, busy: boolean) => void;
-  startRequest?: number;
-  onStartAvailabilityChange?: (disabled: boolean) => void;
-};
-
-
-
-export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: Props) {
+export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: BulkMetadataEditorProps) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const fieldGroups = metadataContract?.bulk_groups ?? [];
   const { startActivity, updateActivity, finishActivity } = useActivity();

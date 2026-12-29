@@ -1,9 +1,9 @@
 # Production workspace architecture discovery
 
-**Status:** Phase 1 discovery and architecture baseline  
-**Baseline:** `main` at `573682dfe023ac96ce6ea73432f71c8142714869`  
+**Status:** Production workspace migration in progress  
+**Baseline:** Phase 1 discovery at `573682dfe023ac96ce6ea73432f71c8142714869`  
 **Scope:** Production React workspace composition, reusable display components, responsive panel shell, state ownership, migration sequence, and regression strategy.  
-**Implementation status:** Phase 1 architecture baseline and Phase 2 shell foundation are merged. Phase 3 Auto Run pilot is implemented on a review branch; the other production workspaces have not yet migrated.
+**Implementation status:** Phase 1 architecture and Phase 2 shell foundation are merged. Phase 3 Auto Run and Phase 4 Identify are merged and post-merge verified. Phase 5 Bulk Edit is being migrated; Rename, Move, and Edit remain pending.
 
 ## Executive finding
 
@@ -38,7 +38,7 @@ This makes `App.tsx` the main integration boundary. It should be reduced gradual
 | Existing source | Current responsibility and state | Current integration boundary | Production migration assessment |
 |---|---|---|---|
 | `frontend/src/AutoRunModal.tsx` | Auto Run configuration, Normal/Dry Run mode, job creation/recovery, current item, identification stages, per-comic activity, results, retry, and completion state. Uses Activity context and job APIs. | Receives selected files and callbacks for restore, status, save, selection removal, running lock, job completion, and Start availability. Has an `embedded` presentation mode. | Keep the workflow controller and job lifecycle here. Extract registered display units from its JSX through typed child components or adapters. Do not split job ownership across display components. |
-| `frontend/src/BulkMetadataEditor.tsx` | Backend-defined bulk field groups, selected fields, draft values, batch save, blank-field clearing confirmation, progress, and per-file results. | Receives selected paths/archive types, save callback, operation-busy callback, Start request, and Start availability. | Retain as the workflow owner initially. Its five metadata groups remain internal navigation, not workspace panels. Extract presentation only where there is a clear reusable display boundary. |
+| `frontend/src/BulkMetadataEditor.tsx` | Backend-defined bulk field groups, selected fields, draft values, batch save, blank-field clearing confirmation, progress, and per-file results. | Receives selected paths/archive types, save callback, operation-busy callback, Start request, and Start availability. | Registered as `bulk-editor` through a typed adapter while remaining the workflow owner. Its five metadata groups remain internal navigation, not workspace panels. Keep batch processing, API calls, confirmation, progress, and result state in this existing component. |
 | `frontend/src/MoveWorkspace.tsx` | Destination preview, per-comic destination overrides, mapped-folder browser, validation, confirmation, apply, completed results, and Activity notifications. | Receives selected paths, pending-change count, move callback, busy callbacks, Start/Refresh request signals, and availability callbacks. | Keep safe preview/apply and folder browsing behavior here. The current UI is per-comic destination selection. Folder selection updates the override and triggers the preview effect automatically; a manual refresh remains available in the modal presentation. The requested apply-to-all-matching-series interaction is not present in this source and must be included in a later Move implementation scope. |
 | `frontend/src/MetadataEditor.tsx` | Single-comic metadata field contract, five internal tabs, draft and page state, selected ComicVine proposal fields, cover replacement, save, tag actions, and validation feedback. | Receives the active archive, metadata, pending draft, proposed metadata, save/tag request signals, and callbacks. | Keep one registered `edit-metadata` display unit. Do not turn its five tabs into workspace panels. Preserve draft and cover state across panel visibility changes. |
 | `frontend/src/ActivityCenter.tsx` and `frontend/src/activity/ActivityContext.tsx` | Header summary, active operation display, durable Auto Run history, expanded per-comic outcomes, filtering, failed-item retry, and session operation notices. | Shared Activity provider and job APIs. | Activity Center remains a separate header-level surface and source of overall Auto Run progress/history. The Auto Run workspace Activity component is a per-comic event log and must not duplicate job-level progress. |
@@ -271,7 +271,7 @@ These are real React components under `frontend/src/workspaces/autoRun/component
 
 ### Phase 5: Single-panel workflows
 Migrate one workspace at a time:
-1. Bulk Edit, preserving field contract, selected checkboxes, blank clearing, progress, and per-file results.
+1. **Bulk Edit, in progress:** Register the existing `BulkMetadataEditor` as `bulk-editor` through a typed adapter and render it with the shared one-panel shell. Preserve the backend metadata field contract, five internal tabs, selected checkboxes, checked-blank clearing confirmation, batch save, progress, per-file results, Activity notifications, and App callbacks. The workflow controller and API ownership remain in `BulkMetadataEditor`.
 2. Rename, preserving backend formatter/example/preview/apply, per-file overrides, and conflict validation.
 3. Move, preserving safe mapped-folder browsing, per-file destinations, backend preview/apply, confirmation and rollback behavior. Include the requested apply-to-all-matching-series option and immediate preview refresh when a directory is selected.
 4. Edit, preserving the full metadata contract, internal tabs, pending drafts, proposal selection, cover replacement, page metadata, tags, and save semantics.
@@ -321,7 +321,7 @@ Run the production frontend TypeScript/Vite build, focused frontend tests, relev
 | Risk | Why it matters | Control |
 |---|---|---|
 | App state extraction breaks behavior | Identify, Rename, selection, and pending drafts are tightly coupled in App. | Extract one boundary at a time with typed props and regression tests. |
-| Existing child components are treated as pure displays | Auto Run, Bulk Edit, and Move own real workflow state and API calls. | Keep workflow controllers intact; split presentation only through explicit contracts. |
+| Existing child components are treated as pure displays | Auto Run, Bulk Edit, and Move own real workflow state and API calls. | Keep workflow controllers intact; register them through explicit typed adapters without moving domain behavior into the shell. |
 | Panel switch remounts content | Can lose draft values, logs, candidate selection, or scroll position. | Keep both panel trees mounted and hide the inactive one without unmounting. |
 | Viewport breakpoint is reused | A desktop split view can contain a narrow workspace. | Use ResizeObserver on the workspace container. |
 | Auto Run progress is duplicated | Activity Center already owns job-level progress. | Keep Auto Run Activity as per-comic events only. |
