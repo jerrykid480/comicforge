@@ -6,7 +6,7 @@
 
 Save the file, then open it in Chrome, Edge, Firefox, or Safari. It runs locally in the browser. No installation, web hosting, server, or internet connection is required after the file has been downloaded.
 
-The demo is self-contained in `index.html`. Its CSS, JavaScript, sample data, and responsive layouts are included in that one file. The inline JavaScript is syntax-checked as part of the mockup fix workflow.
+The demo is self-contained in `index.html`. Its CSS, JavaScript, sample data, and responsive layouts are included in that one file. The inline JavaScript has been syntax-checked after the fix.
 
 ## Design direction
 
