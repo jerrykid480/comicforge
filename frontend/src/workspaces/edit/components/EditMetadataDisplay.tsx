@@ -4,6 +4,7 @@ import type { EditMetadataDisplayProps } from "../types";
 export function EditMetadataDisplay({
   activeResult,
   coverPreviewRevision,
+  pageNames,
   loadedCoverPath,
   failedCoverPath,
   formatSize,
@@ -116,7 +117,7 @@ export function EditMetadataDisplay({
               metadata={inspection.metadata}
               metadataSource={inspection.metadata_source}
               filenameDerivedFields={inspection.filename_derived_fields ?? []}
-              pageNames={metadataEditorProps.pageNames ?? []}
+              pageNames={[...pageNames]}
               coverEntry={inspection.cover_entry ?? null}
               {...metadataEditorProps}
             />
