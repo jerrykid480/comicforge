@@ -1549,6 +1549,7 @@ test("bulk edit uses the header X to close after saving without a Done button", 
 
   await expect(editor.getByText("Bulk edit complete")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
+  await expect(editor.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
   await editor.getByRole("button", { name: "Close bulk editor" }).click();
   await expect(editor).not.toBeVisible();
 });
