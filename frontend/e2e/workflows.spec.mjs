@@ -593,7 +593,7 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
     element.style.flex = "0 0 560px";
   });
   await expect.poll(() => layout.evaluate((element) =>
-    getComputedStyle(element).gridTemplateColumns.trim().split(/\\s+/).length
+    getComputedStyle(element).gridTemplateColumns.trim().split(" ").filter(Boolean).length
   )).toBe(1);
 });
 
