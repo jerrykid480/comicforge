@@ -205,8 +205,6 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
   useEffect(() => {
     onRefreshAvailabilityChange?.(previewBusy || moveBusy || !paths.length);
   }, [previewBusy, moveBusy, paths.length, onRefreshAvailabilityChange]);
-  const directoryEntries = browseResult?.entries.filter((entry) => entry.kind === "directory") ?? [];
-
   const pickerRow = rows.find((row) => row.path === pickerForPath);
   const selectedSeries = pickerRow?.series?.trim() || null;
   const matchingSeriesCount = selectedSeries
