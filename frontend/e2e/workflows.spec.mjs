@@ -781,6 +781,37 @@ test("Auto Run running view focuses on the current comic and keeps workspace nav
   await expect(autoRun.getByText("Run configuration", { exact: true })).toHaveCount(0);
   await expect(autoRun.getByRole("progressbar")).toHaveCount(0);
   await expect(autoRun.getByText(/completed · \d+%/)).toHaveCount(0);
+  await expect(autoRun.locator(".workspace-shell")).toHaveAttribute("data-layout", "wide");
+  await expect(autoRun.getByRole("tablist")).toHaveCount(0);
+  await expect(autoRun.locator('[data-workspace-panel-id="auto-run-primary"]')).toBeVisible();
+  await expect(autoRun.locator('[data-workspace-panel-id="auto-run-activity"]')).toBeVisible();
+  await expectWorkspaceNavigationLock(page, true);
+});
+
+test("Auto Run active workspace uses narrow shared panel navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page, { autoRunRunning: true });
+  await openComic(page);
+  await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await clickWorkspaceOption(page, "Start");
+
+  const autoRun = page.getByRole("region", { name: "Auto Run Workspace" });
+  const shell = autoRun.locator(".workspace-shell");
+  const currentPanel = shell.locator('[data-workspace-panel-id="auto-run-primary"]');
+  const activityPanel = shell.locator('[data-workspace-panel-id="auto-run-activity"]');
+  await expect(shell).toHaveAttribute("data-layout", "narrow");
+  await expect(autoRun.getByRole("tablist")).toBeVisible();
+  await expect(currentPanel).toBeVisible();
+  await expect(activityPanel).toBeHidden();
+  await expect(currentPanel.getByText("Current Comic", { exact: true })).toBeVisible();
+  await expect(currentPanel.getByRole("heading", { name: "Identification Stages" })).toBeVisible();
+
+  await autoRun.getByRole("tab", { name: /Activity/ }).click();
+  await expect(activityPanel).toBeVisible();
+  await expect(currentPanel).toBeHidden();
+  await expect(activityPanel.getByRole("heading", { name: "Live Activity" })).toBeVisible();
+  await expect(autoRun.getByRole("heading", { name: "Auto Run Workspace" })).toBeVisible();
   await expectWorkspaceNavigationLock(page, true);
 });
 
