@@ -66,7 +66,6 @@ export function isIdentifyActivityDisplayProps(value: unknown): value is Identif
   return (p.comicVineRateWait === null || typeof p.comicVineRateWait === "object")
     && typeof p.identifyBusy === "boolean"
     && (typeof p.identifyError === "string" || p.identifyError === null)
-    && Array.isArray(p.identifyLog)
     && Array.isArray(p.identifyLog) && p.identifyLog.every((line) => typeof line === "string");
 }
 
