@@ -833,7 +833,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     touch-action:manipulation;
   }
   .workspace-columns.mobile-file-drawer-open .mobile-file-drawer-handle {
-    left:calc(min(88vw + 12px, 360px) - 35px);
+    left:calc(min(88vw + 12px, 360px) - 23px);
   }
   .mobile-file-drawer-grip {
     display:grid;
