@@ -120,8 +120,8 @@ let editValidationErrors={};
 const filenameDerivedFieldsDemo=new Set(["series","issue_number","year"]);
 const moveDirectoryTree={".":["Batman","X-Men","Unsorted"],"Batman":["Batman/Collected","Batman/Issues"],"X-Men":["X-Men/Collected"],"Unsorted":["Unsorted/Independent","Unsorted/Collected"],"Batman/Collected":[],"Batman/Issues":[],"X-Men/Collected":[],"Unsorted/Independent":[],"Unsorted/Collected":[]};
 const rememberedMoveDestinations={"Batman":"Batman/Collected","Uncanny X-Men":"X-Men/Collected","Astonishing X-Men":"X-Men/Collected","Saga":"Unsorted/Independent","The Sandman":"Unsorted/Collected"};let identifyResultLayout="grid",identifyFilterOpen=false,identifyFilterQuery="";let identifyActivePanel="current",identifySearchQuery="Batman";
-let autoRunMode="normal",autoRemoveCompleted=false,autoRunState="idle",autoRunQueue=[],autoRunIndex=-1,autoRunItems=[],autoRunEvents=[],autoRunCounts={saved:0,changes:0,unchanged:0,unmatched:0,failed:0},autoRunTimer=null,autoActivePanel="current";
-let bulkApplyState="idle",bulkProgress=0,bulkResults=[],bulkApplyTimer=null;
+let autoRunMode="normal",autoRemoveCompleted=false,autoRunState="idle",autoRunQueue=[],autoRunIndex=-1,autoRunItems=[],autoRunEvents=[],autoRunCounts={saved:0,changes:0,unchanged:0,unmatched:0,failed:0},autoRunTimer=null,autoActivePanel="current",autoRunStartedAt=0,autoRunFinishedAt=0;
+let bulkApplyState="idle",bulkProgress=0,bulkResults=[],bulkApplyTimer=null,bulkStartedAt=0,bulkFinishedAt=0;
 let activityFilter="all",activityOutcomeFilter="all",expandedActivityId=null,dismissedActivityIds=new Set(),demoActivityHistory=[];
 const pageTypes=["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"];
 const pageMetadata=Array.from({length:32},(_,image)=>({image,type:image===0?"FrontCover":image===31?"BackCover":"Story",double_page:false,bookmark:""}));
@@ -374,9 +374,22 @@ function identify(){
  const reviewPanel='<section class="panel identify-review-panel"><div class="identify-flow-head"><div><div class="eyebrow">COMICVINE IDENTIFICATION</div><h2>Identify this comic</h2><p>'+active.title+' · Linked to Edit</p></div><button class="quiet" id="closeIdentify">← Back to Edit</button></div><div class="identify-stages">'+labels.map(x=>'<button class="identify-stage '+(identifyStage===x[0]?"active":"")+'" data-identify-stage="'+x[0]+'" '+(x[0]==="issues"&&!selectedSeries||x[0]==="review"&&!selectedIssue?"disabled":"")+'>'+x[1]+'</button>').join("")+'</div>'+body+'<div class="identify-footer"><span>'+(identifyStage==="series"?filtered.length+" series candidates":identifyStage==="issues"?issues.length+" issue candidates in selected series":"Ready to accept issue ID "+(selectedIssue||""))+'</span>'+(identifyStage==="issues"?'<button class="quiet" id="identifyBack">Back to Series</button><button class="primary" id="identifyNext" '+(!selectedIssue?"disabled":"")+'>Review Match</button>':identifyStage==="review"?'<button class="quiet" id="identifyBack">Back to Issues</button><button class="primary" id="identifyNext" '+(!selectedSeries||!selectedIssue?"disabled":"")+' >Accept ComicVine Match</button>':'<button class="primary" id="identifyNext" '+(!selectedSeries?"disabled":"")+' >Continue to Issues</button>')+'</div></section>';
  return '<div class="identify-workspace"><div class="identify-panel-nav"><button type="button" data-identify-panel-select="current" class="'+(identifyActivePanel==="current"?"active":"")+'">Current Comic & Activity</button><button type="button" data-identify-panel-select="review" class="'+(identifyActivePanel==="review"?"active":"")+'">Identification Review</button></div><div class="identify-workspace-panels"><div class="identify-workspace-panel '+(identifyActivePanel==="current"?"active":"")+'" data-identify-panel="current">'+currentPanel+'</div><div class="identify-workspace-panel '+(identifyActivePanel==="review"?"active":"")+'" data-identify-panel="review">'+reviewPanel+'</div></div></div>';
 }
-function recordDemoActivity(type,title,message,status,details){
- demoActivityHistory.unshift({id:type+"-"+Date.now()+"-"+demoActivityHistory.length,type,title,message,status,details:details||"",time:new Date().toLocaleString()});
+function formatDemoDuration(start,end){
+ const seconds=Math.max(0,Math.floor((end-start)/1000));
+ if(seconds<60)return seconds+"s";
+ const minutes=Math.floor(seconds/60);
+ return minutes<60?minutes+"m "+(seconds%60)+"s":Math.floor(minutes/60)+"h "+(minutes%60)+"m";
 }
+function formatActivityTime(item){
+ if(item.status==="running"&&item.startedAt)return "Running for "+formatDemoDuration(item.startedAt,Date.now());
+ if(item.finishedAt)return "Finished "+new Date(item.finishedAt).toLocaleString()+" · "+formatDemoDuration(item.startedAt||item.finishedAt,item.finishedAt);
+ return item.time||"Current session";
+}
+function recordDemoActivity(type,title,message,status,details){
+ const now=Date.now();
+ demoActivityHistory.unshift({id:type+"-"+now+"-"+demoActivityHistory.length,type,title,message,status,details:details||"",time:new Date(now).toLocaleString(),startedAt:now,finishedAt:status==="running"?null:now});
+}
+
 function activity(){
  const items=demoActivityHistory.filter(item=>!dismissedActivityIds.has(item.id));
  if(autoRunState!=="idle"&&!dismissedActivityIds.has("auto-run-live"))items.unshift({id:"auto-run-live",type:"auto",title:"Auto Run",message:autoRunState==="running"?"Processing selected comics":autoRunCounts.failed?"Completed with failures":"Completed",status:autoRunState==="running"?"running":autoRunCounts.failed?"error":"success",time:"Current session",details:autoRunItems.map(item=>(item.comic.fileName||item.comic.title+".cbz")+" · "+item.status+(item.error?" · "+item.error:"")).join("\n"),items:autoRunItems});
@@ -393,12 +406,12 @@ function startAutoRunDemo(){
  if(!files.length){notify("Select one or more comics in the file list first.");return}
  if(files.length>500){notify("Auto Run supports up to 500 comics per job.");return}
  if(autoRunTimer)clearTimeout(autoRunTimer);
- dismissedActivityIds.delete("auto-run-live");autoRunQueue=files.slice();autoRunIndex=-1;autoRunItems=files.map(comic=>({comic,status:"Queued",error:""}));autoRunEvents=[];autoRunCounts={saved:0,changes:0,unchanged:0,unmatched:0,failed:0};autoRunState="running";autoActivePanel="current";render();autoRunTimer=setTimeout(processAutoRunDemoItem,450);
+ dismissedActivityIds.delete("auto-run-live");autoRunQueue=files.slice();autoRunIndex=-1;autoRunItems=files.map(comic=>({comic,status:"Queued",error:""}));autoRunEvents=[];autoRunCounts={saved:0,changes:0,unchanged:0,unmatched:0,failed:0};autoRunState="running";autoRunStartedAt=Date.now();autoRunFinishedAt=0;autoActivePanel="current";render();autoRunTimer=setTimeout(processAutoRunDemoItem,450);
 }
 function processAutoRunDemoItem(){
  if(autoRunState!=="running")return;
  const next=autoRunIndex+1;
- if(next>=autoRunQueue.length){autoRunState="complete";autoRunEvents.unshift("Auto Run completed. Review the per-comic outcomes below.");autoRunTimer=null;dismissedActivityIds.delete("auto-run-live");render();return}
+ if(next>=autoRunQueue.length){autoRunState="complete";autoRunFinishedAt=Date.now();autoRunEvents.unshift("Auto Run completed. Review the per-comic outcomes below.");autoRunTimer=null;dismissedActivityIds.delete("auto-run-live");render();return}
  autoRunIndex=next;const comic=autoRunQueue[next];autoRunItems=autoRunItems.map(item=>item.comic.id===comic.id?{...item,status:"Identifying"}:item);
  autoRunEvents.unshift("Opening "+comic.title+".cbz","Matching series candidates for "+comic.title);
  render();
@@ -436,12 +449,12 @@ function runBulkDemo(){
  if(!fields.length||!files.length)return;
  if(clearing.length&&!confirm("This will clear "+clearing.join(", ")+" on "+files.length+" selected comics. Continue?"))return;
  if(bulkApplyTimer)clearTimeout(bulkApplyTimer);
- dismissedActivityIds.delete("bulk-edit-live");bulkApplyState="running";bulkProgress=0;bulkResults=files.map(comic=>({comic,status:"Queued",error:""}));render();bulkApplyTimer=setTimeout(processBulkDemoItem,350);
+ dismissedActivityIds.delete("bulk-edit-live");bulkApplyState="running";bulkStartedAt=Date.now();bulkFinishedAt=0;bulkProgress=0;bulkResults=files.map(comic=>({comic,status:"Queued",error:""}));render();bulkApplyTimer=setTimeout(processBulkDemoItem,350);
 }
 function processBulkDemoItem(){
  if(bulkApplyState!=="running")return;
  const next=bulkProgress;
- if(next>=bulkResults.length){bulkApplyState="complete";bulkApplyTimer=null;render();notify("Bulk Edit completed in this preview only. No metadata was written.");return}
+ if(next>=bulkResults.length){bulkApplyState="complete";bulkFinishedAt=Date.now();bulkApplyTimer=null;render();notify("Bulk Edit completed in this preview only. No metadata was written.");return}
  const row=bulkResults[next];row.status="Applying";render();
  bulkApplyTimer=setTimeout(()=>{
   row.status=row.comic.id===6?"Failed":"Saved";row.error=row.status==="Failed"?"Sample save failure. No metadata was changed.":"";bulkProgress=next+1;render();bulkApplyTimer=setTimeout(processBulkDemoItem,300);
