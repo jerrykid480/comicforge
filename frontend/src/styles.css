@@ -473,6 +473,32 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .edit-metadata-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
 .edit-field { min-width: 0; display: flex; flex-direction: column; gap: 6px; color: #aab7ca; font-size: calc(11px * var(--font-scale)); }
 .edit-field.wide { grid-column: 1 / -1; }
+/* Rename preview keeps its own legacy field class; Edit uses the isolated .edit-field styles above. */
+.metadata-editor-field {
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  color:#aab7ca;
+  font-size:calc(11px * var(--font-scale));
+}
+.metadata-editor-field.wide { grid-column:1 / -1; }
+.metadata-editor-field input,
+.metadata-editor-field textarea,
+.metadata-editor-field select {
+  width:100%;
+  min-width:0;
+  padding:9px 10px;
+  border:1px solid #35445c;
+  border-radius:7px;
+  color:#e5eaf2;
+  background:#0b1424;
+  font:calc(12px * var(--font-scale)) "DM Sans",sans-serif;
+}
+.metadata-editor-field textarea { resize:vertical; line-height:1.5; }
+.metadata-editor-field input:focus,
+.metadata-editor-field textarea:focus,
+.metadata-editor-field select:focus { border-color:#d97735; outline:none; }
 .metadata-official-series-editor { margin-top: 8px; }
 .metadata-official-series-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .metadata-official-series-copy { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px; color: #aab7ca; background: transparent; cursor: pointer; }
