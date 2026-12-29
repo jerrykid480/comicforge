@@ -31,7 +31,7 @@ Regression coverage verifies case-insensitive legacy fields, complete tree recon
 
 Python 3.15 is a stable bug-fix release line, and Node 26 is Active LTS. Python 3.12 remains supported in security-fix status, and Node 22 remains in Maintenance LTS. These are supported versions, not inherently inappropriate upgrades. References: [Python version status](https://devguide.python.org/versions/), [Python 3.15 release](https://docs.python.org/3.15/whatsnew/3.15.html), and [Node.js release schedule](https://github.com/nodejs/Release#release-schedule).
 
-**Recommendation:** Add backend test coverage on Python 3.15, while retaining Python 3.12 if it remains a supported target. Decide whether Python 3.11 is genuinely supported: if yes, test it; if not, raise the declared minimum. Run frontend identification and browser tests under Node 26, or explicitly define and test a supported Node matrix. This closes the gap between the production build/runtime and the test environments without assuming that a successful Docker health check proves full compatibility.
+**Decision implemented in this follow-up:** Run the backend test suite only on Python 3.15, matching the Docker runtime. The former 3.11 and 3.12 backend matrix legs are removed. The lightweight branding JSON validation job also uses Python 3.15 so CI does not provision an older Python version for that check. `backend/pyproject.toml` still declares `requires-python = ">=3.11"`; this packaging compatibility declaration is unchanged and does not mean CI verifies those older versions. Node 22 and 26 frontend coverage remains unchanged.
 
 ### 2. Perceptual-hash calculation repeats expensive cosine evaluations
 
@@ -1030,3 +1030,8 @@ No archive format, Move behavior, Rename behavior, API contract, metadata semant
 Removed the startup check and modal that announced an Auto Run completed while the browser was closed. The dedicated `/api/jobs/latest-finished` endpoint and its single-use job-store snapshot query were removed with their tests because no other client consumed them. Persistent Auto Run records and item details remain available through the existing jobs history API and Activity Center. Active-job reconnection and the in-session Auto Run completion UI are unchanged.
 
 Regression coverage verifies startup does not request the missed-completion endpoint or render the modal. Existing Activity Center history and active-job recovery tests remain in place.
+
+
+## Python CI runtime alignment, 2026-12-29
+
+The backend test suite now runs once on Python 3.15, matching the Docker runtime (`python:3.15-slim-trixie`). Python 3.11 and 3.12 backend matrix legs were removed. The branding JSON validation job also uses Python 3.15. Node 22 and 26 frontend jobs, the full-stack integration test, and all other CI validation remain unchanged. The package metadata declaration `requires-python = ">=3.11"` was intentionally left unchanged; CI coverage is now explicitly focused on the deployed application runtime rather than claiming tested compatibility across that broader install range.
