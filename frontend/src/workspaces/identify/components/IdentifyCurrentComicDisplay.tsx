@@ -4,7 +4,7 @@ export default function IdentifyCurrentComicDisplay({
   activeResult, coverPreviewRevision, issueSearchNumber, seriesSearchQuery, identifyBusy, identifyError,
 }: IdentifyCurrentComicDisplayProps) {
   const metadata = activeResult?.inspection?.metadata ?? {};
-  const filename = activeResult?.path?.split(/[\\/]/).pop() ?? "No comic selected";
+  const filename = activeResult?.path?.replaceAll("\\", "/").split("/").pop() ?? "No comic selected";
   const coverUrl = activeResult?.path
     ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision
     : "";
