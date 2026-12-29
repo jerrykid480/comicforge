@@ -306,7 +306,7 @@ def extract_cover_image_bytes(
     ComicVine identification requests only page_index=0.
     """
     if page_index < 0 or page_index > 7:
-        raise ArchiveInspectionError("Only the first eight archive pages can be previewed for identification")
+        raise ArchiveInspectionError("Only the first eight archive pages are available for preview selection")
     suffix = archive_member_path(source_name).suffix.casefold()
     try:
         file_obj.seek(0)
