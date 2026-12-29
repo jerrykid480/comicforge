@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ActivityItem, ActivityMovedItem, ActivityStatus, AutoRunCounts } from "./activityTypes";
+import { useAppContract, type JobStatus } from "../shared/appContract";
 type Update = Partial<Pick<ActivityItem,"message"|"status"|"progress"|"detail"|"movedItems">>;
 type Value = { activities:ActivityItem[]; refreshActivities:()=>Promise<void>; startActivity:(title:string,message:string)=>string; upsertActivity:(id:string,title:string,update:Update)=>void; updateActivity:(id:string,update:Update)=>void; finishActivity:(id:string,status:Extract<ActivityStatus,"success"|"error"|"cancelled">,message?:string,detail?:string,movedItems?:ActivityMovedItem[])=>void; dismissActivity:(id:string)=>void; clearCompleted:()=>void };
 const Context=createContext<Value|null>(null);
 const timestamp=(value?:string|null,fallback=Date.now())=>value?Date.parse(value)||fallback:fallback;
 export function ActivityProvider({children}:{children:ReactNode}) {
+ const { contract } = useAppContract();
  const [activities,setActivities]=useState<ActivityItem[]>([]);
  const refreshActivities=useCallback(async()=>{
   try {
@@ -22,9 +24,10 @@ export function ActivityProvider({children}:{children:ReactNode}) {
      pending:Number(job.pending_items??0),
      running:Number(job.running_items??0),
     };
-    const active=["queued","running","cancel_requested"].includes(job.status);
+    const active=contract.auto_run.active_job_statuses.includes(job.status as JobStatus);
     const processed=Math.max(0,total-counts.pending-counts.running);
-    const status:ActivityStatus=active?"running":["failed","completed_with_errors","cancelled"].includes(job.status)||counts.failed>0?"error":"success";
+    const terminal=contract.auto_run.terminal_job_statuses.includes(job.status as JobStatus);
+    const status:ActivityStatus=active?"running":contract.auto_run.error_job_statuses.includes(job.status as JobStatus)||counts.failed>0?"error":terminal?"success":"running";
     const created=timestamp(job.started_at??job.created_at);
     const updated=timestamp(job.updated_at??job.finished_at??job.created_at,created);
     const finishedAt=job.finished_at?timestamp(job.finished_at):null;
@@ -48,7 +51,7 @@ export function ActivityProvider({children}:{children:ReactNode}) {
     return [...restored,...sessionActivities].sort((a,b)=>b.updatedAt-a.updatedAt);
    });
   } catch { /* Activity history is supplementary; Auto Run performs its own recovery. */ }
- },[]);
+ },[contract]);
  useEffect(()=>{void refreshActivities();},[refreshActivities]);
  const startActivity=useCallback((title:string,message:string)=>{const id=`activity-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;const now=Date.now();setActivities(v=>[{id,title,message,status:"running",progress:null,startedAt:now,updatedAt:now},...v]);return id;},[]);
  const upsertActivity=useCallback((id:string,title:string,update:Update)=>setActivities(v=>{

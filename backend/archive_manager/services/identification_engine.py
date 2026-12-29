@@ -12,6 +12,7 @@ from archive_manager.services.application_errors import ApplicationError
 from pydantic import BaseModel, Field
 
 from archive_manager.services.cache import cache_store
+from archive_manager.services.file_fingerprint import file_fingerprint
 from archive_manager.services.candidate_ranking import (
     composite_series_title_match, infer_confirmed_publisher, infer_publication_format, rank_volume_candidates,
 )
@@ -243,26 +244,14 @@ def _compare_issue_cover(local_variants, issue: dict[str, Any]) -> dict[str, Any
     return compare_cover_variants(variants, issue, cache_store)
 
 
-LOCAL_COVER_FINGERPRINT_CACHE_VERSION = "local-cover-fingerprint-v1"
+LOCAL_COVER_FINGERPRINT_CACHE_VERSION = "local-cover-fingerprint-v2"
 LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY = "local_cover_fingerprint"
 
 
-def _local_cover_file_signature(path) -> tuple[int, int, int, int, int]:
-    """Return cheap filesystem identity/change metadata without reading the archive."""
-    stat = path.stat()
-    return (
-        int(getattr(stat, "st_dev", 0)),
-        int(getattr(stat, "st_ino", 0)),
-        int(stat.st_size),
-        int(stat.st_mtime_ns),
-        int(stat.st_ctime_ns),
-    )
-
-
-def _local_cover_fingerprint_cache_key(path, signature: tuple[int, int, int, int, int]) -> str:
+def _local_cover_fingerprint_cache_key(path, signature: str) -> str:
     identity = os.path.normcase(str(path.resolve()))
     payload = json.dumps(
-        [LOCAL_COVER_FINGERPRINT_CACHE_VERSION, identity, *signature],
+        [LOCAL_COVER_FINGERPRINT_CACHE_VERSION, identity, signature],
         separators=(",", ":"),
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -305,7 +294,7 @@ def _restore_local_cover_fingerprint(payload: Any) -> list[LocalCoverVariant] | 
 def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
     """Return cached front-cover hashes, recomputing when archive identity changes."""
     path = safe_mapped_path(comic_path)
-    signature = _local_cover_file_signature(path)
+    signature = file_fingerprint(path)
     cache_key = _local_cover_fingerprint_cache_key(path, signature)
 
     try:
@@ -317,11 +306,11 @@ def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
         cached = None
     if cached is not None:
         try:
-            if signature == _local_cover_file_signature(path):
+            if signature == file_fingerprint(path):
                 return cached
         except OSError:
             pass
-        signature = _local_cover_file_signature(path)
+        signature = file_fingerprint(path)
         cache_key = _local_cover_fingerprint_cache_key(path, signature)
 
     with path.open("rb") as stream:
@@ -339,7 +328,7 @@ def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
 
     # Do not persist a fingerprint if the archive changed while it was read/hashed.
     try:
-        file_unchanged = signature == _local_cover_file_signature(path)
+        file_unchanged = signature == file_fingerprint(path)
     except OSError:
         file_unchanged = False
     if variants and file_unchanged:

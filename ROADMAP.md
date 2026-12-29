@@ -150,7 +150,7 @@ No dependency versions, ComicVine request behavior, cover-matching thresholds, a
 
 5. **Service/API layering. Complete in merged PR #514.** ComicVine orchestration now lives in `services/identification_engine.py`; `api/providers.py` retains HTTP routes and error mapping. Mapped-comic inspection, Rename, and Move operations live in services. Framework-independent application errors are mapped at the API boundary. Existing API responses, archive transaction differences, and distinct Manual Identify/Auto Run lifecycles are preserved.
 
-6. **Shared application contract.** Investigate duplicated bulk limits, rename defaults/ranges, job statuses/terminal states, workspace action IDs, and file-fingerprint calculations. Consider a backend-owned `GET /api/app-contract` consumed by the frontend, following the existing metadata contract pattern. Define frontend types once and make the cover-cache identity reuse the existing fingerprint function. OpenAPI-generated TypeScript types are only a proposal and require owner approval before adoption. Preserve startup/loading fallback behavior and existing API contracts.
+6. **Shared application contract. Complete in this PR.** Added backend-owned `GET /api/app-contract` for the bulk limit, rename defaults/padding choices, and Auto Run job/item lifecycle values. The frontend loads the contract with a safe offline fallback and uses shared TypeScript status types. Backend settings, rename request validation, and rename execution now use one padding validator, correcting the prior API/service mismatch for padding value `1`. Both cover-cache identity paths reuse `services/file_fingerprint.py`; the local cover-cache version was advanced so old cache keys are not reused. Workspace action IDs remain centralized in the frontend menu library because they are frontend navigation behavior. OpenAPI-generated TypeScript types remain out of scope.
 
 7. **Data-model design only.** Completed and approved. `docs/DATA_MODEL.md` records the current stores, target ownership, fresh-install bootstrap, frontend state boundaries, acceptance tests, and open questions. The separate implementation of the approved database ownership design is tracked in PR #373. No implementation of the remaining code-review phases is authorized by this item.
 
@@ -162,7 +162,7 @@ No dependency versions, ComicVine request behavior, cover-matching thresholds, a
 - Phase 4 was high-risk filesystem work and is complete within the acceptance scope documented in PR #510. No exhaustive mounted/network filesystem matrix or mapped-folder cleanup is required.
 - Phase 5 is the broadest layering refactor. Preserve API contracts and execution lifecycles.
 - Phase 6 must follow the established backend-owned metadata-contract pattern without adopting unapproved code generation.
-- Track each phase as Proposed, Approved, In Progress, or Complete. Phase 4 is Complete in PRs #508 and #510. Phase 5 is Complete in merged PR #514. Phase 6 remains Proposed and unauthorized. Completing one phase does not automatically authorize the next. The separate database ownership track does not automatically authorize any of Phases 3-6.
+- Track each phase as Proposed, Approved, In Progress, or Complete. Phase 4 is Complete in PRs #508 and #510. Phase 5 is Complete in merged PR #514. Phase 6 is Complete in this PR. Phase 7 remains design-only. Completing one phase does not automatically authorize the next. The separate database ownership track does not automatically authorize any of Phases 3-6.
 
 ## Current baseline
 

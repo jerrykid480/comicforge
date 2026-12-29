@@ -10,11 +10,12 @@ from typing import Any
 
 from .application_database import connect_application_database, initialize_application_database
 from .storage_paths import StoragePaths
+from .app_contract import DEFAULT_ISSUE_PADDING, DEFAULT_RENAME_FORMAT, DEFAULT_VOLUME_PADDING
 
 DEFAULT_SETTINGS: dict[str, Any] = {
-    "rename_format": "{series} #{issue} ({year})",
-    "issue_padding": 3,
-    "volume_padding": 2,
+    "rename_format": DEFAULT_RENAME_FORMAT,
+    "issue_padding": DEFAULT_ISSUE_PADDING,
+    "volume_padding": DEFAULT_VOLUME_PADDING,
     "identify_result_layout": "grid",
     "auto_repair": False,
     "comicvine_search_include_title": True,

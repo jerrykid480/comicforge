@@ -6,6 +6,9 @@ from pathlib import Path
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 SERVICE_MODULES = (
     "services/application_errors.py",
+    "services/app_contract.py",
+    "services/job_contract.py",
+    "services/file_fingerprint.py",
     "services/auto_run_processor.py",
     "services/cache_store.py",
     "services/cache.py",

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .job_store import JobStore
+from .job_contract import JOB_ITEM_RESULT_STATUSES
 
 ItemProcessor = Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]]
 
@@ -87,7 +88,7 @@ class JobWorker:
                     if inspect.isawaitable(result):
                         result = await result
                     status = str(result.get("status", "failed"))
-                    if status not in {"saved", "unchanged", "unmatched", "failed", "skipped"}:
+                    if status not in JOB_ITEM_RESULT_STATUSES:
                         status = "failed"
                     await asyncio.to_thread(
                         self.store.complete_item,

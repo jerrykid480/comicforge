@@ -125,3 +125,34 @@ def test_local_cover_fingerprint_is_not_cached_if_archive_changes_during_hashing
 
     assert len(result) == 1
     assert cache.stats()["categories"]["local_cover_fingerprint"]["entries"] == 0
+
+
+
+def test_local_cover_cache_uses_shared_file_fingerprint(tmp_path, monkeypatch):
+    comic = tmp_path / "sample.cbz"
+    comic.write_bytes(b"archive")
+    cache = CacheStore(tmp_path / "config")
+    fingerprints = []
+
+    monkeypatch.setattr(providers, "safe_mapped_path", lambda _path: comic)
+    monkeypatch.setattr(providers, "cache_store", cache)
+    monkeypatch.setattr(
+        providers,
+        "file_fingerprint",
+        lambda path: fingerprints.append(path) or "shared-v2-fingerprint",
+    )
+    monkeypatch.setattr(
+        providers,
+        "extract_cover_image_bytes",
+        lambda stream, name, *, page_index, with_page_index: (0, b"front-cover"),
+    )
+    monkeypatch.setattr(
+        providers,
+        "compute_cover_hash_variant_details",
+        lambda preview: [("original", CoverHashes(11, 22, 33))],
+    )
+
+    result = providers._local_comic_page_hashes(str(comic))
+
+    assert result[0].hashes == CoverHashes(11, 22, 33)
+    assert fingerprints == [comic, comic]

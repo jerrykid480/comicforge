@@ -1,4 +1,5 @@
 from io import BytesIO
+from hashlib import sha256
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -732,6 +733,25 @@ def test_discovery_store_keeps_only_four_recent_sessions(tmp_path: Path) -> None
         pass
     assert store.get_page(session_ids[-1], ".", False, 0, 10) == (1, ["Comic 4.cbz"])
 
+
+
+def test_cover_cache_identity_uses_shared_file_fingerprint(tmp_path: Path, monkeypatch) -> None:
+    comic = tmp_path / "cover.cbz"
+    comic.write_bytes(b"archive")
+    observed = []
+
+    def fingerprint(path):
+        observed.append(path)
+        return "shared-v2-fingerprint"
+
+    monkeypatch.setattr(files_api, "file_fingerprint", fingerprint)
+
+    cache_key, etag = files_api._cover_cache_identity(comic)
+
+    expected = sha256(f"{comic}:shared-v2-fingerprint".encode("utf-8")).hexdigest()
+    assert observed == [comic]
+    assert cache_key == expected
+    assert etag == f'"{expected}"'
 
 def test_cover_endpoints_revalidate_and_detect_archive_replacement(tmp_path: Path, monkeypatch) -> None:
     from PIL import Image

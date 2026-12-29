@@ -1052,3 +1052,18 @@ The approved correction is a focused service-boundary extraction, not a general 
 **Non-negotiable preservation:** Keep existing API paths, request validation, response bodies/statuses, ComicVine ranking and thresholds, saved-ID and cover verification, history writes, rate limiting and cache semantics, Auto Run job lifecycle/retry/persistence, archive-write locking, Rename rollback, Move's no-overwrite same-filesystem hard-link transaction, and Phase 4's separate single-archive transaction. Do not add a generic filesystem abstraction or change database schemas.
 
 Regression coverage includes service-level identification tests, API error translation, a guard against Auto Run/API coupling, existing mapped inspection tests, and existing Rename/Move rollback tests. **Validation:** Application CI run #2540 passed all 10 jobs. The backend suite reported 567 passed on Python 3.15. Frontend identification/unit and Playwright browser tests passed on Node 22 and 26, and the full-stack browser integration passed on Node 26. Repository integrity, Compose configuration, branding validation, Docker image build, and Docker smoke test passed. The PR had no unresolved review threads and no merge conflicts.
+
+
+## Phase 6, shared application contract
+
+The Phase 6 implementation consolidates the backend-owned application values that were duplicated between API validation, services, and frontend behavior.
+
+- Added `services/app_contract.py` and `GET /api/app-contract` for the 500-item limit, rename defaults/padding values, and Auto Run lifecycle states.
+- Added `services/job_contract.py` as the canonical backend job/item status registry, used by SQLite status constraints and worker result validation.
+- Added a typed frontend contract loader with an offline fallback. The Activity Center now classifies Auto Run jobs from contract-provided active/error states, and Auto Run item status is a TypeScript union.
+- Centralized rename padding validation across Settings, rename request models, and the rename service. Value 1 is now rejected consistently instead of passing API validation and failing later in the service. Defaults remain issue 3 and volume 2.
+- Reused `services/file_fingerprint.py` in cover-preview ETag generation and local cover-hash cache keys. No archive-content hashing or extra file reads were introduced. The local cover-cache version was advanced to avoid reusing entries from the prior key representation.
+- Workspace action IDs remain in the frontend menu library. They are navigation behavior, not backend application contract data.
+- No OpenAPI generation, dependencies, database schema changes, or existing response-shape changes were introduced.
+
+Regression coverage verifies the contract payload, allowed and rejected padding values across all request boundaries, preserved defaults, cover-cache fingerprint reuse, and the service/API dependency boundary. Full CI is required before merge.
