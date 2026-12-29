@@ -26,7 +26,7 @@ export const WORKSPACE_DEFINITIONS = [
     panels: [
       {
         id: "identify-panel-current-activity",
-        label: "Current Comic & Activity",
+        label: "Current Comic and Activity",
         componentIds: ["identify-current-comic", "identify-activity"],
       },
       {
