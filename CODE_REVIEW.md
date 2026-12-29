@@ -934,3 +934,27 @@ The ComicForge-owned Official Series field is available in Bulk Edit under a ded
 On mobile layouts, the file-selection drawer handle travels horizontally with the drawer edge. Opening the drawer moves the handle to the drawer's right edge; closing it returns the handle to its original position at the workspace's left edge. The existing handle appearance, arrow direction, drawer width, swipe gestures, backdrop, and file-selection behavior remain unchanged.
 
 **Regression coverage:** The mobile Move workflow verifies that the handle center aligns with the drawer's right edge while open and returns to the workspace's left edge after closing. The closed-position assertion is relative to the workspace container, so it remains valid when the mobile workspace layout shifts during the action flow.
+
+
+## Phase 4, archive lifecycle and filesystem hygiene, approved scope (2026-12-29)
+
+The owner approved expanding Phase 4 beyond a shared archive-install transaction to an end-to-end filesystem lifecycle audit. The audit must cover Metadata Editor save/delete, Bulk Edit, Auto Run, Rename, Move, cover replacement, legacy metadata migration, and duplicate ComicInfo repair.
+
+Initial source inspection confirms that Bulk Edit and Auto Run call the shared metadata-save service, so they should be verified through that common path rather than given duplicate transaction code. Cover replacement also enters the metadata-save path. Rename uses filesystem renames with reverse-operation rollback; Move uses a separate multi-file hard-link transaction with a completed-operation rollback list. Those path operations do not stage complete archive copies and must remain separate unless a reproducible defect is found. Legacy migration already installs a validated staged archive while retaining the original by rename. Duplicate ComicInfo repair stages and validates a replacement but its final install path currently uses direct `os.replace`, which is the principal single-archive rollback gap identified in the initial review.
+
+The current metadata save/delete code has its own rollback preservation and cleanup paths. CBZ writer staging helpers create sibling temporary files and generally unlink them on failure; the full audit must verify all success, exception, and rollback-failure exits. The existing `safe_files.replace_file_atomically` helper has tests but no production call site in the reviewed tree; it copies the full staged archive again before replacement. Do not reuse it as the transaction abstraction. Remove it only after the final call-site and test review confirms it is obsolete.
+
+### Required lifecycle map and acceptance checks
+
+- Record each artifact's creation, owner, handoff, success cleanup, failure cleanup, and recovery-retention rule.
+- Trace Auto Run and Bulk Edit through the shared save service, and cover replacement through the same path.
+- Use same-directory rename or hard-link preservation where safe and supported; avoid an unnecessary second full archive copy.
+- Keep operation-specific staging and validation in their existing services. Reuse the archive write lock without moving lock ownership or database transactions.
+- Keep Move's batch rollback and Rename's path rollback independent from the single-archive transaction.
+- Verify cleanup for every CBZ/CBR conversion and staging backend, including exceptions.
+- On ordinary failure, leave the original archive byte-for-byte intact and remove operation-owned temporary artifacts. On rollback failure, retain recovery data and report its exact path.
+- Never automatically delete ambiguous hidden files or possible recovery artifacts. Existing-folder cleanup requires a separate safe-identification rule.
+- Add failure-injection coverage for staging, installation, final validation, restore, rollback failure, cleanup, and concurrent operations.
+- Confirm the unused `safe_files.replace_file_atomically` call graph and tests before deciding whether to remove it.
+
+No application code has changed in this approval/documentation update. Implementation remains pending review of the complete call graph and existing tests.
