@@ -83,6 +83,7 @@ export default function EditMetadataFields({ path, productName, metadata, metada
   const editableFields = (metadataContract?.fields ?? []).filter((field) => field.editable).map((field) => field.field);
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
+  const metadataTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set(
     selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim()).map(([field]) => field),
@@ -502,11 +503,25 @@ export default function EditMetadataFields({ path, productName, metadata, metada
         {tabs.map((tab, index) => (
           <button
             key={tab}
+            ref={(element) => { metadataTabRefs.current[index] = element; }}
             id={`edit-metadata-tab-${index}`}
             type="button"
             role="tab"
             aria-selected={activeTab === tab}
             aria-controls={`edit-metadata-panel-${index}`}
+            tabIndex={activeTab === tab ? 0 : -1}
+            onKeyDown={(event) => {
+              let nextIndex: number | null = null;
+              if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+              else if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+              else if (event.key === "Home") nextIndex = 0;
+              else if (event.key === "End") nextIndex = tabs.length - 1;
+              if (nextIndex !== null) {
+                event.preventDefault();
+                setActiveTab(tabs[nextIndex]);
+                metadataTabRefs.current[nextIndex]?.focus();
+              }
+            }}
             className={activeTab === tab ? "active" : ""}
             disabled={saving}
             onClick={() => setActiveTab(tab)}

@@ -590,6 +590,15 @@ test("Edit workspace places the cover preview beside the metadata editor and rem
     "Notes & Sources",
     "Technical & Pages",
   ]);
+  const groupTabs = editor.getByRole("tablist", { name: "Metadata groups" });
+  const issueTab = groupTabs.getByRole("tab", { name: "Issue", exact: true });
+  const creditsTab = groupTabs.getByRole("tab", { name: "Credits", exact: true });
+  await issueTab.focus();
+  await issueTab.press("ArrowRight");
+  await expect(creditsTab).toHaveAttribute("aria-selected", "true");
+  await expect(creditsTab).toBeFocused();
+  await creditsTab.press("End");
+  await expect(groupTabs.getByRole("tab", { name: "Technical & Pages", exact: true })).toHaveAttribute("aria-selected", "true");
   await shell.locator(".workspace-shell__panel-content").evaluate((element) => {
     element.style.width = "560px";
     element.style.flex = "0 0 560px";
