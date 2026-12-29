@@ -7,8 +7,8 @@ import { useMetadataFieldContract } from "./shared/metadataContract";
 import { runBatch } from "./shared/batchProcessing";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 
-type BulkFile = { path: string; archiveType: string };
-type Props = {
+export type BulkFile = { path: string; archiveType: string };
+export interface BulkMetadataEditorProps {
   files: BulkFile[];
   embedded?: boolean;
   onClose: () => void;
@@ -16,11 +16,9 @@ type Props = {
   onOperationBusyChange?: (operationId: string, busy: boolean) => void;
   startRequest?: number;
   onStartAvailabilityChange?: (disabled: boolean) => void;
-};
+}
 
-
-
-export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: Props) {
+export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: BulkMetadataEditorProps) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const fieldGroups = metadataContract?.bulk_groups ?? [];
   const { startActivity, updateActivity, finishActivity } = useActivity();
