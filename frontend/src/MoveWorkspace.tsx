@@ -3,6 +3,10 @@ import { useActivity } from "./activity/ActivityContext";
 import MoveDestinationsDisplay from "./workspaces/move/components/MoveDestinationsDisplay";
 import type { BrowseResult, CompletedMoveRow, MoveRow, MoveWorkspaceProps, MovedPath } from "./workspaces/move/types";
 
+function normalizeMoveSeries(value: string | null | undefined): string {
+  return (value ?? "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+}
+
 export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, onOperationBusyChange, startRequest = 0, refreshRequest = 0, onStartAvailabilityChange, onRefreshAvailabilityChange, modal = false }: MoveWorkspaceProps) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [rows, setRows] = useState<MoveRow[]>([]);
@@ -121,9 +125,9 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
   function chooseCurrentFolder() {
     if (!pickerForPath) return;
     const selectedRow = rows.find((row) => row.path === pickerForPath);
-    const normalizedSeries = selectedRow?.series?.trim().toLocaleLowerCase() ?? "";
+    const normalizedSeries = normalizeMoveSeries(selectedRow?.series);
     const matchingPaths = applyToMatchingSeries && normalizedSeries
-      ? rows.filter((row) => row.series?.trim().toLocaleLowerCase() === normalizedSeries).map((row) => row.path)
+      ? rows.filter((row) => normalizeMoveSeries(row.series) === normalizedSeries).map((row) => row.path)
       : [pickerForPath];
     setOverrides((current) => {
       const next = { ...current };
@@ -206,7 +210,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
   const pickerRow = rows.find((row) => row.path === pickerForPath);
   const selectedSeries = pickerRow?.series?.trim() || null;
   const matchingSeriesCount = selectedSeries
-    ? rows.filter((row) => row.series?.trim().toLocaleLowerCase() === selectedSeries.toLocaleLowerCase()).length
+    ? rows.filter((row) => normalizeMoveSeries(row.series) === normalizeMoveSeries(selectedSeries)).length
     : 0;
 
   return (
