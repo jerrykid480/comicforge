@@ -359,8 +359,20 @@ function bulk(){
  (bulkPreviewOpen&&bulkApplyState==="idle"?'<div class="panel bulk-apply-panel"><p>Review the selected fields and target comics. Blank selected values will be cleared after confirmation.</p><button class="primary" id="applyBulkDemo" '+(!selected.size?"disabled":"")+'>Confirm demo update</button></div>':"")+progress;
 }
 function paddedIssue(comic){const n=String(comic.issue||"1");return issuePadding==="0"?n:n.padStart(Number(issuePadding),"0")}
-function renameName(comic){const values={series:comic.series||comic.folder,year:comic.year||"2004",volume:volumePadding==="0"?String(comic.volume||"1"):String(comic.volume||"1").padStart(Number(volumePadding),"0"),issue:paddedIssue(comic),title:comic.title,publisher:comic.publisher||"DC Comics"};return renameFormat.replace(/\\{(series|year|volume|issue|title|publisher)\\}/gi,(_,key)=>values[key.toLowerCase()]??"")}
-function cleanRenameStem(value){return String(value).replace(/[\\\\/:*?"<>|]/g," ").replace(/\\s+/g," ").trim().replace(/[. ]+$/g,"")}
+function renameName(comic){
+ const values={series:comic.series||comic.folder,year:comic.year||"2004",volume:volumePadding==="0"?String(comic.volume||"1"):String(comic.volume||"1").padStart(Number(volumePadding),"0"),issue:paddedIssue(comic),title:comic.title,publisher:comic.publisher||"DC Comics"};
+ let output=renameFormat;
+ ["series","year","volume","issue","title","publisher"].forEach(key=>{output=output.split("{"+key+"}").join(String(values[key]??""))});
+ return output;
+}
+function cleanRenameStem(value){
+ const invalid=["\\","/",":","*","?","\"","<",">","|"];
+ let result=[...String(value)].map(char=>invalid.includes(char)?" ":char).join("");
+ result=result.split(" ").filter(Boolean).join(" ").trim();
+ while(result.endsWith(".")||result.endsWith(" "))result=result.slice(0,-1);
+ return result;
+}
+function hasInvalidFilenameCharacters(value){const invalid=["\\","/",":","*","?","\"","<",">","|"];return [...String(value)].some(char=>invalid.includes(char))}
 function applyRenameDemo(){const ready=renamePreview.filter(item=>item.ok&&!item.unchanged);if(!ready.length||renamePreviewStale||renamePreview.some(item=>!item.ok))return;if(!confirm("Apply the displayed filename changes in this demo?"))return;ready.forEach(item=>{item.comic.fileName=item.newName;delete renameOverrides[item.comic.id]});recordDemoActivity("rename","Rename",ready.length+" filename(s) renamed in the demo","success",ready.map(item=>item.oldName+" → "+item.newName).join("\n"));renamePreview=[];renamePreviewStale=true;renameError="";render();notify("Rename completed in the demo. The sample file list now shows the new names; no real files were changed.")}
 function hasInvalidFilenameCharacters(value){const invalid=["\\","/",":","*","?","\"","<",">","|"];return [...String(value)].some(char=>invalid.includes(char))}
 function refreshRenamePreview(){
