@@ -2307,7 +2307,8 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await expect(autoRunWorkspace.locator(".auto-run-config-column")).toBeVisible();
   await expect(autoRunWorkspace.locator(".workspace-shell")).toBeVisible();
   await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-current-identification"]')).toBeVisible();
-  await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toBeVisible();
+  await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toHaveCount(1);
+  await expect(autoRunWorkspace.locator('[data-workspace-panel-id="autorun-panel-activity"]')).toBeHidden();
   await expect(autoRunWorkspace.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Auto Run" })).toHaveCount(0);
