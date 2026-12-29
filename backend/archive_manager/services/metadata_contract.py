@@ -90,8 +90,8 @@ for field, label, xml_tag, group, control, multiline, editable, bulk_editable in
         definition["options"] = list(_OPTION_SETS[field])
     FIELD_DEFINITIONS[field] = definition
 
-# ComicForge-owned extension. It is deliberately excluded from the standard
-# metadata groups and bulk editing, but remains part of the shared save contract.
+# ComicForge-owned extension. It remains separate from the standard v2.0
+# metadata groups, but is available in Bulk Edit through its own field group.
 FIELD_DEFINITIONS["official_series"] = {
     "field": "official_series",
     "label": "Official series name",
@@ -100,7 +100,7 @@ FIELD_DEFINITIONS["official_series"] = {
     "control": "text",
     "multiline": False,
     "editable": True,
-    "bulk_editable": False,
+    "bulk_editable": True,
     "comicforge_extension": True,
 }
 
@@ -194,6 +194,13 @@ def metadata_field_contract() -> dict[str, Any]:
         for group in groups
         if group["name"] == name
     ]
+    official_series_fields = [
+        deepcopy(item)
+        for item in FIELD_DEFINITIONS.values()
+        if item["group"] == "Series identity" and item["editable"] and item["bulk_editable"]
+    ]
+    if official_series_fields:
+        bulk_groups.append({"title": "Series identity", "fields": official_series_fields})
     return {
         "schema_version": "2.0",
         "fields": [deepcopy(item) for item in FIELD_DEFINITIONS.values()],

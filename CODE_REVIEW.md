@@ -911,8 +911,26 @@ The Identify workspace keeps the Stage 2 **Review match** action in the header, 
 **Regression coverage:** The multi-comic Identify browser workflow verifies that Stage 2 and Stage 3 each render exactly two header actions in the shared action group, that the Stage 3 back action and footer buttons are absent, that the review comparison and Accept action fit within the desktop viewport, and that Accept applies the proposed match through the existing flow.
 
 
+## Rename filename formatter modal
+
+The Rename workspace no longer displays the filename pattern or formatter controls inline above the preview. Its header places a hamburger icon button immediately beside the existing close (X) control. The hamburger opens a modal dialog containing the existing format pattern input, issue and volume number padding, insertable metadata tokens, settings save status, and live filename example. The formatter retains the existing automatic settings persistence and preview invalidation behavior. The modal closes through Done, its own X, backdrop click, or Escape; Escape closes the formatter first without closing the Rename workspace. The Rename preview and apply workflow remain unchanged.
+
+**Regression coverage:** Desktop browser coverage verifies the header action group, hidden inline formatter, modal contents, automatic modal dismissal on Escape without closing Rename, and Done dismissal. Mobile browser coverage verifies the same modal opens from the header and remains usable at a narrow viewport.
+
 ## Ready-state highlight for workspace Start actions
 
 The shared **Start** action in the workspace navigation receives a distinct orange highlight only while its existing availability checks allow it to be clicked. This applies consistently to Auto Run, Bulk Edit, Rename, and Move, including the responsive overflow menu and mobile navigation. The highlight is removed automatically when Start becomes disabled or busy. No operation prerequisites, availability rules, or execution behavior change.
 
 **Regression coverage:** Browser workflows assert that Start is enabled and carries the ready-state class when Auto Run, Bulk Edit, Rename, and Move each reach their existing valid start state. The shared component and responsive menu markup remain unchanged beyond the ready-state class.
+
+## Official Series in Bulk Edit
+
+The ComicForge-owned Official Series field is available in Bulk Edit under a dedicated **Series identity** tab. It remains separate from the standard ComicInfo v2.0 metadata groups and retains the existing OfficialSeries XML tag and save contract. Selecting the field applies the entered value to every selected comic through the existing metadata save endpoint. The individual Metadata Editor field grouping and all other bulk-editable fields remain unchanged.
+
+**Regression coverage:** Backend contract tests verify Official Series is included only in the Bulk Edit field groups. Browser coverage verifies the tab and field render, then checks that the selected value is included in the batch metadata save request.
+
+## Mobile file drawer handle follows the panel
+
+On mobile layouts, the file-selection drawer handle travels horizontally with the drawer edge. Opening the drawer moves the handle to the drawer's right edge; closing it returns the handle to its original position at the workspace's left edge. The existing handle appearance, arrow direction, drawer width, swipe gestures, backdrop, and file-selection behavior remain unchanged.
+
+**Regression coverage:** The mobile Move workflow verifies that the handle center aligns with the drawer's right edge while open and returns to the workspace's left edge after closing. The closed-position assertion is relative to the workspace container, so it remains valid when the mobile workspace layout shifts during the action flow.

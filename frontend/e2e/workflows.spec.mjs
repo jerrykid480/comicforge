@@ -240,9 +240,10 @@ async function launchApp(page, options = {}) {
         { name: "Notes & Sources", bulk_title: "Notes & Sources", fields: makeFields("Notes & Sources", [["notes","Notes","textarea",true],["web","Web URL"],["community_rating","Community rating (0 to 5)"]]) },
         { name: "Technical & Pages", bulk_title: "Technical", fields: makeFields("Technical & Pages", [["black_and_white","Black and white","select",false,["Unknown","No","Yes"]],["manga","Manga","select",false,["Unknown","No","Yes","YesAndRightToLeft"]],["scan_information","Scan information","textarea",true]]) },
       ];
-      const bulk_groups = groups.map(group => ({ title: group.bulk_title, fields: group.fields }));
+      const officialSeriesField = { field: "official_series", label: "Official series name", group: "Series identity", xml_tag: "OfficialSeries", control: "text", multiline: false, editable: true, bulk_editable: true, comicforge_extension: true };
+      const bulk_groups = [...groups.map(group => ({ title: group.bulk_title, fields: group.fields })), { title: "Series identity", fields: [officialSeriesField] }];
       const editor_groups = [groups[0], groups[1], groups[2], groups[4], groups[3]];
-      return json({ schema_version: "2.0", groups: editor_groups, bulk_groups, fields: [...groups.flatMap(group => group.fields), { field: "official_series", label: "Official series name", group: "Series identity", xml_tag: "OfficialSeries", control: "text", multiline: false, editable: true, bulk_editable: false, comicforge_extension: true }], page_types: ["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"], options: { format: ["Annual","Graphic Novel"], age_rating: ["Unknown","Teen"], black_and_white: ["Unknown","No","Yes"], manga: ["Unknown","No","Yes","YesAndRightToLeft"] } });
+      return json({ schema_version: "2.0", groups: editor_groups, bulk_groups, fields: [...groups.flatMap(group => group.fields), officialSeriesField], page_types: ["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"], options: { format: ["Annual","Graphic Novel"], age_rating: ["Unknown","Teen"], black_and_white: ["Unknown","No","Yes"], manga: ["Unknown","No","Yes","YesAndRightToLeft"] } });
     }
     if (pathname === "/api/status") {
       return json({
@@ -960,7 +961,7 @@ test("Edit actions stay disabled during an individual metadata save without an E
   await expect(await workspaceOptionLocator(page, "Identify")).toBeEnabled();
 });
 
-test("Bulk Edit uses five metadata tabs and preserves field selections across tabs", async ({ page }) => {
+test("Bulk Edit uses six metadata tabs and preserves field selections across tabs", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Bulk Edit");
@@ -969,7 +970,7 @@ test("Bulk Edit uses five metadata tabs and preserves field selections across ta
   const editor = page.getByRole("region", { name: "BATCH METADATA EDITING" });
   const tabs = editor.getByRole("tablist", { name: "Bulk edit metadata groups" });
   const issueTab = tabs.getByRole("tab", { name: "Issue", exact: true });
-  await expect(tabs.getByRole("tab")).toHaveCount(5);
+  await expect(tabs.getByRole("tab")).toHaveCount(6);
   await expect(issueTab).toHaveAttribute("aria-selected", "true");
   await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" })).toBeVisible();
   await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Writer" })).toHaveCount(0);
@@ -995,6 +996,29 @@ test("Bulk Edit uses five metadata tabs and preserves field selections across ta
   await expect(issueTitle.locator('input[type="checkbox"]')).toBeChecked();
 });
 
+
+test("Bulk Edit exposes Official Series and sends it in the metadata update", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Bulk Edit");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+
+  const editor = page.getByRole("region", { name: "BATCH METADATA EDITING" });
+  const tabs = editor.getByRole("tablist", { name: "Bulk edit metadata groups" });
+  await tabs.getByRole("tab", { name: "Series identity", exact: true }).click();
+  const officialSeries = editor.locator(".bulk-edit-field").filter({ hasText: "Official series name" });
+  await expect(officialSeries).toBeVisible();
+  await officialSeries.locator('input[type="checkbox"]').check();
+  await officialSeries.locator('input:not([type="checkbox"])').fill("Batman Official");
+  const startButton = await workspaceOptionLocator(page, "Start");
+  await expect(startButton).toBeEnabled();
+  await startButton.click();
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+      && request.body?.updates?.official_series === "Batman Official"
+  )).toBe(true);
+});
+
 test("Bulk Edit locks workspace navigation during its archive writes", async ({ page }) => {
   await launchApp(page);
   let releaseSave, signalSaveStarted;
@@ -1017,24 +1041,45 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await expectWorkspaceNavigationLock(page, false);
 });
 
-test("Rename filename settings expand inline in the workspace", async ({ page }) => {
+test("Rename filename formatter opens in a modal from the workspace header", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const workspace = page.getByRole("region", { name: "BATCH COMIC RENAMER" });
-  const settingsButton = workspace.getByRole("button", { name: "Filename settings" });
+  await expect(workspace.locator(".rename-format-summary")).toHaveCount(0);
+  const headerActions = workspace.locator(".rename-head-actions");
+  await expect(headerActions.getByRole("button")).toHaveCount(2);
+  const settingsButton = headerActions.getByRole("button", { name: "Open filename formatter" });
   await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
   await settingsButton.click();
 
-  const settings = workspace.locator("#rename-format-editor");
-  await expect(settings).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Filename formatter" });
+  await expect(dialog).toBeVisible();
+  const settings = dialog.locator("#rename-format-editor");
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} #{issue} ({year})");
   await expect(settings.locator(".rename-field-tokens")).toBeVisible();
   await expect(settings.locator(".cache-location").filter({ hasText: "Live example:" })).toBeVisible();
-  await expect(workspace.getByRole("dialog", { name: "Edit filename format" })).toHaveCount(0);
-  await expect(workspace.getByRole("button", { name: "Close settings" })).toHaveAttribute("aria-expanded", "true");
+  await expect(workspace).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(workspace).toBeVisible();
+
+  await settingsButton.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await settingsButton.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close filename formatter" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await settingsButton.click();
+  await expect(dialog).toBeVisible();
+  await page.locator(".rename-format-backdrop").click({ position: { x: 2, y: 2 } });
+  await expect(dialog).toHaveCount(0);
 });
 
 test("Rename locks workspace navigation until all path updates finish", async ({ page }) => {
@@ -2165,7 +2210,7 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await expect(page.getByRole("dialog", { name: "Bulk edit comics" })).toHaveCount(0);
 });
 
-test("mobile Rename filename settings expand inside the shared workspace", async ({ page }) => {
+test("mobile Rename filename formatter opens in a modal", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
   await openComic(page);
@@ -2177,15 +2222,21 @@ test("mobile Rename filename settings expand inside the shared workspace", async
 
   const workspace = page.getByRole("region", { name: "BATCH COMIC RENAMER" });
   await expect(workspace).toBeVisible();
-  await workspace.getByRole("button", { name: "Filename settings" }).click();
-  await expect(workspace.locator(".rename-format-editor")).toBeVisible();
-  await expect(workspace.getByRole("dialog", { name: "Edit filename format" })).toHaveCount(0);
+  await workspace.getByRole("button", { name: "Open filename formatter" }).click();
+  const formatter = page.getByRole("dialog", { name: "Filename formatter" });
+  await expect(formatter).toBeVisible();
+  await expect(formatter.getByRole("textbox", { name: "Format" })).toBeVisible();
+  await expect(formatter.getByRole("button", { name: "Done" })).toBeVisible();
+  await formatter.getByRole("button", { name: "Done" }).click();
+  await expect(formatter).toHaveCount(0);
 });
 
 test("mobile Move waits for file selection before opening its existing workspace", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, { secondComic: true });
   await openComics(page, [comicPath, secondComicPath]);
+  const handle = page.locator(".mobile-file-drawer-handle");
+  const workspaceColumns = page.locator(".workspace-columns");
   const nav = page.locator(".mobile-bottom-nav");
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
@@ -2194,8 +2245,24 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("region", { name: "FILE MANAGEMENT" })).toHaveCount(1);
   await expect(page.locator(".mobile-file-drawer-backdrop")).toBeVisible();
 
-  await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
+  const drawer = page.locator(".selected-files-panel");
+  await expect.poll(async () => {
+    const drawerBox = await drawer.boundingBox();
+    const handleBox = await handle.boundingBox();
+    return drawerBox && handleBox
+      ? Math.abs(handleBox.x + handleBox.width / 2 - drawerBox.x - drawerBox.width)
+      : Number.POSITIVE_INFINITY;
+  }).toBeLessThan(2);
+
+  await handle.click();
   await expect(page.getByRole("region", { name: "FILE MANAGEMENT" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect.poll(async () => {
+    const columnsBox = await workspaceColumns.boundingBox();
+    const handleBox = await handle.boundingBox();
+    return columnsBox && handleBox
+      ? Math.abs(handleBox.x + handleBox.width / 2 - (columnsBox.x - 0.5))
+      : Number.POSITIVE_INFINITY;
+  }).toBeLessThan(2);
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
