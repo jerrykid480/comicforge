@@ -360,7 +360,7 @@ PR #473 merged as e26d772. Post-merge Application CI run #52418764830 passed, in
 
 **Phase 5, Bulk Edit:** PR #475 merged as `7b81773`; post-merge Application CI run #2296 passed. The existing `BulkMetadataEditor` uses the registered `bulk-editor` display unit and shared single-panel shell. Its five metadata tabs remain internal, with field-selection semantics, blank-field clearing confirmation, batch API calls, progress, per-file results, and App-owned selection/save callbacks preserved.
 
-**Phase 5, Rename in PR #476:** Extract the existing Rename workspace presentation into the registered `rename-preview` display unit and shared single-panel shell. Keep settings state and all preview/apply orchestration in App. Preserve the filename format editor and token insertion, live example, per-file overrides, server validation/conflict checks, confirmation, Activity reporting, selected-path synchronization, and page-name updates. No backend or archive behavior changes.
+**Phase 5, Rename:** PR #476 merged as `b7060b8`; post-merge Application CI run #2300 passed. The registered `rename-preview` display uses the shared single-panel shell, with settings state and preview/apply orchestration retained in App. The filename format editor, token insertion, live example, per-file overrides, validation, confirmation, Activity reporting, selected-path synchronization, and page-name updates remain unchanged.
 
 
 **Phase 5, Rename:** PR #476 merged as `b7060b8`; post-merge Application CI run #2300 passed all jobs.
