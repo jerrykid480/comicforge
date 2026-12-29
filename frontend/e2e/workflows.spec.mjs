@@ -976,7 +976,7 @@ test("Replace Cover accepts modal-wide paste without focus and preserves browse 
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
-  await page.getByRole("button", { name: "Technical & Pages" }).click();
+  await page.getByRole("tab", { name: "Technical & Pages" }).click();
   await page.getByRole("button", { name: "Replace Cover" }).click();
   const modal = page.getByRole("dialog", { name: "Replace Cover" });
   await expect(modal).toBeVisible();
@@ -1070,9 +1070,9 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail an
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
-  await page.getByRole("button", { name: "Technical & Pages" }).click();
+  await page.getByRole("tab", { name: "Technical & Pages" }).click();
 
-  const coverPreview = page.locator("img.cover-preview.large-cover");
+  const coverPreview = page.locator("img.cover-preview.edit-cover-image");
   const originalSrc = await coverPreview.getAttribute("src");
   await page.getByRole("button", { name: "Replace Cover" }).click();
   const modal = page.getByRole("dialog", { name: "Replace Cover" });
