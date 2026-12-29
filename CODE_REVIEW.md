@@ -871,3 +871,12 @@ Manual filename edits in the Rename workspace now refresh the selected-comic pre
 Stage 3 of the Identify workspace keeps the existing review content and actions, but uses a more compact vertical layout on the desktop view. The local and ComicVine covers remain side by side, with reduced cover height and tighter spacing around the comparison, match facts, and footer so the **Use this match** action can remain visible without scrolling at the 1536 × 1024 desktop viewport. Stages 1 and 2, the identification workflow, and narrow-screen behavior are unchanged.
 
 **Regression coverage:** The multi-comic Identify workflow checks that both comparison cards and the primary review action fit within the 1024px viewport before accepting the match.
+
+
+## Identify activity in the shared Activity Center
+
+Identify no longer renders its own activity button, expandable log, or local-comic context strip. The existing Identify workflow stages, stage navigation, candidate selection, review content, and header progress indicators remain in place. Identify search and metadata-proposal messages are streamed into a session-only Activity Center operation titled **Identify**. The compact Activity Center header uses the operation's current two- or three-word action label when Identify is the single active operation, while other operation labels and the existing active-count/progress display remain unchanged. Opening Activity Center shows the full timestamped Identify log under Active operations; successful proposals move to Recent results, and closing or restarting Identify records a neutral cancelled result rather than leaving a stale active operation.
+
+Action labels reflect the actual workflow: **Finding series**, **Choose series**, **Finding issues**, **Choose issue**, **Reviewing match**, **Preparing metadata**, **Metadata ready**, and concise failure states. Identify only prepares a metadata proposal here, it does not save ComicInfo.xml, so no save action is reported.
+
+**Regression coverage:** The multi-comic Identify browser workflow verifies the context strip and workspace Activity button are absent, all three existing workflow stages remain visible, the compact header reports the current Identify action, and Activity Center displays the original detailed search log. Existing Stage 3 viewport and multi-comic proposal assertions remain unchanged.
