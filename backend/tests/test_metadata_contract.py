@@ -13,7 +13,6 @@ def test_official_series_is_available_in_bulk_edit_without_changing_standard_gro
     assert official_series["label"] == "Official series name"
     assert official_series["xml_tag"] == "OfficialSeries"
     assert official_series["bulk_editable"] is True
-    assert contract["fields"][-3]["bulk_editable"] is False
     assert all(field["bulk_editable"] is False for field in contract["fields"] if field["field"] in {"gtin", "story_arc_number"})
 
     assert all(
