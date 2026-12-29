@@ -383,7 +383,7 @@ The approved source of truth for workspace appearance is `mockups/site`. Product
 
 The approved rebuild direction uses `mockups/site` as the presentation and panel-composition reference, while the current production workflows remain the source of truth for behavior and data contracts. Rebuild each workspace one at a time as fresh registered production components, then remove obsolete presentation wrappers, CSS, registrations, and references after repository-wide audits and regression tests. Keep the shared shell and business/workflow logic.
 
-- [ ] Auto Run: centralize all production display registrations, rebuild Current Comic, Identification Stages, and Activity from the mockup, use the exact mockup panel IDs, keep one shared shell across pre-run/running/completed states, and retire the per-workspace registries and obsolete Auto Run layout.
+- [x] Auto Run (PR #482, merged as `6199688`): centralize all production display registrations, rebuild Current Comic, Identification Stages, and Activity from the mockup, use the exact mockup panel IDs, keep one shared shell across pre-run/running/completed states, and retire the per-workspace registries and obsolete Auto Run layout.
 - [ ] Identify: audit its component composition and rebuild from its mockup IDs while preserving candidate covers, selection, stage transitions, provider limits, proposal confirmation, and save boundaries.
 - [ ] Rename, Move, and Bulk Edit: rebuild each workspace independently from its mockup component definitions after Auto Run establishes the production catalog pattern.
 - [ ] Verify every rebuild with desktop/mobile and container-width regressions, state lifetime, API/workflow tests, repository integrity, and same-PR project documentation.
