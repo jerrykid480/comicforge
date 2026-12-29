@@ -350,3 +350,5 @@ Every runtime PR must include:
 5. Complete diff review for unintended deletions and duplicated state/API behavior.
 6. Required CI and repository integrity checks.
 7. Post-merge verification before dependent work begins.
+
+**Edit state-lifetime regression correction, PR #478:** Pass the existing `pageNames` array reference directly from the Edit display adapter into `MetadataEditor`. Do not clone it during render: the editor uses the page-name input as an initialization dependency, and a fresh array on every parent render re-runs its initialization effect, clearing staged cover replacements during the paste workflow. The existing Replace Cover browser regression covers paste, browse, drag-and-drop, and cleanup; rerun it with the full browser suite before merge.
