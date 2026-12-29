@@ -2407,7 +2407,7 @@ function AppContent() {
             {desktopSection === "edit" ? identifyOpen ? (
         <section className={"identify-workspace" + (identifyStage === "review" ? " identify-review-stage" : "")} aria-labelledby="identify-title">
             <header className="identify-head">
-              <div><p className="eyebrow" id="identify-title">COMICVINE IDENTIFICATION</p><p>Review candidates and confirm the correct ComicVine issue.</p></div>
+              <div><p className="eyebrow" id="identify-title">{identifyStage === "series" ? "STEP 1 - Choose the correct series" : identifyStage === "review" ? "STEP 3 - Review candidate match" : "COMICVINE IDENTIFICATION"}</p><p>Review candidates and confirm the correct ComicVine issue.</p></div>
               <button type="button" className="icon-button identify-close" aria-label="Close identification" title="Close identification" onClick={cancelIdentification}><X size={19} /></button>
             </header>
 
@@ -2422,7 +2422,7 @@ function AppContent() {
             {identifyError && <p className="error-message" role="alert">{identifyError}</p>}
             <div className="identify-stage-content">
               {identifyStage === "series" && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 1</p><h3>Choose the correct series</h3><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
+                <div className="identify-stage-heading"><div><span>Compare cover art, publisher, year, issue count, and match evidence.</span></div><div className="result-layout-toggle"><button className={resultLayout === "grid" ? "active" : ""} onClick={() => setResultLayout("grid")}>Covers</button><button className={resultLayout === "list" ? "active" : ""} onClick={() => setResultLayout("list")}>List</button></div></div>
                 <div className="series-search-controls">
                   <div className="series-filter-controls" data-testid="series-filter-controls">
                     <button type="button" className="icon-button series-filter-toggle" aria-label={seriesFilterOpen ? "Close result filter" : "Filter series results"} aria-expanded={seriesFilterOpen} aria-pressed={seriesFilterOpen} onClick={() => { if (seriesFilterOpen) { setSeriesFilterOpen(false); setSeriesFilterQuery(""); } else { setSeriesFilterOpen(true); } }}><Filter size={16} /></button>
@@ -2488,7 +2488,7 @@ function AppContent() {
                 </div> : <p className="muted">{selectedVolume ? (identifyBusy ? "Loading all issues from this series..." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
               </>}
               {identifyStage === "review" && selectedIssue && selectedVolume && <>
-                <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Review candidate match</h3><span>Compare the local and ComicVine covers before using this match.</span></div></div>
+                <div className="identify-stage-heading"><div><span>Compare the local and ComicVine covers before using this match.</span></div></div>
                 <div className="review-cover-pair"><div><span>Your comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision : ""} alt="Local comic cover" /></div><div><span>ComicVine candidate</span><img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt="Selected ComicVine issue cover" /></div></div>
                 <div className="review-match-facts"><strong>{selectedVolume.name} #{selectedIssue.issue_number ?? "?"}</strong><span>{selectedVolume.publisher?.name ?? selectedVolume.publisher ?? "Publisher unknown"} · {selectedIssue.cover_date ?? "Date unknown"}</span><span>Volume ID {selectedVolume.id} · Issue ID {selectedIssue.id}</span></div>
                 <p className="review-safety-note">This adds a proposal to the workspace only. The comic archive is not modified.</p>
