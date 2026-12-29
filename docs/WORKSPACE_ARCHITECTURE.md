@@ -3,7 +3,7 @@
 **Status:** Phase 1 discovery and architecture baseline  
 **Baseline:** `main` at `573682dfe023ac96ce6ea73432f71c8142714869`  
 **Scope:** Production React workspace composition, reusable display components, responsive panel shell, state ownership, migration sequence, and regression strategy.  
-**Implementation status:** Phase 1 architecture baseline merged. Phase 2 shell and registry foundation is under review; existing production workspaces are not yet migrated to it.
+**Implementation status:** Phase 1 architecture baseline and Phase 2 shell foundation are merged. Phase 3 Auto Run pilot is implemented on a review branch; the other production workspaces have not yet migrated.
 
 ## Executive finding
 
@@ -169,9 +169,9 @@ Keep existing storage ownership unchanged:
 
 Do not add a database or API for workspace definitions in this phase.
 
-## Phase 2 implementation: typed registry and shared shell
+## Phase 2 implementation: typed registry and shared shell (merged in PR #471)
 
-The Phase 2 foundation is being introduced in `frontend/src/workspaces/` without replacing any existing workspace rendering or workflow behavior.
+The Phase 2 foundation was merged in `frontend/src/workspaces/` without replacing any existing workspace rendering or workflow behavior.
 
 ### Source modules
 
@@ -204,6 +204,32 @@ The shell is intentionally not wired into `App.tsx` in Phase 2. Existing workspa
 - The harness is served only by the workspace-specific Playwright dev-server config. It is not imported by the production application entry point.
 - CI runs the registry tests and shell browser tests in both supported Node matrix jobs.
 
+## Phase 3 implementation: Auto Run pilot
+
+The Auto Run pilot uses the Phase 2 shell for every started job state, including a completed job whose summary and failed-item retry controls remain available. The pre-run configuration screen remains unchanged so Normal/Dry Run and remove-completed-from-selection options are still presented before execution.
+
+### Registered Auto Run display units
+
+- `current-comic`: current filename, series match state, current stage, and active/completed state.
+- `identification-stages`: Series, Issues, and Compare & Save stage statuses.
+- `activity`: live per-comic event log, error, completion counts, and failed-item retry controls.
+
+These are real React components under `frontend/src/workspaces/autoRun/components/`, registered with per-component runtime props guards in `autoRunComponentRegistry.ts`. The Auto Run layout is resolved from the shared `WORKSPACE_DEFINITIONS` and rendered through `WorkspaceRenderer`.
+
+### Ownership retained
+
+- `AutoRunModal` remains the workflow controller. It still owns job creation, active-job recovery, polling, event sequencing, sequential processing state, retry requests, save callbacks, and selection updates.
+- App still owns the shared workspace navigation lock and selected-file state.
+- Activity Center remains the source of overall job progress, percentage, durable history, and cross-workspace retry access.
+- The Auto Run Activity panel displays only per-comic activity and completion outcomes. It does not add a duplicate job-level progress bar.
+- The shell owns only panel placement, container-width mode, navigation, and mounted-panel presentation.
+
+### Verification added
+
+- Existing Auto Run lifecycle tests continue to cover configuration, job creation, current comic, stages, live activity, completion, result statuses, retries, and navigation locking.
+- New narrow-screen coverage verifies the current-comic/stages panel and Activity panel switch through the shared navigation while the workspace header and navigation lock remain intact.
+- The shared shell's isolated Playwright tests cover state and scroll preservation independently of Auto Run.
+
 ## Migration sequence
 
 ### Phase 1: Discovery and architecture baseline
@@ -212,22 +238,26 @@ The shell is intentionally not wired into `App.tsx` in Phase 2. Existing workspa
 - [x] Confirm approved panel/component IDs and workspace mapping.
 - [x] Record shell, registry, responsive, lifetime, and persistence contracts.
 - [x] Record migration order, risk areas, and regression strategy.
-- [ ] Merge this architecture record before runtime implementation.
+- [x] Merge this architecture record before runtime implementation (PR #470).
 
-### Phase 2: Typed registry and shared shell
-- Add workspace/component ID types and source-controlled workspace definitions.
-- Add the typed React component registry and adapters.
-- Add the shared header/panel shell with ResizeObserver container measurement.
-- Add persistent mounted panel trees, panel-local scroll, labeled panel controls, keyboard behavior, swipe handling, and reduced-motion support.
-- Add configuration validation and isolated shell tests.
-- Do not migrate workflow content in the same change unless a minimal adapter is required to prove the shell.
+### Phase 2: Typed registry and shared shell (merged in PR #471)
+- [x] Add workspace/component ID types and source-controlled workspace definitions.
+- [x] Add the typed React component registry and adapters.
+- [x] Add the shared header/panel shell with ResizeObserver container measurement.
+- [x] Add persistent mounted panel trees, panel-local scroll, labeled panel controls, keyboard behavior, swipe handling, and reduced-motion support.
+- [x] Add configuration validation and isolated shell tests.
+- [x] Keep the shell independent of existing workflow content until each migration phase.
 
-### Phase 3: Auto Run pilot
-- Extract `current-comic`, `identification-stages`, and `activity` as independently registered display units.
-- Keep Auto Run job controller, sequential processing, recovery, retry, and lifecycle ownership in the existing Auto Run workflow boundary.
-- Preserve Activity Center as the sole owner of overall job progress and percentage.
-- Verify the active job navigation lock across queued, running, cancellation, and completion states.
-- Use Auto Run to validate that the same component definitions render in wide and narrow shell modes.
+### Phase 3: Auto Run pilot (implemented, PR under review)
+- [x] Extract `current-comic`, `identification-stages`, and `activity` as independently registered React display units.
+- [x] Render active and completed Auto Run jobs through the shared two-panel shell. Keep the pre-run configuration view intact.
+- [x] Keep Auto Run job controller, sequential processing, recovery, retry, and lifecycle ownership in `AutoRunModal`.
+- [x] Preserve Activity Center as the sole owner of overall job progress and percentage.
+- [x] Keep the existing App-level navigation lock and status callbacks unchanged.
+- [x] Keep completion summaries and failed-item retry controls in the Activity panel.
+- [x] Add desktop and narrow-screen Auto Run integration coverage.
+- [ ] Complete CI review and merge the Auto Run pilot.
+
 
 ### Phase 4: Identify
 - Extract `identify-current-comic`, `identify-activity`, and `identify-three-stage-review`.
@@ -271,7 +301,7 @@ Each is a one-panel workspace and must not render panel navigation.
 - Reduced-motion behavior and accessible selected/focus states are covered.
 
 ### Workflow regression tests
-- Auto Run: Normal/Dry Run, job creation/recovery, sequential processing, per-comic stages/activity, save callbacks, retries, completion, and navigation lock. No duplicate overall progress display.
+- Auto Run: Normal/Dry Run, job creation/recovery, sequential processing, per-comic stages/activity, save callbacks, retries, completion, wide/narrow shell composition, panel navigation, and navigation lock. No duplicate overall progress display.
 - Identify: Series and Issue candidate selection, evidence, cover comparison, Final Review, explicit acceptance, cancellation, request races, and no archive write before acceptance/save.
 - Bulk Edit: backend field eligibility, checked/unchecked behavior, checked blank clearing, confirmation, save results, and progress.
 - Rename: saved format, backend example/preview, manual filename overrides, extension preservation, unsafe name and conflict handling, and apply.
