@@ -234,7 +234,7 @@ def test_metadata_contract_matches_supported_comicinfo_fields() -> None:
     contract = metadata_field_contract()
     assert contract["schema_version"] == "2.0"
     assert [group["name"] for group in contract["groups"]] == ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"]
-    assert [group["title"] for group in contract["bulk_groups"]] == ["Issue", "Credits", "Story & Content", "Notes & Sources", "Technical"]
+    assert [group["title"] for group in contract["bulk_groups"]] == ["Issue", "Credits", "Story & Content", "Notes & Sources", "Technical", "Series identity"]
     assert {field["field"] for field in contract["fields"]} == set(FIELD_DEFINITIONS)
     grouped = [field["field"] for group in contract["groups"] for field in group["fields"]]
     assert len(grouped) == len(set(grouped))
