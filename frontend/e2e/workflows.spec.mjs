@@ -1720,7 +1720,6 @@ test("Move previews XML series destinations and supports a per-comic folder over
 
   const workspace = page.getByRole("region", { name: "Move Workspace" });
   await expect(workspace.getByText("Batman → No saved destination")).toBeVisible();
-  await expect(workspace.getByText("Batman → No saved destination")).toBeVisible();
   await workspace.getByRole("button", { name: "Choose folder" }).click();
 
   const picker = page.getByRole("dialog", { name: "Choose destination folder" });
@@ -1785,7 +1784,7 @@ test("Move can apply a chosen destination to every selected comic in the same se
   await picker.getByRole("button", { name: "Batman", exact: true }).click();
   await picker.getByRole("button", { name: "Use this folder" }).click();
 
-  await expect(workspace.getByText("Batman → Batman")).toHaveCount(2);
+  await expect(workspace.getByText("Batman → Saved/Batman")).toHaveCount(2);
   await expect.poll(() => {
     const previews = state.requests.filter((request) =>
       request.method === "POST" && request.pathname === "/api/comics/move-preview"
