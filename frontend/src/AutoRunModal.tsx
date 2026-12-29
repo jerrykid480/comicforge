@@ -430,28 +430,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
               {activity.length ? activity.map((line, index) => <p key={index}>{line}</p>) : <p className="muted">{started ? "Progress details are saved as each comic completes." : "Start Auto Run to see the identification activity for each comic."}</p>}
             </div>
             {error && <p className="error-message" role="alert">{error}</p>}
-            {started && !running && (
-              <div className="auto-run-summary">
-                {isDryRun ? <span><StatusIcon status="Changes" /><strong>{counts.changes}</strong> Changes</span> : <span><StatusIcon status="Saved" /><strong>{counts.saved}</strong> Saved</span>}
-                <span><StatusIcon status="Unchanged" /><strong>{counts.unchanged}</strong> Unchanged</span>
-                <span><StatusIcon status="Unmatched" /><strong>{counts.unmatched}</strong> Unmatched</span>
-                <span><StatusIcon status="Failed" /><strong>{counts.failed}</strong> Failed</span>
-              </div>
-            )}
-            {started && !running && effectiveItems.some((item) => item.status === "failed") && (
-              <div className="auto-run-failed-list" aria-label="Failed comics">
-                <strong>Failed items</strong>
-                {effectiveItems.filter((item) => item.status === "failed").map((item) => {
-                  const name = item.path.split(/[\\/]/).pop() ?? item.path;
-                  return (
-                    <div className="auto-run-failed-item" key={item.id}>
-                      <div><strong>{name}</strong><small>{item.error ?? "Processing failed."}</small></div>
-                      <button type="button" className="secondary-button auto-run-retry-button" disabled={retryingItemId !== null} onClick={() => void retryItem(item)}>{retryingItemId === item.id ? "Queuing..." : "Retry"}</button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+
           </section>
             </div>
           </>
