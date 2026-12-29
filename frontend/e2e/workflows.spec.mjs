@@ -1220,6 +1220,8 @@ test("Rename filename settings expand inline in the workspace", async ({ page })
   )).toBeGreaterThan(0.9);
   const settingsButton = workspace.getByRole("button", { name: "Filename settings" });
   await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
+  await expect(settingsButton).toContainText("Filename format");
+  await expect(settingsButton).toContainText("{series} #{issue} ({year})");
   await settingsButton.click();
 
   const settings = workspace.locator("#rename-format-editor");
@@ -1228,7 +1230,7 @@ test("Rename filename settings expand inline in the workspace", async ({ page })
   await expect(settings.locator(".rename-field-tokens")).toBeVisible();
   await expect(settings.locator(".cache-location").filter({ hasText: "Live example:" })).toBeVisible();
   await expect(workspace.getByRole("dialog", { name: "Edit filename format" })).toHaveCount(0);
-  await expect(workspace.getByRole("button", { name: "Close settings" })).toHaveAttribute("aria-expanded", "true");
+  await expect(settingsButton).toHaveAttribute("aria-expanded", "true");
 });
 
 test("Rename locks workspace navigation until all path updates finish", async ({ page }) => {
@@ -2371,8 +2373,11 @@ test("mobile Rename filename settings expand inside the shared workspace", async
   const shell = page.locator('.workspace-shell[data-workspace-id="rename"]');
   await expect(shell.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(shell.locator(".workspace-shell__navigation")).toHaveCount(0);
-  await workspace.getByRole("button", { name: "Filename settings" }).click();
+  const settingsButton = workspace.getByRole("button", { name: "Filename settings" });
+  await expect(settingsButton).toContainText("Filename format");
+  await settingsButton.click();
   await expect(workspace.locator(".rename-format-editor")).toBeVisible();
+  await expect(settingsButton).toHaveAttribute("aria-expanded", "true");
   await expect(workspace.getByRole("dialog", { name: "Edit filename format" })).toHaveCount(0);
 });
 
