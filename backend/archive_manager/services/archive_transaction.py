@@ -20,13 +20,11 @@ class ArchiveInstallError(OSError):
         self.recovery_path = recovery_path
 
 
-def _remove_artifact(path: Path, *, purpose: str) -> bool:
+def _remove_artifact(path: Path, *, purpose: str) -> None:
     try:
         path.unlink(missing_ok=True)
-        return True
     except OSError:
         _LOGGER.warning("Unable to remove %s artifact at %s", purpose, path, exc_info=True)
-        return False
 
 
 def install_staged_archive(
@@ -114,4 +112,3 @@ def install_staged_archive(
         return result
     finally:
         _remove_artifact(staged, purpose="staged archive")
-        # Recovery artifacts are retained only when restoration failed.
