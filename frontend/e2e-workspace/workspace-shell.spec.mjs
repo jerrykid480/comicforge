@@ -109,5 +109,5 @@ test("single-panel workspaces do not show panel navigation", async ({ page }) =>
   const columns = await shell.locator(".workspace-shell__panel-viewport").evaluate(
     (element) => getComputedStyle(element).gridTemplateColumns,
   );
-  expect(columns.trim().split(/\\s+/)).toHaveLength(1);
+  expect(columns.trim().split(/\s+/)).toHaveLength(1);
 });
