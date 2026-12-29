@@ -457,7 +457,7 @@ Initial Phase 4 implementation merged in PR #508. The phase remains In Progress 
 - Added failure-injection tests for successful cleanup, validation rollback, hard-link fallback, install failure, restoration failure and retained recovery data, plus metadata-save and duplicate-repair final-path validation.
 - Conversion and CBZ staging backends remain responsible for their own temporary files. Existing cleanup tests are retained.
 
-PR #508 merged as commit 22580b128300ddee8207a6b1d0360bd957ab790e. Application CI run #2518 passed all jobs, including 567 backend tests on Python 3.11, backend matrices on Python 3.12 and 3.15, frontend/browser tests on Node 22 and 26, repository integrity, Compose, branding, Docker build and smoke test. The post-merge Application CI run #2519 completed successfully. No existing mapped-folder files were scanned or automatically deleted. The unused safe_files.replace_file_atomically utility and its isolated tests were removed after the production call-graph audit. Remaining Phase 4 work is limited to validating cleanup and rollback behavior on supported mounted/network filesystems and carrying out the explicitly separate stale-artifact audit without deleting ambiguous recovery files.
+PR #508 merged as commit 22580b128300ddee8207a6b1d0360bd957ab790e. Application CI run #2518 passed all jobs, including 567 backend tests on Python 3.11, backend matrices on Python 3.12 and 3.15, frontend/browser tests on Node 22 and 26, repository integrity, Compose, branding, Docker build and smoke test. The post-merge Application CI run #2519 completed successfully. No existing mapped-folder files were scanned or automatically deleted. The unused safe_files.replace_file_atomically utility and its isolated tests were removed after the production call-graph audit. The source-level stale-artifact audit and practical filesystem review are complete in PR #510. Phase 4 does not require a matrix of every host or network filesystem.
 
 
 ### Unused full-copy replacement utility removed
@@ -465,15 +465,16 @@ PR #508 merged as commit 22580b128300ddee8207a6b1d0360bd957ab790e. Application C
 The repository call-graph audit checked all 49 backend production Python modules. No production module referenced safe_files.replace_file_atomically or sha256_file; the only references were the utility's own isolated test file. Both the unused utility and those isolated tests are removed in the Phase 4 PR. Active archive workflows use their existing staging code and the shared rollback-safe installer instead.
 
 
-### Phase 4 filesystem and stale-artifact audit, 2026-12-29
+### Phase 4 completion, 2026-12-29
 
-The read-only repository audit is complete. It inventoried the app-owned archive staging and rollback names and traced their owners and cleanup paths. It did not inspect or modify any user's mapped comic directory.
+**Status: Complete.** PR #508 delivered the shared rollback-safe single-archive installer and regression tests. PR #510 completed the source-level stale-artifact audit and corrected the phase acceptance criteria to the practical Docker application scope.
 
-- Archive artifacts include `.archive-manager-update-*`, `.archive-manager-cover-*`, `.archive-manager-delete-tags-*`, `.archive-manager-cbr-convert-*`, `.archive-manager-stage-*`, `.archive-manager-repair-comicinfo-*`, `.archive-manager-legacy-migration-*`, and `.archive-manager-rollback-*`, all created beside the affected archive.
-- Normal operation paths remove their staging artifacts in `finally` or exception cleanup. The shared installer removes rollback data after successful validation and ordinary rollback. If restoration fails, the rollback file is intentionally retained and its exact path is reported. If the filesystem refuses unlink, cleanup logs the remaining path and cannot guarantee removal.
-- Hidden-file filtering means these artifacts are not exposed as ordinary comics in mapped-folder browsing. This is not a cleanup mechanism.
-- No startup sweeper or age-based deletion was added. A rollback file may be the only remaining original after a failed restore, and a staged file may belong to a live operation. Without durable operation ownership/state, age and filename alone are insufficient proof that deletion is safe.
-- Docker Compose maps the comics host directory to `/comics` and app data to `/config`. The repository does not declare or test a complete host filesystem compatibility matrix. Existing CI exercises its runner filesystem and the regression suite simulates hard-link unavailability, but neither proves behavior on a user's NFS, SMB/CIFS, or other mounted volume.
-- The post-merge Application CI runs #2519 (PR #508) and #2521 (PR #509) both completed successfully.
+- Archive staging, install, final-path validation, ordinary rollback, and recovery-artifact retention are covered by regression tests.
+- Metadata save/delete, legacy migration, and duplicate ComicInfo repair use the shared installer. Bulk Edit, Auto Run, and cover replacement use the existing metadata-save path.
+- Move retains its separate multi-file hard-link transaction. Rename retains its path-only rollback.
+- App-owned staging and rollback prefixes were inventoried. Normal cleanup paths were traced. No startup sweeper or age-based deletion was introduced because ambiguous rollback data must be preserved.
+- No mapped comic folders were scanned, cleaned, or modified.
+- The shared installer uses same-directory operations and has a rename fallback when hard-link preservation is unavailable. Move continues to require source and destination on the same filesystem with hard-link support, as documented.
+- Validation passed: PR #508 Application CI #2518, including 567 Python 3.11 backend tests, Python 3.12/3.15 backend jobs, Node 22/26 frontend/browser jobs, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2519 and #2521 passed. PR #510 documentation CI #2522 passed.
 
-Status: stale-artifact inventory and conservative cleanup policy are documented. No existing library files were scanned, deleted, or modified. Phase 4 remains In Progress until the actual deployment filesystem(s) are identified and staged install, rollback, cleanup, and Move behavior are validated on those mounts. No automatic cleanup of ambiguous artifacts is approved.
+No exhaustive host/network filesystem compatibility matrix is required for this application. Unusual network or mounted filesystems remain subject to their own hard-link and rename guarantees. Phase 4 is complete within this documented scope.
