@@ -1121,6 +1121,10 @@ test("Bulk Edit locks workspace navigation during its archive writes", async ({ 
   await expect(workspaceShell).toBeVisible();
   await expect(workspaceShell.locator(".workspace-shell__panel")).toHaveCount(1);
   await expect(workspaceShell.locator(".workspace-shell__navigation")).toHaveCount(0);
+  await expect.poll(() => workspaceShell.locator(".workspace-shell__panel").evaluate(
+    (panel, root) => panel.getBoundingClientRect().width / root.getBoundingClientRect().width,
+    workspaceShell,
+  )).toBeGreaterThan(0.9);
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input[type="checkbox"]').check();
   await editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" }).locator('input:not([type="checkbox"])').fill("Updated title");
   await clickWorkspaceOption(page, "Start");
