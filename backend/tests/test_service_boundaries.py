@@ -8,6 +8,7 @@ SERVICE_MODULES = (
     "services/application_errors.py",
     "services/auto_run_processor.py",
     "services/cache_store.py",
+    "services/cache.py",
     "services/comic_inspection.py",
     "services/identification_engine.py",
     "services/mapped_paths.py",

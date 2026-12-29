@@ -150,7 +150,7 @@ The separate `POST /inspect` upload endpoint in `api/comics.py` is not the prima
 | `services/comicvine_notes.py`, `identification_history.py` | Read saved ComicVine IDs/provenance and retain confirmed series history |
 | `services/auto_run_processor.py` | Backend Auto Run pipeline using service-layer inspection, identification, metadata comparison, and save operations; it does not import API routes |
 | `services/job_store.py`, `job_worker.py` | SQLite job persistence, claiming, recovery, sequential processing, and retention |
-| `services/cache_store.py`, `discovery_store.py` | Persistent provider/cover cache and short-lived directory snapshots |
+| `services/cache.py`, `cache_store.py`, `discovery_store.py` | Shared cache instance, SQLite cache implementation, and short-lived directory snapshots |
 | `services/app_settings.py`, `storage_paths.py` | SQLite-backed preferences and canonical persistent paths |
 
 ### Frontend module guide

@@ -26,8 +26,8 @@ from archive_manager.services.metadata_contract import metadata_field_contract
 from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
 from archive_manager.services.legacy_metadata import migrate_cbz_legacy_metadata
 from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
-from archive_manager.services.rename import rename_target as _rename_target, build_rename_preview as _build_rename_preview, rename_comics as _rename_comics
-from archive_manager.services.move import build_move_preview as _build_move_preview, move_comics as _move_comics
+from archive_manager.services.rename import _rename_target, _build_rename_preview, rename_comics as _rename_comics
+from archive_manager.services.move import _build_move_preview, move_comics as _move_comics
 
 
 router = APIRouter(prefix="/api", tags=["comics"])

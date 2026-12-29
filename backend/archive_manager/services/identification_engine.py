@@ -11,7 +11,7 @@ from typing import Any
 from archive_manager.services.application_errors import ApplicationError
 from pydantic import BaseModel, Field
 
-from archive_manager.services.cache_store import cache_store
+from archive_manager.services.cache import cache_store
 from archive_manager.services.candidate_ranking import (
     composite_series_title_match, infer_confirmed_publisher, infer_publication_format, rank_volume_candidates,
 )
