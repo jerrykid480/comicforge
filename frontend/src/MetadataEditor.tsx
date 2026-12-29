@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Copy, Eraser, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { normalizeProductNotes } from "./shared/productProvenance";
@@ -186,9 +186,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     return () => URL.revokeObjectURL(url);
   }, [replacementCover]);
 
-  // Install document-level paste and keyboard handlers before the open dialog
-  // can be interacted with, including immediately after reopening it.
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!replaceCoverOpen) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const handleKeyDown = (event: KeyboardEvent) => {

@@ -977,12 +977,16 @@ test("Replace Cover accepts modal-wide paste without focus and preserves browse 
   await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
   await expect(reopened.locator(".modal-footer").getByText("No replacement selected")).toBeVisible();
   const unexpectedChooser = page.waitForEvent("filechooser", { timeout: 300 }).then(() => true).catch(() => false);
-  await page.evaluate(() => {
+  const pasteHandled = await page.evaluate(() => {
     const transfer = new DataTransfer();
     transfer.items.add(new File(["pasted immediately"], "pasted-immediately.png", { type: "image/png" }));
-    document.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: transfer }));
+    const pasteEvent = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(pasteEvent, "clipboardData", { value: transfer });
+    document.dispatchEvent(pasteEvent);
+    return pasteEvent.defaultPrevented;
   });
   expect(await unexpectedChooser).toBe(false);
+  expect(pasteHandled).toBe(true);
   await expect(reopened.getByText("Selected: pasted-immediately.png")).toBeVisible();
   await page.evaluate(() => {
     const target = document.querySelector(".replace-cover-dropzone");
