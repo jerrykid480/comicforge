@@ -12,7 +12,7 @@ The demo is self-contained in `index.html`. CSS, JavaScript, fictional sample da
 
 - **Edit is the starting workspace.** There is no separate Home or Library workspace.
 - **Identify is linked to Edit.** It opens in the context of one selected comic and returns a pending sample proposal to Edit. Accepting a sample match does not write to an archive.
-- **The file list is persistent on wide screens** and becomes a slide-out drawer on narrow screens. Open files and Open dir use the same mapped-directory sample picker. Edit selects one comic; Auto Run, Bulk Edit, Rename, and Move support multi-selection. Batch workspaces include Select All and Clear Selection.
+- **The file list is persistent on wide screens** and becomes a slide-out drawer on narrow screens. Open files and Open dir use the same mapped-directory sample picker. Edit selects one comic; Auto Run, Bulk Edit, Rename, and Move support multi-selection. Batch workspaces include Select All and Clear Selection, with a 500-comic selection cap.
 - **Edit and Bulk Edit use five metadata groups.** Issue, Credits, Story & Content, Notes & Sources, and Technical & Pages are represented in the demo. Production's Bulk Edit obtains its own group definitions from the backend metadata contract and omits read-only/non-bulk fields.
 - **Auto Run and Identify use two workspace panels in production.** The standalone prototype currently represents these as sample content and does not reproduce the complete production lifecycle.
 - **Rename and Move** show sample filename/destination workflows. Their real production validation, settings persistence, archive operations, and path synchronization are not performed by the demo.
