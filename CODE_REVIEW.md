@@ -989,7 +989,7 @@ New tests cover successful stage/rollback cleanup, final validation rollback, un
 ### Remaining audit and verification
 
 - The full test suite and CI have not yet been run for this branch.
-- Verify the complete repository call graph for safe_files.replace_file_atomically. The utility has tests and copies the staged archive into another full-size temporary file, but this PR does not use it. It is not removed until all production references are conclusively checked.
+- Completed: scanned all 49 backend production Python modules for safe_files, replace_file_atomically, and sha256_file. No production references existed; references were limited to safe_files.py and its isolated test file. Removed both in this PR. The utility copied the staged archive into another full-size temporary file before replacement, so retaining it would preserve an unused source of avoidable disk I/O.
 - Cleanup failure from the OS is logged with the remaining artifact path. It is not safe to claim that a file can always be removed when the filesystem refuses unlink.
 - No mapped library folders are scanned or cleaned. No ambiguous hidden or recovery files are automatically deleted.
 - Filesystem behavior on network/mounted filesystems must be validated in CI or supported deployment environments; the rename fallback is included for filesystems without hard-link support.
