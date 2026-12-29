@@ -195,7 +195,7 @@ The initial wide-layout threshold is 760 CSS pixels. It is a shared starting poi
 - Touch swipes require a predominantly horizontal gesture and ignore interactive controls and elements marked `data-workspace-no-swipe`. CSS uses `touch-action: pan-y` so vertical scrolling remains native.
 - Reduced-motion preference is respected; the shell does not require animation to change panels.
 
-The shell is intentionally not wired into `App.tsx` in Phase 2. Existing workspaces continue using their production implementation until each migration phase extracts and registers its real React components. This avoids introducing placeholder components or moving API/job/archive behavior into the shell.
+The shell was intentionally introduced without replacing existing workspaces in Phase 2. Phase 3 now integrates it into Auto Run's started and completed states through `AutoRunModal`; the pre-run configuration remains unchanged. Identify, Edit, Bulk Edit, Rename, and Move continue using their existing production rendering until their own components are extracted and registered. This avoids placeholder components and keeps API/job/archive behavior out of the shell.
 
 ### Phase 2 verification
 
@@ -246,7 +246,7 @@ These are real React components under `frontend/src/workspaces/autoRun/component
 - [x] Add the shared header/panel shell with ResizeObserver container measurement.
 - [x] Add persistent mounted panel trees, panel-local scroll, labeled panel controls, keyboard behavior, swipe handling, and reduced-motion support.
 - [x] Add configuration validation and isolated shell tests.
-- [x] Keep the shell independent of existing workflow content until each migration phase.
+- [x] Keep workflow controllers and domain behavior outside the shell; register real React display components incrementally.
 
 ### Phase 3: Auto Run pilot (implemented, PR under review)
 - [x] Extract `current-comic`, `identification-stages`, and `activity` as independently registered React display units.
