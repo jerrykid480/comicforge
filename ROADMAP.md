@@ -389,4 +389,4 @@ The approved rebuild direction uses `mockups/site` as the presentation and panel
 - [ ] Verify every rebuild with desktop/mobile and container-width regressions, state lifetime, API/workflow tests, repository integrity, and same-PR project documentation.
 
 
-**Identify rebuild sequence:** Complete the two-panel composition and display components, verify Series/Issue/Final Review interactions, then audit and remove obsolete Identify-only presentation wrappers and CSS. Keep the three-stage workflow inside panel two. Do not move ComicVine requests, cancellation/session identity, proposal ownership, or archive writes into display components.
+**Identify rebuild sequence:** Complete the two-panel composition and display components, verify Series/Issue/Final Review interactions, remove obsolete Identify-only CSS after repository-wide reference checks (completed in PR #484), then verify the final workspace. Keep the three-stage workflow inside panel two. Do not move ComicVine requests, cancellation/session identity, proposal ownership, or archive writes into display components.
