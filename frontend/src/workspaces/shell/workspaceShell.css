@@ -82,6 +82,10 @@
   touch-action: pan-y;
 }
 
+.workspace-shell[data-panel-count="1"] .workspace-shell__panel-viewport {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .workspace-shell[data-layout="narrow"] .workspace-shell__panel-viewport {
   grid-template-columns: minmax(0, 1fr);
 }
