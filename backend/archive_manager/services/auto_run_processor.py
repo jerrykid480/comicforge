@@ -4,13 +4,13 @@ from __future__ import annotations
 import re
 from typing import Any, Callable
 
-from fastapi import HTTPException
 
-from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
-from archive_manager.api.providers import (
+from archive_manager.services.comic_inspection import inspect_mapped_comics
+from archive_manager.services.identification_engine import (
     IssueMetadataRequest, VolumeIssueSearchRequest, VolumeSearchRequest,
     _build_volume_search_query, get_issue_metadata, search_volume_issues, search_volumes,
 )
+from archive_manager.services.application_errors import ApplicationError
 from archive_manager.services.identification_workflow import (
     build_identified_metadata, resolve_cross_volume_identification, select_issue, select_series,
 )
@@ -64,7 +64,7 @@ def _process_auto_run_item(
                     "status": "failed",
                     "error": "The comic changed after Auto Run was queued. No changes were made.",
                 }
-        inspection_result = inspect_mapped_comics(InspectMappedRequest(paths=[path]))
+        inspection_result = inspect_mapped_comics([path])
         inspected = inspection_result.get("results", [{}])[0]
         if not inspected.get("ok"):
             return {"status": "failed", "error": inspected.get("error") or "Comic inspection failed.",
@@ -213,7 +213,7 @@ def _process_auto_run_item(
         log("Saving metadata to the comic archive.")
         try:
             saved = save_comic_metadata(path, updates, proposed_series_year)
-        except HTTPException:
+        except ApplicationError:
             raise
     if not saved.get("inspection"):
         raise RuntimeError("Save completed without returning the updated inspection.")

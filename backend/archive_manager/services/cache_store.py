@@ -210,3 +210,7 @@ class CacheStore:
                 con.execute("PRAGMA incremental_vacuum(200)")
                 con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             return count
+
+
+# Shared application cache instance used by API routes and background services.
+cache_store = CacheStore()

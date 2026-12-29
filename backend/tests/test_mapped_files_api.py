@@ -9,6 +9,7 @@ import pytest
 
 from archive_manager.api.files import InspectMappedRequest, RenameFilesRequest
 from archive_manager.api import files as files_api
+from archive_manager.services import comic_inspection
 from archive_manager.services import storage_paths
 from archive_manager.api.settings import settings_store
 from archive_manager.services.app_settings import AppSettingsStore
@@ -98,7 +99,7 @@ def test_unexpected_inspection_error_does_not_abort_mapped_batch(tmp_path: Path,
             raise RuntimeError("simulated unexpected archive inspection failure")
         return original_inspect_cbz(stream, source_name, **kwargs)
 
-    monkeypatch.setattr(files_api, "inspect_cbz", inspect_with_one_unexpected_failure)
+    monkeypatch.setattr(comic_inspection, "inspect_cbz", inspect_with_one_unexpected_failure)
     response = client.post(
         "/api/comics/inspect-mapped",
         json={"paths": [broken.name, good.name]},

@@ -1035,3 +1035,20 @@ Regression coverage verifies startup does not request the missed-completion endp
 ## Python CI runtime alignment, 2026-12-29
 
 The backend test suite now runs once on Python 3.15, matching the Docker runtime (`python:3.15-slim-trixie`). Python 3.11 and 3.12 backend matrix legs were removed. The branding JSON validation job also uses Python 3.15. Node 22 and 26 frontend jobs, the full-stack integration test, and all other CI validation remain unchanged. The package metadata declaration `requires-python = ">=3.11"` was intentionally left unchanged; CI coverage is now explicitly focused on the deployed application runtime rather than claiming tested compatibility across that broader install range.
+
+
+## Phase 5 service/API layering, 2026-12-29
+
+**Status: Owner-approved, implementation in progress.** The current source audit confirmed that Auto Run imported request models and orchestration functions from `api/providers.py`, and mapped-comic inspection from `api/files.py`. Rename and Move preview/execution logic also lived in `api/files.py`. Service modules `mapped_paths.py` and `metadata_save.py` raised FastAPI `HTTPException` directly.
+
+The approved correction is a focused service-boundary extraction, not a general backend rewrite:
+
+- `services/identification_engine.py` owns ComicVine identification orchestration. `api/providers.py` retains request models, routes, and HTTP error mapping. Auto Run calls the engine directly.
+- `services/comic_inspection.py` owns mapped archive inspection and its existing legacy/duplicate metadata repair behavior. The API endpoint adapts its validated request; Auto Run calls the service directly.
+- `services/rename.py` and `services/move.py` own their respective previews, validation, filesystem operations, and operation-specific rollback. `api/files.py` remains the route and request-validation module.
+- `services/application_errors.py` provides framework-independent application errors. The FastAPI application maps those errors to the existing `{"detail": ...}` response shape and status code.
+- The shared cache instance is owned by the cache service module and imported by both API and service code.
+
+**Non-negotiable preservation:** Keep existing API paths, request validation, response bodies/statuses, ComicVine ranking and thresholds, saved-ID and cover verification, history writes, rate limiting and cache semantics, Auto Run job lifecycle/retry/persistence, archive-write locking, Rename rollback, Move's no-overwrite same-filesystem hard-link transaction, and Phase 4's separate single-archive transaction. Do not add a generic filesystem abstraction or change database schemas.
+
+Regression coverage includes direct service tests, API error translation, Auto Run imports staying outside the API layer, mapped inspection parity, and existing Rename/Move rollback tests. Full validation is pending the Phase 5 PR's GitHub Actions results.

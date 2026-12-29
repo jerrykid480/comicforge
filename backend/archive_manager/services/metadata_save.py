@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
 
-from fastapi import HTTPException
+from archive_manager.services.application_errors import ApplicationError
 
 from archive_manager.services.archive_transaction import ArchiveInstallError, install_staged_archive
 from archive_manager.services.cbz_writer import (
@@ -86,14 +86,14 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
     """Safely stage, validate, and install metadata for one mapped comic."""
     comic_path = safe_mapped_path(relative_path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
-        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
+        raise ApplicationError(status_code=400, detail="Select a CBZ or CBR file")
     if not stat.S_ISREG(comic_path.stat().st_mode):
-        raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
+        raise ApplicationError(status_code=400, detail="Selected comic is not a regular file")
 
     converting_cbr = comic_path.suffix.casefold() == ".cbr"
     destination_path = comic_path.with_suffix(".cbz") if converting_cbr else comic_path
     if converting_cbr and destination_path.exists():
-        raise HTTPException(
+        raise ApplicationError(
             status_code=409,
             detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.",
         )
@@ -107,10 +107,10 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
                 if converting_cbr else inspect_cbz(source_stream, comic_path.name)
             )
     except ArchiveInspectionError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise ApplicationError(status_code=422, detail=str(exc)) from exc
     had_comicinfo_xml = source_inspection.get("metadata_source") == "ComicInfo.xml"
     if replace_cover and (not replacement_cover or not source_inspection.get("cover_entry")):
-        raise HTTPException(status_code=422, detail="A valid replacement image and identifiable existing cover are required.")
+        raise ApplicationError(status_code=422, detail="A valid replacement image and identifiable existing cover are required.")
     complete_updates: dict[str, object | None] = {}
     for field, value in (source_inspection.get("metadata") or {}).items():
         if (
@@ -123,7 +123,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         if value is not None:
             complete_updates[field] = value
     if not complete_updates:
-        raise HTTPException(status_code=400, detail="No populated metadata fields are available to save")
+        raise ApplicationError(status_code=400, detail="No populated metadata fields are available to save")
     updates = complete_updates
 
     descriptor, temporary_name = tempfile.mkstemp(
@@ -198,7 +198,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             try:
                 os.link(staged_path, destination_path)
             except FileExistsError as exc:
-                raise HTTPException(
+                raise ApplicationError(
                     status_code=409,
                     detail="A CBZ with this filename already exists. The original CBR was not changed.",
                 ) from exc
@@ -244,7 +244,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             "cover_replaced": replace_cover,
             "inspection": inspection,
         }
-    except HTTPException:
+    except ApplicationError:
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
@@ -253,15 +253,15 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise ApplicationError(status_code=422, detail=str(exc)) from exc
     except ArchiveInstallError as exc:
         staged_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise ApplicationError(status_code=500, detail=str(exc)) from exc
     except OSError as exc:
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
             destination_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail="Unable to safely save or convert the comic archive") from exc
+        raise ApplicationError(status_code=500, detail="Unable to safely save or convert the comic archive") from exc
     except Exception:
         staged_path.unlink(missing_ok=True)
         if installed_conversion_path:
@@ -276,13 +276,13 @@ def _delete_comicinfo(
     """Remove ComicInfo.xml transactionally, converting CBR archives to CBZ."""
     comic_path = safe_mapped_path(relative_path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
-        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
+        raise ApplicationError(status_code=400, detail="Select a CBZ or CBR file")
     if not stat.S_ISREG(comic_path.stat().st_mode):
-        raise HTTPException(status_code=400, detail="Selected comic is not a regular file")
+        raise ApplicationError(status_code=400, detail="Selected comic is not a regular file")
     converting_cbr = comic_path.suffix.casefold() == ".cbr"
     destination = comic_path.with_suffix(".cbz") if converting_cbr else comic_path
     if converting_cbr and destination.exists():
-        raise HTTPException(status_code=409, detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.")
+        raise ApplicationError(status_code=409, detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.")
     descriptor, temp_name = tempfile.mkstemp(prefix=".archive-manager-delete-tags-", suffix=".cbz", dir=comic_path.parent)
     os.close(descriptor)
     staged = Path(temp_name)
@@ -336,22 +336,22 @@ def _delete_comicinfo(
             "ok": True,
             "inspection": inspection,
         }
-    except HTTPException:
+    except ApplicationError:
         staged.unlink(missing_ok=True)
         if installed:
             destination.unlink(missing_ok=True)
         raise
     except ArchiveInstallError as exc:
         staged.unlink(missing_ok=True)
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise ApplicationError(status_code=500, detail=str(exc)) from exc
     except Exception as exc:
         staged.unlink(missing_ok=True)
         if installed:
             destination.unlink(missing_ok=True)
         if isinstance(exc, CBZWriteError):
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
+            raise ApplicationError(status_code=422, detail=str(exc)) from exc
         if isinstance(exc, OSError):
-            raise HTTPException(status_code=500, detail="Unable to safely delete ComicInfo.xml from the comic archive") from exc
+            raise ApplicationError(status_code=500, detail="Unable to safely delete ComicInfo.xml from the comic archive") from exc
         raise
 
 
