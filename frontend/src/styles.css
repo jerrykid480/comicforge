@@ -2150,3 +2150,39 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 .workspace-shell__component-slot > .workspace-move-panel { display:flex; width:100%; min-width:0; min-height:100%; flex:1 1 auto; flex-direction:column; }
 .workspace-shell__component-slot > .workspace-move-panel > .workspace-embedded-modal { display:flex; flex:1 1 auto; flex-direction:column; }
+
+
+/* Edit uses the shared single-panel shell while retaining its existing editor layout. */
+.metadata-panel.edit-metadata-panel {
+  min-height: 560px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+}
+.edit-workspace {
+  display: flex;
+  min-width: 0;
+  min-height: 560px;
+  height: 100%;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.edit-workspace > .workspace-shell {
+  min-height: 560px;
+}
+.edit-workspace .workspace-shell__panel-viewport {
+  padding: 0;
+}
+.edit-workspace .workspace-shell__panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.edit-workspace .workspace-shell__panel-content {
+  overflow: auto;
+}
+.edit-workspace .workspace-shell__component-list {
+  min-height: 100%;
+  padding: 0;
+}
