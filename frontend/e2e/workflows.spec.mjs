@@ -2194,8 +2194,22 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("region", { name: "FILE MANAGEMENT" })).toHaveCount(1);
   await expect(page.locator(".mobile-file-drawer-backdrop")).toBeVisible();
 
-  await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
+  const drawer = page.locator(".selected-files-panel");
+  const handle = page.locator(".mobile-file-drawer-handle");
+  await expect.poll(async () => {
+    const drawerBox = await drawer.boundingBox();
+    const handleBox = await handle.boundingBox();
+    return drawerBox && handleBox
+      ? Math.abs(handleBox.x + handleBox.width / 2 - drawerBox.x - drawerBox.width)
+      : Number.POSITIVE_INFINITY;
+  }).toBeLessThan(2);
+
+  await handle.click();
   await expect(page.getByRole("region", { name: "FILE MANAGEMENT" })).toBeVisible();
   await expect(page.locator(".selected-files-panel")).toBeHidden();
+  await expect.poll(async () => {
+    const handleBox = await handle.boundingBox();
+    return handleBox ? Math.abs(handleBox.x + handleBox.width / 2) : Number.POSITIVE_INFINITY;
+  }).toBeLessThan(2);
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
