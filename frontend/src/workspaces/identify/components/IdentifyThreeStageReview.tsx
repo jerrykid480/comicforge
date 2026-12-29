@@ -52,6 +52,7 @@ export default function IdentifyThreeStageReview({
                       <div className="issue-browser-list" role="listbox" aria-label="Issues in selected series">
                         {issueCandidates.map((candidate) => {
                           const issue = candidate.issue;
+                          const issueCover = issue.image?.medium_url ?? issue.image?.small_url ?? issue.image?.thumb_url;
                           const selected = selectedIssue?.id === issue.id;
                           return <button
                             key={issue.id}
@@ -61,7 +62,7 @@ export default function IdentifyThreeStageReview({
                             className={"issue-browser-item" + (selected ? " selected" : "")}
                             onClick={() => setSelectedIssue(issue)}
                           >
-                            <img src={issue.image?.medium_url ?? issue.image?.small_url ?? issue.image?.thumb_url ?? ""} alt={"Cover for issue " + (issue.issue_number ?? "unknown")} />
+                            {issueCover ? <img loading="lazy" src={issueCover} alt={"Cover for issue " + (issue.issue_number ?? "unknown")} /> : <span className="issue-cover-placeholder">No cover</span>}
                             <strong>#{issue.issue_number ?? "?"}</strong>
                             <span>{issue.name || "Untitled issue"}</span>
                             <small>{issue.cover_date ?? "Date unknown"}</small>
@@ -84,14 +85,14 @@ export default function IdentifyThreeStageReview({
                     </div> : <p className="muted">{selectedVolume ? (identifyBusy ? "Loading all issues from this series..." : "No issue records are available for this series.") : "Select a series above to continue."}</p>}
                   </>}
                   {identifyStage === "review" && selectedIssue && selectedVolume && <>
-                    <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Final Review</h3><span>Compare the local and ComicVine covers before using this match.</span></div></div>
+                    <div className="identify-stage-heading"><div><p className="eyebrow">STEP 3</p><h3>Final Review</h3><span>Compare the local and ComicVine covers before accepting this match.</span></div></div>
                     <div className="review-cover-pair"><div><span>Your comic</span><img src={activeResult ? "/api/comics/cover-preview?path=" + encodeURIComponent(activeResult.path) + "&v=" + coverPreviewRevision : ""} alt="Local comic cover" /></div><div><span>ComicVine candidate</span><img src={selectedIssue.image?.medium_url ?? selectedIssue.image?.small_url ?? selectedIssue.image?.thumb_url ?? ""} alt="Selected ComicVine issue cover" /></div></div>
                     <div className="review-match-facts"><strong>{selectedVolume.name} #{selectedIssue.issue_number ?? "?"}</strong><span>{selectedVolume.publisher?.name ?? selectedVolume.publisher ?? "Publisher unknown"} · {selectedIssue.cover_date ?? "Date unknown"}</span><span>Volume ID {selectedVolume.id} · Issue ID {selectedIssue.id}</span></div>
                     <p className="review-safety-note">This adds a proposal to the workspace only. The comic archive is not modified.</p>
                   </>}
                 </div>
                 <footer className="identify-footer">
-                  <span>{identifyStage === "series" ? (normalizedSeriesFilterQuery ? filteredSeriesCandidates.length + " of " + seriesCandidates.length + " series candidates" : seriesCandidates.length + " series candidates") : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : "Ready to propose issue ID " + selectedIssue?.id}</span>
+                  <span>{identifyStage === "series" ? (normalizedSeriesFilterQuery ? filteredSeriesCandidates.length + " of " + seriesCandidates.length + " series candidates" : seriesCandidates.length + " series candidates") : identifyStage === "issues" ? issueCandidates.length + " issue candidates in selected series" : "Ready to accept issue ID " + selectedIssue?.id}</span>
                   {identifyStage === "issues" && <button className="secondary-button" onClick={() => setIdentifyStage("series")}>Back to series</button>}
                   {identifyStage === "review" && <button className="secondary-button" onClick={() => setIdentifyStage("issues")}>Back to issues</button>}
                   {identifyStage === "issues" && <button className="primary-button" disabled={!selectedIssue} onClick={() => setIdentifyStage("review")}>Review match</button>}
