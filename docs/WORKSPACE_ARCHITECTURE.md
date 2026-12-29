@@ -3,14 +3,14 @@
 **Status:** Production workspace migration in progress  
 **Baseline:** Phase 1 discovery at `573682dfe023ac96ce6ea73432f71c8142714869`  
 **Scope:** Production React workspace composition, reusable display components, responsive panel shell, state ownership, migration sequence, and regression strategy.  
-**Implementation status:** Phase 1 architecture and Phase 2 shell foundation are merged. Phase 3 Auto Run and Phase 4 Identify are merged and post-merge verified. Phase 5 Bulk Edit is being migrated; Rename, Move, and Edit remain pending.
+**Implementation status:** Phase 1 architecture and Phase 2 shell foundation are merged. Phase 3 Auto Run and Phase 4 Identify are merged and post-merge verified. Phase 5 Bulk Edit is merged and post-merge verified by Application CI run #2296. Rename is being migrated in PR #476; Move and Edit remain pending.
 
 ## Executive finding
 
 ComicForge already has working workspace-specific UI and domain workflows, but it does not yet have a common production workspace component registry or a shared one/two-panel workspace shell.
 
 The current implementation is a hybrid:
-- `App.tsx` owns the main application layout, workspace navigation, selected-comic context, most Identify workflow state and rendering, Rename state and rendering, and integration callbacks.
+- `App.tsx` owns the main application layout, workspace navigation, selected-comic context, most Identify workflow state and rendering, Rename settings state and preview/apply orchestration, and integration callbacks; the registered `RenamePreviewDisplay` owns the Rename workspace presentation.
 - Auto Run, Bulk Edit, Move, Metadata Editor, and Activity Center have separate React component files, but each has different prop contracts and lifecycle responsibilities.
 - `.workspace-panel`, `.workspace-panel-heading`, and `.workspace-panel-content` are styling/layout primitives only.
 - The mockup has stable component and panel IDs and a composition editor, but its component definitions are static HTML demonstrations, not production React components.
@@ -271,8 +271,8 @@ These are real React components under `frontend/src/workspaces/autoRun/component
 
 ### Phase 5: Single-panel workflows
 Migrate one workspace at a time:
-1. **Bulk Edit, in progress:** Register the existing `BulkMetadataEditor` as `bulk-editor` through a typed adapter and render it with the shared one-panel shell. Preserve the backend metadata field contract, five internal tabs, selected checkboxes, checked-blank clearing confirmation, batch save, progress, per-file results, Activity notifications, and App callbacks. The workflow controller and API ownership remain in `BulkMetadataEditor`.
-2. Rename, preserving backend formatter/example/preview/apply, per-file overrides, and conflict validation.
+1. **Bulk Edit, merged and verified in PR #475:** The existing `BulkMetadataEditor` is registered as `bulk-editor` through a typed adapter and rendered with the shared one-panel shell. Its backend metadata field contract, five internal tabs, selected checkboxes, checked-blank clearing confirmation, batch save, progress, per-file results, Activity notifications, and App callbacks remain unchanged.
+2. **Rename, in progress in PR #476:** Register the existing Rename workspace presentation as `rename-preview` through a typed adapter and render it with the shared one-panel shell. Keep Rename settings state, preview/apply API orchestration, filename overrides, conflict validation, confirmation, Activity updates, selected-path synchronization, and archive path metadata updates in the existing App workflow. Preserve the format editor, token insertion, sample example, per-file editable preview rows, and status feedback.
 3. Move, preserving safe mapped-folder browsing, per-file destinations, backend preview/apply, confirmation and rollback behavior. Include the requested apply-to-all-matching-series option and immediate preview refresh when a directory is selected.
 4. Edit, preserving the full metadata contract, internal tabs, pending drafts, proposal selection, cover replacement, page metadata, tags, and save semantics.
 

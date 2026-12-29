@@ -2126,3 +2126,19 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   min-height: 0;
   flex: 1 1 auto;
 }
+
+
+/* Rename fills its registered single-panel workspace instead of the legacy direct modal slot. */
+.workspace-tool-content .workspace-rename-panel {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  position: static;
+  inset: auto;
+  padding: 0;
+  background: transparent;
+  align-items: stretch;
+  justify-content: stretch;
+}

@@ -10,7 +10,7 @@
     "test:e2e": "playwright test",
     "preview": "vite preview",
     "test:e2e:integration": "playwright test --config=playwright.integration.config.mjs",
-    "test:workspace": "tsc --ignoreConfig src/workspaces/workspaceTypes.ts src/workspaces/workspaceDefinitions.ts src/workspaces/workspaceComponentRegistry.ts --target ES2020 --module commonjs --outDir .test-build/workspace --rootDir src/workspaces --skipLibCheck --strict --esModuleInterop && node -e \"require('node:fs').writeFileSync('.test-build/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests/workspaceDefinitions.test.cjs",
+    "test:workspace": "tsc --ignoreConfig src/workspaces/workspaceTypes.ts src/workspaces/workspaceDefinitions.ts src/workspaces/workspaceComponentRegistry.ts src/workspaces/rename/types.ts --target ES2020 --module commonjs --outDir .test-build/workspace --rootDir src/workspaces --skipLibCheck --strict --esModuleInterop && node -e \"require('node:fs').writeFileSync('.test-build/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests/workspaceDefinitions.test.cjs",
     "test:e2e:workspace": "playwright test --config=playwright.workspace.config.mjs"
   },
   "dependencies": {
