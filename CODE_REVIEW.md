@@ -97,13 +97,11 @@ As a result, two builds from the same source revision can resolve different comp
 
 **Recommendation:** Decide whether reproducible backend builds are a project requirement. If yes, introduce a generated lock or constraints file and make CI and Docker consume the same resolved runtime dependency set. Keep Dependabot able to update that file. Do not hand-pin arbitrary versions without checking Python 3.15 wheel availability and the supported Python matrix.
 
-### 8. One cover-extraction docstring no longer describes identification behavior
+### 8. Cover-extraction docstring no longer describes identification behavior
 
-**Priority: Low**
+**Status: Resolved.**
 
-The docstring for `extract_cover_image_bytes()` says the first eight archive pages are available for identification's expanded pass. Current ComicVine identification calls it with `page_index=0` and hashes the ComicInfo-aware front cover only, as required by the accepted decision and PR #405. Nonzero page selection remains used by archive preview tests and should not be removed just to correct this wording.
-
-**Recommendation:** Correct the docstring to distinguish general page preview support from ComicVine identification, which uses only the selected front cover. Preserve the preview API behavior.
+Updated the `extract_cover_image_bytes()` docstring to state that the first eight ordered image pages are available for preview selection, while ComicVine identification requests only `page_index=0` and hashes the ComicInfo-aware front cover. Existing nonzero page-selection behavior and preview tests are preserved.
 
 ## Review conclusions
 
