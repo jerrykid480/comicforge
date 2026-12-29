@@ -260,11 +260,14 @@ These are real React components under `frontend/src/workspaces/autoRun/component
 - [ ] Complete CI review and merge the Auto Run pilot.
 
 
-### Phase 4: Identify
-- Extract `identify-current-comic`, `identify-activity`, and `identify-three-stage-review`.
-- Define explicit typed props for the selected archive, activity, candidates, stage transitions, pending proposal, cancellation, and acceptance callbacks.
-- Preserve request abort/session identity safeguards, provider rate waits, candidate evidence, cover presentation, and confirmed-series history rules.
-- Keep Series, Issues, and Final Review inside the third component. Do not add a third workspace panel.
+### Phase 4: Identify (production migration implemented, PR validation pending)
+- [x] Register `identify-current-comic`, `identify-activity`, and `identify-three-stage-review` as independent React display units.
+- [x] Render Identify through the shared responsive workspace shell using the agreed two-panel composition.
+- [x] Keep the existing App-owned Identify session, request cancellation/session identity, provider polling, proposal state, and acceptance callbacks.
+- [x] Keep Series, Issues, and Final Review inside the review component. Preserve series evidence, candidate covers, issue cover preview, and local-versus-ComicVine Final Review.
+- [x] Start narrow layouts on the review panel and allow navigation to the Current Comic and Activity panel.
+- [x] Prevent the legacy selected-comic swipe handler from competing with workspace panel swipes.
+- [ ] Complete regression review and required CI before merge.
 
 ### Phase 5: Single-panel workflows
 Migrate one workspace at a time:
