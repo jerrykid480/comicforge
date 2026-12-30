@@ -284,6 +284,22 @@ def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) 
         assert archive.read("001.jpg") == b"page"
 
 
+def test_save_rejects_partial_metadata_payloads(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "partial-update.cbz"
+    make_cbz(source)
+    original = source.read_bytes()
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/save-metadata", json={
+        "path": source.name,
+        "updates": {"series": "New Series"},
+    })
+
+    assert response.status_code == 422
+    assert "Complete editor metadata is required" in response.json()["detail"]
+    assert source.read_bytes() == original
+
+
 def test_save_uses_complete_editor_state_without_reading_source_xml(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "legacy-duplicate-writer.cbz"
     with ZipFile(source, "w", ZIP_DEFLATED) as archive:
