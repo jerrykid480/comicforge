@@ -1702,6 +1702,7 @@ test("Rename workspace formatting is temporary and does not change saved default
   const state = await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Rename");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.getByRole("button", { name: "Open filename formatter" }).click();
 
   const formatter = page.getByRole("dialog", { name: "Filename formatter" });
