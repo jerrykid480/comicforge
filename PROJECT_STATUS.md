@@ -560,3 +560,8 @@ The first implementation slice is in branch `unified-comic-record-phase-1-pages`
 - Removed the frontend's duplicate page normalizer and its fallback that fabricated Story records from archive image filenames. Missing Pages now display no page metadata rows and remain `null` on unrelated saves.
 - Added backend unit/API regressions and a browser regression for absent Pages.
 - CI verification is pending. The rest of Phase 1 scalar normalization and the unified record/workspace migration have not yet been implemented.
+
+
+## Unified comic record migration, Phase 1 scalar normalization
+
+The scalar-normalization follow-up adds one backend `normalize_comicinfo_metadata()` boundary on top of the Pages canonicalizer merged in PR #535. XML inspection, fresh XML serialization, and post-write verification now normalize scalar values consistently. Numeric formatting is canonicalized for constrained integer fields, blank values become null, enum and decimal constraints are validated, Issue Number remains text, and meaningful zero values are preserved. Regression coverage includes inspection, serializer, verifier, idempotence, and invalid values. The per-comic record migration remains the next implementation phase.

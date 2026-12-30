@@ -89,19 +89,25 @@ def read_comicinfo_xml(xml_bytes: bytes) -> dict[str, object]:
     for child in root:
         tag = _local_name(child.tag).casefold()
         if tag == "pages":
-            values["pages"] = normalize_comicinfo_pages(_parse_pages(child))
+            values["pages"] = _parse_pages(child)
             continue
         field = by_tag.get(tag)
         if field:
             value = "".join(child.itertext()).strip()
             values[field] = value or None
-    return values
+    normalized = normalize_comicinfo_metadata(values)
+    for field, tag_name in READ_ONLY_EXTENSION_TAGS.items():
+        if field in values:
+            normalized[field] = values[field]
+    return normalized
 
 
 def _validate_scalar(field: str, value: object) -> str:
     if not isinstance(value, (str, int, float, Decimal)):
         raise ComicInfoXmlError(f"ComicInfo field {field} must be a string or number")
-    text = str(value)
+    if isinstance(value, bool):
+        raise ComicInfoXmlError(f"ComicInfo field {field} must be a string or number")
+    text = str(value).strip()
     numeric_rule = NUMERIC_RULES.get(field)
     if numeric_rule:
         try:
@@ -127,6 +133,31 @@ def _validate_scalar(field: str, value: object) -> str:
         if max(0, -rating.as_tuple().exponent) > decimal_rule["max_decimal_places"]:
             raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must have at most {decimal_rule['max_decimal_places']} decimals")
     return text
+
+
+def normalize_comicinfo_metadata(value: object) -> dict[str, object | None]:
+    """Return supported ComicInfo values in their canonical application form.
+
+    Inspection, serialization, and save verification use this same boundary so
+    numeric formatting, blank values, enums, and page records have identical
+    semantics throughout the metadata lifecycle.
+    """
+    if not isinstance(value, dict):
+        raise ComicInfoXmlError("ComicInfo metadata must be an object")
+    known_fields = set(FIELD_TAGS) | {"pages"}
+    unsupported = set(value) - known_fields
+    if unsupported:
+        raise ComicInfoXmlError(f"Unsupported ComicInfo field: {sorted(unsupported)[0]}")
+
+    normalized: dict[str, object | None] = {}
+    for field, raw_value in value.items():
+        if field == "pages":
+            normalized[field] = None if raw_value is None else normalize_comicinfo_pages(raw_value)
+        elif raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
+            normalized[field] = None
+        else:
+            normalized[field] = _validate_scalar(field, raw_value)
+    return normalized
 
 
 def normalize_comicinfo_pages(value: object) -> list[dict[str, object]]:
@@ -185,26 +216,19 @@ def serialize_comicinfo_xml(metadata: dict[str, object | None]) -> bytes:
     merges an existing ComicInfo.xml document. Missing, None, and blank scalar
     values are omitted from the newly generated document.
     """
-    known_fields = set(FIELD_TAGS) | {"pages"}
-    unsupported = set(metadata) - known_fields
-    if unsupported:
-        raise ComicInfoXmlError(f"Unsupported ComicInfo field: {sorted(unsupported)[0]}")
-
+    normalized = normalize_comicinfo_metadata(metadata)
     root = StdElementTree.Element("ComicInfo")
 
     for field, tag_name in FIELD_TAGS.items():
-        value = metadata.get(field)
+        value = normalized.get(field)
         if value is None or (isinstance(value, str) and not value.strip()):
             continue
         element = StdElementTree.Element(tag_name)
-        text = _validate_scalar(field, value)
-        element.text = text if text else None
+        element.text = str(value) if value else None
         root.append(element)
 
-    pages_value = metadata.get("pages")
-    if pages_value is not None:
-        pages = normalize_comicinfo_pages(pages_value)
-        if pages:
+    pages = normalized.get("pages")
+    if isinstance(pages, list) and pages:
             pages_element = StdElementTree.Element("Pages")
             for page in pages:
                 page_element = StdElementTree.Element("Page")

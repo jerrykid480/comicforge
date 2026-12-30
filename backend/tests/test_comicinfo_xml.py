@@ -1,12 +1,16 @@
+import zipfile
+
 import pytest
 from xml.etree import ElementTree as ET
 
 from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
+    normalize_comicinfo_metadata,
     normalize_comicinfo_pages,
     read_comicinfo_xml,
     serialize_comicinfo_xml,
 )
+from archive_manager.services.metadata_save import _verify_embedded_metadata
 
 
 def test_serializes_only_the_supplied_editor_fields() -> None:
@@ -345,3 +349,76 @@ def test_reader_accepts_legacy_page_attribute_casing() -> None:
         "ImageSize": "1234", "ImageWidth": "800", "ImageHeight": "1200",
         "Key": "front", "Bookmark": "Cover",
     }
+
+
+
+def test_scalar_metadata_normalization_is_shared_by_inspection_and_serialization() -> None:
+    raw = {
+        "series": "  Batman  ",
+        "issue_number": "001.50",
+        "year": "02024",
+        "month": "02",
+        "community_rating": "4.50",
+        "page_count": 0,
+        "writer": "  Frank Miller  ",
+        "pages": [{"image": 0, "type": " Story "}],
+    }
+    normalized = normalize_comicinfo_metadata(raw)
+    assert normalized == {
+        "series": "Batman",
+        "issue_number": "001.50",
+        "year": "2024",
+        "month": "2",
+        "community_rating": "4.50",
+        "page_count": "0",
+        "writer": "Frank Miller",
+        "pages": normalize_comicinfo_pages([{"image": 0, "type": " Story "}]),
+    }
+    assert normalize_comicinfo_metadata(normalized) == normalized
+
+
+def test_xml_inspection_returns_canonical_scalar_values() -> None:
+    xml = (
+        b"<ComicInfo><Series> Batman </Series><Number>001</Number>"
+        b"<Year>02024</Year><Month>02</Month><PageCount>0</PageCount>"
+        b"<CommunityRating>4.50</CommunityRating></ComicInfo>"
+    )
+    assert read_comicinfo_xml(xml) == {
+        "series": "Batman",
+        "issue_number": "001",
+        "year": "2024",
+        "month": "2",
+        "page_count": "0",
+        "community_rating": "4.50",
+    }
+
+
+def test_save_verification_compares_canonical_scalar_values(tmp_path) -> None:
+    archive_path = tmp_path / "canonical-values.cbz"
+    updates = {
+        "series": " Batman ",
+        "issue_number": "001",
+        "year": "02024",
+        "month": "02",
+        "page_count": 0,
+        "pages": None,
+    }
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("ComicInfo.xml", serialize_comicinfo_xml(updates))
+
+    _verify_embedded_metadata(
+        archive_path,
+        {"metadata_source": "ComicInfo.xml"},
+        updates,
+    )
+
+
+@pytest.mark.parametrize("field,value", [
+    ("year", True),
+    ("month", "13"),
+    ("community_rating", "5.001"),
+    ("black_and_white", "Maybe"),
+])
+def test_canonical_metadata_normalizer_rejects_invalid_scalar_values(field, value) -> None:
+    with pytest.raises(ComicInfoXmlError):
+        normalize_comicinfo_metadata({field: value})

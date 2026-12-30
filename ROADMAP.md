@@ -425,3 +425,10 @@ Detailed phases, current source findings, design constraints, deletion inventory
 **Implementation in progress, CI pending.** The current branch `unified-comic-record-phase-1-pages` adds one backend canonical Pages normalizer used by XML inspection, serialization, and post-write verification. It canonicalizes Type whitespace, omits empty Key and Bookmark attributes, and preserves false and zero. The frontend no longer invents Story page records from archive image filenames or runs a duplicate semantic page normalizer. Missing Pages remain absent/null unless the user explicitly edits the page list. Regression coverage includes backend normalization, API save verification, and a browser workflow proving archive image inventory does not become ComicInfo Pages.
 
 PR #533 was closed without merging. Its required empty-Type verification correction is included in this implementation. Remaining Phase 1 scalar normalization and Phases 2-6 are still outstanding.
+
+
+## Unified comic record migration, Phase 1 canonical metadata normalization
+
+**Pages normalization:** Complete in merged PR #535. One backend Pages normalizer is used by inspection, serialization, and save verification. Missing Pages remain absent, archive image names do not fabricate ComicInfo Page records, and XSD v2.0 defaults are canonicalized.
+
+**Scalar normalization:** Implemented in the current follow-up. One backend `normalize_comicinfo_metadata()` boundary handles scalar values and Pages for inspection, serialization, and post-write verification. It trims outer whitespace, treats blank scalar values as null, canonicalizes constrained integer values, validates enum and decimal rules, preserves Issue Number formatting, and retains meaningful false and zero values. The per-comic record, shared edit action, and shared frontend save orchestration remain outstanding phases.

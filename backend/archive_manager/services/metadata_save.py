@@ -29,7 +29,11 @@ from archive_manager.services.archive_entries import comicinfo_entries
 from archive_manager.services.comicvine_notes import extract_comicvine_volume_ids
 from archive_manager.services.identification_history import record_confirmation
 from archive_manager.services.archive_inspector import inspect_cbz
-from archive_manager.services.comicinfo_xml import MAX_COMICINFO_BYTES, normalize_comicinfo_pages, read_comicinfo_xml
+from archive_manager.services.comicinfo_xml import (
+    MAX_COMICINFO_BYTES,
+    normalize_comicinfo_metadata,
+    read_comicinfo_xml,
+)
 from archive_manager.services.metadata_contract import FIELD_TAGS
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
@@ -62,21 +66,24 @@ def _verify_embedded_metadata(
     except Exception as exc:
         raise CBZWriteError(f"Unable to verify embedded ComicInfo.xml: {exc}") from exc
 
-    for field, expected in updates.items():
+    try:
+        expected_values = normalize_comicinfo_metadata(updates)
+    except ValueError as exc:
+        raise CBZWriteError(f"Unable to normalize expected ComicInfo metadata: {exc}") from exc
+
+    for field, expected in expected_values.items():
         actual_value = actual.get(field)
         if expected is None or (isinstance(expected, str) and not expected.strip()):
             if actual_value not in (None, ""):
                 raise CBZWriteError(f"Saved ComicInfo.xml did not clear the {field} field")
             continue
         if isinstance(expected, list):
-            if field == "pages":
-                expected = normalize_comicinfo_pages(expected)
-                if not expected and actual_value is None:
-                    continue
+            if field == "pages" and not expected and actual_value is None:
+                continue
             if actual_value != expected:
                 raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
             continue
-        if str(actual_value or "").strip() != str(expected).strip():
+        if actual_value != expected:
             raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
 
 
