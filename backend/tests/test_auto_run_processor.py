@@ -217,7 +217,7 @@ def test_queued_fingerprint_is_checked_after_archive_write_lock_is_acquired(tmp_
         {
             "path": comic.name,
             "file_fingerprint": queued_fingerprint,
-            "snapshot": {"startingMetadata": {"series": "Batman"}},
+            "snapshot": {"startingMetadata": {"series": "Batman"}, "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": []}},
         },
     )
 
