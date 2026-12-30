@@ -311,58 +311,15 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     onOperationBusyChange?.("metadata-save", true);
     const activityId = startActivity(replacementCover ? "Save ComicInfo.xml + Replace Cover" : "Save ComicInfo.xml", "");
     setError(null);
-    let updates: Record<string, unknown> = metadataSource === "Filename"
-      ? Object.fromEntries(Object.entries(draft).filter(([, value]) => value.trim()))
-      : Object.fromEntries([
-        ...[...filenameDerivedFields].filter((field) => String(draft[field] ?? "").trim()).map((field) => [field, draft[field]]),
-        ...changedFields.map(([field, value]) => [field, value]),
-      ]);
-    if (pagesTouched) updates.pages = pages;
     try {
-      const comparisonUpdates = Object.fromEntries(
-        Object.entries(updates).filter(([field]) => field !== "pages"),
-      );
-      const comparisonResponse = await fetch("/api/comics/metadata-comparison", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          baseline: metadata ?? {},
-          updates: comparisonUpdates,
-          filename_derived_fields: metadataSource === "Filename"
-            ? Object.keys(comparisonUpdates)
-            : [...filenameDerivedFields],
-        }),
-      });
-      if (!comparisonResponse.ok) {
-        const payload = await comparisonResponse.json();
-        throw new Error(payload.detail ?? "Unable to compare ComicInfo metadata.");
-      }
-      const comparison = await comparisonResponse.json();
-      const authoritativeFields = new Set<string>([
-        ...(comparison.changed_fields ?? []),
-        ...(comparison.filename_fields_to_write ?? []),
-      ]);
-      updates = Object.fromEntries(Object.entries(updates).filter(([field]) =>
-        field === "pages" || authoritativeFields.has(field)
-      ));
-      // Serialize the complete field state, not just the fields changed in this
-      // session. This includes hidden fields and values in inactive tabs.
+      // The inspected editor fields are the complete source of truth. Do not
+      // compare them with source metadata or filter the save payload.
       const completeMetadata: Record<string, unknown> = Object.fromEntries(
         editableFields.map((field) => [field, draft[field] ?? ""]),
       );
       completeMetadata.page_count = metadata?.page_count ?? null;
       completeMetadata.pages = pagesTouched || Array.isArray(metadata?.pages) ? pages : null;
-      if (!Object.keys(updates).length && !replacementCover) {
-        finishActivity(activityId, "success", "No changes", "The backend found no meaningful metadata differences.");
-        suppressDraftSyncRef.current = true;
-        onDraftChange?.(null);
-        setDraft(Object.fromEntries(editableFields.map((field) => [
-          field, String(metadata?.[field] ?? ""),
-        ])));
-        setSelectedProposalFields(new Set());
-        setFilenameSuggestionsDismissed(metadataSource === "Filename");
-        return;
-      }
+
       let response: Response;
       if (replacementCover) {
         const form = new FormData();
@@ -371,41 +328,26 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         if (coverEntry) form.append("cover_entry", coverEntry);
         form.append("replacement_cover", replacementCover);
         if (seriesYear) form.append("series_year", seriesYear);
-        response = await fetch("/api/comics/save-metadata-with-cover?progress=true", {
+        response = await fetch("/api/comics/save-metadata-with-cover", {
           method: "POST",
           body: form,
         });
       } else {
-        response = await fetch("/api/comics/save-metadata?progress=true", {
+        response = await fetch("/api/comics/save-metadata", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ path, updates: completeMetadata, series_year: seriesYear ?? null }),
         });
       }
+
+      const payload = await response.json();
       if (!response.ok) {
-        const payload = await response.json();
         throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
       }
-      if (!response.body) throw new Error("The save response did not include progress data.");
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffered = "";
-      let payload: any = null;
-      while (true) {
-        const { value, done } = await reader.read();
-        buffered += decoder.decode(value ?? new Uint8Array(), { stream: !done });
-        const lines = buffered.split("\n");
-        buffered = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const event = JSON.parse(line);
-          if (event.type === "progress") { const percent = Number(event.percent); updateActivity(activityId, { progress: percent, message: "" }); }
-          else if (event.type === "error") throw new Error(event.detail ?? "Unable to save ComicInfo metadata.");
-          else if (event.type === "complete") payload = event.data;
-        }
-        if (done) break;
+      if (!payload.inspection) {
+        throw new Error("Save completed without returning the updated inspection.");
       }
-      if (!payload) throw new Error("The save ended without a completion result.");
+
       const actionLabel = payload.cover_replaced ? "Cover replaced · XML saved" : payload.xml_action === "created" ? "XML created" : "XML updated";
       finishActivity(
         activityId,
