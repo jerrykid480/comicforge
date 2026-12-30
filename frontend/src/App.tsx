@@ -659,9 +659,9 @@ function AppContent() {
     }));
   }
 
-  async function saveComicRecordById(recordId: string) {
+  async function saveComicRecordById(recordId: string, recordOverride?: ComicRecord) {
     const result = results.find((item) => item.record?.id === recordId);
-    const record = result?.record;
+    const record = recordOverride ?? result?.record;
     if (!record || !metadataFieldContract) throw new Error("The comic record or metadata field definitions are unavailable.");
     const updates = buildComicSavePayload(record, metadataFieldContract.fields);
     let response: Response;
@@ -1195,7 +1195,7 @@ function AppContent() {
     try {
       const payload = await fetchComicVineIssueMetadata({
         issue_id: Number(issue.id),
-        existing_metadata: activeResult?.inspection?.metadata ?? {},
+        existing_metadata: getIdentifyMetadata(activeResult),
         selected_volume: volume,
         selected_issue: issue,
       });
@@ -2774,8 +2774,8 @@ function AppContent() {
           onStartAvailabilityChange={setWorkspaceStartDisabled}
           onOperationBusyChange={handleWorkspaceOperationBusyChange}
           onApplyChanges={async (recordId, updates) => {
-            applyComicEditById(recordId, updates);
-            const saved = await saveComicRecordById(recordId);
+            const updatedRecord = applyComicEditById(recordId, updates);
+            const saved = await saveComicRecordById(recordId, updatedRecord);
             return {
               xmlAction: String(saved.payload.xml_action ?? "updated"),
               writeMethod: String(saved.payload.write_method ?? "Not reported"),
