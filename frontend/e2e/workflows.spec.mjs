@@ -745,6 +745,7 @@ test("Auto Run uses configuration and activity panels without duplicating select
   await expect(autoRun.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(autoRun.locator(".auto-run-file-row")).toHaveCount(0);
   await expect(autoRun.getByText(comicPath, { exact: true })).toHaveCount(0);
+  await autoRun.getByRole("button", { name: "Normal Run", exact: true }).click();
   const startButton = await workspaceOptionLocator(page, "Start");
   await expect(startButton).toBeEnabled();
   await expect(startButton).toHaveClass(/is-ready/);
@@ -783,7 +784,8 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
 
   const autoRun = page.getByRole("region", { name: "BATCH IDENTIFY" });
   await expect(autoRun).toBeVisible();
-  await autoRun.getByRole("button", { name: "Dry Run", exact: true }).click();
+  await expect(autoRun.getByRole("button", { name: "Dry Run", exact: true })).toHaveClass(/active/);
+  await expect(autoRun.getByRole("button", { name: "Normal Run", exact: true })).not.toHaveClass(/active/);
   await clickWorkspaceOption(page, "Start");
   await expect(autoRun.getByText("Run complete", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-summary")).toContainText("1 Changes");
