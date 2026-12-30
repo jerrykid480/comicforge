@@ -1172,7 +1172,7 @@ The detailed implementation sequence, lifecycle rules, canonical metadata rules,
 
 **Correction:**
 - One backend `normalize_comicinfo_pages()` function validates and canonicalizes the complete page list. XML inspection, serialization, and expected post-write verification use the same representation.
-- Type whitespace is collapsed before validation and serialization. Empty/whitespace-only Key and Bookmark values are omitted. False and zero are preserved.
+- Type whitespace is collapsed before validation and serialization. The canonical record applies the XSD defaults (Story, false, 0, and -1 dimensions), while the serializer omits default-valued attributes. Empty/whitespace-only Key and Bookmark values are omitted. False and zero remain semantically preserved.
 - The frontend no longer creates page records from archive image names or re-normalizes page metadata. An absent Pages element remains absent, and an unrelated save sends null rather than an empty or fabricated list.
 - Archive image names remain available for archive UI behavior.
 
