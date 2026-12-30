@@ -39,12 +39,13 @@ test("inspection creates one record with immutable baseline and mutable current 
 
 test("record IDs work when crypto.randomUUID is unavailable", () => {
   const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  let randomValue = 6;
   try {
     Object.defineProperty(globalThis, "crypto", {
       configurable: true,
       value: {
         getRandomValues(bytes) {
-          bytes.fill(7);
+          bytes.fill(++randomValue);
           return bytes;
         },
       },
