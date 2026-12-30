@@ -485,3 +485,8 @@ The approved responsive navigation is implemented in the frontend layer, not the
 ## Pending Edit draft indication
 
 Unsaved Metadata Editor drafts remain in the App's existing parent state keyed by comic path. The matching Selected Files row uses that state only for the green pending-save highlight, independent of the active comic and bulk selection. Edit does not display an Auto Run `Changes` status label. Auto Run status labels are rendered only in the Auto Run workspace from its transient per-comic job-status state; they are not inferred from Edit drafts. No file rescan or additional persistence store is required.
+
+
+## Unified pending metadata changes
+
+The App's path-keyed `pendingMetadataChanges` map is the single pending-change record used by Edit and Auto Run Dry Run. When a Dry Run produces proposed metadata, its selected values are merged into that comic's pending draft immediately, preserving any unrelated manual edits. The Selected Files row therefore reflects pending work as soon as the proposal is restored, without selecting the comic. The Identify match state remains only to support match context and per-field review controls; it is not a second pending-status source. Field colors continue to compare the current draft against the inspected original metadata: green for values added to empty fields, amber for replacements of existing values. The Auto Run `Changes` label remains exclusive to the Auto Run workspace.

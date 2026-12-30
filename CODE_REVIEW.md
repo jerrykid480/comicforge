@@ -1102,3 +1102,12 @@ Pending metadata drafts are held in the parent app state keyed by comic path. Th
 **Correction:** Keep the existing path-keyed pending-draft map and green row class. Render Auto Run status labels only while the Auto Run workspace is active, using only the transient Auto Run status map. Edit displays no Auto Run `Changes` label. No new state, file scan, or storage layer is added.
 
 **Regression coverage:** The Playwright workflow edits the second comic in a two-comic selection, enters Auto Run and returns to Edit, verifies the second comic still has the actual green background while the clean first comic does not, verifies no Auto Run status label appears in Edit, and reopens the second comic to confirm its draft value remains. Save/discard behavior and Auto Run status rendering remain on their existing paths.
+
+
+## Unified pending metadata changes across Edit and Auto Run
+
+**Root cause:** Auto Run Dry Run restored proposed values only into the Identify proposal map. The Selected Files row and pending-save lifecycle read only `pendingMetadataChanges`, so a proposal existed but was not considered pending until the Metadata Editor was opened and its draft callback ran. The previous regression opened the editor before checking the row, so it missed the actual failure.
+
+**Correction:** Register selected Dry Run proposal values immediately in the same path-keyed pending metadata map used by manual Edit drafts. Merge with any existing draft and preserve page/cover state. The Metadata Editor merges partial pending drafts over the inspected baseline, so the existing field comparison continues to mark newly populated fields green and replacements amber. Identify state remains for match context and per-field Use match controls, not as a second pending-status source. The Auto Run `Changes` label remains scoped to Auto Run.
+
+**Regression coverage:** The Dry Run browser workflow now checks the comic row's pending highlight immediately after returning to Edit and before relying on a new selection, verifies the Auto Run label is absent, and checks amber replacement and green new-value field classes. Existing manual-draft-plus-proposal and per-field toggle retention assertions remain in place.

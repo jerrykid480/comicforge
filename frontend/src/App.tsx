@@ -2719,6 +2719,24 @@ function AppContent() {
             }
             const selectedFields = Object.keys(metadata);
             if (!selectedFields.length) return;
+            const comic = results.find((item) => item.path === path)?.inspection;
+            if (comic) {
+              setPendingMetadataChanges((current) => {
+                const existing = current[path];
+                return {
+                  ...current,
+                  [path]: {
+                    draft: { ...(existing?.draft ?? {}), ...metadata },
+                    pages: existing?.pages,
+                    pagesTouched: existing?.pagesTouched ?? false,
+                    updates: { ...(existing?.updates ?? {}), ...metadata },
+                    seriesYear: seriesYear ?? existing?.seriesYear ?? null,
+                    coverReplacementPending: existing?.coverReplacementPending,
+                    replacementCover: existing?.replacementCover,
+                  },
+                };
+              });
+            }
             setIdentifiedMatches((current) => ({
               ...current,
               [path]: {

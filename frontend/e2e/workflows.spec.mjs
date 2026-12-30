@@ -793,7 +793,11 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
     && request.pathname === "/api/jobs" && request.body?.options?.dry_run === true)).toBe(true);
 
   await clickWorkspaceOption(page, "Edit");
+  const pendingRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await expect(pendingRow).toHaveClass(/pending-save/);
+  await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveClass(/metadata-value-replaced/);
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("The New Night");
   let proposalToggles = page.getByLabel("Use match");
   await expect(proposalToggles).toHaveCount(3);
@@ -803,7 +807,9 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
 
   await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Story & Content$/ }).click();
   await expect(page.getByRole("textbox", { name: "Genre", exact: true })).toHaveValue("Superhero");
+  await expect(page.getByRole("textbox", { name: "Genre", exact: true })).toHaveClass(/metadata-value-new/);
   await expect(page.getByRole("textbox", { name: "Characters", exact: true })).toHaveValue("Batman, Robin");
+  await expect(page.getByRole("textbox", { name: "Characters", exact: true })).toHaveClass(/metadata-value-new/);
   proposalToggles = page.getByLabel("Use match");
   await expect(proposalToggles).toHaveCount(2);
   await expect(proposalToggles.nth(0)).toBeChecked();

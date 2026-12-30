@@ -392,3 +392,8 @@ The formatter opened inside the Rename workspace is temporary and applies only t
 ## Edit pending-draft highlight correction
 
 The existing path-keyed pending Edit draft drives the green row highlight only. The Auto Run `Changes` label remains exclusive to Auto Run and is not shown in Edit. Multi-selection return coverage verifies that a draft remains highlighted on its own comic even when Edit activates a different row. No new storage or file rescan is part of this correction.
+
+
+## Unified pending metadata changes, 2026-12-30
+
+Edit and Auto Run Dry Run now use the same per-comic pending metadata record. A Dry Run proposal is registered immediately, so its row highlight is present on return to Edit without opening the comic. Manual edits and selected proposal values are merged while preserving unrelated draft values. Field-level green and amber coloring continues to compare proposed values with the original metadata. The Auto Run `Changes` label remains exclusive to that workspace.

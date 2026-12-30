@@ -279,3 +279,11 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - Use the presence of that comic's pending draft to show the green pending-save row highlight in Edit, independent of which comic is active or selected.
 - Do not show a `Changes` text label in Edit. That status label belongs to Auto Run and is driven only by Auto Run's transient job-status state while that workspace is active.
 - Do not add a second draft store, stable-ID migration, or disk rescan. Save and discard continue to clear the matching path-keyed draft through the existing lifecycle.
+
+
+## Unified pending metadata changes, 2026-12-30
+
+- Manual Edit changes and selected Auto Run Dry Run proposals share the same path-keyed pending metadata record. Do not track or display the origin of a field change.
+- Restore Dry Run proposed values into the shared pending draft immediately, preserving unrelated manual edits. The Selected Files green highlight is driven by this shared pending record, not by whether the comic has been opened in Edit.
+- Keep the Auto Run `Changes` text label scoped to Auto Run. Field-level color is based only on comparing the proposed value with the original inspected value: green when the original field was empty, amber when an existing value is replaced.
+- Retain Identify match details only for the existing per-field review controls. They are not a separate pending-change indicator or save queue.

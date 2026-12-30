@@ -514,3 +514,8 @@ No database schema, dependency, generated API client, full-archive hash, or exis
 ## Edit pending-draft highlight scope correction
 
 The existing path-keyed pending Edit draft remains the source for the green Selected Files row highlight. Edit no longer renders the Auto Run `Changes` status label. Auto Run labels are shown only in Auto Run and continue to come from its transient job-status state. The regression workflow covers a pending draft on the second comic in a two-comic selection, returns from Auto Run to Edit, checks the actual green row background, confirms the clean comic stays unhighlighted, and reopens the edited comic to verify the draft value remains.
+
+
+## Unified pending metadata changes
+
+Manual Edit drafts and selected Auto Run Dry Run proposals now enter the same path-keyed pending metadata map. Dry Run proposals are registered as pending as soon as their results are restored, so the comic row is highlighted before the user selects it. Existing manual edits on the same comic are preserved unless a proposed field explicitly replaces them. Green and amber field colors continue to reflect whether the original value was empty or already populated. The Auto Run `Changes` label remains workspace-only.
