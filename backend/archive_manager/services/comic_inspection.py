@@ -135,11 +135,11 @@ def inspect_mapped_comics(paths: list[str]) -> dict[str, Any]:
             )
         except Exception:
             logger.exception(
-                "Unexpected error inspecting mapped comic: request_id=%s item=%d/%d path=%s",
+                "Unexpected error inspecting mapped comic %s (request_id=%s item=%d/%d)",
+                relative_path,
                 request_id,
                 index,
                 total,
-                relative_path,
             )
             results.append({
                 "path": relative_path,
