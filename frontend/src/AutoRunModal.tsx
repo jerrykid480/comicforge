@@ -7,7 +7,7 @@ import { useAppContract, type JobItemStatus } from "./shared/appContract";
 type RunMode = "normal" | "dry-run";
 type RunStatus = "Queued" | "Identifying" | "Saved" | "Changes" | "Unchanged" | "Unmatched" | "Failed";
 type AutoRunFile = { path: string; inspection: any; startingMetadata?: Record<string, any>; startingSeriesYear?: string | null };
-type JobItem = { id: number; path: string; status: JobItemStatus; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string } | null };
+type JobItem = { id: number; path: string; status: JobItemStatus; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string; proposed_updates?: Record<string, unknown>; series_year?: string | null } | null };
 type Props = {
   open: boolean;
   embedded?: boolean;
@@ -15,6 +15,7 @@ type Props = {
   onRestoreFiles: (paths: string[]) => Promise<void>;
   onStatusChange: (path: string, status: RunStatus) => void;
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
+  onDryRunChanges: (path: string, proposedUpdates: Record<string, unknown>, seriesYear: string | null) => void;
   onRemoveFromSelection: (paths: string[]) => void;
   onRunningChange: (running: boolean) => void;
   startRequest?: number;
@@ -38,6 +39,19 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return payload as T;
 }
 
+function restoreDryRunProposal(
+  item: JobItem,
+  dryRun: boolean,
+  handled: Set<number>,
+  onDryRunChanges: Props["onDryRunChanges"],
+) {
+  const proposedUpdates = item.result?.proposed_updates;
+  if (!dryRun || item.status !== "unchanged" || item.result?.outcome !== "changes"
+      || !proposedUpdates || typeof proposedUpdates !== "object" || handled.has(item.id)) return;
+  handled.add(item.id);
+  onDryRunChanges(item.path, proposedUpdates, item.result?.series_year ?? null);
+}
+
 function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   if (item.status === "running") return "Identifying";
   if (item.status === "saved") return "Saved";
@@ -48,7 +62,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onRemoveFromSelection, onRunningChange, startRequest = 0, onStartAvailabilityChange }: Props) {
+export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onDryRunChanges, onRemoveFromSelection, onRunningChange, startRequest = 0, onStartAvailabilityChange }: Props) {
   const { contract: applicationContract } = useAppContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
   const { upsertActivity } = useActivity();
@@ -63,6 +77,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const [loadingRecent, setLoadingRecent] = useState(true);
   const [retryingItemId, setRetryingItemId] = useState<number | null>(null);
   const handledSaved = useRef<Set<number>>(new Set());
+  const handledDryRunChanges = useRef<Set<number>>(new Set());
   const handledRemoval = useRef<Set<number>>(new Set());
   const lastEventId = useRef(0);
   const pollInFlight = useRef(false);
@@ -71,10 +86,12 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
   const onRestoreFilesRef = useRef(onRestoreFiles);
   const onStatusChangeRef = useRef(onStatusChange);
   const onSavedRef = useRef(onSaved);
+  const onDryRunChangesRef = useRef(onDryRunChanges);
   const onRemoveFromSelectionRef = useRef(onRemoveFromSelection);
   onRestoreFilesRef.current = onRestoreFiles;
   onStatusChangeRef.current = onStatusChange;
   onSavedRef.current = onSaved;
+  onDryRunChangesRef.current = onDryRunChanges;
   onRemoveFromSelectionRef.current = onRemoveFromSelection;
 
   const syncJob = useCallback(async (id: string) => {
@@ -91,6 +108,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     setMode(dryRun ? "dry-run" : "normal");
     setRemoveCompletedFromSelection(removeCompleted);
     for (const item of payload.items) {
+      restoreDryRunProposal(item, dryRun, handledDryRunChanges.current, onDryRunChangesRef.current);
       onStatusChangeRef.current(item.path, displayStatus(item, dryRun));
       if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
         handledSaved.current.add(item.id);
@@ -182,6 +200,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
           const dryRun = Boolean(payload.job.options?.dry_run);
           const removeCompleted = Boolean(payload.job.options?.remove_completed_from_selection);
           for (const item of payload.items) {
+            restoreDryRunProposal(item, dryRun, handledDryRunChanges.current, onDryRunChangesRef.current);
             onStatusChangeRef.current(item.path, displayStatus(item, dryRun));
             if (item.status === "saved" && item.result?.inspection && !handledSaved.current.has(item.id)) {
               handledSaved.current.add(item.id);
@@ -243,6 +262,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     setError(null);
     setActivity([]);
     handledSaved.current.clear();
+    handledDryRunChanges.current.clear();
     handledRemoval.current.clear();
     try {
       const payload = await requestJson<{ job_id: string }>("/api/jobs", {
