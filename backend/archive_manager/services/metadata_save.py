@@ -7,11 +7,11 @@ import stat
 import tempfile
 import threading
 import zipfile
-
-import rarfile
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
+
+import rarfile
 
 from archive_manager.services.application_errors import ApplicationError
 
