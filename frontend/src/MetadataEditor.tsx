@@ -457,6 +457,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       : Object.fromEntries(Object.entries(createInitialDraft()).map(([field, value]) => [field, filenameDerivedFields.has(field) ? "" : value])));
     setFilenameSuggestionsDismissed(metadataSource === "Filename");
     setSelectedProposalFields(new Set());
+    onProposalSelectionChange?.([]);
     setPages(initialPages);
     setPagesTouched(false);
     setReplacementCover(null);
