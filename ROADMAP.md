@@ -407,3 +407,14 @@ The collapsed Official Series editor's pencil icon uses the field's existing pen
 ## Settings reload hydration follow-up, 2026-12-30
 
 The post-merge CI trace for PR #531 showed that the settings API returned the persisted filename preferences while the Settings input rendered the contract defaults. The frontend had two competing initialization sources for the same preference state. The follow-up removes the application-contract state reset, keeps /api/settings authoritative for persisted values, and strengthens the browser regression to verify the reload response and rendered inputs. Verification is pending.
+
+
+## Unified comic record and metadata lifecycle
+
+**Status: Plan documented, implementation not started (2026-12-30).** Replace the separate inspection, pending-draft, and workspace-specific metadata representations with one stable per-comic record. Keep an immutable normalized inspection baseline solely for green/amber/normal comparison, plus one mutable current metadata value used by Edit, accepted Auto Run proposals, Bulk Edit, Save All, and the save action.
+
+The migration includes canonical scalar and Pages normalization, absent Pages preservation without fabricating Story entries from archive image names, whole-list page replacement, shared record update and save actions, baseline rebasing only after successful save, and explicit cleanup/rekeying on reinspection, move, CBR conversion, and removal.
+
+The plan explicitly removes the old path-keyed pending metadata store, parallel PendingMetadataDraft model, duplicate Edit/Save All/Bulk payload builders, duplicate page normalizers, and obsolete draft synchronization code after migration. Identify match context, Auto Run proposal comparison, archive page-name UI support, inspection-time legacy conversion, and the existing backend archive save service remain.
+
+Detailed phases, current source findings, design constraints, deletion inventory, regression matrix, and acceptance criteria: `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`.
