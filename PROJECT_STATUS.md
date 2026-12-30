@@ -2,9 +2,11 @@
 
 **Implementation:** Clicking a green pending comic row in the Edit file list opens a read-only diagnostic dialog. It reports the exact baseline/current differences used by the ComicRecord pending-state comparison, including field source, ComicInfo.xml element/persistence, filename-derived reasons, Page records, Series Year as internal matching data, and staged cover replacement. The dialog provides an explicit Open comic action so row-click diagnostics do not silently navigate away.
 
+**Row-versus-tab comparison:** The file-list pending check compares every key in the ComicRecord metadata plus Series Year and staged cover replacement. Metadata Editor tab dots use a narrower set: editable metadata fields grouped into tabs, Pages, and the explicitly handled Technical & Pages fields. Therefore a row can be green while no tab has a dot. The diagnostic labels each difference with the tab it maps to, or states that it maps to no tab indicator. Series Year and replacement cover are also shown separately because the current tab-dot calculation excludes them.
+
 **Root cause exposed by the diagnostic:** Initial record creation sets the comparison baseline to empty for fields listed in `filename_derived_fields`, while retaining the filename-parsed values as current metadata. Those fields therefore appear as new pending values immediately after inspection. The dialog labels these as comparison-baseline differences and does not claim that the empty baseline is the original XML value, which is not separately retained for these fields.
 
-**Verification:** Regression tests cover initial filename-derived differences, XML element mapping, Page records, and non-XML/Series Year classification. Application CI is required for frontend type/build, browser, backend, and repository-integrity verification.
+**Verification:** Regression tests cover initial filename-derived differences, XML element mapping, Page records, non-XML/Series Year classification, and tab-indicator mapping versus row-level pending differences. Application CI is required for frontend type/build, browser, backend, and repository-integrity verification.
 
 ---
 
