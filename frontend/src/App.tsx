@@ -1316,7 +1316,7 @@ function AppContent() {
       inspected.push(...batch.map((item) => {
         if (!item.inspection) return { path: item.path, ok: item.ok, error: item.error };
         const record = createComicRecord(item.path, item.inspection);
-        return { path: item.path, ok: item.ok, inspection: { ...record.inspection, pages: [] }, record };
+        return { path: item.path, ok: item.ok, inspection: record.inspection, record };
       }));
     }
     return inspected;
@@ -1326,7 +1326,7 @@ function AppContent() {
     setResults((current) => current.map((item) => {
       if (item.path !== path) return item;
       const record = item.record ? rebaseComicRecord(item.record, nextPath, inspection) : createComicRecord(nextPath, inspection);
-      return { ...item, path: nextPath, inspection: { ...record.inspection, pages: [] }, record };
+      return { ...item, path: nextPath, inspection: record.inspection, record };
     }));
     if (activeResultPath === path) setActivePageNames(inspection.pages ?? []);
     try {
