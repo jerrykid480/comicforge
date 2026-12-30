@@ -256,7 +256,7 @@ def test_queued_fingerprint_rejects_same_size_replacement_with_preserved_mtime(t
         {
             "path": comic.name,
             "file_fingerprint": queued_fingerprint,
-            "snapshot": {"startingMetadata": {"series": "Batman"}},
+            "snapshot": {"startingMetadata": {"series": "Batman"}, "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": []}},
         },
     )
 
