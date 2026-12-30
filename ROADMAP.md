@@ -411,7 +411,7 @@ The post-merge CI trace for PR #531 showed that the settings API returned the pe
 
 ## Unified comic record and metadata lifecycle
 
-**Status: Phase 1 complete; record/workspace implementation in open PR #537, CI pending (2026-12-30).** Replace the separate inspection, pending-draft, and workspace-specific metadata representations with one stable per-comic record. Keep an immutable normalized inspection baseline solely for green/amber/normal comparison, plus one mutable current metadata value used by Edit, accepted Auto Run proposals, Bulk Edit, Save All, and the save action.
+**Status: Phase 1 complete; record/workspace implementation in open PR #537. Application CI run #2671 passed all required jobs; merge and post-merge verification remain pending (2026-12-30).** Replace the separate inspection, pending-draft, and workspace-specific metadata representations with one stable per-comic record. Keep an immutable normalized inspection baseline solely for green/amber/normal comparison, plus one mutable current metadata value used by Edit, accepted Auto Run proposals, Bulk Edit, Save All, and the save action.
 
 The migration includes canonical scalar and Pages normalization, absent Pages preservation without fabricating Story entries from archive image names, whole-list page replacement, a shared record update action, consolidated frontend save orchestration using the existing backend save service, baseline rebasing only after successful save, and explicit cleanup/rekeying on reinspection, move, CBR conversion, and removal.
 
@@ -424,7 +424,7 @@ Detailed phases, current source findings, design constraints, deletion inventory
 
 **Complete in merged PR #535** (`cccec3eac5d9038b36654c30f743981340d013c9`). The backend canonical Pages normalizer is used by XML inspection, serialization, and post-write verification. It canonicalizes Type whitespace, optional Key/Bookmark values, and pinned v2.0 defaults. Missing Pages remain absent, archive image names do not fabricate ComicInfo Page records, and the closed PR #533 verification correction is included. PR CI and post-merge Application CI passed.
 
-PR #536 completed scalar normalization and passed PR and post-merge Application CI. Open PR #537 implements the per-comic record, shared edit action, and shared save orchestration.
+PR #536 completed scalar normalization and passed PR and post-merge Application CI. Open PR #537 implements the per-comic record, shared edit action, and shared save orchestration. Application CI run #2671 passed all required jobs; merge and post-merge verification remain pending.
 
 
 ## Unified comic record migration, Phase 1 canonical metadata normalization
@@ -443,7 +443,7 @@ PR #536 completed scalar normalization and passed PR and post-merge Application 
 
 Individual Save, Save All, save-before-select, and Bulk Edit use one frontend save orchestrator and one complete-payload adapter. Auto Run normal jobs continue using the existing backend save service. The old path-keyed pending map, PendingMetadataDraft model, editor synchronization, and duplicate Edit/Save All/Bulk payload builders are removed. Pending status and green/amber display are derived from baseline/current values. The existing backend save transaction, serializer, verifier, and API contract are retained.
 
-Unit tests cover record lifecycle, baseline/current comparison, explicit clears, Pages replacement, series year, and complete payloads. A new Playwright test checks Save All across multiple comics. Existing cross-workspace and Bulk Edit regressions remain in the suite. PR #537 Application CI is pending.
+Unit tests cover record lifecycle, baseline/current comparison, explicit clears, Pages replacement, series year, and complete payloads. A new Playwright test checks Save All across multiple comics. Existing cross-workspace and Bulk Edit regressions remain in the suite. PR #537 Application CI run #2671 passed all required jobs, including Docker build and smoke test. Merge and post-merge verification remain pending.
 
 **Remaining design review:** Active selection and view-only lookup still use archive paths as locators, while edits and saves use stable record IDs. Confirm which remaining path lookups are legitimate filesystem/API identifiers before considering record migration complete.
 
