@@ -395,3 +395,8 @@ Preserve the existing collapsed-by-default layout and the simple workflow for us
 - Auto Run's backend proposal/no-op comparison remains separate. Accepted proposals update the existing ComicRecord, and the frontend shared comparison determines pending state.
 
 Regression coverage verifies serialized fields, explicit clears, Pages, read-only extensions, PageCount, OfficialSeries, Series Year exclusion, publication Year, cover-only pending state, Bulk Edit selection with pending changes, and the retained Rename/Move guard.
+
+
+## Cover replacement tab indicator exception, 2026-12-30
+
+A staged cover replacement must also show the green pending-change dot on the existing **Technical & Pages** tab, where the Replace Cover control lives. This is an explicit presentation exception to the XML-only metadata tab indicator rule. The exception is combined with the existing XML/Pages tab result using OR logic: either a changed XML-persisted field or Pages state, or a staged cover replacement, activates the same dot. Removing or saving the cover clears only the cover contribution; an XML-driven dot remains until those metadata changes are saved or rejected. Cover replacement remains separate from XML metadata comparison and continues to count as a pending archive modification.
