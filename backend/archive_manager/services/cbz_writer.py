@@ -32,7 +32,7 @@ from archive_manager.services.archive_inspector import (
 from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
     MAX_COMICINFO_BYTES,
-    update_comicinfo_xml,
+    serialize_comicinfo_xml,
 )
 
 
@@ -160,24 +160,14 @@ def _run_bsdtar_conversion(source: Path, temporary: Path) -> None:
     )
 
 
-def _patch_converted_comicinfo(temporary: Path, updates: dict[str, object | None]) -> None:
-    """Update ComicInfo in a disposable converted CBZ using raw-record repacking."""
+def _patch_converted_comicinfo(temporary: Path, metadata: dict[str, object | None]) -> None:
+    """Replace converted source metadata with a new document from editor state."""
     with zipfile.ZipFile(temporary, "r") as archive:
         metadata_entries = _comicinfo_entries(archive.infolist())
         if len(metadata_entries) > 1:
             raise CBZWriteError("Converted archive contains multiple ComicInfo.xml files")
-        if metadata_entries:
-            info = metadata_entries[0]
-            if info.file_size > MAX_COMICINFO_BYTES:
-                raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-            with archive.open(info, "r") as member:
-                existing_xml = member.read(MAX_COMICINFO_BYTES + 1)
-            if len(existing_xml) > MAX_COMICINFO_BYTES:
-                raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-        else:
-            existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
 
-    updated_xml = update_comicinfo_xml(existing_xml, updates)
+    updated_xml = serialize_comicinfo_xml(metadata)
     with RepackingZipFile(temporary, "a") as archive:
         metadata_entries = _comicinfo_entries(archive.infolist())
         removed = [archive.remove(info) for info in metadata_entries]
@@ -202,17 +192,7 @@ def _convert_cbr_with_rarfile(
         metadata_entries = comicinfo_entries(files)
         if len(metadata_entries) > 1:
             raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
-        if metadata_entries:
-            info = metadata_entries[0]
-            if int(getattr(info, "file_size", 0)) > MAX_COMICINFO_BYTES:
-                raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-            with original.open(info, mode="r") as member:
-                existing_xml = member.read(MAX_COMICINFO_BYTES + 1)
-            if len(existing_xml) > MAX_COMICINFO_BYTES:
-                raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-        else:
-            existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
-        updated_xml = update_comicinfo_xml(existing_xml, updates)
+        updated_xml = serialize_comicinfo_xml(updates)
         progress_total = len(entries) + (0 if metadata_entries else 1)
         progress_completed = 0
         with zipfile.ZipFile(temporary, "w", allowZip64=True) as output:
@@ -366,17 +346,7 @@ def stage_cbz_metadata_update(
             metadata_entries = _comicinfo_entries(entries)
             if len(metadata_entries) > 1:
                 raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
-            if metadata_entries:
-                info = metadata_entries[0]
-                if info.file_size > MAX_COMICINFO_BYTES:
-                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-                with original.open(info, "r") as member:
-                    existing_xml = member.read(MAX_COMICINFO_BYTES + 1)
-                if len(existing_xml) > MAX_COMICINFO_BYTES:
-                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-            else:
-                existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
-            updated_xml = update_comicinfo_xml(existing_xml, updates)
+            updated_xml = serialize_comicinfo_xml(updates)
 
         _stage_cbz_copy_patch(source, temporary, updated_xml, progress_callback)
         with temporary.open("rb") as stream:
@@ -447,40 +417,24 @@ def stage_cbz_cover_replacement(
             metadata_entries = _comicinfo_entries(entries)
             if len(metadata_entries) > 1:
                 raise CBZWriteError("Archive contains multiple ComicInfo.xml files")
-            if metadata_entries:
-                metadata_info = metadata_entries[0]
-                if metadata_info.file_size > MAX_COMICINFO_BYTES:
-                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-                with archive.open(metadata_info, "r") as member:
-                    existing_xml = member.read(MAX_COMICINFO_BYTES + 1)
-                if len(existing_xml) > MAX_COMICINFO_BYTES:
-                    raise CBZWriteError("ComicInfo.xml exceeds the 2 MiB safety limit")
-                from archive_manager.services.comicinfo_xml import read_comicinfo_xml
-                metadata = read_comicinfo_xml(existing_xml)
-                if updates:
-                    from archive_manager.services.comicinfo_xml import update_comicinfo_xml
-                    existing_xml = update_comicinfo_xml(existing_xml, updates)
-                    metadata = read_comicinfo_xml(existing_xml)
-                pages = metadata.get("pages")
-                if isinstance(pages, list):
-                    updated_pages = []
-                    for page in pages:
-                        item = dict(page)
-                        if item.get("image") == cover_index:
-                            if "image_size" in item:
-                                item["image_size"] = len(replacement_bytes)
-                            if "image_width" in item:
-                                item["image_width"] = replacement_width
-                            if "image_height" in item:
-                                item["image_height"] = replacement_height
-                        updated_pages.append(item)
-                    from archive_manager.services.comicinfo_xml import update_comicinfo_xml
-                    existing_xml = update_comicinfo_xml(existing_xml, {"pages": updated_pages})
-            else:
-                existing_xml = b'<?xml version="1.0" encoding="utf-8"?><ComicInfo />'
-                if updates:
-                    from archive_manager.services.comicinfo_xml import update_comicinfo_xml
-                    existing_xml = update_comicinfo_xml(existing_xml, updates)
+            if updates is None:
+                raise CBZWriteError("Complete editor metadata is required for cover replacement")
+            metadata = dict(updates)
+            pages = metadata.get("pages")
+            if isinstance(pages, list):
+                updated_pages = []
+                for page in pages:
+                    item = dict(page)
+                    if item.get("image") == cover_index:
+                        if "image_size" in item:
+                            item["image_size"] = len(replacement_bytes)
+                        if "image_width" in item:
+                            item["image_width"] = replacement_width
+                        if "image_height" in item:
+                            item["image_height"] = replacement_height
+                    updated_pages.append(item)
+                metadata["pages"] = updated_pages
+            existing_xml = serialize_comicinfo_xml(metadata)
 
         _stage_cbz_copy_patch(
             source, staged, existing_xml, progress_callback,
