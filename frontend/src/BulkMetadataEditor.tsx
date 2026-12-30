@@ -71,7 +71,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
           .filter((field) => !field.read_only_extension)
           .map((field) => [field.field, file.metadata[field.field] ?? null]),
       );
-      if (Array.isArray(file.metadata.pages)) completeUpdates.pages = file.metadata.pages;
+      completeUpdates.pages = Array.isArray(file.metadata.pages) ? file.metadata.pages : null;
       Object.assign(completeUpdates, selectedUpdates);
       const response = await fetch("/api/comics/save-metadata", {
         method: "POST",
