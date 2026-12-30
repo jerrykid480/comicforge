@@ -339,7 +339,10 @@ async function launchApp(page, options = {}) {
       const requestedPath = url.searchParams.get("path") ?? ".";
       const entries = options.directoryInspection
         ? requestedPath === "."
-          ? [{ name: "Y The Last Man", path: "Y The Last Man", kind: "directory" }]
+          ? [
+            { name: "Y The Last Man", path: "Y The Last Man", kind: "directory" },
+            { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
+          ]
           : [{ name: "Issue 001.cbz", path: "Y The Last Man/Issue 001.cbz", kind: "file", size_bytes: 1024 }]
         : options.moveFolderPicker && requestedPath === "."
           ? [
@@ -1312,7 +1315,7 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   await launchApp(page, { moveRememberedDestination: "Batman", secondComic: true });
   await page.getByRole("button", { name: "Open files" }).click();
   const picker = page.getByRole("dialog", { name: "Open files" });
-  await picker.getByRole("checkbox", { name: comicPath }).check();
+  await picker.getByRole("checkbox", { name: "Select " + comicPath }).check();
   await picker.getByRole("checkbox", { name: secondComicPath }).check();
   await picker.getByRole("button", { name: "Open selected files" }).click();
   await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
