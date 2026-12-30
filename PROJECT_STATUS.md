@@ -696,3 +696,8 @@ The follow-up adds a short-landscape density rule for desktop-width viewports at
 ## File and directory inspection activity indicator
 
 The mapped file picker now displays an animated, accessible activity indicator in its listing area while selected comics or a directory are being inspected. When a comic is opened by double-click, the same indicator appears in the workspace while the picker is closed. It uses the existing `inspecting` operation state, so file selection and directory discovery/inspection stay synchronized with the existing request lifecycle. The indicator reports activity without inventing a percentage or item count because the inspection API does not currently expose incremental progress. Reduced-motion preferences disable the animations while retaining a clear static busy state. Browser regression coverage delays the inspection endpoints and verifies the indicator appears for both workflows and clears when inspection completes.
+
+
+## Temporary mapped-comic inspection diagnostics
+
+A temporary backend-only diagnostic is being added to establish whether synchronous mapped-comic inspection continues after the browser disconnects. Docker logs record a request ID, requested item count, each comic's start and completion outcome, per-item elapsed time, and the final success/failure totals and duration. This does not change inspection behavior or create a background job. The current synchronous route does not reliably expose client-disconnect events to the service, so the test determines continuation by observing whether subsequent item and final completion records appear after the browser is closed. Remove this instrumentation and its dedicated regression test after the owner completes the disconnect experiment.
