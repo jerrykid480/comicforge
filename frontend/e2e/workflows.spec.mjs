@@ -1727,6 +1727,9 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   const settingsReadsBeforeReload = state.requests.filter((request) =>
     request.method === "GET" && request.pathname === "/api/settings"
   ).length;
+  const settingsWritesBeforeReload = state.requests.filter((request) =>
+    request.method === "PUT" && request.pathname === "/api/settings"
+  ).length;
   await page.reload();
   await expect.poll(() => state.requests.filter((request) =>
     request.method === "GET" && request.pathname === "/api/settings"
@@ -1738,6 +1741,10 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} Vol {volume} #{issue}");
   await expect(settings.getByLabel("Issue number padding")).toHaveValue("4");
   await expect(settings.getByLabel("Volume number padding")).toHaveValue("3");
+  await page.waitForTimeout(600);
+  expect(state.requests.filter((request) =>
+    request.method === "PUT" && request.pathname === "/api/settings"
+  )).toHaveLength(settingsWritesBeforeReload);
 });
 
 test("Rename workspace formatting is temporary and does not change saved defaults", async ({ page }) => {
