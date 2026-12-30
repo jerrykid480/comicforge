@@ -270,3 +270,6 @@ The PR adds unit coverage for stable identity, baseline/current separation, file
 
 
 **Series year save rule:** The record's current `seriesYear` is the sole save value. Identify match context is proposal context only and must never be consulted as a fallback during save. This prevents stale match data from restoring a cleared or rejected series year.
+
+
+**Record-ID mutation boundary:** The App-level shared edit action accepts a stable record ID and a change object. MetadataEditor binds to the active record ID; Bulk Edit passes its selected record ID; Auto Run resolves its path-based callback to a record ID before applying accepted proposals. Do not maintain a second path-based metadata edit wrapper.

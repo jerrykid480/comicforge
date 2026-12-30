@@ -461,3 +461,6 @@ Unit tests cover record lifecycle, baseline/current comparison, explicit clears,
 
 
 **PR #537 source-of-truth correction:** The save orchestrator no longer reads series year from Identify match context. Match data may propose a value, but the accepted value must be applied to the record first. JSON and cover-save requests now serialize only `record.seriesYear`, preserving explicit clears and the record's sole-source-of-truth contract.
+
+
+**PR #537 edit action consolidation:** Manual Edit, Pages, accepted Auto Run proposals, Bulk Edit, and cover replacement now route through the same record-ID mutation action. Path-based Auto Run job callbacks are resolved to the record ID before the metadata update. No second path-keyed edit wrapper remains.

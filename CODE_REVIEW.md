@@ -1224,3 +1224,6 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 
 
 **Record source-of-truth review:** The shared save action no longer falls back to `identifiedMatches.volume.start_year` when the record's series year is null. Accepted Identify/Auto Run proposals already update `record.seriesYear` through the shared edit action. Reading match context again at save time would make it a second metadata source and could restore a value after it had been cleared. Both JSON and cover-save requests now use only `record.seriesYear`.
+
+
+**Record-ID edit routing:** The shared App edit operation now accepts a record ID and a complete edit change (scalar/page updates, optional series year, or cover replacement). MetadataEditor binds edits to the active record ID. Auto Run resolves its path-based job callback to the current record once, then applies the change by ID. Bulk Edit already supplies record IDs. The duplicate path-based edit wrapper has been removed.

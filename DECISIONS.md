@@ -339,3 +339,6 @@ The backend `normalize_comicinfo_metadata()` function is the single semantic nor
 
 
 The frontend save orchestrator must serialize the record's current `seriesYear` only. It must not fall back to `identifiedMatches.volume.start_year` during saving. Match context may supply a proposed value before acceptance, but accepted values must first be applied to the ComicRecord; after that, the record is the only source of truth.
+
+
+All workspace edit mutations must resolve and update ComicRecords by stable record ID. A path may be used at an external boundary (for example, an Auto Run job callback or filesystem API), but it must be resolved to a record ID before applying metadata changes. The shared `applyComicEditById` action is the App-level mutation entry point.

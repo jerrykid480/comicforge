@@ -624,31 +624,21 @@ function AppContent() {
     dispatchMenuAction(menuActionRegistry, MENU_OPTION_LIBRARY[optionId].actionId);
   };
 
-  function applyComicEditForPath(path: string, updates: Record<string, unknown>, seriesYear?: string | null) {
-    const current = results.find((item) => item.path === path)?.record;
+  function applyComicEditById(
+    recordId: string,
+    change: { updates: Record<string, unknown>; seriesYear?: string | null; replacementCover?: File | null },
+  ) {
+    const current = results.find((item) => item.record?.id === recordId)?.record;
     if (!current) throw new Error("The comic record is no longer available.");
-    const change = { updates, ...(seriesYear === undefined ? {} : { seriesYear }) };
     const nextRecord = applyComicEdit(current, change);
-    setResults((items) => items.map((item) => item.path === path && item.record
+    setResults((items) => items.map((item) => item.record?.id === recordId
       ? { ...item, record: applyComicEdit(item.record, change) }
       : item));
     return nextRecord;
   }
 
-  function applyComicEditById(recordId: string, updates: Record<string, unknown>) {
-    const current = results.find((item) => item.record?.id === recordId)?.record;
-    if (!current) throw new Error("The comic record is no longer available.");
-    const nextRecord = applyComicEdit(current, { updates });
-    setResults((items) => items.map((item) => item.record?.id === recordId
-      ? { ...item, record: applyComicEdit(item.record, { updates }) }
-      : item));
-    return nextRecord;
-  }
-
   function setComicReplacementCover(recordId: string, replacementCover: File | null) {
-    setResults((items) => items.map((item) => item.record?.id === recordId
-      ? { ...item, record: applyComicEdit(item.record, { updates: {}, replacementCover }) }
-      : item));
+    applyComicEditById(recordId, { updates: {}, replacementCover });
   }
 
   function discardAllComicChanges() {
@@ -2644,7 +2634,10 @@ function AppContent() {
                         replacementCover={activeResult.record?.replacementCover ?? null}
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
-                        onEdit={(updates, seriesYear) => applyComicEditForPath(activeResult.path, updates, seriesYear)}
+                        onEdit={(updates, seriesYear) => applyComicEditById(activeResult.record!.id, {
+                          updates,
+                          ...(seriesYear === undefined ? {} : { seriesYear }),
+                        })}
                         onCoverReplacementChange={(file) => { if (activeResult.record) setComicReplacementCover(activeResult.record.id, file); }}
                         onSave={async () => {
                           if (!activeResult.record) throw new Error("The comic record is unavailable.");
@@ -2746,7 +2739,9 @@ function AppContent() {
               if (text.trim()) metadata[field] = text;
             }
             if (!Object.keys(metadata).length) return;
-            applyComicEditForPath(path, metadata, seriesYear);
+            const record = getComicRecord(path);
+            if (!record) return;
+            applyComicEditById(record.id, { updates: metadata, seriesYear });
             setIdentifiedMatches((current) => ({
               ...current,
               [path]: {
@@ -2769,7 +2764,7 @@ function AppContent() {
           onStartAvailabilityChange={setWorkspaceStartDisabled}
           onOperationBusyChange={handleWorkspaceOperationBusyChange}
           onApplyChanges={async (recordId, updates) => {
-            const updatedRecord = applyComicEditById(recordId, updates);
+            const updatedRecord = applyComicEditById(recordId, { updates });
             const saved = await saveComicRecordById(recordId, updatedRecord);
             return {
               xmlAction: String(saved.payload.xml_action ?? "updated"),

@@ -598,3 +598,6 @@ The per-comic record and shared workspace actions are implemented in open PR #53
 
 
 **PR #537 source-of-truth correction:** Save requests now use only `record.seriesYear`. The former fallback to `identifiedMatches.volume.start_year` was removed because accepted proposals already update the record, and consulting match state during save could restore a cleared value. Both JSON and cover-save routes use the same record value.
+
+
+**PR #537 record-ID edit routing:** The duplicate path-based edit wrapper is removed. MetadataEditor changes bind to the active record ID, Bulk Edit already supplies record IDs, and Auto Run resolves its path callback to a record ID before applying accepted proposals. The shared App mutation action now accepts one record ID and one change object.
