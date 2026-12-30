@@ -264,3 +264,6 @@ The PR adds unit coverage for stable identity, baseline/current separation, file
 
 
 **Editor cleanup regression review:** The comparison-view refactor also removes the unused `recordId` prop from MetadataEditor's parameter destructuring. The full CI build caught this stale prop reference after the type and call site had already been removed.
+
+
+**Shared save side effects:** Successful cover replacement invalidates the active cover preview within the common frontend save orchestrator. Individual Save, Save All, and save-before-select therefore share the same post-save refresh behavior. A Playwright regression verifies the Save All path.

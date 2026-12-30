@@ -455,3 +455,6 @@ Unit tests cover record lifecycle, baseline/current comparison, explicit clears,
 
 
 **PR #537 third CI correction:** Removed the stale `recordId` destructuring left behind after MetadataEditor was changed to consume only the comparison view. The latest TypeScript build caught it. Verify the corrected head through full Application CI.
+
+
+**PR #537 save orchestration follow-up:** Cover preview invalidation belongs to the shared save action, not an individual Edit caller. The orchestrator now refreshes the active preview for any successful cover replacement, including Save All and save-before-select. Playwright coverage verifies Save All refreshes the cover preview.

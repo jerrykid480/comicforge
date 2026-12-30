@@ -1040,6 +1040,39 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail an
   expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata-with-cover")).toBe(true);
 });
 
+test("Save All refreshes the active cover preview when a staged replacement is saved", async ({ page }) => {
+  const savedInspection = structuredClone(inspection);
+  savedInspection.metadata.series = "Batman Cover Updated";
+  const state = await launchApp(page, {
+    saveMetadataWithCoverResult: {
+      path: comicPath,
+      cover_replaced: true,
+      xml_action: "updated",
+      write_method: "CBZ copy-and-patch",
+      write_priority: "Preferred",
+      inspection: savedInspection,
+    },
+  });
+  await openComic(page);
+  await startWorkspaceAction(page, "Edit");
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Cover Updated");
+  await page.getByRole("button", { name: "Technical & Pages" }).click();
+  const coverPreview = page.locator("img.cover-preview.large-cover");
+  const originalSrc = await coverPreview.getAttribute("src");
+  await page.getByRole("button", { name: "Replace Cover" }).click();
+  const modal = page.getByRole("dialog", { name: "Replace Cover" });
+  const imageBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), modal.getByRole("button", { name: "Browse Image" }).click()]);
+  await chooser.setFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
+  await modal.getByRole("button", { name: "Close Replace Cover" }).click();
+
+  await page.getByRole("button", { name: "Save All (1)" }).click();
+  await expect.poll(() => coverPreview.getAttribute("src")).not.toBe(originalSrc);
+  await expect(coverPreview).toHaveAttribute("src", /&v=1$/);
+  expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata-with-cover")).toBe(true);
+  await expect(page.getByRole("button", { name: "Save All (1)" })).toHaveCount(0);
+});
+
 test("Save All writes each comic's complete current record through the shared save action", async ({ page }) => {
   const state = await launchApp(page, { secondComic: true });
   await openComics(page, [comicPath, secondComicPath]);

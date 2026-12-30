@@ -1218,3 +1218,6 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 
 
 **PR #537 third frontend build correction:** The comparison-view refactor removed the `recordId` prop from MetadataEditor's Props and call site but initially left it in the component parameter destructuring. The latest CI build identified that stale destructured property. It has now been removed. The preceding build errors are corrected in the same branch; the next full CI run must verify the complete set.
+
+
+**Shared save side-effect correction:** Cover-preview cache invalidation is now part of `saveComicRecordById()`, immediately after a successful response confirms `cover_replaced`. This covers individual Save, Save All, and save-before-select uniformly. The individual Save caller no longer duplicates that side effect. A Playwright regression stages a cover replacement and saves through Save All, verifying the active preview revision changes and pending state clears.

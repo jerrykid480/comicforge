@@ -592,3 +592,6 @@ The per-comic record and shared workspace actions are implemented in open PR #53
 
 
 **PR #537 third CI correction:** The comparison-view refactor removed the unused `recordId` prop from the type and call site but left it in the component's destructured parameters. The latest TypeScript build caught the stale reference, which is now removed. Full CI rerun is required.
+
+
+**PR #537 shared save side-effect correction:** Successful cover replacement now invalidates the cover preview inside `saveComicRecordById()`, so individual Save, Save All, and save-before-select share the same refresh behavior. A Playwright regression covers Save All with a staged cover replacement.

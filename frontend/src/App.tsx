@@ -688,6 +688,11 @@ function AppContent() {
     if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
     if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
     const nextPath = String(payload.path ?? record.path);
+    if (payload.cover_replaced) {
+      setLoadedCoverPath(null);
+      setFailedCoverPath(null);
+      setCoverPreviewRevision((current) => current + 1);
+    }
     clearIdentifiedMatchForPath(record.path);
     await updateStoredInspection(record.path, nextPath, payload.inspection as Inspection);
     if (nextPath !== record.path) {
@@ -2646,11 +2651,6 @@ function AppContent() {
                         onSave={async () => {
                           if (!activeResult.record) throw new Error("The comic record is unavailable.");
                           const saved = await saveComicRecordById(activeResult.record.id);
-                          if (saved.coverReplaced) {
-                            setLoadedCoverPath(null);
-                            setFailedCoverPath(null);
-                            setCoverPreviewRevision((current) => current + 1);
-                          }
                           setSaveFlash(true);
                           window.setTimeout(() => setSaveFlash(false), 1100);
                           return saved;
