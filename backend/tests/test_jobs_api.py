@@ -105,7 +105,7 @@ def test_retry_rejects_changed_archive_without_reinspection(tmp_path: Path, monk
     store = JobStore(tmp_path / "data")
     job_id = store.create_job([{
         "path": "/mapped/retry.cbz",
-        "snapshot": {"startingMetadata": {"series": "Inspected Series"}},
+        "snapshot": {"startingMetadata": {"series": "Inspected Series"}, "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": []}},
         "file_fingerprint": fingerprint,
     }])
     assert store.claim_next_job() == job_id
