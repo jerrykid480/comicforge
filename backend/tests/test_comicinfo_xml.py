@@ -3,6 +3,7 @@ from xml.etree import ElementTree as ET
 
 from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
+    normalize_comicinfo_pages,
     read_comicinfo_xml,
     serialize_comicinfo_xml,
 )
@@ -162,6 +163,40 @@ def test_page_type_and_double_page_can_be_cleared() -> None:
 def test_serializer_rejects_duplicate_page_image_indexes() -> None:
     with pytest.raises(ComicInfoXmlError, match="unique"):
         serialize_comicinfo_xml({"pages": [{"image": 0}, {"image": 0}]})
+
+
+def test_page_normalization_canonicalizes_type_and_omits_empty_optional_strings() -> None:
+    pages = normalize_comicinfo_pages([{
+        "image": 0,
+        "type": "  FrontCover   Story  ",
+        "double_page": False,
+        "image_size": 0,
+        "image_width": -1,
+        "key": "",
+        "bookmark": "   ",
+    }])
+
+    assert pages == [{
+        "image": 0,
+        "type": "FrontCover Story",
+        "double_page": False,
+        "image_size": 0,
+        "image_width": -1,
+    }]
+
+
+def test_reader_returns_canonical_page_records() -> None:
+    xml = (
+        b'<ComicInfo><Pages><Page Image="0" Type="  FrontCover   " '
+        b'DoublePage="false" ImageSize="0" Key="" Bookmark="   "/></Pages></ComicInfo>'
+    )
+
+    assert read_comicinfo_xml(xml)["pages"] == [{
+        "image": 0,
+        "type": "FrontCover",
+        "double_page": False,
+        "image_size": 0,
+    }]
 
 
 def test_serializer_discards_draft_only_gtin() -> None:
