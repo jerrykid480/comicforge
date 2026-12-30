@@ -11,6 +11,11 @@ export type ComicRecord = {
   replacementCover: File | null;
 };
 
+export type ComicRecordComparison = Pick<
+  ComicRecord,
+  "originalMetadata" | "metadata" | "seriesYear" | "replacementCover"
+>;
+
 export type ComicMetadataEdit = {
   updates: Record<string, unknown>;
   seriesYear?: string | null;
@@ -109,7 +114,7 @@ export function comicMetadataValuesEqual(
 }
 
 export function getComicFieldStatus(
-  record: ComicRecord,
+  record: ComicRecordComparison,
   field: string,
   productName = "ComicForge",
 ): ComicFieldStatus {
@@ -119,7 +124,7 @@ export function getComicFieldStatus(
   return isEmpty(original) && !isEmpty(current) ? "new" : "replaced";
 }
 
-export function hasComicRecordChanges(record: ComicRecord, productName = "ComicForge"): boolean {
+export function hasComicRecordChanges(record: ComicRecordComparison, productName = "ComicForge"): boolean {
   const originalSeriesYear = record.originalMetadata.series_year == null ? null : String(record.originalMetadata.series_year);
   if (originalSeriesYear !== record.seriesYear) return true;
   const fields = new Set([...Object.keys(record.originalMetadata), ...Object.keys(record.metadata)]);

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Copy, Eraser, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { normalizeProductNotes } from "./shared/productProvenance";
-import { comicMetadataValuesEqual, getComicFieldStatus, hasComicRecordChanges, type ComicRecord } from "./shared/comicRecord";
+import { comicMetadataValuesEqual, getComicFieldStatus, hasComicRecordChanges, type ComicRecordComparison } from "./shared/comicRecord";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 import ConfirmDialog from "./ConfirmDialog";
 import { useActivity } from "./activity/ActivityContext";
@@ -24,7 +24,6 @@ type Props = {
   archiveType: string;
   metadata: ComicMetadata;
   originalMetadata: ComicMetadata;
-  recordId: string;
   metadataSource: string | null;
   pageNames: string[];
   coverEntry?: string | null;
@@ -184,9 +183,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   }
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
-  const record: ComicRecord = {
-    id: recordId,
-    path,
+  const record: ComicRecordComparison = {
     originalMetadata: (originalMetadata ?? {}) as Record<string, unknown>,
     metadata: (metadata ?? {}) as Record<string, unknown>,
     seriesYear: seriesYear ?? null,

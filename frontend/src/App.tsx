@@ -2636,7 +2636,6 @@ function AppContent() {
                             {comicVineSearchPreferenceError && <p role="alert">{comicVineSearchPreferenceError}</p>}
                           </div>
                         </div>}
-                        recordId={activeResult.record?.id ?? ""}
                         seriesYear={activeResult.record?.seriesYear ?? null}
                         matchedSeriesYear={identifiedMatches[activeResult.path]?.volume?.start_year == null ? null : String(identifiedMatches[activeResult.path].volume.start_year)}
                         replacementCover={activeResult.record?.replacementCover ?? null}
@@ -2691,7 +2690,7 @@ function AppContent() {
             path: item.path,
             inspection: { ...item.record!.inspection, metadata: item.record!.metadata },
             startingMetadata: { ...item.record!.metadata },
-            startingSeriesYear: item.record!.seriesYear ?? item.record!.metadata.series_year ?? null,
+            startingSeriesYear: item.record!.seriesYear ?? (item.record!.metadata.series_year == null ? null : String(item.record!.metadata.series_year)),
           }))}
           productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}

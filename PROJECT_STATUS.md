@@ -586,3 +586,6 @@ The per-comic record and shared workspace actions are implemented in open PR #53
 
 
 **PR #537 first CI review:** The first Application CI run passed backend tests and repository integrity but failed frontend tests/build. Root cause was removal of `dependencies` and `devDependencies` from `frontend/package.json` while the lockfile remained unchanged, so `npm ci` did not install React or the frontend toolchain. Restored the dependency declarations from main. TypeScript also rejected the stable record ID during rebase because the default UUID parameter inferred a narrower template-literal type; explicitly typed the parameter as `string`. Fresh CI is required to verify both corrections.
+
+
+**PR #537 second CI correction:** With dependencies restored, TypeScript identified an unknown-valued series-year fallback in the Auto Run snapshot and an incomplete ComicRecord object constructed inside MetadataEditor. The fallback is explicitly stringified, and comparison/status helpers now accept a narrow record-comparison view rather than requiring inspection context. MetadataEditor no longer fabricates a partial full record or accepts an unused record ID. Rerun CI is pending.

@@ -258,3 +258,6 @@ The PR adds unit coverage for stable identity, baseline/current separation, file
 
 
 **PR #537 CI root-cause correction:** The initial Application CI failure was not caused by the record architecture. `frontend/package.json` had lost its dependency declarations while the lockfile remained unchanged, so CI's `npm ci` did not install React or the frontend build toolchain. The declarations are restored. The CI log also identified a UUID template-literal inference mismatch on the rebase ID parameter, now explicitly typed as `string`. The complete Application CI run must pass on the corrected head.
+
+
+**Editor record boundary correction:** MetadataEditor consumes the baseline/current comparison view only. It must not construct a fake full ComicRecord without inspection context. Shared status helpers accept a narrow `ComicRecordComparison` shape; the application remains the sole owner of the complete record. Auto Run's optional metadata series-year fallback is converted to a string before being passed as a snapshot.

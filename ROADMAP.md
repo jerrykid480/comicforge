@@ -449,3 +449,6 @@ Unit tests cover record lifecycle, baseline/current comparison, explicit clears,
 
 
 **PR #537 CI correction:** The first Application CI run passed backend tests and repository integrity but failed frontend tests/build. Root cause was removal of `dependencies` and `devDependencies` from `frontend/package.json` while the lockfile remained unchanged, so `npm ci` did not install React or the frontend toolchain. Dependency declarations are restored. The same run exposed a TypeScript UUID-template inference issue on the record ID parameter, now explicitly typed as `string`. Await the full rerun before considering the PR verified.
+
+
+**PR #537 follow-up:** The second build found an unknown series-year fallback and a partial ComicRecord constructed by MetadataEditor. Both are corrected by explicitly stringifying the metadata fallback and introducing a narrow comparison view for baseline/current status functions. This avoids manufacturing missing inspection context inside the editor. CI must verify the latest head.
