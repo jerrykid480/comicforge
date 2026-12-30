@@ -1405,6 +1405,14 @@ test("file and directory inspection show visible activity while requests are run
   await expect(picker.getByTestId("inspection-loading")).toBeHidden();
   await expect(page.locator(".detail-heading")).toBeVisible();
 
+  await page.getByRole("button", { name: "Open files" }).click();
+  picker = page.getByRole("dialog", { name: "Open files" });
+  await picker.getByRole("button", { name: comicPath, exact: true }).dblclick();
+  await expect(page.locator(".inspection-loading")).toBeVisible();
+  await expect(page.locator(".inspection-loading")).toContainText("Inspecting selected comics");
+  await expect(page.locator(".inspection-loading")).toBeHidden();
+  await expect(page.locator(".detail-heading")).toBeVisible();
+
   expect(state.requests.some((request) => request.pathname === "/api/comics/inspect-mapped")).toBe(true);
   expect(state.requests.some((request) => request.pathname === "/api/comics/discover-folder")).toBe(true);
 });
