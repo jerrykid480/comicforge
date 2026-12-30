@@ -829,6 +829,20 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   proposalToggles = page.getByLabel("Use match");
   await expect(proposalToggles.nth(0)).toBeChecked();
   await expect(proposalToggles.nth(1)).not.toBeChecked();
+
+  await clickWorkspaceOption(page, "Tags");
+  await page.getByRole("button", { name: "Reject Changes", exact: true }).click();
+  await expect(pendingRow).not.toHaveClass(/pending-save/);
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman");
+  await expect(page.getByRole("textbox", { name: "Publisher", exact: true })).toHaveValue("DC Comics");
+
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await expect(pendingRow).not.toHaveClass(/pending-save/);
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman");
+  await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
+  proposalToggles = page.getByLabel("Use match");
+  for (const toggle of await proposalToggles.all()) await expect(toggle).not.toBeChecked();
 });
 
 test("Auto Run status labels are cleared when leaving its workspace", async ({ page }) => {
