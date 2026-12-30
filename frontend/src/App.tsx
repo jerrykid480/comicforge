@@ -74,7 +74,11 @@ function AppContent() {
     const visualViewport = window.visualViewport;
     const updateViewport = () => {
       setIsDesktop(window.matchMedia("(min-width: 681px)").matches);
-      const visibleHeight = visualViewport?.height ?? window.innerHeight;
+      // Pinch zoom shrinks visualViewport.height without changing the layout viewport.
+      // Keep the fixed desktop workspace tied to layout height while zoomed, but
+      // continue using the visual viewport at scale 1 to follow browser chrome.
+      const isPinchZoomed = visualViewport != null && Math.abs(visualViewport.scale - 1) > 0.01;
+      const visibleHeight = visualViewport && !isPinchZoomed ? visualViewport.height : window.innerHeight;
       document.documentElement.style.setProperty("--app-visible-height", `${visibleHeight}px`);
     };
     updateViewport();
