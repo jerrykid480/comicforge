@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from archive_manager.services import legacy_metadata
+from archive_manager.services.comicinfo_xml import read_comicinfo_xml
 
 from archive_manager.services.legacy_metadata import (
     migrate_cbz_legacy_metadata,
@@ -170,6 +171,30 @@ def test_existing_comicinfo_values_take_precedence(tmp_path: Path) -> None:
         xml = archive.read("ComicInfo.xml")
         assert b"<Series>Existing</Series>" in xml
         assert b"<Title>New title</Title>" in xml
+
+
+def test_migration_preserves_existing_official_series_and_page_metadata(tmp_path: Path) -> None:
+    path = tmp_path / "legacy-with-existing-fields.cbz"
+    existing_xml = (
+        b'<ComicInfo><Series>Existing</Series>'
+        b'<OfficialSeries>Official Existing Name</OfficialSeries>'
+        b'<Pages><Page Image="0" Type="FrontCover" ImageSize="1234"/></Pages></ComicInfo>'
+    )
+    _make_cbz(path, {
+        "ComicInfo.xml": existing_xml,
+        "legacy.xml": b"<comet><title>Imported title</title></comet>",
+        "pages/001.jpg": b"page",
+    })
+
+    result = migrate_cbz_legacy_metadata(path)
+
+    assert result["migrated"] is True
+    with zipfile.ZipFile(path) as archive:
+        metadata = read_comicinfo_xml(archive.read("ComicInfo.xml"))
+    assert metadata["series"] == "Existing"
+    assert metadata["official_series"] == "Official Existing Name"
+    assert metadata["title"] == "Imported title"
+    assert metadata["pages"] == [{"image": 0, "type": "FrontCover", "image_size": 1234}]
 
 
 def test_migration_retains_metroninfo_after_import(tmp_path: Path) -> None:
