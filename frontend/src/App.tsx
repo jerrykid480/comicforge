@@ -16,7 +16,7 @@ import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 import { useAppContract } from "./shared/appContract";
 import { useMetadataFieldContract } from "./shared/metadataContract";
-import { applyComicEdit, buildComicSavePayload, createComicRecord, hasComicRecordChanges, rebaseComicRecord, updateComicRecordPath, type ComicRecord } from "./shared/comicRecord";
+import { applyComicEdit, buildComicSavePayload, createComicRecord, getComicRecordChangeDiagnostics, hasComicRecordChanges, rebaseComicRecord, updateComicRecordPath, type ComicRecord } from "./shared/comicRecord";
 import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 
 
@@ -57,6 +57,12 @@ function createIdentifySession(sessionId = 0, comicPath: string | null = null): 
 function formatSize(bytes = 0) {
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KiB";
   return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
+}
+
+function formatDiagnosticValue(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "(empty)";
+  if (typeof value === "object") return JSON.stringify(value, null, 2);
+  return String(value);
 }
 
 function AppContent() {
@@ -191,6 +197,7 @@ function AppContent() {
   const [savingAllPending, setSavingAllPending] = useState(false);
   const [pendingOpenRequest, setPendingOpenRequest] = useState<PendingOpenRequest | null>(null);
   const [pendingSelectionPath, setPendingSelectionPath] = useState<string | null>(null);
+  const [changeDiagnosticPath, setChangeDiagnosticPath] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<"clear-cache" | "rename" | null>(null);
   const [repairPrompt, setRepairPrompt] = useState<RepairPromptItem[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -420,6 +427,12 @@ function AppContent() {
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const renamePreviewRequestRef = useRef(0);
   const pendingMetadataCount = results.filter((item) => item.record && hasComicRecordChanges(item.record, apiStatus?.product_name ?? "ComicForge")).length;
+  const changeDiagnosticItem = changeDiagnosticPath
+    ? results.find((item) => item.path === changeDiagnosticPath) ?? null
+    : null;
+  const changeDiagnostic = changeDiagnosticItem?.record
+    ? getComicRecordChangeDiagnostics(changeDiagnosticItem.record, metadataFieldContract?.fields ?? [], apiStatus?.product_name ?? "ComicForge")
+    : null;
   const selectedBulkPaths = results
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
@@ -2376,6 +2389,10 @@ function AppContent() {
                       disabled={!item.ok || !item.inspection}
                       onClick={() => {
                         if (desktopSection === "edit") {
+                          if (hasPendingMetadata(item.path)) {
+                            setChangeDiagnosticPath(item.path);
+                            return;
+                          }
                           setActiveResultPath(item.path);
                           setSelectedResultsPage(Math.floor(results.indexOf(item) / selectedResultsPageSize));
                           return;
@@ -2914,6 +2931,89 @@ function AppContent() {
                   <button type="button" className="primary-button" disabled={pickerLoading || inspecting} onClick={() => void inspectDirectory()}>{inspecting ? "Inspecting..." : "Open this directory"}</button>
                 </div>
               )}
+            </footer>
+          </section>
+        </div>
+      )}
+
+      {changeDiagnosticPath && changeDiagnosticItem?.record && changeDiagnostic && (
+        <div
+          className="modal-backdrop change-diagnostic-backdrop"
+          role="presentation"
+          onClick={(event) => { if (event.target === event.currentTarget) setChangeDiagnosticPath(null); }}
+        >
+          <section
+            className="detail-modal change-diagnostic-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="change-diagnostic-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="modal-header">
+              <div>
+                <h2 id="change-diagnostic-title">Why is this comic marked as changed?</h2>
+                <p className="modal-subtitle">{changeDiagnosticItem.path.split("/").pop()}</p>
+              </div>
+              <button type="button" className="icon-button" aria-label="Close change diagnostics" onClick={() => setChangeDiagnosticPath(null)}><X size={19} /></button>
+            </header>
+            <div className="modal-content change-diagnostic-content">
+              <p className="change-diagnostic-intro">
+                The file-list highlight comes from comparing the inspected baseline with the current ComicRecord. These are the differences detected immediately after inspection or subsequent edits.
+              </p>
+              {changeDiagnostic.fields.length ? (
+                <div className="change-diagnostic-list">
+                  {changeDiagnostic.fields.map((change) => (
+                    <article className="change-diagnostic-item" key={change.field}>
+                      <div className="change-diagnostic-heading">
+                        <strong>{change.label}</strong>
+                        <span className={change.writtenToXml ? "change-diagnostic-xml yes" : "change-diagnostic-xml no"}>
+                          {change.writtenToXml ? "Written to ComicInfo.xml" : "Not written to ComicInfo.xml"}
+                        </span>
+                      </div>
+                      <div className="change-diagnostic-values">
+                        <div><small>Comparison baseline</small><pre>{formatDiagnosticValue(change.originalValue)}</pre></div>
+                        <div><small>Current value</small><pre>{formatDiagnosticValue(change.currentValue)}</pre></div>
+                      </div>
+                      <div className="change-diagnostic-meta">
+                        <span>Source: {change.source}</span>
+                        <span>XML element: {change.xmlTag ?? "None"}</span>
+                      </div>
+                      <p>{change.reason}</p>
+                      {change.source === "Filename parsing" && <small className="change-diagnostic-note">The original XML value is not retained separately for this field in the current record.</small>}
+                    </article>
+                  ))}
+                </div>
+              ) : <p className="muted">No scalar or Page metadata differences were found.</p>}
+              {changeDiagnostic.seriesYear && (
+                <article className="change-diagnostic-item change-diagnostic-internal">
+                  <div className="change-diagnostic-heading"><strong>Series Year</strong><span className="change-diagnostic-xml no">Internal matching data, not written to XML</span></div>
+                  <div className="change-diagnostic-values">
+                    <div><small>Comparison baseline</small><pre>{formatDiagnosticValue(changeDiagnostic.seriesYear.originalValue)}</pre></div>
+                    <div><small>Current value</small><pre>{formatDiagnosticValue(changeDiagnostic.seriesYear.currentValue)}</pre></div>
+                  </div>
+                  <p>Series Year is retained for series/run identification and is not a ComicInfo.xml field.</p>
+                </article>
+              )}
+              {changeDiagnostic.replacementCover && (
+                <article className="change-diagnostic-item change-diagnostic-internal">
+                  <div className="change-diagnostic-heading"><strong>Replacement cover</strong><span className="change-diagnostic-xml no">Archive change, not XML metadata</span></div>
+                  <p>A replacement cover image is staged for this comic.</p>
+                </article>
+              )}
+              <p className="change-diagnostic-count">
+                {changeDiagnostic.fields.length + Number(Boolean(changeDiagnostic.seriesYear)) + Number(changeDiagnostic.replacementCover)} difference(s) detected
+              </p>
+            </div>
+            <footer className="modal-footer change-diagnostic-footer">
+              <span>This diagnostic view does not modify or save the comic.</span>
+              <div>
+                <button type="button" className="secondary-button" onClick={() => {
+                  setActiveResultPath(changeDiagnosticItem.path);
+                  setSelectedResultsPage(Math.floor(results.indexOf(changeDiagnosticItem) / selectedResultsPageSize));
+                  setChangeDiagnosticPath(null);
+                }}>Open comic</button>
+                <button type="button" className="primary-button" onClick={() => setChangeDiagnosticPath(null)}>Close</button>
+              </div>
             </footer>
           </section>
         </div>
