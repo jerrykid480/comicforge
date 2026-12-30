@@ -1078,14 +1078,13 @@ Regression coverage verifies the contract payload, allowed and rejected padding 
 **Regression coverage:** A Playwright workflow verifies Dry Run is the default, verifies Normal Run requires explicit selection in the separate normal-run test, runs a Dry Run, and returns to Edit to review proposed issue and Story & Content fields through their per-field Use match controls. It changes a field selection, switches to another comic, and returns to confirm the proposal and selection remain. The test starts with an existing unsaved Edit draft to verify proposal application does not discard unrelated draft state. Application CI run [#52650842120](https://github.com/jerrykid480/comicforge/actions/runs/52650842120) passed all nine jobs, including Node 26 browser workflows, Python 3.15 backend tests, repository integrity, Compose, branding, and Docker build.
 
 
-## Dry Run Changes label across workspaces
+## Changes label scope correction
 
-**Root cause:** The proposal state was retained for Edit review, but the Selected Files status label was treated as a transient Auto Run status. Leaving Auto Run cleared that transient status, so the file no longer displayed Changes even though its proposal remained current.
+The shared Selected Files Changes label is not derived from the retained Dry Run proposal state. It remains a transient Auto Run workspace status and clears when the user leaves Auto Run. The Dry Run proposal itself remains available in Edit through the existing per-comic Identify state, with its normal per-field Use match controls. Regression coverage continues to verify proposal review and retention in Edit, without requiring the Auto Run status label to persist across workspaces.
 
-**Correction:** Mark Dry Run proposals in the existing per-comic `identifiedMatches` state and derive the shared Selected Files Changes label from that state. Do not add a separate status store or shared library. The label is now independent of the active workspace and remains visible wherever the shared file list is rendered, until the corresponding proposal is cleared by the existing lifecycle.
+## Pending Edit highlight on workspace return
 
-**Regression coverage:** Extend the Dry Run proposal workflow to verify the Changes label in Edit, Auto Run, Bulk Edit, Rename, Move, and Tags, and after switching to another comic and back. All nine CI jobs passed in run [#52655665578](https://github.com/jerrykid480/comicforge/actions/runs/52655665578). A later full run exposed a weakness in the existing file-renaming settings persistence test: it accepted any matching PUT, even if a later debounced write overwrote it. The test now checks the latest settings PUT, waits for the Saved confirmation, and verifies the mock server still holds the saved values after reload.
-
+Pending metadata drafts are held in the parent app state keyed by comic path. The Selected Files row applies its pending-save highlight and Changes indicator from that state. A browser regression test edits a comic, switches to Auto Run, returns to Edit, and verifies both the unsaved value and row highlight remain. This is distinct from the transient Auto Run job status label.
 
 ## Rename workspace formatting scope
 
