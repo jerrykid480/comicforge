@@ -1674,16 +1674,22 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   await expect.poll(() => state.settings.rename_format).toBe("{series} Vol {volume} #{issue}");
   await expect.poll(() => state.settings.issue_padding).toBe(4);
   await expect.poll(() => state.settings.volume_padding).toBe(3);
-  await expect.poll(() => state.requests.some((request) =>
-    request.method === "PUT"
-    && request.pathname === "/api/settings"
-    && request.body?.rename_format === "{series} Vol {volume} #{issue}"
-    && request.body?.issue_padding === 4
-    && request.body?.volume_padding === 3
-  )).toBe(true);
+  const latestSettingsWrite = () => state.requests
+    .filter((request) => request.method === "PUT" && request.pathname === "/api/settings")
+    .at(-1)?.body;
+  await expect.poll(latestSettingsWrite).toMatchObject({
+    rename_format: "{series} Vol {volume} #{issue}",
+    issue_padding: 4,
+    volume_padding: 3,
+  });
   await expect(settings.getByText("Settings: Saved", { exact: true })).toBeVisible();
 
   await page.reload();
+  await expect.poll(() => state.settings).toMatchObject({
+    rename_format: "{series} Vol {volume} #{issue}",
+    issue_padding: 4,
+    volume_padding: 3,
+  });
   await page.getByRole("button", { name: "Settings" }).click();
   settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
