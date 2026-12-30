@@ -278,7 +278,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
             path: file.path,
             snapshot: {
               startingMetadata: file.startingMetadata ?? file.inspection?.metadata ?? {},
-              startingSeriesYear: file.startingSeriesYear ?? file.startingMetadata?.series_year ?? file.inspection?.metadata?.series_year ?? null,
+              startingSeriesYear: file.startingSeriesYear ?? null,
               inspectionContext: {
                 metadataSource: file.inspection?.metadata_source ?? null,
                 filenameDerivedFields: file.inspection?.filename_derived_fields ?? [],
