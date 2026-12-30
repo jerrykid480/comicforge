@@ -59,6 +59,22 @@ function formatSize(bytes = 0) {
   return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
 }
 
+function InspectionActivityIndicator({ directory = false }: { directory?: boolean }) {
+  return (
+    <div className="inspection-loading" role="status" aria-live="polite" aria-busy="true" data-testid="inspection-loading">
+      <div className="inspection-loading-art" aria-hidden="true">
+        <FileArchive size={32} />
+        <span className="inspection-loading-spinner" />
+      </div>
+      <strong>{directory ? "Finding and inspecting comics" : "Inspecting selected comics"}</strong>
+      <span>{directory
+        ? "Finding comics and reading their embedded metadata."
+        : "Reading embedded metadata and preparing the workspace."}</span>
+      <div className="inspection-loading-progress" aria-hidden="true"><span /></div>
+    </div>
+  );
+}
+
 function AppContent() {
   const { contract: applicationContract } = useAppContract();
   const { contract: metadataFieldContract } = useMetadataFieldContract();
@@ -2695,6 +2711,8 @@ function AppContent() {
                   </div>
                 </>
               )
+            ) : inspecting ? (
+              <InspectionActivityIndicator />
             ) : (
               <div className="metadata-empty-state"><Search size={30} /><strong>Choose comics to edit</strong><span>Open comic archives, then select a comic from the file list to inspect its cover and embedded metadata.</span></div>
             )}
@@ -2907,8 +2925,10 @@ function AppContent() {
               <button className="secondary-button" onClick={() => void browseTo(pickerPath, 0, true)} disabled={pickerLoading}><RefreshCw size={14} /> Refresh</button>
             </div>
             {pickerError && <p className="error-message picker-error" role="alert">{pickerError}</p>}
-            <div className="picker-list">
-              {pickerLoading ? <p className="muted browser-message">Loading mapped directory...</p> : pickerBrowse?.entries.length ? pickerBrowse.entries.map((entry) => (
+            <div className="picker-list" aria-busy={inspecting}>
+              {inspecting ? (
+                <InspectionActivityIndicator directory={pickerMode === "directory"} />
+              ) : pickerLoading ? <p className="muted browser-message">Loading mapped directory...</p> : pickerBrowse?.entries.length ? pickerBrowse.entries.map((entry) => (
                 <div className={"file-row" + (entry.kind === "file" && pickerMode === "files" ? " selectable-file-row" + (pickerSelection.includes(entry.path) ? " selected" : "") : "")} key={entry.path} onClick={entry.kind === "file" && pickerMode === "files" ? () => togglePickerFile(entry.path) : undefined} onDoubleClick={entry.kind === "file" && pickerMode === "files" ? (event) => { event.preventDefault(); event.stopPropagation(); setPickerMode(null); void inspectPaths([entry.path]); } : undefined}>
                   {entry.kind === "directory" ? (
                     <><Folder size={18} className="folder-icon" /><button className="entry-name folder-link" onClick={() => void browseTo(entry.path)}>{entry.name}</button><span className="entry-size">Folder</span></>

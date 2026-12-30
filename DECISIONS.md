@@ -425,3 +425,8 @@ The desktop app shell follows `visualViewport.height` when the visual viewport s
 ## Short landscape workspace density, 2026-12-30
 
 On desktop-width viewports with a short height (600 CSS pixels or less), compact the shared workspace's vertical padding, header spacing, and desktop navigation height so the file-selection and metadata work areas receive the available screen height. Keep the existing 681px responsive breakpoint, shared React workspace, and independently scrollable panels. Do not solve short landscape layouts by imposing arbitrary panel minimum heights. Regression coverage must assert that both actual panels fill the workspace columns, not merely that they do not overflow the viewport.
+
+
+## File and directory inspection activity feedback, 2026-12-30
+
+When the user opens selected archives or a mapped directory, show an animated activity indicator in the file picker's listing area while inspection is in progress. When a file is opened directly by double-click and the picker closes, show the same indicator in the workspace. Use the existing `inspecting` state rather than adding parallel progress state. Use distinct wording for selected-file inspection and directory discovery/inspection. The indicator is indeterminate: do not invent percentages or counts because the current inspection API does not report incremental progress. Keep the existing picker button's Inspecting label, expose the activity with an accessible status and busy state, and honor reduced-motion preferences.

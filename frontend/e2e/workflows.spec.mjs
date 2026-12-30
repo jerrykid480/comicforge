@@ -339,7 +339,10 @@ async function launchApp(page, options = {}) {
       const requestedPath = url.searchParams.get("path") ?? ".";
       const entries = options.directoryInspection
         ? requestedPath === "."
-          ? [{ name: "Y The Last Man", path: "Y The Last Man", kind: "directory" }]
+          ? [
+            { name: "Y The Last Man", path: "Y The Last Man", kind: "directory" },
+            { name: comicPath, path: comicPath, kind: "file", size_bytes: 1024 },
+          ]
           : [{ name: "Issue 001.cbz", path: "Y The Last Man/Issue 001.cbz", kind: "file", size_bytes: 1024 }]
         : options.moveFolderPicker && requestedPath === "."
           ? [
@@ -1376,6 +1379,45 @@ test("directory inspection reports non-JSON batch responses inside the folder pi
     request.pathname === "/api/comics/inspect-mapped"
       && request.body?.paths?.[0] === "Y The Last Man/Issue 001.cbz"
   )).toBe(true);
+});
+
+test("file and directory inspection show visible activity while requests are running", async ({ page }) => {
+  const state = await launchApp(page, { directoryInspection: true });
+  const delayRequest = async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await route.fallback();
+  };
+  await page.route("**/api/comics/inspect-mapped", delayRequest);
+  await page.route("**/api/comics/discover-folder**", delayRequest);
+
+  await page.getByRole("button", { name: "Open files" }).click();
+  let picker = page.getByRole("dialog", { name: "Open files" });
+  await picker.getByRole("checkbox", { name: comicPath }).check();
+  await picker.getByRole("button", { name: "Open selected files" }).click();
+  await expect(picker.getByTestId("inspection-loading")).toBeVisible();
+  await expect(picker.getByTestId("inspection-loading")).toContainText("Inspecting selected comics");
+  await expect(picker.getByTestId("inspection-loading")).toBeHidden();
+  await expect(page.locator(".detail-heading")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open dir" }).click();
+  picker = page.getByRole("dialog", { name: "Open directory" });
+  await picker.getByRole("button", { name: "Y The Last Man", exact: true }).click();
+  await picker.getByRole("button", { name: "Open this directory" }).click();
+  await expect(picker.getByTestId("inspection-loading")).toBeVisible();
+  await expect(picker.getByTestId("inspection-loading")).toContainText("Finding and inspecting comics");
+  await expect(picker.getByTestId("inspection-loading")).toBeHidden();
+  await expect(page.locator(".detail-heading")).toBeVisible();
+
+  await page.getByRole("button", { name: "Open files" }).click();
+  picker = page.getByRole("dialog", { name: "Open files" });
+  await picker.locator(".file-row").filter({ hasText: comicPath }).dblclick();
+  await expect(page.locator(".inspection-loading")).toBeVisible();
+  await expect(page.locator(".inspection-loading")).toContainText("Inspecting selected comics");
+  await expect(page.locator(".inspection-loading")).toBeHidden();
+  await expect(page.locator(".detail-heading")).toBeVisible();
+
+  expect(state.requests.some((request) => request.pathname === "/api/comics/inspect-mapped")).toBe(true);
+  expect(state.requests.some((request) => request.pathname === "/api/comics/discover-folder")).toBe(true);
 });
 
 test("Identify opens inline beside the desktop file list and marks its menu option active", async ({ page }) => {
