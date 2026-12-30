@@ -156,7 +156,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     setReplacementCover(null);
     setFilenameSuggestionsDismissed(false);
   }, [path, metadata, initialPages, metadataContract]);
-  const previousProposedMetadataRef = useRef(proposedMetadata);
+  const previousProposedMetadataRef = useRef<Record<string, string> | null>(null);
   useEffect(() => {
     if (!proposedMetadata) {
       previousProposedMetadataRef.current = null;
