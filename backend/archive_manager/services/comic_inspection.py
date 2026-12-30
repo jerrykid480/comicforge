@@ -13,6 +13,7 @@ from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multip
 from archive_manager.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.metadata_save import archive_write_lock
+from archive_manager.services.file_fingerprint import file_fingerprint
 
 logger = logging.getLogger(__name__)
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
@@ -52,12 +53,19 @@ def inspect_mapped_comics(paths: list[str]) -> dict[str, Any]:
                 except LegacyMetadataError as migration_error:
                     migration = {"migrated": False, "error": str(migration_error)}
             inspector = inspect_cbz if comic_path.suffix.casefold() == ".cbz" else inspect_cbr
+            inspection_fingerprint = file_fingerprint(comic_path)
             with comic_path.open("rb") as stream:
                 result = inspector(
                     stream,
                     comic_path.name,
                     **({"allow_duplicate_comicinfo": True} if comic_path.suffix.casefold() == ".cbz" else {}),
                 )
+            if file_fingerprint(comic_path) != inspection_fingerprint:
+                raise ApplicationError(
+                    status_code=409,
+                    detail="The comic changed during inspection. Reopen it to inspect the current archive.",
+                )
+            result["file_fingerprint"] = inspection_fingerprint
             if migration is not None and migration.get("migrated"):
                 result["legacy_metadata_migration"] = migration
             elif migration is not None and migration.get("needs_repair"):

@@ -2681,7 +2681,7 @@ function AppContent() {
             path: item.path,
             inspection: { ...item.record!.inspection, metadata: item.record!.metadata },
             startingMetadata: { ...item.record!.metadata },
-            startingSeriesYear: item.record!.seriesYear ?? (item.record!.metadata.series_year == null ? null : String(item.record!.metadata.series_year)),
+            startingSeriesYear: item.record!.seriesYear,
           }))}
           productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}

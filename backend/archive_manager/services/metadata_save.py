@@ -36,6 +36,7 @@ from archive_manager.services.comicinfo_xml import (
 )
 from archive_manager.services.metadata_contract import FIELD_TAGS
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
+from archive_manager.services.file_fingerprint import file_fingerprint
 
 _ARCHIVE_WRITE_LOCK = threading.RLock()
 
@@ -232,6 +233,9 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
         relative_saved_path = saved_path.relative_to(configured_root()).as_posix()
         inspection["path"] = relative_saved_path
         inspection["file_size_bytes"] = staged_size
+        # This is the verified post-save archive identity used by the existing
+        # ComicRecord after it is rebased from the newly written XML.
+        inspection["file_fingerprint"] = file_fingerprint(saved_path)
         saved_metadata = inspection.get("metadata") or {}
         saved_notes = str(saved_metadata.get("notes") or "")
         saved_volume_ids = extract_comicvine_volume_ids(saved_notes)

@@ -236,7 +236,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
     if (!jobId || running || item.status !== "failed" || retryingItemId !== null) return;
     const name = item.path.split(/[\\/]/).pop() ?? item.path;
     if (!window.confirm(
-      `Retry ${name}? ComicForge will inspect the current archive and use its current metadata as the new baseline. This avoids replaying an old save over newer archive contents.`
+      `Retry ${name}? ComicForge will reuse the original inspected ComicRecord snapshot. If the archive has changed since that inspection, retry will be blocked and you will need to reopen the comic.`
     )) return;
     setRetryingItemId(item.id);
     setError(null);
@@ -278,7 +278,12 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
             path: file.path,
             snapshot: {
               startingMetadata: file.startingMetadata ?? file.inspection?.metadata ?? {},
-              startingSeriesYear: file.startingSeriesYear ?? file.startingMetadata?.series_year ?? file.inspection?.metadata?.series_year ?? null,
+              startingSeriesYear: file.startingSeriesYear ?? null,
+              inspectionContext: {
+                metadataSource: file.inspection?.metadata_source ?? null,
+                filenameDerivedFields: file.inspection?.filename_derived_fields ?? [],
+              },
+              fileFingerprint: file.inspection?.file_fingerprint ?? null,
             },
           })),
         }),

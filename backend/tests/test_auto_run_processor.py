@@ -51,13 +51,18 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         finally:
             lock_state["held"] = False
 
-    def inspect_while_locked(_request):
-        assert lock_state["held"], "inspection and fingerprint capture must be protected from manual writes"
-        return {"results": [{"ok": True, "inspection": {"metadata": baseline, "metadata_source": "ComicInfo.xml", "filename_derived_fields": ["series", "issue_number"]}}]}
+    def fingerprint_while_locked(path):
+        assert lock_state["held"], "archive fingerprint checks must be protected from manual writes"
+        return file_fingerprint(path)
 
     monkeypatch.setattr(processor, "archive_write_lock", tracking_archive_lock)
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
-    monkeypatch.setattr(processor, "inspect_mapped_comics", inspect_while_locked)
+    monkeypatch.setattr(processor, "file_fingerprint", fingerprint_while_locked)
+    monkeypatch.setattr(
+        processor, "inspect_mapped_comics",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("Auto Run must not inspect the archive")),
+        raising=False,
+    )
     search_requests = []
     monkeypatch.setattr(
         processor.settings_store, "read",
@@ -100,7 +105,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         {
             "path": comic.name,
             "file_fingerprint": fingerprint,
-            "snapshot": {"startingMetadata": baseline},
+            "snapshot": {"startingMetadata": baseline, "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": ["series", "issue_number"]}},
         },
         progress_callback=activity_messages.append,
     )
@@ -144,9 +149,11 @@ def test_backend_auto_run_dry_run_does_not_write(tmp_path: Path, monkeypatch):
     }
 
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
-    monkeypatch.setattr(processor, "inspect_mapped_comics", lambda _request: {
-        "results": [{"ok": True, "inspection": {"metadata": baseline}}],
-    })
+    monkeypatch.setattr(
+        processor, "inspect_mapped_comics",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("Dry Run must not inspect the archive")),
+        raising=False,
+    )
     monkeypatch.setattr(processor, "search_volumes", lambda _request: {
         "candidates": [{
             "volume": volume, "score": 80,
@@ -171,7 +178,7 @@ def test_backend_auto_run_dry_run_does_not_write(tmp_path: Path, monkeypatch):
         {
             "path": comic.name,
             "file_fingerprint": file_fingerprint(comic),
-            "snapshot": {"startingMetadata": baseline},
+            "snapshot": {"startingMetadata": baseline, "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": []}},
         },
     )
     assert result["status"] == "unchanged"
@@ -203,14 +210,14 @@ def test_queued_fingerprint_is_checked_after_archive_write_lock_is_acquired(tmp_
 
     monkeypatch.setattr(processor, "archive_write_lock", save_during_lock_acquisition)
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
-    monkeypatch.setattr(processor, "inspect_mapped_comics", unexpected_inspection)
+    monkeypatch.setattr(processor, "inspect_mapped_comics", unexpected_inspection, raising=False)
 
     result = processor.process_auto_run_item(
         {"options": {"dry_run": False}},
         {
             "path": comic.name,
             "file_fingerprint": queued_fingerprint,
-            "snapshot": {"startingMetadata": {"series": "Batman"}},
+            "snapshot": {"startingMetadata": {"series": "Batman"}, "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": []}},
         },
     )
 
@@ -242,14 +249,14 @@ def test_queued_fingerprint_rejects_same_size_replacement_with_preserved_mtime(t
         raise AssertionError("A replaced archive must be rejected before inspection")
 
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
-    monkeypatch.setattr(processor, "inspect_mapped_comics", unexpected_inspection)
+    monkeypatch.setattr(processor, "inspect_mapped_comics", unexpected_inspection, raising=False)
 
     result = processor.process_auto_run_item(
         {"options": {"dry_run": False}},
         {
             "path": comic.name,
             "file_fingerprint": queued_fingerprint,
-            "snapshot": {"startingMetadata": {"series": "Batman"}},
+            "snapshot": {"startingMetadata": {"series": "Batman"}, "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": []}},
         },
     )
 
@@ -267,9 +274,11 @@ def test_backend_auto_run_unmatched_item_does_not_write_or_replace_notes(tmp_pat
         "notes": "Keep this existing note when no match is found.",
     }
     monkeypatch.setattr(processor, "safe_mapped_path", lambda _path: comic)
-    monkeypatch.setattr(processor, "inspect_mapped_comics", lambda _request: {
-        "results": [{"ok": True, "inspection": {"metadata": baseline}}],
-    })
+    monkeypatch.setattr(
+        processor, "inspect_mapped_comics",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("Unmatched items must not inspect the archive")),
+        raising=False,
+    )
     monkeypatch.setattr(processor, "search_volumes", lambda _request: {"candidates": []})
     monkeypatch.setattr(
         processor, "save_comic_metadata",
@@ -278,7 +287,8 @@ def test_backend_auto_run_unmatched_item_does_not_write_or_replace_notes(tmp_pat
 
     result = processor.process_auto_run_item(
         {"options": {"dry_run": False}},
-        {"path": comic.name, "snapshot": {"startingMetadata": baseline}},
+        {"path": comic.name, "file_fingerprint": file_fingerprint(comic),
+         "snapshot": {"startingMetadata": baseline, "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": []}}},
     )
 
     assert result["status"] == "unmatched"

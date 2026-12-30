@@ -327,11 +327,8 @@ class JobStore:
             connection.commit()
         return status
 
-    def retry_failed_item(
-        self, job_id: str, item_id: int, *,
-        snapshot: Mapping[str, Any], file_fingerprint: str,
-    ) -> None:
-        """Explicitly requeue one failed item using freshly inspected file state."""
+    def retry_failed_item(self, job_id: str, item_id: int) -> None:
+        """Requeue a failed item without changing its inspected record snapshot."""
         now = _now()
         with self._lock, self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
@@ -351,11 +348,9 @@ class JobStore:
             if item["status"] != "failed":
                 raise ValueError("Only failed items can be retried")
             connection.execute(
-                """UPDATE job_items SET status='pending', snapshot_json=?,
-                   file_fingerprint=?, result_json=NULL, error=NULL,
+                """UPDATE job_items SET status='pending', result_json=NULL, error=NULL,
                    started_at=NULL, finished_at=NULL, updated_at=? WHERE id=?""",
-                (json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")),
-                 file_fingerprint, now, item_id),
+                (now, item_id),
             )
             connection.execute(
                 f"""UPDATE jobs SET status='queued', finished_at=NULL, error=NULL,
@@ -366,7 +361,7 @@ class JobStore:
                 (job_id, job_id, now, job_id),
             )
             self._append_event(connection, job_id, "item_retry_queued",
-                               {"item_id": item_id, "refreshed_baseline": True}, now)
+                               {"item_id": item_id, "record_snapshot_reused": True}, now)
             connection.commit()
 
     def list_jobs(self, *, limit: int = 50) -> list[dict[str, Any]]:

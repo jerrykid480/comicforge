@@ -5,7 +5,6 @@ import re
 from typing import Any, Callable
 
 
-from archive_manager.services.comic_inspection import inspect_mapped_comics
 from archive_manager.services.identification_engine import (
     IssueMetadataRequest, VolumeIssueSearchRequest, VolumeSearchRequest,
     _build_volume_search_query, get_issue_metadata, search_volume_issues, search_volumes,
@@ -51,37 +50,31 @@ def _process_auto_run_item(
         if progress_callback is not None:
             progress_callback(message)
 
-    # Keep inspection and fingerprint capture in one archive-write critical
-    # section. Otherwise a manual save could replace the archive between the
-    # inspection read and stat, pairing stale metadata with a new fingerprint.
-    with archive_write_lock():
-        # Validate the queued archive state only after acquiring the same lock
-        # used by manual metadata saves. This closes the gap where a manual save
-        # could occur after an earlier stat but before this critical section.
-        if queued_fingerprint:
-            locked_fingerprint = file_fingerprint(archive_path)
-            if locked_fingerprint != queued_fingerprint:
-                return {
-                    "status": "failed",
-                    "error": "The comic changed after Auto Run was queued. No changes were made.",
-                }
-        inspection_result = inspect_mapped_comics([path])
-        inspected = inspection_result.get("results", [{}])[0]
-        if not inspected.get("ok"):
-            return {"status": "failed", "error": inspected.get("error") or "Comic inspection failed.",
-                    "result": {"activity": activity}}
-        inspection = inspected["inspection"]
-        # Inspection may perform the existing legacy-metadata migration. Treat
-        # that application-owned migration as the new baseline for later checks.
-        processing_fingerprint = file_fingerprint(archive_path)
-    baseline = inspection.get("metadata") or {}
     snapshot = item.get("snapshot") or {}
-    existing = snapshot.get("startingMetadata")
-    if existing is None:
-        existing = baseline
+    baseline = snapshot.get("startingMetadata")
+    if not isinstance(baseline, dict):
+        return {"status": "failed", "error": "The Auto Run job is missing its inspected ComicRecord metadata. Reopen or re-add the comic."}
+    inspection_context = snapshot.get("inspectionContext")
+    if (
+        not isinstance(inspection_context, dict)
+        or "metadataSource" not in inspection_context
+        or not isinstance(inspection_context.get("filenameDerivedFields"), list)
+    ):
+        return {"status": "failed", "error": "The Auto Run job is missing valid ComicRecord inspection context. Reopen or re-add the comic."}
+    if not queued_fingerprint:
+        return {"status": "failed", "error": "The Auto Run job is missing its original archive fingerprint. Reopen or re-add the comic."}
+
+    # The ComicRecord snapshot is the metadata source of truth. The archive is
+    # checked only for external changes, never inspected to rebuild metadata.
+    with archive_write_lock():
+        if file_fingerprint(archive_path) != queued_fingerprint:
+            return {
+                "status": "failed",
+                "error": "The comic changed after Auto Run was queued. No changes were made.",
+            }
+    processing_fingerprint = queued_fingerprint
+    existing = baseline
     series_year = snapshot.get("startingSeriesYear")
-    if series_year is None:
-        series_year = existing.get("series_year")
     base_name = re.sub(r"\.(?:cbz|cbr)$", "", _filename(path), flags=re.I)
     query = str(existing.get("official_series") or "").strip() or str(existing.get("series") or "").strip() or base_name
     raw_issue = str(existing.get("issue_number") or "").strip()
@@ -188,11 +181,11 @@ def _process_auto_run_item(
         proposed["notes"] = str(enriched["notes"]).strip()
     updates, proposed_series_year = build_metadata_updates(
         baseline, proposed,
-        series_year or volume.get("start_year") or baseline.get("series_year"),
+        series_year if series_year is not None else volume.get("start_year"),
     )
-    has_metadata_xml = inspection.get("metadata_source") == "ComicInfo.xml"
+    has_metadata_xml = inspection_context.get("metadataSource") == "ComicInfo.xml"
     comparison = compare_metadata(
-        baseline, updates, set(inspection.get("filename_derived_fields") or []),
+        baseline, updates, set(inspection_context.get("filenameDerivedFields") or []),
     )
     needs_filename_fields_saved = comparison["needs_filename_fields_saved"]
     metadata_changed = comparison["has_changes"]
