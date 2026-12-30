@@ -1084,4 +1084,4 @@ Regression coverage verifies the contract payload, allowed and rejected padding 
 
 **Correction:** Mark Dry Run proposals in the existing per-comic `identifiedMatches` state and derive the shared Selected Files Changes label from that state. Do not add a separate status store or shared library. The label is now independent of the active workspace and remains visible wherever the shared file list is rendered, until the corresponding proposal is cleared by the existing lifecycle.
 
-**Regression coverage:** Extend the Dry Run proposal workflow to verify the Changes label in Edit, Auto Run, Bulk Edit, Rename, Move, and Tags, and after switching to another comic and back. CI verification is pending.
+**Regression coverage:** Extend the Dry Run proposal workflow to verify the Changes label in Edit, Auto Run, Bulk Edit, Rename, Move, and Tags, and after switching to another comic and back. All nine CI jobs passed in run [#52655665578](https://github.com/jerrykid480/comicforge/actions/runs/52655665578), including Node 26 frontend/browser tests, Python 3.15 backend tests, repository integrity, configuration validation, and Docker build.
