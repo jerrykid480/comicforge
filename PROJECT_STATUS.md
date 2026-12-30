@@ -564,7 +564,22 @@ The first implementation slice is in branch `unified-comic-record-phase-1-pages`
 
 ## Unified comic record migration, Phase 1 scalar normalization
 
-PR #536 adds one backend `normalize_comicinfo_metadata()` boundary on top of the Pages canonicalizer merged in PR #535. XML inspection, fresh XML serialization, and post-write verification now use the same scalar normalization. Constrained integer formatting is canonicalized, blank values become null, enum and decimal constraints are validated, Issue Number remains text, and meaningful zero values are preserved. Regression coverage includes inspection, serializer, verifier, idempotence, and invalid values. PR #536 Application CI is pending; the per-comic record migration remains the next implementation phase.
+Merged PR #536 adds one backend `normalize_comicinfo_metadata()` boundary on top of the Pages canonicalizer. XML inspection, fresh XML serialization, and post-write verification use the same scalar normalization. Constrained integer formatting is canonicalized, blank values become null, enum and decimal constraints are validated, Issue Number remains text, and meaningful zero values are preserved. PR CI run #52717832435 and post-merge Application CI run #52718760114 passed. The per-comic record/workspace implementation is in open PR #537.
 
 
-**PR #536 CI failure review:** The first backend run reported 584 passed and one failure. The failing archive-inspector test showed that inspection must return invalid embedded enum values so the separate XSD check can report `metadata_schema_valid=False`. The normalizer now preserves invalid scalar text in inspection mode and enforces the same scalar constraints strictly for serialization and save verification. A focused regression covers both sides of this contract. CI rerun is pending.
+**PR #536 CI failure review:** The first backend run reported 584 passed and one failure. The failing archive-inspector test showed that inspection must return invalid embedded enum values so the separate XSD check can report `metadata_schema_valid=False`. The normalizer now preserves invalid scalar text in inspection mode and enforces the same scalar constraints strictly for serialization and save verification. A focused regression covers both sides of this contract. The corrected PR CI and post-merge Application CI both passed.
+
+
+## Unified comic record implementation, PR #537
+
+The per-comic record and shared workspace actions are implemented in open PR #537, based on main merge commit `d475115412f08513543c2373c107eee6f98c6303`. Application CI is pending.
+
+- Each successful inspection creates a stable-ID record with immutable baseline, mutable current metadata, metadata-free inspection context, series year, and staged cover replacement. The old inspected metadata object is not retained as a second editable source.
+- `MetadataEditor` is controlled by the record. Manual field edits, explicit clears, and Pages list replacements use `applyComicEdit()`.
+- Auto Run Dry Run accepted proposals and Bulk Edit use the same record edit action. Auto Run normal jobs continue using the existing shared backend save service.
+- Individual save, Save All, save-before-select, and Bulk Edit use `saveComicRecordById()` and `buildComicSavePayload()`. The complete payload is built from current record values only.
+- The path-keyed `pendingMetadataChanges` map, `PendingMetadataDraft`, editor draft synchronization, and duplicate Edit/Save All/Bulk payload builders are removed.
+- Pending state and green/amber status are derived from baseline/current comparison. Successful save rebases the baseline; failed save retains current edits. Rename and CBR-to-CBZ path changes preserve record identity.
+- Unit tests cover record lifecycle and payload semantics. Playwright adds a Save All regression; existing cross-workspace Auto Run/Edit, Bulk Edit, cover, and save-before-select workflows exercise the migrated state.
+
+**Remaining review item:** Active selection and some view-only lookups still use the current archive path as a locator. The record ID is already used for edit and save actions. The plan tracks whether remaining path lookups need migration or correctly remain path-based for filesystem/API operations.

@@ -411,7 +411,7 @@ The post-merge CI trace for PR #531 showed that the settings API returned the pe
 
 ## Unified comic record and metadata lifecycle
 
-**Status: Plan documented, implementation not started (2026-12-30).** Replace the separate inspection, pending-draft, and workspace-specific metadata representations with one stable per-comic record. Keep an immutable normalized inspection baseline solely for green/amber/normal comparison, plus one mutable current metadata value used by Edit, accepted Auto Run proposals, Bulk Edit, Save All, and the save action.
+**Status: Phase 1 complete; record/workspace implementation in open PR #537, CI pending (2026-12-30).** Replace the separate inspection, pending-draft, and workspace-specific metadata representations with one stable per-comic record. Keep an immutable normalized inspection baseline solely for green/amber/normal comparison, plus one mutable current metadata value used by Edit, accepted Auto Run proposals, Bulk Edit, Save All, and the save action.
 
 The migration includes canonical scalar and Pages normalization, absent Pages preservation without fabricating Story entries from archive image names, whole-list page replacement, a shared record update action, consolidated frontend save orchestration using the existing backend save service, baseline rebasing only after successful save, and explicit cleanup/rekeying on reinspection, move, CBR conversion, and removal.
 
@@ -424,14 +424,25 @@ Detailed phases, current source findings, design constraints, deletion inventory
 
 **Complete in merged PR #535** (`cccec3eac5d9038b36654c30f743981340d013c9`). The backend canonical Pages normalizer is used by XML inspection, serialization, and post-write verification. It canonicalizes Type whitespace, optional Key/Bookmark values, and pinned v2.0 defaults. Missing Pages remain absent, archive image names do not fabricate ComicInfo Page records, and the closed PR #533 verification correction is included. PR CI and post-merge Application CI passed.
 
-PR #536 implements the remaining backend scalar normalization boundary, with Application CI pending. The per-comic record migration and shared edit/save actions remain outstanding.
+PR #536 completed scalar normalization and passed PR and post-merge Application CI. Open PR #537 implements the per-comic record, shared edit action, and shared save orchestration.
 
 
 ## Unified comic record migration, Phase 1 canonical metadata normalization
 
 **Pages normalization:** Complete in merged PR #535. One backend Pages normalizer is used by inspection, serialization, and save verification. Missing Pages remain absent, archive image names do not fabricate ComicInfo Page records, and XSD v2.0 defaults are canonicalized.
 
-**Scalar normalization:** Implemented in open PR #536, with Application CI pending. One backend `normalize_comicinfo_metadata()` boundary handles scalar values and Pages for inspection, serialization, and post-write verification. It trims outer whitespace, treats blank scalar values as null, canonicalizes constrained integer values, validates enum and decimal rules, preserves Issue Number formatting, and retains meaningful false and zero values. The per-comic record, shared edit action, and shared frontend save orchestration remain outstanding phases.
+**Scalar normalization:** Complete in merged PR #536. PR CI run #52717832435 and post-merge Application CI run #52718760114 passed. One backend `normalize_comicinfo_metadata()` boundary handles scalar values and Pages for inspection, serialization, and post-write verification. It trims outer whitespace, treats blank scalar values as null, canonicalizes constrained integer values, validates enum and decimal rules, preserves Issue Number formatting, and retains meaningful false and zero values. The per-comic record, shared edit action, and shared frontend save orchestration remain outstanding phases.
 
 
 **Inspection compatibility correction:** Canonicalization does not make inspection reject invalid legacy metadata. The inspector must return readable values and independently report XSD compatibility. Strict scalar validation is applied when creating new XML and verifying saved values. The first PR #536 CI failure exposed this distinction; a regression now covers it.
+
+
+## Unified comic record and workspace implementation, PR #537
+
+**Implementation in progress, CI pending.** Each inspected comic now has one stable-ID record with immutable baseline, mutable current metadata, metadata-free inspection context, series year, and staged cover replacement. MetadataEditor is controlled by that record. Manual edits, page edits, accepted Auto Run Dry Run proposals, and Bulk Edit all use the shared record edit action.
+
+Individual Save, Save All, save-before-select, and Bulk Edit use one frontend save orchestrator and one complete-payload adapter. Auto Run normal jobs continue using the existing backend save service. The old path-keyed pending map, PendingMetadataDraft model, editor synchronization, and duplicate Edit/Save All/Bulk payload builders are removed. Pending status and green/amber display are derived from baseline/current values. The existing backend save transaction, serializer, verifier, and API contract are retained.
+
+Unit tests cover record lifecycle, baseline/current comparison, explicit clears, Pages replacement, series year, and complete payloads. A new Playwright test checks Save All across multiple comics. Existing cross-workspace and Bulk Edit regressions remain in the suite. PR #537 Application CI is pending.
+
+**Remaining design review:** Active selection and view-only lookup still use archive paths as locators, while edits and saves use stable record IDs. Confirm which remaining path lookups are legitimate filesystem/API identifiers before considering record migration complete.

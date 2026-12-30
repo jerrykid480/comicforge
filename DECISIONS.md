@@ -323,3 +323,16 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 ## ComicInfo scalar and Pages canonicalization boundary
 
 The backend `normalize_comicinfo_metadata()` function is the single semantic normalization boundary for writable ComicInfo scalar values and Pages. Inspection, fresh XML serialization, and post-write save verification must all use it. Do not add parallel frontend semantic normalizers. Issue Number remains text and preserves formatting such as leading zeros; constrained integer fields are canonical decimal integer strings; blank scalar values are null; meaningful false and zero values are retained. The pinned v2.0 XSD and the metadata contract remain authoritative for constraints.
+
+
+## Unified comic record implementation, 2026-12-30
+
+- Each successful inspection creates one application-level ComicRecord with a stable generated ID, metadata-free inspection context, immutable original metadata baseline, mutable current metadata, series year, and staged cover replacement. The archive path is mutable and is not identity.
+- The record is the sole metadata working state. Inspection context does not retain a second editable metadata copy. Archive image names remain in the separate UI page-name store and never become ComicInfo Pages.
+- `applyComicEdit()` is the shared update operation for manual Edit, Pages, accepted Auto Run Dry Run proposals, and Bulk Edit. Auto Run's comparison/proposal logic remains separate.
+- `buildComicSavePayload()` and `saveComicRecordById()` are the only frontend record-to-payload adapter and save orchestrator. Individual save, Save All, save-before-select, and Bulk Edit use them. The existing backend save service and archive transaction remain unchanged; Auto Run normal jobs continue using the same backend service.
+- Pending state, green/amber field status, pencil status, and row highlights derive from baseline/current comparison. No change-origin state is stored.
+- This supersedes the earlier path-keyed pending metadata implementation. PR #537 removes `pendingMetadataChanges`, `PendingMetadataDraft`, MetadataEditor draft synchronization, and separate Edit/Save All/Bulk payload builders.
+- The record remains application state only. Do not introduce a backend session store or database table without a demonstrated lifecycle requirement.
+
+**Implementation status:** The code is in open PR #537, pending Application CI. The detailed migration checklist and known remaining selection/path lookup work are tracked in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`.

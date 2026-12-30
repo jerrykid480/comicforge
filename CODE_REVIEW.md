@@ -1194,3 +1194,18 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 
 
 **CI root-cause follow-up:** The first scalar-normalization run exposed an important inspection contract: invalid embedded enum values must remain readable so the inspector can return metadata with `metadata_schema_valid=False`. Strictly rejecting them in the read path changed that established behavior. The normalizer now has one canonicalization implementation with a non-blocking inspection mode and strict validation mode for serialization and save verification. A regression preserves invalid AgeRating values for inspection diagnostics while confirming writes still reject them.
+
+
+## Unified comic record implementation review, PR #537
+
+**Implementation scope:** The frontend record migration replaces the old path-keyed draft model rather than adding another store. A successful inspection creates a stable-ID record containing metadata-free inspection context, immutable original metadata, current metadata, series year, and optional cover replacement. The record's original baseline is the only comparison source; the inspected metadata object is not retained as a second editable source.
+
+**State transitions reviewed:** Reinspection creates new records after the existing unsaved-change confirmation. Removing or moving a comic removes its record. Rename updates the mutable path without changing identity. A successful CBR-to-CBZ save rebases the existing record at the new path, retaining identity. Successful save and inspection-time repair rebase baseline/current values from the returned inspection. Failed save does not update the record, so edits and baseline remain available.
+
+**Shared actions:** MetadataEditor is controlled by record metadata and routes scalar edits, clears, and complete Pages replacements through `applyComicEdit()`. Auto Run Dry Run accepted proposals and Bulk Edit use the same edit operation. Individual Save, Save All, save-before-select, and Bulk Edit call `saveComicRecordById()`, which resolves the current record and uses `buildComicSavePayload()`. The backend still receives a complete payload and continues through the already shared backend save service. Auto Run normal jobs remain on the same backend service.
+
+**Regression coverage:** Unit tests cover stable identity, immutable baseline/current separation, filename-derived new fields, Pages list replacement, field status, product-note normalization, series-year dirty state, false/zero, explicit clear, complete payload construction, and successful rebase. A new Playwright Save All test covers two independent records. Existing Playwright tests cover manual Edit persistence across workspace switches, Auto Run Dry Run proposal registration and rejection, Bulk Edit payloads, cover replacement, save-before-select, and workspace locking.
+
+**Diff review:** The path-keyed `pendingMetadataChanges`, `PendingMetadataDraft`, local editor draft synchronization, and duplicate Edit/Save All/Bulk payload builders are removed. Identify match context and archive page-name storage remain separate for their existing non-metadata responsibilities. No backend service, archive transaction, or persistence schema was added.
+
+**Verification limitation:** PR #537 is awaiting Application CI. This review does not claim the code is verified until all required jobs pass and the actual CI logs are checked.
