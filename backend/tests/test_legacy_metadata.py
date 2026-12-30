@@ -182,7 +182,7 @@ def test_migration_preserves_existing_official_series_and_page_metadata(tmp_path
     )
     _make_cbz(path, {
         "ComicInfo.xml": existing_xml,
-        "legacy.xml": b"<comet><title>Imported title</title></comet>",
+        "legacy.xml": b'<comet xmlns:comet="http://www.denvog.com/comet/"><title>Imported title</title></comet>',
         "pages/001.jpg": b"page",
     })
 
