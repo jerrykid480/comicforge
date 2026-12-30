@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 import stat
+import time
+import uuid
 from typing import Any
 
 from archive_manager.services.application_errors import ApplicationError
@@ -21,8 +23,24 @@ COMIC_EXTENSIONS = {".cbz", ".cbr"}
 
 def inspect_mapped_comics(paths: list[str]) -> dict[str, Any]:
     """Inspect selected files directly from the mapped folder without uploading them."""
+    request_id = uuid.uuid4().hex[:12]
+    started_at = time.monotonic()
+    total = len(paths)
+    logger.info(
+        "Mapped comic inspection started: request_id=%s total=%d",
+        request_id,
+        total,
+    )
     results = []
-    for relative_path in paths:
+    for index, relative_path in enumerate(paths, start=1):
+        comic_started_at = time.monotonic()
+        logger.info(
+            "Mapped comic inspection item started: request_id=%s item=%d/%d path=%s",
+            request_id,
+            index,
+            total,
+            relative_path,
+        )
         try:
             comic_path = safe_mapped_path(relative_path)
             if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
@@ -95,14 +113,54 @@ def inspect_mapped_comics(paths: list[str]) -> dict[str, Any]:
             result["path"] = relative_path
             result["file_size_bytes"] = comic_path.stat().st_size
             results.append({"path": relative_path, "ok": True, "inspection": result})
+            logger.info(
+                "Mapped comic inspection item completed: request_id=%s item=%d/%d path=%s outcome=success elapsed_seconds=%.3f",
+                request_id,
+                index,
+                total,
+                relative_path,
+                time.monotonic() - comic_started_at,
+            )
         except (ApplicationError, ArchiveInspectionError, CBZWriteError, OSError) as exc:
             detail = exc.detail if isinstance(exc, ApplicationError) else str(exc)
             results.append({"path": relative_path, "ok": False, "error": detail})
+            logger.warning(
+                "Mapped comic inspection item completed: request_id=%s item=%d/%d path=%s outcome=failure elapsed_seconds=%.3f error=%s",
+                request_id,
+                index,
+                total,
+                relative_path,
+                time.monotonic() - comic_started_at,
+                detail,
+            )
         except Exception:
-            logger.exception("Unexpected error inspecting mapped comic %s", relative_path)
+            logger.exception(
+                "Unexpected error inspecting mapped comic %s (request_id=%s item=%d/%d)",
+                relative_path,
+                request_id,
+                index,
+                total,
+            )
             results.append({
                 "path": relative_path,
                 "ok": False,
                 "error": "Unexpected inspection error. Check the server logs for details.",
             })
+            logger.error(
+                "Mapped comic inspection item completed: request_id=%s item=%d/%d path=%s outcome=failure elapsed_seconds=%.3f error=unexpected",
+                request_id,
+                index,
+                total,
+                relative_path,
+                time.monotonic() - comic_started_at,
+            )
+    succeeded = sum(1 for result in results if result["ok"])
+    logger.info(
+        "Mapped comic inspection finished: request_id=%s total=%d succeeded=%d failed=%d elapsed_seconds=%.3f",
+        request_id,
+        total,
+        succeeded,
+        total - succeeded,
+        time.monotonic() - started_at,
+    )
     return {"results": results}
