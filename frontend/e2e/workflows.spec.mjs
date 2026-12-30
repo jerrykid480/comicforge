@@ -514,7 +514,7 @@ test("Edit does not fabricate ComicInfo Pages from archive image names", async (
     "Page-level ComicInfo entries are not currently present. Page thumbnails and archive image ordering will be added in a later pass.",
     { exact: true },
   )).toBeVisible();
-  await expect(page.getByRole("button", { name: "Show page-level fields" })).toHaveCount(0);
+  await expect(page.locator(".metadata-page-details")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Issue" }).click();
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
