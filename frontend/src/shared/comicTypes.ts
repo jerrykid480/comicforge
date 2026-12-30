@@ -8,6 +8,7 @@ export type ComicInspection = {
   page_count: number;
   cover_entry: string | null;
   file_size_bytes: number;
+  file_fingerprint?: string;
   metadata_source: string | null;
   filename_derived_fields?: string[];
   metadata_schema_valid?: boolean | null;
