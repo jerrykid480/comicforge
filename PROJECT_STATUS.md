@@ -669,3 +669,8 @@ The **Technical & Pages** tab now shows its green pending-change dot when a cove
 ## Desktop landscape workspace height
 
 Removed the conflicting viewport-derived minimum height from desktop `.workspace-columns`. The columns now shrink within the fixed-height desktop workspace and use their existing flex sizing, leaving scrolling to the file list and metadata panel. A browser regression covers rotation from mobile portrait to desktop landscape and back, and verifies the columns remain inside the visible workspace.
+
+
+## Galaxy landscape viewport follow-up
+
+The prior desktop height change removed the columns' minimum-height floor but did not guarantee that the app shell matched the browser's visible viewport. The new follow-up uses `window.visualViewport.height` to size the desktop shell and listens for viewport and orientation changes. Browser regression now verifies both full visible-height coverage and the columns' bottom alignment, including a simulated browser-chrome viewport reduction. CI verification pending.
