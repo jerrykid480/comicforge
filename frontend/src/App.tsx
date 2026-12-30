@@ -2966,8 +2966,8 @@ function AppContent() {
                     <article className="change-diagnostic-item" key={change.field}>
                       <div className="change-diagnostic-heading">
                         <strong>{change.label}</strong>
-                        <span className={change.writtenToXml ? "change-diagnostic-xml yes" : "change-diagnostic-xml no"}>
-                          {change.writtenToXml ? "Written to ComicInfo.xml" : "Not written to ComicInfo.xml"}
+                        <span className={change.writtenToXml === true ? "change-diagnostic-xml yes" : change.writtenToXml === false ? "change-diagnostic-xml no" : "change-diagnostic-xml unknown"}>
+                          {change.writtenToXml === true ? "Written to ComicInfo.xml" : change.writtenToXml === false ? "Not written to ComicInfo.xml" : "XML mapping unavailable"}
                         </span>
                       </div>
                       <div className="change-diagnostic-values">
