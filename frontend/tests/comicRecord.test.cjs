@@ -191,9 +191,9 @@ test("change diagnostics explain filename-derived initial differences and XML pe
     "comic-diagnostic",
   );
   const diagnostics = getComicRecordChangeDiagnostics(record, [
-    { field: "series", label: "Series", xml_tag: "Series" },
-    { field: "issue_number", label: "Number", xml_tag: "Number" },
-    { field: "year", label: "Year", xml_tag: "Year" },
+    { field: "series", label: "Series", xml_tag: "Series", editable: true, group: "Issue" },
+    { field: "issue_number", label: "Number", xml_tag: "Number", editable: true, group: "Issue" },
+    { field: "year", label: "Year", xml_tag: "Year", editable: true, group: "Issue" },
   ]);
   assert.deepEqual(diagnostics.fields.map(({ field }) => field), ["issue_number", "series", "year"]);
   assert.equal(diagnostics.fields[0].source, "Filename parsing");
@@ -201,7 +201,7 @@ test("change diagnostics explain filename-derived initial differences and XML pe
   assert.equal(diagnostics.fields[0].currentValue, "001");
   assert.equal(diagnostics.fields[0].writtenToXml, true);
   assert.equal(diagnostics.fields[0].xmlTag, "Number");
-   assert.equal(diagnostics.fields[0].tabIndicator, "Issue");
+  assert.equal(diagnostics.fields[0].tabIndicator, "Issue");
   assert.match(diagnostics.fields[0].reason, /parsed from the filename/);
   assert.deepEqual(diagnostics.seriesYear, { originalValue: null, currentValue: "2026" });
   assert.equal(diagnostics.replacementCover, false);
@@ -225,6 +225,8 @@ test("change diagnostics distinguish non-XML extensions and Page records", () =>
   assert.equal(legacy.xmlTag, null);
   assert.equal(pages.writtenToXml, true);
   assert.equal(pages.xmlTag, "Page");
+  assert.equal(pages.tabIndicator, "Technical & Pages");
+  assert.equal(legacy.tabIndicator, null);
 });
 
 
@@ -239,6 +241,6 @@ test("change diagnostics do not guess XML persistence when the field contract is
   );
   const diagnostics = getComicRecordChangeDiagnostics(record, []);
   assert.equal(diagnostics.fields[0].writtenToXml, null);
-   assert.equal(diagnostics.fields[0].tabIndicator, null);
+  assert.equal(diagnostics.fields[0].tabIndicator, null);
   assert.equal(diagnostics.fields[0].xmlTag, null);
 });
