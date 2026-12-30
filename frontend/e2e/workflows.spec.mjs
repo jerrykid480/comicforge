@@ -812,7 +812,7 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await expect(proposalToggles.nth(1)).toBeChecked();
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
 
