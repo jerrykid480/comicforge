@@ -1,4 +1,6 @@
-**Python CI runtime alignment, this PR:** Backend tests now run only on Python 3.15, matching the Docker runtime. The lightweight branding validation job also uses Python 3.15. Python 3.11 and 3.12 backend test legs are removed. Node 22/26 frontend tests, browser workflows, full-stack integration, and all other CI checks are unchanged. The package metadata minimum (`requires-python >=3.11`) is intentionally unchanged.
+**Node CI runtime alignment, this PR:** Frontend build, identification/unit tests, mocked Playwright browser workflows, and full-stack browser integration run once on Node 26, matching the Docker frontend build stage. The redundant Node 22 leg is removed. Test coverage is unchanged, and the Docker runtime is unchanged.
+
+**Python CI runtime alignment (merged PR #512):** Backend tests now run only on Python 3.15, matching the Docker runtime. The lightweight branding validation job also uses Python 3.15. Python 3.11 and 3.12 backend test legs are removed. Node 22/26 frontend tests, browser workflows, full-stack integration, and all other CI checks are unchanged. The package metadata minimum (`requires-python >=3.11`) is intentionally unchanged.
 
 **Identify workspace close control, this PR:** Replaced the text-labeled secondary Close button with the shared icon-only X control used by other workspace and modal headers. The existing accessible name, close handler, and workspace behavior are preserved; desktop browser coverage verifies the shared icon-button treatment.
 
