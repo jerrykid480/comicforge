@@ -538,3 +538,14 @@ The pencil control beside Series now reflects the hidden Official Series field's
 ## Settings reload hydration correction, 2026-12-30
 
 The post-merge Application CI run for PR #531 exposed a second Settings reload regression. The settings API returned the saved filename format and padding, but a competing frontend initialization effect could reset the displayed values to application-contract defaults. The follow-up removes that duplicate state initialization and keeps the settings endpoint authoritative for persisted preferences. The browser regression now checks both the completed API response and the rendered Settings values. Verification is pending in the follow-up PR.
+
+
+## Unified comic record migration planning, 2026-12-30
+
+A source review identified overlapping frontend metadata ownership: inspection results in `results`, path-keyed `pendingMetadataChanges`, a separate `identifiedMatches` context store, MetadataEditor-local drafts, and separate complete-payload builders for Edit, Save All, and Bulk Edit. The backend save service is already shared by the normal JSON save endpoint and Auto Run, so the main consolidation is in frontend record ownership and canonical normalization.
+
+The approved direction is one stable per-comic record containing immutable normalized inspection baseline and mutable current metadata. Every workspace updates that current value through one edit operation. Field colors are derived from baseline/current comparison. The baseline is display/comparison-only and never supplies save values.
+
+Pages must remain absent when inspection found no ComicInfo page metadata. Archive image names are not a source for generated ComicInfo Page records. Existing page lists are replaced as a whole when edited, explicit clearing stays empty, and PageCount remains independent.
+
+**Planning only:** The detailed phased migration and deletion inventory is in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. No application code has changed in this planning PR. PR #533 remains a separate open page-verification change and must be rechecked/reconciled before implementation.
