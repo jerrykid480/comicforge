@@ -364,13 +364,22 @@ def test_save_verifies_canonical_pages_with_blank_type_and_empty_optional_attrib
 
     assert response.status_code == 200
     assert response.json()["inspection"]["metadata"]["pages"] == [
-        {"image": 0},
-        {"image": 1, "type": "Story", "double_page": False, "image_size": 0},
+        {
+            "image": 0, "type": "Story", "double_page": False,
+            "image_size": 0, "image_width": -1, "image_height": -1,
+        },
+        {
+            "image": 1, "type": "Story", "double_page": False,
+            "image_size": 0, "image_width": -1, "image_height": -1,
+        },
     ]
     with ZipFile(source, "r") as archive:
         xml = archive.read("ComicInfo.xml")
     assert b'<Page Image="0"' in xml
-    assert b'<Page Image="1" Type="Story" DoublePage="false" ImageSize="0"' in xml
+    assert b'<Page Image="1"' in xml
+    assert b'Type="Story"' not in xml
+    assert b'DoublePage="false"' not in xml
+    assert b'ImageSize="0"' not in xml
     assert b'Type=""' not in xml
     assert b'Key=""' not in xml
     assert b'Bookmark=""' not in xml
