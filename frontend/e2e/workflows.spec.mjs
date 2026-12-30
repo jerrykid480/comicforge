@@ -500,6 +500,36 @@ async function launchApp(page, options = {}) {
 }
 
 
+test("Edit does not fabricate ComicInfo Pages from archive image names", async ({ page }) => {
+  const inspectionWithoutPageMetadata = structuredClone(inspection);
+  delete inspectionWithoutPageMetadata.metadata.pages;
+  inspectionWithoutPageMetadata.pages = ["001.jpg"];
+
+  const state = await launchApp(page, { inspection: inspectionWithoutPageMetadata });
+  await openComic(page);
+  await page.getByRole("button", { name: "Technical & Pages" }).click();
+
+  await expect(page.getByText("1 archive image(s)", { exact: true })).toBeVisible();
+  await expect(page.getByText(
+    "Page-level ComicInfo entries are not currently present. Page thumbnails and archive image ordering will be added in a later pass.",
+    { exact: true },
+  )).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show page-level fields" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Issue" }).click();
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
+  await clickWorkspaceOption(page, "Save");
+  await expect.poll(() => state.requests.filter((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+  ).length).toBe(1);
+
+  const saveRequest = state.requests.find((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+  );
+  expect(saveRequest.body.updates.pages).toBeNull();
+});
+
+
 test("file selection heading follows the active single-file or multi-file workspace", async ({ page }) => {
   await launchApp(page);
   const selectionHeading = page.locator(".selected-files-heading h2");
