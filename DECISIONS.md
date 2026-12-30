@@ -379,7 +379,7 @@ Preserve the existing collapsed-by-default layout and the simple workflow for us
 
 ## Initial pending-change diagnostics, 2026-12-30
 
-- A green pending row in the Edit file list opens a read-only explanation of the exact ComicRecord baseline/current differences. The entire comic row is the trigger.
+- Clicking a comic row in Edit always selects that comic. A dedicated diagnostic action displayed on a green pending row opens the read-only explanation of the exact ComicRecord baseline/current differences. Do not make row selection open a modal, because that blocks ordinary navigation between unsaved comics.
 - The diagnostic must report the values and comparison source actually used by pending-state logic. Do not calculate an independent second comparison.
 - Filename-derived values are reported as such. Their empty comparison baseline must not be mislabeled as the original ComicInfo.xml value because that source value is not retained separately in the current record.
 - Identify ComicInfo.xml persistence separately from internal matching data such as Series Year and archive operations such as replacement cover.
