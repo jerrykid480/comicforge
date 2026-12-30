@@ -464,3 +464,6 @@ Unit tests cover record lifecycle, baseline/current comparison, explicit clears,
 
 
 **PR #537 edit action consolidation:** Manual Edit, Pages, accepted Auto Run proposals, Bulk Edit, and cover replacement now route through the same record-ID mutation action. Path-based Auto Run job callbacks are resolved to the record ID before the metadata update. No second path-keyed edit wrapper remains.
+
+
+**PR #537 test-fixture correction:** Save All is intentionally available only with at least two pending comics. The new cover-preview regression now stages two pending records and replaces the active second comic's cover before Save All (2). The prior single-record test timed out before reaching the save action.

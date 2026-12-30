@@ -1044,8 +1044,9 @@ test("Save All refreshes the active cover preview when a staged replacement is s
   const savedInspection = structuredClone(inspection);
   savedInspection.metadata.series = "Batman Cover Updated";
   const state = await launchApp(page, {
+    secondComic: true,
     saveMetadataWithCoverResult: {
-      path: comicPath,
+      path: secondComicPath,
       cover_replaced: true,
       xml_action: "updated",
       write_method: "CBZ copy-and-patch",
@@ -1053,8 +1054,9 @@ test("Save All refreshes the active cover preview when a staged replacement is s
       inspection: savedInspection,
     },
   });
-  await openComic(page);
-  await startWorkspaceAction(page, "Edit");
+  await openComics(page, [comicPath, secondComicPath]);
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman First");
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Cover Updated");
   await page.getByRole("button", { name: "Technical & Pages" }).click();
   const coverPreview = page.locator("img.cover-preview.large-cover");
@@ -1066,11 +1068,11 @@ test("Save All refreshes the active cover preview when a staged replacement is s
   await chooser.setFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
   await modal.getByRole("button", { name: "Close Replace Cover" }).click();
 
-  await page.getByRole("button", { name: "Save All (1)" }).click();
+  await page.getByRole("button", { name: "Save All (2)" }).click();
   await expect.poll(() => coverPreview.getAttribute("src")).not.toBe(originalSrc);
   await expect(coverPreview).toHaveAttribute("src", /&v=1$/);
   expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata-with-cover")).toBe(true);
-  await expect(page.getByRole("button", { name: "Save All (1)" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save All (2)" })).toHaveCount(0);
 });
 
 test("Save All writes each comic's complete current record through the shared save action", async ({ page }) => {

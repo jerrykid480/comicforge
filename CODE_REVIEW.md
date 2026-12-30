@@ -1227,3 +1227,6 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 
 
 **Record-ID edit routing:** The shared App edit operation now accepts a record ID and a complete edit change (scalar/page updates, optional series year, or cover replacement). MetadataEditor binds edits to the active record ID. Auto Run resolves its path-based job callback to the current record once, then applies the change by ID. Bulk Edit already supplies record IDs. The duplicate path-based edit wrapper has been removed.
+
+
+**PR #537 Save All cover regression correction:** The first new test attempted to invoke Save All with one pending comic. The UI intentionally exposes Save All only when at least two comics have pending changes, so the test timed out before exercising the save action. The fixture now opens two comics, stages a normal metadata edit on the first and a metadata plus cover edit on the active second, then invokes Save All (2). This reproduces the actual multi-comic action contract and tests active-cover refresh.

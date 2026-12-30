@@ -273,3 +273,6 @@ The PR adds unit coverage for stable identity, baseline/current separation, file
 
 
 **Record-ID mutation boundary:** The App-level shared edit action accepts a stable record ID and a change object. MetadataEditor binds to the active record ID; Bulk Edit passes its selected record ID; Auto Run resolves its path-based callback to a record ID before applying accepted proposals. Do not maintain a second path-based metadata edit wrapper.
+
+
+**Save All cover test setup:** The UI only renders Save All when at least two records have pending changes. The regression uses two pending comics and stages the cover replacement on the active second record, then verifies the shared save action refreshes that active preview.

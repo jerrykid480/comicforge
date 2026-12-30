@@ -601,3 +601,6 @@ The per-comic record and shared workspace actions are implemented in open PR #53
 
 
 **PR #537 record-ID edit routing:** The duplicate path-based edit wrapper is removed. MetadataEditor changes bind to the active record ID, Bulk Edit already supplies record IDs, and Auto Run resolves its path callback to a record ID before applying accepted proposals. The shared App mutation action now accepts one record ID and one change object.
+
+
+**PR #537 browser regression correction:** The first Save All cover-preview test timed out because it created only one pending comic, while the product exposes Save All only for two or more pending records. The test now uses two comics, with a cover replacement on the active second comic, and invokes Save All (2). This is a test-fixture correction; the save implementation was not changed for this failure.
