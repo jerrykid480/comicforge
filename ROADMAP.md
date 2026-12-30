@@ -545,4 +545,4 @@ Show the green pending-change dot on **Technical & Pages** when a cover replacem
 
 ## Legacy metadata migration source notice
 
-Implement a source-aware migration success notice. Identify all recognized source formats and state explicitly that the MetronInfo file remains in the archive when applicable. Keep `source_formats` separate from `removed_formats`, because MetronInfo is retained while its metadata is imported. Add backend, frontend unit, and browser regression coverage.
+**Implemented in PR, pending CI verification.** The migration success notice identifies all recognized source formats and states explicitly that the MetronInfo file remains in the archive when applicable. Keep `source_formats` separate from `removed_formats`, because MetronInfo is retained while its metadata is imported. Backend, frontend unit, and browser regression coverage covers individual formats and mixed-source archives.
