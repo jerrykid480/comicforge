@@ -498,3 +498,7 @@ All phases 0 through 6 are complete. The final source review confirmed that arch
 The current Technical & Pages tab already makes Page-tag management optional: page-level fields are collapsed by default, existing Page records can be viewed and edited when expanded, and normal metadata editing does not require users to touch them. This is existing behavior to preserve, not a new implementation task.
 
 Future Pages UI work is deferred until current-app testing is complete and immediate issues are addressed. The agreed direction is to keep the current tab layout and collapsed-by-default section, retain an optional workflow for users who choose to edit Page records, consider add/remove support as part of that optional workflow, and avoid unnecessary thumbnails or metadata clutter. The technical absent/empty/complete-list Pages rules remain unchanged.
+
+## Initial pending-change diagnostic dialog, 2026-12-30
+
+Clicking anywhere on a green pending comic row in Edit opens a read-only explanation of the baseline/current differences responsible for the highlight. It identifies filename-derived fields, their comparison source and XML persistence, Pages, Series Year as internal matching data, and staged cover replacement. The dialog includes an explicit Open comic action. The feature is diagnostic only and does not change save behavior.
