@@ -1929,7 +1929,5 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
   .workspace-columns {
     flex:1 1 0;
-    min-height:0;
-    align-items:stretch;
   }
 }
