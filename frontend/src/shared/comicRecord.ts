@@ -31,7 +31,7 @@ export type ComicRecordChangeDetail = {
   currentValue: unknown;
   source: string;
   xmlTag: string | null;
-  writtenToXml: boolean;
+  writtenToXml: boolean | null;
   reason: string;
 };
 
@@ -183,7 +183,9 @@ export function getComicRecordChangeDiagnostics(
     const xmlTag = field === "pages" ? "Page" : definition?.xml_tag ?? null;
     const writtenToXml = field === "pages"
       ? true
-      : Boolean(xmlTag && !definition?.read_only_extension);
+      : definition
+        ? Boolean(xmlTag && !definition.read_only_extension)
+        : null;
     changedFields.push({
       field,
       label: field === "pages" ? "Pages" : definition?.label ?? field,
