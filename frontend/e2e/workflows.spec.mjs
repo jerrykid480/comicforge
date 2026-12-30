@@ -793,6 +793,8 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
     && request.pathname === "/api/jobs" && request.body?.options?.dry_run === true)).toBe(true);
 
   await clickWorkspaceOption(page, "Edit");
+  const proposalFileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("The New Night");
   let proposalToggles = page.getByLabel("Use match");
@@ -810,7 +812,21 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await expect(proposalToggles.nth(1)).toBeChecked();
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
+
+  for (const workspace of ["Auto Run", "Bulk Edit", "Rename", "Move"]) {
+    await clickWorkspaceOption(page, workspace);
+    await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await clickWorkspaceOption(page, "Edit");
+  const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await clickWorkspaceOption(page, "Tags");
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
+  await mobileNav.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
   await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Issue$/ }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
@@ -1658,14 +1674,59 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   await expect.poll(() => state.settings.rename_format).toBe("{series} Vol {volume} #{issue}");
   await expect.poll(() => state.settings.issue_padding).toBe(4);
   await expect.poll(() => state.settings.volume_padding).toBe(3);
+  const latestSettingsWrite = () => state.requests
+    .filter((request) => request.method === "PUT" && request.pathname === "/api/settings")
+    .at(-1)?.body;
+  await expect.poll(latestSettingsWrite).toMatchObject({
+    rename_format: "{series} Vol {volume} #{issue}",
+    issue_padding: 4,
+    volume_padding: 3,
+  });
+  await expect(settings.getByText("Settings: Saved", { exact: true })).toBeVisible();
 
   await page.reload();
+  await expect.poll(() => state.settings).toMatchObject({
+    rename_format: "{series} Vol {volume} #{issue}",
+    issue_padding: 4,
+    volume_padding: 3,
+  });
   await page.getByRole("button", { name: "Settings" }).click();
   settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} Vol {volume} #{issue}");
   await expect(settings.getByLabel("Issue number padding")).toHaveValue("4");
   await expect(settings.getByLabel("Volume number padding")).toHaveValue("3");
+});
+
+test("Rename workspace formatting is temporary and does not change saved defaults", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Rename");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.getByRole("button", { name: "Open filename formatter" }).click();
+
+  const formatter = page.getByRole("dialog", { name: "Filename formatter" });
+  await expect(formatter.getByText("These settings apply only to this rename job.", { exact: false })).toBeVisible();
+  await formatter.getByRole("textbox", { name: "Format" }).fill("{series} TEMP #{issue}");
+  await expect(formatter.getByText("Applies to this rename job only.", { exact: true })).toBeVisible();
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/rename-preview"
+      && request.body?.format === "{series} TEMP #{issue}"
+  )).toBe(true);
+
+  await page.waitForTimeout(700);
+  expect(state.settings.rename_format).toBe("{series} #{issue} ({year})");
+  expect(state.requests.some((request) =>
+    request.method === "PUT" &&
+    request.pathname === "/api/settings" &&
+    request.body?.rename_format === "{series} TEMP #{issue}"
+  )).toBe(false);
+
+  await formatter.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("button", { name: "File renaming" }).click();
+  await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} #{issue} ({year})");
 });
 
 test("unsaved metadata changes block adding a comic to a bulk action", async ({ page }) => {
