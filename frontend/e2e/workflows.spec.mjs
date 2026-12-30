@@ -1558,6 +1558,7 @@ test("Official series editor saves the custom XML field without changing Series"
   await expect(page.locator(".metadata-official-series-input-wrap")).toHaveCount(0);
   await copySeries.click();
   await expect(officialSeries).toHaveValue("Batman");
+  await expect(editOfficialSeries).toHaveClass(/metadata-value-replaced/);
   await officialSeries.fill("TMNT");
   await clickWorkspaceOption(page, "Save");
 
@@ -1571,6 +1572,21 @@ test("Official series editor saves the custom XML field without changing Series"
   );
   expect(save.body.updates).not.toHaveProperty("series");
   expect(save.body.updates.official_series).toBe("TMNT");
+});
+
+test("Official series pencil reflects pending field color", async ({ page }) => {
+  const customInspection = structuredClone(inspection);
+  customInspection.metadata.official_series = "";
+  await launchApp(page, { inspection: customInspection });
+  await openComic(page);
+  const editOfficialSeries = page.getByRole("button", { name: "Edit official series name" });
+  await expect(editOfficialSeries).not.toHaveClass(/metadata-value-new|metadata-value-replaced/);
+  await editOfficialSeries.click();
+  await page.getByRole("button", { name: "Copy Series into Official series name" }).click();
+  await expect(page.getByRole("textbox", { name: "Official series name" })).toHaveValue("Batman");
+  await expect(editOfficialSeries).toHaveClass(/metadata-value-new/);
+  await page.getByRole("textbox", { name: "Official series name" }).fill("Detective Comics");
+  await expect(editOfficialSeries).toHaveClass(/metadata-value-new/);
 });
 
 test("manual ComicVine search prefers OfficialSeries and falls back to Series", async ({ page }) => {
