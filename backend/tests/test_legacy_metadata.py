@@ -134,7 +134,7 @@ def test_dry_run_previews_legacy_migration_without_modifying_archive(tmp_path: P
     assert path.read_bytes() == original
 
 
-def test_migration_writes_comicinfo_and_removes_legacy_formats(tmp_path: Path) -> None:
+def test_migration_reports_all_sources_and_retains_metroninfo_while_removing_other_formats(tmp_path: Path) -> None:
     path = tmp_path / "sample.cbz"
     comicbookinfo = json.dumps({
         "ComicBookInfo/1.0": {"series": "Batman", "issue": 2}
