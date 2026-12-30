@@ -33,6 +33,7 @@ export type ComicRecordChangeDetail = {
   xmlTag: string | null;
   writtenToXml: boolean | null;
   reason: string;
+  tabIndicator: string | null;
 };
 
 export type ComicRecordChangeDiagnostics = {
@@ -180,6 +181,15 @@ export function getComicRecordChangeDiagnostics(
     if (valuesEqual(field, originalValue, currentValue, productName)) continue;
     const definition = definitions.get(field);
     const filenameDerived = filenameFields.has(field);
+    const tabIndicator = field === "pages"
+      ? "Technical & Pages"
+      : definition?.editable
+        ? field === "official_series"
+          ? "Issue"
+          : ["black_and_white", "manga", "scan_information"].includes(field)
+            ? "Technical & Pages"
+            : definition.group ?? null
+        : null;
     const xmlTag = field === "pages" ? "Page" : definition?.xml_tag ?? null;
     const writtenToXml = field === "pages"
       ? true
@@ -197,6 +207,7 @@ export function getComicRecordChangeDiagnostics(
       reason: filenameDerived
         ? "This value was parsed from the filename. Its comparison baseline was initialized as empty, so it is immediately treated as new data."
         : "The current record value differs from the inspected comparison baseline.",
+      tabIndicator,
     });
   }
 
