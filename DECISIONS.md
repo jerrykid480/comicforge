@@ -308,3 +308,11 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - Preserve Identify match details required by Use match, Auto Run proposal comparison, archive page-name storage for UI/cover behavior, inspection-time legacy conversion, the shared backend save service, and the Auto Run-only Changes label.
 
 **Implementation plan:** `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. No implementation is claimed by this planning record.
+
+
+## Unified comic record migration, Phase 1 Pages rules
+
+- ComicInfo Pages are metadata, not an inferred representation of archive image inventory. When inspection finds no Pages element, the editor must keep Pages absent and an unrelated save must send `pages: null`. Archive image names remain available for UI ordering, previews, and cover selection only.
+- Use one backend canonical Pages function for XML inspection, serialization, and post-write verification. Canonicalize whitespace in Type, omit blank Key and Bookmark attributes, and preserve meaningful `false` and zero values.
+- The frontend must not implement a competing semantic Pages normalizer. It retains the canonical inspected list and uses an empty UI list when Pages are absent, without treating that UI list as an explicit clear.
+- PR #533 was closed without merging. Its empty-Type verification correction is included in the canonical implementation, with regression coverage extended to canonical Type, Key, Bookmark, false, and zero.
