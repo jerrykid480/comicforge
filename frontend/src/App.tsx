@@ -240,7 +240,7 @@ function AppContent() {
   const [renameJobIssuePadding, setRenameJobIssuePadding] = useState(String(applicationContract.rename.default_issue_padding));
   const [renameJobVolumePadding, setRenameJobVolumePadding] = useState(String(applicationContract.rename.default_volume_padding));
   const [renameSettingsLoaded, setRenameSettingsLoaded] = useState(false);
-  const [renameSettingsAutosaveReady, setRenameSettingsAutosaveReady] = useState(false);
+  const renameSettingsAutosaveInitializedRef = useRef(false);
   useEffect(() => {
     if (renameSettingsLoaded) return;
     setRenameFormat(applicationContract.rename.default_format);
@@ -1564,11 +1564,11 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    if (renameSettingsLoaded) setRenameSettingsAutosaveReady(true);
-  }, [renameSettingsLoaded]);
-
-  useEffect(() => {
-    if (!renameSettingsLoaded || !renameSettingsAutosaveReady) return;
+    if (!renameSettingsLoaded) return;
+    if (!renameSettingsAutosaveInitializedRef.current) {
+      renameSettingsAutosaveInitializedRef.current = true;
+      return;
+    }
     setRenameSettingsStatus("saving");
     const timeout = window.setTimeout(async () => {
       try {
@@ -1591,7 +1591,7 @@ function AppContent() {
       }
     }, 500);
     return () => window.clearTimeout(timeout);
-  }, [renameFormat, issuePadding, volumePadding, resultLayout, renameSettingsLoaded, renameSettingsAutosaveReady]);
+  }, [renameFormat, issuePadding, volumePadding, resultLayout, renameSettingsLoaded]);
 
   const renameJobInitializedRef = useRef(false);
   useEffect(() => {
