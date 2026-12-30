@@ -1698,6 +1698,32 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   await expect(settings.getByLabel("Volume number padding")).toHaveValue("3");
 });
 
+test("Rename workspace formatting is temporary and does not change saved defaults", async ({ page }) => {
+  const state = await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Rename");
+  await page.getByRole("button", { name: "Open filename formatter" }).click();
+
+  const formatter = page.getByRole("dialog", { name: "Filename formatter" });
+  await expect(formatter.getByText("These settings apply only to this rename job.", { exact: false })).toBeVisible();
+  await formatter.getByRole("textbox", { name: "Format" }).fill("{series} TEMP #{issue}");
+  await expect(formatter.getByText("Applies to this rename job only.", { exact: true })).toBeVisible();
+
+  await page.waitForTimeout(700);
+  expect(state.settings.rename_format).toBe("{series} #{issue} ({year})");
+  expect(state.requests.some((request) =>
+    request.method === "PUT" &&
+    request.pathname === "/api/settings" &&
+    request.body?.rename_format === "{series} TEMP #{issue}"
+  )).toBe(false);
+
+  await formatter.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("button", { name: "File renaming" }).click();
+  await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} #{issue} ({year})");
+});
+
 test("unsaved metadata changes block adding a comic to a bulk action", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
