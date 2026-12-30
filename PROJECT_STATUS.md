@@ -635,6 +635,15 @@ The per-comic record and shared workspace actions are implemented in merged PR #
 **Regression coverage:** Exercise record creation with `randomUUID` absent but `getRandomValues` available, and with the Web Crypto API unavailable. Verify IDs are valid and distinct. The fix does not alter file or directory browsing behavior.
 
 
+## Auto Run recovery applies proposals to restored records, 2026-12-30
+
+**Root cause:** When Auto Run recovered a job while the Edit workspace had no inspected records, `onRestoreFiles` scheduled the newly inspected records with React state and returned. Auto Run immediately replayed saved Dry Run proposals. The App-level path lookup still saw the previous render's empty `results` array, so the proposal was silently dropped even though the Auto Run item could show `Changes`.
+
+**Correction:** Keep a synchronous ref to the current inspection results alongside React state. The restore callback publishes freshly inspected records to that ref before scheduling the state update, and shared record lookup/edit actions read the ref. This preserves the single ComicRecord source of truth and avoids timing delays or duplicate metadata state.
+
+**Verification status:** The existing browser test covers ordinary Dry Run proposal application and editor indicators. A dedicated recovered-job browser regression remains to be added; do not treat the recovery path as independently test-verified until that coverage and CI pass.
+
+
 ## Pages tab behavior and follow-up plan, 2026-12-30
 
 **Current behavior:** Page-tag management is not required during normal editing. The Technical & Pages tab keeps page-level fields collapsed by default. Existing ComicInfo Page records can be viewed and edited when expanded. When Page records are absent, archive image names do not create them, and unrelated metadata saves do not fabricate them.
