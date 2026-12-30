@@ -6,6 +6,7 @@ const {
   buildComicSavePayload,
   createComicRecord,
   getComicFieldStatus,
+  getComicRecordChangeDiagnostics,
   hasComicRecordChanges,
   rebaseComicRecord,
   updateComicRecordPath,
@@ -177,4 +178,69 @@ test("series-year proposal changes participate in pending state and are cleared 
   assert.equal(hasComicRecordChanges(proposed), true);
   const discarded = applyComicEdit(proposed, { updates: {}, seriesYear: null });
   assert.equal(hasComicRecordChanges(discarded), false);
+});
+
+
+test("change diagnostics explain filename-derived initial differences and XML persistence", () => {
+  const record = createComicRecord(
+    "/comics/Batman 2026 Annual 001 2027.cbz",
+    inspection({ series: "Batman", issue_number: "001", year: "2027", series_year: "2026" }, {
+      metadata_source: "Filename",
+      filename_derived_fields: ["series", "issue_number", "year", "series_year"],
+    }),
+    "comic-diagnostic",
+  );
+  const diagnostics = getComicRecordChangeDiagnostics(record, [
+    { field: "series", label: "Series", xml_tag: "Series", editable: true, group: "Issue" },
+    { field: "issue_number", label: "Number", xml_tag: "Number", editable: true, group: "Issue" },
+    { field: "year", label: "Year", xml_tag: "Year", editable: true, group: "Issue" },
+  ]);
+  assert.deepEqual(diagnostics.fields.map(({ field }) => field), ["issue_number", "series", "year"]);
+  assert.equal(diagnostics.fields[0].source, "Filename parsing");
+  assert.equal(diagnostics.fields[0].originalValue, null);
+  assert.equal(diagnostics.fields[0].currentValue, "001");
+  assert.equal(diagnostics.fields[0].writtenToXml, true);
+  assert.equal(diagnostics.fields[0].xmlTag, "Number");
+  assert.equal(diagnostics.fields[0].tabIndicator, "Issue");
+  assert.match(diagnostics.fields[0].reason, /parsed from the filename/);
+  assert.deepEqual(diagnostics.seriesYear, { originalValue: null, currentValue: "2026" });
+  assert.equal(diagnostics.replacementCover, false);
+});
+
+test("change diagnostics distinguish non-XML extensions and Page records", () => {
+  const record = createComicRecord(
+    "/comics/sample.cbz",
+    inspection({ legacy_extension: "new", pages: [{ image: 0, type: "Story" }] }, {
+      filename_derived_fields: ["legacy_extension"],
+    }),
+    "comic-diagnostic-pages",
+  );
+  const edited = applyComicEdit(record, { updates: { pages: [{ image: 0, type: "FrontCover" }] } });
+  const diagnostics = getComicRecordChangeDiagnostics(edited, [
+    { field: "legacy_extension", label: "Legacy extension", read_only_extension: true },
+  ]);
+  const legacy = diagnostics.fields.find(({ field }) => field === "legacy_extension");
+  const pages = diagnostics.fields.find(({ field }) => field === "pages");
+  assert.equal(legacy.writtenToXml, false);
+  assert.equal(legacy.xmlTag, null);
+  assert.equal(pages.writtenToXml, true);
+  assert.equal(pages.xmlTag, "Page");
+  assert.equal(pages.tabIndicator, "Technical & Pages");
+  assert.equal(legacy.tabIndicator, null);
+});
+
+
+test("change diagnostics do not guess XML persistence when the field contract is unavailable", () => {
+  const record = createComicRecord(
+    "/comics/sample.cbz",
+    inspection({ unknown_field: "value" }, {
+      metadata_source: "Filename",
+      filename_derived_fields: ["unknown_field"],
+    }),
+    "comic-diagnostic-unknown",
+  );
+  const diagnostics = getComicRecordChangeDiagnostics(record, []);
+  assert.equal(diagnostics.fields[0].writtenToXml, null);
+  assert.equal(diagnostics.fields[0].tabIndicator, null);
+  assert.equal(diagnostics.fields[0].xmlTag, null);
 });

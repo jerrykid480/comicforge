@@ -773,6 +773,26 @@ test("Auto Run uses configuration and activity panels without duplicating select
   )).toBe(true);
 });
 
+test("pending Edit rows remain selectable and expose change diagnostics separately", async ({ page }) => {
+  await launchApp(page);
+  await openComics(page, [comicPath]);
+
+  const row = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await row.locator(".selected-file").click();
+  await expect(page.locator(".change-diagnostic-modal")).toHaveCount(0);
+
+  const titleField = page.locator("#metadata-field-title");
+  await expect(titleField).toBeVisible();
+  await titleField.fill("Edited title for diagnostic test");
+  const diagnosticButton = row.getByRole("button", { name: "Why is this comic marked as changed?" });
+  await expect(diagnosticButton).toBeVisible();
+
+  await row.locator(".selected-file").click();
+  await expect(page.locator(".change-diagnostic-modal")).toHaveCount(0);
+  await diagnosticButton.click();
+  await expect(page.getByRole("dialog", { name: "Why is this comic marked as changed?" })).toBeVisible();
+});
+
 test("Auto Run Dry Run proposals share pending changes with Edit and preserve per-comic drafts", async ({ page }) => {
   const state = await launchApp(page, {
     secondComic: true,

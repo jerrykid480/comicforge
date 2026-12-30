@@ -1,3 +1,15 @@
+## Initial pending-change diagnostics, 2026-12-30
+
+**Implementation:** Clicking a green pending comic row in the Edit file list opens a read-only diagnostic dialog. It reports the exact baseline/current differences used by the ComicRecord pending-state comparison, including field source, ComicInfo.xml element/persistence, filename-derived reasons, Page records, Series Year as internal matching data, and staged cover replacement. The dialog provides an explicit Open comic action so row-click diagnostics do not silently navigate away.
+
+**Row-versus-tab comparison:** The file-list pending check compares every key in the ComicRecord metadata plus Series Year and staged cover replacement. Metadata Editor tab dots use a narrower set: editable metadata fields grouped into tabs, Pages, and the explicitly handled Technical & Pages fields. Therefore a row can be green while no tab has a dot. The diagnostic labels each difference with the tab it maps to, or states that it maps to no tab indicator. Series Year and replacement cover are also shown separately because the current tab-dot calculation excludes them.
+
+**Root cause exposed by the diagnostic:** Initial record creation sets the comparison baseline to empty for fields listed in `filename_derived_fields`, while retaining the filename-parsed values as current metadata. Those fields therefore appear as new pending values immediately after inspection. The dialog labels these as comparison-baseline differences and does not claim that the empty baseline is the original XML value, which is not separately retained for these fields.
+
+**Verification:** Regression tests cover initial filename-derived differences, XML element mapping, Page records, non-XML/Series Year classification, and tab-indicator mapping versus row-level pending differences. Application CI is required for frontend type/build, browser, backend, and repository-integrity verification.
+
+---
+
 ## Unified comic record migration, complete and verified, 2026-12-30
 
 **Status: Complete.** PR #537 merged as `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) passed all nine jobs on that exact `main` commit, including backend, frontend/browser/full-stack integration, repository integrity, Compose, branding, and Docker validation.
@@ -649,3 +661,16 @@ The per-comic record and shared workspace actions are implemented in merged PR #
 **Current behavior:** Page-tag management is not required during normal editing. The Technical & Pages tab keeps page-level fields collapsed by default. Existing ComicInfo Page records can be viewed and edited when expanded. When Page records are absent, archive image names do not create them, and unrelated metadata saves do not fabricate them.
 
 **Planning status:** Preserve the existing behavior. A future, separately scoped Pages UI pass may improve optional editing, including add/remove support, while retaining the collapsed-by-default layout and avoiding thumbnails or unnecessary metadata clutter. No Pages UI implementation is currently in progress or required for the no-required-management principle. Defer further Pages work until the user tests the current application and immediate issues are ruled out.
+
+## Pending-change diagnostic action preserves comic selection, 2026-12-30
+
+**CI failure:** The first diagnostic-modal implementation opened the modal from the main comic-row click handler. Existing browser workflows click pending rows to switch between unsaved comics, so the modal intercepted those interactions. The failing Node 26 browser run showed one timed-out proposal toggle and two stale-comic selection assertions. Repository integrity and backend jobs passed.
+
+**Correction:** Restore the main row click to its normal selection behavior. Add a separate, clearly labeled diagnostic button to each pending Edit row. The diagnostic remains read-only and still opens the same comparison details.
+
+**Regression coverage:** Add a browser test that first selects a pending row without opening the modal, then opens diagnostics using the dedicated row action. Re-run the full Application CI before considering this change verified.
+
+
+## Pending-row diagnostic test fixture correction, 2026-12-30
+
+The first regression test asserted that a newly inspected, unchanged fixture displayed the pending-change diagnostic action. CI correctly timed out because that action is conditional on a real pending change. The test now edits the ComicInfo title field, verifies the pending-row diagnostic action appears, confirms ordinary row selection does not open the dialog, and then opens diagnostics through the dedicated action. The application implementation was not changed for this failure. Await a fresh full Application CI run.
