@@ -1743,6 +1743,8 @@ test("pending Edit drafts stay green on their comic after returning from Auto Ru
   await expect(cleanRow).not.toHaveClass(/pending-save/);
 
   await clickWorkspaceOption(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await clickWorkspaceOption(page, "Edit");
 
   // The multi-comic return activates the first row, but the draft highlight
