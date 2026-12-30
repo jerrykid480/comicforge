@@ -4,6 +4,7 @@ import { normalizeProductNotes } from "./productProvenance";
 export type ComicRecord = {
   id: string;
   path: string;
+  inspection: Omit<ComicInspection, "metadata">;
   originalMetadata: Record<string, unknown>;
   metadata: Record<string, unknown>;
   seriesYear: string | null;
@@ -57,7 +58,8 @@ export function createComicRecord(
   inspection: ComicInspection,
   id = globalThis.crypto.randomUUID(),
 ): ComicRecord {
-  const metadata = cloneValue((inspection.metadata ?? {}) as Record<string, unknown>);
+  const { metadata: inspectedMetadata, ...inspectionContext } = inspection;
+  const metadata = cloneValue((inspectedMetadata ?? {}) as Record<string, unknown>);
   const originalMetadata = cloneValue(metadata);
   const filenameFields = new Set(
     inspection.filename_derived_fields?.length
@@ -68,6 +70,7 @@ export function createComicRecord(
   return {
     id,
     path,
+    inspection: inspectionContext,
     originalMetadata,
     metadata,
     seriesYear: metadata.series_year == null ? null : String(metadata.series_year),

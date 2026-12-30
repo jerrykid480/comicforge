@@ -24,7 +24,9 @@ type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
 type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
-type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string; record?: ComicRecord };
+type InspectionContext = Omit<Inspection, "metadata">;
+type InspectionResult = { path: string; ok: boolean; inspection?: InspectionContext; error?: string; record?: ComicRecord };
+type InspectionResponse = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type RepairPromptItem = { path: string; repair_types: string[] };
 type IdentifiedMatch = { volume: any; issue: any; metadata: Record<string, string>; selectedFields: string[]; enrichmentError?: string };
 type CacheStats = { total_entries: number; total_bytes: number; database_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
@@ -358,10 +360,10 @@ function AppContent() {
   const selectedResultsPageCount = Math.max(1, Math.ceil(results.length / selectedResultsPageSize));
   const visibleResults = results.slice(selectedResultsPage * selectedResultsPageSize, (selectedResultsPage + 1) * selectedResultsPageSize);
   function getIdentifyMetadata(result = activeResult) {
-    return result?.record?.metadata ?? result?.inspection?.metadata ?? {};
+    return result?.record?.metadata ?? {};
   }
   function getIdentifySeriesYear(result = activeResult) {
-    return result?.record?.seriesYear ?? result?.inspection?.metadata?.series_year ?? null;
+    return result?.record?.seriesYear ?? null;
   }
   function getComicRecord(path: string) {
     return results.find((item) => item.path === path)?.record ?? null;
@@ -1306,27 +1308,26 @@ function AppContent() {
       if (!Array.isArray(payload.results)) {
         throw new Error("Inspection request returned JSON without a results list.");
       }
-      const batch = payload.results as InspectionResult[];
+      const batch = payload.results as InspectionResponse[];
       await storePageNames(batch.filter((item) => item.ok && item.inspection).map((item) => ({
         path: item.path,
         pages: item.inspection?.pages ?? [],
       })));
-      inspected.push(...batch.map((item) => item.inspection
-        ? { ...item, inspection: { ...item.inspection, pages: [] }, record: createComicRecord(item.path, item.inspection) }
-        : item));
+      inspected.push(...batch.map((item) => {
+        if (!item.inspection) return { path: item.path, ok: item.ok, error: item.error };
+        const record = createComicRecord(item.path, item.inspection);
+        return { path: item.path, ok: item.ok, inspection: { ...record.inspection, pages: [] }, record };
+      }));
     }
     return inspected;
   }
 
   async function updateStoredInspection(path: string, nextPath: string, inspection: Inspection) {
-    setResults((current) => current.map((item) => item.path === path
-      ? {
-          ...item,
-          path: nextPath,
-          inspection: { ...inspection, pages: [] },
-          record: item.record ? rebaseComicRecord(item.record, nextPath, inspection) : createComicRecord(nextPath, inspection),
-        }
-      : item));
+    setResults((current) => current.map((item) => {
+      if (item.path !== path) return item;
+      const record = item.record ? rebaseComicRecord(item.record, nextPath, inspection) : createComicRecord(nextPath, inspection);
+      return { ...item, path: nextPath, inspection: { ...record.inspection, pages: [] }, record };
+    }));
     if (activeResultPath === path) setActivePageNames(inspection.pages ?? []);
     try {
       if (path !== nextPath) await movePageNames(path, nextPath);
@@ -1761,11 +1762,9 @@ function AppContent() {
       }
       setResults((current) => current.map((item) => {
         const inspection = updates.get(item.path);
-        return inspection ? {
-          ...item,
-          inspection,
-          record: item.record ? rebaseComicRecord(item.record, item.path, inspection) : createComicRecord(item.path, inspection),
-        } : item;
+        if (!inspection) return item;
+        const record = item.record ? rebaseComicRecord(item.record, item.path, inspection) : createComicRecord(item.path, inspection);
+        return { ...item, inspection: record.inspection, record };
       }));
       setRepairPrompt([]);
       const summary = summarizeAutomaticMigrations(completedMigrations);
@@ -2366,7 +2365,7 @@ function AppContent() {
                 aria-label="Selected comics. Use the up and down arrow keys to navigate files."
               >
                 {visibleResults.map((item) => {
-                  const itemMetadata = item.record?.metadata ?? item.inspection?.metadata ?? {};
+                  const itemMetadata = item.record?.metadata ?? {};
                   const itemDetails = [
                     String(itemMetadata.series ?? "").trim(),
                     itemMetadata.issue_number ? "#" + String(itemMetadata.issue_number).trim() : "",
@@ -2619,8 +2618,8 @@ function AppContent() {
                         path={activeResult.path}
                         productName={apiStatus?.product_name ?? "Application"}
                         archiveType={activeResult.inspection.archive_type}
-                        metadata={activeResult.record?.metadata ?? activeResult.inspection.metadata}
-                        originalMetadata={activeResult.record?.originalMetadata ?? activeResult.inspection.metadata}
+                        metadata={activeResult.record?.metadata ?? {}}
+                        originalMetadata={activeResult.record?.originalMetadata ?? {}}
                         metadataSource={activeResult.inspection.metadata_source}
                         pageNames={activePageNames}
                         coverEntry={activeResult.inspection.cover_entry ?? null}
@@ -2689,7 +2688,7 @@ function AppContent() {
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && item.record && bulkSelection.has(item.path)).map((item) => ({
             path: item.path,
-            inspection: item.inspection!,
+            inspection: { ...item.record!.inspection, metadata: item.record!.metadata },
             startingMetadata: { ...item.record!.metadata },
             startingSeriesYear: item.record!.seriesYear ?? item.record!.metadata.series_year ?? null,
           }))}
@@ -2766,7 +2765,7 @@ function AppContent() {
           files={results.filter((item) => item.ok && item.inspection && item.record && bulkSelection.has(item.path)).map((item) => ({
             id: item.record!.id,
             path: item.path,
-            archiveType: item.inspection!.archive_type,
+            archiveType: item.record!.inspection.archive_type,
             metadata: item.record!.metadata,
           }))}
           onClose={() => { setBulkEditOpen(false); returnToEditWorkspace(); }}
