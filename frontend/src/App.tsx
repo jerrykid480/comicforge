@@ -24,7 +24,7 @@ type Entry = { name: string; path: string; kind: "directory" | "file"; size_byte
 type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
 type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
 type RepairPromptItem = { path: string; repair_types: string[] };
-type IdentifiedMatch = { volume: any; issue: any; metadata: Record<string, string>; selectedFields: string[]; source?: "auto-run-dry-run"; enrichmentError?: string };
+type IdentifiedMatch = { volume: any; issue: any; metadata: Record<string, string>; selectedFields: string[]; enrichmentError?: string };
 type CacheStats = { total_entries: number; total_bytes: number; database_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
 type PickerMode = "files" | "directory" | null;
 type MenuContext = "main" | "edit" | "edit-tags";
@@ -2390,7 +2390,7 @@ function AppContent() {
                         <strong>{item.path.split("/").pop()}</strong>
                         {itemDetails && <small>{itemDetails}</small>}
                       </span>
-                      {pendingMetadataChanges[item.path] || identifiedMatches[item.path]?.source === "auto-run-dry-run"
+                      {pendingMetadataChanges[item.path]
                         ? <span className="auto-run-file-status changes">Changes</span>
                         : autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
                       {item.ok && <CheckCircle2 size={15} className="file-valid" />}
@@ -2728,7 +2728,6 @@ function AppContent() {
                 issue: {},
                 metadata,
                 selectedFields,
-                source: "auto-run-dry-run",
               },
             }));
           }}
