@@ -414,16 +414,6 @@ async function launchApp(page, options = {}) {
         searched: false,
       });
     }
-    if (pathname === "/api/comics/metadata-comparison" && method === "POST") {
-      const updates = body?.updates ?? {};
-      const filenameFields = body?.filename_derived_fields ?? [];
-      return json({
-        changed_fields: Object.keys(updates),
-        has_changes: Object.keys(updates).length > 0,
-        filename_fields_to_write: filenameFields,
-        needs_filename_fields_saved: filenameFields.length > 0,
-      });
-    }
     if (pathname === "/api/comics/save-metadata-with-cover" && method === "POST") {
       const result = options.saveMetadataWithCoverResult ?? {
         path: comicPath,
@@ -433,11 +423,7 @@ async function launchApp(page, options = {}) {
         write_priority: "Preferred",
         inspection: structuredClone(inspection),
       };
-      return route.fulfill({
-        status: 200,
-        contentType: "application/x-ndjson",
-        body: JSON.stringify({ type: "complete", data: result }) + "\n",
-      });
+      return json(result);
     }
     if (pathname === "/api/comics/save-metadata" && method === "POST") {
       const result = options.saveMetadataResult ?? {
@@ -447,12 +433,7 @@ async function launchApp(page, options = {}) {
         write_priority: "Preferred",
         inspection: structuredClone(inspection),
       };
-      if (options.pendingMetadataJson) return json(result);
-      return route.fulfill({
-        status: 200,
-        contentType: "application/x-ndjson",
-        body: `${JSON.stringify({ type: "complete", data: result })}\n`,
-      });
+      return json(result);
     }
     if (pathname === "/api/comics/rename-preview") {
       return json({
@@ -1252,7 +1233,13 @@ test("individual metadata save reports the archive method and priority in Activi
   const result = activity.locator(".activity-item").filter({ hasText: "Save ComicInfo.xml" });
   await expect(result).toContainText("XML updated");
   await expect(result).toContainText("Method: CBZ copy-and-patch (Preferred)");
-  expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata")).toBe(true);
+  const saveRequest = state.requests.find((request) => request.pathname === "/api/comics/save-metadata");
+  expect(saveRequest).toBeTruthy();
+  expect(saveRequest.search).toBe("");
+  expect(saveRequest.body.updates.series).toBe("Batman Revised");
+  expect("official_series" in saveRequest.body.updates).toBe(true);
+  expect("pages" in saveRequest.body.updates).toBe(true);
+  expect(state.requests.some((request) => request.pathname === "/api/comics/metadata-comparison")).toBe(false);
 });
 
 test("directory inspection reports non-JSON batch responses inside the folder picker", async ({ page }) => {
