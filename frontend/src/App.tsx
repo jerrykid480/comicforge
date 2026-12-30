@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Menu, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
+import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, Info, ListChecks, ListX, Menu, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT_WORKSPACE_MENU_OPTIONS, MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, MORE_MENU_MARKER, MOVE_WORKSPACE_MENU_OPTIONS, RENAME_WORKSPACE_MENU_OPTIONS, getResponsiveWorkspaceMenu, type MenuEntry, type MenuOption, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
@@ -2389,10 +2389,6 @@ function AppContent() {
                       disabled={!item.ok || !item.inspection}
                       onClick={() => {
                         if (desktopSection === "edit") {
-                          if (hasPendingMetadata(item.path)) {
-                            setChangeDiagnosticPath(item.path);
-                            return;
-                          }
                           setActiveResultPath(item.path);
                           setSelectedResultsPage(Math.floor(results.indexOf(item) / selectedResultsPageSize));
                           return;
@@ -2433,6 +2429,17 @@ function AppContent() {
                       {desktopSection === "auto-run" && autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
                       {item.ok && <CheckCircle2 size={15} className="file-valid" />}
                     </button>
+                    {desktopSection === "edit" && hasPendingMetadata(item.path) && (
+                      <button
+                        type="button"
+                        className="change-diagnostic-trigger"
+                        aria-label="Why is this comic marked as changed?"
+                        title="Why is this comic marked as changed?"
+                        onClick={() => setChangeDiagnosticPath(item.path)}
+                      >
+                        <Info size={16} />
+                      </button>
+                    )}
                     {!item.ok && <span className="inspection-error-indicator" role="img" aria-label="Inspection failed"><X size={15} className="file-invalid" /></span>}
                   </div>
                   );
