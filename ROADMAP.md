@@ -498,3 +498,15 @@ All phases 0 through 6 are complete. The final source review confirmed that arch
 The current Technical & Pages tab already makes Page-tag management optional: page-level fields are collapsed by default, existing Page records can be viewed and edited when expanded, and normal metadata editing does not require users to touch them. This is existing behavior to preserve, not a new implementation task.
 
 Future Pages UI work is deferred until current-app testing is complete and immediate issues are addressed. The agreed direction is to keep the current tab layout and collapsed-by-default section, retain an optional workflow for users who choose to edit Page records, consider add/remove support as part of that optional workflow, and avoid unnecessary thumbnails or metadata clutter. The technical absent/empty/complete-list Pages rules remain unchanged.
+
+## Shared ComicRecord comparison
+
+**Status: Planned, not implemented (2026-12-30).**
+
+Replace duplicated frontend dirty-state calculations with one structured comparison result from frontend/src/shared/comicRecord.ts. Consumers should include file-list pending highlighting/counts, Save/Save All eligibility, Metadata Editor field/tab indicators, and Rename/Move pending-change guards.
+
+Preserve current workflow boundaries: Rename and Move require pending changes to be resolved before proceeding; no automatic save is introduced. There is no save-before-switch workflow. Bulk Edit is not a save-before-operation workflow. Auto Run retains its backend proposal/no-op comparison, while accepted proposals use the shared ComicRecord pending-state comparison.
+
+Proposed scope is serializer-persisted ComicInfo fields plus Pages, with staged cover replacement represented separately as an archive modification. Use the canonical metadata contract/serializer to determine writable fields. Series Year is excluded from XML metadata comparison; publication Year remains included. The cover-only Rename/Move gate is an open behavior question because the current generic pending check includes staged cover replacement.
+
+See DECISIONS.md for confirmed boundaries, comparison rules, and the open decision. Implementation is not started and must include regression tests and documentation updates in its code PR.
