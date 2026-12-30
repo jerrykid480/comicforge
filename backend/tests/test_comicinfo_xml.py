@@ -155,7 +155,7 @@ def test_serializer_rejects_invalid_comicinfo_values(field: str, value: object) 
         serialize_comicinfo_xml({field: value})
 
 
-def test_page_type_and_double_page_can_be_cleared() -> None:
+def test_page_schema_defaults_are_omitted_from_xml_but_present_in_canonical_record() -> None:
     updated = serialize_comicinfo_xml({"pages": [{"image": 0}]})
     page = ET.fromstring(updated).find("Pages/Page")
     assert page is not None
