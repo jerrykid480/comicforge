@@ -201,6 +201,7 @@ test("change diagnostics explain filename-derived initial differences and XML pe
   assert.equal(diagnostics.fields[0].currentValue, "001");
   assert.equal(diagnostics.fields[0].writtenToXml, true);
   assert.equal(diagnostics.fields[0].xmlTag, "Number");
+   assert.equal(diagnostics.fields[0].tabIndicator, "Issue");
   assert.match(diagnostics.fields[0].reason, /parsed from the filename/);
   assert.deepEqual(diagnostics.seriesYear, { originalValue: null, currentValue: "2026" });
   assert.equal(diagnostics.replacementCover, false);
@@ -238,5 +239,6 @@ test("change diagnostics do not guess XML persistence when the field contract is
   );
   const diagnostics = getComicRecordChangeDiagnostics(record, []);
   assert.equal(diagnostics.fields[0].writtenToXml, null);
+   assert.equal(diagnostics.fields[0].tabIndicator, null);
   assert.equal(diagnostics.fields[0].xmlTag, null);
 });
