@@ -218,8 +218,7 @@ def _process_auto_run_item(
         complete_metadata.update({
             field: value for field, value in updates.items() if field in FIELD_TAGS
         })
-        if isinstance(baseline.get("pages"), list):
-            complete_metadata["pages"] = baseline["pages"]
+        complete_metadata["pages"] = baseline.get("pages")
         try:
             saved = save_comic_metadata(path, complete_metadata, proposed_series_year)
         except ApplicationError:
