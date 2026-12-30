@@ -62,11 +62,11 @@ test("legacy migration notice names the source format and explains MetronInfo re
   );
   assert.equal(
     legacyMetadataMigrationMessage(["CoMet", "ACBF"]),
-    "Embedded metadata from CoMet, ACBF was moved into the current ComicInfo.xml standard. The metadata was preserved.",
+    "Embedded metadata from CoMet and ACBF was moved into the current ComicInfo.xml standard. The metadata was preserved.",
   );
   assert.equal(
     legacyMetadataMigrationMessage(["ComicBookInfo", "MetronInfo", "CoMet"]),
-    "Embedded metadata from ComicBookInfo, MetronInfo, CoMet was moved into the current ComicInfo.xml standard. The metadata was preserved. The MetronInfo file was retained in the archive.",
+    "Embedded metadata from ComicBookInfo, MetronInfo, and CoMet was moved into the current ComicInfo.xml standard. The metadata was preserved. The MetronInfo file was retained in the archive.",
   );
   assert.equal(
     legacyMetadataMigrationMessage(),
