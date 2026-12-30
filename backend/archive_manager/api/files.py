@@ -343,6 +343,7 @@ async def save_mapped_comic_metadata_with_cover(
     path: str = Form(..., min_length=1),
     updates: str = Form(...),
     replacement_cover: UploadFile = File(...),
+    cover_entry: str | None = Form(default=None),
     series_year: str | None = Form(default=None, max_length=8),
     progress: bool = Query(default=False),
 ) -> dict[str, Any] | StreamingResponse:
@@ -364,6 +365,7 @@ async def save_mapped_comic_metadata_with_cover(
             progress_callback=report,
             replace_cover=True,
             replacement_cover=replacement_bytes,
+            cover_entry=cover_entry,
         )
 
     if not progress:
