@@ -434,10 +434,10 @@ def stage_cbz_cover_replacement(
                             item["image_height"] = replacement_height
                     updated_pages.append(item)
                 metadata["pages"] = updated_pages
-            existing_xml = serialize_comicinfo_xml(metadata)
+            serialized_xml = serialize_comicinfo_xml(metadata)
 
         _stage_cbz_copy_patch(
-            source, staged, existing_xml, progress_callback,
+            source, staged, serialized_xml, progress_callback,
             replacement_name=replacement_name, replacement_bytes=replacement_bytes,
         )
         with staged.open("rb") as stream:
