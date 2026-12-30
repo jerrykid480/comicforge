@@ -269,7 +269,7 @@ def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) 
 
     response = client.post("/api/comics/save-metadata", json={
         "path": "Batman 001.cbz",
-        "updates": complete_metadata(series="Detective Comics", issue_number="2", writer="Writer Name"),
+        "updates": complete_metadata(series="Detective Comics", issue_number="2", volume="1", writer="Writer Name"),
     })
 
     assert response.status_code == 200
@@ -887,7 +887,7 @@ def test_save_metadata_with_cover_replaces_cover_in_same_transaction(tmp_path: P
     response = client.post(
         "/api/comics/save-metadata-with-cover",
         data={"path": source.name, "cover_entry": "001.jpg", "updates": json.dumps(complete_metadata(
-            series="Detective Comics",
+            series="Detective Comics", issue_number="1", volume="1",
             pages=[
                 {"image": 0, "type": "FrontCover", "image_size": 1, "image_width": 50, "image_height": 75},
                 {"image": 1, "type": "Story"},
