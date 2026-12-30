@@ -352,4 +352,4 @@ The current shared record and save architecture remain in place. The remaining c
 6. Add unit and browser regression coverage proving all surfaces agree for changed, cleared, unchanged, Pages, read-only, Series Year, publication Year, and staged-cover cases.
 7. Update decisions, status, roadmap, and this plan in the same implementation PR; inspect the full diff and require all CI checks to pass.
 
-No code work should begin until the cover-only Rename/Move behavior is confirmed. The completed unified ComicRecord migration remains complete; this is a focused consistency follow-up, not a request to redesign the record or save architecture.
+The cover-only Rename/Move behavior is confirmed. Before implementation, recheck the current source paths and tests. The completed unified ComicRecord migration remains complete; this is a focused consistency follow-up, not a request to redesign the record or save architecture.
