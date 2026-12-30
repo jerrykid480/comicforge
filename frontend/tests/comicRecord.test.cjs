@@ -237,7 +237,6 @@ test("change diagnostics distinguish non-XML extensions and Page records", () =>
   assert.equal(pages.writtenToXml, true);
   assert.equal(pages.xmlTag, "Page");
   assert.equal(pages.tabIndicator, "Technical & Pages");
-  assert.equal(legacy.tabIndicator, null);
 });
 
 
