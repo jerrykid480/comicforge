@@ -292,3 +292,19 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - Use the /api/settings response as the source of truth for persisted user preferences, including filename format and padding.
 - The application contract supplies defaults, validation limits, and allowed values, but must not overwrite preference state after the settings load begins or completes.
 - Settings hydration must not trigger an autosave. Only subsequent user changes may issue the debounced settings PUT.
+
+
+## Unified per-comic metadata record, approved direction 2026-12-30
+
+- Replace the overlapping inspection result, path-keyed pending draft, and workspace-specific complete-payload builders with one per-comic working record.
+- Each record has a stable identity, mutable archive path, immutable normalized inspection baseline, and one mutable current metadata value. The baseline is used only for field-status comparison; it is never a save fallback.
+- Green/amber/normal status is derived from baseline versus current values. Do not store per-field colors, change origins, or a parallel dirty map.
+- Edit, accepted Auto Run proposals, Bulk Edit, and Save All apply changes through one shared record edit operation. Auto Run may retain its separate proposal/no-op decision logic, but accepted changes flow through the common edit operation.
+- Pages are a complete list. Absent inspection Pages remain absent/null and must never be fabricated from archive image names. Existing pages are retained; explicit page edits replace the whole list; explicit clear remains empty. PageCount remains independent of Pages length.
+- Use one canonical scalar/page normalization contract for inspection, record initialization, workspace edits, serialization, and verification. Preserve meaningful false, zero, and Unknown values; omit empty optional page Key/Bookmark attributes; canonicalize Type tokens and whitespace.
+- The backend save service, archive transaction, serializer, and verifier are already shared across Edit, Save All, Bulk Edit, and Auto Run (PRs #530 and #531). Retain and reuse them; do not create another backend save service. The remaining work is one shared frontend save orchestrator that accepts a record ID, resolves current metadata, and calls the existing save endpoint. The backend continues receiving complete metadata, not a React-only ID. Do not add a backend session database.
+- After successful save, rebase the immutable baseline to the returned saved inspection and clear pending operation state. On failure, retain the original baseline and current changes.
+- This is a replacement migration. Remove the old path-keyed pending metadata store, parallel PendingMetadataDraft working model, duplicate complete-payload builders, duplicate page normalizers, and obsolete synchronization code after all consumers migrate. Do not retain fallback wrappers or parallel stores.
+- Preserve Identify match details required by Use match, Auto Run proposal comparison, archive page-name storage for UI/cover behavior, inspection-time legacy conversion, the shared backend save service, and the Auto Run-only Changes label.
+
+**Implementation plan:** `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. No implementation is claimed by this planning record.

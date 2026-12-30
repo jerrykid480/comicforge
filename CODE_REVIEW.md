@@ -1143,3 +1143,20 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 **Status:** The complete editor-state serializer and no-source-XML save contract were merged and CI-verified in PR #530. Edit's consolidation with the normal JSON save path was merged in PR #531. Its PR CI passed; the post-merge Settings regression is tracked in the Settings preference hydration section above.
 
+
+
+## Unified comic record architecture audit, 2026-12-30
+
+**Status: Planning review, no application changes made.**
+
+The current frontend does not yet have one authoritative per-comic working metadata object. `App.tsx` retains inspection results separately from the path-keyed `pendingMetadataChanges` map. `PendingMetadataDraft` stores another partial representation with scalar draft strings, optional pages, touched state, updates, series year, and cover-replacement state. Identify candidate/match details and selected fields are held in another path-keyed store. `MetadataEditor.tsx` also owns local draft and page state and synchronizes it outward. Edit, Save All, and Bulk Edit each construct complete save payloads independently; Auto Run starts from inspected metadata and overlays accepted proposals.
+
+The backend save service, archive transaction, serializer, and verifier are already shared. Edit, Save All, and Bulk Edit call the normal JSON save endpoint, while Auto Run calls the same backend save service. This was consolidated in PRs #530 and #531. The remaining duplication is frontend state ownership, normalization, complete-payload construction, and save orchestration. Do not build another backend save service or redesign the existing archive transaction path.
+
+**Pages correctness finding:** `MetadataEditor.normalizePages()` fabricates Story page records from `pageNames` when inspection has no `metadata.pages`. This incorrectly converts archive image inventory into ComicInfo metadata. Remove this fallback. Absent Pages must remain absent/null. Existing Pages are a complete list; edits replace the list, and explicit clear remains empty. Keep archive page names for UI, preview, and cover selection only.
+
+**Architecture recommendation:** One stable per-comic record should contain an immutable normalized inspection baseline and one mutable current metadata object. Baseline/current comparison derives green, amber, and normal field status. A shared edit action updates the current object for manual Edit, accepted Auto Run proposals, and Bulk Edit. A shared frontend save orchestrator resolves a record ID to its current metadata and sends the complete payload through the existing save endpoint. The backend already has one shared save service and archive transaction from PRs #530 and #531; retain and reuse them. A backend writer cannot dereference an ID held only in React state, so an ID-only backend API would require a separate server-owned session store and is not justified by current requirements.
+
+**Removal requirement:** This must be a replacement, not an additive parallel architecture. After migrating all callers, delete `pendingMetadataChanges`, the parallel `PendingMetadataDraft` model and its synchronization path, duplicate complete-payload builders, duplicate page normalizers, and stale props/helpers/tests. Retain Identify match context needed by Use match, Auto Run proposal/no-op logic, archive page-name UI storage, inspection-time legacy conversion, and the shared backend save/transaction path.
+
+The detailed implementation sequence, lifecycle rules, canonical metadata rules, deletion inventory, and regression matrix are recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. This planning record does not claim that any implementation has been completed.
