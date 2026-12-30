@@ -1,6 +1,6 @@
 # Unified Comic Record and Metadata Lifecycle Migration Plan
 
-**Status:** Phase 1 Pages and scalar normalization are complete in merged PRs #535 and #536. The per-comic record, shared edit action, and shared save orchestration are implemented in open PR #537, pending Application CI.
+**Status:** Phase 1 Pages and scalar normalization are complete in merged PRs #535 and #536. The per-comic record, shared edit action, and shared save orchestration are implemented in PR #537. Application CI run #2671 passed all required jobs; merge and post-merge verification remain pending.
 **Prepared:** 2026-12-30
 **Base:** `main` at `d475115412f08513543c2373c107eee6f98c6303` for the unified record/workspace implementation.
 **Related work:** PR #533 was closed without merging. Its required page-verification normalization is incorporated into this implementation, with broader canonical page rules and regression coverage.
@@ -254,7 +254,7 @@ Pending state and field status are derived from baseline/current comparison. Suc
 
 The PR adds unit coverage for stable identity, baseline/current separation, filename-derived green values, whole-list Pages replacement, field status, product-note normalization, series-year dirty state, complete payload construction, explicit clears, false/zero, and successful rebase. Playwright coverage adds Save All through the shared orchestrator; existing cross-workspace Auto Run/Edit, Bulk Edit, cover replacement, save-before-select, and workspace-lock regressions continue to exercise the migrated flows.
 
-**Verification limitation:** PR #537 Application CI is pending. Do not treat this implementation as verified or merge it until all required checks pass and the actual diff has been reviewed.
+**Verification:** Application CI run #2671 completed successfully on the reviewed PR head. Backend tests, frontend build/unit/browser/full-stack tests, repository integrity, branding, Compose, Docker build, and Docker smoke test passed. Merge and post-merge verification remain pending.
 
 
 **PR #537 CI root-cause correction:** The initial Application CI failure was not caused by the record architecture. `frontend/package.json` had lost its dependency declarations while the lockfile remained unchanged, so CI's `npm ci` did not install React or the frontend build toolchain. The declarations are restored. The CI log also identified a UUID template-literal inference mismatch on the rebase ID parameter, now explicitly typed as `string`. The complete Application CI run must pass on the corrected head.
