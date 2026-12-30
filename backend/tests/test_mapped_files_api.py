@@ -873,7 +873,7 @@ def test_invalid_cover_upload_leaves_original_cbz_unchanged(tmp_path: Path, monk
 
     response = client.post(
         "/api/comics/save-metadata-with-cover",
-        data={"path": source.name, "updates": '{"series":"Detective Comics"}'},
+        data={"path": source.name, "cover_entry": "001.jpg", "updates": '{"series":"Detective Comics"}'},
         files={"replacement_cover": ("not-an-image.jpg", b"not an image", "image/jpeg")},
     )
 
