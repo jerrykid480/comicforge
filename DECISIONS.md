@@ -366,6 +366,11 @@ The final path-locator audit confirmed that remaining archive paths are used onl
 **Regression coverage:** Exercise record creation with `randomUUID` absent but `getRandomValues` available, and with the Web Crypto API unavailable. Verify IDs are valid and distinct. The fix does not alter file or directory browsing behavior.
 
 
+## Auto Run recovery must publish restored records before replaying proposals, 2026-12-30
+
+When recovery inspects comics for a saved Auto Run job, the restored ComicRecords must be available to the shared record-ID edit action before any saved Dry Run proposals are replayed. React state scheduling alone is not a synchronization boundary. Keep a synchronous reference to the current inspection results, update it before scheduling the restore state update, and use it for record lookup. Do not add a second metadata store or delay proposal application with timers.
+
+
 ## Pages tab: optional Page-tag management, 2026-12-30
 
 Users must not be required to manage ComicInfo Page tags during normal editing. This is an existing product behavior: the page-level fields section in Technical & Pages is collapsed by default, and the user can ignore it. Existing Page records can be viewed and edited when the section is expanded. Archive image listings are separate from ComicInfo Page metadata and must not be used to fabricate Page records.
