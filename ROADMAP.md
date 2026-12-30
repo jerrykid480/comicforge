@@ -491,3 +491,10 @@ All phases 0 through 6 are complete. The final source review confirmed that arch
 **Correction:** Prefer `crypto.randomUUID()` when available, otherwise generate a UUID-shaped ID with `crypto.getRandomValues()`. Retain a timestamp/counter/random fallback for environments without the Web Crypto API. Record identity remains frontend-only and does not change the metadata or save contracts.
 
 **Regression coverage:** Exercise record creation with `randomUUID` absent but `getRandomValues` available, and with the Web Crypto API unavailable. Verify IDs are valid and distinct. The fix does not alter file or directory browsing behavior.
+
+
+## Pages tab behavior and future UI direction, 2026-12-30
+
+The current Technical & Pages tab already makes Page-tag management optional: page-level fields are collapsed by default, existing Page records can be viewed and edited when expanded, and normal metadata editing does not require users to touch them. This is existing behavior to preserve, not a new implementation task.
+
+Future Pages UI work is deferred until current-app testing is complete and immediate issues are addressed. The agreed direction is to keep the current tab layout and collapsed-by-default section, retain an optional workflow for users who choose to edit Page records, consider add/remove support as part of that optional workflow, and avoid unnecessary thumbnails or metadata clutter. The technical absent/empty/complete-list Pages rules remain unchanged.
