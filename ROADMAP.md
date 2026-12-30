@@ -377,3 +377,8 @@ No OpenAPI generation, dependencies, database schema changes, or existing API re
 ## Node CI runtime alignment, 2026-12-29
 
 Frontend CI now runs the production build, identification/unit tests, mocked Playwright browser workflows, and full-stack Playwright integration once on Node 26, matching the Docker frontend build stage (`node:26-alpine`). The redundant Node 22 job was removed. No test suites or browser coverage were removed, and the Node runtime in the application image is unchanged. The Node 22 compatibility claim is no longer verified by CI; the package has no separate Node 22 support commitment.
+
+
+## Auto Run Dry Run proposal review, 2026-12-30
+
+**Implementation in #524:** Dry Run results that contain proposed metadata are restored into the existing path-keyed Identify proposal state used by Edit. The Metadata Editor presents its normal per-field **Use match** controls, retains field selections per comic, and merges selected proposal values over any existing unsaved Edit draft. Switching between workspaces and comics does not discard the proposals. Dry Run remains read-only. The durable job result remains in Auto Run history; the Edit proposal itself uses the existing in-session state and is not a new cross-restart persistence layer.
