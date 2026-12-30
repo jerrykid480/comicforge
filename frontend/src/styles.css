@@ -639,6 +639,21 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .selected-file-row.active { background:#202d43; box-shadow:inset 3px 0 #d97735; }
 .selected-file-row.active .selected-file { background:transparent; }
 .selected-file-row .selected-file:hover { background:#202d43; }
+.change-diagnostic-trigger {
+  flex:0 0 auto;
+  display:grid;
+  width:34px;
+  height:34px;
+  margin-right:8px;
+  place-items:center;
+  border:1px solid #39785c;
+  border-radius:6px;
+  color:#a6e6c4;
+  background:#1a3a2e;
+  cursor:pointer;
+}
+.change-diagnostic-trigger:hover { border-color:#58b987; background:#204b39; }
+.change-diagnostic-trigger:focus-visible { outline:2px solid #8de0b5; outline-offset:2px; }
 .bulk-edit-modal { width:min(1040px,100%); max-height:min(900px,calc(100vh - 48px)); }
 .bulk-edit-guidance { padding:13px 24px; border-bottom:1px solid #29364d; color:#aab7ca; background:#172338; font-size:calc(11px * var(--font-scale)); line-height:1.55; }
 .bulk-edit-tabs { display:flex; flex:0 0 auto; gap:5px; margin:0; padding:8px 18px 0; border-bottom:1px solid #29364d; overflow-x:auto; scrollbar-width:thin; }
