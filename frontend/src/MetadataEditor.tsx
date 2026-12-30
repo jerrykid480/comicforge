@@ -19,7 +19,7 @@ export type ComicPage = {
 
 export type PendingMetadataDraft = {
   draft: Record<string, string>;
-  pages: ComicPage[];
+  pages?: ComicPage[];
   pagesTouched: boolean;
   updates: Record<string, unknown>;
   seriesYear: string | null;

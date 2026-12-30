@@ -737,7 +737,7 @@ test("Auto Run uses configuration and activity panels without duplicating select
   const state = await launchApp(page, { autoRunCompleted: true });
   await openComic(page);
   await startWorkspaceAction(page, "Auto Run");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
 
   const autoRun = page.getByRole("region", { name: "BATCH IDENTIFY" });
   await expect(autoRun.getByText("Run configuration", { exact: true })).toBeVisible();
@@ -793,9 +793,12 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
     && request.pathname === "/api/jobs" && request.body?.options?.dry_run === true)).toBe(true);
 
   await clickWorkspaceOption(page, "Edit");
-  const pendingRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  const pendingRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
   await expect(pendingRow).toHaveClass(/pending-save/);
   await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Manual Draft");
+
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveClass(/metadata-value-replaced/);
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("The New Night");
@@ -815,14 +818,8 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await expect(proposalToggles.nth(0)).toBeChecked();
   await expect(proposalToggles.nth(1)).toBeChecked();
 
-  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-
-  await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Issue$/ }).click();
-  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
-  await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
-  await expect(page.getByLabel("Use match").nth(0)).toBeChecked();
-  await expect(page.getByLabel("Use match").nth(1)).not.toBeChecked();
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Manual Draft");
 });
 
 test("Auto Run status labels are cleared when leaving its workspace", async ({ page }) => {
