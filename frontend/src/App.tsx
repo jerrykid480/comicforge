@@ -2621,7 +2621,6 @@ function AppContent() {
                         metadata={activeResult.record?.metadata ?? activeResult.inspection.metadata}
                         originalMetadata={activeResult.record?.originalMetadata ?? activeResult.inspection.metadata}
                         metadataSource={activeResult.inspection.metadata_source}
-                        filenameDerivedFields={activeResult.inspection.filename_derived_fields ?? []}
                         pageNames={activePageNames}
                         coverEntry={activeResult.inspection.cover_entry ?? null}
                         proposedMetadata={identifiedMatches[activeResult.path]?.metadata ?? null}
