@@ -318,7 +318,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         ...changedFields.map(([field, value]) => [field, value]),
       ]);
     if (pagesTouched) updates.pages = pages;
-    if (replacementCover && Object.keys(updates).length === 0) updates.page_count = pageNames.length;
     try {
       const comparisonUpdates = Object.fromEntries(
         Object.entries(updates).filter(([field]) => field !== "pages"),
@@ -346,11 +345,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       updates = Object.fromEntries(Object.entries(updates).filter(([field]) =>
         field === "pages" || authoritativeFields.has(field)
       ));
-      // The cover-save endpoint requires a non-empty metadata update object,
-      // even when the only requested change is the replacement image.
-      if (replacementCover && !Object.keys(updates).length) {
-        updates.page_count = pageNames.length;
-      }
       // Serialize the complete field state, not just the fields changed in this
       // session. This includes hidden fields and values in inactive tabs.
       const completeMetadata: Record<string, unknown> = Object.fromEntries(
