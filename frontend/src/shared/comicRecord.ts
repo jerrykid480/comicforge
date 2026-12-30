@@ -36,6 +36,7 @@ function valuesEqual(field: string, left: unknown, right: unknown, productName: 
   if (field === "notes") {
     return normalizeProductNotes(left, productName) === normalizeProductNotes(right, productName);
   }
+  if (isEmpty(left) && isEmpty(right)) return true;
   if (Object.is(left, right)) return true;
   if (Array.isArray(left) || Array.isArray(right)) {
     if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
@@ -59,8 +60,9 @@ export function createComicRecord(
   const metadata = cloneValue((inspection.metadata ?? {}) as Record<string, unknown>);
   const originalMetadata = cloneValue(metadata);
   const filenameFields = new Set(
-    inspection.filename_derived_fields
-      ?? (inspection.metadata_source === "Filename" ? Object.keys(metadata) : []),
+    inspection.filename_derived_fields?.length
+      ? inspection.filename_derived_fields
+      : (inspection.metadata_source === "Filename" ? Object.keys(metadata) : []),
   );
   for (const field of filenameFields) originalMetadata[field] = null;
   return {
