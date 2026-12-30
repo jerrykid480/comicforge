@@ -351,6 +351,13 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       if (replacementCover && !Object.keys(updates).length) {
         updates.page_count = pageNames.length;
       }
+      // Serialize the complete field state, not just the fields changed in this
+      // session. This includes hidden fields and values in inactive tabs.
+      const completeMetadata: Record<string, unknown> = Object.fromEntries(
+        editableFields.map((field) => [field, draft[field] ?? ""]),
+      );
+      completeMetadata.page_count = metadata?.page_count ?? null;
+      completeMetadata.pages = pages;
       if (!Object.keys(updates).length && !replacementCover) {
         finishActivity(activityId, "success", "No changes", "The backend found no meaningful metadata differences.");
         suppressDraftSyncRef.current = true;
@@ -366,7 +373,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       if (replacementCover) {
         const form = new FormData();
         form.append("path", path);
-        form.append("updates", JSON.stringify(updates));
+        form.append("updates", JSON.stringify(completeMetadata));
+        if (coverEntry) form.append("cover_entry", coverEntry);
         form.append("replacement_cover", replacementCover);
         if (seriesYear) form.append("series_year", seriesYear);
         response = await fetch("/api/comics/save-metadata-with-cover?progress=true", {
@@ -377,7 +385,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         response = await fetch("/api/comics/save-metadata?progress=true", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path, updates, series_year: seriesYear ?? null }),
+          body: JSON.stringify({ path, updates: completeMetadata, series_year: seriesYear ?? null }),
         });
       }
       if (!response.ok) {
