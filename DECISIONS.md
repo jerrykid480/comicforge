@@ -292,3 +292,9 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - Use the /api/settings response as the source of truth for persisted user preferences, including filename format and padding.
 - The application contract supplies defaults, validation limits, and allowed values, but must not overwrite preference state after the settings load begins or completes.
 - Settings hydration must not trigger an autosave. Only subsequent user changes may issue the debounced settings PUT.
+
+
+## ComicInfo page verification
+
+- Compare saved page metadata using the same canonical normalization rules as the ComicInfo XML serializer. Blank page Type values are omitted from XML and must also be omitted from the expected verification representation.
+- Post-write verification may inspect the newly generated XML, but must never read or merge the source XML to recover metadata.
