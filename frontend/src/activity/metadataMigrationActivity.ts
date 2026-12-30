@@ -52,8 +52,13 @@ export function summarizeAutomaticMigrations(
 
 export function legacyMetadataMigrationMessage(sourceFormats?: string[]): string {
   const formats = sourceFormats?.filter(Boolean) ?? [];
+  const formatList = formats.length === 2
+    ? `${formats[0]} and ${formats[1]}`
+    : formats.length > 2
+      ? `${formats.slice(0, -1).join(", ")}, and ${formats[formats.length - 1]}`
+      : formats[0];
   const source = formats.length
-    ? `Embedded metadata from ${formats.join(", ")} was moved into the current ComicInfo.xml standard. The metadata was preserved.`
+    ? `Embedded metadata from ${formatList} was moved into the current ComicInfo.xml standard. The metadata was preserved.`
     : "Embedded metadata was moved from its older storage container into the current ComicInfo.xml standard. The metadata was preserved.";
   return formats.includes("MetronInfo")
     ? `${source} The MetronInfo file was retained in the archive.`
