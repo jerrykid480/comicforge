@@ -4,7 +4,7 @@
 
 **Original review baseline:** `main` at `7253463983e5ad625d40c625c31c1fed3fb407b2`. At that time, the open PR list was empty. The frontend dependency graph was locked in `frontend/package-lock.json`; backend dependencies used compatible version ranges without a committed lock file.
 
-**Current repository verification:** `main` is at `1cb6bb4e8b28f113b0555adb32492e2f6e180dfb`. Application CI run [#2562](https://github.com/jerrykid480/comicforge/actions/runs/52638169956) completed successfully on that commit. Phase 6 PR #515 and the Phase 7 status correction PR #516 both passed their PR and post-merge CI runs. The actual image deployed by the owner cannot be established from repository state alone.
+**Current repository verification:** `main` is at `11e5368490256e6bf7f4004a593452d5b65a8fa2`. Post-merge Application CI run [#52643373172](https://github.com/jerrykid480/comicforge/actions/runs/52643373172) completed successfully on that commit after PR #523. The actual image deployed by the owner cannot be established from repository state alone.
 
 ## ComicInfo save reconstruction review, 2026-12-27
 
@@ -1067,3 +1067,12 @@ The Phase 6 implementation consolidates the backend-owned application values tha
 Regression coverage verifies the contract payload, allowed and rejected padding values across all request boundaries, preserved defaults, cover-cache fingerprint reuse, and the service/API dependency boundary.
 
 **Status and verification:** Complete in merged PR #515. Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, Node 22/26 frontend and browser suites, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2552 passed; Docker publish succeeded and the post-merge smoke-test step was skipped by workflow design. The latest repository baseline is recorded at the top of this document.
+
+
+## Auto Run Dry Run proposals available in Edit (#524)
+
+**Root cause:** The Auto Run processor already returned and durably stored `proposed_updates` and `series_year` for Dry Run items whose outcome was Changes. The Auto Run frontend item type and polling callbacks did not forward those fields into the App's existing path-keyed `identifiedMatches` state, so Edit never received a review proposal.
+
+**Implementation:** Auto Run now defaults to Dry Run whenever its workspace is opened, while Normal Run remains an explicit choice. Forward each completed Dry Run Changes result once into the existing Identify proposal map. Edit reuses the existing Metadata Editor proposal toggles and per-comic selected-field state. The editor now applies a restored proposal on mount over an existing unsaved draft rather than skipping it because the proposal was already present at initial render. No backend behavior, API response, database schema, archive write, or separate persistence store was added.
+
+**Regression coverage:** A Playwright workflow verifies Dry Run is the default, verifies Normal Run requires explicit selection in the separate normal-run test, runs a Dry Run, and returns to Edit to review proposed issue and Story & Content fields through their per-field Use match controls. It changes a field selection, switches to another comic, and returns to confirm the proposal and selection remain. The test starts with an existing unsaved Edit draft to verify proposal application does not discard unrelated draft state. Application CI run [#52650842120](https://github.com/jerrykid480/comicforge/actions/runs/52650842120) passed all nine jobs, including Node 26 browser workflows, Python 3.15 backend tests, repository integrity, Compose, branding, and Docker build.

@@ -1,7 +1,7 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `1cb6bb4e8b28f113b0555adb32492e2f6e180dfb`. Phases 5 and 6 are complete in merged PRs #514 and #515.  
-**Reviewed:** 2026-12-29 (America/Phoenix), after PR #520.  
+**Current baseline:** `main` at `11e5368490256e6bf7f4004a593452d5b65a8fa2`. Phases 5 and 6 are complete in merged PRs #514 and #515.  
+**Reviewed:** 2026-12-30 (America/Phoenix), after PR #523.  
 **Purpose:** Describe the implemented system. Verify `main` and source before relying on details that may change.
 
 This guide describes the code at the audit baseline. Verify the current branch and source before relying on line-level details.
@@ -324,7 +324,7 @@ Auto Run fingerprints include the file's device, inode, size, modification time 
 - Active and queued jobs are exempt from finished-job cleanup and remain visible alongside the one most recent finished job.
 - The job-list API returns all active/queued jobs plus only the newest finished job, so older runs are not shown even before the daily cleanup physically removes their records.
 - The store retains at most 2,000 events per job, enforcing the cap as each event is appended. Periodic cleanup remains responsible for finished-job age/count retention and database maintenance.
-- The Auto Run UI loads a consistent full item snapshot once, then polls the incremental updates endpoint every 1.5 seconds. Per-file status labels shown in the Selected Files list are transient workspace indicators and are cleared when the user leaves the Auto Run workspace; durable results remain in Activity Center history.
+- The Auto Run UI loads a consistent full item snapshot once, then polls the incremental updates endpoint every 1.5 seconds. Per-file status labels shown in the Selected Files list are transient workspace indicators and are cleared when the user leaves the Auto Run workspace; durable results remain in Activity Center history. Dry Run is the default mode whenever the Auto Run workspace is opened, with Normal Run available as an explicit choice. Dry Run Changes proposals are also handed into Edit's existing path-keyed Identify proposal state, where the normal per-field Use match controls allow review. These proposals and their field selections survive workspace/comic switching in the current app session; they are not a separate persistence layer across browser restarts.
 - Each update response is limited to 200 events and includes only item records referenced by those events. A next-event cursor allows the client to drain backlogs in bounded pages.
 - If a client cursor predates retained event history, the API requests a full snapshot resynchronization rather than silently skipping item changes.
 - Auto Run progress events are persisted in SQLite.
@@ -337,6 +337,7 @@ Closing the browser does not cancel Auto Run. No popup or startup recovery reque
 ## 6. Bulk editing, renaming, and editor state
 
 - Single-comic metadata drafts are held in frontend state until saved, rejected, or discarded.
+- Auto Run Dry Run Changes results populate the same per-comic Identify proposal state used by Edit. Selected fields appear through the existing Use match controls and merge over an existing unsaved draft. The proposal remains in session state while switching workspaces and comics; the durable job result remains in Auto Run history.
 - The unsaved-metadata warning applies to navigation and bulk edit/rename selection as implemented, but must not block Auto Run. This is an explicit owner decision.
 - Bulk Edit applies only fields selected in the bulk editor. A selected blank value means clear that field and requires confirmation. Unselected fields remain unchanged.
 - Bulk Edit processes comics sequentially, with each comic saved independently. It is not a durable backend job and is not a single all-or-nothing transaction.

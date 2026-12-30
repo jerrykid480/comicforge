@@ -2669,6 +2669,24 @@ function AppContent() {
             clearIdentifiedMatchForPath(originalPath);
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
+          onDryRunChanges={(path, proposedUpdates, seriesYear) => {
+            const metadata: Record<string, string> = {};
+            for (const [field, value] of Object.entries(proposedUpdates)) {
+              const text = value == null ? "" : String(value);
+              if (text.trim()) metadata[field] = text;
+            }
+            const selectedFields = Object.keys(metadata);
+            if (!selectedFields.length) return;
+            setIdentifiedMatches((current) => ({
+              ...current,
+              [path]: {
+                volume: { start_year: seriesYear },
+                issue: {},
+                metadata,
+                selectedFields,
+              },
+            }));
+          }}
         /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > maxBulkComicItems ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > maxBulkComicItems ? `All bulk comic actions support up to ${maxBulkComicItems} comics at a time. Reduce the selection to continue.` : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
         <BulkMetadataEditor
           embedded
