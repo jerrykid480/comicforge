@@ -335,10 +335,13 @@ The backend `normalize_comicinfo_metadata()` function is the single semantic nor
 - This supersedes the earlier path-keyed pending metadata implementation. PR #537 removes `pendingMetadataChanges`, `PendingMetadataDraft`, MetadataEditor draft synchronization, and separate Edit/Save All/Bulk payload builders.
 - The record remains application state only. Do not introduce a backend session store or database table without a demonstrated lifecycle requirement.
 
-**Implementation status:** The code is in open PR #537. Application CI run #2671 passed all required jobs; merge and post-merge verification remain pending. The detailed migration checklist is tracked in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`.
+**Implementation status: Complete.** PR #537 merged as `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) passed all nine jobs on that exact `main` commit. Phases 0 through 6 are complete; the detailed acceptance checklist is recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`.
 
 
 The frontend save orchestrator must serialize the record's current `seriesYear` only. It must not fall back to `identifiedMatches.volume.start_year` during saving. Match context may supply a proposed value before acceptance, but accepted values must first be applied to the ComicRecord; after that, the record is the only source of truth.
 
 
 All workspace edit mutations must resolve and update ComicRecords by stable record ID. A path may be used at an external boundary (for example, an Auto Run job callback or filesystem API), but it must be resolved to a record ID before applying metadata changes. The shared `applyComicEditById` action is the App-level mutation entry point.
+
+
+The final path-locator audit confirmed that remaining archive paths are used only for selection, filesystem/API boundaries, and view-only lookup. Auto Run callbacks resolve the path to a record ID before applying metadata changes. No path-keyed metadata state or duplicate metadata edit path remains.
