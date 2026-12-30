@@ -24,6 +24,23 @@ export type ComicMetadataEdit = {
 
 export type ComicFieldStatus = "unchanged" | "new" | "replaced";
 
+export type ComicRecordChangeDetail = {
+  field: string;
+  label: string;
+  originalValue: unknown;
+  currentValue: unknown;
+  source: string;
+  xmlTag: string | null;
+  writtenToXml: boolean;
+  reason: string;
+};
+
+export type ComicRecordChangeDiagnostics = {
+  fields: ComicRecordChangeDetail[];
+  seriesYear: { originalValue: unknown; currentValue: string | null } | null;
+  replacementCover: boolean;
+};
+
 function cloneValue<T>(value: T): T {
   if (Array.isArray(value)) return value.map((item) => cloneValue(item)) as T;
   if (value && typeof value === "object") {
@@ -144,6 +161,55 @@ export function getComicFieldStatus(
   const current = record.metadata[field];
   if (valuesEqual(field, original, current, productName)) return "unchanged";
   return isEmpty(original) && !isEmpty(current) ? "new" : "replaced";
+}
+
+export function getComicRecordChangeDiagnostics(
+  record: ComicRecord & ComicRecordComparison,
+  fields: Array<{ field: string; label?: string; xml_tag?: string; read_only_extension?: boolean }>,
+  productName = "ComicForge",
+): ComicRecordChangeDiagnostics {
+  const filenameFields = new Set(record.inspection.filename_derived_fields ?? []);
+  const definitions = new Map(fields.map((field) => [field.field, field]));
+  const names = new Set([...Object.keys(record.originalMetadata), ...Object.keys(record.metadata)]);
+  names.delete("series_year");
+  const changedFields: ComicRecordChangeDetail[] = [];
+
+  for (const field of names) {
+    const originalValue = record.originalMetadata[field];
+    const currentValue = record.metadata[field];
+    if (valuesEqual(field, originalValue, currentValue, productName)) continue;
+    const definition = definitions.get(field);
+    const filenameDerived = filenameFields.has(field);
+    const xmlTag = field === "pages" ? "Page" : definition?.xml_tag ?? null;
+    const writtenToXml = field === "pages"
+      ? true
+      : Boolean(xmlTag && !definition?.read_only_extension);
+    changedFields.push({
+      field,
+      label: field === "pages" ? "Pages" : definition?.label ?? field,
+      originalValue,
+      currentValue,
+      source: filenameDerived ? "Filename parsing" : record.inspection.metadata_source ?? "Source not recorded",
+      xmlTag,
+      writtenToXml,
+      reason: filenameDerived
+        ? "This value was parsed from the filename. Its comparison baseline was initialized as empty, so it is immediately treated as new data."
+        : "The current record value differs from the inspected comparison baseline.",
+    });
+  }
+
+  const originalSeriesYear = record.originalMetadata.series_year == null
+    ? null
+    : String(record.originalMetadata.series_year);
+  const seriesYear = originalSeriesYear === record.seriesYear
+    ? null
+    : { originalValue: originalSeriesYear, currentValue: record.seriesYear };
+
+  return {
+    fields: changedFields.sort((left, right) => left.field.localeCompare(right.field)),
+    seriesYear,
+    replacementCover: Boolean(record.replacementCover),
+  };
 }
 
 export function hasComicRecordChanges(record: ComicRecordComparison, productName = "ComicForge"): boolean {
