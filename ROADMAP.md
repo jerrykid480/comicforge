@@ -508,3 +508,8 @@ One structured comparison result in `frontend/src/shared/comicRecord.ts` now def
 The comparison includes serialized ComicInfo scalar fields and complete Pages state. It excludes Series Year and read-only legacy extensions, includes PageCount and OfficialSeries when serialized, and includes publication Year. Staged cover replacement remains a separate archive modification included in overall pending state.
 
 Rename and Move retain the save-or-reject gate, with no automatic save. Bulk Edit can select and open with pending Edit changes, without a pre-save gate. Auto Run retains its separate backend proposal/no-op comparison. Unit and browser regression coverage has been added; record final verification after CI.
+
+
+## Cover replacement tab indicator
+
+Show the green pending-change dot on **Technical & Pages** when a cover replacement is staged. Treat this as a narrow UI exception to the XML-only tab indicator rule, combined with XML/Pages changes using OR semantics. Removing or saving the cover removes only its contribution, while any remaining XML-driven changes continue to keep the dot visible. Do not add cover replacement to ComicInfo.xml metadata comparison or alter archive pending/save behavior.
