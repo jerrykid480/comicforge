@@ -816,10 +816,16 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
 
-  for (const workspace of ["Auto Run", "Bulk Edit", "Rename", "Move", "Tags", "Edit"]) {
+  for (const workspace of ["Auto Run", "Bulk Edit", "Rename", "Move"]) {
     await clickWorkspaceOption(page, workspace);
     await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
+  await clickWorkspaceOption(page, "Tags");
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
+  await mobileNav.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
   await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Issue$/ }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
