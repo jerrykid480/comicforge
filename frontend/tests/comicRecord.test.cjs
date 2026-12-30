@@ -228,7 +228,14 @@ test("change diagnostics distinguish non-XML extensions and Page records", () =>
 
 
 test("change diagnostics do not guess XML persistence when the field contract is unavailable", () => {
-  const record = createComicRecord("/comics/sample.cbz", inspection({ unknown_field: "value" }), "comic-diagnostic-unknown");
+  const record = createComicRecord(
+    "/comics/sample.cbz",
+    inspection({ unknown_field: "value" }, {
+      metadata_source: "Filename",
+      filename_derived_fields: ["unknown_field"],
+    }),
+    "comic-diagnostic-unknown",
+  );
   const diagnostics = getComicRecordChangeDiagnostics(record, []);
   assert.equal(diagnostics.fields[0].writtenToXml, null);
   assert.equal(diagnostics.fields[0].xmlTag, null);
