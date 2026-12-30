@@ -255,3 +255,6 @@ Pending state and field status are derived from baseline/current comparison. Suc
 The PR adds unit coverage for stable identity, baseline/current separation, filename-derived green values, whole-list Pages replacement, field status, product-note normalization, series-year dirty state, complete payload construction, explicit clears, false/zero, and successful rebase. Playwright coverage adds Save All through the shared orchestrator; existing cross-workspace Auto Run/Edit, Bulk Edit, cover replacement, save-before-select, and workspace-lock regressions continue to exercise the migrated flows.
 
 **Verification limitation:** PR #537 Application CI is pending. Do not treat this implementation as verified or merge it until all required checks pass and the actual diff has been reviewed.
+
+
+**PR #537 CI root-cause correction:** The initial Application CI failure was not caused by the record architecture. `frontend/package.json` had lost its dependency declarations while the lockfile remained unchanged, so CI's `npm ci` did not install React or the frontend build toolchain. The declarations are restored. The CI log also identified a UUID template-literal inference mismatch on the rebase ID parameter, now explicitly typed as `string`. The complete Application CI run must pass on the corrected head.

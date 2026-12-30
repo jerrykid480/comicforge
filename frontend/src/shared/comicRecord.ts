@@ -56,7 +56,7 @@ function valuesEqual(field: string, left: unknown, right: unknown, productName: 
 export function createComicRecord(
   path: string,
   inspection: ComicInspection,
-  id = globalThis.crypto.randomUUID(),
+  id: string = globalThis.crypto.randomUUID(),
 ): ComicRecord {
   const { metadata: inspectedMetadata, ...inspectionContext } = inspection;
   const metadata = cloneValue((inspectedMetadata ?? {}) as Record<string, unknown>);

@@ -583,3 +583,6 @@ The per-comic record and shared workspace actions are implemented in open PR #53
 - Unit tests cover record lifecycle and payload semantics. Playwright adds a Save All regression; existing cross-workspace Auto Run/Edit, Bulk Edit, cover, and save-before-select workflows exercise the migrated state.
 
 **Remaining review item:** Active selection and some view-only lookups still use the current archive path as a locator. The record ID is already used for edit and save actions. The plan tracks whether remaining path lookups need migration or correctly remain path-based for filesystem/API operations.
+
+
+**PR #537 first CI review:** The first Application CI run passed backend tests and repository integrity but failed frontend tests/build. Root cause was removal of `dependencies` and `devDependencies` from `frontend/package.json` while the lockfile remained unchanged, so `npm ci` did not install React or the frontend toolchain. Restored the dependency declarations from main. TypeScript also rejected the stable record ID during rebase because the default UUID parameter inferred a narrower template-literal type; explicitly typed the parameter as `string`. Fresh CI is required to verify both corrections.

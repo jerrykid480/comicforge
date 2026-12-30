@@ -446,3 +446,6 @@ Individual Save, Save All, save-before-select, and Bulk Edit use one frontend sa
 Unit tests cover record lifecycle, baseline/current comparison, explicit clears, Pages replacement, series year, and complete payloads. A new Playwright test checks Save All across multiple comics. Existing cross-workspace and Bulk Edit regressions remain in the suite. PR #537 Application CI is pending.
 
 **Remaining design review:** Active selection and view-only lookup still use archive paths as locators, while edits and saves use stable record IDs. Confirm which remaining path lookups are legitimate filesystem/API identifiers before considering record migration complete.
+
+
+**PR #537 CI correction:** The first Application CI run passed backend tests and repository integrity but failed frontend tests/build. Root cause was removal of `dependencies` and `devDependencies` from `frontend/package.json` while the lockfile remained unchanged, so `npm ci` did not install React or the frontend toolchain. Dependency declarations are restored. The same run exposed a TypeScript UUID-template inference issue on the record ID parameter, now explicitly typed as `string`. Await the full rerun before considering the PR verified.
