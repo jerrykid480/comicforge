@@ -376,3 +376,11 @@ When recovery inspects comics for a saved Auto Run job, the restored ComicRecord
 Users must not be required to manage ComicInfo Page tags during normal editing. This is an existing product behavior: the page-level fields section in Technical & Pages is collapsed by default, and the user can ignore it. Existing Page records can be viewed and edited when the section is expanded. Archive image listings are separate from ComicInfo Page metadata and must not be used to fabricate Page records.
 
 Preserve the existing collapsed-by-default layout and the simple workflow for users who do not use Page tags. Any future UI enhancement may improve optional editing, including add/remove support, but must not turn Page management into a required task or add unnecessary thumbnails and clutter. This is follow-up planning, not authorization to change the UI now. Wait until current-app testing and any immediate fixes are complete.
+
+## Initial pending-change diagnostics, 2026-12-30
+
+- A green pending row in the Edit file list opens a read-only explanation of the exact ComicRecord baseline/current differences. The entire comic row is the trigger.
+- The diagnostic must report the values and comparison source actually used by pending-state logic. Do not calculate an independent second comparison.
+- Filename-derived values are reported as such. Their empty comparison baseline must not be mislabeled as the original ComicInfo.xml value because that source value is not retained separately in the current record.
+- Identify ComicInfo.xml persistence separately from internal matching data such as Series Year and archive operations such as replacement cover.
+- The dialog must not modify metadata. Use an explicit Open comic action for navigation from the diagnostic.
