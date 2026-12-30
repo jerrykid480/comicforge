@@ -650,6 +650,15 @@ function AppContent() {
     });
   }, []);
 
+  function completePendingMetadata(path: string, pending: PendingMetadataDraft): Record<string, unknown> {
+    const baseline = results.find((item) => item.path === path)?.inspection?.metadata ?? {};
+    return {
+      ...pending.draft,
+      page_count: baseline.page_count ?? null,
+      pages: pending.pages ?? [],
+    };
+  }
+
   async function saveAllPendingMetadata() {
     if (savingAllPending || pendingMetadataCount < 1) return false;
     setSavingAllPending(true);
@@ -668,7 +677,7 @@ function AppContent() {
           const response = await fetch("/api/comics/save-metadata", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ path, updates: pending.updates, series_year: pending.seriesYear }),
+            body: JSON.stringify({ path, updates: completePendingMetadata(path, pending), series_year: pending.seriesYear }),
           });
           const payload = await response.json();
           if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
@@ -734,7 +743,7 @@ function AppContent() {
       const response = await fetch("/api/comics/save-metadata", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path, updates: pending.updates, series_year: pending.seriesYear }),
+        body: JSON.stringify({ path, updates: completePendingMetadata(path, pending), series_year: pending.seriesYear }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
