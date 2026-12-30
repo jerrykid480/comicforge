@@ -1407,7 +1407,7 @@ test("file and directory inspection show visible activity while requests are run
 
   await page.getByRole("button", { name: "Open files" }).click();
   picker = page.getByRole("dialog", { name: "Open files" });
-  await picker.getByRole("button", { name: comicPath, exact: true }).dblclick();
+  await picker.locator(".file-row").filter({ hasText: comicPath }).dblclick();
   await expect(page.locator(".inspection-loading")).toBeVisible();
   await expect(page.locator(".inspection-loading")).toContainText("Inspecting selected comics");
   await expect(page.locator(".inspection-loading")).toBeHidden();
