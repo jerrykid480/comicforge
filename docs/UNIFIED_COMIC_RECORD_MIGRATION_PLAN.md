@@ -327,29 +327,20 @@ Post-merge Application CI run #2674 passed all nine jobs on `main` at `6e4c82957
 
 **Scope and status:** The no-required-Page-tags principle is already implemented behavior, not a new coding task. The UI follow-up is a documented future consideration only. No Pages UI implementation is authorized by this note. Defer it until the user has tested the current application and any immediate issues have been addressed.
 
-## Shared ComicRecord comparison follow-up, 2026-12-30
+## Shared ComicRecord comparison implementation, 2026-12-30
 
-**Status: Planned follow-up after completion of the unified ComicRecord migration.** This is not a reopening of the completed migration phases and is not implemented at the current baseline.
+**Status: Implemented in the shared comparison follow-up PR.** This is a focused consistency follow-up after completion of the unified ComicRecord migration, not a redesign of the record or save architecture.
 
-The current shared record and save architecture remain in place. The remaining consistency issue is that the frontend has a central boolean pending-change helper, while MetadataEditor independently calculates field, Pages, Series Year, tab, and count differences. The follow-up is to provide one structured comparison result from frontend/src/shared/comicRecord.ts and have every frontend consumer derive its pending state from that result.
+`compareComicRecord()` in `frontend/src/shared/comicRecord.ts` returns changed writable scalar fields, newly populated fields, Pages-changed state, metadata-pending state, staged-cover state, and overall pending state. It uses the canonical metadata field contract's `read_only_extension` flag to determine which scalar fields are serialized. This includes read-only `PageCount` and `OfficialSeries`, excludes `gtin` and `story_arc_number`, excludes Series Year, and includes publication Year. Pages are compared as a complete list. A staged cover is tracked separately and contributes to overall pending archive state.
 
-**Consumers:** App file-list highlighting and pending counts; Save/Save All eligibility; Metadata Editor field colors, tab indicators, and change count; Rename and Move pending-change guards. Rename and Move currently require pending changes to be resolved before proceeding. Do not add automatic saving. There is no save-before-switch behavior. Bulk Edit is not a save-before-operation workflow.
+App calculates the comparison for each record and uses it for file-row highlighting, pending counts, Save/Save All eligibility, and operation guards. MetadataEditor receives the same result for field colors, tab indicators, and change counts. Its duplicated baseline/current dirty-state calculations have been removed.
 
-**Auto Run boundary:** Keep the backend proposal/no-op comparison because it answers whether identification generated a meaningful proposal. Accepted proposals must continue to update the existing ComicRecord. The frontend shared comparison then determines whether that record has pending changes. Do not re-inspect archive metadata to rebuild a baseline, and do not add parallel metadata state.
+**Confirmed workflow behavior:**
+- Rename and Move continue to require pending changes to be saved or rejected before proceeding. This includes cover-only changes, so the archive is in its final saved state before either filesystem operation. No automatic save is introduced.
+- There is no save-before-switch workflow.
+- Bulk Edit can select and open with pending Edit changes. It does not require saving or rejecting those changes first. Bulk Edit applies its edits to the current ComicRecord and the shared complete save payload preserves the current record state.
+- Auto Run's backend proposal/no-op comparison remains separate. Accepted proposals update the existing ComicRecord and the shared frontend comparison determines pending state.
 
-**Proposed result:** Changed writable scalar field names, Pages-changed flag, metadata-pending flag, staged-cover-replacement flag, and overall pending-save flag. Field-level and tab-level indicators should be derived from this same result.
+**Regression coverage:** Unit tests cover serialized and excluded fields, PageCount, OfficialSeries, publication Year, Series Year exclusion, explicit clears, Pages, new-value classification, and cover-only pending state. Playwright coverage verifies that Select All in Bulk Edit includes comics with pending Edit changes without showing the save-before-select dialog. Existing Rename and Move save-before-select coverage remains.
 
-**Comparison scope to verify against the current serializer:** XML-persisted ComicInfo scalar fields and complete Pages state count as metadata differences. The canonical metadata contract/serializer, not a duplicated handwritten list, defines writable fields. OfficialSeries and PageCount count when serialized. Read-only gtin and story_arc_number do not count when not serialized. Series Year is not a ComicInfo.xml field and does not independently count as an XML metadata difference; publication Year is serialized and does count. A staged cover replacement is separate from XML metadata comparison.
-
-**Confirmed behavior decision:** A staged cover replacement is a pending archive modification and continues to block Rename and Move until it is successfully saved or explicitly rejected/removed. The archive must be in its final saved state before either filesystem operation begins. Do not introduce automatic saving. Cover replacement remains separate from XML metadata comparison, but it is included in overall pending archive state.
-
-**Implementation and verification sequence:**
-1. Re-read the live metadata contract, serializer, ComicRecord helpers, App consumers, MetadataEditor calculations, Rename/Move guards, Auto Run proposal flow, and existing unit/browser tests.
-2. Implement one structured comparison function using the serializer's canonical writable-field rules.
-3. Refactor App and MetadataEditor to consume the same result, removing duplicated dirty-state calculations.
-4. Preserve Rename/Move save-or-reject gates and existing save/rebase/failure semantics.
-5. Preserve Auto Run's backend proposal comparison and shared ComicRecord/save path.
-6. Add unit and browser regression coverage proving all surfaces agree for changed, cleared, unchanged, Pages, read-only, Series Year, publication Year, and staged-cover cases.
-7. Update decisions, status, roadmap, and this plan in the same implementation PR; inspect the full diff and require all CI checks to pass.
-
-The cover-only Rename/Move behavior is confirmed. Before implementation, recheck the current source paths and tests. The completed unified ComicRecord migration remains complete; this is a focused consistency follow-up, not a request to redesign the record or save architecture.
+**Verification:** The implementation PR's CI and post-merge verification results must be recorded here before claiming completion.
