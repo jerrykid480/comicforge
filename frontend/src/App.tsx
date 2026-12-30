@@ -15,6 +15,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 import { useAppContract } from "./shared/appContract";
+import { useMetadataFieldContract } from "./shared/metadataContract";
 import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 
 
@@ -57,6 +58,7 @@ function formatSize(bytes = 0) {
 
 function AppContent() {
   const { contract: applicationContract } = useAppContract();
+  const { contract: metadataFieldContract } = useMetadataFieldContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches);
@@ -652,11 +654,16 @@ function AppContent() {
 
   function completePendingMetadata(path: string, pending: PendingMetadataDraft): Record<string, unknown> {
     const baseline = results.find((item) => item.path === path)?.inspection?.metadata ?? {};
-    return {
-      ...pending.draft,
-      page_count: baseline.page_count ?? null,
-      pages: pending.pages ?? [],
-    };
+    const complete = Object.fromEntries(
+      (metadataFieldContract?.fields ?? [])
+        .filter((field) => !field.read_only_extension)
+        .map((field) => [
+          field.field,
+          pending.draft[field.field] ?? baseline[field.field] ?? null,
+        ]),
+    ) as Record<string, unknown>;
+    complete.pages = pending.pages ?? baseline.pages ?? [];
+    return complete;
   }
 
   async function saveAllPendingMetadata() {
