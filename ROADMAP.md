@@ -513,3 +513,8 @@ Rename and Move retain the save-or-reject gate, with no automatic save. Bulk Edi
 ## Cover replacement tab indicator
 
 Show the green pending-change dot on **Technical & Pages** when a cover replacement is staged. Treat this as a narrow UI exception to the XML-only tab indicator rule, combined with XML/Pages changes using OR semantics. Removing or saving the cover removes only its contribution, while any remaining XML-driven changes continue to keep the dot visible. Do not add cover replacement to ComicInfo.xml metadata comparison or alter archive pending/save behavior.
+
+
+## Desktop landscape workspace height
+
+**Implemented in the current UI fix PR, pending CI verification.** Desktop workspace columns no longer impose a `100vh - 220px` minimum height that can exceed the available space on short landscape screens. Existing desktop flex sizing and independently scrollable panels are preserved. Browser coverage exercises portrait-to-landscape-to-portrait viewport changes.
