@@ -261,3 +261,6 @@ The PR adds unit coverage for stable identity, baseline/current separation, file
 
 
 **Editor record boundary correction:** MetadataEditor consumes the baseline/current comparison view only. It must not construct a fake full ComicRecord without inspection context. Shared status helpers accept a narrow `ComicRecordComparison` shape; the application remains the sole owner of the complete record. Auto Run's optional metadata series-year fallback is converted to a string before being passed as a snapshot.
+
+
+**Editor cleanup regression review:** The comparison-view refactor also removes the unused `recordId` prop from MetadataEditor's parameter destructuring. The full CI build caught this stale prop reference after the type and call site had already been removed.

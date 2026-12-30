@@ -589,3 +589,6 @@ The per-comic record and shared workspace actions are implemented in open PR #53
 
 
 **PR #537 second CI correction:** With dependencies restored, TypeScript identified an unknown-valued series-year fallback in the Auto Run snapshot and an incomplete ComicRecord object constructed inside MetadataEditor. The fallback is explicitly stringified, and comparison/status helpers now accept a narrow record-comparison view rather than requiring inspection context. MetadataEditor no longer fabricates a partial full record or accepts an unused record ID. Rerun CI is pending.
+
+
+**PR #537 third CI correction:** The comparison-view refactor removed the unused `recordId` prop from the type and call site but left it in the component's destructured parameters. The latest TypeScript build caught the stale reference, which is now removed. Full CI rerun is required.

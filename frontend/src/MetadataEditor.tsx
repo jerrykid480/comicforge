@@ -83,7 +83,7 @@ function sanitizeSummaryHtml(html: string): string {
 function formatArchiveWriteMethod(payload: { write_method?: string; write_priority?: string }): string {
   return `Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`;
 }
-export default function MetadataEditor({ path, productName, archiveType, metadata, originalMetadata, recordId, metadataSource, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, matchedSeriesYear, replacementCover, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onEdit, onCoverReplacementChange, onSave, onSaved, onOperationBusyChange }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, originalMetadata, metadataSource, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, matchedSeriesYear, replacementCover, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onEdit, onCoverReplacementChange, onSave, onSaved, onOperationBusyChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const groups = Object.fromEntries((metadataContract?.groups ?? []).map((group) => [group.name, group.fields]));
   const contractTabs = (metadataContract?.groups ?? []).map((group) => group.name);

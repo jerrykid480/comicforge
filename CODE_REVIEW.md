@@ -1215,3 +1215,6 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 
 
 **PR #537 second frontend build correction:** After restoring the package dependencies, the next build exposed two remaining type errors. The Auto Run snapshot inferred an unknown value for `startingSeriesYear`, so the metadata fallback is now converted explicitly to a string. MetadataEditor also constructed a partial object typed as a full ComicRecord despite not owning inspection context. The shared comparison helpers now accept a narrow `ComicRecordComparison` view containing only baseline/current metadata, series year, and staged cover state; the editor no longer fabricates a full record or receives an unused record ID. Fresh CI is required.
+
+
+**PR #537 third frontend build correction:** The comparison-view refactor removed the `recordId` prop from MetadataEditor's Props and call site but initially left it in the component parameter destructuring. The latest CI build identified that stale destructured property. It has now been removed. The preceding build errors are corrected in the same branch; the next full CI run must verify the complete set.
