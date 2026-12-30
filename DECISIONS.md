@@ -385,3 +385,6 @@ Preserve the existing collapsed-by-default layout and the simple workflow for us
 - Identify ComicInfo.xml persistence separately from internal matching data such as Series Year and archive operations such as replacement cover.
 - Show whether each row-level difference actually produces a Metadata Editor tab dot. The tab-dot classification must mirror the Editor rule: editable fields in their metadata group, Pages in Technical & Pages, and the explicit Technical & Pages / Official Series handling. Series Year and cover replacement are row-level pending changes but do not produce tab dots.
 - The dialog must not modify metadata. Use an explicit Open comic action for navigation from the diagnostic.
+
+
+- The pending-row diagnostic action is shown only when the comic actually has pending changes. Browser tests must create a real pending edit before asserting that the action is present.
