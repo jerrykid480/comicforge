@@ -157,8 +157,10 @@ def test_serializer_rejects_invalid_comicinfo_values(field: str, value: object) 
 
 def test_page_type_and_double_page_can_be_cleared() -> None:
     updated = serialize_comicinfo_xml({"pages": [{"image": 0}]})
-    assert b'Type="Story"' not in updated
-    assert b'DoublePage="true"' not in updated
+    page = ET.fromstring(updated).find("Pages/Page")
+    assert page is not None
+    assert page.attrib == {"Image": "0"}
+    assert read_comicinfo_xml(updated)["pages"] == normalize_comicinfo_pages([{"image": 0}])
 
 
 def test_serializer_rejects_duplicate_page_image_indexes() -> None:
