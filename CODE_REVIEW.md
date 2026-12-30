@@ -14,7 +14,7 @@ The reported CBZ save failure exposed a mismatch between the documented clean-sa
 
 **Approved correction in PR #410:** This established canonical XML reconstruction and schema validation, but the save service still merged source archive metadata with submitted updates. The 2026-12-29 source-of-truth correction supersedes that merge behavior. Normal saving now serializes the complete editor state only; reading source XML remains limited to inspection and inspection-time legacy migration.
 
-Regression coverage verifies case-insensitive legacy fields, complete tree reconstruction, removal of source-only attributes/nested markup, retained page metadata with canonical attributes, and rejection of duplicate recognized fields. Full backend and application CI results are required before merge.
+PR #410 coverage verified case-insensitive legacy fields, canonical tree reconstruction, source-only structure removal, and page normalization; it also rejected duplicate recognized fields during save. The 2026-12-29 correction supersedes that last behavior: inspection resolves duplicate legacy values into the editor state, and the subsequent value-only save must not reject them. Full backend and application CI results are required before merge.
 
 ## Findings
 
