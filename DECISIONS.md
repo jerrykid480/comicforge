@@ -388,3 +388,8 @@ Preserve the existing collapsed-by-default layout and the simple workflow for us
 
 
 - The pending-row diagnostic action is shown only when the comic actually has pending changes. Browser tests must create a real pending edit before asserting that the action is present.
+
+
+## XML-only metadata change detection, 2026-12-30
+
+Metadata pending state, field change indicators, and accepted metadata proposals use only fields written by the canonical ComicInfo serializer. The metadata field contract's XML tags define the scalar comparison set, excluding read-only legacy extensions and internal identification values such as Series Year. ComicInfo Page elements remain part of the comparison because they are serialized. A staged cover replacement remains a separate pending archive operation. The same writable XML field set is used by pending counts, Save All, save-before-select, editor field colors, tab indicators, proposal selection, and save payload construction.

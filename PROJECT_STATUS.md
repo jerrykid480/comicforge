@@ -2,7 +2,7 @@
 
 **Implementation:** Clicking a green pending comic row in the Edit file list opens a read-only diagnostic dialog. It reports the exact baseline/current differences used by the ComicRecord pending-state comparison, including field source, ComicInfo.xml element/persistence, filename-derived reasons, Page records, Series Year as internal matching data, and staged cover replacement. The dialog provides an explicit Open comic action so row-click diagnostics do not silently navigate away.
 
-**Row-versus-tab comparison:** The file-list pending check compares every key in the ComicRecord metadata plus Series Year and staged cover replacement. Metadata Editor tab dots use a narrower set: editable metadata fields grouped into tabs, Pages, and the explicitly handled Technical & Pages fields. Therefore a row can be green while no tab has a dot. The diagnostic labels each difference with the tab it maps to, or states that it maps to no tab indicator. Series Year and replacement cover are also shown separately because the current tab-dot calculation excludes them.
+**Row-versus-tab comparison:** The file-list pending check compares only metadata fields serialized to ComicInfo.xml, including Page elements, plus staged cover replacement as a separate archive operation. Internal identification values such as Series Year are excluded from metadata comparison. Metadata Editor tab dots identify persisted fields that map to editor tabs, including Pages and explicitly handled Technical & Pages fields.
 
 **Root cause exposed by the diagnostic:** Initial record creation sets the comparison baseline to empty for fields listed in `filename_derived_fields`, while retaining the filename-parsed values as current metadata. Those fields therefore appear as new pending values immediately after inspection. The dialog labels these as comparison-baseline differences and does not claim that the empty baseline is the original XML value, which is not separately retained for these fields.
 
@@ -674,3 +674,8 @@ The per-comic record and shared workspace actions are implemented in merged PR #
 ## Pending-row diagnostic test fixture correction, 2026-12-30
 
 The first regression test asserted that a newly inspected, unchanged fixture displayed the pending-change diagnostic action. CI correctly timed out because that action is conditional on a real pending change. The test now edits the ComicInfo title field, verifies the pending-row diagnostic action appears, confirms ordinary row selection does not open the dialog, and then opens diagnostics through the dedicated action. The application implementation was not changed for this failure. Await a fresh full Application CI run.
+
+
+## XML-only metadata comparison, 2026-12-30
+
+Scalar metadata pending state is derived from the metadata contract's XML-persisted fields, excluding read-only legacy extensions and internal identification values such as Series Year. ComicInfo Page elements remain included because they serialize as Page elements. The same writable-field set drives pending counts, Save All, save-before-select, editor field colors, tab indicators, accepted metadata proposals, and save payload construction. A staged cover replacement remains a separate pending archive operation.

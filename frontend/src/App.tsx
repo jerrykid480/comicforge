@@ -379,7 +379,7 @@ function AppContent() {
   }
   function hasPendingMetadata(path: string) {
     const record = getComicRecord(path);
-    return Boolean(record && hasComicRecordChanges(record, apiStatus?.product_name ?? "ComicForge"));
+    return Boolean(record && hasComicRecordChanges(record, metadataFieldContract?.fields ?? [], apiStatus?.product_name ?? "ComicForge"));
   }
   const selectedFileListRef = useRef<HTMLDivElement | null>(null);
   const mobileSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -426,7 +426,7 @@ function AppContent() {
   };
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const renamePreviewRequestRef = useRef(0);
-  const pendingMetadataCount = results.filter((item) => item.record && hasComicRecordChanges(item.record, apiStatus?.product_name ?? "ComicForge")).length;
+  const pendingMetadataCount = results.filter((item) => item.record && hasComicRecordChanges(item.record, metadataFieldContract?.fields ?? [], apiStatus?.product_name ?? "ComicForge")).length;
   const changeDiagnosticItem = changeDiagnosticPath
     ? results.find((item) => item.path === changeDiagnosticPath) ?? null
     : null;
@@ -713,7 +713,7 @@ function AppContent() {
     if (savingAllPending || pendingMetadataCount < 1) return false;
     setSavingAllPending(true);
     const entries = results.filter((item) => item.record
-      && hasComicRecordChanges(item.record, apiStatus?.product_name ?? "ComicForge"));
+      && hasComicRecordChanges(item.record, metadataFieldContract?.fields ?? [], apiStatus?.product_name ?? "ComicForge"));
     const activityId = startActivity("Save All metadata", `Preparing to save ${entries.length} pending comic(s)`);
     let savedCount = 0;
     const failures: string[] = [];
@@ -758,7 +758,7 @@ function AppContent() {
 
   async function savePendingMetadataForSelection(path: string): Promise<string | null> {
     const record = getComicRecord(path);
-    if (!record || !hasComicRecordChanges(record, apiStatus?.product_name ?? "ComicForge") || savingAllPending) return null;
+    if (!record || !hasComicRecordChanges(record, metadataFieldContract?.fields ?? [], apiStatus?.product_name ?? "ComicForge") || savingAllPending) return null;
     setSavingAllPending(true);
     setError(null);
     const filename = path.split(/[\\/]/).pop() ?? path;
@@ -2965,7 +2965,7 @@ function AppContent() {
             </header>
             <div className="modal-content change-diagnostic-content">
               <p className="change-diagnostic-intro">
-                The file-list highlight comes from comparing every stored metadata value, Series Year, and staged cover against the ComicRecord baseline. Tab dots use a narrower rule: only fields recognized by the Metadata Editor's editable-field groups, plus Pages, produce a tab indicator. The comparison below identifies which row-level differences do and do not map to a tab dot.
+                The file-list pending state compares only metadata fields written to ComicInfo.xml, including Page elements. Internal identification values such as Series Year are excluded. A staged cover replacement is tracked separately as an archive change. Tab dots identify which persisted metadata differences map to an editor tab.
               </p>
               {changeDiagnostic.fields.length ? (
                 <div className="change-diagnostic-list">
@@ -2992,16 +2992,6 @@ function AppContent() {
                   ))}
                 </div>
               ) : <p className="muted">No scalar or Page metadata differences were found.</p>}
-              {changeDiagnostic.seriesYear && (
-                <article className="change-diagnostic-item change-diagnostic-internal">
-                  <div className="change-diagnostic-heading"><strong>Series Year</strong><span className="change-diagnostic-xml no">Internal matching data, not written to XML</span></div>
-                  <div className="change-diagnostic-values">
-                    <div><small>Comparison baseline</small><pre>{formatDiagnosticValue(changeDiagnostic.seriesYear.originalValue)}</pre></div>
-                    <div><small>Current value</small><pre>{formatDiagnosticValue(changeDiagnostic.seriesYear.currentValue)}</pre></div>
-                  </div>
-                  <p>Series Year is retained for series/run identification and is not a ComicInfo.xml field. It is included in the row-level pending comparison but does not map to a Metadata Editor tab dot.</p>
-                </article>
-              )}
               {changeDiagnostic.replacementCover && (
                 <article className="change-diagnostic-item change-diagnostic-internal">
                   <div className="change-diagnostic-heading"><strong>Replacement cover</strong><span className="change-diagnostic-xml no">Archive change, not XML metadata</span></div>
@@ -3009,7 +2999,7 @@ function AppContent() {
                 </article>
               )}
               <p className="change-diagnostic-count">
-                {changeDiagnostic.fields.length + Number(Boolean(changeDiagnostic.seriesYear)) + Number(changeDiagnostic.replacementCover)} difference(s) detected
+                {changeDiagnostic.fields.length + Number(changeDiagnostic.replacementCover)} difference(s) detected
               </p>
             </div>
             <footer className="modal-footer change-diagnostic-footer">
