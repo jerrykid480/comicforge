@@ -405,3 +405,8 @@ A staged cover replacement must also show the green pending-change dot on the ex
 ## Desktop landscape viewport sizing, 2026-12-30
 
 The desktop workspace must use the height remaining after its header and workspace navigation, including on short landscape viewports. Do not impose a viewport-derived minimum height on `.workspace-columns`: the desktop shell and workspace content already constrain the available height, and the columns use flex growth with `min-height: 0` so their internal panels can scroll. Preserve the 681px desktop breakpoint and the mobile layout.
+
+
+## Visible viewport sizing on landscape devices, 2026-12-30
+
+Desktop workspace height follows the browser's visible viewport, not only the CSS dynamic viewport unit. The app records `window.visualViewport.height` in the `--app-visible-height` CSS variable and refreshes it on window resize, orientation change, and VisualViewport resize/scroll events. The desktop app shell uses that measured height with `100dvh` as its fallback. This handles mobile browsers where the visible viewport changes independently of the layout viewport during rotation or browser-chrome transitions. Regression coverage verifies the shell matches the visible viewport, the workspace columns fill the available content area, and a shorter VisualViewport measurement resizes the shell.

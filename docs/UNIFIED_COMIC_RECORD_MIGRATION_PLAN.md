@@ -349,3 +349,8 @@ App calculates the comparison for each record and uses it for file-row highlight
 ## Cover replacement tab indicator exception, 2026-12-30
 
 The Replace Cover control is part of the existing **Technical & Pages** tab. A staged cover replacement therefore activates that tab's green pending-change dot as a specific exception to the normal XML-persisted-field indicator rule. The condition is XML/Pages changes OR staged cover replacement; it does not replace or mutate the XML comparison result. When the cover is removed or saved, its contribution becomes false, but the dot remains if XML/Pages changes still exist. Overall pending archive state, save behavior, and Rename/Move guards are unchanged. Browser regression coverage checks cover-only dot activation and clearing, plus persistence of the dot when an XML field on the same tab remains changed.
+
+
+## Mobile landscape viewport sizing follow-up
+
+The desktop workspace shell now tracks the browser's visible viewport using `window.visualViewport.height` when available. Window resize, orientation change, and VisualViewport resize/scroll events refresh the CSS viewport-height variable. This supplements the prior flex/min-height correction and is specifically intended to handle browser chrome changes on mobile landscape. A browser regression checks visible-height equality and bottom alignment, rather than only asserting that the columns do not overflow their parent.

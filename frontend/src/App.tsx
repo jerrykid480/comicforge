@@ -71,9 +71,24 @@ function AppContent() {
   const desktopWorkspaceMeasureRef = useRef<HTMLDivElement | null>(null);
   const mobileWorkspaceMeasureRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const updateViewport = () => setIsDesktop(window.matchMedia("(min-width: 681px)").matches);
+    const visualViewport = window.visualViewport;
+    const updateViewport = () => {
+      setIsDesktop(window.matchMedia("(min-width: 681px)").matches);
+      const visibleHeight = visualViewport?.height ?? window.innerHeight;
+      document.documentElement.style.setProperty("--app-visible-height", `${visibleHeight}px`);
+    };
+    updateViewport();
     window.addEventListener("resize", updateViewport);
-    return () => window.removeEventListener("resize", updateViewport);
+    window.addEventListener("orientationchange", updateViewport);
+    visualViewport?.addEventListener("resize", updateViewport);
+    visualViewport?.addEventListener("scroll", updateViewport);
+    return () => {
+      window.removeEventListener("resize", updateViewport);
+      window.removeEventListener("orientationchange", updateViewport);
+      visualViewport?.removeEventListener("resize", updateViewport);
+      visualViewport?.removeEventListener("scroll", updateViewport);
+      document.documentElement.style.removeProperty("--app-visible-height");
+    };
   }, []);
   const [apiStatus, setApiStatus] = useState<ApiStatus | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
