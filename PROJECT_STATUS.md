@@ -679,3 +679,8 @@ The first regression test asserted that a newly inspected, unchanged fixture dis
 ## XML-only metadata comparison, 2026-12-30
 
 Scalar metadata pending state is derived from the metadata contract's XML-persisted fields, excluding read-only legacy extensions and internal identification values such as Series Year. ComicInfo Page elements remain included because they serialize as Page elements. The same writable-field set drives pending counts, Save All, save-before-select, editor field colors, tab indicators, accepted metadata proposals, and save payload construction. A staged cover replacement remains a separate pending archive operation.
+
+
+## XML-only comparison CI regression correction, 2026-12-30
+
+The first rebased CI run passed the frontend production build, backend suite, repository integrity, Compose, and branding checks. The focused ComicRecord suite exposed one stale assertion in the updated diagnostic test: it correctly asserted that a read-only legacy extension was omitted, then still dereferenced that excluded entry. Removed the obsolete assertion. The failure was in the test expectation, not the XML-only comparison implementation. A fresh full Application CI run is required.
