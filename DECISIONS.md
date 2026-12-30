@@ -263,7 +263,7 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 
 ## Auto Run Dry Run proposals in Edit, approved 2026-12-30
 
-- When a Dry Run item completes with outcome Changes, make its proposed metadata available in Edit through the existing per-comic Identify proposal state.
+- When a Dry Run item completes with outcome Changes, make its proposed metadata available in Edit through the existing per-comic Identify proposal state. The shared Selected Files row derives its Changes label from the same state, and displays it in every workspace for as long as the proposal exists.
 - Enter the Auto Run workspace in Dry Run mode by default. Normal Run remains available only after the user explicitly selects it.
 - Reuse the Metadata Editor's existing **Use match** controls and path-keyed field-selection behavior. Switching between workspaces or comics must not discard proposals or field choices.
 - Apply selected proposal fields over an existing unsaved Edit draft without discarding other draft values.
