@@ -187,7 +187,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const changedFields = comparison.changedFields;
   const hasChanges = comparison.hasPendingChanges;
   const tabHasChanges = (tab: Tab) => {
-    if (tab === "Technical & Pages" && pagesTouched) return true;
+    if (tab === "Technical & Pages" && (pagesTouched || comparison.hasCoverReplacement)) return true;
     const fields = [
       ...(groups[tab] ?? []).map(({ field }) => field),
       ...(tab === "Issue" ? ["official_series"] : []),
