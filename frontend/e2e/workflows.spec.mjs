@@ -1695,15 +1695,17 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   });
   await expect(settings.getByText("Settings: Saved", { exact: true })).toBeVisible();
 
+  const settingsReadsBeforeReload = state.requests.filter((request) =>
+    request.method === "GET" && request.pathname === "/api/settings"
+  ).length;
   await page.reload();
-  await expect.poll(() => state.settings).toMatchObject({
-    rename_format: "{series} Vol {volume} #{issue}",
-    issue_padding: 4,
-    volume_padding: 3,
-  });
+  await expect.poll(() => state.requests.filter((request) =>
+    request.method === "GET" && request.pathname === "/api/settings"
+  ).length).toBe(settingsReadsBeforeReload + 1);
   await page.getByRole("button", { name: "Settings" }).click();
   settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
+  await expect(settings.getByText("Settings: Saved", { exact: true })).toBeVisible();
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} Vol {volume} #{issue}");
   await expect(settings.getByLabel("Issue number padding")).toHaveValue("4");
   await expect(settings.getByLabel("Volume number padding")).toHaveValue("3");
