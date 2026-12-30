@@ -147,13 +147,12 @@ This is a replacement, not a permanent compatibility layer. Do not leave old sto
 - [x] Add the backend canonical Pages normalizer and use it for ComicInfo inspection, serialization, and post-write verification, including XSD page defaults (Story, false, 0, and -1 dimensions).
 - [x] Remove frontend page-name-to-Story fabrication and the duplicate frontend page normalizer.
 - [x] Add backend normalization, save-verification, and browser regressions for absent Pages, empty Type, whitespace Type, empty Key/Bookmark, false, and zero.
-- [ ] Complete the remaining canonical scalar normalization and cross-language contract/fixture review.
-- Remove frontend/backend semantic drift by making both boundaries use the same defined contract (shared generated contract or equivalent cross-language fixtures if sharing code is not practical).
-- Change absent Pages to remain absent/null. Remove `pageNames.map(... Story ...)` from `MetadataEditor.normalizePages()`.
-- Keep archive page-name storage solely for archive UI behavior.
-- Normalize empty Key/Bookmark, Type whitespace, and schema defaults consistently.
-- Make serializer and verifier compare the same canonical values.
-- Retain PR #533's empty-Type regression, or replace it with equivalent coverage if the final normalizer subsumes it.
+- [ ] Complete canonical scalar normalization and the cross-language scalar contract/fixture review.
+- [ ] Remove remaining scalar semantic drift using a shared generated contract or equivalent cross-language fixtures if sharing code is not practical.
+- [x] Keep archive page-name storage solely for archive UI behavior.
+- [x] Normalize empty Key/Bookmark, Type whitespace, and schema defaults consistently.
+- [x] Make serializer and verifier compare the same canonical page values.
+- [x] Retain PR #533's empty-Type regression in the expanded API save-verification test.
 
 ### Phase 2: introduce the per-comic record
 - Create records from inspection results with stable IDs, immutable normalized baseline, mutable current metadata, and inspection context.
