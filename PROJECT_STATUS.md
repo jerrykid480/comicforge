@@ -649,3 +649,17 @@ The per-comic record and shared workspace actions are implemented in merged PR #
 **Current behavior:** Page-tag management is not required during normal editing. The Technical & Pages tab keeps page-level fields collapsed by default. Existing ComicInfo Page records can be viewed and edited when expanded. When Page records are absent, archive image names do not create them, and unrelated metadata saves do not fabricate them.
 
 **Planning status:** Preserve the existing behavior. A future, separately scoped Pages UI pass may improve optional editing, including add/remove support, while retaining the collapsed-by-default layout and avoiding thumbnails or unnecessary metadata clutter. No Pages UI implementation is currently in progress or required for the no-required-management principle. Defer further Pages work until the user tests the current application and immediate issues are ruled out.
+
+## Shared ComicRecord comparison, planned, 2026-12-30
+
+**Status: Planned only. No code change has been made for this work.** The repository is at rollback baseline cff8adb (restored by merged PR #545, merge commit cb78f99406ba5dd9a0524ab245cdf371a986e947). Post-merge Application CI #2708 passed on that exact main commit.
+
+The current frontend has a central boolean hasComicRecordChanges() in frontend/src/shared/comicRecord.ts, but MetadataEditor still derives its own changed fields, Pages state, Series Year state, tab indicators, and change count. The next planned improvement is a structured shared comparison result consumed by all frontend pending-state surfaces.
+
+**Planned consumers:** App file-row highlighting and pending counts; Save and Save All eligibility; MetadataEditor field status, tab indicators and change count; Rename and Move pending-change guards. Rename and Move currently require pending changes to be resolved before proceeding. There is no save-before-switch behavior. Bulk Edit is not a save-before-operation workflow.
+
+**Auto Run boundary:** Keep the backend metadata proposal/no-op comparison. It decides whether identification produced meaningful proposed metadata. Once a proposal is accepted and applied to a ComicRecord, the frontend shared comparison determines the record's pending state. Do not add archive reinspection, a second metadata model, or a separate save path.
+
+**Proposed comparison scope:** Compare serializer-persisted ComicInfo scalar fields and complete Pages state. Track a staged cover replacement separately as an archive modification. Series Year is not written to ComicInfo.xml and should not independently count as an XML metadata difference; publication Year is serialized and does count. Derive writable fields from the canonical metadata contract/serializer, not a duplicate field list. See the detailed plan and open cover-gate question in DECISIONS.md.
+
+**Next steps:** Confirm whether cover-only replacement should continue blocking Rename and Move; then recheck the live source/tests, implement one structured comparison result, refactor all frontend consumers, add cross-surface regression tests, and update project records in the implementation PR. No implementation is authorized or claimed by this planning entry.
