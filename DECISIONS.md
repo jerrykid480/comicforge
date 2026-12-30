@@ -318,3 +318,8 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - PR #533 was closed without merging. Its empty-Type verification correction is included in the canonical implementation, with regression coverage extended to canonical Type, Key, Bookmark, false, and zero.
 
 - Canonical page records reflect ComicInfo v2.0 XSD defaults: Type=Story, DoublePage=false, ImageSize=0, and ImageWidth/ImageHeight=-1. Empty Key and Bookmark remain omitted. The serializer omits default-valued attributes while the reader restores their semantic values, so verification compares canonical records rather than XML attribute presence.
+
+
+## ComicInfo scalar and Pages canonicalization boundary
+
+The backend `normalize_comicinfo_metadata()` function is the single semantic normalization boundary for writable ComicInfo scalar values and Pages. Inspection, fresh XML serialization, and post-write save verification must all use it. Do not add parallel frontend semantic normalizers. Issue Number remains text and preserves formatting such as leading zeros; constrained integer fields are canonical decimal integer strings; blank scalar values are null; meaningful false and zero values are retained. The pinned v2.0 XSD and the metadata contract remain authoritative for constraints.

@@ -86,47 +86,103 @@ def read_comicinfo_xml(xml_bytes: bytes) -> dict[str, object]:
     by_tag = {tag.casefold(): field for field, tag in FIELD_TAGS.items()}
     by_tag.update({tag.casefold(): field for field, tag in READ_ONLY_EXTENSION_TAGS.items()})
     values: dict[str, object] = {}
+    extension_values: dict[str, object] = {}
     for child in root:
         tag = _local_name(child.tag).casefold()
         if tag == "pages":
-            values["pages"] = normalize_comicinfo_pages(_parse_pages(child))
+            values["pages"] = _parse_pages(child)
             continue
         field = by_tag.get(tag)
         if field:
-            value = "".join(child.itertext()).strip()
-            values[field] = value or None
-    return values
+            value = "".join(child.itertext()).strip() or None
+            if field in READ_ONLY_EXTENSION_TAGS:
+                extension_values[field] = value
+            else:
+                values[field] = value
+    normalized = normalize_comicinfo_metadata(values)
+    normalized.update(extension_values)
+    return normalized
 
 
-def _validate_scalar(field: str, value: object) -> str:
+def _validate_scalar(field: str, value: object, *, validate: bool) -> str:
     if not isinstance(value, (str, int, float, Decimal)):
         raise ComicInfoXmlError(f"ComicInfo field {field} must be a string or number")
-    text = str(value)
+    if isinstance(value, bool):
+        raise ComicInfoXmlError(f"ComicInfo field {field} must be a string or number")
+    text = str(value).strip()
     numeric_rule = NUMERIC_RULES.get(field)
     if numeric_rule:
         try:
             number = int(text)
         except ValueError as exc:
-            raise ComicInfoXmlError(f"ComicInfo field {field} must be an integer") from exc
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo field {field} must be an integer") from exc
+            return text
         if numeric_rule.get("minimum") is not None and number < numeric_rule["minimum"]:
-            raise ComicInfoXmlError(f"ComicInfo {field} must be at least {numeric_rule['minimum']}")
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {field} must be at least {numeric_rule['minimum']}")
+            return text
         if numeric_rule.get("maximum") is not None and number > numeric_rule["maximum"]:
-            raise ComicInfoXmlError(f"ComicInfo {field} must be at most {numeric_rule['maximum']}")
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {field} must be at most {numeric_rule['maximum']}")
+            return text
         return str(number)
     allowed = ENUM_FIELDS.get(field)
-    if allowed and text not in allowed:
+    if allowed and text not in allowed and validate:
         raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} is not a recognized ComicInfo v2.0 value")
     decimal_rule = DECIMAL_RULES.get(field)
     if decimal_rule:
         try:
             rating = Decimal(text)
         except InvalidOperation as exc:
-            raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be a decimal") from exc
-        if rating < Decimal(decimal_rule["minimum"]) or rating > Decimal(decimal_rule["maximum"]):
-            raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be between {decimal_rule['minimum']} and {decimal_rule['maximum']}")
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be a decimal") from exc
+            return text
+        if not rating.is_finite():
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be between {decimal_rule['minimum']} and {decimal_rule['maximum']}")
+            return text
+        outside_rating_range = (
+            rating < Decimal(decimal_rule["minimum"])
+            or rating > Decimal(decimal_rule["maximum"])
+        )
+        if outside_rating_range:
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be between {decimal_rule['minimum']} and {decimal_rule['maximum']}")
+            return text
         if max(0, -rating.as_tuple().exponent) > decimal_rule["max_decimal_places"]:
-            raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must have at most {decimal_rule['max_decimal_places']} decimals")
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must have at most {decimal_rule['max_decimal_places']} decimals")
+            return text
+        return format(rating, "f")
     return text
+
+
+def normalize_comicinfo_metadata(
+    value: object, *, validate: bool = False,
+) -> dict[str, object | None]:
+    """Return supported ComicInfo values in their canonical application form.
+
+    Inspection uses non-blocking normalization so invalid legacy values remain
+    visible alongside the schema-validation result. Serialization and save
+    verification enable strict validation at this same normalization boundary.
+    """
+    if not isinstance(value, dict):
+        raise ComicInfoXmlError("ComicInfo metadata must be an object")
+    known_fields = set(FIELD_TAGS) | {"pages"}
+    unsupported = set(value) - known_fields
+    if unsupported:
+        raise ComicInfoXmlError(f"Unsupported ComicInfo field: {sorted(unsupported)[0]}")
+
+    normalized: dict[str, object | None] = {}
+    for field, raw_value in value.items():
+        if field == "pages":
+            normalized[field] = None if raw_value is None else normalize_comicinfo_pages(raw_value)
+        elif raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
+            normalized[field] = None
+        else:
+            normalized[field] = _validate_scalar(field, raw_value, validate=validate)
+    return normalized
 
 
 def normalize_comicinfo_pages(value: object) -> list[dict[str, object]]:
@@ -185,26 +241,19 @@ def serialize_comicinfo_xml(metadata: dict[str, object | None]) -> bytes:
     merges an existing ComicInfo.xml document. Missing, None, and blank scalar
     values are omitted from the newly generated document.
     """
-    known_fields = set(FIELD_TAGS) | {"pages"}
-    unsupported = set(metadata) - known_fields
-    if unsupported:
-        raise ComicInfoXmlError(f"Unsupported ComicInfo field: {sorted(unsupported)[0]}")
-
+    normalized = normalize_comicinfo_metadata(metadata, validate=True)
     root = StdElementTree.Element("ComicInfo")
 
     for field, tag_name in FIELD_TAGS.items():
-        value = metadata.get(field)
+        value = normalized.get(field)
         if value is None or (isinstance(value, str) and not value.strip()):
             continue
         element = StdElementTree.Element(tag_name)
-        text = _validate_scalar(field, value)
-        element.text = text if text else None
+        element.text = str(value) if value else None
         root.append(element)
 
-    pages_value = metadata.get("pages")
-    if pages_value is not None:
-        pages = normalize_comicinfo_pages(pages_value)
-        if pages:
+    pages = normalized.get("pages")
+    if isinstance(pages, list) and pages:
             pages_element = StdElementTree.Element("Pages")
             for page in pages:
                 page_element = StdElementTree.Element("Page")

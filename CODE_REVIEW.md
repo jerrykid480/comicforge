@@ -1159,12 +1159,12 @@ The backend save service, archive transaction, serializer, and verifier are alre
 
 **Removal requirement:** This must be a replacement, not an additive parallel architecture. After migrating all callers, delete `pendingMetadataChanges`, the parallel `PendingMetadataDraft` model and its synchronization path, duplicate complete-payload builders, duplicate page normalizers, and stale props/helpers/tests. Retain Identify match context needed by Use match, Auto Run proposal/no-op logic, archive page-name UI storage, inspection-time legacy conversion, and the shared backend save/transaction path.
 
-The detailed implementation sequence, lifecycle rules, canonical metadata rules, deletion inventory, and regression matrix are recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. Phase 1 Pages implementation is in progress on branch `unified-comic-record-phase-1-pages`; CI verification is pending.
+The detailed implementation sequence, lifecycle rules, canonical metadata rules, deletion inventory, and regression matrix are recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. Phase 1 Pages normalization is complete in merged PR #535. Scalar normalization is in open PR #536, with Application CI pending.
 
 
 ## Unified comic record migration, Phase 1 Pages review
 
-**Implementation status:** Code changes are present on `unified-comic-record-phase-1-pages`; CI has not yet verified them.
+**Implementation status:** Complete in merged PR #535. PR CI and post-merge Application CI passed.
 
 **Root causes addressed:**
 - `MetadataEditor.normalizePages()` treated archive image names as ComicInfo page metadata and synthesized Story page records when inspection had no Pages.
@@ -1181,4 +1181,16 @@ The detailed implementation sequence, lifecycle rules, canonical metadata rules,
 
 ## Phase 1 Pages CI failure review
 
-The first Application CI run for the Pages slice exposed one stale archive-inspector assertion that still expected the pre-canonical partial page shape. The implementation now intentionally returns the pinned ComicInfo v2.0 semantic defaults for omitted page attributes, so the test now asserts the complete canonical record. Reviewing that path also found that an explicit null `double_page` value must normalize to the XSD default `false`, not remain null (which the serializer could otherwise misinterpret as true). The normalizer now canonicalizes null to false and has a focused regression test. The initial CI result was 576 passed and 1 failed; the corrected commit must be re-run through full Application CI before this phase is considered verified.
+The first Application CI run for the Pages slice exposed one stale archive-inspector assertion that expected the pre-canonical partial page shape. The implementation now intentionally returns the pinned ComicInfo v2.0 semantic defaults for omitted page attributes, so the test asserts the complete canonical record. Reviewing that path also found that explicit null `double_page` must normalize to the XSD default `false`. The normalizer and regression were corrected, and the final PR #535 post-merge Application CI run #52712207059 passed.
+
+
+## ComicInfo canonical scalar normalization review
+
+**Implementation review:** The previous serializer validated scalar values while inspection returned trimmed raw strings and post-write verification compared the submitted representation with parsed output. This allowed semantically equivalent values such as a zero-padded year to be represented differently at the editor, serializer, and verifier boundaries. The follow-up introduces `normalize_comicinfo_metadata()` and uses it from XML inspection, fresh serialization, and save verification. Pages continue through the existing canonical page normalizer. The normalizer is idempotent, keeps Issue Number as text, and preserves meaningful false and zero values.
+
+**Regression coverage:** Added focused tests for canonical scalar values, XML inspection, serializer output, save verification against a synthetic CBZ, idempotence, and invalid integer/enum/decimal values (including non-finite decimals). No user archive is used as a test fixture.
+
+**Review limitation:** PR #536 is awaiting Application CI. This completes the backend canonicalization boundary, not the frontend record migration. Frontend state still has separate inspection and pending-draft ownership until the subsequent record/edit phases.
+
+
+**CI root-cause follow-up:** The first scalar-normalization run exposed an important inspection contract: invalid embedded enum values must remain readable so the inspector can return metadata with `metadata_schema_valid=False`. Strictly rejecting them in the read path changed that established behavior. The normalizer now has one canonicalization implementation with a non-blocking inspection mode and strict validation mode for serialization and save verification. A regression preserves invalid AgeRating values for inspection diagnostics while confirming writes still reject them.

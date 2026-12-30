@@ -1,8 +1,8 @@
 # Unified Comic Record and Metadata Lifecycle Migration Plan
 
-**Status:** Implementation in progress. Phase 1 Pages normalization slice implemented in the current branch, pending CI verification.
+**Status:** Pages normalization is complete in merged PR #535. Scalar normalization is implemented in open PR #536, pending Application CI. Per-comic record migration has not started.
 **Prepared:** 2026-12-30
-**Base:** `main` at `f46d9f18527f55baa22158a26d341b66612ca142`.
+**Base:** `main` at `cccec3eac5d9038b36654c30f743981340d013c9` for the scalar-normalization follow-up.
 **Related work:** PR #533 was closed without merging. Its required page-verification normalization is incorporated into this implementation, with broader canonical page rules and regression coverage.
 
 ## 1. Goal
@@ -147,8 +147,9 @@ This is a replacement, not a permanent compatibility layer. Do not leave old sto
 - [x] Add the backend canonical Pages normalizer and use it for ComicInfo inspection, serialization, and post-write verification, including XSD page defaults (Story, false, 0, and -1 dimensions).
 - [x] Remove frontend page-name-to-Story fabrication and the duplicate frontend page normalizer.
 - [x] Add backend normalization, save-verification, and browser regressions for absent Pages, empty Type, whitespace Type, empty Key/Bookmark, false, and zero.
-- [ ] Complete canonical scalar normalization and the cross-language scalar contract/fixture review.
-- [ ] Remove remaining scalar semantic drift using a shared generated contract or equivalent cross-language fixtures if sharing code is not practical.
+- [x] Add one backend scalar-and-pages canonicalization boundary used by inspection, serialization, and post-write verification.
+- [x] Cover numeric formatting, blank values, enum validation, false/zero preservation, and repeated normalization with focused regression tests.
+- [ ] Review frontend metadata input values against the backend canonical contract during the per-comic record migration.
 - [x] Keep archive page-name storage solely for archive UI behavior.
 - [x] Normalize empty Key/Bookmark, Type whitespace, and schema defaults consistently.
 - [x] Make serializer and verifier compare the same canonical page values.
@@ -230,3 +231,15 @@ Tests must prove:
 ## 10. Acceptance criteria
 
 The migration is complete only when there is one per-comic current metadata record, one immutable inspection baseline, one shared update action, one canonical normalization contract, one shared frontend save orchestrator and save-payload adapter, and all workspaces use them. The existing shared backend save service, archive transaction, serializer, and verifier from PRs #530 and #531 are retained and reused, not recreated. The old pending draft store, duplicate payload builders, and duplicate page normalizers are deleted. No old-source metadata fallback exists at save time. Required CI and repository integrity checks pass, and project documentation accurately reflects the merged implementation.
+
+
+## Phase 1 scalar normalization follow-up
+
+The backend now exposes `normalize_comicinfo_metadata()` as the shared scalar-and-Pages canonicalization boundary. XML inspection normalizes parsed values through it, serialization normalizes the complete submitted values through it before writing, and post-write verification normalizes expected values through the same function before comparing them with the canonical inspection result.
+
+Scalar normalization trims outer whitespace, represents blank values as null, canonicalizes constrained integer fields to decimal integer strings, validates enumerations and community-rating constraints, and preserves text identifiers such as Issue Number exactly (including leading zeros). False and zero remain meaningful values. The existing ComicInfo v2.0 page canonicalizer remains the only page-record normalizer.
+
+Regression coverage checks repeat normalization, inspection normalization, save-verification normalization, and invalid scalar rejection. Frontend scalar editing remains a separate pending record-migration concern; this phase does not claim cross-language normalization is complete.
+
+
+**Inspection compatibility rule:** The canonicalizer has one normalization implementation with two validation policies. Inspection canonicalizes values without rejecting invalid scalar enum/numeric text, allowing the existing schema validator to report invalid embedded metadata while keeping it visible. Serialization and post-write verification use strict validation. This preserves the existing inspection diagnostic contract and avoids a second semantic normalizer.
