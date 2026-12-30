@@ -138,10 +138,10 @@ Only after the backend confirms a successful archive installation and returns th
 This is a replacement, not a permanent compatibility layer. Do not leave old stores or builders running beside the new record model.
 
 ### Phase 0: inventory and freeze the contract
-- Recheck PR #533, current main, docs, all open PRs, and CI before coding.
+- [x] Recheck PR #533, current main, docs, all open PRs, and CI before coding. PR #533 was closed without merging; the migration plan was merged in PR #534; main is based on merge commit `f46d9f18527f55baa22158a26d341b66612ca142`.
 - Trace every read/write/removal path for inspection results, pending drafts, Auto Run proposals, Bulk Edit, Save All, cover replacement, save success/failure, reinspection, move, CBR conversion, and file removal.
 - Record exact call sites and tests for each state owner.
-- Finalize absent-vs-empty Pages semantics and the frontend/backend save boundary before implementation.
+- [x] Finalize absent-vs-empty Pages semantics and the frontend/backend save boundary before implementation.
 
 ### Phase 1: canonical metadata normalization
 - [x] Add the backend canonical Pages normalizer and use it for ComicInfo inspection, serialization, and post-write verification, including XSD page defaults (Story, false, 0, and -1 dimensions).
