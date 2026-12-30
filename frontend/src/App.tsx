@@ -2759,6 +2759,7 @@ function AppContent() {
           files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
             path: item.path,
             archiveType: item.inspection!.archive_type,
+            metadata: item.inspection!.metadata ?? {},
           }))}
           onClose={() => { setBulkEditOpen(false); returnToEditWorkspace(); }}
           startRequest={workspaceStartRequest}
