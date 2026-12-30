@@ -4,7 +4,7 @@
 
 **Original review baseline:** `main` at `7253463983e5ad625d40c625c31c1fed3fb407b2`. At that time, the open PR list was empty. The frontend dependency graph was locked in `frontend/package-lock.json`; backend dependencies used compatible version ranges without a committed lock file.
 
-**Current repository verification:** `main` is at `1cb6bb4e8b28f113b0555adb32492e2f6e180dfb`. Application CI run [#2562](https://github.com/jerrykid480/comicforge/actions/runs/52638169956) completed successfully on that commit. Phase 6 PR #515 and the Phase 7 status correction PR #516 both passed their PR and post-merge CI runs. The actual image deployed by the owner cannot be established from repository state alone.
+**Current repository verification:** `main` is at `11e5368490256e6bf7f4004a593452d5b65a8fa2`. Post-merge Application CI run [#52643373172](https://github.com/jerrykid480/comicforge/actions/runs/52643373172) completed successfully on that commit after PR #523. The actual image deployed by the owner cannot be established from repository state alone.
 
 ## ComicInfo save reconstruction review, 2026-12-27
 
