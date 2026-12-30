@@ -122,7 +122,7 @@ test("generated product notes ignore only ComicForge version and timestamp churn
   const after = "Tagged with ComicForge 2.0 using info from Comic Vine on 2026-12-23 20:16:36. [Volume ID 1]";
   const record = createComicRecord("/comics/sample.cbz", inspection({ notes: before }), "comic-5");
   const edited = applyComicEdit(record, { updates: { notes: after } });
-  assert.equal(compareComicRecord(edited, [{ field: "series" }, { field: "year" }]).hasPendingChanges, false);
+  assert.equal(compareComicRecord(edited, [{ field: "notes" }]).hasPendingChanges, false);
   assert.equal(getComicFieldStatus(edited, "notes"), "unchanged");
 });
 
