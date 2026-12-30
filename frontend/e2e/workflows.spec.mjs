@@ -1315,7 +1315,7 @@ test("Move locks workspace navigation until browser path metadata is updated", a
   await launchApp(page, { moveRememberedDestination: "Batman", secondComic: true });
   await page.getByRole("button", { name: "Open files" }).click();
   const picker = page.getByRole("dialog", { name: "Open files" });
-  await picker.getByRole("checkbox", { name: "Select " + comicPath }).check();
+  await picker.getByRole("checkbox", { name: comicPath }).check();
   await picker.getByRole("checkbox", { name: secondComicPath }).check();
   await picker.getByRole("button", { name: "Open selected files" }).click();
   await expect(page.locator(".detail-heading .eyebrow")).toBeVisible();
