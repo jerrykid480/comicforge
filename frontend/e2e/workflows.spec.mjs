@@ -1728,6 +1728,23 @@ test("unsaved metadata changes block adding a comic to a bulk action", async ({ 
   await expect(dialog.getByRole("button", { name: "Don't Select" })).toBeVisible();
 });
 
+test("pending Edit changes stay highlighted after returning from another workspace", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+
+  const fileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman: Unsaved Draft");
+  await expect(fileRow).toHaveClass(/pending-save/);
+  await expect(fileRow.locator(".auto-run-file-status")).toHaveText("Changes");
+
+  await clickWorkspaceOption(page, "Auto Run");
+  await clickWorkspaceOption(page, "Edit");
+
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman: Unsaved Draft");
+  await expect(fileRow).toHaveClass(/pending-save/);
+  await expect(fileRow.locator(".auto-run-file-status")).toHaveText("Changes");
+});
+
 test("bulk edit uses the header X to close after saving without a Done button", async ({ page }) => {
   await launchApp(page, { pendingMetadataJson: true });
   await openComic(page);
