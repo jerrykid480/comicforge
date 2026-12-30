@@ -295,8 +295,16 @@ def test_inspector_exposes_structured_comicinfo_pages_and_full_fields() -> None:
     assert metadata["imprint"] == "DC Black Label"
     assert metadata["black_and_white"] == "No"
     assert metadata["scan_information"] == "Example scan group"
-    assert metadata["pages"][0] == {"image": 0, "type": "FrontCover"}
-    assert metadata["pages"][1]["double_page"] is True
+    assert metadata["pages"] == [
+        {
+            "image": 0, "type": "FrontCover", "double_page": False,
+            "image_size": 0, "image_width": -1, "image_height": -1,
+        },
+        {
+            "image": 1, "type": "Story", "double_page": True,
+            "image_size": 0, "image_width": -1, "image_height": -1,
+        },
+    ]
 
 
 def test_reports_comicinfo_schema_compatibility() -> None:
