@@ -302,3 +302,18 @@ Post-merge Application CI run #2674 passed all nine jobs on `main` at `6e4c82957
 **Correction:** Prefer `crypto.randomUUID()` when available, otherwise generate a UUID-shaped ID with `crypto.getRandomValues()`. Retain a timestamp/counter/random fallback for environments without the Web Crypto API. Record identity remains frontend-only and does not change the metadata or save contracts.
 
 **Regression coverage:** Exercise record creation with `randomUUID` absent but `getRandomValues` available, and with the Web Crypto API unavailable. Verify IDs are valid and distinct. The fix does not alter file or directory browsing behavior.
+
+
+## Pages tab behavior and approved UI follow-up, 2026-12-30
+
+**Existing behavior to preserve:** Users are not required to create, edit, or manage ComicInfo Page tags during normal editing. The Technical & Pages tab already keeps the page-level fields section collapsed by default. If page records exist in ComicInfo metadata, users can expand the section to view and edit those existing records. If no page records exist, archive image names are not converted into Page tags. Saving unrelated metadata does not create Page records.
+
+**Approved UI direction for future Pages work:**
+- Keep the existing Technical & Pages tab and its current overall layout.
+- Keep page-level fields collapsed by default.
+- Keep Page-tag management optional. Do not add a required step, prompt, warning, or workflow gate that makes users manage Page tags during ordinary editing.
+- Preserve the current simple workflow for users who do not use Page tags.
+- Any later enhancement should make optional page-level editing more complete, including a considered way to add or remove Page records, without changing the complete-list replacement and absent-versus-empty save rules.
+- Do not add page thumbnails or extra metadata clutter as part of this follow-up unless separately justified and approved.
+
+**Scope and status:** The no-required-Page-tags principle is already implemented behavior, not a new coding task. The UI follow-up is a documented future consideration only. No Pages UI implementation is authorized by this note. Defer it until the user has tested the current application and any immediate issues have been addressed.
