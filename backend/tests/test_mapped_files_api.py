@@ -1,3 +1,4 @@
+import json
 from io import BytesIO
 from hashlib import sha256
 from pathlib import Path
@@ -14,10 +15,19 @@ from archive_manager.services import comic_inspection
 from archive_manager.services import storage_paths
 from archive_manager.api.settings import settings_store
 from archive_manager.services.app_settings import AppSettingsStore
+from archive_manager.services.metadata_contract import FIELD_TAGS
 
 from archive_manager.main import app
 
 client = TestClient(app)
+
+
+def complete_metadata(**values: object) -> dict[str, object]:
+    """Build the complete editor payload expected by the metadata-save boundary."""
+    metadata: dict[str, object] = {field: None for field in FIELD_TAGS}
+    metadata["pages"] = None
+    metadata.update(values)
+    return metadata
 
 
 def make_cbz(path: Path) -> None:
@@ -259,7 +269,7 @@ def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) 
 
     response = client.post("/api/comics/save-metadata", json={
         "path": "Batman 001.cbz",
-        "updates": {"series": "Detective Comics", "issue_number": "2", "writer": "Writer Name"},
+        "updates": complete_metadata(series="Detective Comics", issue_number="2", writer="Writer Name"),
     })
 
     assert response.status_code == 200
@@ -290,13 +300,9 @@ def test_save_uses_complete_editor_state_without_reading_source_xml(tmp_path: Pa
 
     response = client.post("/api/comics/save-metadata", json={
         "path": source.name,
-        "updates": {
-            "series": "Current Series",
-            "writer": "",
-            "title": "New Issue",
-            "page_count": None,
-            "pages": [],
-        },
+        "updates": complete_metadata(
+            series="Current Series", writer="", title="New Issue", pages=[],
+        ),
     })
 
     assert response.status_code == 200
@@ -317,7 +323,7 @@ def test_save_metadata_writes_filename_fields_and_honors_manual_series_override(
 
     response = client.post("/api/comics/save-metadata", json={
         "path": source.name,
-        "updates": {"series": "Batman (2022)", "issue_number": "1"},
+        "updates": complete_metadata(series="Batman (2022)", issue_number="1"),
     })
 
     assert response.status_code == 200
@@ -338,7 +344,7 @@ def test_invalid_metadata_does_not_modify_original_cbz(tmp_path: Path, monkeypat
 
     response = client.post("/api/comics/save-metadata", json={
         "path": "Batman 001.cbz",
-        "updates": {"month": "13"},
+        "updates": complete_metadata(month="13"),
     })
 
     assert response.status_code == 422
@@ -389,7 +395,7 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
     )
     response = client.post("/api/comics/save-metadata", json={
         "path": "Batman 001.cbr",
-        "updates": {"series": "Batman", "issue_number": "2"},
+        "updates": complete_metadata(series="Batman", issue_number="2"),
     })
 
     assert response.status_code == 200
@@ -880,7 +886,13 @@ def test_save_metadata_with_cover_replaces_cover_in_same_transaction(tmp_path: P
 
     response = client.post(
         "/api/comics/save-metadata-with-cover",
-        data={"path": source.name, "cover_entry": "001.jpg", "updates": '{"series":"Detective Comics","pages":[{"image":0,"type":"FrontCover","image_size":1,"image_width":50,"image_height":75},{"image":1,"type":"Story"}]}'},
+        data={"path": source.name, "cover_entry": "001.jpg", "updates": json.dumps(complete_metadata(
+            series="Detective Comics",
+            pages=[
+                {"image": 0, "type": "FrontCover", "image_size": 1, "image_width": 50, "image_height": 75},
+                {"image": 1, "type": "Story"},
+            ],
+        ))},
         files={"replacement_cover": ("replacement.jpg", new_cover, "image/jpeg")},
     )
 
@@ -908,7 +920,7 @@ def test_invalid_cover_upload_leaves_original_cbz_unchanged(tmp_path: Path, monk
 
     response = client.post(
         "/api/comics/save-metadata-with-cover",
-        data={"path": source.name, "cover_entry": "001.jpg", "updates": '{"series":"Detective Comics"}'},
+        data={"path": source.name, "cover_entry": "001.jpg", "updates": json.dumps(complete_metadata(series="Detective Comics"))},
         files={"replacement_cover": ("not-an-image.jpg", b"not an image", "image/jpeg")},
     )
 
@@ -1193,7 +1205,7 @@ def test_metadata_save_final_validation_failure_restores_original_and_cleans_sta
 
     response = client.post("/api/comics/save-metadata", json={
         "path": source.name,
-        "updates": {"series": "Changed Series"},
+        "updates": complete_metadata(series="Changed Series"),
     })
 
     assert response.status_code == 422
