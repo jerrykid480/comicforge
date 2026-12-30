@@ -129,7 +129,8 @@ def _validate_scalar(field: str, value: object) -> str:
     return text
 
 
-def _validate_pages(value: object) -> list[dict[str, object]]:
+def normalize_comicinfo_pages(value: object) -> list[dict[str, object]]:
+    """Validate and normalize page records to the values preserved in ComicInfo.xml."""
     if not isinstance(value, list):
         raise ComicInfoXmlError("ComicInfo pages must be a list of page objects")
     result, seen = [], set()
@@ -191,7 +192,7 @@ def serialize_comicinfo_xml(metadata: dict[str, object | None]) -> bytes:
 
     pages_value = metadata.get("pages")
     if pages_value is not None:
-        pages = _validate_pages(pages_value)
+        pages = normalize_comicinfo_pages(pages_value)
         if pages:
             pages_element = StdElementTree.Element("Pages")
             for page in pages:
