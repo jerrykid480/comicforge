@@ -669,3 +669,8 @@ The per-comic record and shared workspace actions are implemented in merged PR #
 **Correction:** Restore the main row click to its normal selection behavior. Add a separate, clearly labeled diagnostic button to each pending Edit row. The diagnostic remains read-only and still opens the same comparison details.
 
 **Regression coverage:** Add a browser test that first selects a pending row without opening the modal, then opens diagnostics using the dedicated row action. Re-run the full Application CI before considering this change verified.
+
+
+## Pending-row diagnostic test fixture correction, 2026-12-30
+
+The first regression test asserted that a newly inspected, unchanged fixture displayed the pending-change diagnostic action. CI correctly timed out because that action is conditional on a real pending change. The test now edits the ComicInfo title field, verifies the pending-row diagnostic action appears, confirms ordinary row selection does not open the dialog, and then opens diagnostics through the dedicated action. The application implementation was not changed for this failure. Await a fresh full Application CI run.
