@@ -501,12 +501,10 @@ Future Pages UI work is deferred until current-app testing is complete and immed
 
 ## Shared ComicRecord comparison
 
-**Status: Planned, not implemented (2026-12-30).**
+**Status: Implemented in the shared comparison follow-up PR, verification pending until CI completes.**
 
-Replace duplicated frontend dirty-state calculations with one structured comparison result from frontend/src/shared/comicRecord.ts. Consumers should include file-list pending highlighting/counts, Save/Save All eligibility, Metadata Editor field/tab indicators, and Rename/Move pending-change guards.
+One structured comparison result in `frontend/src/shared/comicRecord.ts` now defines pending state from the canonical metadata contract. App uses it for file-list highlighting/counts, Save/Save All eligibility, and Rename/Move guards. MetadataEditor consumes the same result for field colors, tab indicators, and change counts.
 
-Preserve current workflow boundaries: Rename and Move require pending changes to be resolved before proceeding; no automatic save is introduced. There is no save-before-switch workflow. Bulk Edit is not a save-before-operation workflow. Auto Run retains its backend proposal/no-op comparison, while accepted proposals use the shared ComicRecord pending-state comparison.
+The comparison includes serialized ComicInfo scalar fields and complete Pages state. It excludes Series Year and read-only legacy extensions, includes PageCount and OfficialSeries when serialized, and includes publication Year. Staged cover replacement remains a separate archive modification included in overall pending state.
 
-Proposed scope is serializer-persisted ComicInfo fields plus Pages, with staged cover replacement represented separately as an archive modification. Use the canonical metadata contract/serializer to determine writable fields. Series Year is excluded from XML metadata comparison; publication Year remains included. Cover-only replacement is confirmed to remain part of overall pending archive state and therefore blocks Rename and Move until saved or rejected. This ensures the archive is in its final saved state before either filesystem operation. Do not auto-save. It remains separate from XML metadata comparison.
-
-See DECISIONS.md for confirmed boundaries, comparison rules, and the confirmed cover-only Rename/Move guard. Implementation is not started and must include regression tests and documentation updates in its code PR.
+Rename and Move retain the save-or-reject gate, with no automatic save. Bulk Edit can select and open with pending Edit changes, without a pre-save gate. Auto Run retains its separate backend proposal/no-op comparison. Unit and browser regression coverage has been added; record final verification after CI.

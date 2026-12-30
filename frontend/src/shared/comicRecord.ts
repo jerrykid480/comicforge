@@ -146,14 +146,47 @@ export function getComicFieldStatus(
   return isEmpty(original) && !isEmpty(current) ? "new" : "replaced";
 }
 
-export function hasComicRecordChanges(record: ComicRecordComparison, productName = "ComicForge"): boolean {
-  const originalSeriesYear = record.originalMetadata.series_year == null ? null : String(record.originalMetadata.series_year);
-  if (originalSeriesYear !== record.seriesYear) return true;
-  const fields = new Set([...Object.keys(record.originalMetadata), ...Object.keys(record.metadata)]);
-  for (const field of fields) {
-    if (!valuesEqual(field, record.originalMetadata[field], record.metadata[field], productName)) return true;
-  }
-  return Boolean(record.replacementCover);
+export type ComicRecordComparisonField = {
+  field: string;
+  read_only_extension?: boolean;
+};
+
+export type ComicRecordComparisonResult = {
+  changedFields: string[];
+  newFields: string[];
+  pagesChanged: boolean;
+  hasMetadataChanges: boolean;
+  hasCoverReplacement: boolean;
+  hasPendingChanges: boolean;
+};
+
+/**
+ * Compare only values that the canonical metadata contract writes to
+ * ComicInfo.xml. Pages are a complete-list XML value. Series Year and
+ * read-only legacy extensions are intentionally outside this comparison.
+ * A staged cover is tracked separately as an archive change.
+ */
+export function compareComicRecord(
+  record: ComicRecordComparison,
+  fields: readonly ComicRecordComparisonField[],
+  productName = "ComicForge",
+): ComicRecordComparisonResult {
+  const writableFields = fields.filter((field) => !field.read_only_extension).map(({ field }) => field);
+  const changedFields = writableFields.filter((field) =>
+    !valuesEqual(field, record.originalMetadata[field], record.metadata[field], productName));
+  const newFields = changedFields.filter((field) =>
+    isEmpty(record.originalMetadata[field]) && !isEmpty(record.metadata[field]));
+  const pagesChanged = !valuesEqual("pages", record.originalMetadata.pages, record.metadata.pages, productName);
+  const hasMetadataChanges = changedFields.length > 0 || pagesChanged;
+  const hasCoverReplacement = Boolean(record.replacementCover);
+  return {
+    changedFields,
+    newFields,
+    pagesChanged,
+    hasMetadataChanges,
+    hasCoverReplacement,
+    hasPendingChanges: hasMetadataChanges || hasCoverReplacement,
+  };
 }
 
 export function buildComicSavePayload(

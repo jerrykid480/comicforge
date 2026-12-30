@@ -16,7 +16,7 @@ import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 import { useAppContract } from "./shared/appContract";
 import { useMetadataFieldContract } from "./shared/metadataContract";
-import { applyComicEdit, buildComicSavePayload, createComicRecord, hasComicRecordChanges, rebaseComicRecord, updateComicRecordPath, type ComicRecord } from "./shared/comicRecord";
+import { applyComicEdit, buildComicSavePayload, compareComicRecord, createComicRecord, rebaseComicRecord, updateComicRecordPath, type ComicRecord } from "./shared/comicRecord";
 import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 
 
@@ -370,9 +370,12 @@ function AppContent() {
   function getComicRecord(path: string) {
     return resultsRef.current.find((item) => item.path === path)?.record ?? null;
   }
+  function getRecordComparison(record: ComicRecord) {
+    return compareComicRecord(record, metadataFieldContract?.fields ?? [], apiStatus?.product_name ?? "ComicForge");
+  }
   function hasPendingMetadata(path: string) {
     const record = getComicRecord(path);
-    return Boolean(record && hasComicRecordChanges(record, apiStatus?.product_name ?? "ComicForge"));
+    return Boolean(record && getRecordComparison(record).hasPendingChanges);
   }
   const selectedFileListRef = useRef<HTMLDivElement | null>(null);
   const mobileSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -419,7 +422,7 @@ function AppContent() {
   };
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const renamePreviewRequestRef = useRef(0);
-  const pendingMetadataCount = results.filter((item) => item.record && hasComicRecordChanges(item.record, apiStatus?.product_name ?? "ComicForge")).length;
+  const pendingMetadataCount = results.filter((item) => item.record && getRecordComparison(item.record).hasPendingChanges).length;
   const selectedBulkPaths = results
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
@@ -475,13 +478,12 @@ function AppContent() {
   }, [isDesktop, desktopSection, autoRunOpen, selectedBulkCount, maxBulkComicItems]);
 
   useEffect(() => {
-    // Bulk Edit can be opened before files are selected. Open it when the
-    // selection becomes valid, provided none of those files has pending edits.
-    if (isDesktop && desktopSection === "bulk-edit" && !bulkEditOpen
-        && selectedBulkCount > 0 && selectedPendingMetadataCount === 0) {
+    // Bulk Edit operates on the current ComicRecord, including any pending
+    // edits. Unlike Rename and Move, it does not require a pre-save gate.
+    if (isDesktop && desktopSection === "bulk-edit" && !bulkEditOpen && selectedBulkCount > 0) {
       setBulkEditOpen(true);
     }
-  }, [isDesktop, desktopSection, bulkEditOpen, selectedBulkCount, selectedPendingMetadataCount]);
+  }, [isDesktop, desktopSection, bulkEditOpen, selectedBulkCount]);
 
   const renameSelectionKey = selectedBulkPaths.join("\\n");
   useEffect(() => {
@@ -505,7 +507,7 @@ function AppContent() {
     } else if (action === "bulk-edit") {
       setAutoRunOpen(false);
       setRenameOpen(false);
-      setBulkEditOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
+      setBulkEditOpen(selectedBulkCount > 0);
     } else if (action === "rename") {
       setAutoRunOpen(false);
       setBulkEditOpen(false);
@@ -528,7 +530,7 @@ function AppContent() {
     previousWorkspaceSelectionKey.current = selectedBulkPathsKey;
     if (isDesktop || !changed) return;
     if (desktopSection === "auto-run") setAutoRunOpen(selectedBulkCount > 0 && selectedBulkCount <= maxBulkComicItems);
-    else if (desktopSection === "bulk-edit") setBulkEditOpen(selectedBulkCount > 0 && selectedPendingMetadataCount === 0);
+    else if (desktopSection === "bulk-edit") setBulkEditOpen(selectedBulkCount > 0);
     else if (desktopSection === "rename") {
       const canOpen = selectedBulkCount > 0 && selectedPendingMetadataCount === 0;
       setRenameOpen(canOpen);
@@ -700,7 +702,7 @@ function AppContent() {
     if (savingAllPending || pendingMetadataCount < 1) return false;
     setSavingAllPending(true);
     const entries = results.filter((item) => item.record
-      && hasComicRecordChanges(item.record, apiStatus?.product_name ?? "ComicForge"));
+      && getRecordComparison(item.record).hasPendingChanges);
     const activityId = startActivity("Save All metadata", `Preparing to save ${entries.length} pending comic(s)`);
     let savedCount = 0;
     const failures: string[] = [];
@@ -745,7 +747,7 @@ function AppContent() {
 
   async function savePendingMetadataForSelection(path: string): Promise<string | null> {
     const record = getComicRecord(path);
-    if (!record || !hasComicRecordChanges(record, apiStatus?.product_name ?? "ComicForge") || savingAllPending) return null;
+    if (!record || !getRecordComparison(record).hasPendingChanges || savingAllPending) return null;
     setSavingAllPending(true);
     setError(null);
     const filename = path.split(/[\\/]/).pop() ?? path;
@@ -2091,7 +2093,7 @@ function AppContent() {
       {pendingSelectionPath && (
         <ConfirmDialog
           title="Unsaved metadata changes"
-          description="This comic has unsaved metadata changes. Save them before adding it to the Bulk Edit, Rename, or Move selection?"
+          description="This comic has unsaved changes. Save them before adding it to the Rename or Move selection?"
           actions={[
             {
               label: "Save Changes & Select",
@@ -2320,7 +2322,7 @@ function AppContent() {
                 <span className="mobile-selection-count">{selectedBulkCount} selected</span>
                 {desktopSection !== "edit" && <button type="button" className="secondary-button select-all-files-button selection-icon-button" title="Select All" aria-label="Select All" disabled={fileSelectionActionsDisabled} onClick={() => {
                   const validResults = results.filter((item) => item.ok && item.inspection);
-                  if (desktopSection === "auto-run") {
+                  if (desktopSection === "auto-run" || desktopSection === "bulk-edit") {
                     setBulkSelection(new Set(validResults.slice(0, maxBulkComicItems).map((item) => item.path)));
                     if (validResults.length > maxBulkComicItems) setError(`Select up to ${maxBulkComicItems} comics at a time.`);
                     setPendingSelectionPath(null);
@@ -2388,7 +2390,7 @@ function AppContent() {
                           });
                           return;
                         }
-                        if (hasPendingMetadata(item.path) && desktopSection !== "auto-run") {
+                        if (hasPendingMetadata(item.path) && desktopSection !== "auto-run" && desktopSection !== "bulk-edit") {
                           setPendingSelectionPath(item.path);
                           return;
                         }
@@ -2634,6 +2636,7 @@ function AppContent() {
                         seriesYear={activeResult.record?.seriesYear ?? null}
                         matchedSeriesYear={identifiedMatches[activeResult.path]?.volume?.start_year == null ? null : String(identifiedMatches[activeResult.path].volume.start_year)}
                         replacementCover={activeResult.record?.replacementCover ?? null}
+                        comparison={getRecordComparison(activeResult.record!)}
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
                         onEdit={(updates, seriesYear) => applyComicEditById(activeResult.record!.id, {
@@ -2779,7 +2782,7 @@ function AppContent() {
             };
           }}
         />
-      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : selectedPendingMetadataCount > 0 ? "Save pending changes first" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : selectedPendingMetadataCount > 0 ? "Bulk Edit is unavailable because one or more selected comics have unsaved metadata changes. Save or reject those changes first." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
+      ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
           <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
             <header className="modal-header"><div><p className="eyebrow" id="rename-title">BATCH COMIC RENAMER</p><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><div className="rename-head-actions">

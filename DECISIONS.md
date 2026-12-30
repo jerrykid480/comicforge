@@ -377,35 +377,21 @@ Users must not be required to manage ComicInfo Page tags during normal editing. 
 
 Preserve the existing collapsed-by-default layout and the simple workflow for users who do not use Page tags. Any future UI enhancement may improve optional editing, including add/remove support, but must not turn Page management into a required task or add unnecessary thumbnails and clutter. This is follow-up planning, not authorization to change the UI now. Wait until current-app testing and any immediate fixes are complete.
 
-## Shared ComicRecord comparison, planning record, 2026-12-30
+## Shared ComicRecord comparison, 2026-12-30
 
-**Status: Proposed implementation plan, not yet implemented.** The owner asked for one shared comparison mechanism so every frontend workflow uses the same definition of pending ComicRecord changes. The current implementation at rollback baseline cff8adb is the source of truth for existing behavior; this plan does not claim that the proposed refactor has shipped.
+**Status: Implemented in the shared comparison follow-up PR.** The frontend now has one structured comparison result in `frontend/src/shared/comicRecord.ts`. App calculates it from each ComicRecord and the canonical metadata field contract, and MetadataEditor consumes that result instead of independently comparing fields, Pages, Series Year, or cover state.
 
-**Confirmed workflow boundaries:**
-- Keep one shared comparison result for the current ComicRecord baseline versus current record state.
-- The Edit file-list pending highlight, pending counts, Save/Save All eligibility, Metadata Editor field/tab indicators, and operation guards must agree.
-- Rename and Move currently require selected comics to have no pending changes before proceeding. Preserve this save-or-reject gate; do not introduce automatic saving.
+**Comparison contract:**
+- Compare only fields in the canonical metadata contract that are serialized to ComicInfo.xml. The contract's `read_only_extension` flag excludes legacy `gtin` and `story_arc_number`; read-only `PageCount` remains included because it is serialized. `OfficialSeries` and publication Year are included.
+- Series Year is not a ComicInfo.xml field and is excluded from XML metadata comparison.
+- Compare Pages as a complete list. Missing and empty Pages retain their established canonical equality and serialization behavior.
+- Track staged cover replacement separately from XML metadata changes. It contributes to overall pending archive state.
+- Field colors, tab indicators, change counts, file-row highlighting, pending counts, Save/Save All eligibility, and Rename/Move guards consume the shared comparison result.
+
+**Workflow boundaries:**
+- Rename and Move retain their save-or-reject gate. Any pending archive change, including cover-only replacement, must be saved or rejected before either filesystem operation. Do not auto-save.
 - There is no save-before-switch workflow.
-- Bulk Edit is not a save-before-operation workflow. Do not add that behavior.
-- Auto Run's backend proposal/no-op comparison remains separate because it decides whether identification produced a meaningful proposal. Accepted proposals update the existing ComicRecord, and frontend pending state must use the shared ComicRecord comparison.
-- Do not create a second metadata state, duplicate comparison rules, or a new save path.
+- Bulk Edit is allowed to select and open with pending Edit changes. It does not require a pre-save or reject step. Bulk Edit applies its update to the current ComicRecord and uses the shared complete save payload, so existing current values remain part of the saved record.
+- Auto Run's backend proposal/no-op comparison remains separate. Accepted proposals update the existing ComicRecord, and the frontend shared comparison determines pending state.
 
-**Proposed comparison contract:**
-- Add a structured compareComicRecord(record, ...) result in frontend/src/shared/comicRecord.ts, rather than returning only a boolean.
-- The result should expose changed writable metadata fields, whether Pages changed, whether metadata has pending changes, whether a cover replacement is staged, and whether any save-relevant change remains.
-- Derive field status from the same comparison result so MetadataEditor does not independently compare fields.
-- Derive file-row highlighting, pending counts, Save All eligibility, Rename/Move guards, and editor indicators from the same result.
-- Keep save/rebase behavior unchanged. Successful saves rebase the existing ComicRecord from verified output; failed saves leave its baseline/current state intact.
-
-**Comparison scope to validate against the serializer before implementation:**
-- The proposed rule is to compare only values persisted into ComicInfo.xml, plus Pages as serialized Page records.
-- Use the canonical metadata field contract and its serializer/read-only rules as the authority. Do not maintain a second handwritten writable-field list.
-- OfficialSeries and PageCount count when the current serializer writes them.
-- gtin and story_arc_number do not count when they are read-only, non-serialized extensions.
-- Series Year is not a ComicInfo.xml field. It must not independently create an XML metadata difference. Publication Year is a separate serialized field and does count.
-- Compare complete Pages state according to the existing absent/empty and complete-list replacement contract.
-- A staged cover replacement is a pending archive modification, separate from XML metadata differences.
-
-**Confirmed decision:** A staged cover replacement is a pending archive modification and must continue to participate in the Rename/Move pending guard. Cover-only changes block Rename and Move until the replacement is either successfully saved or explicitly rejected/removed. This preserves the requirement that the archive be in its final saved state before either filesystem operation begins. Do not introduce automatic saving. The cover remains separate from XML metadata differences, but it is included in overall pending archive state.
-
-**Implementation constraints:** Preserve Auto Run's backend proposal comparison, the shared save service, stable ComicRecord identity, fingerprint/stale-archive protections, and all existing operation safeguards. This plan authorizes documentation of the approach only; implementation should proceed with the confirmed cover-gate behavior and after the current source paths/tests are rechecked.
+Regression coverage verifies serialized fields, explicit clears, Pages, read-only extensions, PageCount, OfficialSeries, Series Year exclusion, publication Year, cover-only pending state, Bulk Edit selection with pending changes, and the retained Rename/Move guard.

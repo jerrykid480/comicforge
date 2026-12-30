@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Copy, Eraser, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { normalizeProductNotes } from "./shared/productProvenance";
-import { comicMetadataValuesEqual, getComicFieldStatus, hasComicRecordChanges, type ComicRecordComparison } from "./shared/comicRecord";
+import { comicMetadataValuesEqual, type ComicRecordComparisonResult } from "./shared/comicRecord";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 import ConfirmDialog from "./ConfirmDialog";
 import { useActivity } from "./activity/ActivityContext";
@@ -36,6 +36,7 @@ type Props = {
   tagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
   issueTitleSearchControl?: ReactNode;
   replacementCover: File | null;
+  comparison: ComicRecordComparisonResult;
   onEdit: (updates: Record<string, unknown>, seriesYear?: string | null) => void;
   onCoverReplacementChange: (file: File | null) => void;
   onSave: () => Promise<{ payload: any; coverReplaced: boolean }>;
@@ -83,7 +84,7 @@ function sanitizeSummaryHtml(html: string): string {
 function formatArchiveWriteMethod(payload: { write_method?: string; write_priority?: string }): string {
   return `Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`;
 }
-export default function MetadataEditor({ path, productName, archiveType, metadata, originalMetadata, metadataSource, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, matchedSeriesYear, replacementCover, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onEdit, onCoverReplacementChange, onSave, onSaved, onOperationBusyChange }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, originalMetadata, metadataSource, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, matchedSeriesYear, replacementCover, comparison, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onEdit, onCoverReplacementChange, onSave, onSaved, onOperationBusyChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const groups = Object.fromEntries((metadataContract?.groups ?? []).map((group) => [group.name, group.fields]));
   const contractTabs = (metadataContract?.groups ?? []).map((group) => group.name);
@@ -101,7 +102,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const editableFields = (metadataContract?.fields ?? []).filter((field) => field.editable).map((field) => field.field);
   const draft = Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const pages = initialPages;
-  const pagesTouched = !comicMetadataValuesEqual("pages", metadata?.pages ?? null, originalMetadata?.pages ?? null, productName);
+  const pagesTouched = comparison.pagesChanged;
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
@@ -183,38 +184,24 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   }
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
-  const record: ComicRecordComparison = {
-    originalMetadata: (originalMetadata ?? {}) as Record<string, unknown>,
-    metadata: (metadata ?? {}) as Record<string, unknown>,
-    seriesYear: seriesYear ?? null,
-    replacementCover,
-  };
-  const changedFields = editableFields
-    .map((field) => [field, String(metadata?.[field] ?? "")] as const)
-    .filter(([field]) => !comicMetadataValuesEqual(
-      field,
-      originalMetadata?.[field],
-      metadata?.[field],
-      productName,
-    ));
-  const hasChanges = hasComicRecordChanges(record, productName);
-  const seriesYearChanged = (originalMetadata?.series_year == null ? null : String(originalMetadata.series_year)) !== (seriesYear ?? null);
+  const changedFields = comparison.changedFields;
+  const hasChanges = comparison.hasPendingChanges;
   const tabHasChanges = (tab: Tab) => {
     if (tab === "Technical & Pages" && pagesTouched) return true;
-    const fields = tab === "Technical & Pages"
-      ? ["black_and_white", "manga", "scan_information"]
-      : [...(groups[tab] ?? []).map(({ field }) => field), ...(tab === "Issue" ? ["official_series"] : [])];
-    return fields.some((field) => changedFields.some(([changedField]) => changedField === field)
-      || (selectedProposalFields.has(field) && hasProposal(field)));
+    const fields = [
+      ...(groups[tab] ?? []).map(({ field }) => field),
+      ...(tab === "Issue" ? ["official_series"] : []),
+      ...(tab === "Technical & Pages" ? ["page_count"] : []),
+    ];
+    return fields.some((field) => changedFields.includes(field));
   };
   const updateField = (field: string, value: string) => {
     onEdit({ [field]: value });
   };
 
   const valueClass = (field: string) => {
-    const status = getComicFieldStatus(record, field, productName);
-    if (status === "new") return "metadata-value-new";
-    if (status === "replaced") return "metadata-value-replaced";
+    if (comparison.newFields.includes(field)) return "metadata-value-new";
+    if (changedFields.includes(field)) return "metadata-value-replaced";
     return String(draft[field] ?? "") ? "metadata-value-existing" : "";
   };
 
@@ -489,7 +476,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
       )}
       <div className="metadata-editor-footer">
-        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (replacementCover ? 1 : 0) + (seriesYearChanged ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
+        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (comparison.hasCoverReplacement ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
       </div>
       {deleteXmlConfirmationOpen && (
         <ConfirmDialog

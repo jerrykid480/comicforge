@@ -4,9 +4,9 @@ const assert = require("node:assert/strict");
 const {
   applyComicEdit,
   buildComicSavePayload,
+  compareComicRecord,
   createComicRecord,
   getComicFieldStatus,
-  hasComicRecordChanges,
   rebaseComicRecord,
   updateComicRecordPath,
 } = require("../.test-build/comicRecord.js");
@@ -34,7 +34,7 @@ test("inspection creates one record with immutable baseline and mutable current 
   assert.deepEqual(record.inspection.pages, []);
   assert.deepEqual(record.originalMetadata, { series: "Batman", year: "2024" });
   assert.deepEqual(record.metadata, { series: "Batman", year: "2024" });
-  assert.equal(hasComicRecordChanges(record), false);
+  assert.equal(compareComicRecord(record, [{ field: "series" }, { field: "year" }]).hasPendingChanges, false);
 });
 
 test("record IDs work when crypto.randomUUID is unavailable", () => {
@@ -86,7 +86,7 @@ test("filename-derived values start as new data against an empty baseline", () =
   assert.equal(record.originalMetadata.series, null);
   assert.equal(record.metadata.series, "Batman");
   assert.equal(getComicFieldStatus(record, "series"), "new");
-  assert.equal(hasComicRecordChanges(record), true);
+  assert.equal(compareComicRecord(record, [{ field: "series" }, { field: "year" }]).hasPendingChanges, true);
 });
 
 test("shared edit replaces pages completely and does not mutate the prior record", () => {
@@ -122,7 +122,7 @@ test("generated product notes ignore only ComicForge version and timestamp churn
   const after = "Tagged with ComicForge 2.0 using info from Comic Vine on 2026-12-23 20:16:36. [Volume ID 1]";
   const record = createComicRecord("/comics/sample.cbz", inspection({ notes: before }), "comic-5");
   const edited = applyComicEdit(record, { updates: { notes: after } });
-  assert.equal(hasComicRecordChanges(edited), false);
+  assert.equal(compareComicRecord(edited, [{ field: "series" }, { field: "year" }]).hasPendingChanges, false);
   assert.equal(getComicFieldStatus(edited, "notes"), "unchanged");
 });
 
@@ -171,10 +171,54 @@ test("empty strings and null are equivalent for dirty state, but explicit clears
   assert.equal(buildComicSavePayload(blank, [{ field: "series" }, { field: "title" }]).title, "");
 });
 
-test("series-year proposal changes participate in pending state and are cleared on discard", () => {
+test("Series Year does not participate in XML pending state", () => {
   const record = createComicRecord("/comics/sample.cbz", inspection({ series: "Batman" }), "comic-9");
   const proposed = applyComicEdit(record, { updates: {}, seriesYear: "2025" });
-  assert.equal(hasComicRecordChanges(proposed), true);
-  const discarded = applyComicEdit(proposed, { updates: {}, seriesYear: null });
-  assert.equal(hasComicRecordChanges(discarded), false);
+  assert.equal(compareComicRecord(proposed, [{ field: "series" }]).hasPendingChanges, false);
+});
+
+
+test("shared comparison follows serialized fields and complete Pages state", () => {
+  const pages = [{ image: 0, type: "FrontCover" }, { image: 1, type: "Story" }];
+  const record = createComicRecord("/comics/sample.cbz", inspection({
+    series: "Batman", year: "2025", page_count: 22, official_series: "DC",
+    gtin: "old", story_arc_number: "1", series_year: "2024", pages,
+  }), "comic-10");
+  const edited = applyComicEdit(record, {
+    updates: {
+      series: "", year: "2026", page_count: 23, official_series: "DC Comics",
+      gtin: "new", story_arc_number: "2", pages: [{ image: 0, type: "FrontCover" }],
+    },
+    seriesYear: "2025",
+  });
+  const comparison = compareComicRecord(edited, [
+    { field: "series" }, { field: "year" }, { field: "page_count", editable: false },
+    { field: "official_series" }, { field: "gtin", read_only_extension: true },
+    { field: "story_arc_number", read_only_extension: true },
+  ]);
+  assert.deepEqual(comparison.changedFields, ["series", "year", "page_count", "official_series"]);
+  assert.deepEqual(comparison.newFields, []);
+  assert.equal(comparison.pagesChanged, true);
+  assert.equal(comparison.hasMetadataChanges, true);
+  assert.equal(comparison.hasCoverReplacement, false);
+  assert.equal(comparison.hasPendingChanges, true);
+});
+
+test("shared comparison classifies new XML values and explicit clears", () => {
+  const record = createComicRecord("/comics/sample.cbz", inspection({ series: null, year: "2024" }), "comic-11");
+  const edited = applyComicEdit(record, { updates: { series: "Batman", year: "" } });
+  const comparison = compareComicRecord(edited, [{ field: "series" }, { field: "year" }]);
+  assert.deepEqual(comparison.changedFields, ["series", "year"]);
+  assert.deepEqual(comparison.newFields, ["series"]);
+  assert.equal(comparison.hasMetadataChanges, true);
+});
+
+test("cover-only replacement is pending archive state but not XML metadata state", () => {
+  const record = createComicRecord("/comics/sample.cbz", inspection({ series: "Batman" }), "comic-12");
+  const edited = applyComicEdit(record, { updates: {}, replacementCover: { name: "replacement.jpg" } });
+  const comparison = compareComicRecord(edited, [{ field: "series" }]);
+  assert.deepEqual(comparison.changedFields, []);
+  assert.equal(comparison.hasMetadataChanges, false);
+  assert.equal(comparison.hasCoverReplacement, true);
+  assert.equal(comparison.hasPendingChanges, true);
 });

@@ -1883,7 +1883,7 @@ test("Rename workspace formatting is temporary and does not change saved default
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} #{issue} ({year})");
 });
 
-test("unsaved metadata changes block adding a comic to a bulk action", async ({ page }) => {
+test("unsaved metadata changes block adding a comic to Rename or Move", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
 
@@ -1895,6 +1895,20 @@ test("unsaved metadata changes block adding a comic to a bulk action", async ({ 
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Save Changes & Select" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Don't Select" })).toBeVisible();
+});
+
+test("Bulk Edit can select comics with pending Edit changes", async ({ page }) => {
+  await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman: Pending Edit");
+  await startWorkspaceAction(page, "Bulk Edit");
+  await page.getByRole("button", { name: "Select All" }).click();
+
+  await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".selected-file").filter({ hasText: secondComicPath })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("dialog", { name: "Unsaved metadata changes" })).not.toBeVisible();
+  await expect(page.getByRole("region", { name: "BATCH METADATA EDITING" })).toBeVisible();
 });
 
 test("pending Edit drafts stay green on their comic after returning from Auto Run with multiple selected", async ({ page }) => {
