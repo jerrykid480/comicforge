@@ -71,8 +71,6 @@ def _process_auto_run_item(
     processing_fingerprint = queued_fingerprint
     existing = baseline
     series_year = snapshot.get("startingSeriesYear")
-    if series_year is None:
-        series_year = existing.get("series_year")
     base_name = re.sub(r"\.(?:cbz|cbr)$", "", _filename(path), flags=re.I)
     query = str(existing.get("official_series") or "").strip() or str(existing.get("series") or "").strip() or base_name
     raw_issue = str(existing.get("issue_number") or "").strip()
@@ -179,7 +177,7 @@ def _process_auto_run_item(
         proposed["notes"] = str(enriched["notes"]).strip()
     updates, proposed_series_year = build_metadata_updates(
         baseline, proposed,
-        series_year or volume.get("start_year") or baseline.get("series_year"),
+        series_year if series_year is not None else volume.get("start_year"),
     )
     has_metadata_xml = inspection_context.get("metadataSource") == "ComicInfo.xml"
     comparison = compare_metadata(
