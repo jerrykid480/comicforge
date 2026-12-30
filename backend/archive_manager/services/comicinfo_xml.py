@@ -130,10 +130,11 @@ def _validate_scalar(field: str, value: object) -> str:
             rating = Decimal(text)
         except InvalidOperation as exc:
             raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be a decimal") from exc
-        if rating < Decimal(decimal_rule["minimum"]) or rating > Decimal(decimal_rule["maximum"]):
+        if not rating.is_finite() or rating < Decimal(decimal_rule["minimum"]) or rating > Decimal(decimal_rule["maximum"]):
             raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be between {decimal_rule['minimum']} and {decimal_rule['maximum']}")
         if max(0, -rating.as_tuple().exponent) > decimal_rule["max_decimal_places"]:
             raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must have at most {decimal_rule['max_decimal_places']} decimals")
+        return format(rating, "f")
     return text
 
 

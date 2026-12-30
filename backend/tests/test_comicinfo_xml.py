@@ -361,6 +361,7 @@ def test_scalar_metadata_normalization_is_shared_by_inspection_and_serialization
         "community_rating": "4.50",
         "page_count": 0,
         "writer": "  Frank Miller  ",
+        "title": "   ",
         "pages": [{"image": 0, "type": " Story "}],
     }
     normalized = normalize_comicinfo_metadata(raw)
@@ -372,9 +373,17 @@ def test_scalar_metadata_normalization_is_shared_by_inspection_and_serialization
         "community_rating": "4.50",
         "page_count": "0",
         "writer": "Frank Miller",
+        "title": None,
         "pages": normalize_comicinfo_pages([{"image": 0, "type": " Story "}]),
     }
     assert normalize_comicinfo_metadata(normalized) == normalized
+    serialized = serialize_comicinfo_xml(raw)
+    assert b"<Series>Batman</Series>" in serialized
+    assert b"<Year>2024</Year>" in serialized
+    assert b"<Month>2</Month>" in serialized
+    assert b"<Number>001.50</Number>" in serialized
+    assert b"<PageCount>0</PageCount>" in serialized
+    assert b"<Title>" not in serialized
 
 
 def test_xml_inspection_returns_canonical_scalar_values() -> None:
@@ -417,6 +426,7 @@ def test_save_verification_compares_canonical_scalar_values(tmp_path) -> None:
     ("year", True),
     ("month", "13"),
     ("community_rating", "5.001"),
+    ("community_rating", "NaN"),
     ("black_and_white", "Maybe"),
 ])
 def test_canonical_metadata_normalizer_rejects_invalid_scalar_values(field, value) -> None:

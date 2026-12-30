@@ -1,6 +1,6 @@
 # Unified Comic Record and Metadata Lifecycle Migration Plan
 
-**Status:** Phase 1 canonical metadata normalization complete in merged PR #535 and the current scalar-normalization follow-up. Per-comic record migration has not started.
+**Status:** Pages normalization is complete in merged PR #535. Scalar normalization is implemented in open PR #536, pending Application CI. Per-comic record migration has not started.
 **Prepared:** 2026-12-30
 **Base:** `main` at `cccec3eac5d9038b36654c30f743981340d013c9` for the scalar-normalization follow-up.
 **Related work:** PR #533 was closed without merging. Its required page-verification normalization is incorporated into this implementation, with broader canonical page rules and regression coverage.

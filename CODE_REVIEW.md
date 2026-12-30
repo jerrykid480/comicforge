@@ -1188,6 +1188,6 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 
 **Implementation review:** The previous serializer validated scalar values while inspection returned trimmed raw strings and post-write verification compared the submitted representation with parsed output. This allowed semantically equivalent values such as a zero-padded year to be represented differently at the editor, serializer, and verifier boundaries. The follow-up introduces `normalize_comicinfo_metadata()` and uses it from XML inspection, fresh serialization, and save verification. Pages continue through the existing canonical page normalizer. The normalizer is idempotent, keeps Issue Number as text, and preserves meaningful false and zero values.
 
-**Regression coverage:** Added focused tests for canonical scalar values, XML inspection, save verification against a synthetic CBZ, idempotence, and invalid integer/enum/decimal values. No user archive is used as a test fixture.
+**Regression coverage:** Added focused tests for canonical scalar values, XML inspection, serializer output, save verification against a synthetic CBZ, idempotence, and invalid integer/enum/decimal values (including non-finite decimals). No user archive is used as a test fixture.
 
-**Review limitation:** This completes the backend canonicalization boundary, not the frontend record migration. Frontend state still has separate inspection and pending-draft ownership until the subsequent record/edit phases.
+**Review limitation:** PR #536 is awaiting Application CI. This completes the backend canonicalization boundary, not the frontend record migration. Frontend state still has separate inspection and pending-draft ownership until the subsequent record/edit phases.
