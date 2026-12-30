@@ -30,6 +30,7 @@ from archive_manager.services.comicvine_notes import extract_comicvine_volume_id
 from archive_manager.services.identification_history import record_confirmation
 from archive_manager.services.archive_inspector import inspect_cbz
 from archive_manager.services.comicinfo_xml import MAX_COMICINFO_BYTES, read_comicinfo_xml
+from archive_manager.services.metadata_contract import FIELD_TAGS
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
 _ARCHIVE_WRITE_LOCK = threading.RLock()
@@ -114,8 +115,13 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
     # Only inspect archive directory records here. Metadata values must arrive
     # from the already-loaded editor state, never from the source ComicInfo.xml.
     had_comicinfo_xml = _archive_has_comicinfo(comic_path)
-    if not updates:
-        raise ApplicationError(status_code=400, detail="Complete editor metadata is required to save")
+    required_fields = set(FIELD_TAGS) | {"pages"}
+    missing_fields = sorted(required_fields.difference(updates))
+    if missing_fields:
+        raise ApplicationError(
+            status_code=422,
+            detail="Complete editor metadata is required. Missing fields: " + ", ".join(missing_fields),
+        )
     if replace_cover and (not replacement_cover or not cover_entry):
         raise ApplicationError(status_code=422, detail="A valid replacement image and selected cover entry are required.")
 
