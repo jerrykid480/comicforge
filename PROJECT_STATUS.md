@@ -659,3 +659,8 @@ The comparison includes serialized ComicInfo scalar fields and complete Pages st
 All pending-state surfaces use the shared result: file-row highlighting, pending counts, Save/Save All eligibility, editor field colors, tab indicators, change counts, and Rename/Move guards. Rename and Move retain the save-or-reject gate, including for cover-only changes. Bulk Edit can select and open with pending Edit changes without a pre-save gate; it applies updates to the current ComicRecord and saves through the shared complete payload. Auto Run's backend proposal/no-op comparison remains separate.
 
 Regression tests cover the comparison contract and Bulk Edit selection with pending changes. CI verification is recorded in the PR and updated after the required workflows complete.
+
+
+## Cover replacement tab indicator, 2026-12-30
+
+The **Technical & Pages** tab now shows its green pending-change dot when a cover replacement is staged. This is a deliberate exception to the XML-persisted-field rule because the Replace Cover control is located on that tab. The dot uses OR semantics with existing XML/Pages changes, so removing or saving the cover clears only the cover contribution and does not hide a remaining XML-driven change. Cover replacement remains outside ComicInfo.xml metadata comparison and inside overall pending archive state. Regression coverage verifies cover-only activation, removal, and coexistence with an XML-driven Technical & Pages change.

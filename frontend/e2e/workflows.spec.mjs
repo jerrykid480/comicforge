@@ -921,7 +921,9 @@ test("Replace Cover accepts modal-wide paste without focus and preserves browse 
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Edit");
-  await page.getByRole("button", { name: "Technical & Pages" }).click();
+  const technicalPagesTab = page.getByRole("button", { name: "Technical & Pages" });
+  await technicalPagesTab.click();
+  await expect(technicalPagesTab.locator(".metadata-tab-change-dot")).toHaveCount(0);
   await page.getByRole("button", { name: "Replace Cover" }).click();
   const modal = page.getByRole("dialog", { name: "Replace Cover" });
   await expect(modal).toBeVisible();
@@ -933,6 +935,7 @@ test("Replace Cover accepts modal-wide paste without focus and preserves browse 
   await expect(modal.getByAltText("Selected replacement cover")).toBeVisible();
   const coverActionRow = page.locator(".metadata-cover-action");
   await expect(coverActionRow).toHaveClass(/has-replacement/);
+  await expect(technicalPagesTab.locator(".metadata-tab-change-dot")).toHaveCount(1);
   await modal.getByRole("button", { name: "Close Replace Cover" }).click();
   await expect(modal).not.toBeVisible();
   await page.getByRole("button", { name: "Replace Cover" }).click();
@@ -941,6 +944,20 @@ test("Replace Cover accepts modal-wide paste without focus and preserves browse 
   const dropzone = reopened.getByRole("group", { name: /Drop an image here/ });
   await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
   await expect(reopened.locator(".modal-footer").getByText("No replacement selected")).toBeVisible();
+  await expect(technicalPagesTab.locator(".metadata-tab-change-dot")).toHaveCount(0);
+
+  // The cover exception must not mask or replace an XML-driven indicator.
+  await page.getByLabel("Black and white").selectOption("Yes");
+  await expect(technicalPagesTab.locator(".metadata-tab-change-dot")).toHaveCount(1);
+  const [coverChooserAfterMetadataChange] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    reopened.getByRole("button", { name: "Browse Image" }).click(),
+  ]);
+  await coverChooserAfterMetadataChange.setFiles({ name: "replacement-again.png", mimeType: "image/png", buffer: imageBytes });
+  await expect(reopened.getByAltText("Selected replacement cover")).toBeVisible();
+  await reopened.getByRole("button", { name: "Remove pending replacement" }).click();
+  await expect(technicalPagesTab.locator(".metadata-tab-change-dot")).toHaveCount(1);
+
   const unexpectedChooser = page.waitForEvent("filechooser", { timeout: 300 }).then(() => true).catch(() => false);
   await page.evaluate(() => {
     const transfer = new DataTransfer();
