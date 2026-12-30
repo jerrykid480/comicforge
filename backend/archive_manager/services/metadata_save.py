@@ -68,6 +68,8 @@ def _verify_embedded_metadata(
                 raise CBZWriteError(f"Saved ComicInfo.xml did not clear the {field} field")
             continue
         if isinstance(expected, list):
+            if field == "pages" and not expected and actual_value is None:
+                continue
             if actual_value != expected:
                 raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
             continue
