@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Copy, Eraser, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { normalizeProductNotes } from "./shared/productProvenance";
-import { comicMetadataValuesEqual, getComicFieldStatus, hasComicRecordChanges, type ComicRecordComparison } from "./shared/comicRecord";
+import { comicMetadataValuesEqual, getComicFieldStatus, getComicInfoWritableFieldNames, hasComicRecordChanges, type ComicRecordComparison } from "./shared/comicRecord";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 import ConfirmDialog from "./ConfirmDialog";
 import { useActivity } from "./activity/ActivityContext";
@@ -99,6 +99,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     [metadata?.pages],
   );
   const editableFields = (metadataContract?.fields ?? []).filter((field) => field.editable).map((field) => field.field);
+  const writableXmlFields = useMemo(() => getComicInfoWritableFieldNames(metadataContract?.fields ?? []), [metadataContract?.fields]);
+  const writableXmlFieldSet = useMemo(() => new Set(writableXmlFields), [writableXmlFields]);
   const draft = Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const pages = initialPages;
   const pagesTouched = !comicMetadataValuesEqual("pages", metadata?.pages ?? null, originalMetadata?.pages ?? null, productName);
@@ -106,7 +108,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set(
-    selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim()).map(([field]) => field),
+    (selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([field, value]) => writableXmlFieldSet.has(field) && value.trim()).map(([field]) => field)).filter((field) => writableXmlFieldSet.has(field)),
   ));
   const [replacementPreviewUrl, setReplacementPreviewUrl] = useState<string | null>(null);
   const [replaceCoverOpen, setReplaceCoverOpen] = useState(false);
@@ -115,23 +117,23 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const coverFileInputRef = useRef<HTMLInputElement>(null);
   const replaceCoverTriggerRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const proposedEntries = Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim());
-    setSelectedProposalFields(new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field)));
-  }, [path, proposedMetadata, selectedProposalFieldsProp]);
+    const proposedEntries = Object.entries(proposedMetadata ?? {}).filter(([field, value]) => writableXmlFieldSet.has(field) && value.trim());
+    setSelectedProposalFields(new Set((selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field)).filter((field) => writableXmlFieldSet.has(field))));
+  }, [path, proposedMetadata, selectedProposalFieldsProp, writableXmlFieldSet]);
   const previousProposedMetadataRef = useRef<Record<string, string> | null | undefined>(undefined);
   useEffect(() => {
     if (!proposedMetadata) {
       previousProposedMetadataRef.current = null;
       return;
     }
-    if (previousProposedMetadataRef.current === proposedMetadata) return;
+    if (!metadataContract || previousProposedMetadataRef.current === proposedMetadata) return;
     previousProposedMetadataRef.current = proposedMetadata;
-    const proposedEntries = Object.entries(proposedMetadata).filter(([, value]) => value.trim());
-    const selectedFields = new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field));
+    const proposedEntries = Object.entries(proposedMetadata).filter(([field, value]) => writableXmlFieldSet.has(field) && value.trim());
+    const selectedFields = new Set((selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field)).filter((field) => writableXmlFieldSet.has(field)));
     setSelectedProposalFields(selectedFields);
     const updates = Object.fromEntries(proposedEntries.filter(([field]) => selectedFields.has(field)));
     if (Object.keys(updates).length) onEdit(updates, matchedSeriesYear ?? seriesYear ?? null);
-  }, [path, proposedMetadata, selectedProposalFieldsProp]);
+  }, [path, proposedMetadata, selectedProposalFieldsProp, writableXmlFieldSet, metadataContract]);
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [saving, setSaving] = useState(false);
   const [deleteXmlConfirmationOpen, setDeleteXmlConfirmationOpen] = useState(false);
@@ -189,20 +191,19 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     seriesYear: seriesYear ?? null,
     replacementCover,
   };
-  const changedFields = editableFields
-    .map((field) => [field, String(metadata?.[field] ?? "")] as const)
-    .filter(([field]) => !comicMetadataValuesEqual(
+  const changedFields = writableXmlFields
+    .filter((field) => !comicMetadataValuesEqual(
       field,
       originalMetadata?.[field],
       metadata?.[field],
       productName,
-    ));
-  const hasChanges = hasComicRecordChanges(record, productName);
-  const seriesYearChanged = (originalMetadata?.series_year == null ? null : String(originalMetadata.series_year)) !== (seriesYear ?? null);
+    ))
+    .map((field) => [field, String(metadata?.[field] ?? "")] as const);
+  const hasChanges = hasComicRecordChanges(record, metadataContract?.fields ?? [], productName);
   const tabHasChanges = (tab: Tab) => {
     if (tab === "Technical & Pages" && pagesTouched) return true;
     const fields = tab === "Technical & Pages"
-      ? ["black_and_white", "manga", "scan_information"]
+      ? ["black_and_white", "manga", "scan_information", "page_count"]
       : [...(groups[tab] ?? []).map(({ field }) => field), ...(tab === "Issue" ? ["official_series"] : [])];
     return fields.some((field) => changedFields.some(([changedField]) => changedField === field)
       || (selectedProposalFields.has(field) && hasProposal(field)));
@@ -212,6 +213,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   };
 
   const valueClass = (field: string) => {
+    if (!writableXmlFieldSet.has(field)) return "";
     const status = getComicFieldStatus(record, field, productName);
     if (status === "new") return "metadata-value-new";
     if (status === "replaced") return "metadata-value-replaced";
@@ -219,6 +221,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   };
 
   const hasProposal = (field: string) => {
+    if (!writableXmlFieldSet.has(field)) return false;
     const proposed = proposedMetadata?.[field];
     if (!proposed?.trim()) return false;
     if (field === "notes") {
@@ -489,7 +492,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
       )}
       <div className="metadata-editor-footer">
-        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (replacementCover ? 1 : 0) + (seriesYearChanged ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
+        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (replacementCover ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
       </div>
       {deleteXmlConfirmationOpen && (
         <ConfirmDialog
