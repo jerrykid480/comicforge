@@ -259,3 +259,14 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - Keep workspace action IDs in the frontend menu library. They describe frontend navigation actions and do not belong in a backend API contract.
 - Reuse `services/file_fingerprint.py` for both cover-preview HTTP cache identity and local cover-hash cache identity. Do not hash archive contents. Advance the local cover-cache algorithm version when its key representation changes.
 - Do not add OpenAPI code generation, dependencies, database migrations, or unrelated API/schema changes.
+
+
+## Auto Run Dry Run proposals in Edit, approved 2026-12-30
+
+- When a Dry Run item completes with outcome Changes, make its proposed metadata available in Edit through the existing per-comic Identify proposal state.
+- Reuse the Metadata Editor's existing **Use match** controls and path-keyed field-selection behavior. Switching between workspaces or comics must not discard proposals or field choices.
+- Apply selected proposal fields over an existing unsaved Edit draft without discarding other draft values.
+- Keep Dry Run read-only. Do not add a new database table, API endpoint, or second proposal store. The durable job result remains in Auto Run history; the Edit proposal uses the existing in-session state.
+- A successful save continues to clear only the matching comic's proposal under the existing save behavior.
+
+**Status:** Implementation and regression coverage in #524.
