@@ -168,6 +168,7 @@ def test_auto_repair_setting_migrates_legacy_metadata_during_inspection(tmp_path
     response = client.post("/api/comics/inspect-mapped", json={"paths": [source.name]})
     inspection = response.json()["results"][0]["inspection"]
     assert inspection["repairs_applied"] == ["legacy_metadata"]
+    assert inspection["legacy_metadata_migration"]["source_formats"] == ["CoMet"]
     assert inspection["repair_methods"] == [
         {"type": "legacy_metadata", "method": "Streamed ZIP rebuild", "priority": "Preferred"},
     ]
