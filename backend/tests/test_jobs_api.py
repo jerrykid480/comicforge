@@ -34,11 +34,22 @@ def test_auto_run_submission_snapshots_persistent_title_search_preference(tmp_pa
     assert saved_job["options"]["include_title_in_query"] is False
 
 
-def test_retry_endpoint_refreshes_archive_baseline_and_wakes_worker(tmp_path: Path, monkeypatch):
+def test_retry_endpoint_reuses_original_record_snapshot_and_wakes_worker(tmp_path: Path, monkeypatch):
     archive = tmp_path / "retry.cbz"
-    archive.write_bytes(b"current archive bytes")
+    archive.write_bytes(b"original archive bytes")
+    fingerprint = file_fingerprint(archive)
+    original_snapshot = {
+        "startingMetadata": {"series": "Inspected Series", "issue_number": "7"},
+        "startingSeriesYear": "2021",
+        "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": []},
+        "fileFingerprint": fingerprint,
+    }
     store = JobStore(tmp_path / "data")
-    job_id = store.create_job([{"path": "/mapped/retry.cbz"}])
+    job_id = store.create_job([{
+        "path": "/mapped/retry.cbz",
+        "snapshot": original_snapshot,
+        "file_fingerprint": fingerprint,
+    }])
     assert store.claim_next_job() == job_id
     item = store.claim_next_item(job_id)
     assert item is not None
@@ -64,31 +75,68 @@ def test_retry_endpoint_refreshes_archive_baseline_and_wakes_worker(tmp_path: Pa
         finally:
             lock_state["held"] = False
 
-    def inspect_while_locked(_payload):
-        assert lock_state["held"], "retry inspection and fingerprint capture must be atomic with respect to manual writes"
-        return {"results": [{"ok": True, "inspection": {"metadata": {
-            "series": "Current Series", "issue_number": "7", "series_year": "2021"
-        }}}]}
+    def fingerprint_while_locked(path):
+        assert lock_state["held"], "retry fingerprint validation must share the archive write lock"
+        return file_fingerprint(path)
 
     monkeypatch.setattr(jobs_api, "archive_write_lock", tracking_archive_lock)
     monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
-    monkeypatch.setattr(jobs_api, "inspect_mapped_comics", inspect_while_locked)
+    monkeypatch.setattr(jobs_api, "file_fingerprint", fingerprint_while_locked)
+    monkeypatch.setattr(
+        jobs_api, "inspect_mapped_comics",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("Retry must not inspect the archive")),
+        raising=False,
+    )
 
     result = asyncio.run(jobs_api.retry_job_item(job_id, item["id"], request))
 
     retried = store.list_items(job_id)[0]
     assert result == {"job_id": job_id, "item_id": item["id"], "status": "queued"}
     assert retried["status"] == "pending"
-    assert retried["snapshot"]["startingMetadata"]["series"] == "Current Series"
-    assert retried["snapshot"]["startingSeriesYear"] == "2021"
-    assert retried["file_fingerprint"] == file_fingerprint(archive)
+    assert retried["snapshot"] == original_snapshot
+    assert retried["file_fingerprint"] == fingerprint
     assert worker.notified
 
 
+def test_retry_rejects_changed_archive_without_reinspection(tmp_path: Path, monkeypatch):
+    archive = tmp_path / "retry.cbz"
+    archive.write_bytes(b"original archive bytes")
+    fingerprint = file_fingerprint(archive)
+    store = JobStore(tmp_path / "data")
+    job_id = store.create_job([{
+        "path": "/mapped/retry.cbz",
+        "snapshot": {"startingMetadata": {"series": "Inspected Series"}},
+        "file_fingerprint": fingerprint,
+    }])
+    assert store.claim_next_job() == job_id
+    item = store.claim_next_item(job_id)
+    assert item is not None
+    store.complete_item(item["id"], status="failed", error="interrupted")
+    store.finish_job(job_id)
+    archive.write_bytes(b"externally changed archive")
 
-def test_submission_captures_fresh_metadata_and_fingerprint_under_archive_lock(tmp_path: Path, monkeypatch):
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(job_store=store, job_worker=None)))
+    monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
+    monkeypatch.setattr(
+        jobs_api, "inspect_mapped_comics",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("Changed archive must not be inspected")),
+        raising=False,
+    )
+    with pytest.raises(Exception, match="changed after its original inspection"):
+        asyncio.run(jobs_api.retry_job_item(job_id, item["id"], request))
+    assert store.list_items(job_id)[0]["status"] == "failed"
+
+
+def test_submission_uses_inspected_record_snapshot_and_fingerprint_without_inspection(tmp_path: Path, monkeypatch):
     archive = tmp_path / "submission.cbz"
     archive.write_bytes(b"latest archive bytes")
+    fingerprint = file_fingerprint(archive)
+    snapshot = {
+        "startingMetadata": {"series": "ComicRecord Series", "issue_number": "12"},
+        "startingSeriesYear": "2023",
+        "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": ["series"]},
+        "fileFingerprint": fingerprint,
+    }
     lock_state = {"held": False}
 
     @contextmanager
@@ -99,26 +147,40 @@ def test_submission_captures_fresh_metadata_and_fingerprint_under_archive_lock(t
         finally:
             lock_state["held"] = False
 
-    def inspect_while_locked(_payload):
-        assert lock_state["held"], "submission inspection and fingerprint capture must share the archive write lock"
-        return {"results": [{"ok": True, "inspection": {"metadata": {
-            "series": "Latest Series", "issue_number": "12", "series_year": "2023"
-        }}}]}
+    def fingerprint_while_locked(path):
+        assert lock_state["held"], "submission fingerprint validation must share the archive write lock"
+        return file_fingerprint(path)
 
     monkeypatch.setattr(jobs_api, "archive_write_lock", tracking_archive_lock)
     monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
-    monkeypatch.setattr(jobs_api, "inspect_mapped_comics", inspect_while_locked)
+    monkeypatch.setattr(jobs_api, "file_fingerprint", fingerprint_while_locked)
+    monkeypatch.setattr(
+        jobs_api, "inspect_mapped_comics",
+        lambda *_args: (_ for _ in ()).throw(AssertionError("Submission must not inspect the archive")),
+        raising=False,
+    )
 
     prepared = jobs_api._prepare_items([
-        jobs_api.JobItemRequest(
-            path="/mapped/submission.cbz",
-            snapshot={"startingMetadata": {"series": "Stale Browser Snapshot"}},
-        )
+        jobs_api.JobItemRequest(path="/mapped/submission.cbz", snapshot=snapshot)
     ])
 
-    assert prepared[0]["snapshot"]["startingMetadata"]["series"] == "Latest Series"
-    assert prepared[0]["snapshot"]["startingSeriesYear"] == "2023"
-    assert prepared[0]["file_fingerprint"] == file_fingerprint(archive)
+    assert prepared[0]["snapshot"] == snapshot
+    assert prepared[0]["snapshot"]["startingMetadata"]["series"] == "ComicRecord Series"
+    assert prepared[0]["file_fingerprint"] == fingerprint
+
+
+def test_submission_rejects_archive_changed_since_inspection(tmp_path: Path, monkeypatch):
+    archive = tmp_path / "submission.cbz"
+    archive.write_bytes(b"archive after inspection")
+    snapshot = {
+        "startingMetadata": {"series": "Inspected Series"},
+        "fileFingerprint": "old-fingerprint",
+    }
+    monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
+    with pytest.raises(Exception, match="changed after it was inspected"):
+        jobs_api._prepare_items([
+            jobs_api.JobItemRequest(path="/mapped/submission.cbz", snapshot=snapshot)
+        ])
 
 
 
