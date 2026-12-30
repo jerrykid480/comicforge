@@ -1,3 +1,13 @@
+## Unified comic record migration, complete and verified, 2026-12-30
+
+**Status: Complete.** PR #537 merged as `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) passed all nine jobs on that exact `main` commit, including backend, frontend/browser/full-stack integration, repository integrity, Compose, branding, and Docker validation.
+
+Phases 0 through 6 in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md` are complete. Canonical Pages and scalar normalization are in merged PRs #535 and #536. PR #537 completes the stable per-comic record, shared record-ID edit action, unified frontend save adapter/orchestrator, baseline-derived pending state, and deletion of the superseded path-keyed draft model and duplicate payload builders.
+
+The remaining archive-path references are intentional location identifiers for selection, filesystem/API operations, and view-only lookup. Auto Run callbacks resolve a path to the current record before applying edits. Metadata mutation and save actions use stable record IDs. No parallel metadata state remains.
+
+---
+
 **Auto Run Dry Run proposal review, #524:** Auto Run now opens in Dry Run mode by default, with Normal Run requiring an explicit selection. Proposed metadata from Dry Run is handed back to Edit's existing per-comic Identify proposal state. The Metadata Editor shows the existing Use match field controls, and proposals remain available while switching workspaces or comics. The Changes status label remains a transient Auto Run workspace indicator and clears when leaving that workspace. Unsaved Edit drafts remain tracked per file, and their pending-save highlight is restored in the file list when returning to Edit. Existing unsaved Edit drafts are preserved and selected proposal fields are applied over them. Dry Run still performs no archive writes; no new API, database table, or persistence store is added. This is in-session Edit state, while the durable job result remains in Auto Run history.
 
 **Node CI runtime alignment, this PR:** Frontend build, identification/unit tests, mocked Playwright browser workflows, and full-stack browser integration run once on Node 26, matching the Docker frontend build stage. The redundant Node 22 leg is removed. Test coverage is unchanged, and the Docker runtime is unchanged.
@@ -559,20 +569,20 @@ The first implementation slice is in branch `unified-comic-record-phase-1-pages`
 - Canonicalization collapses whitespace in Type, applies the pinned v2.0 defaults (Story, false, 0, and -1 dimensions), omits blank Key and Bookmark attributes, and preserves false and zero values.
 - Removed the frontend's duplicate page normalizer and its fallback that fabricated Story records from archive image filenames. Missing Pages now display no page metadata rows and remain `null` on unrelated saves.
 - Added backend unit/API regressions and a browser regression for absent Pages.
-- CI verification is pending. The rest of Phase 1 scalar normalization and the unified record/workspace migration have not yet been implemented.
+- At the time of this initial Pages slice, scalar normalization and the frontend record migration were still outstanding. Scalar normalization was subsequently completed in merged PR #536, and the unified record/workspace migration was completed in merged PR #537. The full migration and post-merge verification are complete.
 
 
 ## Unified comic record migration, Phase 1 scalar normalization
 
-Merged PR #536 adds one backend `normalize_comicinfo_metadata()` boundary on top of the Pages canonicalizer. XML inspection, fresh XML serialization, and post-write verification use the same scalar normalization. Constrained integer formatting is canonicalized, blank values become null, enum and decimal constraints are validated, Issue Number remains text, and meaningful zero values are preserved. PR CI run #52717832435 and post-merge Application CI run #52718760114 passed. The per-comic record/workspace implementation is in open PR #537.
+Merged PR #536 adds one backend `normalize_comicinfo_metadata()` boundary on top of the Pages canonicalizer. XML inspection, fresh XML serialization, and post-write verification use the same scalar normalization. Constrained integer formatting is canonicalized, blank values become null, enum and decimal constraints are validated, Issue Number remains text, and meaningful zero values are preserved. PR CI run #52717832435 and post-merge Application CI run #52718760114 passed. The per-comic record/workspace implementation was subsequently completed in merged PR #537 and verified by post-merge Application CI run #2674.
 
 
 **PR #536 CI failure review:** The first backend run reported 584 passed and one failure. The failing archive-inspector test showed that inspection must return invalid embedded enum values so the separate XSD check can report `metadata_schema_valid=False`. The normalizer now preserves invalid scalar text in inspection mode and enforces the same scalar constraints strictly for serialization and save verification. A focused regression covers both sides of this contract. The corrected PR CI and post-merge Application CI both passed.
 
 
-## Unified comic record implementation, PR #537
+## Unified comic record implementation, merged PR #537
 
-The per-comic record and shared workspace actions are implemented in open PR #537, based on main merge commit `d475115412f08513543c2373c107eee6f98c6303`. Application CI run #2671 passed all required jobs, including backend, frontend build/unit/browser/full-stack, repository integrity, branding, Compose, Docker build, and Docker smoke test. Merge and post-merge verification remain pending.
+The per-comic record and shared workspace actions are implemented in merged PR #537 (`6e4c829573c551bddb22f85d8c49f9769d6f2cc8`), based on main merge commit `d475115412f08513543c2373c107eee6f98c6303`. PR Application CI run #2671 passed the reviewed application changes. Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) passed all nine jobs on the exact merge commit, including backend tests, frontend build/unit/browser/full-stack integration, repository integrity, branding, Compose, and Docker build/publish.
 
 - Each successful inspection creates a stable-ID record with immutable baseline, mutable current metadata, metadata-free inspection context, series year, and staged cover replacement. The old inspected metadata object is not retained as a second editable source.
 - `MetadataEditor` is controlled by the record. Manual field edits, explicit clears, and Pages list replacements use `applyComicEdit()`.
@@ -582,7 +592,7 @@ The per-comic record and shared workspace actions are implemented in open PR #53
 - Pending state and green/amber status are derived from baseline/current comparison. Successful save rebases the baseline; failed save retains current edits. Rename and CBR-to-CBZ path changes preserve record identity.
 - Unit tests cover record lifecycle and payload semantics. Playwright adds a Save All regression; existing cross-workspace Auto Run/Edit, Bulk Edit, cover, and save-before-select workflows exercise the migrated state.
 
-**Remaining review item:** Active selection and some view-only lookups still use the current archive path as a locator. The record ID is already used for edit and save actions. The plan tracks whether remaining path lookups need migration or correctly remain path-based for filesystem/API operations.
+**Path-lookup audit resolved:** Active selection, filesystem/API operations, and view-only lookups legitimately use the current archive path as a location identifier. Auto Run completion callbacks resolve the path to the current ComicRecord before applying edits. Edit and save mutations use stable record IDs. These path references are not a second metadata state store and do not need to be replaced.
 
 
 **PR #537 first CI review:** The first Application CI run passed backend tests and repository integrity but failed frontend tests/build. Root cause was removal of `dependencies` and `devDependencies` from `frontend/package.json` while the lockfile remained unchanged, so `npm ci` did not install React or the frontend toolchain. Restored the dependency declarations from main. TypeScript also rejected the stable record ID during rebase because the default UUID parameter inferred a narrower template-literal type; explicitly typed the parameter as `string`. Fresh CI is required to verify both corrections.
