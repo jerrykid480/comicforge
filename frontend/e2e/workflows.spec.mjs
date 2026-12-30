@@ -1817,7 +1817,7 @@ test("pending Edit drafts stay green on their comic after returning from Auto Ru
 });
 
 test("bulk edit uses the header X to close after saving without a Done button", async ({ page }) => {
-  await launchApp(page, { pendingMetadataJson: true });
+  await launchApp(page);
   await openComic(page);
 
   await startWorkspaceAction(page, "Bulk Edit");
@@ -2133,7 +2133,7 @@ test("deselecting a comic clears its manual Move folder override", async ({ page
 
 
 test("Move selection uses the existing save-before-select confirmation for pending metadata", async ({ page }) => {
-  const state = await launchApp(page, { pendingMetadataJson: true });
+  const state = await launchApp(page);
   await openComic(page);
 
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman: Revised");
