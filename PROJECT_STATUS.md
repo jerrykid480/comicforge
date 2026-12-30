@@ -633,3 +633,10 @@ The per-comic record and shared workspace actions are implemented in merged PR #
 **Correction:** Prefer `crypto.randomUUID()` when available, otherwise generate a UUID-shaped ID with `crypto.getRandomValues()`. Retain a timestamp/counter/random fallback for environments without the Web Crypto API. Record identity remains frontend-only and does not change the metadata or save contracts.
 
 **Regression coverage:** Exercise record creation with `randomUUID` absent but `getRandomValues` available, and with the Web Crypto API unavailable. Verify IDs are valid and distinct. The fix does not alter file or directory browsing behavior.
+
+
+## Pages tab behavior and follow-up plan, 2026-12-30
+
+**Current behavior:** Page-tag management is not required during normal editing. The Technical & Pages tab keeps page-level fields collapsed by default. Existing ComicInfo Page records can be viewed and edited when expanded. When Page records are absent, archive image names do not create them, and unrelated metadata saves do not fabricate them.
+
+**Planning status:** Preserve the existing behavior. A future, separately scoped Pages UI pass may improve optional editing, including add/remove support, while retaining the collapsed-by-default layout and avoiding thumbnails or unnecessary metadata clutter. No Pages UI implementation is currently in progress or required for the no-required-management principle. Defer further Pages work until the user tests the current application and immediate issues are ruled out.
