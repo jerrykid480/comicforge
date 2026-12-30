@@ -528,3 +528,6 @@ Show the green pending-change dot on **Technical & Pages** when a cover replacem
 ## Galaxy S25 mobile rotation clipping
 
 **Investigation in progress.** The two prior desktop-oriented viewport fixes did not resolve the reported physical-device clipping. Replace the insufficient desktop-only resize regression with Android mobile-device emulation that changes screen orientation and verifies panel bounds against the visible viewport. Preserve one shared application and responsive component tree. Do not introduce a separate mobile site or duplicate workflows. Root cause and implementation remain unconfirmed until the mobile regression is exercised.
+
+
+**Galaxy S25 desktop-site zoom investigation:** The user reports the dark page background intruding over workspace panels after enabling Desktop site and zooming on the phone. The app currently sizes the desktop shell from `visualViewport.height`; pinch zoom can reduce that visual viewport without changing the layout viewport. PR #552 adds Android mobile emulation for desktop-site width plus pinch zoom to verify whether the shell is incorrectly shrinking. This is a root-cause hypothesis pending CI reproduction and physical-device confirmation. Keep one responsive app and shared workspace components.
