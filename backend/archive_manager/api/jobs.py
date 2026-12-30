@@ -86,7 +86,7 @@ async def create_job(payload: CreateJobRequest, request: Request) -> dict[str, A
 
 @router.post("/{job_id}/items/{item_id}/retry")
 async def retry_job_item(job_id: str, item_id: int, request: Request) -> dict[str, Any]:
-    """Requeue a failed item after refreshing its current archive baseline."""
+    """Retry using the original ComicRecord snapshot, never a refreshed inspection."""
     store = _store(request)
     job = await asyncio.to_thread(store.get_job, job_id)
     if job is None:
@@ -97,14 +97,22 @@ async def retry_job_item(job_id: str, item_id: int, request: Request) -> dict[st
         raise HTTPException(status_code=404, detail="Job item was not found.")
     if item["status"] != "failed":
         raise HTTPException(status_code=409, detail="Only failed items can be retried.")
+    if not item.get("file_fingerprint") or not isinstance(item.get("snapshot", {}).get("startingMetadata"), dict):
+        raise HTTPException(
+            status_code=409,
+            detail="This job has no valid inspected ComicRecord snapshot. Reopen or re-add the comic before running Auto Run.",
+        )
     try:
-        snapshot, fingerprint = await asyncio.to_thread(
-            _inspect_retry_baseline, item["path"]
-        )
-        await asyncio.to_thread(
-            store.retry_failed_item, job_id, item_id,
-            snapshot=snapshot, file_fingerprint=fingerprint,
-        )
+        with archive_write_lock():
+            archive = safe_mapped_path(item["path"])
+            if not archive.is_file() or archive.suffix.casefold() not in {".cbz", ".cbr"}:
+                raise HTTPException(status_code=409, detail="The comic archive is no longer available.")
+            if file_fingerprint(archive) != item["file_fingerprint"]:
+                raise HTTPException(
+                    status_code=409,
+                    detail="The comic archive changed after its original inspection. Reopen or re-add it before retrying.",
+                )
+        await asyncio.to_thread(store.retry_failed_item, job_id, item_id)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     worker = getattr(request.app.state, "job_worker", None)
