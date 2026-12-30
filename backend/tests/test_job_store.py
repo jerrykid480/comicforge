@@ -321,11 +321,11 @@ def test_worker_persists_live_progress_callback(tmp_path: Path):
 
     asyncio.run(exercise())
 
-def test_retry_failed_item_uses_refreshed_snapshot_and_requeues_job(tmp_path: Path):
+def test_retry_failed_item_preserves_original_snapshot_and_requeues_job(tmp_path: Path):
     store = JobStore(tmp_path)
     job_id = store.create_job([
         {"path": "/saved.cbz"},
-        {"path": "/failed.cbz", "snapshot": {"startingMetadata": {"series": "Old"}}},
+        {"path": "/failed.cbz", "snapshot": {"startingMetadata": {"series": "Inspected record"}}, "file_fingerprint": "original-fingerprint"},
     ])
     assert store.claim_next_job() == job_id
     saved = store.claim_next_item(job_id)
@@ -336,13 +336,8 @@ def test_retry_failed_item_uses_refreshed_snapshot_and_requeues_job(tmp_path: Pa
     store.complete_item(failed["id"], status="failed", error="interrupted")
     assert store.finish_job(job_id) == "completed_with_errors"
 
-    refreshed = {
-        "startingMetadata": {"series": "Current archive metadata", "issue_number": "4"},
-        "startingSeriesYear": "2022",
-    }
-    store.retry_failed_item(
-        job_id, failed["id"], snapshot=refreshed, file_fingerprint="9876:5432"
-    )
+    original_snapshot = {"startingMetadata": {"series": "Inspected record"}}
+    store.retry_failed_item(job_id, failed["id"])
 
     job = store.get_job(job_id)
     items = store.list_items(job_id)
@@ -352,15 +347,15 @@ def test_retry_failed_item_uses_refreshed_snapshot_and_requeues_job(tmp_path: Pa
     assert job["completed_items"] == 1
     assert job["failed_items"] == 0
     assert retried["status"] == "pending"
-    assert retried["snapshot"] == refreshed
-    assert retried["file_fingerprint"] == "9876:5432"
+    assert retried["snapshot"] == original_snapshot
+    assert retried["file_fingerprint"] == "original-fingerprint"
     assert retried["error"] is None
     assert retried["result"] is None
     assert store.claim_next_job() == job_id
     claimed = store.claim_next_item(job_id)
     assert claimed is not None
     assert claimed["id"] == failed["id"]
-    assert claimed["file_fingerprint"] == "9876:5432"
+    assert claimed["file_fingerprint"] == "original-fingerprint"
 
 
 def test_retry_rejects_non_failed_or_active_items(tmp_path: Path):
@@ -376,14 +371,14 @@ def test_retry_rejects_non_failed_or_active_items(tmp_path: Path):
     assert store.finish_job(job_id) == "completed_with_errors"
 
     with pytest.raises(ValueError, match="Only failed items"):
-        store.retry_failed_item(job_id, saved["id"], snapshot={}, file_fingerprint="1:2")
+        store.retry_failed_item(job_id, saved["id"])
 
     active_job_id = store.create_job([{"path": "/active.cbz"}])
     active_item = store.list_items(active_job_id)[0]
     assert store.claim_next_job() == active_job_id
     with pytest.raises(ValueError, match="finished job"):
         store.retry_failed_item(
-            active_job_id, active_item["id"], snapshot={}, file_fingerprint="1:2"
+            active_job_id, active_item["id"]
         )
 
 
