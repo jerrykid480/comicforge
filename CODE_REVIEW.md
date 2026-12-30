@@ -1143,3 +1143,10 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 **Status:** The complete editor-state serializer and no-source-XML save contract were merged and CI-verified in PR #530. Edit's consolidation with the normal JSON save path was merged in PR #531. Its PR CI passed; the post-merge Settings regression is tracked in the Settings preference hydration section above.
 
+## ComicInfo page metadata verification, 2026-12-30
+
+**Root cause:** The Metadata Editor normalizes a page without a ComicInfo Type attribute to an object containing `type: ""`. The XML serializer correctly omits that blank attribute, but the post-write verifier compared the parsed XML page list against the unnormalized request. A save therefore failed verification even when the newly written page record was correct.
+
+**Correction:** Use the same page normalization rules for serialization and post-write verification. Verification now compares the parsed XML with the canonical page records that the serializer can actually preserve. This does not read or restore values from the source XML, and it does not change the generated XML format.
+
+**Regression coverage:** A synthetic CBZ with a page record lacking Type is saved using the frontend-shaped `type: ""` payload. The API must succeed, the saved XML must retain the page record, and the blank Type attribute must remain omitted.
