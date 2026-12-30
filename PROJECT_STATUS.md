@@ -674,3 +674,8 @@ Removed the conflicting viewport-derived minimum height from desktop `.workspace
 ## Galaxy landscape viewport follow-up
 
 The prior desktop height change removed the columns' minimum-height floor but did not guarantee that the app shell matched the browser's visible viewport. The new follow-up uses `window.visualViewport.height` to size the desktop shell and listens for viewport and orientation changes. Browser regression now verifies both full visible-height coverage and the columns' bottom alignment, including a simulated browser-chrome viewport reduction. CI verification pending.
+
+
+## Galaxy S25 mobile rotation investigation
+
+The user reports that the workspace panels remain clipped after rotating the Galaxy S25 to landscape, while desktop browser resizing switches layouts correctly. PRs #550 and #551 did not resolve the physical-device issue. Review found that the prior rotation regression used Playwright's default desktop Chromium context and only changed its viewport size. It did not enable mobile device emulation, touch input, an Android user agent, or screen orientation changes. A new Android mobile-device emulation regression is being added to exercise portrait-to-landscape-to-portrait transitions and assert that the shared workspace panels fit within the visible viewport. This is test coverage and investigation only, not yet a confirmed fix. Keep the existing single responsive application; do not create a separate mobile implementation.
