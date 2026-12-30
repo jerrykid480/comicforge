@@ -159,10 +159,9 @@ def normalize_comicinfo_pages(value: object) -> list[dict[str, object]]:
             raise ComicInfoXmlError("Page Type contains an unsupported ComicInfo page type")
         normalized["type"] = page_type
         double_page = page.get("double_page", False)
-        if double_page is not None:
-            if not isinstance(double_page, bool):
-                raise ComicInfoXmlError("Page DoublePage must be a boolean")
-            normalized["double_page"] = double_page
+        if double_page is not None and not isinstance(double_page, bool):
+            raise ComicInfoXmlError("Page DoublePage must be a boolean")
+        normalized["double_page"] = double_page if double_page is not None else False
         for key in ("image_size", "image_width", "image_height"):
             if key in page:
                 number = page[key]
