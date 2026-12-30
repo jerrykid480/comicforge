@@ -1827,7 +1827,7 @@ function AppContent() {
     const activityId = startActivity("Rename", `Preparing to rename ${preview.filter((item) => item.ok && !item.unchanged).length} comics`);
     updateActivity(activityId, { message: `Renaming ${paths.length} selected comics`, detail: "Applying the validated filename preview" });
     try {
-      const response = await fetch("/api/comics/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding), filename_overrides: renameFilenameOverrides }) });
+      const response = await fetch("/api/comics/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameJobFormat, issue_padding: Number(renameJobIssuePadding), volume_padding: Number(renameJobVolumePadding), filename_overrides: renameFilenameOverrides }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Rename operation failed.");
       if (!payload.ok) { setRenamePreview(payload.results ?? []); throw new Error("A destination is no longer available. Review the updated preview."); }
