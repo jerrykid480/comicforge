@@ -653,6 +653,7 @@ function AppContent() {
   }, []);
 
   function completePendingMetadata(path: string, pending: PendingMetadataDraft): Record<string, unknown> {
+    if (!metadataFieldContract) throw new Error("Metadata field definitions are still loading.");
     const baseline = results.find((item) => item.path === path)?.inspection?.metadata ?? {};
     const complete = Object.fromEntries(
       (metadataFieldContract?.fields ?? [])
