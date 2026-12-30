@@ -1159,7 +1159,7 @@ The backend save service, archive transaction, serializer, and verifier are alre
 
 **Removal requirement:** This must be a replacement, not an additive parallel architecture. After migrating all callers, delete `pendingMetadataChanges`, the parallel `PendingMetadataDraft` model and its synchronization path, duplicate complete-payload builders, duplicate page normalizers, and stale props/helpers/tests. Retain Identify match context needed by Use match, Auto Run proposal/no-op logic, archive page-name UI storage, inspection-time legacy conversion, and the shared backend save/transaction path.
 
-The detailed implementation sequence, lifecycle rules, canonical metadata rules, deletion inventory, and regression matrix are recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. This planning record does not claim that any implementation has been completed.
+The detailed implementation sequence, lifecycle rules, canonical metadata rules, deletion inventory, and regression matrix are recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. Phase 1 Pages implementation is in progress on branch `unified-comic-record-phase-1-pages`; CI verification is pending.
 
 
 ## Unified comic record migration, Phase 1 Pages review
