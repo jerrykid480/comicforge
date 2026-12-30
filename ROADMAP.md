@@ -407,3 +407,8 @@ The collapsed Official Series editor's pencil icon uses the field's existing pen
 ## Settings reload hydration follow-up, 2026-12-30
 
 The post-merge CI trace for PR #531 showed that the settings API returned the persisted filename preferences while the Settings input rendered the contract defaults. The frontend had two competing initialization sources for the same preference state. The follow-up removes the application-contract state reset, keeps /api/settings authoritative for persisted values, and strengthens the browser regression to verify the reload response and rendered inputs. Verification is pending.
+
+
+## ComicInfo page metadata save verification, 2026-12-30
+
+The post-write verifier now compares page records after applying the serializer's canonical page normalization. This resolves false save failures when the editor sends an empty page Type for an XML page that has no Type attribute. The source-of-truth rule remains unchanged: saves use complete editor metadata, and verification reads only the newly generated XML. A synthetic API regression covers the case.
