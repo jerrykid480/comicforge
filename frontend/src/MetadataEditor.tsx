@@ -36,7 +36,7 @@ type Props = {
   tagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
   issueTitleSearchControl?: ReactNode;
   replacementCover: File | null;
-  onEdit: (updates: Record<string, unknown>) => void;
+  onEdit: (updates: Record<string, unknown>, seriesYear?: string | null) => void;
   onCoverReplacementChange: (file: File | null) => void;
   onSave: () => Promise<{ payload: any; coverReplaced: boolean }>;
   onSaved: (inspection: Inspection, savedPath?: string, coverReplaced?: boolean) => void | Promise<void>;
@@ -130,7 +130,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     const selectedFields = new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field));
     setSelectedProposalFields(selectedFields);
     const updates = Object.fromEntries(proposedEntries.filter(([field]) => selectedFields.has(field)));
-    if (Object.keys(updates).length) onEdit(updates);
+    if (Object.keys(updates).length) onEdit(updates, seriesYear ?? null);
   }, [path, proposedMetadata, selectedProposalFieldsProp]);
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [saving, setSaving] = useState(false);
@@ -235,11 +235,18 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     else next.delete(field);
     setSelectedProposalFields(next);
     onProposalSelectionChange?.([...next]);
-    onEdit({
-      [field]: checked
-        ? String(proposedMetadata?.[field] ?? "")
-        : String(originalMetadata?.[field] ?? ""),
-    });
+    onEdit(
+      {
+        [field]: checked
+          ? String(proposedMetadata?.[field] ?? "")
+          : String(originalMetadata?.[field] ?? ""),
+      },
+      checked
+        ? (seriesYear ?? null)
+        : next.size === 0
+          ? (originalMetadata?.series_year == null ? null : String(originalMetadata.series_year))
+          : undefined,
+    );
   }
 
   async function saveMetadata() {
@@ -289,7 +296,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (saving) return;
     const updates: Record<string, unknown> = Object.fromEntries(editableFields.map((field) => [field, originalMetadata?.[field] ?? ""]));
     updates.pages = originalMetadata?.pages ?? null;
-    onEdit(updates);
+    onEdit(updates, originalMetadata?.series_year == null ? null : String(originalMetadata.series_year));
     onCoverReplacementChange(null);
     setSelectedProposalFields(new Set());
     onProposalSelectionChange?.([]);

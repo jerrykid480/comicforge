@@ -671,14 +671,15 @@ function AppContent() {
       form.append("updates", JSON.stringify(updates));
       if (result?.inspection?.cover_entry) form.append("cover_entry", result.inspection.cover_entry);
       form.append("replacement_cover", record.replacementCover);
-      const seriesYear = record.seriesYear ?? (identifiedMatches[record.path]?.volume?.start_year == null ? null : String(identifiedMatches[record.path].volume.start_year));
+      const selectedMatch = identifiedMatches[record.path];
+      const seriesYear = record.seriesYear ?? (selectedMatch?.selectedFields.length && selectedMatch.volume?.start_year != null ? String(selectedMatch.volume.start_year) : null);
       if (seriesYear) form.append("series_year", seriesYear);
       response = await fetch("/api/comics/save-metadata-with-cover", { method: "POST", body: form });
     } else {
       response = await fetch("/api/comics/save-metadata", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: record.path, updates, series_year: record.seriesYear ?? (identifiedMatches[record.path]?.volume?.start_year == null ? null : String(identifiedMatches[record.path].volume.start_year)) }),
+        body: JSON.stringify({ path: record.path, updates, series_year: record.seriesYear ?? (identifiedMatches[record.path]?.selectedFields.length && identifiedMatches[record.path].volume?.start_year != null ? String(identifiedMatches[record.path].volume.start_year) : null) }),
       });
     }
     const payload = await response.json();
@@ -2641,7 +2642,7 @@ function AppContent() {
                         replacementCover={activeResult.record?.replacementCover ?? null}
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}
-                        onEdit={(updates) => applyComicEditForPath(activeResult.path, updates)}
+                        onEdit={(updates, seriesYear) => applyComicEditForPath(activeResult.path, updates, seriesYear)}
                         onCoverReplacementChange={(file) => { if (activeResult.record) setComicReplacementCover(activeResult.record.id, file); }}
                         onSave={async () => {
                           if (!activeResult.record) throw new Error("The comic record is unavailable.");

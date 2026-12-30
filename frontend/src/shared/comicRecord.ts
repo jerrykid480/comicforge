@@ -117,6 +117,8 @@ export function getComicFieldStatus(
 }
 
 export function hasComicRecordChanges(record: ComicRecord, productName = "ComicForge"): boolean {
+  const originalSeriesYear = record.originalMetadata.series_year == null ? null : String(record.originalMetadata.series_year);
+  if (originalSeriesYear !== record.seriesYear) return true;
   const fields = new Set([...Object.keys(record.originalMetadata), ...Object.keys(record.metadata)]);
   for (const field of fields) {
     if (!valuesEqual(field, record.originalMetadata[field], record.metadata[field], productName)) return true;
