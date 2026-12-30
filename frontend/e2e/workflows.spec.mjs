@@ -1708,6 +1708,10 @@ test("Rename workspace formatting is temporary and does not change saved default
   await expect(formatter.getByText("These settings apply only to this rename job.", { exact: false })).toBeVisible();
   await formatter.getByRole("textbox", { name: "Format" }).fill("{series} TEMP #{issue}");
   await expect(formatter.getByText("Applies to this rename job only.", { exact: true })).toBeVisible();
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/rename-preview"
+      && request.body?.format === "{series} TEMP #{issue}"
+  )).toBe(true);
 
   await page.waitForTimeout(700);
   expect(state.settings.rename_format).toBe("{series} #{issue} ({year})");
