@@ -661,3 +661,11 @@ The per-comic record and shared workspace actions are implemented in merged PR #
 **Current behavior:** Page-tag management is not required during normal editing. The Technical & Pages tab keeps page-level fields collapsed by default. Existing ComicInfo Page records can be viewed and edited when expanded. When Page records are absent, archive image names do not create them, and unrelated metadata saves do not fabricate them.
 
 **Planning status:** Preserve the existing behavior. A future, separately scoped Pages UI pass may improve optional editing, including add/remove support, while retaining the collapsed-by-default layout and avoiding thumbnails or unnecessary metadata clutter. No Pages UI implementation is currently in progress or required for the no-required-management principle. Defer further Pages work until the user tests the current application and immediate issues are ruled out.
+
+## Pending-change diagnostic action preserves comic selection, 2026-12-30
+
+**CI failure:** The first diagnostic-modal implementation opened the modal from the main comic-row click handler. Existing browser workflows click pending rows to switch between unsaved comics, so the modal intercepted those interactions. The failing Node 26 browser run showed one timed-out proposal toggle and two stale-comic selection assertions. Repository integrity and backend jobs passed.
+
+**Correction:** Restore the main row click to its normal selection behavior. Add a separate, clearly labeled diagnostic button to each pending Edit row. The diagnostic remains read-only and still opens the same comparison details.
+
+**Regression coverage:** Add a browser test that first selects a pending row without opening the modal, then opens diagnostics using the dedicated row action. Re-run the full Application CI before considering this change verified.
