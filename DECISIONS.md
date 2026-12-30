@@ -316,3 +316,5 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - Use one backend canonical Pages function for XML inspection, serialization, and post-write verification. Canonicalize whitespace in Type, omit blank Key and Bookmark attributes, and preserve meaningful `false` and zero values.
 - The frontend must not implement a competing semantic Pages normalizer. It retains the canonical inspected list and uses an empty UI list when Pages are absent, without treating that UI list as an explicit clear.
 - PR #533 was closed without merging. Its empty-Type verification correction is included in the canonical implementation, with regression coverage extended to canonical Type, Key, Bookmark, false, and zero.
+
+- Canonical page records reflect ComicInfo v2.0 XSD defaults: Type=Story, DoublePage=false, ImageSize=0, and ImageWidth/ImageHeight=-1. Empty Key and Bookmark remain omitted. The serializer omits default-valued attributes while the reader restores their semantic values, so verification compares canonical records rather than XML attribute presence.
