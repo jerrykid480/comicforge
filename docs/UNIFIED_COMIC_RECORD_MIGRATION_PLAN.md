@@ -32,7 +32,7 @@ The following are verified from the current source at the base commit:
 - `MetadataEditor.normalizePages()` currently creates Story page records from `pageNames` when `metadata.pages` is absent. This fabricates ComicInfo metadata and must be removed.
 - The same frontend page normalizer and backend `normalize_comicinfo_pages()` are separate implementations with different behavior.
 - The backend save service already requires a complete metadata payload, and Edit, Save All, and Bulk Edit use the normal JSON save endpoint. Auto Run calls the same backend save service. The backend serializer writes a fresh XML document from submitted values and post-write verification reads the newly generated XML.
-- The current backend process cannot dereference an ID that exists only in React state. An ID-only HTTP save contract would require a backend-owned session/record store and lifecycle, which is a larger architectural change. The simplest design is for the shared frontend save action to accept a comic record ID, resolve that record's current metadata, and send the complete canonical metadata payload to the existing backend save service. The XML writer continues to receive metadata, not an unresolvable frontend-only ID. Revisit a server-side record store only if cross-client or restart persistence becomes a requirement.
+- The backend save service, archive transaction, serializer, and verifier are already shared across Edit, Save All, Bulk Edit, and Auto Run (PRs #530 and #531). Do not create another backend save service or change the established archive transaction path. What remains is frontend orchestration: a shared save action accepts a comic record ID, resolves that record's current canonical metadata, and calls the existing JSON save endpoint/service. The backend continues to receive the complete metadata payload, not an ID that exists only in React state. A server-owned record store is not justified by current requirements.
 
 ## 3. Target record and lifecycle
 
@@ -164,7 +164,7 @@ This is a replacement, not a permanent compatibility layer. Do not leave old sto
 - Route manual Edit changes and page edits through the shared action.
 - Route accepted Auto Run proposals through the same action.
 - Route Bulk Edit updates through the same action for each selected record.
-- Route Save All and individual save selection through one shared save action.
+- Route Save All and individual save selection through one shared frontend save orchestrator that resolves the record ID and calls the existing save endpoint. This is orchestration consolidation, not a new save service.
 - Keep Identify candidate/match details only for Use match controls, not as another metadata or dirty-state store.
 - Preserve Auto Run Changes label as Auto Run-only UI state.
 
@@ -172,7 +172,7 @@ This is a replacement, not a permanent compatibility layer. Do not leave old sto
 - Derive field coloring, hidden-field pencil color, row highlights, and pending counts from baseline/current record comparison.
 - Remove the old path-keyed pending metadata map as a source of truth.
 - Remove duplicate complete-metadata payload builders from Edit, Save All, and Bulk Edit.
-- Keep one record-to-save-payload adapter at the frontend/API boundary.
+- Keep one record-to-save-payload adapter at the frontend/API boundary and one shared frontend save orchestrator. Reuse the existing backend save service, archive transaction, serializer, and verifier from PRs #530 and #531; do not duplicate or redesign them.
 - Keep Auto Run's proposal comparison only where it decides proposals, not as a second save model.
 
 ### Phase 5: delete superseded state and paths
@@ -227,4 +227,4 @@ Tests must prove:
 
 ## 10. Acceptance criteria
 
-The migration is complete only when there is one per-comic current metadata record, one immutable inspection baseline, one shared update action, one canonical normalization contract, one shared save-payload adapter, and one backend save/serialization path. All workspaces use these. The old pending draft store, duplicate payload builders, and duplicate page normalizers are deleted. No old-source metadata fallback exists at save time. Required CI and repository integrity checks pass, and project documentation accurately reflects the merged implementation.
+The migration is complete only when there is one per-comic current metadata record, one immutable inspection baseline, one shared update action, one canonical normalization contract, one shared frontend save orchestrator and save-payload adapter, and all workspaces use them. The existing shared backend save service, archive transaction, serializer, and verifier from PRs #530 and #531 are retained and reused, not recreated. The old pending draft store, duplicate payload builders, and duplicate page normalizers are deleted. No old-source metadata fallback exists at save time. Required CI and repository integrity checks pass, and project documentation accurately reflects the merged implementation.
