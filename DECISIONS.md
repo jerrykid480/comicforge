@@ -430,8 +430,3 @@ On desktop-width viewports with a short height (600 CSS pixels or less), compact
 ## File and directory inspection activity feedback, 2026-12-30
 
 When the user opens selected archives or a mapped directory, show an animated activity indicator in the file picker's listing area while inspection is in progress. When a file is opened directly by double-click and the picker closes, show the same indicator in the workspace. Use the existing `inspecting` state rather than adding parallel progress state. Use distinct wording for selected-file inspection and directory discovery/inspection. The indicator is indeterminate: do not invent percentages or counts because the current inspection API does not report incremental progress. Keep the existing picker button's Inspecting label, expose the activity with an accessible status and busy state, and honor reduced-motion preferences.
-
-
-## Temporary mapped-comic inspection diagnostics, 2026-12-30
-
-For the browser-disconnect experiment only, log a request correlation ID, requested item count, per-comic start and completion outcome, per-item duration, and request totals/duration from the existing synchronous inspection service. Do not change inspection execution, introduce a job store, or add cancellation behavior as part of this diagnostic. The service does not reliably receive client-disconnect events through the current synchronous route, so continued per-comic log entries after browser closure are the evidence being collected. Remove the instrumentation and its dedicated test when the experiment is complete.

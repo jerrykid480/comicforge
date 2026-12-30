@@ -86,30 +86,6 @@ def test_inspect_selected_mapped_file_without_upload(tmp_path: Path, monkeypatch
     assert (tmp_path / "Batman 001.cbz").read_bytes() == original
 
 
-def test_mapped_inspection_logs_request_and_per_comic_lifecycle(tmp_path: Path, monkeypatch, caplog) -> None:
-    first = tmp_path / "First.cbz"
-    second = tmp_path / "Second.cbz"
-    make_cbz(first)
-    make_cbz(second)
-    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
-
-    with caplog.at_level("INFO", logger="archive_manager.services.comic_inspection"):
-        response = client.post(
-            "/api/comics/inspect-mapped",
-            json={"paths": [first.name, second.name]},
-        )
-
-    assert response.status_code == 200
-    assert all(item["ok"] for item in response.json()["results"])
-    assert "Mapped comic inspection started:" in caplog.text
-    assert "Mapped comic inspection item started:" in caplog.text
-    assert "item=1/2 path=First.cbz" in caplog.text
-    assert "item=2/2 path=Second.cbz" in caplog.text
-    assert caplog.text.count("outcome=success") == 2
-    assert "Mapped comic inspection finished:" in caplog.text
-    assert "total=2 succeeded=2 failed=0" in caplog.text
-
-
 def _use_test_settings(tmp_path: Path, monkeypatch, *, auto_repair: bool = False) -> None:
     monkeypatch.setattr(settings_store, "db_path", tmp_path / "settings.sqlite3")
     settings_store._initialize()

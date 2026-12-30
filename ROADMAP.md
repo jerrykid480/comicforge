@@ -540,9 +540,4 @@ Show the green pending-change dot on **Technical & Pages** when a cover replacem
 
 ## Inspection activity feedback
 
-**Implemented and merged in PR #555.** Show a visible animated status in the mapped file picker while opening selected archives or inspecting a directory. The shared workspace also displays it when a comic is opened directly by double-click and the picker closes. Reuse the existing inspection state and request lifecycle. Do not display fabricated percentage progress; the API currently returns inspection results as a completed response. Respect reduced-motion preferences and verify both file and directory workflows with delayed browser-test responses.
-
-
-## Temporary mapped-comic inspection diagnostics
-
-**Temporary diagnostic only.** Add backend log records for mapped inspection request start, each comic start/completion, and final totals/duration so the owner can test whether an accepted synchronous inspection batch continues after closing or refreshing the browser. No cancellation, background-job, or API behavior changes are included. Remove the diagnostic and its test after the experiment is complete.
+**Implemented in the current follow-up PR, pending CI verification.** Show a visible animated status in the mapped file picker while opening selected archives or inspecting a directory. The shared workspace also displays it when a comic is opened directly by double-click and the picker closes. Reuse the existing inspection state and request lifecycle. Do not display fabricated percentage progress; the API currently returns inspection results as a completed response. Respect reduced-motion preferences and verify both file and directory workflows with delayed browser-test responses.
