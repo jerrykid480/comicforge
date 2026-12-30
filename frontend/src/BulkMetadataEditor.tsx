@@ -5,14 +5,13 @@ import StartButton from "./components/actions/StartButton";
 import { CheckCircle2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { runBatch } from "./shared/batchProcessing";
-import type { ComicInspection as Inspection } from "./shared/comicTypes";
 
-type BulkFile = { path: string; archiveType: string; metadata: Record<string, unknown> };
+type BulkFile = { id: string; path: string; archiveType: string; metadata: Record<string, unknown> };
 type Props = {
   files: BulkFile[];
   embedded?: boolean;
   onClose: () => void;
-  onSaved: (originalPath: string, inspection: Inspection, savedPath?: string) => void | Promise<void>;
+  onApplyChanges: (recordId: string, updates: Record<string, unknown>) => Promise<{ xmlAction: string; writeMethod: string; writePriority: string }>;
   onOperationBusyChange?: (operationId: string, busy: boolean) => void;
   startRequest?: number;
   onStartAvailabilityChange?: (disabled: boolean) => void;
@@ -20,7 +19,7 @@ type Props = {
 
 
 
-export default function BulkMetadataEditor({ files, embedded = false, onClose, onSaved, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: Props) {
+export default function BulkMetadataEditor({ files, embedded = false, onClose, onApplyChanges, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const fieldGroups = metadataContract?.bulk_groups ?? [];
   const { startActivity, updateActivity, finishActivity } = useActivity();
@@ -66,28 +65,12 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
     const activityId = startActivity("Bulk Edit", `Preparing to update ${files.length} comics`);
     try {
     const outcomes = await runBatch(files, async (file) => {
-      const completeUpdates: Record<string, unknown> = Object.fromEntries(
-        metadataContract.fields
-          .filter((field) => !field.read_only_extension)
-          .map((field) => [field.field, file.metadata[field.field] ?? null]),
-      );
-      completeUpdates.pages = Array.isArray(file.metadata.pages) ? file.metadata.pages : null;
-      Object.assign(completeUpdates, selectedUpdates);
-      const response = await fetch("/api/comics/save-metadata", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: file.path, updates: completeUpdates }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail ?? "Unable to save metadata.");
-      const savedPath = (payload.path as string | undefined) ?? file.path;
-      if (!payload.inspection) throw new Error("Metadata was saved, but the API did not return the updated inspection.");
-      await onSaved(file.path, payload.inspection as Inspection, savedPath);
+      const result = await onApplyChanges(file.id, selectedUpdates);
       return {
         warning: undefined as string | undefined,
-        xmlAction: String(payload.xml_action ?? "updated"),
-        writeMethod: String(payload.write_method ?? "Not reported"),
-        writePriority: String(payload.write_priority ?? "Not reported"),
+        xmlAction: result.xmlAction,
+        writeMethod: result.writeMethod,
+        writePriority: result.writePriority,
       };
     }, (completed, current) => {
       const latest = current[current.length - 1];
