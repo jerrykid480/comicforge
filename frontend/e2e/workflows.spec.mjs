@@ -1123,6 +1123,11 @@ test("Bulk Edit exposes Official Series and sends it in the metadata update", as
     request.method === "POST" && request.pathname === "/api/comics/save-metadata"
       && request.body?.updates?.official_series === "Batman Official"
   )).toBe(true);
+  const save = state.requests.find((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+  );
+  expect(save.body.updates.series).toBe("Batman");
+  expect(save.body.updates.writer).toBeNull();
 });
 
 test("Bulk Edit locks workspace navigation during its archive writes", async ({ page }) => {
