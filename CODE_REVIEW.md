@@ -1111,3 +1111,12 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 **Correction:** Register selected Dry Run proposal values immediately in the same path-keyed pending metadata map used by manual Edit drafts. Merge with any existing draft and preserve page/cover state. The Metadata Editor merges partial pending drafts over the inspected baseline, so the existing field comparison continues to mark newly populated fields green and replacements amber. Identify state remains for match context and per-field Use match controls, not as a second pending-status source. The Auto Run `Changes` label remains scoped to Auto Run.
 
 **Regression coverage:** The Dry Run browser workflow now checks the comic row's pending highlight immediately after returning to Edit and without requiring another click on the comic, verifies the Auto Run label is absent, and checks amber replacement and green new-value field classes. The regression also rejects the Dry Run proposal, switches comics, and returns to verify the proposal stays cleared while the unrelated manual draft remains. Existing per-field toggle retention assertions remain in place. CI also exposed a race in the existing Settings persistence test: it checked the mock settings object immediately after reload instead of waiting for the application to finish loading. The regression now waits for the post-reload settings request and the UI's Saved state before asserting the restored values.
+
+
+## Official Series collapsed-field status indicator
+
+**Root cause:** The Series row's pencil control opened the separate `official_series` field but had a fixed neutral color. The field input already used `valueClass("official_series")`, so a pending change could be correctly marked green or amber only after expanding the field.
+
+**Correction:** Apply that same field classification to the pencil button and add matching green/amber icon and hover styles. No new state or comparison logic is introduced.
+
+**Regression coverage:** Browser coverage checks the pencil's neutral appearance when Official Series is unchanged and green appearance after filling an originally empty field. The existing Official Series save workflow checks amber appearance after replacing an existing value.

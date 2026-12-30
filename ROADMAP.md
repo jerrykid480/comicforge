@@ -392,3 +392,8 @@ The formatter opened inside the Rename workspace is temporary and applies only t
 ## Unified pending metadata changes, 2026-12-30
 
 Edit and Auto Run Dry Run use the same per-comic pending metadata record. A Dry Run proposal is registered immediately, so its row highlight is present on return to Edit without opening the comic. Manual edits and selected proposal values are merged while preserving unrelated draft values. Field-level green and amber coloring continues to compare proposed values with the original metadata. The Auto Run `Changes` label remains exclusive to that workspace.
+
+
+## Official Series pending-change indicator
+
+The collapsed Official Series editor's pencil icon uses the field's existing pending-value classification. New values appear green and replacements appear amber, matching the field text when expanded. This keeps changes discoverable when Official Series is hidden by default.

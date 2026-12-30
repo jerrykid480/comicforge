@@ -330,6 +330,10 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-title-search-preference { display:inline-flex; margin-left:5px; vertical-align:middle; }
 .metadata-title-search-preference .comicvine-search-preference-trigger { display:inline-flex; width:14px; min-width:14px; height:14px; min-height:14px; align-items:center; justify-content:center; padding:0; border:0; border-radius:3px; color:#aab7ca; background:transparent; cursor:pointer; }
 .metadata-title-search-preference .comicvine-search-preference-trigger:hover { color:#f0b183; background:#d9773518; }
+.metadata-title-search-preference .comicvine-search-preference-trigger.metadata-value-new { color:#299d62; }
+.metadata-title-search-preference .comicvine-search-preference-trigger.metadata-value-replaced { color:#c58a32; }
+.metadata-title-search-preference .comicvine-search-preference-trigger.metadata-value-new:hover { color:#299d62; background:#299d6218; }
+.metadata-title-search-preference .comicvine-search-preference-trigger.metadata-value-replaced:hover { color:#c58a32; background:#c58a3218; }
 .metadata-title-search-preference .comicvine-search-preference-popover { top:100%; left:0; }
 .comicvine-search-preference-popover { position:absolute; top:100%; left:0; z-index:40; display:flex; min-width:174px; flex-direction:column; gap:6px; padding:10px 12px; border:1px solid #43536d; border-radius:8px; background:#111b2d; box-shadow:0 8px 24px rgba(0,0,0,.35); opacity:0; visibility:hidden; pointer-events:none; transform:translateY(-4px); transition:opacity .12s ease,transform .12s ease,visibility .12s ease; }
 .comicvine-search-preference.is-open .comicvine-search-preference-popover { opacity:1; visibility:visible; pointer-events:auto; transform:translateY(0); }
