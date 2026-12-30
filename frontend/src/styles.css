@@ -292,6 +292,20 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .picker-location strong { color: #dce4ef; font-weight: 500; }
 .picker-toolbar { display: flex; justify-content: space-between; gap: 10px; padding: 0 28px 12px; }
 .picker-list { max-height: min(440px, 48vh); min-height: 180px; padding: 0 28px; overflow-y: auto; border-top: 1px solid #29364d; border-bottom: 1px solid #29364d; }
+.inspection-loading { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 11px; padding: 24px 12px; text-align: center; }
+.inspection-loading-art { position: relative; width: 58px; height: 58px; display: grid; place-items: center; color: #e8a36e; }
+.inspection-loading-spinner { position: absolute; inset: 0; border: 3px solid #293b55; border-top-color: #d97735; border-radius: 50%; animation: inspection-loading-spin .9s linear infinite; }
+.inspection-loading > strong { color: #e2e8f0; font-size: calc(14px * var(--font-scale)); }
+.inspection-loading > span { max-width: 360px; color: #aab8cc; font-size: calc(12px * var(--font-scale)); line-height: 1.5; }
+.inspection-loading-progress { width: min(190px, 70%); height: 4px; overflow: hidden; border-radius: 4px; background: #293b55; }
+.inspection-loading-progress > span { display: block; width: 38%; height: 100%; border-radius: inherit; background: #d97735; animation: inspection-loading-progress 1.5s ease-in-out infinite; }
+@keyframes inspection-loading-spin { to { transform: rotate(360deg); } }
+@keyframes inspection-loading-progress { 0% { transform: translateX(-110%); } 100% { transform: translateX(290%); } }
+@media (prefers-reduced-motion: reduce) {
+  .inspection-loading-spinner, .inspection-loading-progress > span { animation: none; }
+  .inspection-loading-spinner { border-top-color: #d97735; border-right-color: #d97735; }
+  .inspection-loading-progress > span { width: 100%; transform: none; }
+}
 .picker-list .file-row { min-height: 46px; }
 .picker-list .selectable-file-row { cursor: pointer; }
 .picker-list .selectable-file-row:hover { background: rgba(120, 150, 190, 0.10); }
