@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { summarizeAutomaticMigrations } = require("../.test-build/metadataMigrationActivity.js");
+const { summarizeAutomaticMigrations, legacyMetadataMigrationMessage } = require("../.test-build/metadataMigrationActivity.js");
 
 test("summarizes one automatic legacy metadata migration", () => {
   assert.deepEqual(
@@ -52,4 +52,24 @@ test("ignores failed inspections and comics without automatic changes", () => {
     { path: "unchanged.cbz", ok: true, inspection: { repairs_applied: [] } },
     { path: "no-result.cbz", ok: true },
   ]), null);
+});
+
+
+test("legacy migration notice names the source format and explains MetronInfo retention", () => {
+  assert.equal(
+    legacyMetadataMigrationMessage(["MetronInfo"]),
+    "Embedded metadata from MetronInfo was moved into the current ComicInfo.xml standard. The metadata was preserved. The MetronInfo file was retained in the archive.",
+  );
+  assert.equal(
+    legacyMetadataMigrationMessage(["CoMet", "ACBF"]),
+    "Embedded metadata from CoMet and ACBF was moved into the current ComicInfo.xml standard. The metadata was preserved.",
+  );
+  assert.equal(
+    legacyMetadataMigrationMessage(["ComicBookInfo", "MetronInfo", "CoMet"]),
+    "Embedded metadata from ComicBookInfo, MetronInfo, and CoMet was moved into the current ComicInfo.xml standard. The metadata was preserved. The MetronInfo file was retained in the archive.",
+  );
+  assert.equal(
+    legacyMetadataMigrationMessage(),
+    "Embedded metadata was moved from its older storage container into the current ComicInfo.xml standard. The metadata was preserved.",
+  );
 });

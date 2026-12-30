@@ -696,3 +696,8 @@ The follow-up adds a short-landscape density rule for desktop-width viewports at
 ## File and directory inspection activity indicator
 
 The mapped file picker now displays an animated, accessible activity indicator in its listing area while selected comics or a directory are being inspected. When a comic is opened by double-click, the same indicator appears in the workspace while the picker is closed. It uses the existing `inspecting` operation state, so file selection and directory discovery/inspection stay synchronized with the existing request lifecycle. The indicator reports activity without inventing a percentage or item count because the inspection API does not currently expose incremental progress. Reduced-motion preferences disable the animations while retaining a clear static busy state. Browser regression coverage delays the inspection endpoints and verifies the indicator appears for both workflows and clears when inspection completes.
+
+
+## Legacy metadata migration source notice
+
+PR #558 adds source-aware wording to the successful legacy metadata migration notice. CI verification is pending. The notice identifies the source format or formats. When MetronInfo is one of the sources, the notice additionally states that the MetronInfo file was retained in the archive. Backend migration results expose a dedicated ordered `source_formats` list, separate from `removed_formats`; this preserves the distinction between imported and removed formats. Regression coverage includes individual formats, mixed sources, MetronInfo retention, and non-MetronInfo wording.

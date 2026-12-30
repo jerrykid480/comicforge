@@ -555,6 +555,13 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
                 name for name, (kind, _) in legacy_members.items()
                 if kind != "metroninfo"
             }
+            source_kinds = {kind for kind, _ in legacy_members.values()}
+            source_formats = (
+                (["ComicBookInfo"] if has_comicbookinfo else [])
+                + (["MetronInfo"] if "metroninfo" in source_kinds else [])
+                + (["CoMet"] if "comet" in source_kinds else [])
+                + (["ACBF"] if "acbf" in source_kinds else [])
+            )
             removed_formats = sorted(
                 {kind for kind, _ in legacy_members.values() if kind != "metroninfo"}
                 | ({"ComicBookInfo"} if has_comicbookinfo else set())
@@ -564,6 +571,7 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
                     "migrated": False,
                     "needs_repair": True,
                     "duplicate_comicinfo": duplicate_comicinfo,
+                    "source_formats": source_formats,
                     "removed_formats": removed_formats,
                     "metadata": merged,
                 }
@@ -611,6 +619,7 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
         _install_staged_archive(temporary, source)
         return {
             "migrated": True,
+            "source_formats": source_formats,
             "removed_formats": removed_formats,
             "metadata": inspection.get("metadata") or {},
         }

@@ -541,3 +541,8 @@ Show the green pending-change dot on **Technical & Pages** when a cover replacem
 ## Inspection activity feedback
 
 **Implemented in the current follow-up PR, pending CI verification.** Show a visible animated status in the mapped file picker while opening selected archives or inspecting a directory. The shared workspace also displays it when a comic is opened directly by double-click and the picker closes. Reuse the existing inspection state and request lifecycle. Do not display fabricated percentage progress; the API currently returns inspection results as a completed response. Respect reduced-motion preferences and verify both file and directory workflows with delayed browser-test responses.
+
+
+## Legacy metadata migration source notice
+
+**Implemented in PR, pending CI verification.** The migration success notice identifies all recognized source formats and states explicitly that the MetronInfo file remains in the archive when applicable. Keep `source_formats` separate from `removed_formats`, because MetronInfo is retained while its metadata is imported. Backend, frontend unit, and browser regression coverage covers individual formats and mixed-source archives.

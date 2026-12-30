@@ -17,7 +17,7 @@ import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./s
 import { useAppContract } from "./shared/appContract";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { applyComicEdit, buildComicSavePayload, compareComicRecord, createComicRecord, rebaseComicRecord, updateComicRecordPath, type ComicRecord } from "./shared/comicRecord";
-import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
+import { legacyMetadataMigrationMessage, summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 
 
 type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
@@ -2584,7 +2584,7 @@ function AppContent() {
                   {activeResult.inspection.repairs_applied?.length ? <div className="inspection-repair-notice" role="status">
                 <strong>Metadata migration completed</strong>
                 <span>{activeResult.inspection.repairs_applied.includes("legacy_metadata")
-                  ? "Embedded metadata was moved from its older storage container into the current ComicInfo.xml standard. The metadata was preserved."
+                  ? legacyMetadataMigrationMessage(activeResult.inspection.legacy_metadata_migration?.source_formats)
                   : "Duplicate ComicInfo.xml entries were normalized, keeping the newest embedded metadata."}</span>
               </div> : null}
               <div className="comic-summary-layout">

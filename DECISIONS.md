@@ -430,3 +430,8 @@ On desktop-width viewports with a short height (600 CSS pixels or less), compact
 ## File and directory inspection activity feedback, 2026-12-30
 
 When the user opens selected archives or a mapped directory, show an animated activity indicator in the file picker's listing area while inspection is in progress. When a file is opened directly by double-click and the picker closes, show the same indicator in the workspace. Use the existing `inspecting` state rather than adding parallel progress state. Use distinct wording for selected-file inspection and directory discovery/inspection. The indicator is indeterminate: do not invent percentages or counts because the current inspection API does not report incremental progress. Keep the existing picker button's Inspecting label, expose the activity with an accessible status and busy state, and honor reduced-motion preferences.
+
+
+## Legacy metadata migration source notice, 2026-12-30
+
+Report the detected legacy source formats in the successful migration notice. Source provenance is distinct from the removal inventory: ComicBookInfo, CoMet, and ACBF are removed after migration, while MetronInfo is imported into ComicInfo.xml and retained in the archive. The notice names all detected source formats and adds a MetronInfo retention sentence only when MetronInfo was among them. Do not infer source formats from `removed_formats`, because that list intentionally excludes retained MetronInfo.
