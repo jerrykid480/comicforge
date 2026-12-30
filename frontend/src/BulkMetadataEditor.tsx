@@ -7,7 +7,7 @@ import { useMetadataFieldContract } from "./shared/metadataContract";
 import { runBatch } from "./shared/batchProcessing";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 
-type BulkFile = { path: string; archiveType: string };
+type BulkFile = { path: string; archiveType: string; metadata: Record<string, unknown> };
 type Props = {
   files: BulkFile[];
   embedded?: boolean;
@@ -62,14 +62,21 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
     setProgress(0);
     setResults([]);
     setFinished(false);
-    const updates = Object.fromEntries([...selectedFields].map((field) => [field, values[field] ?? ""]));
+    const selectedUpdates = Object.fromEntries([...selectedFields].map((field) => [field, values[field] ?? ""]));
     const activityId = startActivity("Bulk Edit", `Preparing to update ${files.length} comics`);
     try {
     const outcomes = await runBatch(files, async (file) => {
+      const completeUpdates: Record<string, unknown> = Object.fromEntries(
+        (metadataContract?.fields ?? [])
+          .filter((field) => !field.read_only_extension)
+          .map((field) => [field.field, file.metadata[field.field] ?? null]),
+      );
+      if (Array.isArray(file.metadata.pages)) completeUpdates.pages = file.metadata.pages;
+      Object.assign(completeUpdates, selectedUpdates);
       const response = await fetch("/api/comics/save-metadata", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: file.path, updates }),
+        body: JSON.stringify({ path: file.path, updates: completeUpdates }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save metadata.");
