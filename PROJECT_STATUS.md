@@ -40,7 +40,7 @@
 
 **Production redesign migration, Phase 6 final control audit and reusable Back:** Complete in merged PR #443 (`53e36b23ec09005bd5280d33813d82cc559690c1`). Post-merge Application CI run #2119 passed all 12 jobs. PR #442's CI-gate correction is merged as `f11e6b4b4087a60585cf31a4f34651375c81c44b`; post-merge Application CI run #2117 passed all 12 jobs. The control mapping is recorded in `docs/REDESIGN_CONTROL_AUDIT.md`. `createMenuContextHistory` now provides generic prior-context navigation for the canonical Back action and mobile browser Back. Production controls reuse existing frontend handlers and backend APIs; no backend/API/schema change was required. Retired production Actions/toolbar paths and duplicate mobile tool overlays are removed. The standalone prototype remains demo-only.
 
-**ComicInfo XML clean reconstruction:** Completed in merged PR #410 (`d3b260c53efa343441df50e2e82633d839fb0c66`). Legacy XML is parsed into normalized values, requested changes are applied, and a completely new canonical XML tree is serialized. Source elements, attributes, nested markup, and ordering are not reused. Supported metadata, including ComicForge `OfficialSeries` and page metadata, is retained; unsupported fields are discarded. Output is validated against the pinned ComicInfo v2.0 schema. Regression coverage includes legacy casing, source-structure removal, page normalization, and duplicate recognized fields. The owner confirmed the reported save error is fixed.
+**ComicInfo XML clean reconstruction:** The canonical serializer was introduced in merged PR #410. The 2026-12-29 source-of-truth correction supersedes its earlier save behavior: inspection and enabled legacy migration normalize old metadata into the editor fields, then normal saves serialize the complete current editor state without reading or merging source XML. This includes hidden fields, inactive tabs, explicitly cleared values, Save All, Auto Run, Bulk Edit, CBR conversion, and cover replacement. The serializer writes canonical ComicInfo v2.0 output and retains the supported ComicForge `OfficialSeries` extension. Implementation and regression verification are in progress in PR #530.
 
 **Rename filename editing and Official Series copy control:** Completed in merged PR #402 (`d4173631222ca344e14c0fe4c036a41083d0fe55`). Rename preview rows support per-comic filename-stem edits, retain the source archive extension, preserve edits through refresh/apply, and revalidate on the backend. The saved filename format is unchanged. The Series-to-Official-Series copy icon appears beside the Series edit pencil only while the Official Series editor is expanded.
 
@@ -389,6 +389,20 @@ CI branch-protection compatibility is preserved: aggregate required checks keep 
 
 A user-reported CBZ metadata save failed because a retained legacy `<writer>` element was case-insensitively recognized but not rewritten to the schema-required `<Writer>`. Merged PR #410 corrects the underlying design: the serializer reads normalized values and builds a fresh canonical XML tree, including normalized page elements and attributes. Regression coverage includes legacy field and page-attribute casing, source-only structure removal, and duplicate detection. The owner confirmed the reported error is fixed.
 
+
+
+## Metadata save source-of-truth correction, 2026-12-29
+
+The normal save path must use the complete metadata state already held by the website fields. The previous save service re-inspected the source archive and merged its embedded metadata with the submitted changes. The CBZ writer and CBR conversion paths also parsed the old ComicInfo.xml before constructing replacement XML. This could restore values that a user had deliberately cleared and allowed duplicate legacy fields to block an otherwise valid save.
+
+The corrected design separates the lifecycle:
+- Inspection and enabled legacy migration may read the original ComicInfo.xml and supported legacy metadata formats. Their normalized values populate the editor metadata state.
+- Individual Edit, Save All, Auto Run, and Bulk Edit submit complete field state, including hidden fields and values in inactive tabs.
+- The serializer accepts metadata values only. It does not accept source XML bytes, merge old values, or restore cleared fields.
+- CBZ saves, CBR-to-CBZ conversion, and cover replacement all write from the same complete metadata state. Existing ComicInfo.xml entries are removed or replaced without reading their contents.
+- Post-write verification may read the newly generated XML. This is output validation, not a source of metadata.
+
+Regression coverage includes duplicate legacy Writer elements, clearing a previously populated field, hidden/unchanged field retention, and preserving inspection-time legacy migration. Implementation and CI verification are in progress in the current PR.
 
 ## Bulk Edit close control, 2026-12-27
 

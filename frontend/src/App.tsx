@@ -15,6 +15,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 import { useAppContract } from "./shared/appContract";
+import { useMetadataFieldContract } from "./shared/metadataContract";
 import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 
 
@@ -57,6 +58,7 @@ function formatSize(bytes = 0) {
 
 function AppContent() {
   const { contract: applicationContract } = useAppContract();
+  const { contract: metadataFieldContract } = useMetadataFieldContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches);
@@ -238,6 +240,7 @@ function AppContent() {
   const [renameJobIssuePadding, setRenameJobIssuePadding] = useState(String(applicationContract.rename.default_issue_padding));
   const [renameJobVolumePadding, setRenameJobVolumePadding] = useState(String(applicationContract.rename.default_volume_padding));
   const [renameSettingsLoaded, setRenameSettingsLoaded] = useState(false);
+  const [renameSettingsAutosaveReady, setRenameSettingsAutosaveReady] = useState(false);
   useEffect(() => {
     if (renameSettingsLoaded) return;
     setRenameFormat(applicationContract.rename.default_format);
@@ -650,6 +653,23 @@ function AppContent() {
     });
   }, []);
 
+  function completePendingMetadata(path: string, pending: PendingMetadataDraft): Record<string, unknown> {
+    if (!metadataFieldContract) throw new Error("Metadata field definitions are still loading.");
+    const baseline = results.find((item) => item.path === path)?.inspection?.metadata ?? {};
+    const complete = Object.fromEntries(
+      (metadataFieldContract?.fields ?? [])
+        .filter((field) => !field.read_only_extension)
+        .map((field) => [
+          field.field,
+          pending.draft[field.field] ?? baseline[field.field] ?? null,
+        ]),
+    ) as Record<string, unknown>;
+    complete.pages = pending.pagesTouched || Array.isArray(baseline.pages)
+      ? pending.pages ?? baseline.pages ?? []
+      : null;
+    return complete;
+  }
+
   async function saveAllPendingMetadata() {
     if (savingAllPending || pendingMetadataCount < 1) return false;
     setSavingAllPending(true);
@@ -668,7 +688,7 @@ function AppContent() {
           const response = await fetch("/api/comics/save-metadata", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ path, updates: pending.updates, series_year: pending.seriesYear }),
+            body: JSON.stringify({ path, updates: completePendingMetadata(path, pending), series_year: pending.seriesYear }),
           });
           const payload = await response.json();
           if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
@@ -734,7 +754,7 @@ function AppContent() {
       const response = await fetch("/api/comics/save-metadata", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path, updates: pending.updates, series_year: pending.seriesYear }),
+        body: JSON.stringify({ path, updates: completePendingMetadata(path, pending), series_year: pending.seriesYear }),
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
@@ -1544,7 +1564,11 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    if (!renameSettingsLoaded) return;
+    if (renameSettingsLoaded) setRenameSettingsAutosaveReady(true);
+  }, [renameSettingsLoaded]);
+
+  useEffect(() => {
+    if (!renameSettingsLoaded || !renameSettingsAutosaveReady) return;
     setRenameSettingsStatus("saving");
     const timeout = window.setTimeout(async () => {
       try {
@@ -1567,7 +1591,7 @@ function AppContent() {
       }
     }, 500);
     return () => window.clearTimeout(timeout);
-  }, [renameFormat, issuePadding, volumePadding, resultLayout, renameSettingsLoaded]);
+  }, [renameFormat, issuePadding, volumePadding, resultLayout, renameSettingsLoaded, renameSettingsAutosaveReady]);
 
   const renameJobInitializedRef = useRef(false);
   useEffect(() => {
@@ -2747,10 +2771,19 @@ function AppContent() {
         /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > maxBulkComicItems ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > maxBulkComicItems ? `All bulk comic actions support up to ${maxBulkComicItems} comics at a time. Reduce the selection to continue.` : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
         <BulkMetadataEditor
           embedded
-          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => ({
-            path: item.path,
-            archiveType: item.inspection!.archive_type,
-          }))}
+          files={results.filter((item) => item.ok && item.inspection && bulkSelection.has(item.path)).map((item) => {
+            const baseline = item.inspection!.metadata ?? {};
+            const pending = pendingMetadataChanges[item.path];
+            return {
+              path: item.path,
+              archiveType: item.inspection!.archive_type,
+              metadata: {
+                ...baseline,
+                ...(pending?.draft ?? {}),
+                pages: pending?.pages ?? baseline.pages ?? null,
+              },
+            };
+          })}
           onClose={() => { setBulkEditOpen(false); returnToEditWorkspace(); }}
           startRequest={workspaceStartRequest}
           onStartAvailabilityChange={setWorkspaceStartDisabled}

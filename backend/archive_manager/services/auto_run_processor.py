@@ -15,6 +15,7 @@ from archive_manager.services.identification_workflow import (
     build_identified_metadata, resolve_cross_volume_identification, select_issue, select_series,
 )
 from archive_manager.services.metadata_comparison import build_metadata_updates, compare_metadata
+from archive_manager.services.metadata_contract import FIELD_TAGS
 from archive_manager.services.metadata_save import save_comic_metadata, archive_write_lock
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.file_fingerprint import file_fingerprint
@@ -211,8 +212,15 @@ def _process_auto_run_item(
             return {"status": "failed", "error": "The comic changed while Auto Run was identifying it. No changes were made.",
                     "result": {"activity": activity}}
         log("Saving metadata to the comic archive.")
+        complete_metadata: dict[str, object | None] = {
+            field: baseline.get(field) for field in FIELD_TAGS
+        }
+        complete_metadata.update({
+            field: value for field, value in updates.items() if field in FIELD_TAGS
+        })
+        complete_metadata["pages"] = baseline.get("pages")
         try:
-            saved = save_comic_metadata(path, updates, proposed_series_year)
+            saved = save_comic_metadata(path, complete_metadata, proposed_series_year)
         except ApplicationError:
             raise
     if not saved.get("inspection"):

@@ -54,6 +54,11 @@
 
 # ComicForge Roadmap
 
+## Metadata save source-of-truth correction, 2026-12-29
+
+**Owner-approved, implementation in progress.** Inspection and enabled legacy conversion populate the website metadata fields from existing ComicInfo.xml and supported legacy formats. After that point, the complete editor field state is authoritative. Normal saves must not parse, merge, or fall back to old ComicInfo.xml values. The value-only serializer rebuilds a new canonical document and omits cleared fields. This applies to individual Edit, Save All, Auto Run, Bulk Edit, CBZ saves, CBR-to-CBZ conversion, and cover replacement. Legacy migration remains an inspection-time operation and continues to normalize existing values before the editor state is populated. Regression coverage and CI verification are in progress in PR #530.
+
+
 ## ComicVine request scheduling
 
 **Status: Complete in merged PR #403.** A durable per-credential, per-resource rolling request budget uses the ComicTagger-observed custom-key windows of 10 requests per 10 seconds and 200 per hour. The burst value is not an official ComicVine guarantee. Reservations persist in the application database, cache/coalescing semantics and provider backoff remain intact, and wait states appear in Manual Identify and Auto Run. Regression coverage validates concurrency, restart persistence, endpoint normalization, independent credential/resource budgets, cache behavior, and failed requests. PR and post-merge Application CI passed all seven jobs. This work remains separate from cover hashing and Auto Run concurrency optimization.

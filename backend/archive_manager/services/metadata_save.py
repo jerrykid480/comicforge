@@ -11,6 +11,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
 
+import rarfile
+
 from archive_manager.services.application_errors import ApplicationError
 
 from archive_manager.services.archive_transaction import ArchiveInstallError, install_staged_archive
@@ -26,8 +28,9 @@ from archive_manager.services.cbz_writer import (
 from archive_manager.services.archive_entries import comicinfo_entries
 from archive_manager.services.comicvine_notes import extract_comicvine_volume_ids
 from archive_manager.services.identification_history import record_confirmation
-from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbz, inspect_cbr
-from archive_manager.services.comicinfo_xml import FIELD_TAGS, MAX_COMICINFO_BYTES, read_comicinfo_xml
+from archive_manager.services.archive_inspector import inspect_cbz
+from archive_manager.services.comicinfo_xml import MAX_COMICINFO_BYTES, read_comicinfo_xml
+from archive_manager.services.metadata_contract import FIELD_TAGS
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 
 _ARCHIVE_WRITE_LOCK = threading.RLock()
@@ -60,19 +63,31 @@ def _verify_embedded_metadata(
         raise CBZWriteError(f"Unable to verify embedded ComicInfo.xml: {exc}") from exc
 
     for field, expected in updates.items():
-        if expected is None:
-            continue
         actual_value = actual.get(field)
-        if isinstance(expected, str) and not expected.strip():
+        if expected is None or (isinstance(expected, str) and not expected.strip()):
             if actual_value not in (None, ""):
                 raise CBZWriteError(f"Saved ComicInfo.xml did not clear the {field} field")
             continue
         if isinstance(expected, list):
+            if field == "pages" and not expected and actual_value is None:
+                continue
             if actual_value != expected:
                 raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
             continue
         if str(actual_value or "").strip() != str(expected).strip():
             raise CBZWriteError(f"Saved ComicInfo.xml does not contain the expected {field} value")
+
+
+def _archive_has_comicinfo(path: Path) -> bool:
+    """Check archive directory records without opening any ComicInfo.xml payload."""
+    try:
+        if path.suffix.casefold() == ".cbz":
+            with zipfile.ZipFile(path, "r") as archive:
+                return bool(comicinfo_entries(archive.infolist()))
+        with rarfile.RarFile(path, mode="r", errors="strict") as archive:
+            return bool(comicinfo_entries(archive.infolist()))
+    except Exception as exc:
+        raise ApplicationError(status_code=422, detail=f"Unable to read comic archive entries: {exc}") from exc
 
 
 @contextmanager
@@ -82,7 +97,7 @@ def archive_write_lock():
         yield
 
 
-def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], series_year: str | None = None, progress_callback: Callable[[int, int], None] | None = None, replace_cover: bool = False, replacement_cover: bytes | None = None) -> dict[str, Any]:
+def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], series_year: str | None = None, progress_callback: Callable[[int, int], None] | None = None, replace_cover: bool = False, replacement_cover: bytes | None = None, cover_entry: str | None = None) -> dict[str, Any]:
     """Safely stage, validate, and install metadata for one mapped comic."""
     comic_path = safe_mapped_path(relative_path)
     if not comic_path.is_file() or comic_path.suffix.casefold() not in {".cbz", ".cbr"}:
@@ -97,34 +112,18 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             status_code=409,
             detail="A CBZ with this filename already exists. Rename or move it before converting this CBR.",
         )
-    # Read the current archive metadata before staging. Filename-derived values
-    # are useful defaults when XML is absent or incomplete, while explicit
-    # editor updates always take precedence over those defaults.
-    try:
-        with comic_path.open("rb") as source_stream:
-            source_inspection = (
-                inspect_cbr(source_stream, comic_path.name)
-                if converting_cbr else inspect_cbz(source_stream, comic_path.name)
-            )
-    except ArchiveInspectionError as exc:
-        raise ApplicationError(status_code=422, detail=str(exc)) from exc
-    had_comicinfo_xml = source_inspection.get("metadata_source") == "ComicInfo.xml"
-    if replace_cover and (not replacement_cover or not source_inspection.get("cover_entry")):
-        raise ApplicationError(status_code=422, detail="A valid replacement image and identifiable existing cover are required.")
-    complete_updates: dict[str, object | None] = {}
-    for field, value in (source_inspection.get("metadata") or {}).items():
-        if (
-            (field in FIELD_TAGS or field == "pages")
-            and value is not None
-            and not (isinstance(value, str) and not value.strip())
-        ):
-            complete_updates[field] = value
-    for field, value in updates.items():
-        if value is not None:
-            complete_updates[field] = value
-    if not complete_updates:
-        raise ApplicationError(status_code=400, detail="No populated metadata fields are available to save")
-    updates = complete_updates
+    # Only inspect archive directory records here. Metadata values must arrive
+    # from the already-loaded editor state, never from the source ComicInfo.xml.
+    had_comicinfo_xml = _archive_has_comicinfo(comic_path)
+    required_fields = set(FIELD_TAGS) | {"pages"}
+    missing_fields = sorted(required_fields.difference(updates))
+    if missing_fields:
+        raise ApplicationError(
+            status_code=422,
+            detail="Complete editor metadata is required. Missing fields: " + ", ".join(missing_fields),
+        )
+    if replace_cover and (not replacement_cover or not cover_entry):
+        raise ApplicationError(status_code=422, detail="A valid replacement image and selected cover entry are required.")
 
     descriptor, temporary_name = tempfile.mkstemp(
         prefix=".archive-manager-update-", suffix=".cbz", dir=comic_path.parent,
@@ -150,7 +149,7 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             if replace_cover:
                 stage_cbz_cover_replacement(
                     comic_path, staged_path,
-                    str(source_inspection["cover_entry"]), replacement_cover or b"",
+                    cover_entry or "", replacement_cover or b"",
                     progress_callback=progress_callback,
                     updates=updates,
                 )
@@ -170,8 +169,9 @@ def _save_comic_metadata(relative_path: str, updates: dict[str, object | None], 
             try:
                 stage_cbz_cover_replacement(
                     staged_path, cover_stage_path,
-                    str(source_inspection["cover_entry"]), replacement_cover or b"",
+                    cover_entry or "", replacement_cover or b"",
                     progress_callback=progress_callback,
+                    updates=updates,
                 )
                 os.replace(cover_stage_path, staged_path)
             finally:
@@ -364,11 +364,13 @@ def save_comic_metadata(
     progress_callback: Callable[[int, int], None] | None = None,
     replace_cover: bool = False,
     replacement_cover: bytes | None = None,
+    cover_entry: str | None = None,
 ) -> dict[str, Any]:
     with archive_write_lock():
         return _save_comic_metadata(
             relative_path, updates, series_year, progress_callback,
             replace_cover=replace_cover, replacement_cover=replacement_cover,
+            cover_entry=cover_entry,
         )
 
 

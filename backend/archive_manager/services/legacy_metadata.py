@@ -21,7 +21,7 @@ from archive_manager.services.archive_entries import archive_member_path, comici
 from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
     read_comicinfo_xml,
-    update_comicinfo_xml,
+    serialize_comicinfo_xml,
 )
 from archive_manager.services.archive_inspector import inspect_cbz
 
@@ -547,9 +547,9 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
                 "page_count", "language", "format", "black_and_white", "manga",
                 "characters", "teams", "locations", "scan_information", "story_arc",
                 "series_group", "age_rating", "community_rating", "main_character_or_team",
-                "review",
+                "review", "official_series", "pages",
             }}
-            comicinfo_xml = update_comicinfo_xml(existing_xml, updates)
+            comicinfo_xml = serialize_comicinfo_xml(updates)
             # Keep MetronInfo as a useful, evolving source format after import.
             removed_names = {
                 name for name, (kind, _) in legacy_members.items()

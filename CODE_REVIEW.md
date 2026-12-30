@@ -12,9 +12,9 @@
 
 The reported CBZ save failure exposed a mismatch between the documented clean-save contract and the serializer implementation. The previous serializer parsed the source XML and mutated/reused recognized elements in place. It removed unsupported elements and attributes, but retained supported elements with their original tag spelling and nested structure. That allowed a legacy lowercase `<writer>` to reach the pinned v2.0 schema validator and fail.
 
-**Approved correction in PR #410:** Parse source XML into normalized metadata values, merge the requested field updates, then construct a new XML tree exclusively from the canonical metadata field contract and normalized page records. No source XML element objects, root attributes, child attributes, nested markup, or source ordering are reused. Preserve supported values, including the explicitly supported ComicForge `OfficialSeries` extension; discard unknown and read-only draft extensions as before. Validate the newly serialized document against the pinned v2.0 schema, with the existing narrow OfficialSeries validation exception.
+**Approved correction in PR #410:** This established canonical XML reconstruction and schema validation, but the save service still merged source archive metadata with submitted updates. The 2026-12-29 source-of-truth correction supersedes that merge behavior. Normal saving now serializes the complete editor state only; reading source XML remains limited to inspection and inspection-time legacy migration.
 
-Regression coverage verifies case-insensitive legacy fields, complete tree reconstruction, removal of source-only attributes/nested markup, retained page metadata with canonical attributes, and rejection of duplicate recognized fields. Full backend and application CI results are required before merge.
+PR #410 coverage verified case-insensitive legacy fields, canonical tree reconstruction, source-only structure removal, and page normalization; it also rejected duplicate recognized fields during save. The 2026-12-29 correction supersedes that last behavior: inspection resolves duplicate legacy values into the editor state, and the subsequent value-only save must not reject them. Full backend and application CI results are required before merge.
 
 ## Findings
 
@@ -833,7 +833,7 @@ The owner approved findings 1, 2, and 6 for focused implementation.
 
 ## Legacy ComicInfo XML save reconstruction
 
-A reported metadata-save failure showed that legacy lower-case elements such as `<writer>` were accepted by the case-insensitive reader but retained verbatim by the serializer. A capitalization-only normalization was initially added, then superseded by the approved architectural correction above: the serializer now parses values and constructs an entirely new XML tree. No source element objects, attributes, nested markup, or ordering are reused. Canonical page attributes are rebuilt from normalized page values, including case-insensitive legacy attribute names and validated boolean values. The pinned v2.0 XSD remains mandatory.
+A reported metadata-save failure showed that legacy lower-case elements such as `<writer>` were accepted by the case-insensitive reader but retained verbatim by the serializer. PR #410 corrected canonical casing and structure. The 2026-12-29 correction further separates inspection from saving: inspection and enabled legacy migration normalize source values into editor fields, while normal saves accept only complete metadata values and never parse or merge the old XML. Canonical page attributes are rebuilt from normalized page values, including case-insensitive legacy attribute names and validated boolean values. The pinned v2.0 XSD remains mandatory.
 
 
 ## Bulk Edit completion control
@@ -1120,3 +1120,24 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 **Correction:** Apply that same field classification to the pencil button and add matching green/amber icon and hover styles. No new state or comparison logic is introduced.
 
 **Regression coverage:** Browser coverage checks the pencil's neutral appearance when Official Series is unchanged and green appearance after filling an originally empty field. The existing Official Series save workflow checks amber appearance after replacing an existing value.
+
+## Settings preference hydration and autosave ordering, 2026-12-29
+
+**Root cause:** The Settings autosave effect could run on the same render that marked asynchronously loaded preferences as ready. The Playwright trace showed the reload GET correctly returned the newly saved rename format and padding, followed by a PUT containing the old defaults. That stale write overwrote the preferences after reload.
+
+**Correction:** Separate settings hydration from autosave readiness. The autosave effect remains disabled for the hydration render and starts only after the loaded values have committed to state. Subsequent user edits continue to use the existing debounced save behavior.
+
+**Regression coverage:** The existing Settings persistence browser workflow exercises format and padding changes, reloads the page, and verifies all values remain persisted. The failing trace was inspected to confirm the stale default PUT mechanism before changing the effect ordering.
+
+## ComicInfo save source-of-truth review, 2026-12-29
+
+**Root cause:** The clean XML serializer did not guarantee that the complete website field state was the only save input. `metadata_save.py` re-inspected the source archive and merged embedded metadata into the submitted updates. The CBZ writer and both CBR conversion methods also read old ComicInfo.xml bytes before rebuilding the document. Cover replacement repeated the same pattern. As a result, a cleared editor field could be repopulated from old XML, and duplicate legacy elements could block a save even though the editor already held the normalized field value.
+
+**Approved behavior:** Inspection and enabled legacy conversion may read source XML and legacy metadata to populate the website fields. Once inspection has produced that state, normal saves use only the complete current editor values, including fields hidden by default and fields in inactive tabs. Empty and cleared values remain empty. The serializer does not accept source XML bytes.
+
+**Implementation review:** The value-only serializer writes canonical fields and page records, retains the supported ComicForge `OfficialSeries` extension, and validates against the pinned v2.0 XSD. The metadata-save service checks only archive directory records to determine whether ComicInfo.xml existed, not its contents. CBZ saves remove old XML entries without reading them. CBR conversion paths skip or replace source XML without using its values. Cover replacement receives the selected cover entry from inspection and the complete editor metadata state. Auto Run, Bulk Edit, Save All, and individual Edit all provide complete values from their existing inspection/editor state. Post-write verification reads only the newly generated XML.
+
+**Regression coverage:** Synthetic tests cover duplicate legacy Writer elements, explicit clearing without restoring the old value, complete field serialization, page metadata, legacy case normalization during inspection, and the inspection-time legacy migration path. No test uses a user's real comic archive or path.
+
+**Status:** Implementation and required CI verification are in progress in PR #530. Do not report the correction complete until the full backend, frontend/browser, full-stack, repository-integrity, and Docker checks pass.
+

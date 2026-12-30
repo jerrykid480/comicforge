@@ -166,80 +166,51 @@ def _validate_pages(value: object) -> list[dict[str, object]]:
     return result
 
 
-def update_comicinfo_xml(xml_bytes: bytes, updates: dict[str, object | None]) -> bytes:
-    """Apply updates and build a brand-new canonical ComicInfo v2.0 document.
+def serialize_comicinfo_xml(metadata: dict[str, object | None]) -> bytes:
+    """Serialize the complete current editor metadata state into a new v2.0 document.
 
-    Existing XML is parsed into normalized values only. No source XML elements,
-    attributes, namespaces, ordering, or formatting are carried into the output.
-    Recognized values not included in updates are retained.
+    This function deliberately accepts values only. It never opens, parses, or
+    merges an existing ComicInfo.xml document. Missing, None, and blank scalar
+    values are omitted from the newly generated document.
     """
-    source_root = _parse(xml_bytes)
-    known_fields = dict(FIELD_TAGS)
-    known_fields["pages"] = "Pages"
+    known_fields = set(FIELD_TAGS) | {"pages"}
+    unsupported = set(metadata) - known_fields
+    if unsupported:
+        raise ComicInfoXmlError(f"Unsupported ComicInfo field: {sorted(unsupported)[0]}")
 
-    # Reject ambiguous duplicate supported fields before converting the source
-    # document to a dictionary, where duplicate values would otherwise collapse.
-    recognized_tags = {tag.casefold() for tag in known_fields.values()}
-    seen: set[str] = set()
-    for child in source_root:
-        name = _local_name(child.tag).casefold()
-        if name in recognized_tags:
-            if name in seen:
-                label = next((tag for tag in known_fields.values() if tag.casefold() == name), name)
-                raise ComicInfoXmlError(f"ComicInfo.xml contains duplicate {label} elements")
-            seen.add(name)
+    root = StdElementTree.Element("ComicInfo")
 
-    values = read_comicinfo_xml(xml_bytes)
-    for field, value in updates.items():
-        if field not in known_fields:
-            raise ComicInfoXmlError(f"Unsupported ComicInfo field: {field}")
-        # None means no change. Empty text explicitly clears a field.
-        if value is None:
-            continue
-        if isinstance(value, str) and not value.strip():
-            values.pop(field, None)
-        else:
-            values[field] = value
-
-    namespace = source_root.tag[1:].split("}", 1)[0] if source_root.tag.startswith("{") else ""
-    def qualified(name: str) -> str:
-        return f"{{{namespace}}}{name}" if namespace else name
-
-    root = StdElementTree.Element(qualified("ComicInfo"))
-
-    # Build every supported scalar field from normalized values, never by
-    # reusing or modifying an Element from the source document.
     for field, tag_name in FIELD_TAGS.items():
-        value = values.get(field)
-        if value is None:
+        value = metadata.get(field)
+        if value is None or (isinstance(value, str) and not value.strip()):
             continue
-        element = StdElementTree.Element(qualified(tag_name))
+        element = StdElementTree.Element(tag_name)
         text = _validate_scalar(field, value)
         element.text = text if text else None
         root.append(element)
 
-    pages_value = values.get("pages")
+    pages_value = metadata.get("pages")
     if pages_value is not None:
         pages = _validate_pages(pages_value)
-        pages_element = StdElementTree.Element(qualified("Pages"))
-        for page in pages:
-            page_element = StdElementTree.Element(qualified("Page"))
-            page_element.set("Image", str(page["image"]))
-            if "type" in page:
-                page_element.set("Type", str(page["type"]))
-            if "double_page" in page:
-                page_element.set("DoublePage", "true" if page["double_page"] else "false")
-            for key, attribute in (
-                ("image_size", "ImageSize"), ("image_width", "ImageWidth"),
-                ("image_height", "ImageHeight"), ("key", "Key"),
-                ("bookmark", "Bookmark"),
-            ):
-                if key in page:
-                    page_element.set(attribute, str(page[key]))
-            pages_element.append(page_element)
-        root.append(pages_element)
+        if pages:
+            pages_element = StdElementTree.Element("Pages")
+            for page in pages:
+                page_element = StdElementTree.Element("Page")
+                page_element.set("Image", str(page["image"]))
+                if "type" in page:
+                    page_element.set("Type", str(page["type"]))
+                if "double_page" in page:
+                    page_element.set("DoublePage", "true" if page["double_page"] else "false")
+                for key, attribute in (
+                    ("image_size", "ImageSize"), ("image_width", "ImageWidth"),
+                    ("image_height", "ImageHeight"), ("key", "Key"),
+                    ("bookmark", "Bookmark"),
+                ):
+                    if key in page:
+                        page_element.set(attribute, str(page[key]))
+                pages_element.append(page_element)
+            root.append(pages_element)
 
-    # Pages belongs immediately after AgeRating in the pinned v2.0 sequence.
     order = {tag.casefold(): index for index, tag in enumerate(FIELD_TAGS.values())}
     order["pages"] = order["agerating"] + 0.5
     root[:] = sorted(
@@ -250,7 +221,6 @@ def update_comicinfo_xml(xml_bytes: bytes, updates: dict[str, object | None]) ->
     result = StdElementTree.tostring(
         root, encoding="utf-8", xml_declaration=True, short_empty_elements=True
     )
-    _parse(result)
     try:
         validate_comicinfo_xml(result, "2.0")
     except SchemaValidationError as exc:

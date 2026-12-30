@@ -1,33 +1,36 @@
 import pytest
+from xml.etree import ElementTree as ET
 
 from archive_manager.services.comicinfo_xml import (
     ComicInfoXmlError,
     read_comicinfo_xml,
-    update_comicinfo_xml,
+    serialize_comicinfo_xml,
 )
 
 
-def test_updates_known_fields_and_discards_unknown_fields() -> None:
-    original = b"""<ComicInfo custom="keep"><Series>Old Series</Series><Number>4</Number><CustomField>preserve me</CustomField><StoryArc>Old Arc</StoryArc></ComicInfo>"""
-    updated = update_comicinfo_xml(
-        original,
-        {"series": "New Series", "issue_number": "5", "story_arc": None, "title": "New Title"},
-    )
-    assert b'custom="keep"' not in updated
+def test_serializes_only_the_supplied_editor_fields() -> None:
+    updated = serialize_comicinfo_xml({
+        "series": "New Series",
+        "issue_number": "5",
+        "writer": "Current Writer",
+        "title": "New Title",
+    })
     assert b"<Series>New Series</Series>" in updated
     assert b"<Number>5</Number>" in updated
-    assert b"<CustomField>preserve me</CustomField>" not in updated
-    assert b"<StoryArc>Old Arc</StoryArc>" in updated
+    assert b"<Writer>Current Writer</Writer>" in updated
     assert b"<Title>New Title</Title>" in updated
+    assert b"<StoryArc>" not in updated
+    assert b"<CustomField>" not in updated
 
 
-def test_save_canonicalizes_case_insensitive_legacy_field_names() -> None:
-    # The reader accepts legacy field names case-insensitively. Saving a
-    # different field must also normalize untouched known elements to the
-    # exact case required by the pinned ComicInfo v2.0 schema.
-    original = b"<comicinfo><series>Batman</series><writer>Frank Miller</writer></comicinfo>"
-    updated = update_comicinfo_xml(original, {"title": "The Dark Knight Returns"})
-
+def test_legacy_reader_normalizes_case_before_values_enter_editor_state() -> None:
+    legacy = b"<comicinfo><series>Batman</series><writer>Frank Miller</writer></comicinfo>"
+    metadata = read_comicinfo_xml(legacy)
+    updated = serialize_comicinfo_xml({
+        "series": metadata["series"],
+        "writer": metadata["writer"],
+        "title": "The Dark Knight Returns",
+    })
     assert b"<ComicInfo>" in updated
     assert b"<Series>Batman</Series>" in updated
     assert b"<Writer>Frank Miller</Writer>" in updated
@@ -36,63 +39,61 @@ def test_save_canonicalizes_case_insensitive_legacy_field_names() -> None:
     assert b"<series>" not in updated
 
 
-def test_discards_unknown_elements_and_draft_extensions_without_field_updates() -> None:
-    original = b'<ComicInfo Vendor="legacy"><Series>Batman</Series><GTIN>123</GTIN><Custom><Nested>data</Nested></Custom><StoryArcNumber>3</StoryArcNumber></ComicInfo>'
-    updated = update_comicinfo_xml(original, {"title": "Issue"})
+def test_duplicate_legacy_writer_values_are_resolved_during_inspection() -> None:
+    legacy = b"<ComicInfo><Writer>Old</Writer><writer>Current</writer></ComicInfo>"
+    inspected_fields = read_comicinfo_xml(legacy)
+    updated = serialize_comicinfo_xml({"writer": inspected_fields["writer"]})
+    assert inspected_fields["writer"] == "Current"
+    assert updated.count(b"<Writer>") == 1
+    assert b"<Writer>Current</Writer>" in updated
+    assert b"Old" not in updated
+
+
+def test_cleared_editor_field_is_not_restored_from_legacy_xml() -> None:
+    legacy = b"<ComicInfo><Writer>Frank Miller</Writer><Series>Batman</Series></ComicInfo>"
+    inspected_fields = read_comicinfo_xml(legacy)
+    editor_fields = {**inspected_fields, "writer": ""}
+    updated = serialize_comicinfo_xml(editor_fields)
+    assert b"<Writer>" not in updated
     assert b"<Series>Batman</Series>" in updated
-    assert b"<Title>Issue</Title>" in updated
-    assert b"Vendor=" not in updated
-    assert b"<GTIN>" not in updated
-    assert b"<Custom>" not in updated
-    assert b"<Nested>" not in updated
-    assert b"<StoryArcNumber>" not in updated
 
 
-def test_empty_string_omits_cleared_element() -> None:
-    updated = update_comicinfo_xml(b"<ComicInfo><Title>Old</Title><Year>2020</Year></ComicInfo>", {"title": "", "year": " "})
+def test_none_and_blank_values_are_omitted() -> None:
+    updated = serialize_comicinfo_xml({
+        "title": "",
+        "year": " ",
+        "writer": None,
+        "series": "Batman",
+    })
     assert b"<Title" not in updated
     assert b"<Year" not in updated
+    assert b"<Writer" not in updated
+    assert b"<Series>Batman</Series>" in updated
 
 
 def test_blank_numeric_field_does_not_fail_validation() -> None:
-    updated = update_comicinfo_xml(b"<ComicInfo><Year>2020</Year></ComicInfo>", {"year": ""})
+    updated = serialize_comicinfo_xml({"year": ""})
     assert b"<Year" not in updated
 
 
-def test_rejects_nonstandard_namespace() -> None:
-    with pytest.raises(ComicInfoXmlError, match="schema v2.0"):
-        update_comicinfo_xml(
-            b'<ComicInfo xmlns="urn:comic"><Series>Old</Series></ComicInfo>',
-            {"series": "New", "title": "Issue"},
-        )
+def test_serializer_always_emits_unqualified_comicinfo_root() -> None:
+    updated = serialize_comicinfo_xml({"series": "Batman", "title": "Issue"})
+    root = ET.fromstring(updated)
+    assert root.tag == "ComicInfo"
 
 
-def test_rejects_dtd_and_entities() -> None:
+def test_reader_rejects_dtd_and_entities() -> None:
     xml = b'<!DOCTYPE ComicInfo [<!ENTITY x "unsafe">]><ComicInfo><Title>&x;</Title></ComicInfo>'
     with pytest.raises(ComicInfoXmlError):
-        update_comicinfo_xml(xml, {"title": "safe"})
+        read_comicinfo_xml(xml)
 
 
-def test_rejects_unknown_fields() -> None:
+def test_serializer_rejects_unknown_fields() -> None:
     with pytest.raises(ComicInfoXmlError, match="Unsupported"):
-        update_comicinfo_xml(b"<ComicInfo />", {"unknown_field": "value"})
+        serialize_comicinfo_xml({"unknown_field": "value"})
 
 
-def test_rejects_duplicate_known_elements() -> None:
-    xml = b"<ComicInfo><Series>A</Series><Series>B</Series></ComicInfo>"
-    with pytest.raises(ComicInfoXmlError, match="duplicate Series"):
-        update_comicinfo_xml(xml, {"series": "C"})
-
-
-def test_notes_field_can_be_updated_without_losing_existing_text() -> None:
-    original = b"<ComicInfo><Notes>Tagged with ComicTagger [CVDB123]</Notes></ComicInfo>"
-    updated = update_comicinfo_xml(original, {"notes": "Tagged with ComicSmith [CVDB123]"})
-    assert b"ComicSmith" in updated
-    assert b"CVDB123" in updated
-
-
-
-def test_reads_full_comicinfo_v20_metadata_and_page_attributes() -> None:
+def test_reader_reads_full_comicinfo_v20_metadata_and_page_attributes() -> None:
     xml = b"""<ComicInfo>
       <Title>Collected Edition</Title><AlternateSeries>Batman</AlternateSeries>
       <AlternateNumber>2-7</AlternateNumber><AlternateCount>100</AlternateCount>
@@ -122,20 +123,23 @@ def test_reads_full_comicinfo_v20_metadata_and_page_attributes() -> None:
     ]
 
 
-def test_writes_new_fields_in_comicinfo_schema_order() -> None:
-    from xml.etree import ElementTree as ET
-
-    updated = update_comicinfo_xml(
-        b"<ComicInfo><Series>Batman</Series></ComicInfo>",
-        {"review": "Review", "community_rating": "4.5", "pages": [
+def test_serializes_fields_in_comicinfo_schema_order() -> None:
+    updated = serialize_comicinfo_xml({
+        "review": "Review",
+        "community_rating": "4.5",
+        "pages": [
             {"image": 0, "type": "FrontCover"},
             {"image": 1, "type": "Story", "double_page": True},
-        ], "age_rating": "Teen", "alternate_series": "Detective Comics"},
-    )
+        ],
+        "age_rating": "Teen",
+        "alternate_series": "Detective Comics",
+        "series": "Batman",
+    })
     root = ET.fromstring(updated)
-    tags = [child.tag for child in root]
-    assert tags == ["Series", "AlternateSeries", "AgeRating", "Pages",
-                    "CommunityRating", "Review"]
+    assert [child.tag for child in root] == [
+        "Series", "AlternateSeries", "AgeRating", "Pages",
+        "CommunityRating", "Review",
+    ]
     assert root.findall("Pages/Page")[1].attrib["DoublePage"] == "true"
 
 
@@ -144,45 +148,35 @@ def test_writes_new_fields_in_comicinfo_schema_order() -> None:
     ("black_and_white", "Sometimes"), ("manga", "LeftToRight"),
     ("age_rating", "12+"), ("community_rating", 5.5),
 ])
-def test_rejects_invalid_comicinfo_values(field: str, value: object) -> None:
+def test_serializer_rejects_invalid_comicinfo_values(field: str, value: object) -> None:
     with pytest.raises(ComicInfoXmlError):
-        update_comicinfo_xml(b"<ComicInfo />", {field: value})
+        serialize_comicinfo_xml({field: value})
 
 
 def test_page_type_and_double_page_can_be_cleared() -> None:
-    original = b'<ComicInfo><Pages><Page Image="0" Type="Story" DoublePage="true"/></Pages></ComicInfo>'
-    updated = update_comicinfo_xml(original, {"pages": [{"image": 0}]})
+    updated = serialize_comicinfo_xml({"pages": [{"image": 0}]})
     assert b'Type="Story"' not in updated
     assert b'DoublePage="true"' not in updated
 
 
-def test_rejects_duplicate_pages_elements() -> None:
-    xml = b"<ComicInfo><Pages/><Pages/></ComicInfo>"
-    with pytest.raises(ComicInfoXmlError, match="duplicate Pages"):
-        update_comicinfo_xml(xml, {"pages": []})
-
-
-def test_rejects_duplicate_page_image_indexes() -> None:
+def test_serializer_rejects_duplicate_page_image_indexes() -> None:
     with pytest.raises(ComicInfoXmlError, match="unique"):
-        update_comicinfo_xml(
-            b"<ComicInfo />",
-            {"pages": [{"image": 0}, {"image": 0}]},
-        )
+        serialize_comicinfo_xml({"pages": [{"image": 0}, {"image": 0}]})
 
 
-def test_discards_draft_only_gtin_when_saving_v20_fields() -> None:
-    original = b"<ComicInfo><GTIN>1234567890123</GTIN><Series>Old</Series></ComicInfo>"
-    updated = update_comicinfo_xml(original, {"series": "New"})
-    assert b"<GTIN>1234567890123</GTIN>" not in updated
+def test_serializer_discards_draft_only_gtin() -> None:
+    # GTIN is deliberately not a writable ComicInfo v2.0 editor field.
+    with pytest.raises(ComicInfoXmlError, match="Unsupported"):
+        serialize_comicinfo_xml({"gtin": "1234567890123"})
 
 
-
-def test_page_update_discards_unknown_attributes_on_retained_pages() -> None:
-    original = b'<ComicInfo><Pages><Page Image="0" Type="FrontCover" VendorAttr="keep"/></Pages></ComicInfo>'
-    updated = update_comicinfo_xml(
-        original, {"pages": [{"image": 0, "type": "FrontCover"}]}
-    )
-    assert b'VendorAttr="keep"' not in updated
+def test_page_serialization_uses_only_supported_attributes() -> None:
+    updated = serialize_comicinfo_xml({
+        "pages": [{"image": 0, "type": "FrontCover", "vendor": "discard"}],
+    })
+    page = ET.fromstring(updated).find("Pages/Page")
+    assert page is not None
+    assert page.attrib == {"Image": "0", "Type": "FrontCover"}
 
 
 def test_pinned_xsd_rejects_invalid_age_rating() -> None:
@@ -192,45 +186,9 @@ def test_pinned_xsd_rejects_invalid_age_rating() -> None:
         validate_comicinfo_xml(b"<ComicInfo><AgeRating>12+</AgeRating></ComicInfo>")
 
 
-def test_save_normalizes_legacy_element_order() -> None:
-    updated = update_comicinfo_xml(
-        b"<ComicInfo><Review>R</Review><Number>2</Number><Series>S</Series></ComicInfo>",
-        {"title": "T"},
-    )
-    from xml.etree import ElementTree as ET
-    root = ET.fromstring(updated)
-    assert [child.tag for child in root] == ["Title", "Series", "Number", "Review"]
-
-
-@pytest.mark.parametrize(("source_value", "expected_value"), [
-    ("False", "false"),
-    ("TRUE", "true"),
-    ("0", "false"),
-    ("1", "true"),
-])
-def test_save_normalizes_retained_page_double_page_boolean(
-    source_value: str, expected_value: str,
-) -> None:
-    xml = (
-        '<ComicInfo><Series>Batman</Series><Pages>'
-        f'<Page Image="0" Type="Story" DoublePage="{source_value}"/>'
-        '</Pages></ComicInfo>'
-    ).encode()
-    updated = update_comicinfo_xml(xml, {"series": "Detective Comics"})
-    assert f'DoublePage="{expected_value}"'.encode() in updated
-
-
-def test_save_rejects_invalid_retained_page_double_page_boolean() -> None:
-    xml = (
-        b'<ComicInfo><Pages><Page Image="0" Type="Story" '
-        b'DoublePage="sometimes"/></Pages></ComicInfo>'
-    )
-    with pytest.raises(ComicInfoXmlError, match="DoublePage must be"):
-        update_comicinfo_xml(xml, {"title": "Issue"})
-
-
 def test_metadata_contract_matches_supported_comicinfo_fields() -> None:
     from archive_manager.services.metadata_contract import FIELD_DEFINITIONS, FIELD_TAGS, metadata_field_contract
+
     contract = metadata_field_contract()
     assert contract["schema_version"] == "2.0"
     assert [group["name"] for group in contract["groups"]] == ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"]
@@ -257,44 +215,41 @@ def test_metadata_contract_matches_supported_comicinfo_fields() -> None:
 
 
 def test_official_series_extension_is_read_written_and_clearable() -> None:
-    original = b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
-    metadata = read_comicinfo_xml(original)
+    legacy = b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
+    metadata = read_comicinfo_xml(legacy)
     assert metadata["series"] == "TMNT"
     assert metadata["official_series"] == "Teenage Mutant Ninja Turtles"
 
-    updated = update_comicinfo_xml(original, {"official_series": "Teenage Mutant Ninja Turtles"})
+    updated = serialize_comicinfo_xml({
+        "series": metadata["series"],
+        "official_series": metadata["official_series"],
+    })
     assert b"<Series>TMNT</Series>" in updated
     assert b"<OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries>" in updated
     assert read_comicinfo_xml(updated)["official_series"] == "Teenage Mutant Ninja Turtles"
 
-    cleared = update_comicinfo_xml(updated, {"official_series": ""})
+    cleared = serialize_comicinfo_xml({"series": "TMNT", "official_series": ""})
     assert b"<OfficialSeries>" not in cleared
     assert read_comicinfo_xml(cleared).get("official_series") is None
 
 
 def test_official_series_extension_does_not_enable_other_unknown_xml() -> None:
-    original = b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries><VendorField>discard me</VendorField></ComicInfo>"
-    updated = update_comicinfo_xml(original, {"series": "TMNT"})
+    updated = serialize_comicinfo_xml({
+        "series": "TMNT",
+        "official_series": "Teenage Mutant Ninja Turtles",
+    })
     assert b"<OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries>" in updated
     assert b"<VendorField>" not in updated
 
 
 def test_pinned_xsd_accepts_only_the_official_series_extension() -> None:
-    from archive_manager.services.comicinfo_schema import validate_comicinfo_xml
+    from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
 
     validate_comicinfo_xml(
         b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
     )
-    from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
-
     with pytest.raises(SchemaValidationError):
         validate_comicinfo_xml(b"<ComicInfo><VendorField>not supported</VendorField></ComicInfo>")
-    # Save normalization deliberately discards unsupported legacy elements.
-    normalized = update_comicinfo_xml(
-        b"<ComicInfo><Series>TMNT</Series><VendorField>not supported</VendorField></ComicInfo>",
-        {"series": "TMNT"},
-    )
-    assert b"<VendorField>" not in normalized
 
 
 def test_official_series_extension_rejects_duplicates() -> None:
@@ -306,16 +261,21 @@ def test_official_series_extension_rejects_duplicates() -> None:
         )
 
 
-def test_save_rebuilds_all_xml_elements_from_normalized_values() -> None:
-    original = (
+def test_save_does_not_inherit_legacy_xml_structure_or_values() -> None:
+    legacy = (
         b'<comicinfo vendor="discard"><series><part>Batman</part></series>'
         b'<writer>Frank Miller</writer><pages vendor="discard">'
         b'<page Image="0" Type="FrontCover" VendorAttr="discard"/>'
         b'</pages></comicinfo>'
     )
-    updated = update_comicinfo_xml(original, {"title": "Year One"})
+    inspected = read_comicinfo_xml(legacy)
+    updated = serialize_comicinfo_xml({
+        "title": "Year One",
+        "series": inspected["series"],
+        "writer": inspected["writer"],
+        "pages": inspected["pages"],
+    })
 
-    from xml.etree import ElementTree as ET
     root = ET.fromstring(updated)
     assert root.tag == "ComicInfo"
     assert root.attrib == {}
@@ -328,21 +288,15 @@ def test_save_rebuilds_all_xml_elements_from_normalized_values() -> None:
     assert all(not list(child) for child in root if child.tag != "Pages")
 
 
-def test_save_rejects_duplicate_legacy_case_insensitive_fields_before_rebuild() -> None:
-    original = b"<ComicInfo><Writer>A</Writer><writer>B</writer></ComicInfo>"
-    with pytest.raises(ComicInfoXmlError, match="duplicate Writer"):
-        update_comicinfo_xml(original, {"title": "Issue"})
-
-
-def test_save_rebuilds_legacy_page_attribute_casing() -> None:
-    original = (
+def test_reader_accepts_legacy_page_attribute_casing() -> None:
+    legacy = (
         b'<ComicInfo><pages><page image="0" type="FrontCover" '
         b'doublepage="TRUE" imagesize="1234" imagewidth="800" '
         b'imageheight="1200" key="front" bookmark="Cover" vendor="drop"/>'
         b'</pages></ComicInfo>'
     )
-    updated = update_comicinfo_xml(original, {"title": "Issue"})
-    from xml.etree import ElementTree as ET
+    pages = read_comicinfo_xml(legacy)["pages"]
+    updated = serialize_comicinfo_xml({"pages": pages})
     page = ET.fromstring(updated).find("Pages/Page")
     assert page is not None
     assert page.attrib == {
