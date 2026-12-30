@@ -87,6 +87,8 @@ function AppContent() {
   const [pickerLoading, setPickerLoading] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [results, setResults] = useState<InspectionResult[]>([]);
+  const resultsRef = useRef(results);
+  resultsRef.current = results;
   const [activePageNames, setActivePageNames] = useState<string[]>([]);
   const [activeResultPath, setActiveResultPath] = useState<string | null>(null);
   const [loadedCoverPath, setLoadedCoverPath] = useState<string | null>(null);
@@ -366,7 +368,7 @@ function AppContent() {
     return result?.record?.seriesYear ?? null;
   }
   function getComicRecord(path: string) {
-    return results.find((item) => item.path === path)?.record ?? null;
+    return resultsRef.current.find((item) => item.path === path)?.record ?? null;
   }
   function hasPendingMetadata(path: string) {
     const record = getComicRecord(path);
@@ -628,7 +630,7 @@ function AppContent() {
     recordId: string,
     change: { updates: Record<string, unknown>; seriesYear?: string | null; replacementCover?: File | null },
   ) {
-    const current = results.find((item) => item.record?.id === recordId)?.record;
+    const current = resultsRef.current.find((item) => item.record?.id === recordId)?.record;
     if (!current) throw new Error("The comic record is no longer available.");
     const nextRecord = applyComicEdit(current, change);
     setResults((items) => items.map((item) => item.record?.id === recordId
@@ -2710,6 +2712,10 @@ function AppContent() {
             setInspecting(true);
             try {
               const restored = await requestInspection(paths);
+              // Auto Run recovery applies saved Dry Run proposals immediately after this
+              // callback resolves. Publish the inspected records to the shared lookup
+              // before scheduling React's state update so those edits are not dropped.
+              resultsRef.current = restored;
               setResults(restored);
               setBulkSelection(new Set(paths));
               setSelectedResultsPage(0);
