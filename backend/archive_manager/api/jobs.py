@@ -9,7 +9,6 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from archive_manager.services.mapped_paths import safe_mapped_path
-from archive_manager.api.files import InspectMappedRequest, inspect_mapped_comics
 from archive_manager.api.limits import MAX_BULK_COMIC_ITEMS
 from archive_manager.services.metadata_save import archive_write_lock
 from archive_manager.services.file_fingerprint import file_fingerprint
@@ -39,38 +38,33 @@ def _store(request: Request):
 
 
 def _prepare_items(items: list[JobItemRequest]) -> list[dict[str, Any]]:
+    """Persist the inspected ComicRecord snapshot without rereading archive metadata."""
     normalized = []
     for item in items:
-        # Do not pair a browser-captured metadata snapshot with a newer
-        # fingerprint. Re-inspect under the shared write lock so both values
-        # describe the same archive state at the moment the job is queued.
-        snapshot, fingerprint = _inspect_retry_baseline(item.path)
+        snapshot = item.snapshot
+        metadata = snapshot.get("startingMetadata")
+        inspected_fingerprint = snapshot.get("fileFingerprint")
+        if not isinstance(metadata, dict) or not inspected_fingerprint:
+            raise HTTPException(
+                status_code=409,
+                detail="The comic's inspected record is missing. Reopen or re-add the comic before running Auto Run.",
+            )
+        with archive_write_lock():
+            archive = safe_mapped_path(item.path)
+            if not archive.is_file() or archive.suffix.casefold() not in {".cbz", ".cbr"}:
+                raise HTTPException(status_code=400, detail="The comic archive is no longer available.")
+            current_fingerprint = file_fingerprint(archive)
+            if current_fingerprint != inspected_fingerprint:
+                raise HTTPException(
+                    status_code=409,
+                    detail="The comic archive changed after it was inspected. Reopen or re-add it before running Auto Run.",
+                )
         normalized.append({
             "path": item.path,
             "snapshot": snapshot,
-            "file_fingerprint": fingerprint,
+            "file_fingerprint": current_fingerprint,
         })
     return normalized
-
-
-def _inspect_retry_baseline(path: str) -> tuple[dict[str, Any], str]:
-    """Read archive metadata and its fingerprint without racing manual writes."""
-    with archive_write_lock():
-        archive = safe_mapped_path(path)
-        if not archive.is_file() or archive.suffix.casefold() not in {".cbz", ".cbr"}:
-            raise HTTPException(status_code=400, detail="The comic archive is no longer available.")
-        inspection_payload = inspect_mapped_comics(InspectMappedRequest(paths=[path]))
-        inspected = (inspection_payload.get("results") or [{}])[0]
-        if not inspected.get("ok"):
-            raise HTTPException(
-                status_code=409,
-                detail=inspected.get("error") or "The comic could not be inspected for a safe retry.",
-            )
-        metadata = inspected["inspection"].get("metadata") or {}
-        return ({
-            "startingMetadata": metadata,
-            "startingSeriesYear": metadata.get("series_year"),
-        }, file_fingerprint(archive))
 
 
 @router.post("")
