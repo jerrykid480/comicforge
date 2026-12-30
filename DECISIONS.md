@@ -420,3 +420,8 @@ Mobile and desktop presentations must remain responsive layouts of the same Comi
 ## Pinch-zoom viewport sizing, 2026-12-30
 
 The desktop app shell follows `visualViewport.height` when the visual viewport scale is effectively 1, preserving adjustments for browser chrome and visible-area changes. During pinch zoom, use `window.innerHeight` instead: zoom reduces `visualViewport.height` in CSS pixels without changing the layout viewport, and must not shrink the fixed desktop workspace. Keep this handling in the shared responsive application; do not introduce a separate mobile implementation. Android desktop-site emulation verifies the shell remains sized to the layout viewport while zoomed.
+
+
+## Short landscape workspace density, 2026-12-30
+
+On desktop-width viewports with a short height (600 CSS pixels or less), compact the shared workspace's vertical padding, header spacing, and desktop navigation height so the file-selection and metadata work areas receive the available screen height. Keep the existing 681px responsive breakpoint, shared React workspace, and independently scrollable panels. Do not solve short landscape layouts by imposing arbitrary panel minimum heights. Regression coverage must assert that both actual panels fill the workspace columns, not merely that they do not overflow the viewport.

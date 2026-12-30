@@ -531,3 +531,8 @@ Show the green pending-change dot on **Technical & Pages** when a cover replacem
 
 
 **Galaxy S25 desktop-site zoom correction:** Android mobile emulation reproduced the issue: pinch zoom reduced `visualViewport.height` while `window.innerHeight` remained the layout viewport height, and the desktop shell incorrectly followed the reduced visual viewport. The shared app now uses layout viewport height while pinch zoom is active, returning to visual viewport height at scale 1 to retain browser-chrome resizing behavior. The existing Android desktop-site zoom regression verifies the shell and panels remain within the layout viewport. Physical Galaxy S25 confirmation is still required; preserve one responsive application and shared workspace components.
+
+
+## Short landscape workspace density
+
+**In progress.** Compact vertical chrome spacing when the shared desktop-width workspace is displayed in a short landscape viewport (600 CSS pixels high or less). Strengthen Android rotation regression coverage so both work panels must fill the workspace columns, rather than merely remain inside the visible viewport. Preserve one responsive application and independently scrollable panels. Physical Galaxy S25 validation remains required after CI and deployment.

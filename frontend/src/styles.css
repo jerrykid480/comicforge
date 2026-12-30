@@ -1901,3 +1901,35 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .workspace-nav-measure .workspace-more-container { flex:0 0 auto; }
 .workspace-nav-measure .workspace-more-container > button { width:auto; }
 .workspace-nav-measure.mobile-bottom-nav button { width:auto; min-width:0; flex:0 0 auto; padding:4px 6px; white-space:nowrap; }
+
+
+/* Compact the shared desktop workspace on short landscape screens. */
+@media (min-width:681px) and (max-height:600px) {
+  .workspace-content {
+    padding-top:12px;
+    padding-bottom:12px;
+  }
+
+  .workspace-topbar {
+    margin-bottom:10px;
+  }
+
+  .desktop-workspace-nav {
+    min-height:44px;
+    margin-bottom:10px;
+    padding-top:4px;
+    padding-bottom:4px;
+  }
+
+  .desktop-workspace-nav button {
+    min-height:34px;
+    padding-top:6px;
+    padding-bottom:6px;
+  }
+
+  .workspace-columns {
+    flex:1 1 0;
+    min-height:0;
+    align-items:stretch;
+  }
+}
