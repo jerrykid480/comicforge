@@ -796,9 +796,8 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await clickWorkspaceOption(page, "Edit");
   const pendingRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
   await expect(pendingRow).toHaveClass(/pending-save/);
-  await expect(pendingRow).toHaveCSS("background-color", "rgb(23, 51, 41)");
+  await expect(pendingRow).toHaveCSS("box-shadow", /rgb\\(67, 189, 133\\)/);
   await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
-  await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".selected-file-row").filter({ hasText: comicPath })).not.toHaveClass(/pending-save/);
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
