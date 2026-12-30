@@ -143,6 +143,9 @@ test("save payload uses current complete values and preserves false and zero", (
     { field: "black_and_white", xml_tag: "BlackAndWhite" },
     { field: "official_series", xml_tag: "OfficialSeries" },
     { field: "legacy_extension", xml_tag: "LegacyExtension", read_only_extension: true },
+    { field: "series_year" },
+    { field: "gtin" },
+    { field: "story_arc_number" },
   ]), {
     series: "Detective Comics",
     page_count: 0,

@@ -1,6 +1,6 @@
 ## Initial pending-change diagnostics, 2026-12-30
 
-**Implementation:** Clicking a green pending comic row in the Edit file list opens a read-only diagnostic dialog. It reports the exact baseline/current differences used by the ComicRecord pending-state comparison, including field source, ComicInfo.xml element/persistence, filename-derived reasons, Page records, Series Year as internal matching data, and staged cover replacement. The dialog provides an explicit Open comic action so row-click diagnostics do not silently navigate away.
+**Implementation:** A separate diagnostic action on a pending Edit row opens a read-only dialog. It reports only the XML-persisted baseline/current metadata differences used by pending-state comparison, including field source, XML element, filename-derived reasons, and Page records. It identifies staged cover replacement separately as an archive operation. Internal identification data such as Series Year is excluded. The dialog provides an explicit Open comic action so row selection remains unchanged.
 
 **Row-versus-tab comparison:** The file-list pending check compares only metadata fields serialized to ComicInfo.xml, including Page elements, plus staged cover replacement as a separate archive operation. Internal identification values such as Series Year are excluded from metadata comparison. Metadata Editor tab dots identify persisted fields that map to editor tabs, including Pages and explicitly handled Technical & Pages fields.
 

@@ -382,7 +382,7 @@ Preserve the existing collapsed-by-default layout and the simple workflow for us
 - Clicking a comic row in Edit always selects that comic. A dedicated diagnostic action displayed on a green pending row opens the read-only explanation of the exact ComicRecord baseline/current differences. Do not make row selection open a modal, because that blocks ordinary navigation between unsaved comics.
 - The diagnostic must report the values and comparison source actually used by pending-state logic. Do not calculate an independent second comparison.
 - Filename-derived values are reported as such. Their empty comparison baseline must not be mislabeled as the original ComicInfo.xml value because that source value is not retained separately in the current record.
-- Identify ComicInfo.xml persistence separately from internal matching data such as Series Year and archive operations such as replacement cover.
+- Exclude internal identification data such as Series Year from the comparison. Identify staged cover replacement separately as an archive operation.
 - Show whether each row-level difference actually produces a Metadata Editor tab dot. The tab-dot classification must mirror the Editor rule: editable fields in their metadata group, Pages in Technical & Pages, and the explicit Technical & Pages / Official Series handling. Series Year and cover replacement are row-level pending changes but do not produce tab dots.
 - The dialog must not modify metadata. Use an explicit Open comic action for navigation from the diagnostic.
 
