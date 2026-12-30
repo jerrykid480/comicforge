@@ -1131,5 +1131,5 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 **Regression coverage:** Synthetic tests cover duplicate legacy Writer elements, explicit clearing without restoring the old value, complete field serialization, page metadata, legacy case normalization during inspection, and the inspection-time legacy migration path. No test uses a user's real comic archive or path.
 
-**Status:** Implementation and required CI verification are in progress in the current PR. Do not report the correction complete until the full backend, frontend/browser, full-stack, repository-integrity, and Docker checks pass.
+**Status:** Implementation and required CI verification are in progress in PR #530. Do not report the correction complete until the full backend, frontend/browser, full-stack, repository-integrity, and Docker checks pass.
 
