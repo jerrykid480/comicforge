@@ -487,7 +487,7 @@ function AppContent() {
       setRenameError(null);
       void previewRenames();
     }
-  }, [isDesktop, desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey]);
+  }, [isDesktop, desktopSection, selectedBulkCount, selectedPendingMetadataCount, renameSelectionKey, renameJobFormat, renameJobIssuePadding, renameJobVolumePadding]);
 
   function startSelectedBulkAction(action: "bulk-edit" | "rename" | "auto-run" | "move") {
     if (workspaceNavigationLocked) return;
@@ -531,7 +531,7 @@ function AppContent() {
         void previewRenames();
       }
     }
-  }, [isDesktop, selectedBulkPathsKey, desktopSection, selectedBulkCount, selectedPendingMetadataCount, maxBulkComicItems]);
+  }, [isDesktop, selectedBulkPathsKey, desktopSection, selectedBulkCount, selectedPendingMetadataCount, maxBulkComicItems, renameJobFormat, renameJobIssuePadding, renameJobVolumePadding]);
 
   function returnToEditWorkspace() {
     if (workspaceNavigationLocked) return;
