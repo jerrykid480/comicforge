@@ -1830,6 +1830,30 @@ test("Tags Back returns to the Edit workspace regardless of menu placement", asy
   expect(await hasWorkspaceOption(page, "Tags")).toBe(true);
 });
 
+test("legacy migration notice names its source and only mentions retained MetronInfo", async ({ page }) => {
+  const metronInspection = structuredClone(inspection);
+  metronInspection.repairs_applied = ["legacy_metadata"];
+  metronInspection.legacy_metadata_migration = { migrated: true, source_formats: ["MetronInfo"] };
+  await launchApp(page, { inspection: metronInspection });
+  await openComic(page);
+
+  const notice = page.locator(".inspection-repair-notice");
+  await expect(notice).toContainText("Embedded metadata from MetronInfo was moved into the current ComicInfo.xml standard.");
+  await expect(notice).toContainText("The MetronInfo file was retained in the archive.");
+
+  const cometPage = await page.context().newPage();
+  const cometInspection = structuredClone(inspection);
+  cometInspection.repairs_applied = ["legacy_metadata"];
+  cometInspection.legacy_metadata_migration = { migrated: true, source_formats: ["CoMet"] };
+  await launchApp(cometPage, { inspection: cometInspection });
+  await openComic(cometPage);
+
+  const cometNotice = cometPage.locator(".inspection-repair-notice");
+  await expect(cometNotice).toContainText("Embedded metadata from CoMet was moved into the current ComicInfo.xml standard.");
+  await expect(cometNotice).not.toContainText("retained in the archive");
+  await cometPage.close();
+});
+
 test("Auto Migration setting is saved from the Inspection settings section", async ({ page }) => {
   const state = await launchApp(page);
 
