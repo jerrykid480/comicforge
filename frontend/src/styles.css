@@ -936,7 +936,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Desktop workspace: keep both columns within the viewport and scroll independently. */
 @media (min-width: 681px) {
   .app-shell {
-    height: 100dvh;
+    height: var(--app-visible-height, 100dvh);
     min-height: 0;
     overflow: hidden;
   }
