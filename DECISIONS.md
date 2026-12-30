@@ -400,3 +400,8 @@ Regression coverage verifies serialized fields, explicit clears, Pages, read-onl
 ## Cover replacement tab indicator exception, 2026-12-30
 
 A staged cover replacement must also show the green pending-change dot on the existing **Technical & Pages** tab, where the Replace Cover control lives. This is an explicit presentation exception to the XML-only metadata tab indicator rule. The exception is combined with the existing XML/Pages tab result using OR logic: either a changed XML-persisted field or Pages state, or a staged cover replacement, activates the same dot. Removing or saving the cover clears only the cover contribution; an XML-driven dot remains until those metadata changes are saved or rejected. Cover replacement remains separate from XML metadata comparison and continues to count as a pending archive modification.
+
+
+## Desktop landscape viewport sizing, 2026-12-30
+
+The desktop workspace must use the height remaining after its header and workspace navigation, including on short landscape viewports. Do not impose a viewport-derived minimum height on `.workspace-columns`: the desktop shell and workspace content already constrain the available height, and the columns use flex growth with `min-height: 0` so their internal panels can scroll. Preserve the 681px desktop breakpoint and the mobile layout.
