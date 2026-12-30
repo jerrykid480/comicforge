@@ -5,7 +5,7 @@ import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
 import { createMenuContextHistory } from "./navigation/menuContextHistory";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
-import MetadataEditor, { type PendingMetadataDraft } from "./MetadataEditor";
+import MetadataEditor from "./MetadataEditor";
 import MoveWorkspace from "./MoveWorkspace";
 import StartButton from "./components/actions/StartButton";
 import BulkMetadataEditor from "./BulkMetadataEditor";
@@ -16,6 +16,7 @@ import type { ComicInspection as Inspection } from "./shared/comicTypes";
 import { clearPageNames, getPageNames, movePageNames, storePageNames } from "./shared/inspectionStore";
 import { useAppContract } from "./shared/appContract";
 import { useMetadataFieldContract } from "./shared/metadataContract";
+import { applyComicEdit, buildComicSavePayload, createComicRecord, hasComicRecordChanges, rebaseComicRecord, updateComicRecordPath, type ComicRecord } from "./shared/comicRecord";
 import { summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
 
 
@@ -23,7 +24,7 @@ type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
 type Entry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
 type BrowseResult = { path: string; parent: string | null; session_id: string; entries: Entry[]; offset: number; limit: number; total: number; has_more: boolean; truncated: boolean };
-type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string };
+type InspectionResult = { path: string; ok: boolean; inspection?: Inspection; error?: string; record?: ComicRecord };
 type RepairPromptItem = { path: string; repair_types: string[] };
 type IdentifiedMatch = { volume: any; issue: any; metadata: Record<string, string>; selectedFields: string[]; enrichmentError?: string };
 type CacheStats = { total_entries: number; total_bytes: number; database_bytes: number; max_bytes: number; database: string; last_cleanup_at?: string | null; categories: Record<string, { entries: number; bytes: number; retention_days: number; next_expiry?: string }> };
@@ -183,7 +184,6 @@ function AppContent() {
   const [workspaceRefreshDisabled, setWorkspaceRefreshDisabled] = useState(true);
   const [activeWorkspaceOperations, setActiveWorkspaceOperations] = useState<Set<string>>(() => new Set());
   const [autoRunStatuses, setAutoRunStatuses] = useState<Record<string, string>>({});
-  const [pendingMetadataChanges, setPendingMetadataChanges] = useState<Record<string, PendingMetadataDraft>>({});
   const [savingAllPending, setSavingAllPending] = useState(false);
   const [pendingOpenRequest, setPendingOpenRequest] = useState<PendingOpenRequest | null>(null);
   const [pendingSelectionPath, setPendingSelectionPath] = useState<string | null>(null);
@@ -358,12 +358,17 @@ function AppContent() {
   const selectedResultsPageCount = Math.max(1, Math.ceil(results.length / selectedResultsPageSize));
   const visibleResults = results.slice(selectedResultsPage * selectedResultsPageSize, (selectedResultsPage + 1) * selectedResultsPageSize);
   function getIdentifyMetadata(result = activeResult) {
-    const metadata = result?.inspection?.metadata ?? {};
-    const draft = result?.path ? pendingMetadataChanges[result.path]?.draft : null;
-    return { ...metadata, ...(draft ?? {}) };
+    return result?.record?.metadata ?? result?.inspection?.metadata ?? {};
   }
   function getIdentifySeriesYear(result = activeResult) {
-    return result?.path ? pendingMetadataChanges[result.path]?.seriesYear ?? result?.inspection?.metadata?.series_year ?? null : null;
+    return result?.record?.seriesYear ?? result?.inspection?.metadata?.series_year ?? null;
+  }
+  function getComicRecord(path: string) {
+    return results.find((item) => item.path === path)?.record ?? null;
+  }
+  function hasPendingMetadata(path: string) {
+    const record = getComicRecord(path);
+    return Boolean(record && hasComicRecordChanges(record, apiStatus?.product_name ?? "ComicForge"));
   }
   const selectedFileListRef = useRef<HTMLDivElement | null>(null);
   const mobileSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -410,7 +415,7 @@ function AppContent() {
   };
   const renameFormatInputRef = useRef<HTMLInputElement | null>(null);
   const renamePreviewRequestRef = useRef(0);
-  const pendingMetadataCount = Object.keys(pendingMetadataChanges).length;
+  const pendingMetadataCount = results.filter((item) => item.record && hasComicRecordChanges(item.record, apiStatus?.product_name ?? "ComicForge")).length;
   const selectedBulkPaths = results
     .filter((item) => item.ok && item.inspection && bulkSelection.has(item.path))
     .map((item) => item.path);
@@ -418,7 +423,7 @@ function AppContent() {
   const selectedBulkPathsKey = selectedBulkPaths.join("\u0000");
   const workspaceNavigationLocked = autoRunRunning || activeWorkspaceOperations.size > 0 || savingAllPending;
   const fileSelectionActionsDisabled = workspaceNavigationLocked || desktopSection === "edit";
-  const selectedPendingMetadataCount = selectedBulkPaths.filter((path) => Boolean(pendingMetadataChanges[path])).length;
+  const selectedPendingMetadataCount = selectedBulkPaths.filter(hasPendingMetadata).length;
   const handleWorkspaceOperationBusyChange = useCallback((operationId: string, busy: boolean) => {
     setActiveWorkspaceOperations((current) => {
       const next = new Set(current);
@@ -617,20 +622,141 @@ function AppContent() {
     dispatchMenuAction(menuActionRegistry, MENU_OPTION_LIBRARY[optionId].actionId);
   };
 
-  const handleMetadataDraftChange = useCallback((path: string, draft: PendingMetadataDraft | null) => {
-    setPendingMetadataChanges((current) => {
-      if (!draft) {
-        if (!(path in current)) return current;
-        const next = { ...current };
-        delete next[path];
+  function applyComicEditForPath(path: string, updates: Record<string, unknown>, seriesYear?: string | null) {
+    const current = results.find((item) => item.path === path)?.record;
+    if (!current) throw new Error("The comic record is no longer available.");
+    const change = { updates, ...(seriesYear === undefined ? {} : { seriesYear }) };
+    const nextRecord = applyComicEdit(current, change);
+    setResults((items) => items.map((item) => item.path === path && item.record
+      ? { ...item, record: applyComicEdit(item.record, change) }
+      : item));
+    return nextRecord;
+  }
+
+  function applyComicEditById(recordId: string, updates: Record<string, unknown>) {
+    const current = results.find((item) => item.record?.id === recordId)?.record;
+    if (!current) throw new Error("The comic record is no longer available.");
+    const nextRecord = applyComicEdit(current, { updates });
+    setResults((items) => items.map((item) => item.record?.id === recordId
+      ? { ...item, record: applyComicEdit(item.record, { updates }) }
+      : item));
+    return nextRecord;
+  }
+
+  function setComicReplacementCover(recordId: string, replacementCover: File | null) {
+    setResults((items) => items.map((item) => item.record?.id === recordId
+      ? { ...item, record: applyComicEdit(item.record, { updates: {}, replacementCover }) }
+      : item));
+  }
+
+  async function saveComicRecordById(recordId: string) {
+    const result = results.find((item) => item.record?.id === recordId);
+    const record = result?.record;
+    if (!record || !metadataFieldContract) throw new Error("The comic record or metadata field definitions are unavailable.");
+    const updates = buildComicSavePayload(record, metadataFieldContract.fields);
+    let response: Response;
+    if (record.replacementCover) {
+      const form = new FormData();
+      form.append("path", record.path);
+      form.append("updates", JSON.stringify(updates));
+      if (result.inspection?.cover_entry) form.append("cover_entry", result.inspection.cover_entry);
+      form.append("replacement_cover", record.replacementCover);
+      if (record.seriesYear) form.append("series_year", record.seriesYear);
+      response = await fetch("/api/comics/save-metadata-with-cover", { method: "POST", body: form });
+    } else {
+      response = await fetch("/api/comics/save-metadata", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: record.path, updates, series_year: record.seriesYear }),
+      });
+    }
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
+    if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
+    const nextPath = String(payload.path ?? record.path);
+    clearIdentifiedMatchForPath(record.path);
+    await updateStoredInspection(record.path, nextPath, payload.inspection as Inspection);
+    if (nextPath !== record.path) {
+      setBulkSelection((current) => {
+        const next = new Set(current);
+        if (next.delete(record.path)) next.add(nextPath);
         return next;
+      });
+      if (activeResultPath === record.path) setActiveResultPath(nextPath);
+    }
+    return { nextPath, payload, coverReplaced: Boolean(payload.cover_replaced) };
+  }
+
+  async function saveAllPendingMetadata() {
+    if (savingAllPending || pendingMetadataCount < 1) return false;
+    setSavingAllPending(true);
+    const entries = results.filter((item) => item.record
+      && hasComicRecordChanges(item.record, apiStatus?.product_name ?? "ComicForge"));
+    const activityId = startActivity("Save All metadata", `Preparing to save ${entries.length} pending comic(s)`);
+    let savedCount = 0;
+    const failures: string[] = [];
+    try {
+      for (const [index, item] of entries.entries()) {
+        const record = item.record!;
+        const filename = record.path.split(/[\\/]/).pop() ?? record.path;
+        updateActivity(activityId, {
+          progress: Math.round((index / entries.length) * 100),
+          message: `Saving ${index + 1} of ${entries.length}: ${filename}`,
+        });
+        try {
+          await saveComicRecordById(record.id);
+          savedCount += 1;
+        } catch (reason) {
+          failures.push(filename + ": " + (reason instanceof Error ? reason.message : "Save failed."));
+        }
+        updateActivity(activityId, {
+          progress: Math.round(((index + 1) / entries.length) * 100),
+          message: `Saved ${savedCount} of ${entries.length} comic(s)`,
+        });
       }
-      return { ...current, [path]: draft };
-    });
-  }, []);
-  const handleActiveMetadataDraftChange = useCallback((draft: PendingMetadataDraft | null) => {
-    if (activeResult?.path) handleMetadataDraftChange(activeResult.path, draft);
-  }, [activeResult?.path, handleMetadataDraftChange]);
+      const resultMessage = failures.length
+        ? `Saved ${savedCount} of ${entries.length} comics, ${failures.length} failed`
+        : `Saved all ${savedCount} comic(s) successfully`;
+      finishActivity(activityId, failures.length ? "error" : "success", resultMessage, failures.length ? failures.join(" ") : undefined);
+      if (savedCount) {
+        setSaveFlash(true);
+        window.setTimeout(() => setSaveFlash(false), 1100);
+      }
+      setError(failures.length ? resultMessage + ". " + failures.join(" ") : null);
+      return failures.length === 0;
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Save All failed.";
+      finishActivity(activityId, "error", "Save All failed", message);
+      setError(message);
+      return false;
+    } finally {
+      setSavingAllPending(false);
+    }
+  }
+
+  async function savePendingMetadataForSelection(path: string): Promise<string | null> {
+    const record = getComicRecord(path);
+    if (!record || !hasComicRecordChanges(record, apiStatus?.product_name ?? "ComicForge") || savingAllPending) return null;
+    setSavingAllPending(true);
+    setError(null);
+    const filename = path.split(/[\\/]/).pop() ?? path;
+    const activityId = startActivity("Save metadata", `Saving changes for ${filename}`);
+    try {
+      const { nextPath } = await saveComicRecordById(record.id);
+      finishActivity(activityId, "success", `Saved changes for ${filename}`);
+      setSaveFlash(true);
+      window.setTimeout(() => setSaveFlash(false), 1100);
+      return nextPath;
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Unable to save metadata.";
+      finishActivity(activityId, "error", `Unable to save ${filename}`, message);
+      setError(message);
+      return null;
+    } finally {
+      setSavingAllPending(false);
+    }
+  }
+
   const clearIdentifiedMatchForPath = useCallback((path: string) => {
     setIdentifiedMatches((current) => {
       if (!current[path]) return current;
@@ -1304,18 +1430,20 @@ function AppContent() {
         pages: item.inspection?.pages ?? [],
       })));
       inspected.push(...batch.map((item) => item.inspection
-        ? { ...item, inspection: { ...item.inspection, pages: [] } }
+        ? { ...item, inspection: { ...item.inspection, pages: [] }, record: createComicRecord(item.path, item.inspection) }
         : item));
     }
     return inspected;
   }
 
   async function updateStoredInspection(path: string, nextPath: string, inspection: Inspection) {
-    // Install the authoritative save response before awaiting IndexedDB. This
-    // lets MetadataEditor reset its local draft against the saved metadata in
-    // the same render that clears the pending-draft entry.
     setResults((current) => current.map((item) => item.path === path
-      ? { ...item, path: nextPath, inspection: { ...inspection, pages: [] } }
+      ? {
+          ...item,
+          path: nextPath,
+          inspection: { ...inspection, pages: [] },
+          record: item.record ? rebaseComicRecord(item.record, nextPath, inspection) : createComicRecord(nextPath, inspection),
+        }
       : item));
     if (activeResultPath === path) setActivePageNames(inspection.pages ?? []);
     try {
@@ -1353,12 +1481,6 @@ function AppContent() {
       setActiveResultPath(nextIndex >= 0 ? remaining[nextIndex].path : null);
       setSelectedResultsPage(nextIndex >= 0 ? Math.floor(nextIndex / selectedResultsPageSize) : 0);
     }
-    setPendingMetadataChanges((current) => {
-      if (![...movedPaths.keys()].some((path) => path in current)) return current;
-      const next = { ...current };
-      for (const path of movedPaths.keys()) delete next[path];
-      return next;
-    });
     setBulkSelection(new Set(unchanged));
   }
 
@@ -1757,7 +1879,11 @@ function AppContent() {
       }
       setResults((current) => current.map((item) => {
         const inspection = updates.get(item.path);
-        return inspection ? { ...item, inspection } : item;
+        return inspection ? {
+          ...item,
+          inspection,
+          record: item.record ? rebaseComicRecord(item.record, item.path, inspection) : createComicRecord(item.path, inspection),
+        } : item;
       }));
       setRepairPrompt([]);
       const summary = summarizeAutomaticMigrations(completedMigrations);
@@ -1862,7 +1988,10 @@ function AppContent() {
         return next;
       });
       await Promise.all([...renamed.entries()].map(([oldPath, newPath]) => movePageNames(oldPath, newPath)));
-      setResults((current) => current.map((item) => renamed.has(item.path) ? { ...item, path: renamed.get(item.path) as string } : item));
+      setResults((current) => current.map((item) => {
+        const nextPath = renamed.get(item.path);
+        return nextPath ? { ...item, path: nextPath, record: item.record ? updateComicRecordPath(item.record, nextPath) : undefined } : item;
+      }));
       if (activeResultPath && renamed.has(activeResultPath)) setActiveResultPath(renamed.get(activeResultPath) as string);
       setBulkSelection(new Set([...renamed.values(), ...preview.filter((item: any) => item.unchanged).map((item: any) => String(item.path))])); setRenamePreview([]); setRenameFilenameOverrides({}); setRenameOpen(false);
       const unchangedCount = preview.filter((item: any) => item.unchanged).length;

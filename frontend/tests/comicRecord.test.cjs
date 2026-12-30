@@ -1,0 +1,123 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const {
+  applyComicEdit,
+  buildComicSavePayload,
+  createComicRecord,
+  getComicFieldStatus,
+  hasComicRecordChanges,
+  rebaseComicRecord,
+  updateComicRecordPath,
+} = require("../.test-build/comicRecord.js");
+
+function inspection(metadata, extras = {}) {
+  return {
+    filename: "sample.cbz",
+    archive_type: "cbz",
+    valid: true,
+    entry_count: 4,
+    page_count: 2,
+    cover_entry: "0001.jpg",
+    file_size_bytes: 1024,
+    metadata_source: "ComicInfo.xml",
+    metadata,
+    pages: ["0001.jpg", "0002.jpg"],
+    ...extras,
+  };
+}
+
+test("inspection creates one record with immutable baseline and mutable current metadata", () => {
+  const record = createComicRecord("/comics/sample.cbz", inspection({ series: "Batman", year: "2024" }), "comic-1");
+  assert.equal(record.id, "comic-1");
+  assert.deepEqual(record.originalMetadata, { series: "Batman", year: "2024" });
+  assert.deepEqual(record.metadata, { series: "Batman", year: "2024" });
+  assert.equal(hasComicRecordChanges(record), false);
+});
+
+test("filename-derived values start as new data against an empty baseline", () => {
+  const record = createComicRecord(
+    "/comics/sample.cbz",
+    inspection({ series: "Batman", issue_number: "001" }, {
+      metadata_source: "Filename",
+      filename_derived_fields: ["series", "issue_number"],
+    }),
+    "comic-2",
+  );
+  assert.equal(record.originalMetadata.series, null);
+  assert.equal(record.metadata.series, "Batman");
+  assert.equal(getComicFieldStatus(record, "series"), "new");
+  assert.equal(hasComicRecordChanges(record), true);
+});
+
+test("shared edit replaces pages completely and does not mutate the prior record", () => {
+  const initialPages = [{ image: 0, type: "Story" }, { image: 1, type: "FrontCover" }];
+  const record = createComicRecord("/comics/sample.cbz", inspection({ series: "Batman", pages: initialPages }), "comic-3");
+  const edited = applyComicEdit(record, {
+    updates: { series: "Detective Comics", pages: [{ image: 1, type: "Story" }] },
+  });
+  assert.equal(record.metadata.series, "Batman");
+  assert.equal(record.metadata.pages.length, 2);
+  assert.equal(edited.metadata.series, "Detective Comics");
+  assert.deepEqual(edited.metadata.pages, [{ image: 1, type: "Story" }]);
+  assert.deepEqual(edited.originalMetadata.pages, initialPages);
+  assert.equal(getComicFieldStatus(edited, "series"), "replaced");
+});
+
+test("field status distinguishes new, replacement, explicit clear, and unchanged", () => {
+  const record = createComicRecord(
+    "/comics/sample.cbz",
+    inspection({ empty: null, existing: "Old", stable: "Same", zero: 0, enabled: false }),
+    "comic-4",
+  );
+  const edited = applyComicEdit(record, { updates: { empty: "Added", existing: "", stable: "Same", zero: 1, enabled: true } });
+  assert.equal(getComicFieldStatus(edited, "empty"), "new");
+  assert.equal(getComicFieldStatus(edited, "existing"), "replaced");
+  assert.equal(getComicFieldStatus(edited, "stable"), "unchanged");
+  assert.equal(getComicFieldStatus(edited, "zero"), "replaced");
+  assert.equal(getComicFieldStatus(edited, "enabled"), "replaced");
+});
+
+test("generated product notes ignore only ComicForge version and timestamp churn", () => {
+  const before = "Tagged with ComicForge 1.0 using info from Comic Vine on 2026-12-22 23:51:53. [Volume ID 1]";
+  const after = "Tagged with ComicForge 2.0 using info from Comic Vine on 2026-12-23 20:16:36. [Volume ID 1]";
+  const record = createComicRecord("/comics/sample.cbz", inspection({ notes: before }), "comic-5");
+  const edited = applyComicEdit(record, { updates: { notes: after } });
+  assert.equal(hasComicRecordChanges(edited), false);
+  assert.equal(getComicFieldStatus(edited, "notes"), "unchanged");
+});
+
+test("save payload uses current complete values and preserves false and zero", () => {
+  const record = createComicRecord(
+    "/comics/sample.cbz",
+    inspection({ series: "Batman", page_count: 0, black_and_white: false, pages: null, official_series: "DC" }),
+    "comic-6",
+  );
+  const edited = applyComicEdit(record, { updates: { series: "Detective Comics" } });
+  assert.deepEqual(buildComicSavePayload(edited, [
+    { field: "series" },
+    { field: "page_count" },
+    { field: "black_and_white" },
+    { field: "official_series" },
+    { field: "legacy_extension", read_only_extension: true },
+  ]), {
+    series: "Detective Comics",
+    page_count: 0,
+    black_and_white: false,
+    official_series: "DC",
+    pages: null,
+  });
+});
+
+test("successful rebase retains stable identity and move updates only the path", () => {
+  const record = createComicRecord("/comics/old.cbz", inspection({ series: "Batman" }), "comic-7");
+  const edited = applyComicEdit(record, { updates: { series: "Detective Comics" } });
+  const moved = updateComicRecordPath(edited, "/comics/new.cbz");
+  assert.equal(moved.id, record.id);
+  assert.equal(moved.originalMetadata.series, "Batman");
+  const saved = rebaseComicRecord(moved, "/comics/new.cbz", inspection({ series: "Detective Comics" }));
+  assert.equal(saved.id, record.id);
+  assert.equal(saved.path, "/comics/new.cbz");
+  assert.equal(saved.originalMetadata.series, "Detective Comics");
+  assert.equal(hasComicRecordChanges(saved), false);
+});
