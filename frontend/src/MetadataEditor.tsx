@@ -224,7 +224,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (!proposed?.trim()) return false;
     if (field === "notes") {
       return normalizeProductNotes(proposed, productName)
-        !== normalizeProductNotes(metadata?.[field], productName);
+        !== normalizeProductNotes(originalMetadata?.[field], productName);
     }
     return !comicMetadataValuesEqual(field, proposed, originalMetadata?.[field], productName);
   };
@@ -287,7 +287,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
   function discardChanges() {
     if (saving) return;
-    const updates = Object.fromEntries(editableFields.map((field) => [field, originalMetadata?.[field] ?? ""]));
+    const updates: Record<string, unknown> = Object.fromEntries(editableFields.map((field) => [field, originalMetadata?.[field] ?? ""]));
     updates.pages = originalMetadata?.pages ?? null;
     onEdit(updates);
     onCoverReplacementChange(null);

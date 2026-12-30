@@ -669,7 +669,7 @@ function AppContent() {
       const form = new FormData();
       form.append("path", record.path);
       form.append("updates", JSON.stringify(updates));
-      if (result.inspection?.cover_entry) form.append("cover_entry", result.inspection.cover_entry);
+      if (result?.inspection?.cover_entry) form.append("cover_entry", result.inspection.cover_entry);
       form.append("replacement_cover", record.replacementCover);
       const seriesYear = record.seriesYear ?? (identifiedMatches[record.path]?.volume?.start_year == null ? null : String(identifiedMatches[record.path].volume.start_year));
       if (seriesYear) form.append("series_year", seriesYear);
