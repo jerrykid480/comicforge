@@ -1085,3 +1085,12 @@ Regression coverage verifies the contract payload, allowed and rejected padding 
 **Correction:** Mark Dry Run proposals in the existing per-comic `identifiedMatches` state and derive the shared Selected Files Changes label from that state. Do not add a separate status store or shared library. The label is now independent of the active workspace and remains visible wherever the shared file list is rendered, until the corresponding proposal is cleared by the existing lifecycle.
 
 **Regression coverage:** Extend the Dry Run proposal workflow to verify the Changes label in Edit, Auto Run, Bulk Edit, Rename, Move, and Tags, and after switching to another comic and back. All nine CI jobs passed in run [#52655665578](https://github.com/jerrykid480/comicforge/actions/runs/52655665578). A later full run exposed a weakness in the existing file-renaming settings persistence test: it accepted any matching PUT, even if a later debounced write overwrote it. The test now checks the latest settings PUT, waits for the Saved confirmation, and verifies the mock server still holds the saved values after reload.
+
+
+## Rename workspace formatting scope
+
+**Behavior clarification:** The filename formatter opened from the Rename workspace edits only the current rename job. Its format and padding are kept in job-local frontend state and are sent only with that job's preview and apply requests. They do not update permanent application preferences. The default values are loaded from Settings when a new rename workspace session opens. Permanent defaults are changed only in Settings, under File renaming.
+
+**UI clarification:** The Rename formatter explicitly states that its choices apply only to the current job and directs users to Settings, then File renaming, to change defaults for future jobs. Its live example uses the temporary job values.
+
+**Regression coverage:** A Playwright workflow edits the Rename workspace format, verifies no settings PUT changes the saved default, and confirms the Settings screen still displays the original default. The existing Settings persistence test continues to verify that edits made inside Settings are saved and restored after reload.
