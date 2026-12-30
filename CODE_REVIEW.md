@@ -1121,6 +1121,14 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 **Regression coverage:** Browser coverage checks the pencil's neutral appearance when Official Series is unchanged and green appearance after filling an originally empty field. The existing Official Series save workflow checks amber appearance after replacing an existing value.
 
+## Settings preference hydration and autosave ordering, 2026-12-29
+
+**Root cause:** The Settings autosave effect could run on the same render that marked asynchronously loaded preferences as ready. The Playwright trace showed the reload GET correctly returned the newly saved rename format and padding, followed by a PUT containing the old defaults. That stale write overwrote the preferences after reload.
+
+**Correction:** Separate settings hydration from autosave readiness. The autosave effect remains disabled for the hydration render and starts only after the loaded values have committed to state. Subsequent user edits continue to use the existing debounced save behavior.
+
+**Regression coverage:** The existing Settings persistence browser workflow exercises format and padding changes, reloads the page, and verifies all values remain persisted. The failing trace was inspected to confirm the stale default PUT mechanism before changing the effect ordering.
+
 ## ComicInfo save source-of-truth review, 2026-12-29
 
 **Root cause:** The clean XML serializer did not guarantee that the complete website field state was the only save input. `metadata_save.py` re-inspected the source archive and merged embedded metadata into the submitted updates. The CBZ writer and both CBR conversion methods also read old ComicInfo.xml bytes before rebuilding the document. Cover replacement repeated the same pattern. As a result, a cleared editor field could be repopulated from old XML, and duplicate legacy elements could block a save even though the editor already held the normalized field value.
