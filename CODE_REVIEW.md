@@ -1141,5 +1141,5 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 **Regression coverage:** Synthetic tests cover duplicate legacy Writer elements, explicit clearing without restoring the old value, complete field serialization, page metadata, legacy case normalization during inspection, and the inspection-time legacy migration path. No test uses a user's real comic archive or path.
 
-**Status:** The complete editor-state serializer and no-source-XML save contract were merged and CI-verified in PR #530. The follow-up consolidation of Edit with the normal JSON save path is tracked in PR #531 and remains subject to its full CI verification.
+**Status:** The complete editor-state serializer and no-source-XML save contract were merged and CI-verified in PR #530. Edit's consolidation with the normal JSON save path was merged in PR #531. Its PR CI passed; the post-merge Settings regression is tracked in the Settings preference hydration section above.
 
