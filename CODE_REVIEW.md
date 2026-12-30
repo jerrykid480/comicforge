@@ -1093,3 +1093,12 @@ Pending metadata drafts are held in the parent app state keyed by comic path. Th
 **UI clarification:** The Rename formatter explicitly states that its choices apply only to the current job and directs users to Settings, then File renaming, to change defaults for future jobs. Its live example uses the temporary job values.
 
 **Regression coverage:** A Playwright workflow edits the Rename workspace format, verifies no settings PUT changes the saved default, and confirms the Settings screen still displays the original default. The existing Settings persistence test continues to verify that edits made inside Settings are saved and restored after reload.
+
+
+## Pending Edit highlight scope correction
+
+**Root cause:** The pending-draft state was already retained in the App by comic path, and the row already had a green pending-save class. The row renderer incorrectly reused that pending-draft state to render the Auto Run `Changes` label in every workspace. The existing regression covered only one comic and checked the class, not the computed green background or multi-selection behavior.
+
+**Correction:** Keep the existing path-keyed pending-draft map and green row class. Render Auto Run status labels only while the Auto Run workspace is active, using only the transient Auto Run status map. Edit displays no Auto Run `Changes` label. No new state, file scan, or storage layer is added.
+
+**Regression coverage:** The Playwright workflow edits the second comic in a two-comic selection, enters Auto Run and returns to Edit, verifies the second comic still has the actual green background while the clean first comic does not, verifies no Auto Run status label appears in Edit, and reopens the second comic to confirm its draft value remains. Save/discard behavior and Auto Run status rendering remain on their existing paths.
