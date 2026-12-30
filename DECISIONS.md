@@ -410,3 +410,13 @@ The desktop workspace must use the height remaining after its header and workspa
 ## Visible viewport sizing on landscape devices, 2026-12-30
 
 Desktop workspace height follows the browser's visible viewport, not only the CSS dynamic viewport unit. The app records `window.visualViewport.height` in the `--app-visible-height` CSS variable and refreshes it on window resize, orientation change, and VisualViewport resize/scroll events. The desktop app shell uses that measured height with `100dvh` as its fallback. This handles mobile browsers where the visible viewport changes independently of the layout viewport during rotation or browser-chrome transitions. Regression coverage verifies the shell matches the visible viewport, the workspace columns fill the available content area, and a shorter VisualViewport measurement resizes the shell.
+
+
+## Responsive device layouts remain one application, 2026-12-30
+
+Mobile and desktop presentations must remain responsive layouts of the same ComicForge application, using the same React components, workflows, state, and APIs. Do not create a separate mobile site, duplicate page tree, or parallel application implementation to address device rotation. Device-specific handling is limited to shared responsive styling and viewport/orientation behavior.
+
+
+## Pinch-zoom viewport sizing, 2026-12-30
+
+The desktop app shell follows `visualViewport.height` when the visual viewport scale is effectively 1, preserving adjustments for browser chrome and visible-area changes. During pinch zoom, use `window.innerHeight` instead: zoom reduces `visualViewport.height` in CSS pixels without changing the layout viewport, and must not shrink the fixed desktop workspace. Keep this handling in the shared responsive application; do not introduce a separate mobile implementation. Android desktop-site emulation verifies the shell remains sized to the layout viewport while zoomed.

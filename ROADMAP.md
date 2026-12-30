@@ -523,3 +523,11 @@ Show the green pending-change dot on **Technical & Pages** when a cover replacem
 ## Galaxy landscape viewport follow-up
 
 **Implemented in the visible-viewport follow-up PR, pending CI verification.** Desktop shell height is driven by the VisualViewport API when available, with `100dvh` fallback. Regression checks ensure the shell fills the visible viewport and workspace columns reach the available bottom edge after rotation.
+
+
+## Galaxy S25 mobile rotation clipping
+
+**Investigation in progress.** The two prior desktop-oriented viewport fixes did not resolve the reported physical-device clipping. Replace the insufficient desktop-only resize regression with Android mobile-device emulation that changes screen orientation and verifies panel bounds against the visible viewport. Preserve one shared application and responsive component tree. Do not introduce a separate mobile site or duplicate workflows. Root cause and implementation remain unconfirmed until the mobile regression is exercised.
+
+
+**Galaxy S25 desktop-site zoom correction:** Android mobile emulation reproduced the issue: pinch zoom reduced `visualViewport.height` while `window.innerHeight` remained the layout viewport height, and the desktop shell incorrectly followed the reduced visual viewport. The shared app now uses layout viewport height while pinch zoom is active, returning to visual viewport height at scale 1 to retain browser-chrome resizing behavior. The existing Android desktop-site zoom regression verifies the shell and panels remain within the layout viewport. Physical Galaxy S25 confirmation is still required; preserve one responsive application and shared workspace components.
