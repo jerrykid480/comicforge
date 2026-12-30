@@ -1,0 +1,152 @@
+import type { ComicInspection } from "./comicTypes";
+import { normalizeProductNotes } from "./productProvenance";
+
+export type ComicRecord = {
+  id: string;
+  path: string;
+  inspection: Omit<ComicInspection, "metadata">;
+  originalMetadata: Record<string, unknown>;
+  metadata: Record<string, unknown>;
+  seriesYear: string | null;
+  replacementCover: File | null;
+};
+
+export type ComicRecordComparison = Pick<
+  ComicRecord,
+  "originalMetadata" | "metadata" | "seriesYear" | "replacementCover"
+>;
+
+export type ComicMetadataEdit = {
+  updates: Record<string, unknown>;
+  seriesYear?: string | null;
+  replacementCover?: File | null;
+};
+
+export type ComicFieldStatus = "unchanged" | "new" | "replaced";
+
+function cloneValue<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item) => cloneValue(item)) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, cloneValue(item)]),
+    ) as T;
+  }
+  return value;
+}
+
+function isEmpty(value: unknown): boolean {
+  return value === null || value === undefined || (typeof value === "string" && !value.trim());
+}
+
+function valuesEqual(field: string, left: unknown, right: unknown, productName: string): boolean {
+  if (field === "notes") {
+    return normalizeProductNotes(left, productName) === normalizeProductNotes(right, productName);
+  }
+  if (isEmpty(left) && isEmpty(right)) return true;
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    return left.every((value, index) => valuesEqual("", value, right[index], productName));
+  }
+  if (left && right && typeof left === "object" && typeof right === "object") {
+    const leftEntries = Object.entries(left as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b));
+    const rightEntries = Object.entries(right as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b));
+    if (leftEntries.length !== rightEntries.length) return false;
+    return leftEntries.every(([key, value], index) =>
+      key === rightEntries[index][0] && valuesEqual(key, value, rightEntries[index][1], productName));
+  }
+  return false;
+}
+
+export function createComicRecord(
+  path: string,
+  inspection: ComicInspection,
+  id: string = globalThis.crypto.randomUUID(),
+): ComicRecord {
+  const { metadata: inspectedMetadata, ...inspectionContext } = inspection;
+  const metadata = cloneValue((inspectedMetadata ?? {}) as Record<string, unknown>);
+  const originalMetadata = cloneValue(metadata);
+  const filenameFields = new Set(
+    inspection.filename_derived_fields?.length
+      ? inspection.filename_derived_fields
+      : (inspection.metadata_source === "Filename" ? Object.keys(metadata) : []),
+  );
+  for (const field of filenameFields) originalMetadata[field] = null;
+  return {
+    id,
+    path,
+    inspection: { ...inspectionContext, pages: [] },
+    originalMetadata,
+    metadata,
+    seriesYear: metadata.series_year == null ? null : String(metadata.series_year),
+    replacementCover: null,
+  };
+}
+
+export function rebaseComicRecord(
+  record: ComicRecord,
+  path: string,
+  inspection: ComicInspection,
+): ComicRecord {
+  return createComicRecord(path, inspection, record.id);
+}
+
+export function applyComicEdit(record: ComicRecord, change: ComicMetadataEdit): ComicRecord {
+  const metadata = { ...record.metadata };
+  for (const [field, value] of Object.entries(change.updates)) {
+    metadata[field] = cloneValue(value);
+  }
+  return {
+    ...record,
+    metadata,
+    seriesYear: change.seriesYear === undefined ? record.seriesYear : change.seriesYear,
+    replacementCover: change.replacementCover === undefined ? record.replacementCover : change.replacementCover,
+  };
+}
+
+export function comicMetadataValuesEqual(
+  field: string,
+  left: unknown,
+  right: unknown,
+  productName = "ComicForge",
+): boolean {
+  return valuesEqual(field, left, right, productName);
+}
+
+export function getComicFieldStatus(
+  record: ComicRecordComparison,
+  field: string,
+  productName = "ComicForge",
+): ComicFieldStatus {
+  const original = record.originalMetadata[field];
+  const current = record.metadata[field];
+  if (valuesEqual(field, original, current, productName)) return "unchanged";
+  return isEmpty(original) && !isEmpty(current) ? "new" : "replaced";
+}
+
+export function hasComicRecordChanges(record: ComicRecordComparison, productName = "ComicForge"): boolean {
+  const originalSeriesYear = record.originalMetadata.series_year == null ? null : String(record.originalMetadata.series_year);
+  if (originalSeriesYear !== record.seriesYear) return true;
+  const fields = new Set([...Object.keys(record.originalMetadata), ...Object.keys(record.metadata)]);
+  for (const field of fields) {
+    if (!valuesEqual(field, record.originalMetadata[field], record.metadata[field], productName)) return true;
+  }
+  return Boolean(record.replacementCover);
+}
+
+export function buildComicSavePayload(
+  record: ComicRecord,
+  fields: Array<{ field: string; read_only_extension?: boolean }>,
+): Record<string, unknown> {
+  const updates = Object.fromEntries(
+    fields
+      .filter((field) => !field.read_only_extension)
+      .map(({ field }) => [field, record.metadata[field] ?? null]),
+  );
+  updates.pages = Array.isArray(record.metadata.pages) ? cloneValue(record.metadata.pages) : null;
+  return updates;
+}
+
+export function updateComicRecordPath(record: ComicRecord, path: string): ComicRecord {
+  return record.path === path ? record : { ...record, path };
+}

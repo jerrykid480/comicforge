@@ -1040,6 +1040,72 @@ test("saved cover replacement refreshes the workspace cover preview thumbnail an
   expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata-with-cover")).toBe(true);
 });
 
+test("Save All refreshes the active cover preview when a staged replacement is saved", async ({ page }) => {
+  const savedInspection = structuredClone(inspection);
+  savedInspection.metadata.series = "Batman Cover Updated";
+  const state = await launchApp(page, {
+    secondComic: true,
+    saveMetadataWithCoverResult: {
+      path: secondComicPath,
+      cover_replaced: true,
+      xml_action: "updated",
+      write_method: "CBZ copy-and-patch",
+      write_priority: "Preferred",
+      inspection: savedInspection,
+    },
+  });
+  await openComics(page, [comicPath, secondComicPath]);
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman First");
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Cover Updated");
+  await page.getByRole("button", { name: "Technical & Pages" }).click();
+  const coverPreview = page.locator("img.cover-preview.large-cover");
+  const originalSrc = await coverPreview.getAttribute("src");
+  await page.getByRole("button", { name: "Replace Cover" }).click();
+  const modal = page.getByRole("dialog", { name: "Replace Cover" });
+  const imageBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), modal.getByRole("button", { name: "Browse Image" }).click()]);
+  await chooser.setFiles({ name: "replacement.png", mimeType: "image/png", buffer: imageBytes });
+  await modal.getByRole("button", { name: "Close Replace Cover" }).click();
+
+  await page.getByRole("button", { name: "Save All (2)" }).click();
+  await expect.poll(() => coverPreview.getAttribute("src")).not.toBe(originalSrc);
+  await expect(coverPreview).toHaveAttribute("src", /&v=1$/);
+  expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata-with-cover")).toBe(true);
+  await expect(page.getByRole("button", { name: "Save All (2)" })).toHaveCount(0);
+});
+
+test("Save All writes each comic's complete current record through the shared save action", async ({ page }) => {
+  const state = await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
+
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman First Record");
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Second Record");
+
+  const saveAll = page.getByRole("button", { name: "Save All (2)" });
+  await expect(saveAll).toBeVisible();
+  await saveAll.click();
+
+  await expect.poll(() => state.requests.filter((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+  ).length).toBe(2);
+  const saves = state.requests.filter((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+  );
+  expect(saves.map((request) => request.body.updates.series).sort()).toEqual([
+    "Batman First Record",
+    "Batman Second Record",
+  ]);
+  for (const save of saves) {
+    expect(save.body.updates.issue_number).toBe("1");
+    expect(save.body.updates.title).toBe("Night of the Owls");
+    expect(save.body.updates.writer).toBeNull();
+    expect(save.body.updates.pages).toEqual([]);
+  }
+  await expect(page.getByRole("button", { name: "Save All (2)" })).toHaveCount(0);
+});
+
 test("individual metadata save locks workspace navigation until the archive write completes", async ({ page }) => {
   const state = await launchApp(page);
   let releaseSave, signalSaveStarted;

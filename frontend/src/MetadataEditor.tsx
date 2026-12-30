@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Copy, Eraser, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { normalizeProductNotes } from "./shared/productProvenance";
+import { comicMetadataValuesEqual, getComicFieldStatus, hasComicRecordChanges, type ComicRecordComparison } from "./shared/comicRecord";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 import ConfirmDialog from "./ConfirmDialog";
 import { useActivity } from "./activity/ActivityContext";
@@ -17,34 +18,27 @@ export type ComicPage = {
   image_height?: number;
 };
 
-export type PendingMetadataDraft = {
-  draft: Record<string, string>;
-  pages?: ComicPage[];
-  pagesTouched: boolean;
-  updates: Record<string, unknown>;
-  seriesYear: string | null;
-  coverReplacementPending?: boolean;
-  replacementCover?: File | null;
-};
-
 type Props = {
   path: string;
   productName: string;
   archiveType: string;
   metadata: ComicMetadata;
+  originalMetadata: ComicMetadata;
   metadataSource: string | null;
-  filenameDerivedFields?: string[];
   pageNames: string[];
   coverEntry?: string | null;
   proposedMetadata?: Record<string, string> | null;
   selectedProposalFields?: string[] | null;
   onProposalSelectionChange?: (fields: string[]) => void;
   seriesYear?: string | null;
-  pendingDraft?: PendingMetadataDraft | null;
+  matchedSeriesYear?: string | null;
   saveRequest?: number;
   tagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
   issueTitleSearchControl?: ReactNode;
-  onDraftChange?: (draft: PendingMetadataDraft | null) => void;
+  replacementCover: File | null;
+  onEdit: (updates: Record<string, unknown>, seriesYear?: string | null) => void;
+  onCoverReplacementChange: (file: File | null) => void;
+  onSave: () => Promise<{ payload: any; coverReplaced: boolean }>;
   onSaved: (inspection: Inspection, savedPath?: string, coverReplaced?: boolean) => void | Promise<void>;
   onOperationBusyChange?: (operationId: string, busy: boolean) => void;
 };
@@ -89,7 +83,7 @@ function sanitizeSummaryHtml(html: string): string {
 function formatArchiveWriteMethod(payload: { write_method?: string; write_priority?: string }): string {
   return `Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`;
 }
-export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onDraftChange, onSaved, onOperationBusyChange }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, originalMetadata, metadataSource, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, matchedSeriesYear, replacementCover, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onEdit, onCoverReplacementChange, onSave, onSaved, onOperationBusyChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const groups = Object.fromEntries((metadataContract?.groups ?? []).map((group) => [group.name, group.fields]));
   const contractTabs = (metadataContract?.groups ?? []).map((group) => group.name);
@@ -100,50 +94,30 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   ];
   const fieldDefinitions = Object.fromEntries((metadataContract?.fields ?? []).map((field) => [field.field, field]));
   const pageTypes = metadataContract?.page_types ?? [];
-  const filenameDerivedFields = useMemo(
-    () => new Set(filenameDerivedFieldsProp ?? (metadataSource === "Filename" ? Object.keys(metadata ?? {}) : [])),
-    [filenameDerivedFieldsProp, metadataSource, metadata],
-  );
   const initialPages = useMemo(
     () => Array.isArray(metadata?.pages) ? metadata.pages as ComicPage[] : [],
     [metadata?.pages],
   );
   const editableFields = (metadataContract?.fields ?? []).filter((field) => field.editable).map((field) => field.field);
-  const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
+  const draft = Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
+  const pages = initialPages;
+  const pagesTouched = !comicMetadataValuesEqual("pages", metadata?.pages ?? null, originalMetadata?.pages ?? null, productName);
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set(
     selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim()).map(([field]) => field),
   ));
-  const [draft, setDraft] = useState<Record<string, string>>(() => ({ ...createInitialDraft(), ...(pendingDraft?.draft ?? {}) }));
-  const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
-  const [pagesTouched, setPagesTouched] = useState(() => pendingDraft?.pagesTouched ?? false);
-  const [replacementCover, setReplacementCover] = useState<File | null>(() => pendingDraft?.replacementCover ?? null);
   const [replacementPreviewUrl, setReplacementPreviewUrl] = useState<string | null>(null);
   const [replaceCoverOpen, setReplaceCoverOpen] = useState(false);
   const [coverDragActive, setCoverDragActive] = useState(false);
   const [coverSelectionError, setCoverSelectionError] = useState<string | null>(null);
   const coverFileInputRef = useRef<HTMLInputElement>(null);
   const replaceCoverTriggerRef = useRef<HTMLButtonElement>(null);
-  const [filenameSuggestionsDismissed, setFilenameSuggestionsDismissed] = useState(false);
-  const suppressDraftSyncRef = useRef(false);
   useEffect(() => {
-    const initialDraft = { ...createInitialDraft(), ...(pendingDraft?.draft ?? {}) };
     const proposedEntries = Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim());
-    const selectedFields = new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field));
-    if (!pendingDraft) {
-      for (const [field, value] of proposedEntries) {
-        if (selectedFields.has(field)) initialDraft[field] = value;
-      }
-    }
-    setDraft(initialDraft);
-    setSelectedProposalFields(selectedFields);
-    setPages(pendingDraft?.pages ?? initialPages);
-    setPagesTouched(pendingDraft?.pagesTouched ?? false);
-    setReplacementCover(pendingDraft?.replacementCover ?? null);
-    setFilenameSuggestionsDismissed(false);
-  }, [path, metadata, initialPages, metadataContract]);
+    setSelectedProposalFields(new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field)));
+  }, [path, proposedMetadata, selectedProposalFieldsProp]);
   const previousProposedMetadataRef = useRef<Record<string, string> | null | undefined>(undefined);
   useEffect(() => {
     if (!proposedMetadata) {
@@ -155,14 +129,9 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     const proposedEntries = Object.entries(proposedMetadata).filter(([, value]) => value.trim());
     const selectedFields = new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field));
     setSelectedProposalFields(selectedFields);
-    setDraft((current) => {
-      const next = { ...current };
-      for (const [field, value] of proposedEntries) {
-        if (selectedFields.has(field)) next[field] = value;
-      }
-      return next;
-    });
-  }, [proposedMetadata]);
+    const updates = Object.fromEntries(proposedEntries.filter(([field]) => selectedFields.has(field)));
+    if (Object.keys(updates).length) onEdit(updates, matchedSeriesYear ?? seriesYear ?? null);
+  }, [path, proposedMetadata, selectedProposalFieldsProp]);
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [saving, setSaving] = useState(false);
   const [deleteXmlConfirmationOpen, setDeleteXmlConfirmationOpen] = useState(false);
@@ -200,7 +169,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   function chooseReplacementCover(file: File | null) {
     if (!file) return;
     if (!file.type.startsWith("image/")) { setCoverSelectionError("Choose an image file to replace the cover."); return; }
-    setReplacementCover(file);
+    onCoverReplacementChange(file);
     setCoverSelectionError(null);
     setError(null);
   }
@@ -214,57 +183,39 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   }
 
   const convertingCbr = archiveType.toLowerCase() === "cbr";
-  const changedFields = Object.entries(draft).filter(([field, value]) => field === "notes"
-    ? normalizeProductNotes(value, productName) !== normalizeProductNotes(metadata?.[field], productName)
-    : value !== String(metadata?.[field] ?? ""));
-  // Filename-derived suggestions are valid metadata candidates and can be saved
-  // immediately, while remaining visually marked as new until written.
-  const filenameHasValues = metadataSource === "Filename" && !filenameSuggestionsDismissed && Object.values(draft).some((value) => value.trim());
-  const embeddedXmlFilenameValues = [...filenameDerivedFields].some((field) => String(draft[field] ?? "").trim());
-  const hasChanges = metadataSource === "Filename"
-    ? filenameHasValues || pagesTouched || Boolean(replacementCover)
-    : changedFields.length > 0 || embeddedXmlFilenameValues || pagesTouched || Boolean(replacementCover);
-  useEffect(() => {
-    if (!onDraftChange) return;
-    if (suppressDraftSyncRef.current) {
-      suppressDraftSyncRef.current = false;
-      onDraftChange(null);
-      return;
-    }
-    if (!hasChanges) {
-      onDraftChange(null);
-      return;
-    }
-    let updates: Record<string, unknown> = metadataSource === "Filename"
-      ? Object.fromEntries(Object.entries(draft).filter(([, value]) => value.trim()))
-      : Object.fromEntries([
-        ...[...filenameDerivedFields].filter((field) => String(draft[field] ?? "").trim()).map((field) => [field, draft[field]]),
-        ...changedFields.map(([field, value]) => [field, value]),
-      ]);
-    if (pagesTouched) updates.pages = pages;
-    onDraftChange({ draft, pages, pagesTouched, updates, seriesYear: seriesYear ?? null, coverReplacementPending: Boolean(replacementCover), replacementCover });
-  }, [draft, pages, pagesTouched, metadata, metadataSource, filenameDerivedFields, seriesYear, onDraftChange, filenameSuggestionsDismissed, replacementCover]);
+  const record: ComicRecordComparison = {
+    originalMetadata: (originalMetadata ?? {}) as Record<string, unknown>,
+    metadata: (metadata ?? {}) as Record<string, unknown>,
+    seriesYear: seriesYear ?? null,
+    replacementCover,
+  };
+  const changedFields = editableFields
+    .map((field) => [field, String(metadata?.[field] ?? "")] as const)
+    .filter(([field]) => !comicMetadataValuesEqual(
+      field,
+      originalMetadata?.[field],
+      metadata?.[field],
+      productName,
+    ));
+  const hasChanges = hasComicRecordChanges(record, productName);
+  const seriesYearChanged = (originalMetadata?.series_year == null ? null : String(originalMetadata.series_year)) !== (seriesYear ?? null);
   const tabHasChanges = (tab: Tab) => {
-    if (metadataSource === "Filename" && filenameSuggestionsDismissed) return false;
     if (tab === "Technical & Pages" && pagesTouched) return true;
     const fields = tab === "Technical & Pages"
       ? ["black_and_white", "manga", "scan_information"]
       : [...(groups[tab] ?? []).map(({ field }) => field), ...(tab === "Issue" ? ["official_series"] : [])];
     return fields.some((field) => changedFields.some(([changedField]) => changedField === field)
-      || (filenameDerivedFields.has(field) && Boolean(String(draft[field] ?? "").trim()))
       || (selectedProposalFields.has(field) && hasProposal(field)));
   };
   const updateField = (field: string, value: string) => {
-    setFilenameSuggestionsDismissed(false);
-    setDraft((current) => ({ ...current, [field]: value }));
+    onEdit({ [field]: value });
   };
 
   const valueClass = (field: string) => {
-    const value = String(draft[field] ?? "");
-    if (!value) return "";
-    if (metadataSource === "Filename" || filenameDerivedFields.has(field)) return "metadata-value-new";
-    if (value === String(metadata?.[field] ?? "")) return "metadata-value-existing";
-    return String(metadata?.[field] ?? "").trim() ? "metadata-value-replaced" : "metadata-value-new";
+    const status = getComicFieldStatus(record, field, productName);
+    if (status === "new") return "metadata-value-new";
+    if (status === "replaced") return "metadata-value-replaced";
+    return String(draft[field] ?? "") ? "metadata-value-existing" : "";
   };
 
   const hasProposal = (field: string) => {
@@ -272,9 +223,9 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (!proposed?.trim()) return false;
     if (field === "notes") {
       return normalizeProductNotes(proposed, productName)
-        !== normalizeProductNotes(metadata?.[field], productName);
+        !== normalizeProductNotes(originalMetadata?.[field], productName);
     }
-    return proposed !== String(metadata?.[field] ?? "");
+    return !comicMetadataValuesEqual(field, proposed, originalMetadata?.[field], productName);
   };
 
   function toggleProposal(field: string, checked: boolean) {
@@ -283,13 +234,18 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     else next.delete(field);
     setSelectedProposalFields(next);
     onProposalSelectionChange?.([...next]);
-    setFilenameSuggestionsDismissed(false);
-    setDraft((current) => ({
-      ...current,
-      [field]: checked
-        ? String(proposedMetadata?.[field] ?? "")
-        : String(metadata?.[field] ?? ""),
-    }));
+    onEdit(
+      {
+        [field]: checked
+          ? String(proposedMetadata?.[field] ?? "")
+          : String(originalMetadata?.[field] ?? ""),
+      },
+      checked
+        ? (matchedSeriesYear ?? seriesYear ?? null)
+        : next.size === 0
+          ? (originalMetadata?.series_year == null ? null : String(originalMetadata.series_year))
+          : undefined,
+    );
   }
 
   async function saveMetadata() {
@@ -299,57 +255,16 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     const activityId = startActivity(replacementCover ? "Save ComicInfo.xml + Replace Cover" : "Save ComicInfo.xml", "");
     setError(null);
     try {
-      // The inspected editor fields are the complete source of truth. Do not
-      // compare them with source metadata or filter the save payload.
-      const completeMetadata: Record<string, unknown> = Object.fromEntries(
-        editableFields.map((field) => [field, draft[field] ?? ""]),
-      );
-      completeMetadata.page_count = metadata?.page_count ?? null;
-      completeMetadata.pages = pagesTouched || Array.isArray(metadata?.pages) ? pages : null;
-
-      let response: Response;
-      if (replacementCover) {
-        const form = new FormData();
-        form.append("path", path);
-        form.append("updates", JSON.stringify(completeMetadata));
-        if (coverEntry) form.append("cover_entry", coverEntry);
-        form.append("replacement_cover", replacementCover);
-        if (seriesYear) form.append("series_year", seriesYear);
-        response = await fetch("/api/comics/save-metadata-with-cover", {
-          method: "POST",
-          body: form,
-        });
-      } else {
-        response = await fetch("/api/comics/save-metadata", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path, updates: completeMetadata, series_year: seriesYear ?? null }),
-        });
-      }
-
-      const payload = await response.json();
-      if (!response.ok) {
-        throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
-      }
-      if (!payload.inspection) {
-        throw new Error("Save completed without returning the updated inspection.");
-      }
-
-      const actionLabel = payload.cover_replaced ? "Cover replaced · XML saved" : payload.xml_action === "created" ? "XML created" : "XML updated";
+      const saved = await onSave();
+      const payload = saved.payload ?? {};
+      const actionLabel = saved.coverReplaced ? "Cover replaced · XML saved" : payload.xml_action === "created" ? "XML created" : "XML updated";
       finishActivity(
         activityId,
         "success",
         actionLabel,
         `File: ${payload.path ?? path} · ${formatArchiveWriteMethod(payload)}`,
       );
-      // Prevent the old editor draft from being re-registered while the parent
-      // installs the inspection returned by the successful archive save.
-      suppressDraftSyncRef.current = true;
-      onDraftChange?.(null);
-      await onSaved(payload.inspection as Inspection, payload.path as string | undefined, Boolean(payload.cover_replaced));
       setActiveTab("Issue");
-      setPagesTouched(false);
-      setReplacementCover(null);
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to save ComicInfo metadata.";
       finishActivity(activityId, "error", "Save failed", `File: ${path} · ${message}`);
@@ -369,31 +284,23 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
   function clearStandardTags() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
-    setFilenameSuggestionsDismissed(false);
     setSelectedProposalFields(new Set());
-    setDraft((current) => {
-      const next = { ...current };
-      for (const { field } of Object.values(groups).flat()) next[field] = "";
-      next.official_series = "";
-      return next;
-    });
+    onProposalSelectionChange?.([]);
+    const updates = Object.fromEntries(Object.values(groups).flat().map(({ field }) => [field, ""]));
+    updates.official_series = "";
+    onEdit(updates);
     setError(null);
   }
 
   function discardChanges() {
     if (saving) return;
-    suppressDraftSyncRef.current = true;
-    setDraft(metadataSource === "Filename"
-      ? Object.fromEntries(editableFields.map((field) => [field, ""]))
-      : Object.fromEntries(Object.entries(createInitialDraft()).map(([field, value]) => [field, filenameDerivedFields.has(field) ? "" : value])));
-    setFilenameSuggestionsDismissed(metadataSource === "Filename");
+    const updates: Record<string, unknown> = Object.fromEntries(editableFields.map((field) => [field, originalMetadata?.[field] ?? ""]));
+    updates.pages = originalMetadata?.pages ?? null;
+    onEdit(updates, originalMetadata?.series_year == null ? null : String(originalMetadata.series_year));
+    onCoverReplacementChange(null);
     setSelectedProposalFields(new Set());
     onProposalSelectionChange?.([]);
-    setPages(initialPages);
-    setPagesTouched(false);
-    setReplacementCover(null);
     setError(null);
-    onDraftChange?.(null);
   }
 
   async function deleteComicInfoXml() {
@@ -438,10 +345,9 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         "XML deleted",
         `File: ${payload.path ?? path} · ${formatArchiveWriteMethod(payload)}`,
       );
-      onDraftChange?.(null);
+      onCoverReplacementChange(null);
       await onSaved(payload.inspection as Inspection, payload.path as string | undefined);
       setSelectedProposalFields(new Set());
-      setPagesTouched(false);
       setActiveTab("Issue");
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Unable to delete ComicInfo.xml.";
@@ -463,9 +369,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   }, [tagsActionRequest]);
 
   function updatePage(index: number, patch: Partial<ComicPage>) {
-    setFilenameSuggestionsDismissed(false);
-    setPages((current) => current.map((page) => page.image === index ? { ...page, ...patch } : page));
-    setPagesTouched(true);
+    onEdit({ pages: pages.map((page) => page.image === index ? { ...page, ...patch } : page) });
   }
 
   if (metadataContractError) return <p className="error-message" role="alert">{metadataContractError}</p>;
@@ -577,7 +481,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                 <span>Press Ctrl+V / Cmd+V anywhere in this open dialog to paste an image, or drop an image here. Use Browse Image to choose a file.</span>
                 <button type="button" className="secondary-button" disabled={saving} onClick={(event) => { event.stopPropagation(); coverFileInputRef.current?.click(); }}>Browse Image</button>
               </div>
-              {replacementCover && <div className="replace-cover-selected"><span>Selected: {replacementCover.name}</span><button type="button" className="secondary-button" disabled={saving} onClick={() => setReplacementCover(null)}>Remove pending replacement</button></div>}
+              {replacementCover && <div className="replace-cover-selected"><span>Selected: {replacementCover.name}</span><button type="button" className="secondary-button" disabled={saving} onClick={() => onCoverReplacementChange(null)}>Remove pending replacement</button></div>}
               <small className="replace-cover-safety">The replacement is staged with the ComicInfo.xml save. No archive changes occur until you save the metadata.</small>
             </div>
             <footer className="modal-footer"><span>{replacementCover ? "Replacement ready to save" : "No replacement selected"}</span></footer>
@@ -585,7 +489,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
       )}
       <div className="metadata-editor-footer">
-        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (replacementCover ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
+        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (replacementCover ? 1 : 0) + (seriesYearChanged ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
       </div>
       {deleteXmlConfirmationOpen && (
         <ConfirmDialog

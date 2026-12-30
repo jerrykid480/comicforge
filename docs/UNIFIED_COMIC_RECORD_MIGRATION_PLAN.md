@@ -1,8 +1,8 @@
 # Unified Comic Record and Metadata Lifecycle Migration Plan
 
-**Status:** Pages normalization is complete in merged PR #535. Scalar normalization is implemented in open PR #536, pending Application CI. Per-comic record migration has not started.
+**Status:** Phase 1 Pages and scalar normalization are complete in merged PRs #535 and #536. The per-comic record, shared edit action, and shared save orchestration are implemented in PR #537. Application CI run #2671 passed all required jobs; merge and post-merge verification remain pending.
 **Prepared:** 2026-12-30
-**Base:** `main` at `cccec3eac5d9038b36654c30f743981340d013c9` for the scalar-normalization follow-up.
+**Base:** `main` at `d475115412f08513543c2373c107eee6f98c6303` for the unified record/workspace implementation.
 **Related work:** PR #533 was closed without merging. Its required page-verification normalization is incorporated into this implementation, with broader canonical page rules and regression coverage.
 
 ## 1. Goal
@@ -149,44 +149,43 @@ This is a replacement, not a permanent compatibility layer. Do not leave old sto
 - [x] Add backend normalization, save-verification, and browser regressions for absent Pages, empty Type, whitespace Type, empty Key/Bookmark, false, and zero.
 - [x] Add one backend scalar-and-pages canonicalization boundary used by inspection, serialization, and post-write verification.
 - [x] Cover numeric formatting, blank values, enum validation, false/zero preservation, and repeated normalization with focused regression tests.
-- [ ] Review frontend metadata input values against the backend canonical contract during the per-comic record migration.
+- [x] Keep frontend editor values in the record without introducing a second semantic normalizer; submit the complete current record through the backend canonicalizer.
 - [x] Keep archive page-name storage solely for archive UI behavior.
 - [x] Normalize empty Key/Bookmark, Type whitespace, and schema defaults consistently.
 - [x] Make serializer and verifier compare the same canonical page values.
 - [x] Retain PR #533's empty-Type regression in the expanded API save-verification test.
 
 ### Phase 2: introduce the per-comic record
-- Create records from inspection results with stable IDs, immutable normalized baseline, mutable current metadata, and inspection context.
-- Move selection, active-comic lookup, and workspace bindings to record IDs.
-- Preserve path as mutable archive location, not record identity.
-- Add lifecycle handling for reinspection, save, failed save, move, CBR conversion, removal, and unsaved-change confirmation.
-- Do not introduce a database table unless a demonstrated lifecycle requirement cannot be met in application state.
+- [x] Create records from inspection results with stable IDs, immutable baseline, mutable current metadata, and metadata-free inspection context.
+- [x] Preserve path as mutable archive location while record ID remains stable across rename and successful CBR-to-CBZ conversion.
+- [x] Create a new record on reinspection after the existing unsaved-change confirmation; remove records with their comic when files are removed or moved.
+- [x] Keep baseline/current metadata together and derive pending state from their comparison, including series year and staged cover replacement.
+- [x] Keep the record in application state; no database table or backend session store is required.
+- [x] Use record IDs for all edit, update, and save actions. Retain the current archive path as the Selected Files and active-view locator and for filesystem/API operations; it is not a metadata state key.
 
 ### Phase 3: route all changes through one edit operation
-- Move MetadataEditor local draft ownership into the shared record update flow, retaining only transient UI interaction state locally.
-- Route manual Edit changes and page edits through the shared action.
-- Route accepted Auto Run proposals through the same action.
-- Route Bulk Edit updates through the same action for each selected record.
-- Route Save All and individual save selection through one shared frontend save orchestrator that resolves the record ID and calls the existing save endpoint. This is orchestration consolidation, not a new save service.
-- Keep Identify candidate/match details only for Use match controls, not as another metadata or dirty-state store.
-- Preserve Auto Run Changes label as Auto Run-only UI state.
+- [x] Make MetadataEditor controlled by the record. Remove its local metadata draft and page ownership, retaining only transient UI state such as tabs, dialogs, and preview URLs.
+- [x] Route manual scalar edits, explicit clears, and complete Pages replacements through the shared `applyComicEdit()` operation.
+- [x] Route accepted Auto Run Dry Run proposals through the same edit operation while preserving Auto Run's separate proposal/no-op decisions.
+- [x] Route Bulk Edit changes through the same edit operation for each record.
+- [x] Keep Identify match details only for Use match controls, not as a second metadata or dirty-state store.
+- [x] Preserve the Auto Run Changes label as Auto Run-only UI state.
 
 ### Phase 4: switch display and save to the record
-- Derive field coloring, hidden-field pencil color, row highlights, and pending counts from baseline/current record comparison.
-- Remove the old path-keyed pending metadata map as a source of truth.
-- Remove duplicate complete-metadata payload builders from Edit, Save All, and Bulk Edit.
-- Keep one record-to-save-payload adapter at the frontend/API boundary and one shared frontend save orchestrator. Reuse the existing backend save service, archive transaction, serializer, and verifier from PRs #530 and #531; do not duplicate or redesign them.
-- Keep Auto Run's proposal comparison only where it decides proposals, not as a second save model.
+- [x] Derive field colors, hidden Official Series pencil color, row highlights, and pending counts from baseline/current comparison.
+- [x] Remove the path-keyed pending metadata map and `PendingMetadataDraft` as working state.
+- [x] Replace the Edit, Save All, and Bulk Edit payload builders with one `buildComicSavePayload()` adapter.
+- [x] Use one `saveComicRecordById()` frontend orchestrator for individual save, Save All, save-before-select, and Bulk Edit. It resolves the current record and calls the existing JSON or cover-save endpoint.
+- [x] Reuse the existing backend save service, archive transaction, serializer, and verifier from PRs #530 and #531. Auto Run's normal server job continues to call that same backend service; its accepted Dry Run proposals use the shared frontend record action.
 
 ### Phase 5: delete superseded state and paths
-Delete old implementation after all consumers have migrated and tests prove equivalence:
-- `pendingMetadataChanges` and its path-keyed lifecycle/update/cleanup helpers;
-- `PendingMetadataDraft` as the parallel persisted working model, including `draft`, `pages`, `pagesTouched`, and duplicated `updates` metadata (retain genuinely transient cover-file UI state only in the record/operation boundary);
-- separate per-field dirty/status calculations and any stored change-origin/status flags;
-- independent Edit, Save All, and Bulk Edit complete-payload builders;
-- duplicate frontend page normalization and the page-name-to-Story fallback;
-- any obsolete draft synchronization callbacks and effects in MetadataEditor;
-- stale types, props, imports, tests, and comments that exist only for the removed model.
+- [x] Delete `pendingMetadataChanges` and its path-keyed lifecycle/update/cleanup helpers.
+- [x] Delete `PendingMetadataDraft`, including the separate draft, pagesTouched, and duplicate updates representations.
+- [x] Delete MetadataEditor's draft synchronization callbacks/effects and make the fields/pages controlled by the record.
+- [x] Delete separate dirty state and derive all pending/highlight state from the record.
+- [x] Delete duplicate Edit, Save All, and Bulk Edit complete-payload builders.
+- [x] Keep the duplicate frontend Pages normalizer and filename-to-Story fallback removed by PR #535.
+- [x] Remove stale types, props, imports, and callbacks belonging only to the replaced model.
 
 Do not delete:
 - Identify candidate/match details required by Use match;
@@ -243,3 +242,37 @@ Regression coverage checks repeat normalization, inspection normalization, save-
 
 
 **Inspection compatibility rule:** The canonicalizer has one normalization implementation with two validation policies. Inspection canonicalizes values without rejecting invalid scalar enum/numeric text, allowing the existing schema validator to report invalid embedded metadata while keeping it visible. Serialization and post-write verification use strict validation. This preserves the existing inspection diagnostic contract and avoids a second semantic normalizer.
+
+
+## Phase 2-5 implementation review, PR #537
+
+The current implementation stores each successful inspection as a `ComicRecord` with a stable generated ID, metadata-free inspection context, immutable `originalMetadata`, mutable `metadata`, `seriesYear`, and optional replacement cover File. Inspection metadata is not retained as a second editable source. Archive page names remain in the existing page-name store and are not copied into ComicInfo Pages.
+
+The shared `applyComicEdit()` operation is used by the controlled MetadataEditor, Auto Run Dry Run proposal application, and Bulk Edit. Bulk Edit immediately passes the updated record snapshot to the shared `saveComicRecordById()` orchestrator. Individual Save, Save All, and save-before-select use that same orchestrator. `buildComicSavePayload()` builds the complete payload only from current record metadata, retaining explicit clears, null Pages, populated Pages, false, and zero. The existing backend save services and archive transaction are unchanged.
+
+Pending state and field status are derived from baseline/current comparison. Successful save and inspection-time repair rebase the baseline from the returned inspection; failed save leaves the current record unchanged. Rename updates the path while preserving ID, CBR-to-CBZ save rebases under the new path while preserving ID, and reinspection/removal/move replace or remove the record as appropriate.
+
+The PR adds unit coverage for stable identity, baseline/current separation, filename-derived green values, whole-list Pages replacement, field status, product-note normalization, series-year dirty state, complete payload construction, explicit clears, false/zero, and successful rebase. Playwright coverage adds Save All through the shared orchestrator; existing cross-workspace Auto Run/Edit, Bulk Edit, cover replacement, save-before-select, and workspace-lock regressions continue to exercise the migrated flows.
+
+**Verification:** Application CI run #2671 completed successfully on the reviewed PR head. Backend tests, frontend build/unit/browser/full-stack tests, repository integrity, branding, Compose, Docker build, and Docker smoke test passed. Merge and post-merge verification remain pending.
+
+
+**PR #537 CI root-cause correction:** The initial Application CI failure was not caused by the record architecture. `frontend/package.json` had lost its dependency declarations while the lockfile remained unchanged, so CI's `npm ci` did not install React or the frontend build toolchain. The declarations are restored. The CI log also identified a UUID template-literal inference mismatch on the rebase ID parameter, now explicitly typed as `string`. The complete Application CI run must pass on the corrected head.
+
+
+**Editor record boundary correction:** MetadataEditor consumes the baseline/current comparison view only. It must not construct a fake full ComicRecord without inspection context. Shared status helpers accept a narrow `ComicRecordComparison` shape; the application remains the sole owner of the complete record. Auto Run's optional metadata series-year fallback is converted to a string before being passed as a snapshot.
+
+
+**Editor cleanup regression review:** The comparison-view refactor also removes the unused `recordId` prop from MetadataEditor's parameter destructuring. The full CI build caught this stale prop reference after the type and call site had already been removed.
+
+
+**Shared save side effects:** Successful cover replacement invalidates the active cover preview within the common frontend save orchestrator. Individual Save, Save All, and save-before-select therefore share the same post-save refresh behavior. A Playwright regression verifies the Save All path.
+
+
+**Series year save rule:** The record's current `seriesYear` is the sole save value. Identify match context is proposal context only and must never be consulted as a fallback during save. This prevents stale match data from restoring a cleared or rejected series year.
+
+
+**Record-ID mutation boundary:** The App-level shared edit action accepts a stable record ID and a change object. MetadataEditor binds to the active record ID; Bulk Edit passes its selected record ID; Auto Run resolves its path-based callback to a record ID before applying accepted proposals. Do not maintain a second path-based metadata edit wrapper.
+
+
+**Save All cover test setup:** The UI only renders Save All when at least two records have pending changes. The regression uses two pending comics and stages the cover replacement on the active second record, then verifies the shared save action refreshes that active preview.
