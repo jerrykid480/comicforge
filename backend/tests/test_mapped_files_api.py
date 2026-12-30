@@ -274,6 +274,41 @@ def test_save_metadata_replaces_cbz_without_backup(tmp_path: Path, monkeypatch) 
         assert archive.read("001.jpg") == b"page"
 
 
+def test_save_uses_complete_editor_state_without_reading_source_xml(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "legacy-duplicate-writer.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+        archive.writestr(
+            "ComicInfo.xml",
+            b"<ComicInfo><Series>Old Series</Series><Writer>Frank Miller</Writer><writer>Frank Miller</writer></ComicInfo>",
+        )
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    monkeypatch.setattr(
+        "archive_manager.services.metadata_save.inspect_cbz",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("source XML must not be inspected during save")),
+    )
+
+    response = client.post("/api/comics/save-metadata", json={
+        "path": source.name,
+        "updates": {
+            "series": "Current Series",
+            "writer": "",
+            "title": "New Issue",
+            "page_count": None,
+            "pages": [],
+        },
+    })
+
+    assert response.status_code == 200
+    with ZipFile(source, "r") as archive:
+        xml = archive.read("ComicInfo.xml")
+    assert b"<Series>Current Series</Series>" in xml
+    assert b"<Title>New Issue</Title>" in xml
+    assert b"<Writer>" not in xml
+    assert b"Frank Miller" not in xml
+    assert b"Old Series" not in xml
+
+
 def test_save_metadata_writes_filename_fields_and_honors_manual_series_override(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "Batman #001.cbz"
     with ZipFile(source, "w", ZIP_DEFLATED) as archive:
