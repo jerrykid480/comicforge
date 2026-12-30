@@ -514,3 +514,8 @@ No database schema, dependency, generated API client, full-archive hash, or exis
 ## Unified pending metadata changes
 
 Manual Edit drafts and selected Auto Run Dry Run proposals share the same path-keyed pending metadata map. Dry Run proposals are registered as pending as soon as their results are restored, so the comic row is highlighted immediately on return without requiring another click. Existing manual edits on the same comic are preserved unless a proposed field explicitly replaces them. Green and amber field colors continue to reflect whether the original value was empty or already populated. Reject Changes clears both the shared pending record and selected proposal fields, so discarded proposals stay cleared after switching comics. The Auto Run `Changes` label remains workspace-only.
+
+
+## Official Series pending-change visibility
+
+The pencil control beside Series now reflects the hidden Official Series field's pending state. It uses the same field comparison as the input, green for newly populated values and amber for replacements, so a pending change remains discoverable while the field is collapsed. Browser regression coverage checks the neutral and green states, plus amber replacement on an existing Official Series value.
