@@ -536,3 +536,8 @@ Show the green pending-change dot on **Technical & Pages** when a cover replacem
 ## Short landscape workspace density
 
 **Complete in merged PR #553.** Compact vertical chrome spacing when the shared desktop-width workspace is displayed in a short landscape viewport (600 CSS pixels high or less). Android rotation regression coverage verifies both work panels fill the workspace columns, rather than merely remaining inside the visible viewport. The user confirmed the correction on the physical Galaxy S25. PR CI and post-merge Application CI #2731 passed all nine jobs. The app remains one responsive application with independently scrollable panels.
+
+
+## Inspection activity feedback
+
+**Implemented in the current follow-up PR, pending CI verification.** Show a visible animated status in the mapped file picker while opening selected archives or inspecting a directory. Reuse the existing inspection state and request lifecycle. Do not display fabricated percentage progress; the API currently returns inspection results as a completed response. Respect reduced-motion preferences and verify both file and directory workflows with delayed browser-test responses.
