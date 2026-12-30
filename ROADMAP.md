@@ -509,4 +509,4 @@ Preserve current workflow boundaries: Rename and Move require pending changes to
 
 Proposed scope is serializer-persisted ComicInfo fields plus Pages, with staged cover replacement represented separately as an archive modification. Use the canonical metadata contract/serializer to determine writable fields. Series Year is excluded from XML metadata comparison; publication Year remains included. Cover-only replacement is confirmed to remain part of overall pending archive state and therefore blocks Rename and Move until saved or rejected. This ensures the archive is in its final saved state before either filesystem operation. Do not auto-save. It remains separate from XML metadata comparison.
 
-See DECISIONS.md for confirmed boundaries, comparison rules, and the open decision. Implementation is not started and must include regression tests and documentation updates in its code PR.
+See DECISIONS.md for confirmed boundaries, comparison rules, and the confirmed cover-only Rename/Move guard. Implementation is not started and must include regression tests and documentation updates in its code PR.
