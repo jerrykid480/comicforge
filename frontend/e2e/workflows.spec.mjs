@@ -279,7 +279,7 @@ async function launchApp(page, options = {}) {
         job: { id: "browser-test-job", status: "completed", options: { dry_run: dryRun, remove_completed_from_selection: false } },
         items: [{
           id: 1,
-          path: comicPath,
+          path: options.autoRunItemPath ?? comicPath,
           status: dryRun ? "unchanged" : options.autoRunStatus ?? "unmatched",
           ...(dryRun ? { result: {
             outcome: "changes",
@@ -762,11 +762,12 @@ test("Auto Run uses configuration and activity panels without duplicating select
   )).toBe(true);
 });
 
-test("Auto Run Dry Run proposals are available in Edit for per-field review", async ({ page }) => {
+test("Auto Run Dry Run proposals share pending changes with Edit and preserve per-comic drafts", async ({ page }) => {
   const state = await launchApp(page, {
     secondComic: true,
     autoRunCompleted: true,
     autoRunDryRun: true,
+    autoRunItemPath: secondComicPath,
     autoRunProposedUpdates: {
       series: "Batman Dry Run Match",
       title: "The New Night",
@@ -778,9 +779,9 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   });
   await openComics(page, [comicPath, secondComicPath]);
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Manual Draft");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await startWorkspaceAction(page, "Auto Run");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
 
   const autoRun = page.getByRole("region", { name: "BATCH IDENTIFY" });
   await expect(autoRun).toBeVisible();
@@ -793,7 +794,17 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
     && request.pathname === "/api/jobs" && request.body?.options?.dry_run === true)).toBe(true);
 
   await clickWorkspaceOption(page, "Edit");
+  const pendingRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
+  const manualRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await expect(pendingRow).toHaveClass(/pending-save/);
+  await expect(pendingRow).toHaveCSS("box-shadow", /rgb\(67, 189, 133\)/);
+  await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(manualRow).toHaveClass(/pending-save/);
+  await expect(manualRow.locator(".auto-run-file-status")).toHaveCount(0);
+
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveClass(/metadata-value-replaced/);
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("The New Night");
   let proposalToggles = page.getByLabel("Use match");
   await expect(proposalToggles).toHaveCount(3);
@@ -803,22 +814,37 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
 
   await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Story & Content$/ }).click();
   await expect(page.getByRole("textbox", { name: "Genre", exact: true })).toHaveValue("Superhero");
+  await expect(page.getByRole("textbox", { name: "Genre", exact: true })).toHaveClass(/metadata-value-new/);
   await expect(page.getByRole("textbox", { name: "Characters", exact: true })).toHaveValue("Batman, Robin");
+  await expect(page.getByRole("textbox", { name: "Characters", exact: true })).toHaveClass(/metadata-value-new/);
   proposalToggles = page.getByLabel("Use match");
   await expect(proposalToggles).toHaveCount(2);
   await expect(proposalToggles.nth(0)).toBeChecked();
   await expect(proposalToggles.nth(1)).toBeChecked();
 
-  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-
-  await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Issue$/ }).click();
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Manual Draft");
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
-  await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
-  await expect(page.getByLabel("Use match").nth(0)).toBeChecked();
-  await expect(page.getByLabel("Use match").nth(1)).not.toBeChecked();
-});
+  proposalToggles = page.getByLabel("Use match");
+  await expect(proposalToggles.nth(0)).toBeChecked();
+  await expect(proposalToggles.nth(1)).not.toBeChecked();
 
+  await clickWorkspaceOption(page, "Tags");
+  await page.getByRole("button", { name: "Reject Changes", exact: true }).click();
+  await expect(pendingRow).not.toHaveClass(/pending-save/);
+  await expect(manualRow).toHaveClass(/pending-save/);
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman");
+
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Manual Draft");
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await expect(pendingRow).not.toHaveClass(/pending-save/);
+  await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman");
+  await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
+  proposalToggles = page.getByLabel("Use match");
+  for (const toggle of await proposalToggles.all()) await expect(toggle).not.toBeChecked();
+});
 test("Auto Run status labels are cleared when leaving its workspace", async ({ page }) => {
   await launchApp(page, { autoRunCompleted: true });
   await openComic(page);
@@ -1669,15 +1695,17 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   });
   await expect(settings.getByText("Settings: Saved", { exact: true })).toBeVisible();
 
+  const settingsReadsBeforeReload = state.requests.filter((request) =>
+    request.method === "GET" && request.pathname === "/api/settings"
+  ).length;
   await page.reload();
-  await expect.poll(() => state.settings).toMatchObject({
-    rename_format: "{series} Vol {volume} #{issue}",
-    issue_padding: 4,
-    volume_padding: 3,
-  });
+  await expect.poll(() => state.requests.filter((request) =>
+    request.method === "GET" && request.pathname === "/api/settings"
+  ).length).toBe(settingsReadsBeforeReload + 1);
   await page.getByRole("button", { name: "Settings" }).click();
   settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
+  await expect(settings.getByText("Settings: Saved", { exact: true })).toBeVisible();
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} Vol {volume} #{issue}");
   await expect(settings.getByLabel("Issue number padding")).toHaveValue("4");
   await expect(settings.getByLabel("Volume number padding")).toHaveValue("3");

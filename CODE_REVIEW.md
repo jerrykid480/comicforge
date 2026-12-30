@@ -1084,7 +1084,7 @@ The shared Selected Files Changes label is not derived from the retained Dry Run
 
 ## Pending Edit highlight on workspace return
 
-Pending metadata drafts are held in the parent app state keyed by comic path. The Selected Files row applies its pending-save highlight and Changes indicator from that state. A browser regression test edits a comic, switches to Auto Run, returns to Edit, and verifies both the unsaved value and row highlight remain. This is distinct from the transient Auto Run job status label.
+Pending metadata changes are held in the parent app state keyed by comic path. The Selected Files row applies its green pending-save highlight from that shared state, independent of the active comic. The Auto Run `Changes` label is separate, transient, and shown only while Auto Run is active.
 
 ## Rename workspace formatting scope
 
@@ -1102,3 +1102,12 @@ Pending metadata drafts are held in the parent app state keyed by comic path. Th
 **Correction:** Keep the existing path-keyed pending-draft map and green row class. Render Auto Run status labels only while the Auto Run workspace is active, using only the transient Auto Run status map. Edit displays no Auto Run `Changes` label. No new state, file scan, or storage layer is added.
 
 **Regression coverage:** The Playwright workflow edits the second comic in a two-comic selection, enters Auto Run and returns to Edit, verifies the second comic still has the actual green background while the clean first comic does not, verifies no Auto Run status label appears in Edit, and reopens the second comic to confirm its draft value remains. Save/discard behavior and Auto Run status rendering remain on their existing paths.
+
+
+## Unified pending metadata changes across Edit and Auto Run
+
+**Root cause:** Auto Run Dry Run restored proposed values only into the Identify proposal map. The Selected Files row and pending-save lifecycle read only `pendingMetadataChanges`, so a proposal existed but was not considered pending until the Metadata Editor was opened and its draft callback ran. The previous regression opened the editor before checking the row, so it missed the actual failure.
+
+**Correction:** Register selected Dry Run proposal values immediately in the same path-keyed pending metadata map used by manual Edit drafts. Merge with any existing draft and preserve page/cover state. The Metadata Editor merges partial pending drafts over the inspected baseline, so the existing field comparison continues to mark newly populated fields green and replacements amber. Identify state remains for match context and per-field Use match controls, not as a second pending-status source. The Auto Run `Changes` label remains scoped to Auto Run.
+
+**Regression coverage:** The Dry Run browser workflow now checks the comic row's pending highlight immediately after returning to Edit and without requiring another click on the comic, verifies the Auto Run label is absent, and checks amber replacement and green new-value field classes. The regression also rejects the Dry Run proposal, switches comics, and returns to verify the proposal stays cleared while the unrelated manual draft remains. Existing per-field toggle retention assertions remain in place. CI also exposed a race in the existing Settings persistence test: it checked the mock settings object immediately after reload instead of waiting for the application to finish loading. The regression now waits for the post-reload settings request and the UI's Saved state before asserting the restored values.

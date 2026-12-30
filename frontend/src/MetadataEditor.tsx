@@ -19,7 +19,7 @@ export type ComicPage = {
 
 export type PendingMetadataDraft = {
   draft: Record<string, string>;
-  pages: ComicPage[];
+  pages?: ComicPage[];
   pagesTouched: boolean;
   updates: Record<string, unknown>;
   seriesYear: string | null;
@@ -129,7 +129,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set(
     selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim()).map(([field]) => field),
   ));
-  const [draft, setDraft] = useState<Record<string, string>>(() => pendingDraft?.draft ?? createInitialDraft());
+  const [draft, setDraft] = useState<Record<string, string>>(() => ({ ...createInitialDraft(), ...(pendingDraft?.draft ?? {}) }));
   const [pages, setPages] = useState<ComicPage[]>(() => pendingDraft?.pages ?? initialPages);
   const [pagesTouched, setPagesTouched] = useState(() => pendingDraft?.pagesTouched ?? false);
   const [replacementCover, setReplacementCover] = useState<File | null>(() => pendingDraft?.replacementCover ?? null);
@@ -142,18 +142,19 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [filenameSuggestionsDismissed, setFilenameSuggestionsDismissed] = useState(false);
   const suppressDraftSyncRef = useRef(false);
   useEffect(() => {
-    if (pendingDraft) return;
-    const initialDraft = createInitialDraft();
+    const initialDraft = { ...createInitialDraft(), ...(pendingDraft?.draft ?? {}) };
     const proposedEntries = Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim());
     const selectedFields = new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field));
-    for (const [field, value] of proposedEntries) {
-      if (selectedFields.has(field)) initialDraft[field] = value;
+    if (!pendingDraft) {
+      for (const [field, value] of proposedEntries) {
+        if (selectedFields.has(field)) initialDraft[field] = value;
+      }
     }
     setDraft(initialDraft);
     setSelectedProposalFields(selectedFields);
-    setPages(initialPages);
-    setPagesTouched(false);
-    setReplacementCover(null);
+    setPages(pendingDraft?.pages ?? initialPages);
+    setPagesTouched(pendingDraft?.pagesTouched ?? false);
+    setReplacementCover(pendingDraft?.replacementCover ?? null);
     setFilenameSuggestionsDismissed(false);
   }, [path, metadata, initialPages, metadataContract]);
   const previousProposedMetadataRef = useRef<Record<string, string> | null | undefined>(undefined);
@@ -456,6 +457,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       : Object.fromEntries(Object.entries(createInitialDraft()).map(([field, value]) => [field, filenameDerivedFields.has(field) ? "" : value])));
     setFilenameSuggestionsDismissed(metadataSource === "Filename");
     setSelectedProposalFields(new Set());
+    onProposalSelectionChange?.([]);
     setPages(initialPages);
     setPagesTouched(false);
     setReplacementCover(null);
