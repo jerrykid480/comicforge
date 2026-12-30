@@ -147,6 +147,7 @@ def test_inspection_prompts_before_legacy_metadata_migration(tmp_path: Path, mon
     repaired = client.post("/api/comics/repair-metadata", json={"path": source.name})
     assert repaired.status_code == 200
     assert repaired.json()["repairs_applied"] == ["legacy_metadata"]
+    assert repaired.json()["inspection"]["legacy_metadata_migration"]["source_formats"] == ["CoMet"]
     assert repaired.json()["inspection"]["repair_methods"] == [
         {"type": "legacy_metadata", "method": "Streamed ZIP rebuild", "priority": "Preferred"},
     ]
