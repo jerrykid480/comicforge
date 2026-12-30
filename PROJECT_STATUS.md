@@ -511,11 +511,6 @@ No database schema, dependency, generated API client, full-archive hash, or exis
 **Verification:** PR Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, frontend identification/build and Playwright workflows on Node 22 and 26, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2552 passed all jobs; Docker image build/publish passed, and the post-merge smoke-test step was skipped by workflow design. The Phase 7 status-only correction in PR #516 passed documentation CI #2553 and post-merge CI #2554.
 
 
-## Edit pending-draft highlight scope correction
-
-The existing path-keyed pending Edit draft remains the source for the green Selected Files row highlight. Edit no longer renders the Auto Run `Changes` status label. Auto Run labels are shown only in Auto Run and continue to come from its transient job-status state. The regression workflow covers a pending draft on the second comic in a two-comic selection, returns from Auto Run to Edit, checks the actual green row background, confirms the clean comic stays unhighlighted, and reopens the edited comic to verify the draft value remains.
-
-
 ## Unified pending metadata changes
 
-Manual Edit drafts and selected Auto Run Dry Run proposals now enter the same path-keyed pending metadata map. Dry Run proposals are registered as pending as soon as their results are restored, so the comic row is highlighted before the user selects it. Existing manual edits on the same comic are preserved unless a proposed field explicitly replaces them. Green and amber field colors continue to reflect whether the original value was empty or already populated. The Auto Run `Changes` label remains workspace-only.
+Manual Edit drafts and selected Auto Run Dry Run proposals share the same path-keyed pending metadata map. Dry Run proposals are registered as pending as soon as their results are restored, so the comic row is highlighted before the user selects it. Existing manual edits on the same comic are preserved unless a proposed field explicitly replaces them. Green and amber field colors continue to reflect whether the original value was empty or already populated. The Auto Run `Changes` label remains workspace-only.

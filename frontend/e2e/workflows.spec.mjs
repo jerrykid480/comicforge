@@ -737,7 +737,7 @@ test("Auto Run uses configuration and activity panels without duplicating select
   const state = await launchApp(page, { autoRunCompleted: true });
   await openComic(page);
   await startWorkspaceAction(page, "Auto Run");
-  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const autoRun = page.getByRole("region", { name: "BATCH IDENTIFY" });
   await expect(autoRun.getByText("Run configuration", { exact: true })).toBeVisible();
