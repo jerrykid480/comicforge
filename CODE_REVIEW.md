@@ -1084,7 +1084,7 @@ The shared Selected Files Changes label is not derived from the retained Dry Run
 
 ## Pending Edit highlight on workspace return
 
-Pending metadata drafts are held in the parent app state keyed by comic path. The Selected Files row applies its pending-save highlight and Changes indicator from that state. A browser regression test edits a comic, switches to Auto Run, returns to Edit, and verifies both the unsaved value and row highlight remain. This is distinct from the transient Auto Run job status label.
+Pending metadata changes are held in the parent app state keyed by comic path. The Selected Files row applies its green pending-save highlight from that shared state, independent of the active comic. The Auto Run `Changes` label is separate, transient, and shown only while Auto Run is active.
 
 ## Rename workspace formatting scope
 
