@@ -174,6 +174,7 @@ def test_submission_rejects_archive_changed_since_inspection(tmp_path: Path, mon
     archive.write_bytes(b"archive after inspection")
     snapshot = {
         "startingMetadata": {"series": "Inspected Series"},
+        "inspectionContext": {"metadataSource": "ComicInfo.xml", "filenameDerivedFields": []},
         "fileFingerprint": "old-fingerprint",
     }
     monkeypatch.setattr(jobs_api, "safe_mapped_path", lambda _path: archive)
