@@ -351,7 +351,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         editableFields.map((field) => [field, draft[field] ?? ""]),
       );
       completeMetadata.page_count = metadata?.page_count ?? null;
-      if (pagesTouched || Array.isArray(metadata?.pages)) completeMetadata.pages = pages;
+      completeMetadata.pages = pagesTouched || Array.isArray(metadata?.pages) ? pages : null;
       if (!Object.keys(updates).length && !replacementCover) {
         finishActivity(activityId, "success", "No changes", "The backend found no meaningful metadata differences.");
         suppressDraftSyncRef.current = true;
