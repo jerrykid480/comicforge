@@ -548,4 +548,15 @@ The approved direction is one stable per-comic record containing immutable norma
 
 Pages must remain absent when inspection found no ComicInfo page metadata. Archive image names are not a source for generated ComicInfo Page records. Existing page lists are replaced as a whole when edited, explicit clearing stays empty, and PageCount remains independent.
 
-**Planning only:** The detailed phased migration and deletion inventory is in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. No application code has changed in this planning PR. PR #533 remains a separate open page-verification change and must be rechecked/reconciled before implementation.
+**Planning only:** The detailed phased migration and deletion inventory is in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. No application code has changed in this planning PR. PR #533 was closed without merging. Its empty-Type verification correction is being incorporated into the unified canonical Pages implementation.
+
+
+## Unified comic record migration, Phase 1 Pages implementation
+
+The first implementation slice is in branch `unified-comic-record-phase-1-pages`, based on main commit `f46d9f18527f55baa22158a26d341b66612ca142`.
+
+- Added `normalize_comicinfo_pages` as the backend canonical Pages representation. XML inspection, fresh serialization, and post-write verification use it.
+- Canonicalization collapses whitespace in Type, omits blank Key and Bookmark attributes, and preserves false and zero values.
+- Removed the frontend's duplicate page normalizer and its fallback that fabricated Story records from archive image filenames. Missing Pages now display no page metadata rows and remain `null` on unrelated saves.
+- Added backend unit/API regressions and a browser regression for absent Pages.
+- CI verification is pending. The rest of Phase 1 scalar normalization and the unified record/workspace migration have not yet been implemented.
