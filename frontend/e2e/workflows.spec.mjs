@@ -2710,6 +2710,34 @@ test("Android mobile device rotation keeps both workspace panels inside the visi
       return panelBox ? panelBox.y + panelBox.height <= visibleHeight + 1 : false;
     }).toBe(true);
 
+    // Both actual work areas must fill the columns, not merely remain inside the viewport.
+    await expect.poll(async () => {
+      const columnsBox = await columns.boundingBox();
+      const filesBox = await page.locator(".selected-files-panel").boundingBox();
+      const metadataBox = await page.locator(".metadata-panel").boundingBox();
+      if (!columnsBox || !filesBox || !metadataBox) return Number.POSITIVE_INFINITY;
+      return Math.max(
+        Math.abs(filesBox.y - columnsBox.y),
+        Math.abs(metadataBox.y - columnsBox.y),
+        Math.abs(filesBox.height - columnsBox.height),
+        Math.abs(metadataBox.height - columnsBox.height),
+      );
+    }).toBeLessThan(2);
+
+    // Short landscape screens should reclaim vertical space from desktop-only chrome.
+    const shortLandscapeMetrics = await page.evaluate(() => ({
+      contentPaddingTop: Number.parseFloat(getComputedStyle(document.querySelector(".workspace-content")).paddingTop),
+      contentPaddingBottom: Number.parseFloat(getComputedStyle(document.querySelector(".workspace-content")).paddingBottom),
+      headerMarginBottom: Number.parseFloat(getComputedStyle(document.querySelector(".workspace-topbar")).marginBottom),
+      navigationHeight: document.querySelector(".desktop-workspace-nav").getBoundingClientRect().height,
+      columnsHeight: document.querySelector(".workspace-columns").getBoundingClientRect().height,
+    }));
+    expect(shortLandscapeMetrics.contentPaddingTop).toBeLessThanOrEqual(16);
+    expect(shortLandscapeMetrics.contentPaddingBottom).toBeLessThanOrEqual(16);
+    expect(shortLandscapeMetrics.headerMarginBottom).toBeLessThanOrEqual(12);
+    expect(shortLandscapeMetrics.navigationHeight).toBeLessThanOrEqual(48);
+    expect(shortLandscapeMetrics.columnsHeight).toBeGreaterThan(180);
+
     await setOrientation(412, 915, "portraitPrimary", 0);
     await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
     await expect(page.locator("nav.desktop-workspace-nav")).toBeHidden();
