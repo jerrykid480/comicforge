@@ -376,20 +376,3 @@ When recovery inspects comics for a saved Auto Run job, the restored ComicRecord
 Users must not be required to manage ComicInfo Page tags during normal editing. This is an existing product behavior: the page-level fields section in Technical & Pages is collapsed by default, and the user can ignore it. Existing Page records can be viewed and edited when the section is expanded. Archive image listings are separate from ComicInfo Page metadata and must not be used to fabricate Page records.
 
 Preserve the existing collapsed-by-default layout and the simple workflow for users who do not use Page tags. Any future UI enhancement may improve optional editing, including add/remove support, but must not turn Page management into a required task or add unnecessary thumbnails and clutter. This is follow-up planning, not authorization to change the UI now. Wait until current-app testing and any immediate fixes are complete.
-
-## Initial pending-change diagnostics, 2026-12-30
-
-- Clicking a comic row in Edit always selects that comic. A dedicated diagnostic action displayed on a green pending row opens the read-only explanation of the exact ComicRecord baseline/current differences. Do not make row selection open a modal, because that blocks ordinary navigation between unsaved comics.
-- The diagnostic must report the values and comparison source actually used by pending-state logic. Do not calculate an independent second comparison.
-- Filename-derived values are reported as such. Their empty comparison baseline must not be mislabeled as the original ComicInfo.xml value because that source value is not retained separately in the current record.
-- Exclude internal identification data such as Series Year from the comparison. Identify staged cover replacement separately as an archive operation.
-- Show whether each row-level difference actually produces a Metadata Editor tab dot. The tab-dot classification must mirror the Editor rule: editable fields in their metadata group, Pages in Technical & Pages, and the explicit Technical & Pages / Official Series handling. Series Year and cover replacement are row-level pending changes but do not produce tab dots.
-- The dialog must not modify metadata. Use an explicit Open comic action for navigation from the diagnostic.
-
-
-- The pending-row diagnostic action is shown only when the comic actually has pending changes. Browser tests must create a real pending edit before asserting that the action is present.
-
-
-## XML-only metadata change detection, 2026-12-30
-
-Metadata pending state, field change indicators, and accepted metadata proposals use only fields written by the canonical ComicInfo serializer. The metadata field contract's XML tags define the scalar comparison set, excluding read-only legacy extensions and internal identification values such as Series Year. ComicInfo Page elements remain part of the comparison because they are serialized. A staged cover replacement remains a separate pending archive operation. The same writable XML field set is used by pending counts, Save All, save-before-select, editor field colors, tab indicators, proposal selection, and save payload construction.

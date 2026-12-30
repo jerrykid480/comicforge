@@ -159,7 +159,7 @@ This is a replacement, not a permanent compatibility layer. Do not leave old sto
 - [x] Create records from inspection results with stable IDs, immutable baseline, mutable current metadata, and metadata-free inspection context.
 - [x] Preserve path as mutable archive location while record ID remains stable across rename and successful CBR-to-CBZ conversion.
 - [x] Create a new record on reinspection after the existing unsaved-change confirmation; remove records with their comic when files are removed or moved.
-- [x] Keep baseline/current metadata together and derive metadata pending state only from fields serialized to ComicInfo.xml, including Page elements. Series Year is identification context and does not independently count as a metadata change. A staged cover replacement remains a separate archive modification.
+- [x] Keep baseline/current metadata together and derive pending state from their comparison, including series year and staged cover replacement.
 - [x] Keep the record in application state; no database table or backend session store is required.
 - [x] Use record IDs for all edit, update, and save actions. Retain the current archive path as the Selected Files and active-view locator and for filesystem/API operations; it is not a metadata state key.
 
@@ -326,7 +326,3 @@ Post-merge Application CI run #2674 passed all nine jobs on `main` at `6e4c82957
 - Do not add page thumbnails or extra metadata clutter as part of this follow-up unless separately justified and approved.
 
 **Scope and status:** The no-required-Page-tags principle is already implemented behavior, not a new coding task. The UI follow-up is a documented future consideration only. No Pages UI implementation is authorized by this note. Defer it until the user has tested the current application and any immediate issues have been addressed.
-
-## XML-only metadata change detection
-
-Scalar metadata comparison and save payload construction use the metadata field contract's XML-persisted fields, excluding read-only legacy extensions and internal identification values such as Series Year. ComicInfo Page records remain included because they serialize as Page elements. Pending counts, Save All, save-before-select, editor field colors, tab indicators, accepted proposals, and save payloads all use the same writable XML field set. Staged cover replacement remains a separate pending archive operation.
