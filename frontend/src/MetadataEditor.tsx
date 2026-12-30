@@ -287,6 +287,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   function clearStandardTags() {
     if (saving || metadataSource !== "ComicInfo.xml") return;
     setSelectedProposalFields(new Set());
+    onProposalSelectionChange?.([]);
     const updates = Object.fromEntries(Object.values(groups).flat().map(({ field }) => [field, ""]));
     updates.official_series = "";
     onEdit(updates);

@@ -6,7 +6,7 @@ import { CheckCircle2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { runBatch } from "./shared/batchProcessing";
 
-type BulkFile = { id: string; path: string; archiveType: string; metadata: Record<string, unknown> };
+type BulkFile = { id: string; path: string };
 type Props = {
   files: BulkFile[];
   embedded?: boolean;
