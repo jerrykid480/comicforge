@@ -285,3 +285,10 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 
 - The pencil control that opens the hidden Official Series field must reflect that field's pending metadata status, using the same `valueClass` comparison as the field input.
 - Use green for a value added to an originally empty Official Series field and amber when replacing an existing value. Keep the normal icon appearance when no change is pending.
+
+
+## Settings preference initialization
+
+- Use the /api/settings response as the source of truth for persisted user preferences, including filename format and padding.
+- The application contract supplies defaults, validation limits, and allowed values, but must not overwrite preference state after the settings load begins or completes.
+- Settings hydration must not trigger an autosave. Only subsequent user changes may issue the debounced settings PUT.
