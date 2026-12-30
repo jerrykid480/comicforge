@@ -89,7 +89,7 @@ def read_comicinfo_xml(xml_bytes: bytes) -> dict[str, object]:
     for child in root:
         tag = _local_name(child.tag).casefold()
         if tag == "pages":
-            values["pages"] = _parse_pages(child)
+            values["pages"] = normalize_comicinfo_pages(_parse_pages(child))
             continue
         field = by_tag.get(tag)
         if field:
@@ -129,7 +129,8 @@ def _validate_scalar(field: str, value: object) -> str:
     return text
 
 
-def _validate_pages(value: object) -> list[dict[str, object]]:
+def normalize_comicinfo_pages(value: object) -> list[dict[str, object]]:
+    """Validate and normalize page records to the values preserved in ComicInfo.xml."""
     if not isinstance(value, list):
         raise ComicInfoXmlError("ComicInfo pages must be a list of page objects")
     result, seen = [], set()
@@ -142,7 +143,10 @@ def _validate_pages(value: object) -> list[dict[str, object]]:
         seen.add(image)
         normalized: dict[str, object] = {"image": image}
         page_type = page.get("type", "")
-        if not isinstance(page_type, str) or (page_type and any(t not in PAGE_TYPES for t in page_type.split())):
+        if not isinstance(page_type, str):
+            raise ComicInfoXmlError("Page Type contains an unsupported ComicInfo page type")
+        page_type = " ".join(page_type.split())
+        if page_type and any(token not in PAGE_TYPES for token in page_type.split()):
             raise ComicInfoXmlError("Page Type contains an unsupported ComicInfo page type")
         if page_type:
             normalized["type"] = page_type
@@ -161,7 +165,8 @@ def _validate_pages(value: object) -> list[dict[str, object]]:
             if key in page:
                 if not isinstance(page[key], str):
                     raise ComicInfoXmlError(f"Page {key} must be text")
-                normalized[key] = page[key]
+                if page[key].strip():
+                    normalized[key] = page[key]
         result.append(normalized)
     return result
 
@@ -191,7 +196,7 @@ def serialize_comicinfo_xml(metadata: dict[str, object | None]) -> bytes:
 
     pages_value = metadata.get("pages")
     if pages_value is not None:
-        pages = _validate_pages(pages_value)
+        pages = normalize_comicinfo_pages(pages_value)
         if pages:
             pages_element = StdElementTree.Element("Pages")
             for page in pages:
