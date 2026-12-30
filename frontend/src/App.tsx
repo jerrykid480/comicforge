@@ -2907,8 +2907,20 @@ function AppContent() {
               <button className="secondary-button" onClick={() => void browseTo(pickerPath, 0, true)} disabled={pickerLoading}><RefreshCw size={14} /> Refresh</button>
             </div>
             {pickerError && <p className="error-message picker-error" role="alert">{pickerError}</p>}
-            <div className="picker-list">
-              {pickerLoading ? <p className="muted browser-message">Loading mapped directory...</p> : pickerBrowse?.entries.length ? pickerBrowse.entries.map((entry) => (
+            <div className="picker-list" aria-busy={inspecting}>
+              {inspecting ? (
+                <div className="inspection-loading" role="status" aria-live="polite" data-testid="inspection-loading">
+                  <div className="inspection-loading-art" aria-hidden="true">
+                    <FileArchive size={32} />
+                    <span className="inspection-loading-spinner" />
+                  </div>
+                  <strong>{pickerMode === "directory" ? "Finding and inspecting comics" : "Inspecting selected comics"}</strong>
+                  <span>{pickerMode === "directory"
+                    ? "Finding comics and reading their embedded metadata."
+                    : "Reading embedded metadata and preparing the workspace."}</span>
+                  <div className="inspection-loading-progress" aria-hidden="true"><span /></div>
+                </div>
+              ) : pickerLoading ? <p className="muted browser-message">Loading mapped directory...</p> : pickerBrowse?.entries.length ? pickerBrowse.entries.map((entry) => (
                 <div className={"file-row" + (entry.kind === "file" && pickerMode === "files" ? " selectable-file-row" + (pickerSelection.includes(entry.path) ? " selected" : "") : "")} key={entry.path} onClick={entry.kind === "file" && pickerMode === "files" ? () => togglePickerFile(entry.path) : undefined} onDoubleClick={entry.kind === "file" && pickerMode === "files" ? (event) => { event.preventDefault(); event.stopPropagation(); setPickerMode(null); void inspectPaths([entry.path]); } : undefined}>
                   {entry.kind === "directory" ? (
                     <><Folder size={18} className="folder-icon" /><button className="entry-name folder-link" onClick={() => void browseTo(entry.path)}>{entry.name}</button><span className="entry-size">Folder</span></>
