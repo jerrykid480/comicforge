@@ -2958,7 +2958,7 @@ function AppContent() {
             </header>
             <div className="modal-content change-diagnostic-content">
               <p className="change-diagnostic-intro">
-                The file-list highlight comes from comparing the inspected baseline with the current ComicRecord. These are the differences detected immediately after inspection or subsequent edits.
+                The file-list highlight comes from comparing every stored metadata value, Series Year, and staged cover against the ComicRecord baseline. Tab dots use a narrower rule: only fields recognized by the Metadata Editor's editable-field groups, plus Pages, produce a tab indicator. The comparison below identifies which row-level differences do and do not map to a tab dot.
               </p>
               {changeDiagnostic.fields.length ? (
                 <div className="change-diagnostic-list">
@@ -2977,6 +2977,7 @@ function AppContent() {
                       <div className="change-diagnostic-meta">
                         <span>Source: {change.source}</span>
                         <span>XML element: {change.xmlTag ?? "None"}</span>
+                        <span>{change.tabIndicator ? `Tab indicator: ${change.tabIndicator}` : "Tab indicator: none"}</span>
                       </div>
                       <p>{change.reason}</p>
                       {change.source === "Filename parsing" && <small className="change-diagnostic-note">The original XML value is not retained separately for this field in the current record.</small>}
@@ -2991,13 +2992,13 @@ function AppContent() {
                     <div><small>Comparison baseline</small><pre>{formatDiagnosticValue(changeDiagnostic.seriesYear.originalValue)}</pre></div>
                     <div><small>Current value</small><pre>{formatDiagnosticValue(changeDiagnostic.seriesYear.currentValue)}</pre></div>
                   </div>
-                  <p>Series Year is retained for series/run identification and is not a ComicInfo.xml field.</p>
+                  <p>Series Year is retained for series/run identification and is not a ComicInfo.xml field. It is included in the row-level pending comparison but does not map to a Metadata Editor tab dot.</p>
                 </article>
               )}
               {changeDiagnostic.replacementCover && (
                 <article className="change-diagnostic-item change-diagnostic-internal">
                   <div className="change-diagnostic-heading"><strong>Replacement cover</strong><span className="change-diagnostic-xml no">Archive change, not XML metadata</span></div>
-                  <p>A replacement cover image is staged for this comic.</p>
+                  <p>A replacement cover image is staged for this comic. The current tab-dot logic does not include cover replacement, so it can make the file row green without lighting a tab.</p>
                 </article>
               )}
               <p className="change-diagnostic-count">
