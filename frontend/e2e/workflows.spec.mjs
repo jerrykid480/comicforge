@@ -2611,11 +2611,11 @@ test("mobile Move waits for file selection before opening its existing workspace
 test("desktop landscape workspace fills the viewport after rotating from mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
-  await expect(page.locator(".mobile-bottom-nav")).toBeVisible();
+  await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
 
   await page.setViewportSize({ width: 844, height: 390 });
-  await expect(page.locator(".desktop-workspace-nav")).toBeVisible();
-  await expect(page.locator(".mobile-bottom-nav")).toBeHidden();
+  await expect(page.locator("nav.desktop-workspace-nav")).toBeVisible();
+  await expect(page.locator("nav.mobile-bottom-nav")).toBeHidden();
 
   const workspace = page.locator(".workspace-content");
   const columns = page.locator(".workspace-columns");
@@ -2632,5 +2632,5 @@ test("desktop landscape workspace fills the viewport after rotating from mobile"
 
   await expect(columns).toHaveCSS("min-height", "0px");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".mobile-bottom-nav")).toBeVisible();
+  await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
 });
