@@ -402,3 +402,8 @@ Edit and Auto Run Dry Run use the same per-comic pending metadata record. A Dry 
 ## Official Series pending-change indicator
 
 The collapsed Official Series editor's pencil icon uses the field's existing pending-value classification. New values appear green and replacements appear amber, matching the field text when expanded. This keeps changes discoverable when Official Series is hidden by default.
+
+
+## Settings reload hydration follow-up, 2026-12-30
+
+The post-merge CI trace for PR #531 showed that the settings API returned the persisted filename preferences while the Settings input rendered the contract defaults. The frontend had two competing initialization sources for the same preference state. The follow-up removes the application-contract state reset, keeps /api/settings authoritative for persisted values, and strengthens the browser regression to verify the reload response and rendered inputs. Verification is pending.
