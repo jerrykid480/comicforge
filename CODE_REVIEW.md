@@ -1121,13 +1121,13 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 **Regression coverage:** Browser coverage checks the pencil's neutral appearance when Official Series is unchanged and green appearance after filling an originally empty field. The existing Official Series save workflow checks amber appearance after replacing an existing value.
 
-## Settings preference hydration and autosave ordering, 2026-12-29
+## Settings preference hydration and autosave ordering, 2026-12-30
 
-**Root cause:** The Settings autosave effect could run on the same render that marked asynchronously loaded preferences as ready. The Playwright trace showed the reload GET correctly returned the newly saved rename format and padding, followed by a PUT containing the old defaults. That stale write overwrote the preferences after reload.
+**Root cause:** The prior readiness flag delayed autosave by one render but still allowed the initial settings hydration to schedule a save. The Playwright trace showed that the reload GET returned the persisted custom format and padding, followed by a PUT containing the default format and padding. That hydration-triggered write overwrote the correct stored values.
 
-**Correction:** Separate settings hydration from autosave readiness. The autosave effect remains disabled for the hydration render and starts only after the loaded values have committed to state. Subsequent user edits continue to use the existing debounced save behavior.
+**Correction:** Skip the first autosave effect after settings have loaded. Hydration now only populates local state, and the existing debounced PUT runs only after a subsequent user change. This removes the unnecessary initial settings write instead of trying to order it after the hydration render.
 
-**Regression coverage:** The existing Settings persistence browser workflow exercises format and padding changes, reloads the page, and verifies all values remain persisted. The failing trace was inspected to confirm the stale default PUT mechanism before changing the effect ordering.
+**Regression coverage:** The Settings persistence browser workflow changes format and padding, reloads the page, verifies all persisted values, waits beyond the autosave debounce interval, and asserts that reload hydration did not issue another settings PUT. The CI trace was inspected to confirm the stale default PUT mechanism before changing the effect.
 
 ## ComicInfo save source-of-truth review, 2026-12-29
 
