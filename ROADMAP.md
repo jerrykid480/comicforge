@@ -387,3 +387,8 @@ Frontend CI now runs the production build, identification/unit tests, mocked Pla
 ## Rename workspace formatter scope, 2026-12-29
 
 The formatter opened inside the Rename workspace is temporary and applies only to the current rename job. It does not change the permanent filename format or padding preferences. Each new Rename workspace session starts from the saved defaults. Users change defaults for future jobs in Settings, under File renaming. The workspace formatter explains this distinction, and regression coverage verifies that temporary edits do not write to application settings.
+
+
+## Edit pending-draft highlight correction
+
+The existing path-keyed pending Edit draft drives the green row highlight only. The Auto Run `Changes` label remains exclusive to Auto Run and is not shown in Edit. Multi-selection return coverage verifies that a draft remains highlighted on its own comic even when Edit activates a different row. No new storage or file rescan is part of this correction.

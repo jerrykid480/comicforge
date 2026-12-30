@@ -1728,21 +1728,35 @@ test("unsaved metadata changes block adding a comic to a bulk action", async ({ 
   await expect(dialog.getByRole("button", { name: "Don't Select" })).toBeVisible();
 });
 
-test("pending Edit changes stay highlighted after returning from another workspace", async ({ page }) => {
-  await launchApp(page);
-  await openComic(page);
+test("pending Edit drafts stay green on their comic after returning from Auto Run with multiple selected", async ({ page }) => {
+  await launchApp(page, { secondComic: true });
+  await openComics(page, [comicPath, secondComicPath]);
 
-  const fileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  const pendingRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
+  const cleanRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman: Unsaved Draft");
-  await expect(fileRow).toHaveClass(/pending-save/);
-  await expect(fileRow.locator(".auto-run-file-status")).toHaveText("Changes");
+
+  await expect(pendingRow).toHaveClass(/pending-save/);
+  await expect(pendingRow).toHaveCSS("background-color", "rgb(27, 58, 48)");
+  await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(cleanRow).not.toHaveClass(/pending-save/);
 
   await clickWorkspaceOption(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await clickWorkspaceOption(page, "Edit");
 
+  // The multi-comic return activates the first row, but the draft highlight
+  // must remain attached to the second comic in the list.
+  await expect(page.locator(`.selected-file[data-file-index="0"]`)).toHaveAttribute("aria-pressed", "true");
+  await expect(pendingRow).toHaveClass(/pending-save/);
+  await expect(pendingRow).toHaveCSS("background-color", "rgb(23, 51, 41)");
+  await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(cleanRow).not.toHaveClass(/pending-save/);
+
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman: Unsaved Draft");
-  await expect(fileRow).toHaveClass(/pending-save/);
-  await expect(fileRow.locator(".auto-run-file-status")).toHaveText("Changes");
 });
 
 test("bulk edit uses the header X to close after saving without a Done button", async ({ page }) => {

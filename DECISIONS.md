@@ -271,3 +271,11 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - A successful save continues to clear only the matching comic's proposal under the existing save behavior.
 
 **Status:** Implementation and regression coverage in #524.
+
+
+## Pending Edit highlight and Auto Run status separation
+
+- Keep unsaved Metadata Editor drafts in the existing parent-level map keyed by comic path.
+- Use the presence of that comic's pending draft to show the green pending-save row highlight in Edit, independent of which comic is active or selected.
+- Do not show a `Changes` text label in Edit. That status label belongs to Auto Run and is driven only by Auto Run's transient job-status state while that workspace is active.
+- Do not add a second draft store, stable-ID migration, or disk rescan. Save and discard continue to clear the matching path-keyed draft through the existing lifecycle.
