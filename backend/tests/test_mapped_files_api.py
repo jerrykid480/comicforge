@@ -331,6 +331,32 @@ def test_save_uses_complete_editor_state_without_reading_source_xml(tmp_path: Pa
     assert b"Old Series" not in xml
 
 
+def test_save_verifies_pages_after_normalizing_blank_page_type(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "page-metadata.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+        archive.writestr(
+            "ComicInfo.xml",
+            b"<ComicInfo><Series>Batman</Series><Pages><Page Image=\"0\"/></Pages></ComicInfo>",
+        )
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/save-metadata", json={
+        "path": source.name,
+        "updates": complete_metadata(
+            series="Batman Revised",
+            pages=[{"image": 0, "type": ""}],
+        ),
+    })
+
+    assert response.status_code == 200
+    assert response.json()["inspection"]["metadata"]["pages"] == [{"image": 0}]
+    with ZipFile(source, "r") as archive:
+        xml = archive.read("ComicInfo.xml")
+    assert b'<Page Image="0"' in xml
+    assert b'Type=""' not in xml
+
+
 def test_save_metadata_writes_filename_fields_and_honors_manual_series_override(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "Batman #001.cbz"
     with ZipFile(source, "w", ZIP_DEFLATED) as archive:
