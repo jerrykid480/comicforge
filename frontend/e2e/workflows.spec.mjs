@@ -774,6 +774,7 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
     autoRunSeriesYear: "2025",
   });
   await openComics(page, [comicPath, secondComicPath]);
+  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Manual Draft");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Auto Run");
 
