@@ -96,6 +96,15 @@ export function applyComicEdit(record: ComicRecord, change: ComicMetadataEdit): 
   };
 }
 
+export function comicMetadataValuesEqual(
+  field: string,
+  left: unknown,
+  right: unknown,
+  productName = "ComicForge",
+): boolean {
+  return valuesEqual(field, left, right, productName);
+}
+
 export function getComicFieldStatus(
   record: ComicRecord,
   field: string,
