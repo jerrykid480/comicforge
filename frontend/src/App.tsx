@@ -663,9 +663,9 @@ function AppContent() {
           pending.draft[field.field] ?? baseline[field.field] ?? null,
         ]),
     ) as Record<string, unknown>;
-    if (pending.pagesTouched || Array.isArray(baseline.pages)) {
-      complete.pages = pending.pages ?? baseline.pages ?? [];
-    }
+    complete.pages = pending.pagesTouched || Array.isArray(baseline.pages)
+      ? pending.pages ?? baseline.pages ?? []
+      : null;
     return complete;
   }
 
