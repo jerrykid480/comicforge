@@ -304,6 +304,15 @@ Post-merge Application CI run #2674 passed all nine jobs on `main` at `6e4c82957
 **Regression coverage:** Exercise record creation with `randomUUID` absent but `getRandomValues` available, and with the Web Crypto API unavailable. Verify IDs are valid and distinct. The fix does not alter file or directory browsing behavior.
 
 
+## Auto Run recovery proposal ordering, 2026-12-30
+
+**Root cause:** Job recovery can inspect and restore records when the workspace currently has no results. The restore callback schedules `setResults(restored)` and returns. `syncJob()` then replays saved Dry Run proposals immediately, before React commits that state update. The path-to-record lookup therefore sees no record and drops the proposal, while the Auto Run status can still report `Changes`.
+
+**Correction:** App keeps a synchronous ref synchronized with the current inspection results. Recovery publishes the restored array to the ref before scheduling the React state update. Shared record lookup and record-ID edit resolution read that ref, so proposal replay sees the newly restored ComicRecord without timers, duplicate state, or a second metadata model.
+
+**Coverage note:** The existing browser workflow verifies ordinary Dry Run proposal application, shared pending state, and editor field indicators. A dedicated recovered-job browser regression is still outstanding and must be added before claiming this specific recovery path is independently regression-tested.
+
+
 ## Pages tab behavior and approved UI follow-up, 2026-12-30
 
 **Existing behavior to preserve:** Users are not required to create, edit, or manage ComicInfo Page tags during normal editing. The Technical & Pages tab already keeps the page-level fields section collapsed by default. If page records exist in ComicInfo metadata, users can expand the section to view and edit those existing records. If no page records exist, archive image names are not converted into Page tags. Saving unrelated metadata does not create Page records.
