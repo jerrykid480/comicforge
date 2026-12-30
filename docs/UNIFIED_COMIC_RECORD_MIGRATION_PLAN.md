@@ -161,7 +161,7 @@ This is a replacement, not a permanent compatibility layer. Do not leave old sto
 - [x] Create a new record on reinspection after the existing unsaved-change confirmation; remove records with their comic when files are removed or moved.
 - [x] Keep baseline/current metadata together and derive pending state from their comparison, including series year and staged cover replacement.
 - [x] Keep the record in application state; no database table or backend session store is required.
-- [ ] Finish migrating active selection and all remaining view-only lookups from path to record ID where a path is not required for an archive operation.
+- [x] Use record IDs for all edit, update, and save actions. Retain the current archive path as the Selected Files and active-view locator and for filesystem/API operations; it is not a metadata state key.
 
 ### Phase 3: route all changes through one edit operation
 - [x] Make MetadataEditor controlled by the record. Remove its local metadata draft and page ownership, retaining only transient UI state such as tabs, dialogs, and preview URLs.
