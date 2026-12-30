@@ -664,3 +664,8 @@ Regression tests cover the comparison contract and Bulk Edit selection with pend
 ## Cover replacement tab indicator, 2026-12-30
 
 The **Technical & Pages** tab now shows its green pending-change dot when a cover replacement is staged. This is a deliberate exception to the XML-persisted-field rule because the Replace Cover control is located on that tab. The dot uses OR semantics with existing XML/Pages changes, so removing or saving the cover clears only the cover contribution and does not hide a remaining XML-driven change. Cover replacement remains outside ComicInfo.xml metadata comparison and inside overall pending archive state. Regression coverage verifies cover-only activation, removal, and coexistence with an XML-driven Technical & Pages change.
+
+
+## Desktop landscape workspace height
+
+Removed the conflicting viewport-derived minimum height from desktop `.workspace-columns`. The columns now shrink within the fixed-height desktop workspace and use their existing flex sizing, leaving scrolling to the file list and metadata panel. A browser regression covers rotation from mobile portrait to desktop landscape and back, and verifies the columns remain inside the visible workspace.
