@@ -67,7 +67,7 @@ def _verify_embedded_metadata(
         raise CBZWriteError(f"Unable to verify embedded ComicInfo.xml: {exc}") from exc
 
     try:
-        expected_values = normalize_comicinfo_metadata(updates)
+        expected_values = normalize_comicinfo_metadata(updates, validate=True)
     except ValueError as exc:
         raise CBZWriteError(f"Unable to normalize expected ComicInfo metadata: {exc}") from exc
 

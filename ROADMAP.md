@@ -432,3 +432,6 @@ PR #533 was closed without merging. Its required empty-Type verification correct
 **Pages normalization:** Complete in merged PR #535. One backend Pages normalizer is used by inspection, serialization, and save verification. Missing Pages remain absent, archive image names do not fabricate ComicInfo Page records, and XSD v2.0 defaults are canonicalized.
 
 **Scalar normalization:** Implemented in open PR #536, with Application CI pending. One backend `normalize_comicinfo_metadata()` boundary handles scalar values and Pages for inspection, serialization, and post-write verification. It trims outer whitespace, treats blank scalar values as null, canonicalizes constrained integer values, validates enum and decimal rules, preserves Issue Number formatting, and retains meaningful false and zero values. The per-comic record, shared edit action, and shared frontend save orchestration remain outstanding phases.
+
+
+**Inspection compatibility correction:** Canonicalization does not make inspection reject invalid legacy metadata. The inspector must return readable values and independently report XSD compatibility. Strict scalar validation is applied when creating new XML and verifying saved values. The first PR #536 CI failure exposed this distinction; a regression now covers it.

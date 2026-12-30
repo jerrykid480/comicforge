@@ -431,4 +431,12 @@ def test_save_verification_compares_canonical_scalar_values(tmp_path) -> None:
 ])
 def test_canonical_metadata_normalizer_rejects_invalid_scalar_values(field, value) -> None:
     with pytest.raises(ComicInfoXmlError):
-        normalize_comicinfo_metadata({field: value})
+        normalize_comicinfo_metadata({field: value}, validate=True)
+
+
+
+def test_inspection_preserves_invalid_scalar_values_for_schema_diagnostics() -> None:
+    xml = b"<ComicInfo><AgeRating>12+</AgeRating></ComicInfo>"
+    assert read_comicinfo_xml(xml) == {"age_rating": "12+"}
+    with pytest.raises(ComicInfoXmlError):
+        serialize_comicinfo_xml({"age_rating": "12+"})

@@ -240,3 +240,6 @@ The backend now exposes `normalize_comicinfo_metadata()` as the shared scalar-an
 Scalar normalization trims outer whitespace, represents blank values as null, canonicalizes constrained integer fields to decimal integer strings, validates enumerations and community-rating constraints, and preserves text identifiers such as Issue Number exactly (including leading zeros). False and zero remain meaningful values. The existing ComicInfo v2.0 page canonicalizer remains the only page-record normalizer.
 
 Regression coverage checks repeat normalization, inspection normalization, save-verification normalization, and invalid scalar rejection. Frontend scalar editing remains a separate pending record-migration concern; this phase does not claim cross-language normalization is complete.
+
+
+**Inspection compatibility rule:** The canonicalizer has one normalization implementation with two validation policies. Inspection canonicalizes values without rejecting invalid scalar enum/numeric text, allowing the existing schema validator to report invalid embedded metadata while keeping it visible. Serialization and post-write verification use strict validation. This preserves the existing inspection diagnostic contract and avoids a second semantic normalizer.

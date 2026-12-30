@@ -1191,3 +1191,6 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 **Regression coverage:** Added focused tests for canonical scalar values, XML inspection, serializer output, save verification against a synthetic CBZ, idempotence, and invalid integer/enum/decimal values (including non-finite decimals). No user archive is used as a test fixture.
 
 **Review limitation:** PR #536 is awaiting Application CI. This completes the backend canonicalization boundary, not the frontend record migration. Frontend state still has separate inspection and pending-draft ownership until the subsequent record/edit phases.
+
+
+**CI root-cause follow-up:** The first scalar-normalization run exposed an important inspection contract: invalid embedded enum values must remain readable so the inspector can return metadata with `metadata_schema_valid=False`. Strictly rejecting them in the read path changed that established behavior. The normalizer now has one canonicalization implementation with a non-blocking inspection mode and strict validation mode for serialization and save verification. A regression preserves invalid AgeRating values for inspection diagnostics while confirming writes still reject them.

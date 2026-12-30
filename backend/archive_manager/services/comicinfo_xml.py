@@ -104,7 +104,7 @@ def read_comicinfo_xml(xml_bytes: bytes) -> dict[str, object]:
     return normalized
 
 
-def _validate_scalar(field: str, value: object) -> str:
+def _validate_scalar(field: str, value: object, *, validate: bool) -> str:
     if not isinstance(value, (str, int, float, Decimal)):
         raise ComicInfoXmlError(f"ComicInfo field {field} must be a string or number")
     if isinstance(value, bool):
@@ -115,35 +115,49 @@ def _validate_scalar(field: str, value: object) -> str:
         try:
             number = int(text)
         except ValueError as exc:
-            raise ComicInfoXmlError(f"ComicInfo field {field} must be an integer") from exc
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo field {field} must be an integer") from exc
+            return text
         if numeric_rule.get("minimum") is not None and number < numeric_rule["minimum"]:
-            raise ComicInfoXmlError(f"ComicInfo {field} must be at least {numeric_rule['minimum']}")
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {field} must be at least {numeric_rule['minimum']}")
+            return text
         if numeric_rule.get("maximum") is not None and number > numeric_rule["maximum"]:
-            raise ComicInfoXmlError(f"ComicInfo {field} must be at most {numeric_rule['maximum']}")
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {field} must be at most {numeric_rule['maximum']}")
+            return text
         return str(number)
     allowed = ENUM_FIELDS.get(field)
-    if allowed and text not in allowed:
+    if allowed and text not in allowed and validate:
         raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} is not a recognized ComicInfo v2.0 value")
     decimal_rule = DECIMAL_RULES.get(field)
     if decimal_rule:
         try:
             rating = Decimal(text)
         except InvalidOperation as exc:
-            raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be a decimal") from exc
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be a decimal") from exc
+            return text
         if not rating.is_finite() or rating < Decimal(decimal_rule["minimum"]) or rating > Decimal(decimal_rule["maximum"]):
-            raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be between {decimal_rule['minimum']} and {decimal_rule['maximum']}")
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be between {decimal_rule['minimum']} and {decimal_rule['maximum']}")
+            return text
         if max(0, -rating.as_tuple().exponent) > decimal_rule["max_decimal_places"]:
-            raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must have at most {decimal_rule['max_decimal_places']} decimals")
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must have at most {decimal_rule['max_decimal_places']} decimals")
+            return text
         return format(rating, "f")
     return text
 
 
-def normalize_comicinfo_metadata(value: object) -> dict[str, object | None]:
+def normalize_comicinfo_metadata(
+    value: object, *, validate: bool = False,
+) -> dict[str, object | None]:
     """Return supported ComicInfo values in their canonical application form.
 
-    Inspection, serialization, and save verification use this same boundary so
-    numeric formatting, blank values, enums, and page records have identical
-    semantics throughout the metadata lifecycle.
+    Inspection uses non-blocking normalization so invalid legacy values remain
+    visible alongside the schema-validation result. Serialization and save
+    verification enable strict validation at this same normalization boundary.
     """
     if not isinstance(value, dict):
         raise ComicInfoXmlError("ComicInfo metadata must be an object")
@@ -159,7 +173,7 @@ def normalize_comicinfo_metadata(value: object) -> dict[str, object | None]:
         elif raw_value is None or (isinstance(raw_value, str) and not raw_value.strip()):
             normalized[field] = None
         else:
-            normalized[field] = _validate_scalar(field, raw_value)
+            normalized[field] = _validate_scalar(field, raw_value, validate=validate)
     return normalized
 
 
@@ -219,7 +233,7 @@ def serialize_comicinfo_xml(metadata: dict[str, object | None]) -> bytes:
     merges an existing ComicInfo.xml document. Missing, None, and blank scalar
     values are omitted from the newly generated document.
     """
-    normalized = normalize_comicinfo_metadata(metadata)
+    normalized = normalize_comicinfo_metadata(metadata, validate=True)
     root = StdElementTree.Element("ComicInfo")
 
     for field, tag_name in FIELD_TAGS.items():
