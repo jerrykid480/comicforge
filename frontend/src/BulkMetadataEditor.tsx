@@ -56,7 +56,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
   }
 
   async function executeChanges() {
-    if (!selectedFields.size || saving) return;
+    if (!metadataContract || !selectedFields.size || saving) return;
     setSaving(true);
     onOperationBusyChange?.("bulk-edit", true);
     setProgress(0);
@@ -67,7 +67,7 @@ export default function BulkMetadataEditor({ files, embedded = false, onClose, o
     try {
     const outcomes = await runBatch(files, async (file) => {
       const completeUpdates: Record<string, unknown> = Object.fromEntries(
-        (metadataContract?.fields ?? [])
+        metadataContract.fields
           .filter((field) => !field.read_only_extension)
           .map((field) => [field.field, file.metadata[field.field] ?? null]),
       );
