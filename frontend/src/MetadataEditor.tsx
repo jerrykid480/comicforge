@@ -152,9 +152,9 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     }
     setDraft(initialDraft);
     setSelectedProposalFields(selectedFields);
-    setPages(initialPages);
-    setPagesTouched(false);
-    setReplacementCover(null);
+    setPages(pendingDraft?.pages ?? initialPages);
+    setPagesTouched(pendingDraft?.pagesTouched ?? false);
+    setReplacementCover(pendingDraft?.replacementCover ?? null);
     setFilenameSuggestionsDismissed(false);
   }, [path, metadata, initialPages, metadataContract]);
   const previousProposedMetadataRef = useRef<Record<string, string> | null | undefined>(undefined);

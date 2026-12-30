@@ -780,7 +780,7 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Manual Draft");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Auto Run");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
 
   const autoRun = page.getByRole("region", { name: "BATCH IDENTIFY" });
   await expect(autoRun).toBeVisible();
@@ -795,7 +795,9 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await clickWorkspaceOption(page, "Edit");
   const pendingRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
   await expect(pendingRow).toHaveClass(/pending-save/);
+  await expect(pendingRow).toHaveCSS("background-color", "rgb(23, 51, 41)");
   await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Manual Draft");
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
