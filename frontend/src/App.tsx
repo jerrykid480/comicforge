@@ -2637,7 +2637,8 @@ function AppContent() {
                           </div>
                         </div>}
                         recordId={activeResult.record?.id ?? ""}
-                        seriesYear={activeResult.record?.seriesYear ?? (identifiedMatches[activeResult.path] ? String(identifiedMatches[activeResult.path].volume?.start_year ?? "") : null)}
+                        seriesYear={activeResult.record?.seriesYear ?? null}
+                        matchedSeriesYear={identifiedMatches[activeResult.path]?.volume?.start_year == null ? null : String(identifiedMatches[activeResult.path].volume.start_year)}
                         replacementCover={activeResult.record?.replacementCover ?? null}
                         saveRequest={editSaveRequest}
                         tagsActionRequest={tagsActionRequest}

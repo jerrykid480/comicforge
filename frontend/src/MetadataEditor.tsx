@@ -32,6 +32,7 @@ type Props = {
   selectedProposalFields?: string[] | null;
   onProposalSelectionChange?: (fields: string[]) => void;
   seriesYear?: string | null;
+  matchedSeriesYear?: string | null;
   saveRequest?: number;
   tagsActionRequest?: { id: number; action: "clear" | "delete" | "reject" } | null;
   issueTitleSearchControl?: ReactNode;
@@ -83,7 +84,7 @@ function sanitizeSummaryHtml(html: string): string {
 function formatArchiveWriteMethod(payload: { write_method?: string; write_priority?: string }): string {
   return `Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`;
 }
-export default function MetadataEditor({ path, productName, archiveType, metadata, originalMetadata, recordId, metadataSource, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, replacementCover, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onEdit, onCoverReplacementChange, onSave, onSaved, onOperationBusyChange }: Props) {
+export default function MetadataEditor({ path, productName, archiveType, metadata, originalMetadata, recordId, metadataSource, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, matchedSeriesYear, replacementCover, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onEdit, onCoverReplacementChange, onSave, onSaved, onOperationBusyChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const groups = Object.fromEntries((metadataContract?.groups ?? []).map((group) => [group.name, group.fields]));
   const contractTabs = (metadataContract?.groups ?? []).map((group) => group.name);
@@ -130,7 +131,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     const selectedFields = new Set(selectedProposalFieldsProp ?? proposedEntries.map(([field]) => field));
     setSelectedProposalFields(selectedFields);
     const updates = Object.fromEntries(proposedEntries.filter(([field]) => selectedFields.has(field)));
-    if (Object.keys(updates).length) onEdit(updates, seriesYear ?? null);
+    if (Object.keys(updates).length) onEdit(updates, matchedSeriesYear ?? seriesYear ?? null);
   }, [path, proposedMetadata, selectedProposalFieldsProp]);
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [saving, setSaving] = useState(false);
@@ -243,7 +244,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           : String(originalMetadata?.[field] ?? ""),
       },
       checked
-        ? (seriesYear ?? null)
+        ? (matchedSeriesYear ?? seriesYear ?? null)
         : next.size === 0
           ? (originalMetadata?.series_year == null ? null : String(originalMetadata.series_year))
           : undefined,
