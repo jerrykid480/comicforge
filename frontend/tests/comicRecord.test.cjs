@@ -37,6 +37,43 @@ test("inspection creates one record with immutable baseline and mutable current 
   assert.equal(hasComicRecordChanges(record), false);
 });
 
+test("record IDs work when crypto.randomUUID is unavailable", () => {
+  const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  let randomValue = 6;
+  try {
+    Object.defineProperty(globalThis, "crypto", {
+      configurable: true,
+      value: {
+        getRandomValues(bytes) {
+          bytes.fill(++randomValue);
+          return bytes;
+        },
+      },
+    });
+    const first = createComicRecord("/comics/one.cbz", inspection({ series: "One" }));
+    const second = createComicRecord("/comics/two.cbz", inspection({ series: "Two" }));
+    assert.match(first.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.notEqual(first.id, second.id);
+  } finally {
+    if (originalCrypto) Object.defineProperty(globalThis, "crypto", originalCrypto);
+    else delete globalThis.crypto;
+  }
+});
+
+test("record IDs still work when the Web Crypto API is unavailable", () => {
+  const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  try {
+    Object.defineProperty(globalThis, "crypto", { configurable: true, value: undefined });
+    const first = createComicRecord("/comics/one.cbz", inspection({ series: "One" }));
+    const second = createComicRecord("/comics/two.cbz", inspection({ series: "Two" }));
+    assert.match(first.id, /^comic-[a-z0-9]+-[a-z0-9]+-[a-z0-9]+$/);
+    assert.notEqual(first.id, second.id);
+  } finally {
+    if (originalCrypto) Object.defineProperty(globalThis, "crypto", originalCrypto);
+    else delete globalThis.crypto;
+  }
+});
+
 test("filename-derived values start as new data against an empty baseline", () => {
   const record = createComicRecord(
     "/comics/sample.cbz",

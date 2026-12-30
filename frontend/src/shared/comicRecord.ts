@@ -34,6 +34,28 @@ function cloneValue<T>(value: T): T {
   return value;
 }
 
+let fallbackComicRecordIdCounter = 0;
+
+/**
+ * Generate a stable per-record identifier without requiring the browser's
+ * secure-context-only crypto.randomUUID() API.
+ */
+function createComicRecordId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+
+  if (typeof cryptoApi?.getRandomValues === "function") {
+    const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  fallbackComicRecordIdCounter += 1;
+  return `comic-${Date.now().toString(36)}-${fallbackComicRecordIdCounter.toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
 function isEmpty(value: unknown): boolean {
   return value === null || value === undefined || (typeof value === "string" && !value.trim());
 }
@@ -61,7 +83,7 @@ function valuesEqual(field: string, left: unknown, right: unknown, productName: 
 export function createComicRecord(
   path: string,
   inspection: ComicInspection,
-  id: string = globalThis.crypto.randomUUID(),
+  id: string = createComicRecordId(),
 ): ComicRecord {
   const { metadata: inspectedMetadata, ...inspectionContext } = inspection;
   const metadata = cloneValue((inspectedMetadata ?? {}) as Record<string, unknown>);
