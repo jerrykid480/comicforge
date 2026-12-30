@@ -1123,11 +1123,13 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 ## Settings preference hydration and autosave ordering, 2026-12-30
 
-**Root cause:** The prior readiness flag delayed autosave by one render but still allowed the initial settings hydration to schedule a save. The Playwright trace showed that the reload GET returned the persisted custom format and padding, followed by a PUT containing the default format and padding. That hydration-triggered write overwrote the correct stored values.
+**First failure mechanism:** The earlier readiness flag allowed the initial settings hydration to schedule a PUT containing default filename preferences. The first Playwright trace showed the stale default write overwriting the persisted custom values. PR #531 added a first-autosave skip, and its pull-request CI passed.
 
-**Correction:** Skip the first autosave effect after settings have loaded. Hydration now only populates local state, and the existing debounced PUT runs only after a subsequent user change. This removes the unnecessary initial settings write instead of trying to order it after the hydration render.
+**Follow-up failure mechanism:** The post-merge trace for run #52691622277 showed that the reload GET returned the persisted custom format and padding, but the Settings input still rendered the contract defaults. The frontend also had a separate effect copying application-contract defaults into the same preference state while the settings request was loading. That duplicated initialization path could overwrite the values returned by the settings endpoint.
 
-**Regression coverage:** The Settings persistence browser workflow changes format and padding, reloads the page, verifies all persisted values, waits beyond the autosave debounce interval, and asserts that reload hydration did not issue another settings PUT. The CI trace was inspected to confirm the stale default PUT mechanism before changing the effect.
+**Correction:** Remove the competing application-contract-to-preference state effect. The settings endpoint is the single source for persisted Settings values; the application contract remains the source for validation limits, allowed padding choices, and fallback defaults before settings load. Keep the first-autosave skip so hydration cannot write preferences back.
+
+**Regression coverage:** The Settings persistence browser workflow now waits for the completed reload GET, asserts its returned values, verifies the rendered Settings inputs, waits beyond the autosave debounce interval, and confirms reload hydration issues no additional settings PUT. The original failing expectation remains unchanged.
 
 ## ComicInfo save source-of-truth review, 2026-12-29
 
@@ -1139,5 +1141,5 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 **Regression coverage:** Synthetic tests cover duplicate legacy Writer elements, explicit clearing without restoring the old value, complete field serialization, page metadata, legacy case normalization during inspection, and the inspection-time legacy migration path. No test uses a user's real comic archive or path.
 
-**Status:** The complete editor-state serializer and no-source-XML save contract were merged and CI-verified in PR #530. The follow-up consolidation of Edit with the normal JSON save path is tracked in PR #531 and remains subject to its full CI verification.
+**Status:** The complete editor-state serializer and no-source-XML save contract were merged and CI-verified in PR #530. Edit's consolidation with the normal JSON save path was merged in PR #531. Its PR CI passed; the post-merge Settings regression is tracked in the Settings preference hydration section above.
 

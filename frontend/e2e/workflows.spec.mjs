@@ -1730,7 +1730,16 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   const settingsWritesBeforeReload = state.requests.filter((request) =>
     request.method === "PUT" && request.pathname === "/api/settings"
   ).length;
+  const reloadedSettingsResponse = page.waitForResponse((response) =>
+    response.url().endsWith("/api/settings") && response.request().method() === "GET"
+  );
   await page.reload();
+  const settingsResponse = await reloadedSettingsResponse;
+  expect((await settingsResponse.json()).settings).toMatchObject({
+    rename_format: "{series} Vol {volume} #{issue}",
+    issue_padding: 4,
+    volume_padding: 3,
+  });
   await expect.poll(() => state.requests.filter((request) =>
     request.method === "GET" && request.pathname === "/api/settings"
   ).length).toBe(settingsReadsBeforeReload + 1);
