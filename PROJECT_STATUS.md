@@ -572,7 +572,7 @@ Merged PR #536 adds one backend `normalize_comicinfo_metadata()` boundary on top
 
 ## Unified comic record implementation, PR #537
 
-The per-comic record and shared workspace actions are implemented in open PR #537, based on main merge commit `d475115412f08513543c2373c107eee6f98c6303`. Application CI is pending.
+The per-comic record and shared workspace actions are implemented in open PR #537, based on main merge commit `d475115412f08513543c2373c107eee6f98c6303`. Application CI run #2671 passed all required jobs, including backend, frontend build/unit/browser/full-stack, repository integrity, branding, Compose, Docker build, and Docker smoke test. Merge and post-merge verification remain pending.
 
 - Each successful inspection creates a stable-ID record with immutable baseline, mutable current metadata, metadata-free inspection context, series year, and staged cover replacement. The old inspected metadata object is not retained as a second editable source.
 - `MetadataEditor` is controlled by the record. Manual field edits, explicit clears, and Pages list replacements use `applyComicEdit()`.
