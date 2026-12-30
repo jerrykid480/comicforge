@@ -166,7 +166,7 @@ export function getComicFieldStatus(
 
 export function getComicRecordChangeDiagnostics(
   record: ComicRecord & ComicRecordComparison,
-  fields: Array<{ field: string; label?: string; xml_tag?: string; read_only_extension?: boolean }>,
+  fields: Array<{ field: string; label?: string; xml_tag?: string; read_only_extension?: boolean; editable?: boolean; group?: string }>,
   productName = "ComicForge",
 ): ComicRecordChangeDiagnostics {
   const filenameFields = new Set(record.inspection.filename_derived_fields ?? []);
