@@ -282,7 +282,7 @@ def test_save_metadata_writes_filename_fields_and_honors_manual_series_override(
 
     response = client.post("/api/comics/save-metadata", json={
         "path": source.name,
-        "updates": {"series": "Batman (2022)"},
+        "updates": {"series": "Batman (2022)", "issue_number": "1"},
     })
 
     assert response.status_code == 200
@@ -345,11 +345,8 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
         return staged
 
     monkeypatch.setattr(
-        "archive_manager.services.metadata_save.inspect_cbr",
-        lambda *_args: {
-            "metadata": {"series": "Batman", "issue_number": "1"},
-            "metadata_source": "ComicInfo.xml",
-        },
+        "archive_manager.services.metadata_save._archive_has_comicinfo",
+        lambda _path: True,
     )
     monkeypatch.setattr(
         "archive_manager.services.metadata_save.stage_cbr_as_cbz_metadata_update",
@@ -357,7 +354,7 @@ def test_save_metadata_converts_cbr_to_cbz_and_deletes_original(tmp_path: Path, 
     )
     response = client.post("/api/comics/save-metadata", json={
         "path": "Batman 001.cbr",
-        "updates": {"issue_number": "2"},
+        "updates": {"series": "Batman", "issue_number": "2"},
     })
 
     assert response.status_code == 200
@@ -848,7 +845,7 @@ def test_save_metadata_with_cover_replaces_cover_in_same_transaction(tmp_path: P
 
     response = client.post(
         "/api/comics/save-metadata-with-cover",
-        data={"path": source.name, "updates": '{"series":"Detective Comics"}'},
+        data={"path": source.name, "cover_entry": "001.jpg", "updates": '{"series":"Detective Comics","pages":[{"image":0,"type":"FrontCover","image_size":1,"image_width":50,"image_height":75},{"image":1,"type":"Story"}]}'},
         files={"replacement_cover": ("replacement.jpg", new_cover, "image/jpeg")},
     )
 
