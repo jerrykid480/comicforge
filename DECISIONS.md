@@ -307,7 +307,7 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - This is a replacement migration. Remove the old path-keyed pending metadata store, parallel PendingMetadataDraft working model, duplicate complete-payload builders, duplicate page normalizers, and obsolete synchronization code after all consumers migrate. Do not retain fallback wrappers or parallel stores.
 - Preserve Identify match details required by Use match, Auto Run proposal comparison, archive page-name storage for UI/cover behavior, inspection-time legacy conversion, the shared backend save service, and the Auto Run-only Changes label.
 
-**Implementation plan:** `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. No implementation is claimed by this planning record.
+**Implementation plan:** `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. Implementation has begun with the Phase 1 Pages normalization slice; current verification status is recorded in `PROJECT_STATUS.md` and `ROADMAP.md`.
 
 
 ## Unified comic record migration, Phase 1 Pages rules
