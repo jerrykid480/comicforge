@@ -1,6 +1,6 @@
 **Identify workspace close control:** Use the shared icon-only X button style used elsewhere, retaining the accessible name and existing close behavior. Do not add a footer Cancel action or change Identify stage navigation.
 
-**Selected Files status-label layout correction, this PR:** Keep the filename/details column flexible, but do not apply its flex growth to the Auto Run status label. Status labels remain fully visible and separate from the inspection checkmark at desktop and mobile widths. Preserve existing selection controls, row behavior, paging, drawer, and swipe navigation.
+**Selected Files status-label layout correction:** Keep the filename/details column flexible, but do not apply its flex growth to the Auto Run status label. Status labels remain fully visible and separate from the inspection checkmark at desktop and mobile widths. Preserve existing selection controls, row behavior, paging, drawer, and swipe navigation.
 
 **Menu testing approach:** Treat menu order and placement as editable configuration, not workflow behavior. Unit tests cover canonical option metadata, unique IDs, marker validity, and generic responsive overflow semantics. Browser tests resolve an action whether it is in the primary row or More, then verify the action's behavior. Do not lock production menu order or fixed visible counts in workflow tests.
 
@@ -22,15 +22,15 @@
 
 **PR #449 validation follow-up:** Align browser coverage with the closed-after-selection mobile drawer behavior, Back remaining available in the Tags context, and measured desktop overflow under a deliberately constrained navigation width.
 
-**Mobile drawer discoverability and Edit-first navigation, this PR:** Keep a labeled open/close edge handle visible in both drawer states, support left-edge open and drawer close swipes, start closed, and give the handle a brief reduced-motion-aware first-load bounce. Start in the Edit workspace action menu and remove Home from the main workspace menu, using Back to return to the main tool menu. Desktop remains side by side.
+**Mobile drawer discoverability and Edit-first navigation:** The mobile drawer has a labeled edge handle in both states, supports left-edge opening and drawer-close swipes, starts closed, and gives the handle a brief reduced-motion-aware first-load bounce. Edit is the initial workspace action, Home is removed from the main workspace menu, and Back returns to the main tool menu. Desktop remains side by side.
 
-**Mobile file-selection drawer, this PR:** Add an edge-mounted pull handle and left overlay drawer for small screens. Keep desktop's permanent side-by-side layout and reuse the existing file-selection panel and state.
+**Mobile file-selection drawer:** Small screens use an edge-mounted pull handle and left overlay drawer. Desktop retains its permanent side-by-side layout, and both layouts reuse the existing file-selection panel and state.
 
-**Edit workspace header cleanup, this PR:** Remove series, issue, publisher, and year from the Edit workspace header. Keep the workspace label and use the metadata editor section as the place to view and edit comic metadata.
+**Edit workspace header cleanup:** The Edit workspace header omits series, issue, publisher, and year. The workspace label remains, and comic metadata is viewed and edited in the metadata editor.
 
-**Edit workspace cover and metadata layout, this PR:** Removes the duplicate comic summary and groups the embedded cover preview with the existing five-tab metadata editor in one responsive section. Desktop places them side by side; mobile stacks them. No metadata behavior or API contract changes.
+**Edit workspace cover and metadata layout:** The duplicate comic summary is removed, and the embedded cover preview is grouped with the existing five-tab metadata editor in one responsive section. Desktop places them side by side; mobile stacks them. Metadata behavior and API contracts are unchanged.
 
-**Responsive workspace menu sizing, this PR:** Replaces the fixed desktop/mobile visible counts with measured width fitting. The shared Main menu measures rendered option widths and the available navigation area, displays the largest ordered set that fits, and moves remaining options into the labeled More menu. ResizeObserver recalculates when the navigation area or rendered button dimensions change. Backend APIs and persistence are unchanged.
+**Responsive workspace menu sizing:** The shared Main menu uses measured option widths and available navigation space instead of fixed desktop/mobile visible counts. It displays the largest ordered set that fits and moves the remainder into the labeled More menu. ResizeObserver recalculates capacity when the navigation area or button dimensions change. Backend APIs and persistence are unchanged.
 
 **Production redesign migration, Phases 1 through 6:** Complete and merged. Phase 1 navigation/shell: PR #433. Phase 2 Home/file panel/Edit: PRs #434, #435 and #436. Phase 3 Identify: PR #437. Phase 4 shared mobile/desktop workspaces, Bulk Edit, Auto Run and Rename: PRs #438, #439 and #440. Phase 5 Activity Center retry and Settings persistence: PR #441 (`c471c378444aa0220aa9bd704ceaf4907e0560eb`). Post-merge Application CI run #2111 passed all 12 jobs.
 
@@ -42,7 +42,7 @@
 
 **Frontend dependency compatibility:** Completed in merged PR #398. React, React DOM, and both React type packages are aligned on major version 19. TypeScript 7 CSS side-effect imports use an ambient declaration, and focused test compilation uses `--ignoreConfig`. PR CI run #1851 and post-merge Application CI run #1852 passed all seven jobs.
 
-**CI reliability and dependency maintenance:** Completed in merged PR #384, with the coordinated React 19 and TypeScript 7 dependency correction completed in PR #398. Weekly Dependabot updates, PR-only cancellation, job timeouts, verified SHA-pinned Actions, locked Playwright, production-build browser tests, and failure trace artifacts are in place. Repository-integrity, branding, and Compose checks remain separate. Docker image change classification and test-only build-context exclusions are being implemented in the current follow-up PR.
+**CI reliability and dependency maintenance:** Completed in merged PR #384, with the coordinated React 19 and TypeScript 7 dependency correction completed in PR #398. Weekly Dependabot updates, PR-only cancellation, job timeouts, verified SHA-pinned Actions, locked Playwright, production-build browser tests, and failure trace artifacts are in place. Repository-integrity, branding, and Compose checks remain separate. Docker image change classification and test-only build-context exclusions are implemented. Documentation-only and mockup-only changes skip backend/frontend test matrices and Docker image builds while retaining repository-integrity, classification, branding, and Compose checks.
 
 **ComicInfo schema monitoring:** Removed at the owner's direction. No scheduled upstream schema polling or automated schema-update PRs remain. The approved production XSD, manifest, and runtime validation are retained.
 
@@ -66,13 +66,13 @@
 
 ## Post-upgrade engineering review
 
-**Status: Research complete. The owner approved findings 1, 2, and 6 for focused implementation, recorded in the approved improvements section below. Findings 3, 4, 5, 7, and 8 remain research recommendations, not approved implementation work.** The dependency/runtime PR queue is empty. The review identified a Python/Node test-runtime coverage gap, a measurable pHash kernel optimization candidate, cover-hash memory and cache scalability questions, incomplete real CBR format validation, missing full-stack browser coverage, backend dependency reproducibility concerns, and one stale cover-extraction docstring. This remains a review task, not authorization for broad rewrites or automatic implementation. The last full Application CI run #52119454600 passed all seven jobs on PR #406 application changes. Latest main run #52119923408 was documentation-only, so application jobs were skipped by design.
+**Status: Research complete. The owner approved findings 1, 2, and 6 for focused implementation, recorded in the approved improvements section below. Findings 3, 4, 5, and 7 remain research recommendations, not approved implementation work. Finding 8, the stale cover-extraction docstring, has been corrected.** The dependency/runtime PR queue is empty. The review identified a Python/Node test-runtime coverage gap, a measurable pHash kernel optimization candidate, cover-hash memory and cache scalability questions, incomplete real CBR format validation, missing full-stack browser coverage, backend dependency reproducibility concerns, and one stale cover-extraction docstring. This remains a review task, not authorization for broad rewrites or automatic implementation. The last full Application CI run #52119454600 passed all seven jobs on PR #406 application changes. Latest main run #52119923408 was documentation-only, so application jobs were skipped by design.
 
 ## Approved post-upgrade improvements, 2026-12-27
 
 **Status: Implemented in PR #409 and verified by Application CI run #52124627079, all 10 jobs passed.** Owner approved three findings from the post-upgrade engineering review:
 
-1. Runtime coverage: the original PR #409 matrix ran the backend suite on Python 3.11, 3.12, and 3.15; frontend build, unit tests, and mocked Playwright suite on Node 22 and 26; full-stack browser integration on Python 3.15 and Node 26. **Current CI configuration was narrowed by merged PR #512:** backend tests now run only on Python 3.15, matching the Docker runtime. Node 22/26 frontend coverage and the Python 3.15/Node 26 full-stack integration remain unchanged.
+1. Runtime coverage: the original PR #409 matrix ran the backend suite on Python 3.11, 3.12, and 3.15; frontend build, unit tests, and mocked Playwright suite on Node 22 and 26; full-stack browser integration on Python 3.15 and Node 26. **Current CI configuration was narrowed by merged PR #512:** backend tests now run only on Python 3.15, matching the Docker runtime. Node 26 frontend coverage and the Python 3.15/Node 26 full-stack integration remain. The Node 22 leg was removed in PR #523.
 2. pHash optimization: precompute the fixed DCT cosine basis while preserving the original floating-point multiplication/accumulation order and exact hash bits. Existing thresholds and identification policy remain unchanged.
 3. Full-stack browser coverage: start the real FastAPI backend and production frontend preview, open a synthetic CBZ, save a metadata edit, and verify persisted ComicInfo.xml through the real API. Existing mocked Playwright workflows remain in place.
 
@@ -372,3 +372,8 @@ The approved scope is limited to extracting ComicVine identification orchestrati
 No OpenAPI generation, dependencies, database schema changes, or existing API response-shape changes were introduced. Regression tests cover contract payloads, validation boundaries, defaults, cache identity, and service/API boundaries.
 
 **Verification:** PR Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, Node 22/26 frontend and browser tests, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge run #2552 passed all jobs; the post-merge smoke-test step was skipped by workflow design.
+
+
+## Node CI runtime alignment, 2026-12-29
+
+Frontend CI now runs the production build, identification/unit tests, mocked Playwright browser workflows, and full-stack Playwright integration once on Node 26, matching the Docker frontend build stage (`node:26-alpine`). The redundant Node 22 job was removed. No test suites or browser coverage were removed, and the Node runtime in the application image is unchanged. The Node 22 compatibility claim is no longer verified by CI; the package has no separate Node 22 support commitment.

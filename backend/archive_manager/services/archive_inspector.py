@@ -302,10 +302,11 @@ def extract_cover_image_bytes(
 
     ComicInfo Pages/Image is interpreted against naturally sorted archive image
     entries. FrontCover wins, then a conventional cover filename, then page order.
-    The first eight pages are available for identification's expanded pass.
+    The first eight ordered image pages are available for preview selection.
+    ComicVine identification requests only page_index=0.
     """
     if page_index < 0 or page_index > 7:
-        raise ArchiveInspectionError("Only the first eight archive pages can be previewed for identification")
+        raise ArchiveInspectionError("Only the first eight archive pages are available for preview selection")
     suffix = archive_member_path(source_name).suffix.casefold()
     try:
         file_obj.seek(0)

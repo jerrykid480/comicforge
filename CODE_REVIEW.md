@@ -25,13 +25,13 @@ Regression coverage verifies case-insensitive legacy fields, complete tree recon
 - `backend/pyproject.toml` declares `requires-python = ">=3.11"`.
 - Backend CI now runs the complete test suite on Python 3.15 only, matching the Docker runtime.
 - The Docker runtime is based on `python:3.15-slim-trixie`.
-- Frontend CI retains its Node 22 and 26 matrix. The Docker frontend build uses `node:26-alpine`.
-- The Docker smoke test checks startup, health, storage ownership, and frontend assets; the separate backend CI job now runs the full test suite under Python 3.15.
-- Frontend unit and browser tests run under both Node 22 and 26.
+- Frontend CI runs on Node 26 only, matching the Docker frontend build stage (`node:26-alpine`).
+- The Docker smoke test checks startup, health, storage ownership, and frontend assets; the separate backend CI job runs the full test suite under Python 3.15.
+- Frontend production build, unit tests, mocked Playwright workflows, and full-stack Playwright integration all run on Node 26.
 
-Python 3.15 is a stable bug-fix release line, and Node 26 is Active LTS. Python 3.12 remains supported in security-fix status, and Node 22 remains in Maintenance LTS. These are supported versions, not inherently inappropriate upgrades. References: [Python version status](https://devguide.python.org/versions/), [Python 3.15 release](https://docs.python.org/3.15/whatsnew/3.15.html), and [Node.js release schedule](https://github.com/nodejs/Release#release-schedule).
+Python 3.15 and Node 26 are the application runtimes used by the Docker image. References: [Python version status](https://devguide.python.org/versions/), [Python 3.15 release](https://docs.python.org/3.15/whatsnew/3.15.html), and [Node.js release schedule](https://github.com/nodejs/Release#release-schedule).
 
-**Decision implemented in this follow-up:** Run the backend test suite only on Python 3.15, matching the Docker runtime. The former 3.11 and 3.12 backend matrix legs are removed. The lightweight branding JSON validation job also uses Python 3.15 so CI does not provision an older Python version for that check. `backend/pyproject.toml` still declares `requires-python = ">=3.11"`; this packaging compatibility declaration is unchanged and does not mean CI verifies those older versions. Node 22 and 26 frontend coverage remains unchanged.
+**Decisions implemented:** Backend tests run only on Python 3.15, matching the Docker runtime. The former Python 3.11 and 3.12 backend legs were removed, and branding validation also uses Python 3.15. Frontend CI runs only on Node 26, matching the Docker build stage. The Node 22 leg was removed without removing any test suite: all frontend tests and both browser configurations run in the single Node 26 job. `backend/pyproject.toml` still declares `requires-python = ">=3.11"`; this packaging compatibility declaration remains unchanged and does not mean CI verifies those older versions. Node 22 compatibility is no longer tested by CI.
 
 ### 2. Perceptual-hash calculation repeats expensive cosine evaluations
 
@@ -97,13 +97,11 @@ As a result, two builds from the same source revision can resolve different comp
 
 **Recommendation:** Decide whether reproducible backend builds are a project requirement. If yes, introduce a generated lock or constraints file and make CI and Docker consume the same resolved runtime dependency set. Keep Dependabot able to update that file. Do not hand-pin arbitrary versions without checking Python 3.15 wheel availability and the supported Python matrix.
 
-### 8. One cover-extraction docstring no longer describes identification behavior
+### 8. Cover-extraction docstring no longer describes identification behavior
 
-**Priority: Low**
+**Status: Resolved.**
 
-The docstring for `extract_cover_image_bytes()` says the first eight archive pages are available for identification's expanded pass. Current ComicVine identification calls it with `page_index=0` and hashes the ComicInfo-aware front cover only, as required by the accepted decision and PR #405. Nonzero page selection remains used by archive preview tests and should not be removed just to correct this wording.
-
-**Recommendation:** Correct the docstring to distinguish general page preview support from ComicVine identification, which uses only the selected front cover. Preserve the preview API behavior.
+Updated the `extract_cover_image_bytes()` docstring to state that the first eight ordered image pages are available for preview selection, while ComicVine identification requests only `page_index=0` and hashes the ComicInfo-aware front cover. Existing nonzero page-selection behavior and preview tests are preserved.
 
 ## Review conclusions
 
@@ -823,14 +821,14 @@ The Copy Series action was changed from its original button beside the Official 
 
 The owner approved findings 1, 2, and 6 for focused implementation.
 
-- **Finding 1, runtime coverage (historical PR #409 configuration, superseded by PR #512):** the backend suite initially ran on Python 3.11, 3.12, and 3.15. Current backend CI runs only on Python 3.15, matching the Docker runtime. Frontend production builds, unit tests, and mocked Playwright workflows continue on Node 22 and 26. The Node 26 job additionally runs the full-stack browser test on Python 3.15.
+- **Finding 1, runtime coverage (historical PR #409 configuration, narrowed by PRs #512 and #523):** the backend suite initially ran on Python 3.11, 3.12, and 3.15. Current backend CI runs only on Python 3.15, matching the Docker runtime. Frontend production build, unit tests, mocked Playwright workflows, and full-stack browser integration now run together on Node 26.
 - **Finding 2, pHash calculation:** The 32 by 32 DCT cosine basis is precomputed once. Multiplication and accumulation order are retained. The existing ComicTagger-compatible golden hash remains, and new deterministic image cases compare the optimized hash bit-for-bit with the former implementation. No hash thresholds, image inputs, transformations, or identity-selection rules change.
 - **Finding 6, browser integration:** A dedicated Playwright configuration starts the real FastAPI backend and production Vite preview, using a copied synthetic CBZ fixture and isolated temporary config/comics directories. The browser opens the comic through the real mapped-folder API, edits Series, saves ComicInfo.xml, then re-inspects the archive through the real API to verify persisted XML and returned inspection data. Existing API-mocked Playwright tests remain unchanged and continue to cover the broader UI.
 
-**Historical validation:** PR #409 originally passed its 10-job matrix, including backend tests on Python 3.11, 3.12, and 3.15. The later CI decision in PR #512 narrowed backend execution to Python 3.15 only, matching the Docker runtime; Node 22/26 frontend coverage and the Python 3.15/Node 26 full-stack integration remain. The earlier isolated DCT benchmark is not an end-to-end speed claim. No measured full ComicForge identification speedup is claimed until representative archive-level benchmarks are run.
+**Historical validation:** PR #409 originally passed its 10-job matrix, including backend tests on Python 3.11, 3.12, and 3.15. The later CI decision in PR #512 narrowed backend execution to Python 3.15 only, matching the Docker runtime; Node 26 frontend coverage and the Python 3.15/Node 26 full-stack integration remain. The earlier isolated DCT benchmark is not an end-to-end speed claim. No measured full ComicForge identification speedup is claimed until representative archive-level benchmarks are run.
 
 
-**Branch-protection compatibility:** The CI matrix is wrapped by aggregate checks retaining the repository's existing required contexts, `Backend tests` and `Frontend identification tests and build`. Each aggregate fails unless every matrix leg succeeds, so required-check enforcement remains effective.
+**Branch-protection compatibility:** The single Node 26 frontend job is wrapped by the existing aggregate check, `Frontend identification tests and build`, preserving the required check context. The aggregate fails unless the frontend job succeeds. The backend aggregate remains unchanged.
 
 
 ## Legacy ComicInfo XML save reconstruction
