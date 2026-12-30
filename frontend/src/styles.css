@@ -1915,6 +1915,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .change-diagnostic-xml { flex:0 0 auto; font-size:calc(10px * var(--font-scale)); }
 .change-diagnostic-xml.yes { color:#8fe0b5; }
 .change-diagnostic-xml.no { color:#e8b47d; }
+.change-diagnostic-xml.unknown { color:#aab7ca; }
 .change-diagnostic-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
 .change-diagnostic-values > div { min-width:0; }
 .change-diagnostic-values small, .change-diagnostic-note { display:block; margin-bottom:5px; color:#8998ad; font-size:calc(10px * var(--font-scale)); }
