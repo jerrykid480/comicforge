@@ -265,7 +265,7 @@ The Settings live filename example previously duplicated token validation, paddi
 
 ## PR #336, backend metadata and cross-volume consolidation
 
-The implementation moves final metadata update construction, generated Notes normalization, and change comparison from `auto_run_processor.py` into `services/metadata_comparison.py`. The filename-derived-field save exception remains explicit, so equal values can still be written when inspection says they came from filename fallback. The Metadata Editor retains local dirty-state rendering to avoid per-keystroke API calls, then calls `/api/comics/metadata-comparison` once at save time. The backend filters the final write set, including filename-derived values that must be written even when equal.
+The implementation originally moved final metadata update construction, generated Notes normalization, and change comparison from `auto_run_processor.py` into `services/metadata_comparison.py`. Auto Run continues to use this service for its post-inspection proposal/no-op decision, including the filename-derived-field exception. The Metadata Editor's former save-time call to `/api/comics/metadata-comparison` was removed in PR #531: the complete editor state is authoritative and is sent directly to the shared save service. The comparison HTTP endpoint was removed because it had no remaining caller. Edit now uses the same normal JSON save endpoint and response contract as Bulk Edit and pending saves; Auto Run calls the same backend save service directly.
 
 Cross-volume qualification, bounded candidate selection, issue-batch construction, and final conservative selection now run through `resolve_cross_volume_identification`. The manual workflow reaches it through `/api/providers/comicvine/cross-volume`, while Auto Run calls the same service directly. The existing issue-list endpoint and manual review stage remain unchanged. Regression tests cover generated Notes normalization, actual identity/schema changes, filename-derived writes, cross-volume candidate filtering, and missing-year behavior. The final diff contained only the intended backend, frontend, regression-test, and project-record changes, with no file deletions or unrelated changes. PR Application CI run #1601 passed all seven jobs, including the Docker build and smoke test. PR #336 merged as `3d2841974d43915b2adaf4b9fcb2dd489ffb1ba4`; post-merge run #1602 passed all seven jobs and built/published the Docker image. The push-event Docker smoke test was skipped by workflow design.
 
@@ -1121,13 +1121,13 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 **Regression coverage:** Browser coverage checks the pencil's neutral appearance when Official Series is unchanged and green appearance after filling an originally empty field. The existing Official Series save workflow checks amber appearance after replacing an existing value.
 
-## Settings preference hydration and autosave ordering, 2026-12-29
+## Settings preference hydration and autosave ordering, 2026-12-30
 
-**Root cause:** The Settings autosave effect could run on the same render that marked asynchronously loaded preferences as ready. The Playwright trace showed the reload GET correctly returned the newly saved rename format and padding, followed by a PUT containing the old defaults. That stale write overwrote the preferences after reload.
+**Root cause:** The prior readiness flag delayed autosave by one render but still allowed the initial settings hydration to schedule a save. The Playwright trace showed that the reload GET returned the persisted custom format and padding, followed by a PUT containing the default format and padding. That hydration-triggered write overwrote the correct stored values.
 
-**Correction:** Separate settings hydration from autosave readiness. The autosave effect remains disabled for the hydration render and starts only after the loaded values have committed to state. Subsequent user edits continue to use the existing debounced save behavior.
+**Correction:** Skip the first autosave effect after settings have loaded. Hydration now only populates local state, and the existing debounced PUT runs only after a subsequent user change. This removes the unnecessary initial settings write instead of trying to order it after the hydration render.
 
-**Regression coverage:** The existing Settings persistence browser workflow exercises format and padding changes, reloads the page, and verifies all values remain persisted. The failing trace was inspected to confirm the stale default PUT mechanism before changing the effect ordering.
+**Regression coverage:** The Settings persistence browser workflow changes format and padding, reloads the page, verifies all persisted values, waits beyond the autosave debounce interval, and asserts that reload hydration did not issue another settings PUT. The CI trace was inspected to confirm the stale default PUT mechanism before changing the effect.
 
 ## ComicInfo save source-of-truth review, 2026-12-29
 
@@ -1139,5 +1139,5 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 **Regression coverage:** Synthetic tests cover duplicate legacy Writer elements, explicit clearing without restoring the old value, complete field serialization, page metadata, legacy case normalization during inspection, and the inspection-time legacy migration path. No test uses a user's real comic archive or path.
 
-**Status:** Implementation and required CI verification are in progress in PR #530. Do not report the correction complete until the full backend, frontend/browser, full-stack, repository-integrity, and Docker checks pass.
+**Status:** The complete editor-state serializer and no-source-XML save contract were merged and CI-verified in PR #530. The follow-up consolidation of Edit with the normal JSON save path is tracked in PR #531 and remains subject to its full CI verification.
 

@@ -21,7 +21,6 @@ from archive_manager.services.series_grouping import group_inspected_comics
 from archive_manager.services.mapped_paths import configured_root, safe_mapped_path
 from archive_manager.services.comic_inspection import inspect_mapped_comics as inspect_mapped_comics_service
 from archive_manager.services.metadata_save import delete_comicinfo, save_comic_metadata, archive_write_lock
-from archive_manager.services.metadata_comparison import compare_metadata
 from archive_manager.services.metadata_contract import metadata_field_contract
 from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
 from archive_manager.services.legacy_metadata import migrate_cbz_legacy_metadata
@@ -52,12 +51,6 @@ class SaveMetadataRequest(BaseModel):
     path: str = Field(min_length=1)
     updates: dict[str, object | None] = Field(min_length=1)
     series_year: str | None = Field(default=None, max_length=8)
-
-
-class MetadataComparisonRequest(BaseModel):
-    baseline: dict[str, Any] = Field(default_factory=dict)
-    updates: dict[str, Any] = Field(default_factory=dict)
-    filename_derived_fields: list[str] = Field(default_factory=list, max_length=100)
 
 
 class RenameFilesRequest(BaseModel):
@@ -95,16 +88,6 @@ class MoveFilesRequest(BaseModel):
 def get_metadata_fields() -> dict[str, Any]:
     """Return the canonical ComicForge metadata field contract."""
     return metadata_field_contract()
-
-
-@router.post("/comics/metadata-comparison")
-def compare_comic_metadata(request: MetadataComparisonRequest) -> dict[str, Any]:
-    """Return backend-authoritative metadata differences without touching the archive."""
-    return compare_metadata(
-        request.baseline,
-        request.updates,
-        set(request.filename_derived_fields),
-    )
 
 
 @router.get("/files")

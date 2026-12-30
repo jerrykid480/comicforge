@@ -414,16 +414,6 @@ async function launchApp(page, options = {}) {
         searched: false,
       });
     }
-    if (pathname === "/api/comics/metadata-comparison" && method === "POST") {
-      const updates = body?.updates ?? {};
-      const filenameFields = body?.filename_derived_fields ?? [];
-      return json({
-        changed_fields: Object.keys(updates),
-        has_changes: Object.keys(updates).length > 0,
-        filename_fields_to_write: filenameFields,
-        needs_filename_fields_saved: filenameFields.length > 0,
-      });
-    }
     if (pathname === "/api/comics/save-metadata-with-cover" && method === "POST") {
       const result = options.saveMetadataWithCoverResult ?? {
         path: comicPath,
@@ -433,11 +423,7 @@ async function launchApp(page, options = {}) {
         write_priority: "Preferred",
         inspection: structuredClone(inspection),
       };
-      return route.fulfill({
-        status: 200,
-        contentType: "application/x-ndjson",
-        body: JSON.stringify({ type: "complete", data: result }) + "\n",
-      });
+      return json(result);
     }
     if (pathname === "/api/comics/save-metadata" && method === "POST") {
       const result = options.saveMetadataResult ?? {
@@ -447,12 +433,7 @@ async function launchApp(page, options = {}) {
         write_priority: "Preferred",
         inspection: structuredClone(inspection),
       };
-      if (options.pendingMetadataJson) return json(result);
-      return route.fulfill({
-        status: 200,
-        contentType: "application/x-ndjson",
-        body: `${JSON.stringify({ type: "complete", data: result })}\n`,
-      });
+      return json(result);
     }
     if (pathname === "/api/comics/rename-preview") {
       return json({
@@ -1252,7 +1233,13 @@ test("individual metadata save reports the archive method and priority in Activi
   const result = activity.locator(".activity-item").filter({ hasText: "Save ComicInfo.xml" });
   await expect(result).toContainText("XML updated");
   await expect(result).toContainText("Method: CBZ copy-and-patch (Preferred)");
-  expect(state.requests.some((request) => request.pathname === "/api/comics/save-metadata")).toBe(true);
+  const saveRequest = state.requests.find((request) => request.pathname === "/api/comics/save-metadata");
+  expect(saveRequest).toBeTruthy();
+  expect(saveRequest.search).toBe("");
+  expect(saveRequest.body.updates.series).toBe("Batman Revised");
+  expect("official_series" in saveRequest.body.updates).toBe(true);
+  expect("pages" in saveRequest.body.updates).toBe(true);
+  expect(state.requests.some((request) => request.pathname === "/api/comics/metadata-comparison")).toBe(false);
 });
 
 test("directory inspection reports non-JSON batch responses inside the folder picker", async ({ page }) => {
@@ -1740,6 +1727,9 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   const settingsReadsBeforeReload = state.requests.filter((request) =>
     request.method === "GET" && request.pathname === "/api/settings"
   ).length;
+  const settingsWritesBeforeReload = state.requests.filter((request) =>
+    request.method === "PUT" && request.pathname === "/api/settings"
+  ).length;
   await page.reload();
   await expect.poll(() => state.requests.filter((request) =>
     request.method === "GET" && request.pathname === "/api/settings"
@@ -1751,6 +1741,10 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} Vol {volume} #{issue}");
   await expect(settings.getByLabel("Issue number padding")).toHaveValue("4");
   await expect(settings.getByLabel("Volume number padding")).toHaveValue("3");
+  await page.waitForTimeout(600);
+  expect(state.requests.filter((request) =>
+    request.method === "PUT" && request.pathname === "/api/settings"
+  )).toHaveLength(settingsWritesBeforeReload);
 });
 
 test("Rename workspace formatting is temporary and does not change saved defaults", async ({ page }) => {
@@ -1830,7 +1824,7 @@ test("pending Edit drafts stay green on their comic after returning from Auto Ru
 });
 
 test("bulk edit uses the header X to close after saving without a Done button", async ({ page }) => {
-  await launchApp(page, { pendingMetadataJson: true });
+  await launchApp(page);
   await openComic(page);
 
   await startWorkspaceAction(page, "Bulk Edit");
@@ -2146,7 +2140,7 @@ test("deselecting a comic clears its manual Move folder override", async ({ page
 
 
 test("Move selection uses the existing save-before-select confirmation for pending metadata", async ({ page }) => {
-  const state = await launchApp(page, { pendingMetadataJson: true });
+  const state = await launchApp(page);
   await openComic(page);
 
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman: Revised");
