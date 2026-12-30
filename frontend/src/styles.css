@@ -1400,7 +1400,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 /* Desktop workspace: persistent left navigation, always-visible file list, active work area. */
 @media (min-width:681px) {
   .workspace-columns {
-    min-height:calc(100vh - 220px);
+    min-height:0;
     grid-template-columns:minmax(240px, 1fr) minmax(0, 3fr);
     gap:14px;
   }
