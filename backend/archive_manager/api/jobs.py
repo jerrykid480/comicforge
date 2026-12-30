@@ -43,8 +43,16 @@ def _prepare_items(items: list[JobItemRequest]) -> list[dict[str, Any]]:
     for item in items:
         snapshot = item.snapshot
         metadata = snapshot.get("startingMetadata")
+        inspection_context = snapshot.get("inspectionContext")
         inspected_fingerprint = snapshot.get("fileFingerprint")
-        if not isinstance(metadata, dict) or not inspected_fingerprint:
+        if (
+            not isinstance(metadata, dict)
+            or not isinstance(inspection_context, dict)
+            or "metadataSource" not in inspection_context
+            or not isinstance(inspection_context.get("filenameDerivedFields"), list)
+            or not isinstance(inspected_fingerprint, str)
+            or not inspected_fingerprint
+        ):
             raise HTTPException(
                 status_code=409,
                 detail="The comic's inspected record is missing. Reopen or re-add the comic before running Auto Run.",
@@ -97,7 +105,15 @@ async def retry_job_item(job_id: str, item_id: int, request: Request) -> dict[st
         raise HTTPException(status_code=404, detail="Job item was not found.")
     if item["status"] != "failed":
         raise HTTPException(status_code=409, detail="Only failed items can be retried.")
-    if not item.get("file_fingerprint") or not isinstance(item.get("snapshot", {}).get("startingMetadata"), dict):
+    snapshot = item.get("snapshot", {})
+    inspection_context = snapshot.get("inspectionContext")
+    if (
+        not item.get("file_fingerprint")
+        or not isinstance(snapshot.get("startingMetadata"), dict)
+        or not isinstance(inspection_context, dict)
+        or "metadataSource" not in inspection_context
+        or not isinstance(inspection_context.get("filenameDerivedFields"), list)
+    ):
         raise HTTPException(
             status_code=409,
             detail="This job has no valid inspected ComicRecord snapshot. Reopen or re-add the comic before running Auto Run.",
