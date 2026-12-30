@@ -688,7 +688,7 @@ function AppContent() {
     if (!response.ok) throw new Error(payload.detail ?? "Unable to save ComicInfo metadata.");
     if (!payload.inspection) throw new Error("Save completed without returning the updated inspection.");
     const nextPath = String(payload.path ?? record.path);
-    if (payload.cover_replaced) {
+    if (payload.cover_replaced && activeResultPath === record.path) {
       setLoadedCoverPath(null);
       setFailedCoverPath(null);
       setCoverPreviewRevision((current) => current + 1);
