@@ -1177,3 +1177,8 @@ The detailed implementation sequence, lifecycle rules, canonical metadata rules,
 - Archive image names remain available for archive UI behavior.
 
 **Regression coverage added:** backend unit tests for canonical page normalization and reading, an API save test for empty Type and canonical Type/optional attributes, and a browser workflow proving absent Pages remain absent and save as null. The actual CI run and complete diff review remain pending.
+
+
+## Phase 1 Pages CI failure review
+
+The first Application CI run for the Pages slice exposed one stale archive-inspector assertion that still expected the pre-canonical partial page shape. The implementation now intentionally returns the pinned ComicInfo v2.0 semantic defaults for omitted page attributes, so the test now asserts the complete canonical record. Reviewing that path also found that an explicit null `double_page` value must normalize to the XSD default `false`, not remain null (which the serializer could otherwise misinterpret as true). The normalizer now canonicalizes null to false and has a focused regression test. The initial CI result was 576 passed and 1 failed; the corrected commit must be re-run through full Application CI before this phase is considered verified.
