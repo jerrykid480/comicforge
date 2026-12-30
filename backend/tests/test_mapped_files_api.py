@@ -1205,7 +1205,7 @@ def test_metadata_save_final_validation_failure_restores_original_and_cleans_sta
 
     response = client.post("/api/comics/save-metadata", json={
         "path": source.name,
-        "updates": complete_metadata(series="Changed Series"),
+        "updates": complete_metadata(series="Changed Series", issue_number="1", volume="1"),
     })
 
     assert response.status_code == 422
