@@ -241,12 +241,6 @@ function AppContent() {
   const [renameJobVolumePadding, setRenameJobVolumePadding] = useState(String(applicationContract.rename.default_volume_padding));
   const [renameSettingsLoaded, setRenameSettingsLoaded] = useState(false);
   const renameSettingsAutosaveInitializedRef = useRef(false);
-  useEffect(() => {
-    if (renameSettingsLoaded) return;
-    setRenameFormat(applicationContract.rename.default_format);
-    setIssuePadding(String(applicationContract.rename.default_issue_padding));
-    setVolumePadding(String(applicationContract.rename.default_volume_padding));
-  }, [applicationContract, renameSettingsLoaded]);
   const [renameSettingsStatus, setRenameSettingsStatus] = useState<"loading" | "saving" | "saved" | "error">("loading");
   const [renamePreview, setRenamePreview] = useState<any[]>([]);
   const [renameFilenameOverrides, setRenameFilenameOverrides] = useState<Record<string, string>>({});
