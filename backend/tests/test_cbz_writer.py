@@ -54,6 +54,30 @@ def test_stages_cbz_metadata_update_without_changing_source(tmp_path: Path) -> N
     assert b"<Title>New Title</Title>" in xml
 
 
+def test_metadata_save_ignores_duplicate_legacy_xml_fields_and_uses_editor_values(tmp_path: Path) -> None:
+    source = tmp_path / "legacy-duplicates.cbz"
+    staged = tmp_path / "staged.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+        archive.writestr(
+            "ComicInfo.xml",
+            b"<ComicInfo><Writer>Old</Writer><writer>Older casing</writer><Series>Old Series</Series></ComicInfo>",
+        )
+
+    stage_cbz_metadata_update(
+        source, staged,
+        {"series": "Current Series", "writer": "", "title": "New Issue"},
+    )
+
+    with ZipFile(staged, "r") as archive:
+        xml = archive.read("ComicInfo.xml")
+    assert b"<Series>Current Series</Series>" in xml
+    assert b"<Title>New Issue</Title>" in xml
+    assert b"<Writer>" not in xml
+    assert b"Old Series" not in xml
+    assert b"Older casing" not in xml
+
+
 def test_adds_comicinfo_when_missing(tmp_path: Path) -> None:
     source = tmp_path / "without-info.cbz"
     staged = tmp_path / "staged.cbz"
