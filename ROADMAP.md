@@ -507,3 +507,8 @@ Clicking a comic row in Edit continues to select it. A dedicated diagnostic acti
 ## Diagnostic modal interaction correction, 2026-12-30
 
 The initial implementation bound diagnostics to the entire row click, which broke the established behavior of selecting another pending comic in Edit. The row now retains its normal selection behavior and exposes diagnostics through a separate labeled action on pending rows. A browser regression covers both interactions. This correction must pass Application CI before the diagnostic feature is considered verified.
+
+
+## Diagnostic test fixture correction, 2026-12-30
+
+The browser regression now creates a real pending title edit before expecting the conditional diagnostic action. It also verifies that selecting the row does not open the dialog. Full CI verification is pending.
