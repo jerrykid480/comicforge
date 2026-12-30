@@ -54,9 +54,13 @@ def _process_auto_run_item(
     baseline = snapshot.get("startingMetadata")
     if not isinstance(baseline, dict):
         return {"status": "failed", "error": "The Auto Run job is missing its inspected ComicRecord metadata. Reopen or re-add the comic."}
-    inspection_context = snapshot.get("inspectionContext") or {}
-    if not isinstance(inspection_context, dict):
-        return {"status": "failed", "error": "The Auto Run job contains invalid ComicRecord inspection context."}
+    inspection_context = snapshot.get("inspectionContext")
+    if (
+        not isinstance(inspection_context, dict)
+        or "metadataSource" not in inspection_context
+        or not isinstance(inspection_context.get("filenameDerivedFields"), list)
+    ):
+        return {"status": "failed", "error": "The Auto Run job is missing valid ComicRecord inspection context. Reopen or re-add the comic."}
     if not queued_fingerprint:
         return {"status": "failed", "error": "The Auto Run job is missing its original archive fingerprint. Reopen or re-add the comic."}
 
