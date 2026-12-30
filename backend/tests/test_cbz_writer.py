@@ -434,7 +434,14 @@ def test_cover_replacement_preserves_member_name_order_and_other_payloads(tmp_pa
         )
     original_archive = source.read_bytes()
 
-    stage_cbz_cover_replacement(source, staged, "001.jpg", replacement)
+    stage_cbz_cover_replacement(
+        source, staged, "001.jpg", replacement,
+        updates={"series": "Batman", "pages": [
+            {"image": 0, "type": "FrontCover", "image_size": 1,
+             "image_width": 40, "image_height": 60},
+            {"image": 1, "type": "Story"},
+        ]},
+    )
 
     assert source.read_bytes() == original_archive
     with ZipFile(staged, "r") as archive:
