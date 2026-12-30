@@ -533,3 +533,8 @@ Manual Edit drafts and selected Auto Run Dry Run proposals share the same path-k
 ## Official Series pending-change visibility
 
 The pencil control beside Series now reflects the hidden Official Series field's pending state. It uses the same field comparison as the input, green for newly populated values and amber for replacements, so a pending change remains discoverable while the field is collapsed. Browser regression coverage checks the neutral and green states, plus amber replacement on an existing Official Series value.
+
+
+## Settings reload hydration correction, 2026-12-30
+
+The post-merge Application CI run for PR #531 exposed a second Settings reload regression. The settings API returned the saved filename format and padding, but a competing frontend initialization effect could reset the displayed values to application-contract defaults. The follow-up removes that duplicate state initialization and keeps the settings endpoint authoritative for persisted preferences. The browser regression now checks both the completed API response and the rendered Settings values. Verification is pending in the follow-up PR.
