@@ -234,6 +234,9 @@ function AppContent() {
   const [renameFormat, setRenameFormat] = useState(applicationContract.rename.default_format);
   const [issuePadding, setIssuePadding] = useState(String(applicationContract.rename.default_issue_padding));
   const [volumePadding, setVolumePadding] = useState(String(applicationContract.rename.default_volume_padding));
+  const [renameJobFormat, setRenameJobFormat] = useState(applicationContract.rename.default_format);
+  const [renameJobIssuePadding, setRenameJobIssuePadding] = useState(String(applicationContract.rename.default_issue_padding));
+  const [renameJobVolumePadding, setRenameJobVolumePadding] = useState(String(applicationContract.rename.default_volume_padding));
   const [renameSettingsLoaded, setRenameSettingsLoaded] = useState(false);
   useEffect(() => {
     if (renameSettingsLoaded) return;
@@ -1521,6 +1524,9 @@ function AppContent() {
         setRenameFormat(settings.rename_format);
         setIssuePadding(String(settings.issue_padding));
         setVolumePadding(String(settings.volume_padding));
+        setRenameJobFormat(settings.rename_format);
+        setRenameJobIssuePadding(String(settings.issue_padding));
+        setRenameJobVolumePadding(String(settings.volume_padding));
         setIdentifyField("resultLayout", settings.identify_result_layout === "list" ? "list" : "grid");
         setAutoRepair(settings.auto_repair === true);
         setComicVineSearchIncludeTitle(settings.comicvine_search_include_title !== false);
@@ -1562,6 +1568,44 @@ function AppContent() {
     }, 500);
     return () => window.clearTimeout(timeout);
   }, [renameFormat, issuePadding, volumePadding, resultLayout, renameSettingsLoaded]);
+
+  const renameJobInitializedRef = useRef(false);
+  useEffect(() => {
+    if (!renameOpen) {
+      renameJobInitializedRef.current = false;
+      return;
+    }
+    if (!renameSettingsLoaded || renameJobInitializedRef.current) return;
+    renameJobInitializedRef.current = true;
+    setRenameJobFormat(renameFormat);
+    setRenameJobIssuePadding(issuePadding);
+    setRenameJobVolumePadding(volumePadding);
+    setRenamePreview([]);
+    setRenameFilenameOverrides({});
+  }, [renameOpen, renameSettingsLoaded, renameFormat, issuePadding, volumePadding]);
+
+  const [renameJobExample, setRenameJobExample] = useState("Generating example...");
+  useEffect(() => {
+    if (!renameOpen) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      try {
+        const response = await fetch("/api/comics/rename-example", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ format: renameJobFormat, issue_padding: Number(renameJobIssuePadding), volume_padding: Number(renameJobVolumePadding) }),
+          signal: controller.signal,
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.detail ?? "Unable to generate filename example.");
+        setRenameJobExample(String(payload.example ?? "No filename generated"));
+      } catch (reason) {
+        if (controller.signal.aborted) return;
+        setRenameJobExample(reason instanceof Error ? reason.message : "Unable to generate filename example.");
+      }
+    }, 200);
+    return () => { window.clearTimeout(timeout); controller.abort(); };
+  }, [renameOpen, renameJobFormat, renameJobIssuePadding, renameJobVolumePadding]);
 
   useEffect(() => {
     if (!renameSettingsLoaded) return;
@@ -1754,7 +1798,7 @@ function AppContent() {
     const requestId = ++renamePreviewRequestRef.current;
     setRenameBusy(true); setRenameError(null);
     try {
-      const response = await fetch("/api/comics/rename-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameFormat, issue_padding: Number(issuePadding), volume_padding: Number(volumePadding), filename_overrides: renameFilenameOverrides }) });
+      const response = await fetch("/api/comics/rename-preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ paths, format: renameJobFormat, issue_padding: Number(renameJobIssuePadding), volume_padding: Number(renameJobVolumePadding), filename_overrides: renameFilenameOverrides }) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Unable to preview filenames.");
       if (requestId === renamePreviewRequestRef.current) setRenamePreview(payload.results ?? []);
@@ -2746,31 +2790,31 @@ function AppContent() {
                 <div className="modal-content">
                   <div className="rename-format-editor" id="rename-format-editor">
                     <label className="metadata-editor-field">Format
-                      <input ref={renameFormatInputRef} autoFocus maxLength={applicationContract.rename.format_max_length} value={renameFormat} onChange={(event) => { setRenameFormat(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }} />
+                      <input ref={renameFormatInputRef} autoFocus maxLength={applicationContract.rename.format_max_length} value={renameJobFormat} onChange={(event) => { setRenameJobFormat(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }} />
                     </label>
                     <div className="rename-padding-grid">
                       <label className="metadata-editor-field">Issue number padding
-                        <select value={issuePadding} onChange={(event) => { setIssuePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}>
+                        <select value={renameJobIssuePadding} onChange={(event) => { setRenameJobIssuePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}>
                           {applicationContract.rename.padding_values.map((value) => <option key={value} value={String(value)}>{value === 0 ? "None" : `${value} digits`}</option>)}
                         </select>
                       </label>
                       <label className="metadata-editor-field">Volume number padding
-                        <select value={volumePadding} onChange={(event) => { setVolumePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}>
+                        <select value={renameJobVolumePadding} onChange={(event) => { setRenameJobVolumePadding(event.target.value); setRenamePreview([]); setRenameFilenameOverrides({}); }}>
                           {applicationContract.rename.padding_values.map((value) => <option key={value} value={String(value)}>{value === 0 ? "None" : `${value} digits`}</option>)}
                         </select>
                       </label>
                     </div>
-                    <p className="cache-location">Settings: {renameSettingsStatus === "loading" ? "Loading..." : renameSettingsStatus === "saving" ? "Saving..." : renameSettingsStatus === "saved" ? "Saved" : "Save failed"}</p>
+                    <p className="muted">These settings apply only to this rename job. To change the default for future jobs, use Settings, then File renaming.</p>
                     <div className="rename-field-tokens" aria-label="Insert filename fields">
                       <span>Insert field:</span>
                       {(["series", "year", "volume", "issue", "title", "publisher"] as const).map((field) => (
                         <button key={field} type="button" className="rename-field-token" onClick={() => {
                           const input = renameFormatInputRef.current;
-                          const start = input?.selectionStart ?? renameFormat.length;
+                          const start = input?.selectionStart ?? renameJobFormat.length;
                           const end = input?.selectionEnd ?? start;
                           const token = `{${field}}`;
-                          const next = renameFormat.slice(0, start) + token + renameFormat.slice(end);
-                          setRenameFormat(next);
+                          const next = renameJobFormat.slice(0, start) + token + renameJobFormat.slice(end);
+                          setRenameJobFormat(next);
                           setRenamePreview([]);
                           setRenameFilenameOverrides({});
                           window.requestAnimationFrame(() => {
@@ -2782,11 +2826,11 @@ function AppContent() {
                         }}>{"{" + field + "}"}</button>
                       ))}
                     </div>
-                    <p className="cache-location">Live example: <strong>{renameExample}</strong></p>
+                    <p className="cache-location">Live example: <strong>{renameJobExample}</strong></p>
                     <p className="muted">The example uses the same formatting and filename-safety rules as an actual rename.</p>
                   </div>
                 </div>
-                <footer className="modal-footer"><span>Changes save automatically.</span><button type="button" className="secondary-button" onClick={() => setRenameFormatEditorOpen(false)}>Done</button></footer>
+                <footer className="modal-footer"><span>Applies to this rename job only.</span><button type="button" className="secondary-button" onClick={() => setRenameFormatEditorOpen(false)}>Done</button></footer>
               </section>
             </div>
           )}
