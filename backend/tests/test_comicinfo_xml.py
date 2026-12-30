@@ -118,9 +118,10 @@ def test_reader_reads_full_comicinfo_v20_metadata_and_page_attributes() -> None:
     assert metadata["review"] == "Personal review"
     assert metadata["gtin"] == "1234567890123"
     assert metadata["pages"] == [
-        {"image": 0, "type": "FrontCover", "image_size": 1234,
+        {"image": 0, "type": "FrontCover", "double_page": False, "image_size": 1234,
          "image_width": 800, "image_height": 1200},
-        {"image": 1, "type": "Story", "double_page": True, "bookmark": "Chapter 1"},
+        {"image": 1, "type": "Story", "double_page": True, "image_size": 0,
+         "image_width": -1, "image_height": -1, "bookmark": "Chapter 1"},
     ]
 
 
@@ -182,6 +183,7 @@ def test_page_normalization_canonicalizes_type_and_omits_empty_optional_strings(
         "double_page": False,
         "image_size": 0,
         "image_width": -1,
+        "image_height": -1,
     }]
 
 
@@ -196,6 +198,8 @@ def test_reader_returns_canonical_page_records() -> None:
         "type": "FrontCover",
         "double_page": False,
         "image_size": 0,
+        "image_width": -1,
+        "image_height": -1,
     }]
 
 
