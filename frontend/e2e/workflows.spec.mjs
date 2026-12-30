@@ -793,6 +793,8 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
     && request.pathname === "/api/jobs" && request.body?.options?.dry_run === true)).toBe(true);
 
   await clickWorkspaceOption(page, "Edit");
+  const proposalFileRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("The New Night");
   let proposalToggles = page.getByLabel("Use match");
@@ -810,7 +812,14 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await expect(proposalToggles.nth(1)).toBeChecked();
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveCount(0);
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
+
+  for (const workspace of ["Auto Run", "Bulk Edit", "Rename", "Move", "Tags", "Edit"]) {
+    await clickWorkspaceOption(page, workspace);
+    await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
+  }
   await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Issue$/ }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
