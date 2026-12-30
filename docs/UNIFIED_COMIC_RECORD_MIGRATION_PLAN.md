@@ -97,7 +97,7 @@ Pages rules:
 - Replacing Pages replaces the whole list. Never merge old page entries into a new list.
 - Do not force PageCount to equal the number of Pages.
 - Normalize page records once in the backend canonicalizer: unique non-negative integer Image index; canonical Type tokens from the pinned XSD; preserve meaningful optional DoublePage and image dimensions/size, including false and zero; omit empty optional Key and Bookmark attributes; canonicalize whitespace in Type before validation. Inspection, serialization, and post-write verification use this canonical representation. The frontend retains the inspected page list without a second semantic normalizer.
-- Respect XSD defaults when comparing parsed XML and canonical records. The serializer may omit attributes whose omission has the same schema-defined meaning, but serializer and verifier must use the same canonical representation.
+- Respect the pinned XSD defaults when comparing parsed XML and canonical records: Type=Story, DoublePage=false, ImageSize=0, Key/Bookmark empty, and ImageWidth/ImageHeight=-1. The canonical record includes the semantic defaults (except blank Key/Bookmark, which remain omitted); the serializer may omit attributes whose omission has the same schema-defined meaning. Serializer and verifier must use the same canonical representation.
 - Archive page names remain available for archive navigation, cover selection, and previews. They are not a source from which ComicInfo page metadata is fabricated.
 - Keep the XSD-pinned behavior, including the distinction between the v2.0 `Deleted` token and documentation prose that may say “Delete”.
 
@@ -144,11 +144,10 @@ This is a replacement, not a permanent compatibility layer. Do not leave old sto
 - Finalize absent-vs-empty Pages semantics and the frontend/backend save boundary before implementation.
 
 ### Phase 1: canonical metadata normalization
-- [x] Add the backend canonical Pages normalizer and use it for ComicInfo inspection, serialization, and post-write verification.
+- [x] Add the backend canonical Pages normalizer and use it for ComicInfo inspection, serialization, and post-write verification, including XSD page defaults (Story, false, 0, and -1 dimensions).
 - [x] Remove frontend page-name-to-Story fabrication and the duplicate frontend page normalizer.
 - [x] Add backend normalization, save-verification, and browser regressions for absent Pages, empty Type, whitespace Type, empty Key/Bookmark, false, and zero.
 - [ ] Complete the remaining canonical scalar normalization and cross-language contract/fixture review.
-- Add shared canonical scalar and page normalization with focused unit tests.
 - Remove frontend/backend semantic drift by making both boundaries use the same defined contract (shared generated contract or equivalent cross-language fixtures if sharing code is not practical).
 - Change absent Pages to remain absent/null. Remove `pageNames.map(... Story ...)` from `MetadataEditor.normalizePages()`.
 - Keep archive page-name storage solely for archive UI behavior.
