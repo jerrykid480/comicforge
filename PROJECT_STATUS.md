@@ -548,7 +548,7 @@ The approved direction is one stable per-comic record containing immutable norma
 
 Pages must remain absent when inspection found no ComicInfo page metadata. Archive image names are not a source for generated ComicInfo Page records. Existing page lists are replaced as a whole when edited, explicit clearing stays empty, and PageCount remains independent.
 
-**Planning only:** The detailed phased migration and deletion inventory is in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. No application code has changed in this planning PR. PR #533 was closed without merging. Its empty-Type verification correction is incorporated into the unified canonical Pages implementation.
+**Migration implementation:** The detailed phased migration and deletion inventory is in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. The initial Phase 1 Pages normalization slice is implemented on branch `unified-comic-record-phase-1-pages` and awaits CI verification. PR #533 was closed without merging; its empty-Type verification correction is included in the new canonical implementation.
 
 
 ## Unified comic record migration, Phase 1 Pages implementation
