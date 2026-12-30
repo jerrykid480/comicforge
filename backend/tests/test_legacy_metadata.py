@@ -127,6 +127,7 @@ def test_dry_run_previews_legacy_migration_without_modifying_archive(tmp_path: P
 
     assert result["migrated"] is False
     assert result["needs_repair"] is True
+    assert result["source_formats"] == ["CoMet"]
     assert result["removed_formats"] == ["comet"]
     assert result["metadata"]["series"] == "Batman"
     assert result["metadata"]["title"] == "Imported title"
@@ -142,17 +143,20 @@ def test_migration_writes_comicinfo_and_removes_legacy_formats(tmp_path: Path) -
         "pages/001.jpg": b"page",
         "CoMet.xml": b"<comet><title>Issue title</title><publisher>DC</publisher></comet>",
         "sample.acbf": b'<ACBF xmlns="http://www.acbf.info/xml/acbf/1.1"><meta-data><book-info><book-title>Ignored title</book-title></book-info></meta-data><body/><data/></ACBF>',
+        "MetronInfo.xml": b"<MetronInfo><Series><Name>Batman</Name></Series></MetronInfo>",
     }, comicbookinfo)
 
     result = migrate_cbz_legacy_metadata(path)
 
     assert result["migrated"] is True
+    assert result["source_formats"] == ["ComicBookInfo", "MetronInfo", "CoMet", "ACBF"]
     assert set(result["removed_formats"]) == {"ComicBookInfo", "acbf", "comet"}
     with zipfile.ZipFile(path) as archive:
         names = [name.casefold() for name in archive.namelist()]
         assert "comicinfo.xml" in names
         assert "comet.xml" not in names
         assert "sample.acbf" not in names
+        assert "metroninfo.xml" in names
         assert archive.comment == b""
         xml = archive.read("ComicInfo.xml")
         assert b"<Series>Batman</Series>" in xml
@@ -209,6 +213,7 @@ def test_migration_retains_metroninfo_after_import(tmp_path: Path) -> None:
     result = migrate_cbz_legacy_metadata(path)
 
     assert result["migrated"] is True
+    assert result["source_formats"] == ["MetronInfo"]
     assert "metroninfo" not in result["removed_formats"]
     with zipfile.ZipFile(path) as archive:
         assert archive.read("MetronInfo.xml") == metron_xml
