@@ -1147,20 +1147,15 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 ## Unified comic record architecture audit, 2026-12-30
 
-**Status: Planning review, no application changes made.**
+**Status: Resolved by merged PRs #535, #536, and #537.** The initial audit documented the overlapping frontend metadata owners and established the replacement architecture. PRs #535 and #536 completed canonical Pages and scalar normalization. PR #537 replaced the path-keyed pending-draft model with one stable-ID ComicRecord, one shared edit operation, one complete-payload adapter, and one frontend save orchestrator.
 
-The current frontend does not yet have one authoritative per-comic working metadata object. `App.tsx` retains inspection results separately from the path-keyed `pendingMetadataChanges` map. `PendingMetadataDraft` stores another partial representation with scalar draft strings, optional pages, touched state, updates, series year, and cover-replacement state. Identify candidate/match details and selected fields are held in another path-keyed store. `MetadataEditor.tsx` also owns local draft and page state and synchronizes it outward. Edit, Save All, and Bulk Edit each construct complete save payloads independently; Auto Run starts from inspected metadata and overlays accepted proposals.
+The backend save service, archive transaction, serializer, and verifier from PRs #530 and #531 were retained. No backend session store, database table, or second save service was introduced. The complete implementation review and final verification are recorded below and in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`.
 
-The backend save service, archive transaction, serializer, and verifier are already shared. Edit, Save All, and Bulk Edit call the normal JSON save endpoint, while Auto Run calls the same backend save service. This was consolidated in PRs #530 and #531. The remaining duplication is frontend state ownership, normalization, complete-payload construction, and save orchestration. Do not build another backend save service or redesign the existing archive transaction path.
+**Pages correctness finding resolved:** Missing ComicInfo Pages remain absent. Archive image names are retained only for archive UI behavior and never become ComicInfo Page records. Existing page lists are replaced as a whole, and explicit clearing remains empty.
 
-**Pages correctness finding:** `MetadataEditor.normalizePages()` fabricates Story page records from `pageNames` when inspection has no `metadata.pages`. This incorrectly converts archive image inventory into ComicInfo metadata. Remove this fallback. Absent Pages must remain absent/null. Existing Pages are a complete list; edits replace the list, and explicit clear remains empty. Keep archive page names for UI, preview, and cover selection only.
+**Removal requirement satisfied:** `pendingMetadataChanges`, `PendingMetadataDraft`, MetadataEditor draft synchronization, duplicate complete-payload builders, and duplicate frontend Pages normalization were removed. Identify match context and archive page-name storage remain only for their separate non-metadata responsibilities.
 
-**Architecture recommendation:** One stable per-comic record should contain an immutable normalized inspection baseline and one mutable current metadata object. Baseline/current comparison derives green, amber, and normal field status. A shared edit action updates the current object for manual Edit, accepted Auto Run proposals, and Bulk Edit. A shared frontend save orchestrator resolves a record ID to its current metadata and sends the complete payload through the existing save endpoint. The backend already has one shared save service and archive transaction from PRs #530 and #531; retain and reuse them. A backend writer cannot dereference an ID held only in React state, so an ID-only backend API would require a separate server-owned session store and is not justified by current requirements.
-
-**Removal requirement:** This must be a replacement, not an additive parallel architecture. After migrating all callers, delete `pendingMetadataChanges`, the parallel `PendingMetadataDraft` model and its synchronization path, duplicate complete-payload builders, duplicate page normalizers, and stale props/helpers/tests. Retain Identify match context needed by Use match, Auto Run proposal/no-op logic, archive page-name UI storage, inspection-time legacy conversion, and the shared backend save/transaction path.
-
-The detailed implementation sequence, lifecycle rules, canonical metadata rules, deletion inventory, and regression matrix are recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. Phase 1 Pages normalization is complete in merged PR #535. Scalar normalization is in open PR #536, with Application CI pending.
-
+**Path lookup audit:** Remaining archive-path lookups are location identifiers for selection, filesystem/API calls, and view-only lookup. Auto Run callbacks resolve a path to a record ID before applying an edit. All metadata mutation and save actions operate on stable record IDs. No path-keyed metadata state remains.
 
 ## Unified comic record migration, Phase 1 Pages review
 
@@ -1208,7 +1203,7 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 
 **Diff review:** The path-keyed `pendingMetadataChanges`, `PendingMetadataDraft`, local editor draft synchronization, and duplicate Edit/Save All/Bulk payload builders are removed. Identify match context and archive page-name storage remain separate for their existing non-metadata responsibilities. No backend service, archive transaction, or persistence schema was added.
 
-**Verification:** Application CI run #2671 completed successfully on the reviewed PR head. Backend tests, frontend build/unit/browser/full-stack tests, repository integrity, branding, Compose, Docker build, and Docker smoke test passed. The changed-file list and diff were reviewed, with no unexpected files or deletions. No unresolved review threads or merge conflicts are reported. Merge and post-merge verification remain pending.
+**Verification:** PR #537 merged as `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. PR Application CI run #2671 passed on the reviewed PR head. Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) passed all nine jobs on the exact merge commit, including backend, frontend build/unit/browser/full-stack integration, repository integrity, branding, Compose, and Docker build/publish. The changed-file list and complete diff were reviewed before merge; no unexpected files or deletions, unresolved review threads, or merge conflicts remained.
 
 
 **PR #537 CI failure root cause and correction:** The first Application CI run failed in the frontend unit and build jobs. The branch had removed `dependencies` and `devDependencies` from `frontend/package.json` while leaving `frontend/package-lock.json` unchanged. CI uses `npm ci`, so React, React DOM, Lucide, Vite, TypeScript, and their types were not installed. The dependency declarations have been restored from the current main baseline while retaining the added comic-record unit test command. The same TypeScript output identified that the default `crypto.randomUUID()` parameter inferred a UUID template-literal type, which rejected the record's general string ID during rebase. The parameter is now explicitly typed as `string`. The corrected branch requires a fresh full Application CI run.
@@ -1230,3 +1225,8 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 
 
 **PR #537 Save All cover regression correction:** The first new test attempted to invoke Save All with one pending comic. The UI intentionally exposes Save All only when at least two comics have pending changes, so the test timed out before exercising the save action. The fixture now opens two comics, stages a normal metadata edit on the first and a metadata plus cover edit on the active second, then invokes Save All (2). This reproduces the actual multi-comic action contract and tests active-cover refresh.
+
+
+## Unified comic record migration, Phase 6 completion
+
+All migration phases are complete and merged. The final post-merge Application CI run #2674 passed all nine jobs on `main` at `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. The record architecture audit and remaining archive-path locator review are resolved. No further implementation is outstanding within this migration scope.
