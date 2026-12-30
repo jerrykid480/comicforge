@@ -1082,6 +1082,10 @@ Regression coverage verifies the contract payload, allowed and rejected padding 
 
 The shared Selected Files Changes label is not derived from the retained Dry Run proposal state. It remains a transient Auto Run workspace status and clears when the user leaves Auto Run. The Dry Run proposal itself remains available in Edit through the existing per-comic Identify state, with its normal per-field Use match controls. Regression coverage continues to verify proposal review and retention in Edit, without requiring the Auto Run status label to persist across workspaces.
 
+## Pending Edit highlight on workspace return
+
+Pending metadata drafts are held in the parent app state keyed by comic path. The Selected Files row applies its pending-save highlight and Changes indicator from that state. A browser regression test edits a comic, switches to Auto Run, returns to Edit, and verifies both the unsaved value and row highlight remain. This is distinct from the transient Auto Run job status label.
+
 ## Rename workspace formatting scope
 
 **Behavior clarification:** The filename formatter opened from the Rename workspace edits only the current rename job. Its format and padding are kept in job-local frontend state and are sent only with that job's preview and apply requests. They do not update permanent application preferences. The default values are loaded from Settings when a new rename workspace session opens. Permanent defaults are changed only in Settings, under File renaming.
