@@ -89,22 +89,6 @@ function sanitizeSummaryHtml(html: string): string {
 function formatArchiveWriteMethod(payload: { write_method?: string; write_priority?: string }): string {
   return `Method: ${payload.write_method ?? "Not reported"} (${payload.write_priority ?? "Not reported"})`;
 }
-export function normalizePages(metadata: ComicMetadata, pageNames: string[]): ComicPage[] {
-  if (Array.isArray(metadata?.pages)) {
-    return metadata.pages.map((page: any) => ({
-      image: Number(page.image),
-      type: String(page.type ?? ""),
-      ...(page.double_page === true || page.double_page === false ? { double_page: page.double_page } : {}),
-      ...(page.bookmark ? { bookmark: String(page.bookmark) } : {}),
-      ...(page.key ? { key: String(page.key) } : {}),
-      ...(Number.isInteger(page.image_size) ? { image_size: Number(page.image_size) } : {}),
-      ...(Number.isInteger(page.image_width) ? { image_width: Number(page.image_width) } : {}),
-      ...(Number.isInteger(page.image_height) ? { image_height: Number(page.image_height) } : {}),
-    }));
-  }
-  return pageNames.map((_, image) => ({ image, type: "Story", double_page: false }));
-}
-
 export default function MetadataEditor({ path, productName, archiveType, metadata, metadataSource, filenameDerivedFields: filenameDerivedFieldsProp, pageNames, coverEntry, proposedMetadata, selectedProposalFields: selectedProposalFieldsProp, onProposalSelectionChange, seriesYear, pendingDraft, saveRequest = 0, tagsActionRequest = null, issueTitleSearchControl, onDraftChange, onSaved, onOperationBusyChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const groups = Object.fromEntries((metadataContract?.groups ?? []).map((group) => [group.name, group.fields]));
@@ -120,7 +104,10 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     () => new Set(filenameDerivedFieldsProp ?? (metadataSource === "Filename" ? Object.keys(metadata ?? {}) : [])),
     [filenameDerivedFieldsProp, metadataSource, metadata],
   );
-  const initialPages = useMemo(() => normalizePages(metadata, pageNames), [metadata, pageNames]);
+  const initialPages = useMemo(
+    () => Array.isArray(metadata?.pages) ? metadata.pages as ComicPage[] : [],
+    [metadata?.pages],
+  );
   const editableFields = (metadataContract?.fields ?? []).filter((field) => field.editable).map((field) => field.field);
   const createInitialDraft = () => Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
