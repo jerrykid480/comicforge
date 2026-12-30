@@ -86,6 +86,7 @@ def read_comicinfo_xml(xml_bytes: bytes) -> dict[str, object]:
     by_tag = {tag.casefold(): field for field, tag in FIELD_TAGS.items()}
     by_tag.update({tag.casefold(): field for field, tag in READ_ONLY_EXTENSION_TAGS.items()})
     values: dict[str, object] = {}
+    extension_values: dict[str, object] = {}
     for child in root:
         tag = _local_name(child.tag).casefold()
         if tag == "pages":
@@ -93,12 +94,13 @@ def read_comicinfo_xml(xml_bytes: bytes) -> dict[str, object]:
             continue
         field = by_tag.get(tag)
         if field:
-            value = "".join(child.itertext()).strip()
-            values[field] = value or None
+            value = "".join(child.itertext()).strip() or None
+            if field in READ_ONLY_EXTENSION_TAGS:
+                extension_values[field] = value
+            else:
+                values[field] = value
     normalized = normalize_comicinfo_metadata(values)
-    for field, tag_name in READ_ONLY_EXTENSION_TAGS.items():
-        if field in values:
-            normalized[field] = values[field]
+    normalized.update(extension_values)
     return normalized
 
 
