@@ -200,6 +200,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       productName,
     ));
   const hasChanges = hasComicRecordChanges(record, productName);
+  const seriesYearChanged = (originalMetadata?.series_year == null ? null : String(originalMetadata.series_year)) !== (seriesYear ?? null);
   const tabHasChanges = (tab: Tab) => {
     if (tab === "Technical & Pages" && pagesTouched) return true;
     const fields = tab === "Technical & Pages"
@@ -489,7 +490,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
         </div>
       )}
       <div className="metadata-editor-footer">
-        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (replacementCover ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
+        <span>{hasChanges ? changedFields.length + (pagesTouched ? 1 : 0) + (replacementCover ? 1 : 0) + (seriesYearChanged ? 1 : 0) + " unsaved change group(s)" : "No unsaved changes"}</span>
       </div>
       {deleteXmlConfirmationOpen && (
         <ConfirmDialog

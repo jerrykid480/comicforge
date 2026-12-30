@@ -30,6 +30,8 @@ function inspection(metadata, extras = {}) {
 test("inspection creates one record with immutable baseline and mutable current metadata", () => {
   const record = createComicRecord("/comics/sample.cbz", inspection({ series: "Batman", year: "2024" }), "comic-1");
   assert.equal(record.id, "comic-1");
+  assert.equal("metadata" in record.inspection, false);
+  assert.deepEqual(record.inspection.pages, []);
   assert.deepEqual(record.originalMetadata, { series: "Batman", year: "2024" });
   assert.deepEqual(record.metadata, { series: "Batman", year: "2024" });
   assert.equal(hasComicRecordChanges(record), false);
@@ -120,4 +122,22 @@ test("successful rebase retains stable identity and move updates only the path",
   assert.equal(saved.path, "/comics/new.cbz");
   assert.equal(saved.originalMetadata.series, "Detective Comics");
   assert.equal(hasComicRecordChanges(saved), false);
+});
+
+
+test("empty strings and null are equivalent for dirty state, but explicit clears remain changes", () => {
+  const record = createComicRecord("/comics/sample.cbz", inspection({ series: null, title: "Existing" }), "comic-8");
+  const blank = applyComicEdit(record, { updates: { series: "", title: "" } });
+  assert.equal(hasComicRecordChanges(blank), true);
+  assert.equal(getComicFieldStatus(blank, "series"), "unchanged");
+  assert.equal(getComicFieldStatus(blank, "title"), "replaced");
+  assert.equal(buildComicSavePayload(blank, [{ field: "series" }, { field: "title" }]).title, "");
+});
+
+test("series-year proposal changes participate in pending state and are cleared on discard", () => {
+  const record = createComicRecord("/comics/sample.cbz", inspection({ series: "Batman" }), "comic-9");
+  const proposed = applyComicEdit(record, { updates: {}, seriesYear: "2025" });
+  assert.equal(hasComicRecordChanges(proposed), true);
+  const discarded = applyComicEdit(proposed, { updates: {}, seriesYear: null });
+  assert.equal(hasComicRecordChanges(discarded), false);
 });

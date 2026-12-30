@@ -70,7 +70,7 @@ export function createComicRecord(
   return {
     id,
     path,
-    inspection: inspectionContext,
+    inspection: { ...inspectionContext, pages: [] },
     originalMetadata,
     metadata,
     seriesYear: metadata.series_year == null ? null : String(metadata.series_year),
