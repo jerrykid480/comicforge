@@ -542,7 +542,7 @@ The post-merge Application CI run for PR #531 exposed a second Settings reload r
 
 ## Unified comic record migration planning, 2026-12-30
 
-A source review identified overlapping frontend metadata ownership: inspection results in `results`, path-keyed `pendingMetadataChanges`, a separate `identifiedMatches` context store, MetadataEditor-local drafts, and separate complete-payload builders for Edit, Save All, and Bulk Edit. The backend save service is already shared by the normal JSON save endpoint and Auto Run, so the main consolidation is in frontend record ownership and canonical normalization.
+A source review identified overlapping frontend metadata ownership: inspection results in `results`, path-keyed `pendingMetadataChanges`, a separate `identifiedMatches` context store, MetadataEditor-local drafts, and separate complete-payload builders for Edit, Save All, and Bulk Edit. The backend save service, archive transaction, serializer, and verifier are already shared across workspaces from PRs #530 and #531. The remaining consolidation is frontend record ownership, canonical normalization, duplicate payload construction, and save orchestration, not backend save implementation.
 
 The approved direction is one stable per-comic record containing immutable normalized inspection baseline and mutable current metadata. Every workspace updates that current value through one edit operation. Field colors are derived from baseline/current comparison. The baseline is display/comparison-only and never supplies save values.
 
