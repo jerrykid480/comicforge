@@ -2608,7 +2608,7 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
 
-test("desktop landscape workspace fills the viewport after rotating from mobile", async ({ page }) => {
+test("desktop landscape workspace fills the visible viewport after rotating from mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
   await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
@@ -2617,8 +2617,15 @@ test("desktop landscape workspace fills the viewport after rotating from mobile"
   await expect(page.locator("nav.desktop-workspace-nav")).toBeVisible();
   await expect(page.locator("nav.mobile-bottom-nav")).toBeHidden();
 
+  const shell = page.locator(".app-shell");
   const workspace = page.locator(".workspace-content");
   const columns = page.locator(".workspace-columns");
+  await expect.poll(async () => {
+    const shellHeight = await shell.evaluate((element) => element.getBoundingClientRect().height);
+    const visibleHeight = await page.evaluate(() => window.visualViewport?.height ?? window.innerHeight);
+    return Math.abs(shellHeight - visibleHeight);
+  }).toBeLessThan(2);
+
   await expect.poll(async () => {
     const workspaceBox = await workspace.boundingBox();
     const columnsBox = await columns.boundingBox();
@@ -2626,11 +2633,19 @@ test("desktop landscape workspace fills the viewport after rotating from mobile"
       Number.parseFloat(getComputedStyle(element).paddingBottom) || 0
     );
     return workspaceBox && columnsBox
-      ? columnsBox.y + columnsBox.height <= workspaceBox.y + workspaceBox.height - paddingBottom + 1
-      : false;
-  }).toBe(true);
+      ? Math.abs(columnsBox.y + columnsBox.height - (workspaceBox.y + workspaceBox.height - paddingBottom))
+      : Number.POSITIVE_INFINITY;
+  }).toBeLessThan(2);
 
-  await expect(columns).toHaveCSS("min-height", "0px");
+  // Simulate a browser whose visible viewport is shorter than its layout viewport.
+  await page.evaluate(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) throw new Error("VisualViewport API is required for this regression");
+    Object.defineProperty(viewport, "height", { configurable: true, get: () => 300 });
+    viewport.dispatchEvent(new Event("resize"));
+  });
+  await expect(shell).toHaveCSS("height", "300px");
+
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
 });
