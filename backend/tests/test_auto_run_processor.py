@@ -122,6 +122,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     assert saved["updates"]["issue_number"] == "1"
     assert "writer" in saved["updates"] and saved["updates"]["writer"] is None
     assert "page_count" in saved["updates"] and saved["updates"]["page_count"] is None
+    assert "pages" in saved["updates"] and saved["updates"]["pages"] is None
     assert saved["updates"]["notes"].startswith("Tagged with ")
     assert saved["updates"]["notes"].count("Tagged with ComicForge") == 1
     assert "Scraped metadata" not in saved["updates"]["notes"]
