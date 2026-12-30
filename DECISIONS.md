@@ -364,3 +364,10 @@ The final path-locator audit confirmed that remaining archive paths are used onl
 **Correction:** Prefer `crypto.randomUUID()` when available, otherwise generate a UUID-shaped ID with `crypto.getRandomValues()`. Retain a timestamp/counter/random fallback for environments without the Web Crypto API. Record identity remains frontend-only and does not change the metadata or save contracts.
 
 **Regression coverage:** Exercise record creation with `randomUUID` absent but `getRandomValues` available, and with the Web Crypto API unavailable. Verify IDs are valid and distinct. The fix does not alter file or directory browsing behavior.
+
+
+## Pages tab: optional Page-tag management, 2026-12-30
+
+Users must not be required to manage ComicInfo Page tags during normal editing. This is an existing product behavior: the page-level fields section in Technical & Pages is collapsed by default, and the user can ignore it. Existing Page records can be viewed and edited when the section is expanded. Archive image listings are separate from ComicInfo Page metadata and must not be used to fabricate Page records.
+
+Preserve the existing collapsed-by-default layout and the simple workflow for users who do not use Page tags. Any future UI enhancement may improve optional editing, including add/remove support, but must not turn Page management into a required task or add unnecessary thumbnails and clutter. This is follow-up planning, not authorization to change the UI now. Wait until current-app testing and any immediate fixes are complete.
