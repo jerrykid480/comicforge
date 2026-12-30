@@ -569,12 +569,12 @@ The first implementation slice is in branch `unified-comic-record-phase-1-pages`
 - Canonicalization collapses whitespace in Type, applies the pinned v2.0 defaults (Story, false, 0, and -1 dimensions), omits blank Key and Bookmark attributes, and preserves false and zero values.
 - Removed the frontend's duplicate page normalizer and its fallback that fabricated Story records from archive image filenames. Missing Pages now display no page metadata rows and remain `null` on unrelated saves.
 - Added backend unit/API regressions and a browser regression for absent Pages.
-- CI verification is pending. The rest of Phase 1 scalar normalization and the unified record/workspace migration have not yet been implemented.
+- At the time of this initial Pages slice, scalar normalization and the frontend record migration were still outstanding. Scalar normalization was subsequently completed in merged PR #536, and the unified record/workspace migration was completed in merged PR #537. The full migration and post-merge verification are complete.
 
 
 ## Unified comic record migration, Phase 1 scalar normalization
 
-Merged PR #536 adds one backend `normalize_comicinfo_metadata()` boundary on top of the Pages canonicalizer. XML inspection, fresh XML serialization, and post-write verification use the same scalar normalization. Constrained integer formatting is canonicalized, blank values become null, enum and decimal constraints are validated, Issue Number remains text, and meaningful zero values are preserved. PR CI run #52717832435 and post-merge Application CI run #52718760114 passed. The per-comic record/workspace implementation is in open PR #537.
+Merged PR #536 adds one backend `normalize_comicinfo_metadata()` boundary on top of the Pages canonicalizer. XML inspection, fresh XML serialization, and post-write verification use the same scalar normalization. Constrained integer formatting is canonicalized, blank values become null, enum and decimal constraints are validated, Issue Number remains text, and meaningful zero values are preserved. PR CI run #52717832435 and post-merge Application CI run #52718760114 passed. The per-comic record/workspace implementation was subsequently completed in merged PR #537 and verified by post-merge Application CI run #2674.
 
 
 **PR #536 CI failure review:** The first backend run reported 584 passed and one failure. The failing archive-inspector test showed that inspection must return invalid embedded enum values so the separate XSD check can report `metadata_schema_valid=False`. The normalizer now preserves invalid scalar text in inspection mode and enforces the same scalar constraints strictly for serialization and save verification. A focused regression covers both sides of this contract. The corrected PR CI and post-merge Application CI both passed.
