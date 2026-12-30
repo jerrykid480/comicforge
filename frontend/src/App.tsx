@@ -2670,9 +2670,11 @@ function AppContent() {
             if (activeResultPath === originalPath) setActiveResultPath(savedPath);
           }}
           onDryRunChanges={(path, proposedUpdates, seriesYear) => {
-            const metadata = Object.fromEntries(Object.entries(proposedUpdates)
-              .map(([field, value]) => [field, value == null ? "" : String(value)])
-              .filter(([, value]) => value.trim())) as Record<string, string>;
+            const metadata: Record<string, string> = {};
+            for (const [field, value] of Object.entries(proposedUpdates)) {
+              const text = value == null ? "" : String(value);
+              if (text.trim()) metadata[field] = text;
+            }
             const selectedFields = Object.keys(metadata);
             if (!selectedFields.length) return;
             setIdentifiedMatches((current) => ({
