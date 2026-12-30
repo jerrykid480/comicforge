@@ -278,4 +278,4 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - Manual Edit changes and selected Auto Run Dry Run proposals share the same path-keyed pending metadata record. Do not track or display the origin of a field change.
 - Restore selected Dry Run values into that record immediately, preserving unrelated manual edits and existing page/cover state. The Selected Files highlight reads this shared record before the comic is opened in Edit.
 - Keep the Auto Run `Changes` text label scoped to Auto Run. Field-level color compares the current value with the original inspected value: green when the original field was empty, amber when an existing value is replaced.
-- Retain Identify match details only for the existing per-field review controls. They are not a second pending-change indicator or save queue.
+- Retain Identify match details only for the existing per-field review controls. They are not a second pending-change indicator or save queue. Reject Changes clears the shared pending record and the selected proposal fields, so discarded proposals do not return after switching comics.
