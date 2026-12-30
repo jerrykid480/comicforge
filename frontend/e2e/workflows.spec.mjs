@@ -801,7 +801,7 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await expect(proposalToggles.nth(1)).toBeChecked();
   await proposalToggles.nth(1).uncheck();
 
-  await page.getByRole("button", { name: "Story & Content", exact: true }).click();
+  await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Story & Content$/ }).click();
   await expect(page.getByRole("textbox", { name: "Genre", exact: true })).toHaveValue("Superhero");
   await expect(page.getByRole("textbox", { name: "Characters", exact: true })).toHaveValue("Batman, Robin");
   proposalToggles = page.getByLabel("Use match");
@@ -811,7 +811,7 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  await page.getByRole("button", { name: "Issue", exact: true }).click();
+  await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Issue$/ }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("Night of the Owls");
   await expect(page.getByLabel("Use match").nth(0)).toBeChecked();
