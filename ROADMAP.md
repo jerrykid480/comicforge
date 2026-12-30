@@ -372,3 +372,8 @@ The approved scope is limited to extracting ComicVine identification orchestrati
 No OpenAPI generation, dependencies, database schema changes, or existing API response-shape changes were introduced. Regression tests cover contract payloads, validation boundaries, defaults, cache identity, and service/API boundaries.
 
 **Verification:** PR Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, Node 22/26 frontend and browser tests, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge run #2552 passed all jobs; the post-merge smoke-test step was skipped by workflow design.
+
+
+## Node CI runtime alignment, 2026-12-29
+
+Frontend CI now runs the production build, identification/unit tests, mocked Playwright browser workflows, and full-stack Playwright integration once on Node 26, matching the Docker frontend build stage (`node:26-alpine`). The redundant Node 22 job was removed. No test suites or browser coverage were removed, and the Node runtime in the application image is unchanged. The Node 22 compatibility claim is no longer verified by CI; the package has no separate Node 22 support commitment.
