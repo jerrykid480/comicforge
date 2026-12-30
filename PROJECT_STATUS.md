@@ -1,3 +1,13 @@
+## Initial pending-change diagnostics, 2026-12-30
+
+**Implementation:** Clicking a green pending comic row in the Edit file list opens a read-only diagnostic dialog. It reports the exact baseline/current differences used by the ComicRecord pending-state comparison, including field source, ComicInfo.xml element/persistence, filename-derived reasons, Page records, Series Year as internal matching data, and staged cover replacement. The dialog provides an explicit Open comic action so row-click diagnostics do not silently navigate away.
+
+**Root cause exposed by the diagnostic:** Initial record creation sets the comparison baseline to empty for fields listed in `filename_derived_fields`, while retaining the filename-parsed values as current metadata. Those fields therefore appear as new pending values immediately after inspection. The dialog labels these as comparison-baseline differences and does not claim that the empty baseline is the original XML value, which is not separately retained for these fields.
+
+**Verification:** Regression tests cover initial filename-derived differences, XML element mapping, Page records, and non-XML/Series Year classification. Application CI is required for frontend type/build, browser, backend, and repository-integrity verification.
+
+---
+
 ## Unified comic record migration, complete and verified, 2026-12-30
 
 **Status: Complete.** PR #537 merged as `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) passed all nine jobs on that exact `main` commit, including backend, frontend/browser/full-stack integration, repository integrity, Compose, branding, and Docker validation.
