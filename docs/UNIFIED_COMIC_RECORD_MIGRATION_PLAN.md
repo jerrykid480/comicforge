@@ -341,7 +341,7 @@ The current shared record and save architecture remain in place. The remaining c
 
 **Comparison scope to verify against the current serializer:** XML-persisted ComicInfo scalar fields and complete Pages state count as metadata differences. The canonical metadata contract/serializer, not a duplicated handwritten list, defines writable fields. OfficialSeries and PageCount count when serialized. Read-only gtin and story_arc_number do not count when not serialized. Series Year is not a ComicInfo.xml field and does not independently count as an XML metadata difference; publication Year is serialized and does count. A staged cover replacement is separate from XML metadata comparison.
 
-**Open behavior decision:** The current generic pending-change check includes staged cover replacement, so cover-only changes currently block Rename and Move. Confirm whether to preserve that behavior before implementation.
+**Confirmed behavior decision:** A staged cover replacement is a pending archive modification and continues to block Rename and Move until it is successfully saved or explicitly rejected/removed. The archive must be in its final saved state before either filesystem operation begins. Do not introduce automatic saving. Cover replacement remains separate from XML metadata comparison, but it is included in overall pending archive state.
 
 **Implementation and verification sequence:**
 1. Re-read the live metadata contract, serializer, ComicRecord helpers, App consumers, MetadataEditor calculations, Rename/Move guards, Auto Run proposal flow, and existing unit/browser tests.
@@ -352,4 +352,4 @@ The current shared record and save architecture remain in place. The remaining c
 6. Add unit and browser regression coverage proving all surfaces agree for changed, cleared, unchanged, Pages, read-only, Series Year, publication Year, and staged-cover cases.
 7. Update decisions, status, roadmap, and this plan in the same implementation PR; inspect the full diff and require all CI checks to pass.
 
-No code work should begin until the cover-only Rename/Move behavior is confirmed. The completed unified ComicRecord migration remains complete; this is a focused consistency follow-up, not a request to redesign the record or save architecture.
+The cover-only Rename/Move behavior is confirmed. Before implementation, recheck the current source paths and tests. The completed unified ComicRecord migration remains complete; this is a focused consistency follow-up, not a request to redesign the record or save architecture.
