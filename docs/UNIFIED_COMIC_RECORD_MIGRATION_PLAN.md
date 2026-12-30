@@ -1,6 +1,6 @@
 # Unified Comic Record and Metadata Lifecycle Migration Plan
 
-**Status:** Phase 1 Pages and scalar normalization are complete in merged PRs #535 and #536. The per-comic record, shared edit action, and shared save orchestration are implemented in PR #537. Application CI run #2671 passed all required jobs; merge and post-merge verification remain pending.
+**Status: Complete.** Phases 0 through 6 are complete. Canonical Pages/scalar normalization shipped in PRs #535 and #536. The stable per-comic record, shared edit action, unified frontend save orchestration, and removal of superseded state shipped in merged PR #537 (`6e4c829573c551bddb22f85d8c49f9769d6f2cc8`). Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) passed all nine jobs on that exact `main` commit.
 **Prepared:** 2026-12-30
 **Base:** `main` at `d475115412f08513543c2373c107eee6f98c6303` for the unified record/workspace implementation.
 **Related work:** PR #533 was closed without merging. Its required page-verification normalization is incorporated into this implementation, with broader canonical page rules and regression coverage.
@@ -139,8 +139,8 @@ This is a replacement, not a permanent compatibility layer. Do not leave old sto
 
 ### Phase 0: inventory and freeze the contract
 - [x] Recheck PR #533, current main, docs, all open PRs, and CI before coding. PR #533 was closed without merging; the migration plan was merged in PR #534; main is based on merge commit `f46d9f18527f55baa22158a26d341b66612ca142`.
-- Trace every read/write/removal path for inspection results, pending drafts, Auto Run proposals, Bulk Edit, Save All, cover replacement, save success/failure, reinspection, move, CBR conversion, and file removal.
-- Record exact call sites and tests for each state owner.
+- [x] Trace every read/write/removal path for inspection results, pending drafts, Auto Run proposals, Bulk Edit, Save All, cover replacement, save success/failure, reinspection, move, CBR conversion, and file removal.
+- [x] Record exact call sites and tests for each state owner.
 - [x] Finalize absent-vs-empty Pages semantics and the frontend/backend save boundary before implementation.
 
 ### Phase 1: canonical metadata normalization
@@ -198,12 +198,12 @@ Do not delete:
 Use repository-wide search and call-graph review to prove each removed symbol has no remaining callers. Do not retain deprecated wrappers, fallback branches, duplicate stores, or migration shims unless a concrete external compatibility contract is found.
 
 ### Phase 6: verification and project records
-- Run focused canonicalization, record lifecycle, and workspace tests first.
-- Run full backend, frontend, browser, and full-stack suites.
-- Inspect complete diffs and CI failure traces. Fix root causes and add regression coverage, not assertion-only patches.
-- Verify repository integrity, Compose, branding, Docker build, and required workflows.
-- Update Decisions, Project Status, Roadmap, Code Review, and this plan in the same implementation PR.
-- Merge only after all project merge conditions pass. Verify main SHA, post-merge workflows, and repository integrity.
+- [x] Run focused canonicalization, record lifecycle, and workspace tests first.
+- [x] Run full backend, frontend, browser, and full-stack suites.
+- [x] Inspect complete diffs and CI failure traces. Fix root causes and add regression coverage, not assertion-only patches.
+- [x] Verify repository integrity, Compose, branding, Docker build, and required workflows.
+- [x] Update Decisions, Project Status, Roadmap, Code Review, and this plan in the documentation follow-up PR.
+- [x] Merge only after all project merge conditions pass. Verify main SHA, post-merge workflows, and repository integrity.
 
 ## 9. Required regression matrix
 
@@ -254,7 +254,7 @@ Pending state and field status are derived from baseline/current comparison. Suc
 
 The PR adds unit coverage for stable identity, baseline/current separation, filename-derived green values, whole-list Pages replacement, field status, product-note normalization, series-year dirty state, complete payload construction, explicit clears, false/zero, and successful rebase. Playwright coverage adds Save All through the shared orchestrator; existing cross-workspace Auto Run/Edit, Bulk Edit, cover replacement, save-before-select, and workspace-lock regressions continue to exercise the migrated flows.
 
-**Verification:** Application CI run #2671 completed successfully on the reviewed PR head. Backend tests, frontend build/unit/browser/full-stack tests, repository integrity, branding, Compose, Docker build, and Docker smoke test passed. Merge and post-merge verification remain pending.
+**Verification:** PR #537 merged as `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) completed successfully on that exact `main` SHA. All nine jobs passed, including backend tests, frontend build/unit/browser/full-stack integration, repository integrity, branding, Compose validation, and Docker build/publish.
 
 
 **PR #537 CI root-cause correction:** The initial Application CI failure was not caused by the record architecture. `frontend/package.json` had lost its dependency declarations while the lockfile remained unchanged, so CI's `npm ci` did not install React or the frontend build toolchain. The declarations are restored. The CI log also identified a UUID template-literal inference mismatch on the rebase ID parameter, now explicitly typed as `string`. The complete Application CI run must pass on the corrected head.
@@ -276,3 +276,10 @@ The PR adds unit coverage for stable identity, baseline/current separation, file
 
 
 **Save All cover test setup:** The UI only renders Save All when at least two records have pending changes. The regression uses two pending comics and stages the cover replacement on the active second record, then verifies the shared save action refreshes that active preview.
+
+
+## Phase 6 completion, 2026-12-30
+
+The complete migration is merged and verified. The final source audit confirmed that archive paths remain only where they identify the current filesystem/API location or support selection and view-only lookup. Auto Run's path-based completion callbacks resolve the current record before applying metadata edits; edit and save mutations operate on stable record IDs. These remaining path references are not a parallel metadata state model and do not require migration to record IDs.
+
+Post-merge Application CI run #2674 passed all nine jobs on `main` at `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. Phases 0 through 6 are complete. No additional implementation work is outstanding within this migration plan.
