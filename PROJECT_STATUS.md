@@ -538,3 +538,8 @@ The pencil control beside Series now reflects the hidden Official Series field's
 ## Settings reload hydration correction, 2026-12-30
 
 The post-merge Application CI run for PR #531 exposed a second Settings reload regression. The settings API returned the saved filename format and padding, but a competing frontend initialization effect could reset the displayed values to application-contract defaults. The follow-up removes that duplicate state initialization and keeps the settings endpoint authoritative for persisted preferences. The browser regression now checks both the completed API response and the rendered Settings values. Verification is pending in the follow-up PR.
+
+
+## ComicInfo page metadata verification, 2026-12-30
+
+Fixed a save-verification mismatch for page records whose Type is unset. The editor represents an unset Type as an empty string, while the canonical XML serializer omits the blank attribute. The verifier now normalizes expected page records using the same rules as the serializer before comparing them with the newly written XML. This preserves the complete editor-state-only save contract and does not consult the old XML for values. A synthetic API regression covers the frontend-shaped empty-Type payload.
