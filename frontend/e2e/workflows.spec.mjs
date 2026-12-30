@@ -821,6 +821,7 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
     await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  await clickWorkspaceOption(page, "Edit");
   const mobileNav = page.getByRole("navigation", { name: "Mobile navigation" });
   await clickWorkspaceOption(page, "Tags");
   await expect(proposalFileRow.locator(".auto-run-file-status")).toHaveText("Changes");
