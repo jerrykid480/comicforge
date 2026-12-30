@@ -331,6 +331,60 @@ def test_save_uses_complete_editor_state_without_reading_source_xml(tmp_path: Pa
     assert b"Old Series" not in xml
 
 
+
+def test_save_verifies_canonical_pages_with_blank_type_and_empty_optional_attributes(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "canonical-pages.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page one")
+        archive.writestr("002.jpg", b"page two")
+        archive.writestr(
+            "ComicInfo.xml",
+            b'<ComicInfo><Series>Batman</Series><Pages><Page Image="0"/>'
+            b'<Page Image="1" Type="Story"/></Pages></ComicInfo>',
+        )
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/save-metadata", json={
+        "path": source.name,
+        "updates": complete_metadata(
+            series="Batman Revised",
+            pages=[
+                {"image": 0, "type": ""},
+                {
+                    "image": 1,
+                    "type": "  Story   ",
+                    "double_page": False,
+                    "image_size": 0,
+                    "key": "",
+                    "bookmark": "  ",
+                },
+            ],
+        ),
+    })
+
+    assert response.status_code == 200
+    assert response.json()["inspection"]["metadata"]["pages"] == [
+        {
+            "image": 0, "type": "Story", "double_page": False,
+            "image_size": 0, "image_width": -1, "image_height": -1,
+        },
+        {
+            "image": 1, "type": "Story", "double_page": False,
+            "image_size": 0, "image_width": -1, "image_height": -1,
+        },
+    ]
+    with ZipFile(source, "r") as archive:
+        xml = archive.read("ComicInfo.xml")
+    assert b'<Page Image="0"' in xml
+    assert b'<Page Image="1"' in xml
+    assert b'Type="Story"' not in xml
+    assert b'DoublePage="false"' not in xml
+    assert b'ImageSize="0"' not in xml
+    assert b'Type=""' not in xml
+    assert b'Key=""' not in xml
+    assert b'Bookmark=""' not in xml
+
+
 def test_save_metadata_writes_filename_fields_and_honors_manual_series_override(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "Batman #001.cbz"
     with ZipFile(source, "w", ZIP_DEFLATED) as archive:

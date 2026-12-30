@@ -1159,4 +1159,26 @@ The backend save service, archive transaction, serializer, and verifier are alre
 
 **Removal requirement:** This must be a replacement, not an additive parallel architecture. After migrating all callers, delete `pendingMetadataChanges`, the parallel `PendingMetadataDraft` model and its synchronization path, duplicate complete-payload builders, duplicate page normalizers, and stale props/helpers/tests. Retain Identify match context needed by Use match, Auto Run proposal/no-op logic, archive page-name UI storage, inspection-time legacy conversion, and the shared backend save/transaction path.
 
-The detailed implementation sequence, lifecycle rules, canonical metadata rules, deletion inventory, and regression matrix are recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. This planning record does not claim that any implementation has been completed.
+The detailed implementation sequence, lifecycle rules, canonical metadata rules, deletion inventory, and regression matrix are recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. Phase 1 Pages implementation is in progress on branch `unified-comic-record-phase-1-pages`; CI verification is pending.
+
+
+## Unified comic record migration, Phase 1 Pages review
+
+**Implementation status:** Code changes are present on `unified-comic-record-phase-1-pages`; CI has not yet verified them.
+
+**Root causes addressed:**
+- `MetadataEditor.normalizePages()` treated archive image names as ComicInfo page metadata and synthesized Story page records when inspection had no Pages.
+- Frontend and backend page handling differed. The frontend dropped empty Key/Bookmark values and retained uncanonicalized Type whitespace, while the serializer omitted blank Type attributes and the post-write verifier compared against the unnormalized request. That mismatch caused false save-verification failures.
+
+**Correction:**
+- One backend `normalize_comicinfo_pages()` function validates and canonicalizes the complete page list. XML inspection, serialization, and expected post-write verification use the same representation.
+- Type whitespace is collapsed before validation and serialization. The canonical record applies the XSD defaults (Story, false, 0, and -1 dimensions), while the serializer omits default-valued attributes. Empty/whitespace-only Key and Bookmark values are omitted. False and zero remain semantically preserved.
+- The frontend no longer creates page records from archive image names or re-normalizes page metadata. An absent Pages element remains absent, and an unrelated save sends null rather than an empty or fabricated list.
+- Archive image names remain available for archive UI behavior.
+
+**Regression coverage added:** backend unit tests for canonical page normalization and reading, an API save test for empty Type and canonical Type/optional attributes, and a browser workflow proving absent Pages remain absent and save as null. The actual CI run and complete diff review remain pending.
+
+
+## Phase 1 Pages CI failure review
+
+The first Application CI run for the Pages slice exposed one stale archive-inspector assertion that still expected the pre-canonical partial page shape. The implementation now intentionally returns the pinned ComicInfo v2.0 semantic defaults for omitted page attributes, so the test now asserts the complete canonical record. Reviewing that path also found that an explicit null `double_page` value must normalize to the XSD default `false`, not remain null (which the serializer could otherwise misinterpret as true). The normalizer now canonicalizes null to false and has a focused regression test. The initial CI result was 576 passed and 1 failed; the corrected commit must be re-run through full Application CI before this phase is considered verified.

@@ -5,7 +5,7 @@ import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
 import { createMenuContextHistory } from "./navigation/menuContextHistory";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
-import MetadataEditor, { normalizePages, type PendingMetadataDraft } from "./MetadataEditor";
+import MetadataEditor, { type PendingMetadataDraft } from "./MetadataEditor";
 import MoveWorkspace from "./MoveWorkspace";
 import StartButton from "./components/actions/StartButton";
 import BulkMetadataEditor from "./BulkMetadataEditor";

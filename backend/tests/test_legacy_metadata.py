@@ -194,7 +194,7 @@ def test_migration_preserves_existing_official_series_and_page_metadata(tmp_path
     assert metadata["series"] == "Existing"
     assert metadata["official_series"] == "Official Existing Name"
     assert metadata["title"] == "Imported title"
-    assert metadata["pages"] == [{"image": 0, "type": "FrontCover", "image_size": 1234}]
+    assert metadata["pages"] == [{"image": 0, "type": "FrontCover", "double_page": False, "image_size": 1234, "image_width": -1, "image_height": -1}]
 
 
 def test_migration_retains_metroninfo_after_import(tmp_path: Path) -> None:

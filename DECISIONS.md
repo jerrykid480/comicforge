@@ -307,4 +307,14 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - This is a replacement migration. Remove the old path-keyed pending metadata store, parallel PendingMetadataDraft working model, duplicate complete-payload builders, duplicate page normalizers, and obsolete synchronization code after all consumers migrate. Do not retain fallback wrappers or parallel stores.
 - Preserve Identify match details required by Use match, Auto Run proposal comparison, archive page-name storage for UI/cover behavior, inspection-time legacy conversion, the shared backend save service, and the Auto Run-only Changes label.
 
-**Implementation plan:** `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. No implementation is claimed by this planning record.
+**Implementation plan:** `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. Implementation has begun with the Phase 1 Pages normalization slice; current verification status is recorded in `PROJECT_STATUS.md` and `ROADMAP.md`.
+
+
+## Unified comic record migration, Phase 1 Pages rules
+
+- ComicInfo Pages are metadata, not an inferred representation of archive image inventory. When inspection finds no Pages element, the editor must keep Pages absent and an unrelated save must send `pages: null`. Archive image names remain available for UI ordering, previews, and cover selection only.
+- Use one backend canonical Pages function for XML inspection, serialization, and post-write verification. Canonicalize whitespace in Type, omit blank Key and Bookmark attributes, and preserve meaningful `false` and zero values.
+- The frontend must not implement a competing semantic Pages normalizer. It retains the canonical inspected list and uses an empty UI list when Pages are absent, without treating that UI list as an explicit clear.
+- PR #533 was closed without merging. Its empty-Type verification correction is included in the canonical implementation, with regression coverage extended to canonical Type, Key, Bookmark, false, and zero.
+
+- Canonical page records reflect ComicInfo v2.0 XSD defaults: Type=Story, DoublePage=false, ImageSize=0, and ImageWidth/ImageHeight=-1. Empty Key and Bookmark remain omitted. The serializer omits default-valued attributes while the reader restores their semantic values, so verification compares canonical records rather than XML attribute presence.

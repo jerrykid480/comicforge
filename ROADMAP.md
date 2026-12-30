@@ -418,3 +418,10 @@ The migration includes canonical scalar and Pages normalization, absent Pages pr
 The plan explicitly removes the old path-keyed pending metadata store, parallel PendingMetadataDraft model, duplicate Edit/Save All/Bulk payload builders, duplicate page normalizers, and obsolete draft synchronization code after migration. Frontend save orchestration is consolidated, while the existing shared backend save service, archive transaction, serializer, and verifier from PRs #530 and #531 are retained. Identify match context, Auto Run proposal comparison, archive page-name UI support, and inspection-time legacy conversion remain.
 
 Detailed phases, current source findings, design constraints, deletion inventory, regression matrix, and acceptance criteria: `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`.
+
+
+## Unified comic record migration, Phase 1 Pages slice
+
+**Implementation in progress, CI pending.** The current branch `unified-comic-record-phase-1-pages` adds one backend canonical Pages normalizer used by XML inspection, serialization, and post-write verification. It canonicalizes Type whitespace, omits empty Key and Bookmark attributes, and preserves false and zero. The frontend no longer invents Story page records from archive image filenames or runs a duplicate semantic page normalizer. Missing Pages remain absent/null unless the user explicitly edits the page list. Regression coverage includes backend normalization, API save verification, and a browser workflow proving archive image inventory does not become ComicInfo Pages.
+
+PR #533 was closed without merging. Its required empty-Type verification correction is included in this implementation. Remaining Phase 1 scalar normalization and Phases 2-6 are still outstanding.

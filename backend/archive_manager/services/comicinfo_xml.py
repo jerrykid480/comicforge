@@ -89,7 +89,7 @@ def read_comicinfo_xml(xml_bytes: bytes) -> dict[str, object]:
     for child in root:
         tag = _local_name(child.tag).casefold()
         if tag == "pages":
-            values["pages"] = _parse_pages(child)
+            values["pages"] = normalize_comicinfo_pages(_parse_pages(child))
             continue
         field = by_tag.get(tag)
         if field:
@@ -129,7 +129,8 @@ def _validate_scalar(field: str, value: object) -> str:
     return text
 
 
-def _validate_pages(value: object) -> list[dict[str, object]]:
+def normalize_comicinfo_pages(value: object) -> list[dict[str, object]]:
+    """Validate and normalize page records to the values preserved in ComicInfo.xml."""
     if not isinstance(value, list):
         raise ComicInfoXmlError("ComicInfo pages must be a list of page objects")
     result, seen = [], set()
@@ -140,17 +141,27 @@ def _validate_pages(value: object) -> list[dict[str, object]]:
         if isinstance(image, bool) or not isinstance(image, int) or image < 0 or image in seen:
             raise ComicInfoXmlError("Page image indexes must be unique non-negative integers")
         seen.add(image)
-        normalized: dict[str, object] = {"image": image}
-        page_type = page.get("type", "")
-        if not isinstance(page_type, str) or (page_type and any(t not in PAGE_TYPES for t in page_type.split())):
+        # These values are the defaults declared by ComicInfo v2.0. Keep them
+        # in the canonical record even when XML omits the corresponding attrs.
+        normalized: dict[str, object] = {
+            "image": image,
+            "type": "Story",
+            "double_page": False,
+            "image_size": 0,
+            "image_width": -1,
+            "image_height": -1,
+        }
+        page_type = page.get("type", "Story")
+        if not isinstance(page_type, str):
             raise ComicInfoXmlError("Page Type contains an unsupported ComicInfo page type")
-        if page_type:
-            normalized["type"] = page_type
-        double_page = page.get("double_page")
-        if double_page is not None:
-            if not isinstance(double_page, bool):
-                raise ComicInfoXmlError("Page DoublePage must be a boolean")
-            normalized["double_page"] = double_page
+        page_type = " ".join(page_type.split()) or "Story"
+        if any(token not in PAGE_TYPES for token in page_type.split()):
+            raise ComicInfoXmlError("Page Type contains an unsupported ComicInfo page type")
+        normalized["type"] = page_type
+        double_page = page.get("double_page", False)
+        if double_page is not None and not isinstance(double_page, bool):
+            raise ComicInfoXmlError("Page DoublePage must be a boolean")
+        normalized["double_page"] = double_page if double_page is not None else False
         for key in ("image_size", "image_width", "image_height"):
             if key in page:
                 number = page[key]
@@ -161,7 +172,8 @@ def _validate_pages(value: object) -> list[dict[str, object]]:
             if key in page:
                 if not isinstance(page[key], str):
                     raise ComicInfoXmlError(f"Page {key} must be text")
-                normalized[key] = page[key]
+                if page[key].strip():
+                    normalized[key] = page[key]
         result.append(normalized)
     return result
 
@@ -191,22 +203,24 @@ def serialize_comicinfo_xml(metadata: dict[str, object | None]) -> bytes:
 
     pages_value = metadata.get("pages")
     if pages_value is not None:
-        pages = _validate_pages(pages_value)
+        pages = normalize_comicinfo_pages(pages_value)
         if pages:
             pages_element = StdElementTree.Element("Pages")
             for page in pages:
                 page_element = StdElementTree.Element("Page")
                 page_element.set("Image", str(page["image"]))
-                if "type" in page:
+                if page["type"] != "Story":
                     page_element.set("Type", str(page["type"]))
-                if "double_page" in page:
-                    page_element.set("DoublePage", "true" if page["double_page"] else "false")
-                for key, attribute in (
-                    ("image_size", "ImageSize"), ("image_width", "ImageWidth"),
-                    ("image_height", "ImageHeight"), ("key", "Key"),
-                    ("bookmark", "Bookmark"),
+                if page["double_page"] is not False:
+                    page_element.set("DoublePage", "true")
+                for key, attribute, default in (
+                    ("image_size", "ImageSize", 0),
+                    ("image_width", "ImageWidth", -1),
+                    ("image_height", "ImageHeight", -1),
+                    ("key", "Key", ""),
+                    ("bookmark", "Bookmark", ""),
                 ):
-                    if key in page:
+                    if page.get(key, default) != default:
                         page_element.set(attribute, str(page[key]))
                 pages_element.append(page_element)
             root.append(pages_element)
