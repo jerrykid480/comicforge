@@ -595,3 +595,6 @@ The per-comic record and shared workspace actions are implemented in open PR #53
 
 
 **PR #537 shared save side-effect correction:** Successful cover replacement now invalidates the cover preview inside `saveComicRecordById()`, so individual Save, Save All, and save-before-select share the same refresh behavior. A Playwright regression covers Save All with a staged cover replacement.
+
+
+**PR #537 source-of-truth correction:** Save requests now use only `record.seriesYear`. The former fallback to `identifiedMatches.volume.start_year` was removed because accepted proposals already update the record, and consulting match state during save could restore a cleared value. Both JSON and cover-save routes use the same record value.

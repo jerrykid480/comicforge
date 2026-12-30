@@ -1221,3 +1221,6 @@ The first Application CI run for the Pages slice exposed one stale archive-inspe
 
 
 **Shared save side-effect correction:** Cover-preview cache invalidation is now part of `saveComicRecordById()`, immediately after a successful response confirms `cover_replaced`. This covers individual Save, Save All, and save-before-select uniformly. The individual Save caller no longer duplicates that side effect. A Playwright regression stages a cover replacement and saves through Save All, verifying the active preview revision changes and pending state clears.
+
+
+**Record source-of-truth review:** The shared save action no longer falls back to `identifiedMatches.volume.start_year` when the record's series year is null. Accepted Identify/Auto Run proposals already update `record.seriesYear` through the shared edit action. Reading match context again at save time would make it a second metadata source and could restore a value after it had been cleared. Both JSON and cover-save requests now use only `record.seriesYear`.

@@ -673,15 +673,13 @@ function AppContent() {
       form.append("updates", JSON.stringify(updates));
       if (result?.inspection?.cover_entry) form.append("cover_entry", result.inspection.cover_entry);
       form.append("replacement_cover", record.replacementCover);
-      const selectedMatch = identifiedMatches[record.path];
-      const seriesYear = record.seriesYear ?? (selectedMatch?.selectedFields.length && selectedMatch.volume?.start_year != null ? String(selectedMatch.volume.start_year) : null);
-      if (seriesYear) form.append("series_year", seriesYear);
+      if (record.seriesYear) form.append("series_year", record.seriesYear);
       response = await fetch("/api/comics/save-metadata-with-cover", { method: "POST", body: form });
     } else {
       response = await fetch("/api/comics/save-metadata", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: record.path, updates, series_year: record.seriesYear ?? (identifiedMatches[record.path]?.selectedFields.length && identifiedMatches[record.path].volume?.start_year != null ? String(identifiedMatches[record.path].volume.start_year) : null) }),
+        body: JSON.stringify({ path: record.path, updates, series_year: record.seriesYear }),
       });
     }
     const payload = await response.json();

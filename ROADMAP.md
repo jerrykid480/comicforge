@@ -458,3 +458,6 @@ Unit tests cover record lifecycle, baseline/current comparison, explicit clears,
 
 
 **PR #537 save orchestration follow-up:** Cover preview invalidation belongs to the shared save action, not an individual Edit caller. The orchestrator now refreshes the active preview for any successful cover replacement, including Save All and save-before-select. Playwright coverage verifies Save All refreshes the cover preview.
+
+
+**PR #537 source-of-truth correction:** The save orchestrator no longer reads series year from Identify match context. Match data may propose a value, but the accepted value must be applied to the record first. JSON and cover-save requests now serialize only `record.seriesYear`, preserving explicit clears and the record's sole-source-of-truth contract.

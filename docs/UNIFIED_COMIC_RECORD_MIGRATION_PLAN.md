@@ -267,3 +267,6 @@ The PR adds unit coverage for stable identity, baseline/current separation, file
 
 
 **Shared save side effects:** Successful cover replacement invalidates the active cover preview within the common frontend save orchestrator. Individual Save, Save All, and save-before-select therefore share the same post-save refresh behavior. A Playwright regression verifies the Save All path.
+
+
+**Series year save rule:** The record's current `seriesYear` is the sole save value. Identify match context is proposal context only and must never be consulted as a fallback during save. This prevents stale match data from restoring a cleared or rejected series year.

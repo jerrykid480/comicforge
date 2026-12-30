@@ -336,3 +336,6 @@ The backend `normalize_comicinfo_metadata()` function is the single semantic nor
 - The record remains application state only. Do not introduce a backend session store or database table without a demonstrated lifecycle requirement.
 
 **Implementation status:** The code is in open PR #537, pending Application CI. The detailed migration checklist and known remaining selection/path lookup work are tracked in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`.
+
+
+The frontend save orchestrator must serialize the record's current `seriesYear` only. It must not fall back to `identifiedMatches.volume.start_year` during saving. Match context may supply a proposed value before acceptance, but accepted values must first be applied to the ComicRecord; after that, the record is the only source of truth.
