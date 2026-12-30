@@ -17,6 +17,6 @@ export type ComicInspection = {
   repair_required?: boolean;
   repair_types?: string[];
   repairs_applied?: string[];
-  legacy_metadata_migration?: { migrated: boolean; removed_formats?: string[] };
+  legacy_metadata_migration?: { migrated: boolean; source_formats?: string[]; removed_formats?: string[] };
   comicinfo_repair?: { removed?: string[]; kept?: string; normalized_path?: string };
 };
