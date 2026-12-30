@@ -2671,7 +2671,8 @@ test("Android mobile device rotation keeps both workspace panels inside the visi
       mobile: true,
       screenOrientation: { type, angle },
     });
-    await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe(type);
+    const normalizedType = type.toLowerCase().replace(/([a-z]+)(primary|secondary)/, "$1-$2");
+    await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe(normalizedType);
   };
 
   try {
@@ -2712,6 +2713,63 @@ test("Android mobile device rotation keeps both workspace panels inside the visi
     await setOrientation(412, 915, "portraitPrimary", 0);
     await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
     await expect(page.locator("nav.desktop-workspace-nav")).toBeHidden();
+  } finally {
+    await context.close();
+  }
+});
+
+
+test("Android desktop-site zoom keeps the workspace sized to the layout viewport", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: "http://127.0.0.1:4173",
+    viewport: { width: 915, height: 412 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 15; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+  const page = await context.newPage();
+  const device = await context.newCDPSession(page);
+
+  try {
+    await launchApp(page);
+
+    // A fixed desktop-site layout viewport is how Android browsers commonly
+    // present pages after "Desktop site" is enabled on a phone.
+    await page.locator('meta[name="viewport"]').evaluate((meta) => {
+      meta.setAttribute("content", "width=980");
+    });
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(980);
+    await expect(page.locator("nav.desktop-workspace-nav")).toBeVisible();
+    await expect(page.locator("nav.mobile-bottom-nav")).toBeHidden();
+
+    const beforeZoom = await page.evaluate(() => ({
+      layoutHeight: window.innerHeight,
+      visibleHeight: window.visualViewport?.height ?? window.innerHeight,
+      scale: window.visualViewport?.scale ?? 1,
+    }));
+    expect(beforeZoom.layoutHeight).toBeGreaterThan(0);
+
+    // Simulate pinch zoom while retaining the desktop layout viewport.
+    await device.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1.5 });
+    await expect.poll(() => page.evaluate(() => window.visualViewport?.scale ?? 1)).toBeGreaterThan(1.4);
+
+    const zoomed = await page.evaluate(() => ({
+      layoutHeight: window.innerHeight,
+      visibleHeight: window.visualViewport?.height ?? window.innerHeight,
+      shellHeight: document.querySelector(".app-shell")?.getBoundingClientRect().height ?? 0,
+      workspaceBottom: document.querySelector(".workspace-content")?.getBoundingClientRect().bottom ?? 0,
+      columnsBottom: document.querySelector(".workspace-columns")?.getBoundingClientRect().bottom ?? 0,
+      shellBottom: document.querySelector(".app-shell")?.getBoundingClientRect().bottom ?? 0,
+    }));
+
+    expect(zoomed.visibleHeight).toBeLessThan(zoomed.layoutHeight);
+    expect(Math.abs(zoomed.shellHeight - zoomed.layoutHeight)).toBeLessThan(2);
+    expect(zoomed.columnsBottom).toBeLessThanOrEqual(zoomed.shellBottom + 1);
+    expect(zoomed.workspaceBottom).toBeLessThanOrEqual(zoomed.shellBottom + 1);
+
+    await device.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
+    await expect.poll(() => page.evaluate(() => window.visualViewport?.scale ?? 1)).toBeLessThan(1.1);
   } finally {
     await context.close();
   }
