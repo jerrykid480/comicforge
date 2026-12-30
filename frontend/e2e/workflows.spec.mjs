@@ -2649,3 +2649,70 @@ test("desktop landscape workspace fills the visible viewport after rotating from
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
 });
+
+
+test("Android mobile device rotation keeps both workspace panels inside the visible viewport", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: "http://127.0.0.1:4173",
+    viewport: { width: 412, height: 915 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 15; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+  const page = await context.newPage();
+  const device = await context.newCDPSession(page);
+
+  const setOrientation = async (width, height, type, angle) => {
+    await device.send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      deviceScaleFactor: 3,
+      mobile: true,
+      screenOrientation: { type, angle },
+    });
+    await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe(type);
+  };
+
+  try {
+    await setOrientation(412, 915, "portraitPrimary", 0);
+    await launchApp(page);
+    await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
+
+    await setOrientation(915, 412, "landscapePrimary", 90);
+    await expect(page.locator("nav.desktop-workspace-nav")).toBeVisible();
+    await expect(page.locator("nav.mobile-bottom-nav")).toBeHidden();
+
+    const shell = page.locator(".app-shell");
+    const workspace = page.locator(".workspace-content");
+    const columns = page.locator(".workspace-columns");
+    await expect.poll(async () => {
+      const shellHeight = await shell.evaluate((element) => element.getBoundingClientRect().height);
+      const visibleHeight = await page.evaluate(() => window.visualViewport?.height ?? window.innerHeight);
+      return Math.abs(shellHeight - visibleHeight);
+    }).toBeLessThan(2);
+
+    await expect.poll(async () => {
+      const workspaceBox = await workspace.boundingBox();
+      const columnsBox = await columns.boundingBox();
+      const paddingBottom = await workspace.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).paddingBottom) || 0
+      );
+      return workspaceBox && columnsBox
+        ? Math.abs(columnsBox.y + columnsBox.height - (workspaceBox.y + workspaceBox.height - paddingBottom))
+        : Number.POSITIVE_INFINITY;
+    }).toBeLessThan(2);
+
+    await expect.poll(async () => {
+      const panelBox = await page.locator(".metadata-panel").boundingBox();
+      const visibleHeight = await page.evaluate(() => window.visualViewport?.height ?? window.innerHeight);
+      return panelBox ? panelBox.y + panelBox.height <= visibleHeight + 1 : false;
+    }).toBe(true);
+
+    await setOrientation(412, 915, "portraitPrimary", 0);
+    await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
+    await expect(page.locator("nav.desktop-workspace-nav")).toBeHidden();
+  } finally {
+    await context.close();
+  }
+});
