@@ -770,6 +770,8 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
       series: "Batman Dry Run Match",
       title: "The New Night",
       year: "2025",
+      genre: "Superhero",
+      characters: "Batman, Robin",
     },
     autoRunSeriesYear: "2025",
   });
@@ -777,9 +779,11 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Manual Draft");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
   const autoRun = page.getByRole("region", { name: "BATCH IDENTIFY" });
-  await autoRun.getByRole("button", { name: "Dry Run" }).click();
+  await expect(autoRun).toBeVisible();
+  await autoRun.getByRole("button", { name: "Dry Run", exact: true }).click();
   await clickWorkspaceOption(page, "Start");
   await expect(autoRun.getByText("Run complete", { exact: true })).toBeVisible();
   await expect(autoRun.locator(".auto-run-summary")).toContainText("1 Changes");
@@ -789,10 +793,13 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   await clickWorkspaceOption(page, "Edit");
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("The New Night");
+  await expect(page.getByRole("textbox", { name: "Genre", exact: true })).toHaveValue("Superhero");
+  await expect(page.getByRole("textbox", { name: "Characters", exact: true })).toHaveValue("Batman, Robin");
   const proposalToggles = page.getByLabel("Use match");
-  await expect(proposalToggles).toHaveCount(3);
+  await expect(proposalToggles).toHaveCount(5);
   await expect(proposalToggles.nth(0)).toBeChecked();
   await expect(proposalToggles.nth(1)).toBeChecked();
+  await expect(proposalToggles.nth(3)).toBeChecked();
   await proposalToggles.nth(1).uncheck();
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
