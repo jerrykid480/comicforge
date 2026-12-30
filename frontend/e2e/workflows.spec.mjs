@@ -1674,6 +1674,14 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   await expect.poll(() => state.settings.rename_format).toBe("{series} Vol {volume} #{issue}");
   await expect.poll(() => state.settings.issue_padding).toBe(4);
   await expect.poll(() => state.settings.volume_padding).toBe(3);
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "PUT"
+    && request.pathname === "/api/settings"
+    && request.body?.rename_format === "{series} Vol {volume} #{issue}"
+    && request.body?.issue_padding === 4
+    && request.body?.volume_padding === 3
+  )).toBe(true);
+  await expect(settings.getByText("Settings: Saved", { exact: true })).toBeVisible();
 
   await page.reload();
   await page.getByRole("button", { name: "Settings" }).click();
