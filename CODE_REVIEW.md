@@ -1067,3 +1067,12 @@ The Phase 6 implementation consolidates the backend-owned application values tha
 Regression coverage verifies the contract payload, allowed and rejected padding values across all request boundaries, preserved defaults, cover-cache fingerprint reuse, and the service/API dependency boundary.
 
 **Status and verification:** Complete in merged PR #515. Application CI #2551 passed all 10 jobs, including 579 backend tests on Python 3.15, Node 22/26 frontend and browser suites, full-stack integration, repository integrity, Compose, branding, Docker build, and Docker smoke test. Post-merge Application CI #2552 passed; Docker publish succeeded and the post-merge smoke-test step was skipped by workflow design. The latest repository baseline is recorded at the top of this document.
+
+
+## Auto Run Dry Run proposals available in Edit (#524)
+
+**Root cause:** The Auto Run processor already returned and durably stored `proposed_updates` and `series_year` for Dry Run items whose outcome was Changes. The Auto Run frontend item type and polling callbacks did not forward those fields into the App's existing path-keyed `identifiedMatches` state, so Edit never received a review proposal.
+
+**Implementation:** Forward each completed Dry Run Changes result once into the existing Identify proposal map. Edit reuses the existing Metadata Editor proposal toggles and per-comic selected-field state. The editor now applies a restored proposal on mount over an existing unsaved draft rather than skipping it because the proposal was already present at initial render. No backend behavior, API response, database schema, archive write, or separate persistence store was added.
+
+**Regression coverage:** A Playwright workflow runs a Dry Run, returns to Edit, verifies the proposed values and checked Use match controls, changes a field selection, switches to another comic, and returns to confirm the proposal and selection remain. The test starts with an existing unsaved Edit draft to verify proposal application does not discard unrelated draft state. CI verification is pending.
