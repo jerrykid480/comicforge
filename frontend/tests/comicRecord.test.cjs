@@ -158,14 +158,14 @@ test("successful rebase retains stable identity and move updates only the path",
   assert.equal(saved.id, record.id);
   assert.equal(saved.path, "/comics/new.cbz");
   assert.equal(saved.originalMetadata.series, "Detective Comics");
-  assert.equal(hasComicRecordChanges(saved), false);
+  assert.equal(compareComicRecord(saved, [{ field: "series" }]).hasPendingChanges, false);
 });
 
 
 test("empty strings and null are equivalent for dirty state, but explicit clears remain changes", () => {
   const record = createComicRecord("/comics/sample.cbz", inspection({ series: null, title: "Existing" }), "comic-8");
   const blank = applyComicEdit(record, { updates: { series: "", title: "" } });
-  assert.equal(hasComicRecordChanges(blank), true);
+  assert.equal(compareComicRecord(blank, [{ field: "series" }, { field: "title" }]).hasPendingChanges, true);
   assert.equal(getComicFieldStatus(blank, "series"), "unchanged");
   assert.equal(getComicFieldStatus(blank, "title"), "replaced");
   assert.equal(buildComicSavePayload(blank, [{ field: "series" }, { field: "title" }]).title, "");
