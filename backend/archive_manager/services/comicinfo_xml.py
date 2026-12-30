@@ -138,11 +138,15 @@ def _validate_scalar(field: str, value: object, *, validate: bool) -> str:
             if validate:
                 raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be a decimal") from exc
             return text
+        if not rating.is_finite():
+            if validate:
+                raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be between {decimal_rule['minimum']} and {decimal_rule['maximum']}")
+            return text
         outside_rating_range = (
             rating < Decimal(decimal_rule["minimum"])
             or rating > Decimal(decimal_rule["maximum"])
         )
-        if not rating.is_finite() or outside_rating_range:
+        if outside_rating_range:
             if validate:
                 raise ComicInfoXmlError(f"ComicInfo {FIELD_TAGS[field]} must be between {decimal_rule['minimum']} and {decimal_rule['maximum']}")
             return text

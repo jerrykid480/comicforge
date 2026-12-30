@@ -440,3 +440,12 @@ def test_inspection_preserves_invalid_scalar_values_for_schema_diagnostics() -> 
     assert read_comicinfo_xml(xml) == {"age_rating": "12+"}
     with pytest.raises(ComicInfoXmlError):
         serialize_comicinfo_xml({"age_rating": "12+"})
+
+
+
+def test_inspection_preserves_non_finite_decimal_for_schema_diagnostics() -> None:
+    assert read_comicinfo_xml(
+        b"<ComicInfo><CommunityRating>NaN</CommunityRating></ComicInfo>"
+    ) == {"community_rating": "NaN"}
+    with pytest.raises(ComicInfoXmlError):
+        normalize_comicinfo_metadata({"community_rating": "NaN"}, validate=True)
