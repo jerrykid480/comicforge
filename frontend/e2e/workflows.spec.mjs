@@ -778,7 +778,6 @@ test("Auto Run Dry Run proposals are available in Edit for per-field review", as
   });
   await openComics(page, [comicPath, secondComicPath]);
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
-  await page.locator(".metadata-editor-tabs button").filter({ hasText: /^Credits$/ }).click();
   await page.getByRole("textbox", { name: "Publisher", exact: true }).fill("Elseworlds");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await startWorkspaceAction(page, "Auto Run");
