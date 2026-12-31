@@ -1285,3 +1285,29 @@ def test_metadata_save_final_validation_failure_restores_original_and_cleans_sta
     assert source.read_bytes() == original
     assert list(tmp_path.glob(".archive-manager-update-*.cbz")) == []
     assert list(tmp_path.glob(".archive-manager-rollback-*.cbz")) == []
+
+
+
+def test_page_preview_endpoints_generate_uncached_bounded_images(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman.cbz"
+    small = BytesIO()
+    Image.new("RGB", (1200, 1800), "red").save(small, format="JPEG")
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", small.getvalue())
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    thumbnail = client.get("/api/comics/page-preview", params={"path": source.name, "page_index": 0})
+    assert thumbnail.status_code == 200
+    assert thumbnail.headers["content-type"] == "image/jpeg"
+    assert thumbnail.headers["cache-control"] == "no-store"
+    with Image.open(BytesIO(thumbnail.content)) as image:
+        assert image.size == (146, 220)
+
+    lightbox = client.get("/api/comics/page-lightbox", params={"path": source.name, "page_index": 0})
+    assert lightbox.status_code == 200
+    assert lightbox.headers["cache-control"] == "no-store"
+    with Image.open(BytesIO(lightbox.content)) as image:
+        assert image.size == (800, 1200)
+
+    missing = client.get("/api/comics/page-preview", params={"path": source.name, "page_index": 1})
+    assert missing.status_code == 422
