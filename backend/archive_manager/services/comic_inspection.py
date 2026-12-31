@@ -85,7 +85,10 @@ def inspect_mapped_comics(paths: list[str]) -> dict[str, Any]:
             # Finalize Pages after legacy migration or preview metadata is selected.
             archive_pages = result.get("pages")
             image_count = len(archive_pages) if isinstance(archive_pages, list) else 0
-            result["metadata"] = _apply_default_page_list(result.get("metadata"), image_count)
+            final_metadata = result.get("metadata")
+            if not isinstance(final_metadata, dict):
+                final_metadata = None
+            result["metadata"] = _apply_default_page_list(final_metadata, image_count)
             if repair_types and not auto_repair:
                 result["repair_required"] = True
                 result["repair_types"] = repair_types
