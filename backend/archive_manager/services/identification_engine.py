@@ -18,7 +18,9 @@ from archive_manager.services.candidate_ranking import (
 )
 from archive_manager.services.archive_inspector import extract_cover_image_bytes
 from archive_manager.services.cover_hash import CoverHashes, compute_cover_hash_variant_details
-from archive_manager.services.cover_matching import LazyLocalCoverVariants, LocalCoverVariant, compare_cover_variants, issue_cover_urls
+from archive_manager.services.cover_matching import (
+    LazyLocalCoverVariants, LocalCoverVariant, compare_cover_variants, issue_cover_urls,
+)
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_rate_limit_status, comicvine_usage
 from archive_manager.services.filename_parser import parse_comic_filename, parse_comic_filename_candidates
