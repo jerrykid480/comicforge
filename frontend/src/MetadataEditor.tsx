@@ -109,7 +109,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   );
   const pagesTouched = comparison.pagesChanged;
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
-  const [pagesWorkspaceOpen, setPagesWorkspaceOpen] = useState(false);\n  const [pageLightboxArchiveIndex, setPageLightboxArchiveIndex] = useState<number | null>(null);
+  const [pagesWorkspaceOpen, setPagesWorkspaceOpen] = useState(false);
+  const [pageLightboxArchiveIndex, setPageLightboxArchiveIndex] = useState<number | null>(null);
   const draggedArchiveIndexRef = useRef<number | null>(null);
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
