@@ -9,11 +9,13 @@ This document contains current review findings, active follow-ups, and optional 
 
 None of the following is a confirmed production defect. Each requires measurement or additional real-world coverage before implementation is proposed.
 
-### 1. Cover transformation peak memory
+### 1. Cover transformation memory and deferred work
 
-The cover hash path can retain multiple full-resolution transformed images before reducing them to hash dimensions. This is a code-level peak-memory risk, not a demonstrated production out-of-memory failure.
+The cover hash path now hashes each transformed view as it is created and releases that image before creating the next transformation. Identification computes and compares the original local front-cover hash first. Only when the existing strong-primary threshold is not met does it generate the remaining local transformations. The expanded pass still evaluates the complete local/provider variant set and retains the existing confidence thresholds and ranking rules.
 
-**Next evidence:** Measure peak resident memory for typical and near-limit covers, including concurrent identification. If material, compare sequential transform-and-hash processing while proving bit-for-bit hash compatibility.
+The local fingerprint cache distinguishes original-only entries from complete variant sets. A strong primary match can therefore reuse its original hash without paying for unused transformations. Weak comparisons expand the variants and replace the partial cache entry with the complete set. Archive fingerprints are checked around deferred expansion so a stale original hash is not combined with transformations from a changed archive.
+
+**Remaining evidence:** Measure peak resident memory and elapsed time with representative real covers, including concurrent identification. The implementation reduces retained transformed-image memory by construction, but production-scale memory and wall-clock improvements have not yet been measured.
 
 ### 2. Provider-cache SQLite work
 
