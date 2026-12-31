@@ -1251,3 +1251,15 @@ All migration phases are complete and merged. The final post-merge Application C
 **Correction:** Prefer `crypto.randomUUID()` when available, otherwise generate a UUID-shaped ID with `crypto.getRandomValues()`. Retain a timestamp/counter/random fallback for environments without the Web Crypto API. Record identity remains frontend-only and does not change the metadata or save contracts.
 
 **Regression coverage:** Exercise record creation with `randomUUID` absent but `getRandomValues` available, and with the Web Crypto API unavailable. Verify IDs are valid and distinct. The fix does not alter file or directory browsing behavior.
+
+
+## Pages workspace on-demand previews, 2026-12-31
+
+**Approved follow-up scope:** Generate bounded page thumbnails only when the Pages workspace is opened, and request the larger preview only when a thumbnail is clicked. Reuse the existing safe image-decoding path and cover-style lightbox presentation.
+
+**Resource and retention boundaries:** Small previews are bounded to 160×220 and enlarged previews to 900×1200, preserving aspect ratio. Each request reads only the selected archive image, validates archive entries and image size/pixel limits, decodes it, and returns a JPEG with `Cache-Control: no-store`. Page previews do not use the persistent application cache. No page-thumbnail files, database records, expiry policy, or cleanup task are added. The larger preview is not generated until requested by the user. This feature does not implement double-page detection or invoke it during workspace opening.
+
+**Review focus:** Verify CBZ and CBR archive-index selection, natural ordering, out-of-range handling, mapped-path safety, source-byte and decoded-pixel limits, no-store response headers, frontend lazy loading, placeholder fallback on decode failure, and that closing the lightbox removes the larger preview element. CI is authoritative for final verification.
+
+
+**CI correction, Application CI #52903817772:** Backend tests exposed two incorrect exact-width expectations for a 1200×1800 source resized to a 160×220 maximum. Pillow rounds the proportional width to 147 pixels (not 146) while preserving the 220-pixel height. The preview implementation respects the configured maximum bounds; both regression assertions now reflect the actual proportional resize result. No production behavior was changed for this test-only correction.

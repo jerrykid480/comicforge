@@ -648,11 +648,11 @@ The per-comic record and shared workspace actions are implemented in merged PR #
 
 **Implementation status:** Implemented and verified in PR #562. Application CI run #52899012790 completed successfully, including repository integrity, backend tests, frontend build/unit/browser workflows, full-stack browser integration, branding and Compose validation, Docker build, and Docker smoke test.
 
-The Technical & Pages tab opens a dedicated workspace with horizontal page rows, placeholder previews, inline Type, Bookmark, and DoublePage controls, drag-and-drop reordering, and up/down controls. The top Back to Edit control returns to the regular editor. There is no bottom navigation action and no separate Pages save operation.
+The Technical & Pages tab opens a dedicated workspace with horizontal page rows, on-demand thumbnail previews, inline Type, Bookmark, and DoublePage controls, drag-and-drop reordering, and up/down controls. The top Back to Edit control returns to the regular editor. There is no bottom navigation action and no separate Pages save operation.
 
 Inspection now builds the default Page list from naturally sorted archive image entries, preserving existing Page records in archive-image order while appending defaults for missing archive images. If no FrontCover exists, the first displayed page receives that type. Only archive directory metadata is read; page image payloads are not extracted. The resulting Pages list is initialized as both current and original ComicRecord metadata to avoid inspection-only pending changes. Page rows are displayed by their Image value, which represents display order; the underlying Page record order retains archive-image identity. A default display-index collision is resolved with the next unused index to preserve unique Image values.
 
-No add/remove controls, editable image index, image dimensions, or actual page thumbnails are included.
+Page rows now request small 160×220 maximum thumbnails when the workspace opens. Clicking a thumbnail requests a larger 900×1200 maximum preview in the existing cover-style lightbox. The page-preview endpoints return `Cache-Control: no-store` and do not use the persistent application cache. The larger image is not requested until clicked. No persistent page-thumbnail cache or cleanup system is included. Double-page detection remains a separate optional future operation.
 
 ## Shared ComicRecord comparison, implemented, 2026-12-30
 

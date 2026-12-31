@@ -489,7 +489,7 @@ async function launchApp(page, options = {}) {
         unchanged: [],
       });
     }
-    if (pathname.includes("/cover")) {
+    if (pathname.includes("/cover") || pathname.includes("/page-preview") || pathname.includes("/page-lightbox")) {
       return route.fulfill({
         contentType: "image/svg+xml",
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"><rect width="2" height="3" fill="#777"/></svg>',
@@ -523,7 +523,12 @@ test("Pages workspace edits display order and page fields through the shared Com
   await expect(workspace.getByRole("button", { name: "Back to Edit" })).toHaveCount(1);
   await expect(workspace.getByText("Archive image 1")).toBeVisible();
   await expect(workspace.getByText("Archive image 2")).toBeVisible();
-  await expect(workspace.getByText("Preview").first()).toBeVisible();
+  const pageThumbnail = workspace.getByRole("button", { name: "Enlarge preview for page 1" });
+  await expect(pageThumbnail.locator("img")).toHaveAttribute("src", /\/api\/comics\/page-preview\?/);
+  await pageThumbnail.click();
+  const pageLightbox = workspace.getByRole("dialog", { name: "Enlarged page preview for archive image 1" });
+  await expect(pageLightbox.locator("img")).toHaveAttribute("src", /\/api\/comics\/page-lightbox\?/);
+  await pageLightbox.getByRole("button", { name: "Close enlarged page preview" }).click();
 
   await workspace.getByRole("button", { name: "Move page 1 down" }).click();
   await expect(workspace.locator(".metadata-pages-row").first()).toContainText("Archive image 2");

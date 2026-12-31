@@ -13,7 +13,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Upload
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
-from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, extract_cover_lightbox, inspect_cbr, inspect_cbz
+from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, extract_cover_lightbox, extract_page_preview, inspect_cbr, inspect_cbz
 from archive_manager.services.discovery_store import DiscoveryStore
 from archive_manager.api.cache import cache_store
 from archive_manager.api.progress import stream_with_progress
@@ -466,3 +466,44 @@ def get_cover_lightbox(request: Request, path: str = Query(..., min_length=1)) -
     except (ArchiveInspectionError, OSError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _cover_response(cover, request, etag)
+
+
+
+def _page_preview_response(path: str, page_index: int, *, lightbox: bool) -> Response:
+    """Generate an uncached page preview from the mapped archive on demand."""
+    comic_path = safe_mapped_path(path)
+    if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
+    try:
+        with comic_path.open("rb") as stream:
+            preview = extract_page_preview(
+                stream, comic_path.name, page_index, lightbox=lightbox,
+            )
+    except (ArchiveInspectionError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return Response(
+        content=preview,
+        media_type="image/jpeg",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.get("/comics/page-preview")
+def get_page_preview(
+    path: str = Query(..., min_length=1),
+    page_index: int = Query(..., ge=0),
+) -> Response:
+    """Generate a small page thumbnail without retaining it in a disk cache."""
+    return _page_preview_response(path, page_index, lightbox=False)
+
+
+@router.get("/comics/page-lightbox")
+def get_page_lightbox(
+    path: str = Query(..., min_length=1),
+    page_index: int = Query(..., ge=0),
+) -> Response:
+    """Generate a larger page preview only when the user opens its lightbox."""
+    return _page_preview_response(path, page_index, lightbox=True)

@@ -431,3 +431,110 @@ def extract_cover_lightbox(file_obj: BinaryIO, source_name: str) -> bytes:
     raw = extract_cover_image_bytes(file_obj, source_name)
     return _make_cover_preview(raw, COVER_LIGHTBOX_SIZE)
 
+
+
+PAGE_THUMBNAIL_SIZE = (160, 220)
+PAGE_LIGHTBOX_SIZE = (900, 1200)
+
+
+def extract_page_preview(
+    file_obj: BinaryIO,
+    source_name: str,
+    archive_index: int,
+    *,
+    lightbox: bool = False,
+) -> bytes:
+    """Read one naturally ordered archive image and return a bounded JPEG preview.
+
+    Page previews are generated on demand and are not stored in the persistent
+    application cache. The archive image is decoded only for this request.
+    """
+    if archive_index < 0:
+        raise ArchiveInspectionError("Page index must be zero or greater")
+
+    suffix = archive_member_path(source_name).suffix.casefold()
+    max_size = PAGE_LIGHTBOX_SIZE if lightbox else PAGE_THUMBNAIL_SIZE
+    try:
+        file_obj.seek(0)
+        if suffix == ".cbz":
+            with zipfile.ZipFile(file_obj, mode="r") as archive:
+                entries = archive.infolist()
+                try:
+                    validate_archive_entries(entries)
+                except UnsafeArchiveError as exc:
+                    raise ArchiveInspectionError(str(exc)) from exc
+                names = natural_sorted(
+                    str(info.filename) for info in image_page_entries(entries)
+                )
+                if archive_index >= len(names):
+                    raise ArchiveInspectionError("Archive does not contain that page image")
+                info = archive.getinfo(names[archive_index])
+                if info.file_size > MAX_COVER_SOURCE_BYTES:
+                    raise ArchiveInspectionError("Page image exceeds the 32 MiB source limit")
+                with archive.open(info, mode="r") as member:
+                    raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
+        elif suffix == ".cbr":
+            with rarfile.RarFile(file_obj, mode="r", errors="strict") as archive:
+                entries = archive.infolist()
+                try:
+                    validate_archive_entries(entries)
+                except UnsafeArchiveError as exc:
+                    raise ArchiveInspectionError(str(exc)) from exc
+                image_entries = image_page_entries(entries)
+                names = natural_sorted(str(info.filename) for info in image_entries)
+                if archive_index >= len(names):
+                    raise ArchiveInspectionError("Archive does not contain that page image")
+                info = next(item for item in image_entries if str(item.filename) == names[archive_index])
+                if int(getattr(info, "file_size", 0)) > MAX_COVER_SOURCE_BYTES:
+                    raise ArchiveInspectionError("Page image exceeds the 32 MiB source limit")
+                with archive.open(info, mode="r") as member:
+                    raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
+        else:
+            raise ArchiveInspectionError("Only CBZ and CBR archives are supported")
+
+        if len(raw) > MAX_COVER_SOURCE_BYTES:
+            raise ArchiveInspectionError("Page image exceeds the 32 MiB source limit")
+        return _make_page_preview(raw, max_size)
+    except ArchiveInspectionError:
+        raise
+    except (zipfile.BadZipFile, rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ArchiveInspectionError(f"Unable to read page image: {exc}") from exc
+
+
+
+def _make_page_preview(raw: bytes, max_size: tuple[int, int]) -> bytes:
+    """Decode one page image once and return a safe, bounded JPEG preview."""
+    if not raw or len(raw) > MAX_COVER_SOURCE_BYTES:
+        raise ArchiveInspectionError("Page image is empty or exceeds the 32 MiB source limit")
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            if source.width <= 0 or source.height <= 0 or source.width * source.height > MAX_COVER_PIXELS:
+                raise ArchiveInspectionError("Page image dimensions exceed the preview safety limit")
+            source.load()
+            image = ImageOps.exif_transpose(source)
+            try:
+                if image.mode in ("RGBA", "LA") or "transparency" in image.info:
+                    rgba = image.convert("RGBA")
+                    background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+                    try:
+                        background.alpha_composite(rgba)
+                        preview_image = background.convert("RGB")
+                    finally:
+                        rgba.close()
+                        background.close()
+                else:
+                    preview_image = image.convert("RGB")
+                try:
+                    preview_image.thumbnail(max_size, Image.Resampling.LANCZOS)
+                    output = io.BytesIO()
+                    preview_image.save(output, format="JPEG", quality=82, optimize=True)
+                    return output.getvalue()
+                finally:
+                    preview_image.close()
+            finally:
+                if image is not source:
+                    image.close()
+    except ArchiveInspectionError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ArchiveInspectionError(f"Unable to decode page image: {exc}") from exc
