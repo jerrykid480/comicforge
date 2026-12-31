@@ -9,16 +9,16 @@ from archive_manager.services.comicinfo_xml import FIELD_TAGS
 
 
 def normalize_product_notes(notes: Any, product_name: str = PRODUCT_NAME) -> str:
-    """Ignore only this application's generated version and timestamp in Notes."""
+    """Ignore only this application's generated timestamp in Notes."""
     escaped = re.escape(product_name)
     pattern = re.compile(
         rf"(\b(?:Tagged\s+(?:with|by|metadata)|Scraped\s+(?:with|by|metadata))"
-        rf"\s+(?:with\s+|by\s+)?{escaped})(?:\s+\S+)?"
+        rf"\s+(?:with\s+|by\s+)?{escaped})(\s+\S+)?"
         rf"(\s+using\s+info\s+from\s+Comic\s*Vine\s+on\s+)"
         r"\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}",
         re.I,
     )
-    return pattern.sub(r"\1<version>\2<timestamp>", str(notes or ""))
+    return pattern.sub(r"\1\2\3<timestamp>", str(notes or ""))
 
 
 def build_metadata_updates(
