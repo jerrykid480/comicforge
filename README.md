@@ -71,6 +71,10 @@ ComicVine is used for series search, issue search, issue details, and metadata r
 
 ComicForge caches provider responses to reduce repeat requests and handle provider rate limits more gracefully. ComicVine access is subject to the provider's availability, API limits, and terms.
 
+## Backend dependency maintenance
+
+The backend supports Python 3.15 and newer. Runtime and development dependencies are declared in `backend/pyproject.toml`, with exact resolved versions recorded in `backend/uv.lock`. Docker and CI use uv 0.10.0 and locked installs. When changing dependencies, update `pyproject.toml`, regenerate the lock with `uv lock --project backend`, and commit both files.
+
 ## Developer and project documentation
 
 - [Architecture and developer guide](ARCHITECTURE.md): current runtime, APIs, services, archive handling, and workflows.
