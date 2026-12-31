@@ -494,8 +494,41 @@ def extract_page_preview(
 
         if len(raw) > MAX_COVER_SOURCE_BYTES:
             raise ArchiveInspectionError("Page image exceeds the 32 MiB source limit")
-        return _make_cover_preview(raw, max_size)
+        return _make_page_preview(raw, max_size)
     except ArchiveInspectionError:
         raise
     except (zipfile.BadZipFile, rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
         raise ArchiveInspectionError(f"Unable to read page image: {exc}") from exc
+
+
+
+def _make_page_preview(raw: bytes, max_size: tuple[int, int]) -> bytes:
+    """Decode one page image once and return a safe, bounded JPEG preview."""
+    if not raw or len(raw) > MAX_COVER_SOURCE_BYTES:
+        raise ArchiveInspectionError("Page image is empty or exceeds the 32 MiB source limit")
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            if source.width <= 0 or source.height <= 0 or source.width * source.height > MAX_COVER_PIXELS:
+                raise ArchiveInspectionError("Page image dimensions exceed the preview safety limit")
+            source.load()
+            image = ImageOps.exif_transpose(source)
+            if image.mode in ("RGBA", "LA") or "transparency" in image.info:
+                rgba = image.convert("RGBA")
+                background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+                background.alpha_composite(rgba)
+                preview_image = background.convert("RGB")
+                rgba.close()
+                background.close()
+            else:
+                preview_image = image.convert("RGB")
+            try:
+                preview_image.thumbnail(max_size, Image.Resampling.LANCZOS)
+                output = io.BytesIO()
+                preview_image.save(output, format="JPEG", quality=82, optimize=True)
+                return output.getvalue()
+            finally:
+                preview_image.close()
+    except ArchiveInspectionError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
+        raise ArchiveInspectionError(f"Unable to decode page image: {exc}") from exc
