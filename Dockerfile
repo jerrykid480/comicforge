@@ -29,6 +29,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Keep the locked uv environment available to the runtime entrypoint.
+
 # rarfile continues to use 7-Zip for inspection and compatibility fallback.
 # bsdtar (libarchive-tools) provides the one-pass CBR conversion fast path.
 # gosu drops privileges to the configured runtime UID and GID.
