@@ -570,3 +570,8 @@ OfficialIssue is implemented as the direct counterpart to OfficialSeries. It is 
 ## Pages workspace double-page count feedback, 2026-12-30
 
 The Pages header displays the number of DoublePage flags already set in the current ComicRecord when the workspace opens. After Auto Detect, its header status reports only the number of scanned pages newly marked as double-page spreads, excluding pages already marked. This is display-only feedback: no comparison, ComicRecord ownership, or save behavior changes.
+
+
+## Pages workspace header summary, 2026-12-31
+
+The Pages header shows only the ComicRecord page count and current DoublePage count, for example `221 pages · 4 double-page spreads`. Do not show archive-image count because it duplicates the page count. After Auto Detect, show a concise separate result such as `Auto Detect: 2 new`; during scanning show `Auto Detect: scanning...`. Preserve skipped-image feedback when applicable. This is presentation-only and does not change detection, ComicRecord ownership, comparison, or saving.

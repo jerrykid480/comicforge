@@ -435,9 +435,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
       if (changed) onEdit({ pages: nextPages });
       const skippedCount = Number.isInteger(result.skipped_count) ? result.skipped_count : 0;
-      const scannedCount = Number.isInteger(result.scanned_count) ? result.scanned_count : scannedPages.length;
       setDoublePageDetectionStatus(
-        `Scanned ${scannedCount} page(s). Newly detected ${newlyDetectedCount} double-page spread(s).${skippedCount ? ` ${skippedCount} image(s) could not be analyzed.` : ""}`,
+        `Auto Detect: ${newlyDetectedCount} new${skippedCount ? ` · ${skippedCount} images skipped` : ""}`,
       );
     } catch (error) {
       setDoublePageDetectionError(error instanceof Error ? error.message : "Unable to detect double-page images.");
@@ -459,16 +458,14 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
             </button>
             <div>
               <h3>Pages</h3>
-              <span>{pages.length} page{pages.length === 1 ? "" : "s"} · {pageNames.length} archive image{pageNames.length === 1 ? "" : "s"}</span>
-              <span className="metadata-pages-double-page-count">{markedDoublePageCount} double-page spread{markedDoublePageCount === 1 ? "" : "s"} marked</span>
-              {doublePageDetectionStatus && <span className="metadata-pages-scan-status" role="status">{doublePageDetectionStatus}</span>}
+              <span>{pages.length} page{pages.length === 1 ? "" : "s"} · {markedDoublePageCount} double-page spread{markedDoublePageCount === 1 ? "" : "s"}</span>
+              {(doublePageDetectionStatus || doublePageDetectionBusy) && <p className="metadata-pages-scan-status" role="status">{doublePageDetectionStatus ?? "Auto Detect: scanning..."}</p>}
             </div>
             <button type="button" className="secondary-button" disabled={saving || doublePageDetectionBusy || pages.length === 0} onClick={autoDetectDoublePages}>
               <Image size={15} /> {doublePageDetectionBusy ? "Detecting..." : "Auto Detect Double Pages"}
             </button>
           </header>
           <p className="metadata-pages-help">Drag rows to change reading order, or use the arrows. Archive image identity stays fixed when pages are reordered.</p>
-          {doublePageDetectionBusy && <p className="metadata-pages-scan-status" role="status">Analyzing archive page dimensions...</p>}
           {doublePageDetectionError && <p className="error-message" role="alert">{doublePageDetectionError}</p>}
           {pages.length ? (
             <div className="metadata-pages-list" aria-label="Comic page list">

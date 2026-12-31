@@ -459,3 +459,8 @@ Keep automatic Page-list creation in inspection rather than moving it to the Pag
 ## Pages workspace double-page count feedback, 2026-12-30
 
 Show the current marked DoublePage count in the Pages header, derived directly from the current ComicRecord Page list. When Auto Detect runs, report the number of newly marked pages by counting scanned true results whose corresponding ComicRecord Page was not already true. Do not add another comparison, state source, or save path. Existing detection and save behavior remain unchanged.
+
+
+## Pages workspace header summary, 2026-12-31
+
+The Pages header shows only the ComicRecord page count and current DoublePage count, for example `221 pages · 4 double-page spreads`. Do not show archive-image count because it duplicates the page count. After Auto Detect, show a concise separate result such as `Auto Detect: 2 new`; during scanning show `Auto Detect: scanning...`. Preserve skipped-image feedback when applicable. This is presentation-only and does not change detection, ComicRecord ownership, comparison, or saving.
