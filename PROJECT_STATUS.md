@@ -652,7 +652,7 @@ The Technical & Pages tab opens a dedicated workspace with horizontal page rows,
 
 Inspection now builds the default Page list from naturally sorted archive image entries, preserving existing Page records in archive-image order while appending defaults for missing archive images. If no FrontCover exists, the first displayed page receives that type. Only archive directory metadata is read; page image payloads are not extracted. The resulting Pages list is initialized as both current and original ComicRecord metadata to avoid inspection-only pending changes. Page rows are displayed by their Image value, which represents display order; the underlying Page record order retains archive-image identity. A default display-index collision is resolved with the next unused index to preserve unique Image values.
 
-No add/remove controls, editable image index, image dimensions, or actual page thumbnails are included.
+Page rows now request small 160×220 maximum thumbnails when the workspace opens. Clicking a thumbnail requests a larger 900×1200 maximum preview in the existing cover-style lightbox. The page-preview endpoints return `Cache-Control: no-store` and do not use the persistent application cache. The larger image is not requested until clicked. No persistent page-thumbnail cache or cleanup system is included. Double-page detection remains a separate optional future operation.
 
 ## Shared ComicRecord comparison, implemented, 2026-12-30
 
