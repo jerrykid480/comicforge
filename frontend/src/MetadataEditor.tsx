@@ -106,6 +106,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
+  const [officialIssueEditorOpen, setOfficialIssueEditorOpen] = useState(false);
   const [selectedProposalFields, setSelectedProposalFields] = useState<Set<string>>(() => new Set(
     selectedProposalFieldsProp ?? Object.entries(proposedMetadata ?? {}).filter(([, value]) => value.trim()).map(([field]) => field),
   ));
@@ -190,7 +191,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     if (tab === "Technical & Pages" && (pagesTouched || comparison.hasCoverReplacement)) return true;
     const fields = [
       ...(groups[tab] ?? []).map(({ field }) => field),
-      ...(tab === "Issue" ? ["official_series"] : []),
+      ...(tab === "Issue" ? ["official_series", "official_issue"] : []),
       ...(tab === "Technical & Pages" ? ["page_count"] : []),
     ];
     return fields.some((field) => changedFields.includes(field));
@@ -275,6 +276,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     onProposalSelectionChange?.([]);
     const updates = Object.fromEntries(Object.values(groups).flat().map(({ field }) => [field, ""]));
     updates.official_series = "";
+    updates.official_issue = "";
     onEdit(updates);
     setError(null);
   }
@@ -381,7 +383,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           {(groups[activeTab] ?? []).map(({ field, label, multiline, control, options = [] }) => (
             <div className={multiline ? "metadata-editor-field wide" : "metadata-editor-field"} key={field}>
               <div className="metadata-field-label">
-                <span className="metadata-field-name"><label id={`metadata-label-${field}`} htmlFor={`metadata-field-${field}`}>{label}</label>{field === "title" && issueTitleSearchControl}{field === "series" && <><span className="comicvine-search-preference metadata-title-search-preference"><button type="button" className={`comicvine-search-preference-trigger ${valueClass("official_series")}`} aria-label="Edit official series name" aria-expanded={officialSeriesEditorOpen} title="Edit official series name" onClick={() => setOfficialSeriesEditorOpen((open) => !open)}><Pencil size={12} /></button></span>{officialSeriesEditorOpen && <button type="button" className="metadata-official-series-copy" aria-label="Copy Series into Official series name" title="Copy Series into Official series name" disabled={!String(draft.series ?? "").trim()} onClick={() => updateField("official_series", draft.series ?? "")}><Copy size={15} /></button>}</>}</span>
+                <span className="metadata-field-name"><label id={`metadata-label-${field}`} htmlFor={`metadata-field-${field}`}>{label}</label>{field === "title" && issueTitleSearchControl}{field === "series" && <><span className="comicvine-search-preference metadata-title-search-preference"><button type="button" className={`comicvine-search-preference-trigger ${valueClass("official_series")}`} aria-label="Edit official series name" aria-expanded={officialSeriesEditorOpen} title="Edit official series name" onClick={() => setOfficialSeriesEditorOpen((open) => !open)}><Pencil size={12} /></button></span>{officialSeriesEditorOpen && <button type="button" className="metadata-official-series-copy" aria-label="Copy Series into Official series name" title="Copy Series into Official series name" disabled={!String(draft.series ?? "").trim()} onClick={() => updateField("official_series", draft.series ?? "")}><Copy size={15} /></button>}</>}
+                {field === "issue_number" && <><span className="comicvine-search-preference metadata-title-search-preference"><button type="button" className={`comicvine-search-preference-trigger ${valueClass("official_issue")}`} aria-label="Edit official issue number" aria-expanded={officialIssueEditorOpen} title="Edit official issue number" onClick={() => setOfficialIssueEditorOpen((open) => !open)}><Pencil size={12} /></button></span>{officialIssueEditorOpen && <button type="button" className="metadata-official-series-copy" aria-label="Copy Issue number into Official issue number" title="Copy Issue number into Official issue number" disabled={!String(draft.issue_number ?? "").trim()} onClick={() => updateField("official_issue", draft.issue_number ?? "")}><Copy size={15} /></button>}</>}</span>
                 {hasProposal(field) && <label className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has(field)} onChange={(event) => toggleProposal(field, event.target.checked)} /> Use match</label>}
               </div>
               {multiline
@@ -407,6 +410,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                     </select>
                   : <input id={`metadata-field-${field}`} className={valueClass(field)} value={draft[field] ?? ""} onChange={(event) => updateField(field, event.target.value)} />}
               {field === "series" && officialSeriesEditorOpen && <div className="metadata-editor-field metadata-official-series-editor"><div className="metadata-official-series-heading"><label htmlFor="metadata-field-official-series">Official series name</label>{hasProposal("official_series") && <label className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("official_series")} onChange={(event) => toggleProposal("official_series", event.target.checked)} /> Use match</label>}</div><input id="metadata-field-official-series" className={valueClass("official_series")} value={draft.official_series ?? ""} placeholder="Leave blank to search using Series" onChange={(event) => updateField("official_series", event.target.value)} /></div>}
+              {field === "issue_number" && officialIssueEditorOpen && <div className="metadata-editor-field metadata-official-series-editor"><div className="metadata-official-series-heading"><label htmlFor="metadata-field-official-issue">Official issue number</label>{hasProposal("official_issue") && <label className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("official_issue")} onChange={(event) => toggleProposal("official_issue", event.target.checked)} /> Use match</label>}</div><input id="metadata-field-official-issue" className={valueClass("official_issue")} value={draft.official_issue ?? ""} placeholder="Leave blank to search using Issue number" onChange={(event) => updateField("official_issue", event.target.value)} /></div>}
             </div>
           ))}
         </div>

@@ -1014,8 +1014,9 @@ function AppContent() {
     const controller = new AbortController();
     identifyAbortRef.current = controller;
     const rawIssueNumber = String(metadata.issue_number ?? "").trim();
+    const officialIssueNumber = String(metadata.official_issue ?? "").trim();
     const collectedRange = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(rawIssueNumber);
-    const issueNumber = collectedRange ? "" : rawIssueNumber;
+    const issueNumber = officialIssueNumber || (collectedRange ? "" : rawIssueNumber);
     setIdentifySession({
       ...createIdentifySession(sessionId, activeResult.path), open: true, busy: true,
       seriesSearchQuery: query, issueSearchNumber: issueNumber, collectedRangeHint: collectedRange,
@@ -2269,8 +2270,8 @@ function AppContent() {
               <h3>ComicVine identification</h3>
               <p className="muted">Choose which ComicInfo field receives the matched ComicVine volume name after you accept a match.</p>
               <label className="auto-repair-setting">
-                <span><strong>Use ComicVine name for Official Series</strong><small>When enabled, keep Series unchanged and place the matched ComicVine volume name in OfficialSeries. When disabled, update Series with the matched name.</small></span>
-                <input type="checkbox" role="switch" aria-label="Use ComicVine name for Official Series" checked={comicVineMatchToOfficialSeries} disabled={comicVineMatchDestinationSaving || !renameSettingsLoaded} onChange={(event) => void saveComicVineMatchDestination(event.target.checked)} />
+                <span><strong>Use ComicVine names for Official Series and Official Issue</strong><small>When enabled, keep Series and Issue number unchanged, placing the matched ComicVine volume name in OfficialSeries and publication number in OfficialIssue. When disabled, update the standard Series and Issue number fields.</small></span>
+                <input type="checkbox" role="switch" aria-label="Use ComicVine names for Official Series and Official Issue" checked={comicVineMatchToOfficialSeries} disabled={comicVineMatchDestinationSaving || !renameSettingsLoaded} onChange={(event) => void saveComicVineMatchDestination(event.target.checked)} />
               </label>
               {comicVineMatchDestinationError && <p className="error-message" role="alert">{comicVineMatchDestinationError}</p>}
               <p className="cache-location">Default: Off. This preference applies to Manual Identify and Auto Run.</p>

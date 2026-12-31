@@ -546,3 +546,8 @@ Show the green pending-change dot on **Technical & Pages** when a cover replacem
 ## Legacy metadata migration source notice
 
 **Implemented in PR, pending CI verification.** The migration success notice identifies all recognized source formats and states explicitly that the MetronInfo file remains in the archive when applicable. Keep `source_formats` separate from `removed_formats`, because MetronInfo is retained while its metadata is imported. Backend, frontend unit, and browser regression coverage covers individual formats and mixed-source archives.
+
+
+## OfficialIssue extension, 2026-12-30
+
+OfficialIssue is implemented as the direct counterpart to OfficialSeries. It is a writable ComicForge XML extension, appears with the same pencil/copy editor behavior, participates in comparison and Bulk Edit, takes precedence over Number in Manual Identify and Auto Run searches, and shares the existing match-destination setting. The standard ComicInfo v2.0 XSD remains pinned and unchanged. Regression coverage includes XML round-trip/clear/validation, both destination modes, Auto Run search precedence, Manual Identify search precedence, Bulk Edit, and the editor interaction.

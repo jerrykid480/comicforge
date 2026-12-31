@@ -236,9 +236,10 @@ async function launchApp(page, options = {}) {
         { name: "Technical & Pages", bulk_title: "Technical", fields: makeFields("Technical & Pages", [["black_and_white","Black and white","select",false,["Unknown","No","Yes"]],["manga","Manga","select",false,["Unknown","No","Yes","YesAndRightToLeft"]],["scan_information","Scan information","textarea",true]]) },
       ];
       const officialSeriesField = { field: "official_series", label: "Official series name", group: "Series identity", xml_tag: "OfficialSeries", control: "text", multiline: false, editable: true, bulk_editable: true, comicforge_extension: true };
-      const bulk_groups = [...groups.map(group => ({ title: group.bulk_title, fields: group.fields })), { title: "Series identity", fields: [officialSeriesField] }];
+      const officialIssueField = { field: "official_issue", label: "Official issue number", group: "Issue identity", xml_tag: "OfficialIssue", control: "text", multiline: false, editable: true, bulk_editable: true, comicforge_extension: true };
+      const bulk_groups = [...groups.map(group => ({ title: group.bulk_title, fields: group.fields })), { title: "Series identity", fields: [officialSeriesField] }, { title: "Issue identity", fields: [officialIssueField] }];
       const editor_groups = [groups[0], groups[1], groups[2], groups[4], groups[3]];
-      return json({ schema_version: "2.0", groups: editor_groups, bulk_groups, fields: [...groups.flatMap(group => group.fields), officialSeriesField], page_types: ["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"], options: { format: ["Annual","Graphic Novel"], age_rating: ["Unknown","Teen"], black_and_white: ["Unknown","No","Yes"], manga: ["Unknown","No","Yes","YesAndRightToLeft"] } });
+      return json({ schema_version: "2.0", groups: editor_groups, bulk_groups, fields: [...groups.flatMap(group => group.fields), officialSeriesField, officialIssueField], page_types: ["FrontCover","InnerCover","Roundup","Story","Advertisement","Editorial","Letters","Preview","BackCover","Other","Deleted"], options: { format: ["Annual","Graphic Novel"], age_rating: ["Unknown","Teen"], black_and_white: ["Unknown","No","Yes"], manga: ["Unknown","No","Yes","YesAndRightToLeft"] } });
     }
     if (pathname === "/api/app-contract") {
       return json({
@@ -1164,7 +1165,7 @@ test("Edit actions stay disabled during an individual metadata save without an E
   await expect(await workspaceOptionLocator(page, "Identify")).toBeEnabled();
 });
 
-test("Bulk Edit uses six metadata tabs and preserves field selections across tabs", async ({ page }) => {
+test("Bulk Edit uses seven metadata tabs and preserves field selections across tabs", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Bulk Edit");
@@ -1173,7 +1174,7 @@ test("Bulk Edit uses six metadata tabs and preserves field selections across tab
   const editor = page.getByRole("region", { name: "BATCH METADATA EDITING" });
   const tabs = editor.getByRole("tablist", { name: "Bulk edit metadata groups" });
   const issueTab = tabs.getByRole("tab", { name: "Issue", exact: true });
-  await expect(tabs.getByRole("tab")).toHaveCount(6);
+  await expect(tabs.getByRole("tab")).toHaveCount(7);
   await expect(issueTab).toHaveAttribute("aria-selected", "true");
   await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" })).toBeVisible();
   await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Writer" })).toHaveCount(0);
@@ -1213,17 +1214,24 @@ test("Bulk Edit exposes Official Series and sends it in the metadata update", as
   await expect(officialSeries).toBeVisible();
   await officialSeries.locator('input[type="checkbox"]').check();
   await officialSeries.locator('input:not([type="checkbox"])').fill("Batman Official");
+  await tabs.getByRole("tab", { name: "Issue identity", exact: true }).click();
+  const officialIssue = editor.locator(".bulk-edit-field").filter({ hasText: "Official issue number" });
+  await expect(officialIssue).toBeVisible();
+  await officialIssue.locator('input[type="checkbox"]').check();
+  await officialIssue.locator('input:not([type="checkbox"])').fill("2");
   const startButton = await workspaceOptionLocator(page, "Start");
   await expect(startButton).toBeEnabled();
   await startButton.click();
   await expect.poll(() => state.requests.some((request) =>
     request.method === "POST" && request.pathname === "/api/comics/save-metadata"
       && request.body?.updates?.official_series === "Batman Official"
+      && request.body?.updates?.official_issue === "2"
   )).toBe(true);
   const save = state.requests.find((request) =>
     request.method === "POST" && request.pathname === "/api/comics/save-metadata"
   );
   expect(save.body.updates.series).toBe("Batman");
+  expect(save.body.updates.official_issue).toBe("2");
   expect(save.body.updates.writer).toBeNull();
 });
 
@@ -1756,6 +1764,55 @@ test("Official series pencil reflects pending field color", async ({ page }) => 
   await page.getByRole("textbox", { name: "Official series name" }).fill("Detective Comics");
   await expect(editOfficialSeries).toHaveClass(/metadata-value-new/);
 });
+
+test("Official issue editor mirrors Official Series pencil, copy, and save behavior", async ({ page }) => {
+  const customInspection = structuredClone(inspection);
+  customInspection.metadata.issue_number = "1-2";
+  customInspection.metadata.official_issue = "2";
+  const state = await launchApp(page, { inspection: customInspection });
+  await openComic(page);
+  const editOfficialIssue = page.getByRole("button", { name: "Edit official issue number" });
+  await expect(editOfficialIssue).toBeVisible();
+  await expect(editOfficialIssue).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Copy Issue number into Official issue number" })).toHaveCount(0);
+  await editOfficialIssue.click();
+  const officialIssue = page.getByRole("textbox", { name: "Official issue number" });
+  await expect(officialIssue).toHaveValue("2");
+  const copyIssue = page.getByRole("button", { name: "Copy Issue number into Official issue number" });
+  await expect(copyIssue).toBeVisible();
+  await copyIssue.click();
+  await expect(officialIssue).toHaveValue("1-2");
+  await expect(editOfficialIssue).toHaveClass(/metadata-value-replaced/);
+  await officialIssue.fill("3");
+  await clickWorkspaceOption(page, "Save");
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+      && request.body?.updates?.official_issue === "3"
+  )).toBe(true);
+  const save = state.requests.find((request) =>
+    request.method === "POST" && request.pathname === "/api/comics/save-metadata"
+  );
+  expect(save.body.updates.issue_number).toBe("1-2");
+  expect(save.body.updates.official_issue).toBe("3");
+});
+
+
+test("manual ComicVine search prefers OfficialIssue and falls back to Number", async ({ page }) => {
+  const customInspection = structuredClone(inspection);
+  customInspection.metadata.issue_number = "1-2";
+  customInspection.metadata.official_issue = "2";
+  const state = await launchApp(page, { inspection: customInspection });
+  await openComic(page);
+  await clickWorkspaceOption(page, "Identify");
+  await expect.poll(() => state.requests.some((request) =>
+    request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
+  )).toBe(true);
+  const search = state.requests.find((request) =>
+    request.method === "POST" && request.pathname === "/api/providers/comicvine/search"
+  );
+  expect(search.body.issue_number).toBe("2");
+});
+
 
 test("manual ComicVine search prefers OfficialSeries and falls back to Series", async ({ page }) => {
   const customInspection = structuredClone(inspection);
