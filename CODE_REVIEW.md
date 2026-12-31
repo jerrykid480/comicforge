@@ -1303,3 +1303,8 @@ Auto Run returns a complete proposed writer payload, which includes the structur
 ## OfficialSeries filename token review, 2026-12-31
 
 The rename formatter now accepts `{officialseries}` and reads the existing `official_series` value from inspected ComicInfo metadata. The token is exposed in both frontend insertion lists, while actual rendering and filename safety remain in the shared backend formatter. The Settings example uses representative OfficialSeries sample metadata. Regression coverage exercises the archive preview path with an embedded OfficialSeries element. No schema, metadata-save, default-format, or archive transaction behavior changes. CI verification is pending.
+
+
+## Mobile Rename formatter CI failure investigation, 2026-12-31
+
+The failed mobile Playwright trace showed the formatter dialog opened and its Format input, token controls, and Done button existed. The test then timed out while clicking Done. The screenshot showed the footer action below the visible area after the extra `{officialseries}` token caused the token row to wrap, increasing content height. This was not a backend or rename API failure. Corrected the modal flex layout so its header and footer do not shrink and its content area scrolls. Extended the mobile browser regression to assert the new token is present before closing the dialog. Application CI must pass before merge.
