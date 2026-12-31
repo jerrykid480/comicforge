@@ -710,3 +710,8 @@ PR #558 adds source-aware wording to the successful legacy metadata migration no
 ## Official Series and Official Issue identity fields
 
 OfficialIssue mirrors the established OfficialSeries behavior. It is a ComicForge-owned XML extension, appears under Issue number through the same collapsed pencil and expanded editor pattern, and has the matching copy action from the current Issue number draft. Both extension fields participate in normal save, comparison, pending indicators, and Bulk Edit. Manual Identify and Auto Run prefer OfficialIssue for publication-number searches when populated. The existing ComicVine match-destination preference controls both extensions, preserving standard Series and Number when enabled and placing matched values in the corresponding Official fields. The pinned upstream ComicInfo v2.0 XSD remains unchanged.
+
+
+## Pages workspace automatic double-page detection
+
+**Implementation status: Added on branch `feat/pages-double-page-detection`, awaiting Application CI.** The Pages toolbar now includes **Auto Detect Double Pages**. Clicking it scans archive images in natural order, updates DoublePage plus the computed ImageSize/ImageWidth/ImageHeight attributes for readable images, preserves existing true flags, and reports scanned/skipped totals. It uses a mapped-file POST endpoint, processes one image at a time, applies results to the existing ComicRecord, and relies on the standard save workflow. It does not run during inspection or workspace opening and does not create extracted files or a persistent cache. CBZ/CBR service tests, API coverage, and an end-to-end Pages workflow regression have been added.
