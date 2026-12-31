@@ -828,7 +828,14 @@ test("Auto Run uses configuration and activity panels without duplicating select
 });
 
 test("Auto Run Dry Run proposals share pending changes with Edit and preserve per-comic drafts", async ({ page }) => {
+  const inspected = structuredClone(inspection);
+  inspected.pages = ["001.jpg", "002.jpg"];
+  inspected.metadata.pages = [
+    { image: 0, type: "FrontCover", double_page: true, image_size: 100, image_width: 900, image_height: 1400 },
+    { image: 1, type: "Story", double_page: false, image_size: 200, image_width: 1800, image_height: 1200 },
+  ];
   const state = await launchApp(page, {
+    inspection: inspected,
     secondComic: true,
     autoRunCompleted: true,
     autoRunDryRun: true,
@@ -839,6 +846,7 @@ test("Auto Run Dry Run proposals share pending changes with Edit and preserve pe
       year: "2025",
       genre: "Superhero",
       characters: "Batman, Robin",
+      pages: inspected.metadata.pages,
     },
     autoRunSeriesYear: "2025",
   });
@@ -870,6 +878,16 @@ test("Auto Run Dry Run proposals share pending changes with Edit and preserve pe
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveClass(/metadata-value-replaced/);
+  await page.getByRole("button", { name: "Technical & Pages" }).click();
+  await expect(page.getByText("2 page record(s)", { exact: true })).toBeVisible();
+  const pagesButton = page.getByRole("button", { name: "Open Pages workspace" });
+  await expect(pagesButton).toBeEnabled();
+  await pagesButton.click();
+  const pagesWorkspace = page.locator(".metadata-pages-editor");
+  await expect(pagesWorkspace).toBeVisible();
+  await expect(pagesWorkspace.getByText("2 pages · 1 double-page spread", { exact: true })).toBeVisible();
+  await pagesWorkspace.getByRole("button", { name: "Back to Edit" }).click();
+  await page.getByRole("button", { name: "Issue" }).click();
   await expect(page.getByRole("textbox", { name: "Issue title", exact: true })).toHaveValue("The New Night");
   let proposalToggles = page.getByLabel("Use match");
   await expect(proposalToggles).toHaveCount(3);
