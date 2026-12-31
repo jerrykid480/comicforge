@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const {
   applyComicEdit,
   buildComicSavePayload,
+  reorderComicPages,
   compareComicRecord,
   createComicRecord,
   getComicFieldStatus,
@@ -35,6 +36,31 @@ test("inspection creates one record with immutable baseline and mutable current 
   assert.deepEqual(record.originalMetadata, { series: "Batman", year: "2024" });
   assert.deepEqual(record.metadata, { series: "Batman", year: "2024" });
   assert.equal(compareComicRecord(record, [{ field: "series" }, { field: "year" }]).hasPendingChanges, false);
+});
+
+test("inspection-generated default Pages are the clean ComicRecord baseline", () => {
+  const pages = [
+    { image: 0, type: "FrontCover", double_page: false, image_size: 0, image_width: -1, image_height: -1 },
+    { image: 1, type: "Story", double_page: false, image_size: 0, image_width: -1, image_height: -1 },
+  ];
+  const record = createComicRecord("/comics/sample.cbz", inspection({ series: "Batman", pages }), "comic-pages");
+  assert.deepEqual(record.metadata.pages, pages);
+  assert.deepEqual(record.originalMetadata.pages, pages);
+  assert.equal(compareComicRecord(record, [{ field: "series" }]).pagesChanged, false);
+  assert.equal(compareComicRecord(record, [{ field: "series" }]).hasPendingChanges, false);
+});
+
+test("page reordering changes display order without changing archive image identity", () => {
+  const pages = [
+    { image: 2, type: "FrontCover" },
+    { image: 0, type: "Story" },
+    { image: 1, type: "Story" },
+  ];
+  const reordered = reorderComicPages(pages, 1, 0);
+  assert.deepEqual(reordered.map((page) => page.image), [1, 2, 0]);
+  assert.deepEqual(reordered.map((page) => page.type), ["FrontCover", "Story", "Story"]);
+  assert.deepEqual(pages.map((page) => page.image), [2, 0, 1]);
+  assert.equal(reorderComicPages(pages, 99, 1), pages);
 });
 
 test("record IDs work when crypto.randomUUID is unavailable", () => {

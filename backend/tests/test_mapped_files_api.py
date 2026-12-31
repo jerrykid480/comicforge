@@ -367,7 +367,7 @@ def test_save_verifies_canonical_pages_with_blank_type_and_empty_optional_attrib
     assert response.status_code == 200
     assert response.json()["inspection"]["metadata"]["pages"] == [
         {
-            "image": 0, "type": "Story", "double_page": False,
+            "image": 0, "type": "FrontCover", "double_page": False,
             "image_size": 0, "image_width": -1, "image_height": -1,
         },
         {

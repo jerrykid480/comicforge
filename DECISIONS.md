@@ -371,11 +371,18 @@ The final path-locator audit confirmed that remaining archive paths are used onl
 When recovery inspects comics for a saved Auto Run job, the restored ComicRecords must be available to the shared record-ID edit action before any saved Dry Run proposals are replayed. React state scheduling alone is not a synchronization boundary. Keep a synchronous reference to the current inspection results, update it before scheduling the restore state update, and use it for record lookup. Do not add a second metadata store or delay proposal application with timers.
 
 
-## Pages tab: optional Page-tag management, 2026-12-30
+## Pages workspace: ComicTagger-compatible page management, 2026-12-30
 
-Users must not be required to manage ComicInfo Page tags during normal editing. This is an existing product behavior: the page-level fields section in Technical & Pages is collapsed by default, and the user can ignore it. Existing Page records can be viewed and edited when the section is expanded. Archive image listings are separate from ComicInfo Page metadata and must not be used to fabricate Page records.
+**Supersedes the earlier decision that archive image names must never create ComicInfo Page records.** Users are not required to manage Page tags during normal metadata editing. Page management is an optional dedicated workspace opened from Technical & Pages and closed with the top Back to Edit control.
 
-Preserve the existing collapsed-by-default layout and the simple workflow for users who do not use Page tags. Any future UI enhancement may improve optional editing, including add/remove support, but must not turn Page management into a required task or add unnecessary thumbnails and clutter. This is follow-up planning, not authorization to change the UI now. Wait until current-app testing and any immediate fixes are complete.
+The workspace follows ComicTagger's Page List Editor behavior: display the full Page list, reorder it by dragging rows or using up/down controls, and edit Type, DoublePage, and Bookmark. It uses placeholder previews for now. Inspection automatically builds the default Page list from naturally sorted archive image entries, preserves existing Page records in archive-image order, appends records for missing archive images, and marks the first displayed page FrontCover only when no existing FrontCover is present. If a partial reordered list causes a default display-index collision, the new record uses the next unused display index. Generated Pages are part of the inspected ComicRecord baseline, not an inspection-time edit.
+
+**Data and UI boundaries:**
+- ComicInfo Page element order identifies archive-image order. The Image attribute is display order. The workspace displays rows sorted by Image and reassigns Image values when reordered, while keeping the Page records in their original archive-image order.
+- Use archive directory records only. Do not extract page image payloads or generate thumbnails.
+- Do not add manual Page creation/removal controls, a manual image-index editor, or editable ImageSize/ImageWidth/ImageHeight fields.
+- Do not add a separate Pages save action. All edits use the existing ComicRecord and complete metadata save pipeline.
+- Page management remains optional and must not become a prerequisite for ordinary metadata editing.
 
 ## Shared ComicRecord comparison, 2026-12-30
 

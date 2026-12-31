@@ -189,6 +189,36 @@ export function compareComicRecord(
   };
 }
 
+export function reorderComicPages<T extends { image: number }>(
+  pages: T[],
+  sourceArchiveIndex: number,
+  targetArchiveIndex: number,
+): T[] {
+  if (
+    !Number.isInteger(sourceArchiveIndex) || !Number.isInteger(targetArchiveIndex)
+    || sourceArchiveIndex < 0 || targetArchiveIndex < 0
+    || sourceArchiveIndex >= pages.length || targetArchiveIndex >= pages.length
+    || sourceArchiveIndex === targetArchiveIndex
+  ) return pages;
+
+  const displayOrder = pages
+    .map((page, archiveIndex) => ({ archiveIndex, displayIndex: page.image }))
+    .sort((left, right) => left.displayIndex - right.displayIndex);
+  const fromIndex = displayOrder.findIndex((item) => item.archiveIndex === sourceArchiveIndex);
+  const targetIndex = displayOrder.findIndex((item) => item.archiveIndex === targetArchiveIndex);
+  if (fromIndex < 0 || targetIndex < 0) return pages;
+
+  const nextOrder = [...displayOrder];
+  const [moved] = nextOrder.splice(fromIndex, 1);
+  nextOrder.splice(targetIndex, 0, moved);
+
+  const next = [...pages];
+  nextOrder.forEach((item, displayIndex) => {
+    next[item.archiveIndex] = { ...next[item.archiveIndex], image: displayIndex };
+  });
+  return next;
+}
+
 export function buildComicSavePayload(
   record: ComicRecord,
   fields: Array<{ field: string; read_only_extension?: boolean }>,

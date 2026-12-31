@@ -644,11 +644,15 @@ The per-comic record and shared workspace actions are implemented in merged PR #
 **Verification status:** The existing browser test covers ordinary Dry Run proposal application and editor indicators. A dedicated recovered-job browser regression remains to be added; do not treat the recovery path as independently test-verified until that coverage and CI pass.
 
 
-## Pages tab behavior and follow-up plan, 2026-12-30
+## ComicTagger-compatible Pages workspace, 2026-12-30
 
-**Current behavior:** Page-tag management is not required during normal editing. The Technical & Pages tab keeps page-level fields collapsed by default. Existing ComicInfo Page records can be viewed and edited when expanded. When Page records are absent, archive image names do not create them, and unrelated metadata saves do not fabricate them.
+**Implementation status:** Implemented and verified in PR #562. Application CI run #52899012790 completed successfully, including repository integrity, backend tests, frontend build/unit/browser workflows, full-stack browser integration, branding and Compose validation, Docker build, and Docker smoke test.
 
-**Planning status:** Preserve the existing behavior. A future, separately scoped Pages UI pass may improve optional editing, including add/remove support, while retaining the collapsed-by-default layout and avoiding thumbnails or unnecessary metadata clutter. No Pages UI implementation is currently in progress or required for the no-required-management principle. Defer further Pages work until the user tests the current application and immediate issues are ruled out.
+The Technical & Pages tab opens a dedicated workspace with horizontal page rows, placeholder previews, inline Type, Bookmark, and DoublePage controls, drag-and-drop reordering, and up/down controls. The top Back to Edit control returns to the regular editor. There is no bottom navigation action and no separate Pages save operation.
+
+Inspection now builds the default Page list from naturally sorted archive image entries, preserving existing Page records in archive-image order while appending defaults for missing archive images. If no FrontCover exists, the first displayed page receives that type. Only archive directory metadata is read; page image payloads are not extracted. The resulting Pages list is initialized as both current and original ComicRecord metadata to avoid inspection-only pending changes. Page rows are displayed by their Image value, which represents display order; the underlying Page record order retains archive-image identity. A default display-index collision is resolved with the next unused index to preserve unique Image values.
+
+No add/remove controls, editable image index, image dimensions, or actual page thumbnails are included.
 
 ## Shared ComicRecord comparison, implemented, 2026-12-30
 

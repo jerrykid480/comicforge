@@ -1151,7 +1151,7 @@ Pending metadata changes are held in the parent app state keyed by comic path. T
 
 The backend save service, archive transaction, serializer, and verifier from PRs #530 and #531 were retained. No backend session store, database table, or second save service was introduced. The complete implementation review and final verification are recorded below and in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`.
 
-**Pages correctness finding resolved:** Missing ComicInfo Pages remain absent. Archive image names are retained only for archive UI behavior and never become ComicInfo Page records. Existing page lists are replaced as a whole, and explicit clearing remains empty.
+**Pages behavior updated by the approved ComicTagger-compatible workspace scope:** Inspection now generates default Page records from naturally sorted archive image entries, preserving existing records in archive-image order while appending defaults for missing archive images. The first displayed page becomes FrontCover only when no existing FrontCover is present. A default record whose initial display index conflicts with an existing Page receives the next unused display index so canonical Image indexes remain unique. This is metadata-list construction from archive directory entries only, not page image extraction. The canonical ComicRecord initializes its current and original Pages from the same inspected list, so the generated defaults do not create pending changes. User edits still replace the complete Pages list, and explicit clearing remains empty.
 
 **Removal requirement satisfied:** `pendingMetadataChanges`, `PendingMetadataDraft`, MetadataEditor draft synchronization, duplicate complete-payload builders, and duplicate frontend Pages normalization were removed. Identify match context and archive page-name storage remain only for their separate non-metadata responsibilities.
 
@@ -1168,10 +1168,12 @@ The backend save service, archive transaction, serializer, and verifier from PRs
 **Correction:**
 - One backend `normalize_comicinfo_pages()` function validates and canonicalizes the complete page list. XML inspection, serialization, and expected post-write verification use the same representation.
 - Type whitespace is collapsed before validation and serialization. The canonical record applies the XSD defaults (Story, false, 0, and -1 dimensions), while the serializer omits default-valued attributes. Empty/whitespace-only Key and Bookmark values are omitted. False and zero remain semantically preserved.
-- The frontend no longer creates page records from archive image names or re-normalizes page metadata. An absent Pages element remains absent, and an unrelated save sends null rather than an empty or fabricated list.
+- The frontend retains the inspected complete Page list without a second semantic normalizer. Page element order retains archive-image identity; the Image attribute represents display order. The Pages workspace sorts rows by Image and updates those values on reorder, while editing Type, DoublePage, and Bookmark through the shared ComicRecord.
 - Archive image names remain available for archive UI behavior.
 
-**Regression coverage added:** backend unit tests for canonical page normalization and reading, an API save test for empty Type and canonical Type/optional attributes, and a browser workflow proving absent Pages remain absent and save as null. The actual CI run and complete diff review remain pending.
+**Original regression coverage:** backend unit tests for canonical page normalization and reading, an API save test for empty Type and canonical Type/optional attributes, and a browser workflow proving absent Pages were not fabricated under the earlier decision. That absent-Pages expectation is superseded by the approved ComicTagger-compatible default Page-list behavior. The current Pages workspace PR adds inspection-default, display-order, cover-index, and save-pipeline regression coverage.
+
+**Final verification:** Application CI run #52899012790 passed. This includes repository integrity, backend tests, frontend build and unit tests, browser workflow regression tests, the full-stack browser integration test, branding and Compose validation, Docker build, and Docker smoke test.
 
 
 ## Phase 1 Pages CI failure review

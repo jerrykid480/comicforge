@@ -90,16 +90,15 @@ Scalar rules:
 - Distinguish missing/unspecified values from explicit user clearing where the record/update contract needs that distinction.
 
 Pages rules:
-- Pages are a complete list value, not a list to merge or infer.
-- If inspection has no page metadata, represent that absence as `null`/absent in the canonical record. Saving must not create Page records from archive image names.
-- If inspection has page records, retain and normalize those records.
-- If a user explicitly edits or clears Pages, the current record holds the resulting complete list, including an explicitly empty list when that is the intended state.
-- Replacing Pages replaces the whole list. Never merge old page entries into a new list.
+- Pages are a complete list value. Replacing Pages replaces the whole list; never merge old page entries into a new list.
+- Inspection builds the ComicTagger-compatible default Page list from naturally sorted archive image entries. Existing Page records remain in archive-image order; missing archive image records are appended in that order. If no existing FrontCover is present, the first displayed page is marked FrontCover. A default record whose initial display index conflicts with an existing Page receives the next unused display index so canonical Image indexes remain unique.
+- The generated list is stored in the canonical ComicRecord as both current and original metadata, so inspection alone does not create a pending edit. Archive directory records are sufficient; inspection does not extract page image payloads or generate thumbnails.
+- ComicInfo Page element order identifies archive-image order. Each Page's unique non-negative integer Image value is its display order. The frontend displays rows sorted by Image and changes Image values when reordered, without moving the underlying Page records.
+- A user edit replaces the complete Pages list. An explicitly empty list remains distinct from an absent/unmodified list under the existing save contract.
 - Do not force PageCount to equal the number of Pages.
-- Normalize page records once in the backend canonicalizer: unique non-negative integer Image index; canonical Type tokens from the pinned XSD; preserve meaningful optional DoublePage and image dimensions/size, including false and zero; omit empty optional Key and Bookmark attributes; canonicalize whitespace in Type before validation. Inspection, serialization, and post-write verification use this canonical representation. The frontend retains the inspected page list without a second semantic normalizer.
+- Normalize page records once in the backend canonicalizer: unique non-negative integer Image display index; canonical Type tokens from the pinned XSD; preserve meaningful optional DoublePage and image dimensions/size, including false and zero; omit empty optional Key and Bookmark attributes; canonicalize whitespace in Type before validation. Inspection, serialization, and post-write verification use this canonical representation. The frontend retains the inspected page list without a second semantic normalizer.
 - Respect the pinned XSD defaults when comparing parsed XML and canonical records: Type=Story, DoublePage=false, ImageSize=0, Key/Bookmark empty, and ImageWidth/ImageHeight=-1. The canonical record includes the semantic defaults (except blank Key/Bookmark, which remain omitted); the serializer may omit attributes whose omission has the same schema-defined meaning. Serializer and verifier must use the same canonical representation.
-- Archive page names remain available for archive navigation, cover selection, and previews. They are not a source from which ComicInfo page metadata is fabricated.
-- Keep the XSD-pinned behavior, including the distinction between the v2.0 `Deleted` token and documentation prose that may say “Delete”.
+- Keep the XSD-pinned behavior, including the distinction between the v2.0 Deleted token and documentation prose that may say Delete.
 
 ## 6. Shared edit action
 

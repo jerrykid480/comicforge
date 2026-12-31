@@ -60,6 +60,56 @@ def _is_regular_file(entry: object) -> bool:
     return is_archive_regular_file(entry)
 
 
+def _apply_default_page_list(
+    metadata: dict[str, object] | None,
+    image_count: int,
+) -> dict[str, object] | None:
+    """Build ComicTagger-style Page records from archive image entries.
+
+    ComicInfo Page element order identifies archive image order. The Image
+    attribute is display order. Existing records therefore stay in their XML
+    order, and missing archive-image records are appended in archive order.
+    This reads archive directory records only, never image payloads.
+    """
+    if image_count <= 0:
+        return metadata
+
+    result = dict(metadata or {})
+    raw_pages = result.get("pages")
+    pages = [dict(page) for page in raw_pages if isinstance(page, dict)] if isinstance(raw_pages, list) else []
+    # ComicInfo Page element order maps to archive image order. The Image
+    # attribute is the display order, so never use it to match an existing
+    # record to an archive entry.
+    used_display_indexes = {
+        page["image"]
+        for page in pages
+        if isinstance(page.get("image"), int) and not isinstance(page.get("image"), bool)
+    }
+    for archive_index in range(len(pages), image_count):
+        display_index = archive_index
+        while display_index in used_display_indexes:
+            display_index += 1
+        pages.append({
+            "image": display_index,
+            "type": "Story",
+            "double_page": False,
+            "image_size": 0,
+            "image_width": -1,
+            "image_height": -1,
+        })
+        used_display_indexes.add(display_index)
+
+    if pages and not any(
+        "FrontCover" in str(page.get("type") or "").split()
+        for page in pages
+    ):
+        first_display_page = min(range(len(pages)), key=lambda index: pages[index]["image"])
+        pages[first_display_page] = {**pages[first_display_page], "type": "FrontCover"}
+
+    result["pages"] = pages
+    return result
+
+
 def _inspection_result(
     source_name: str,
     archive_type: str,
@@ -129,6 +179,7 @@ def _inspection_result(
         filename_derived_fields = list(filename_metadata) if metadata else []
 
     metadata_source = "ComicInfo.xml" if comicinfo_matches else "Filename" if metadata else None
+    metadata = _apply_default_page_list(metadata, len(image_names))
 
     return {
         "filename": archive_member_path(source_name).name,
@@ -206,15 +257,13 @@ def _cover_member_order(
     preferred: list[str] = []
     pages = metadata.get("pages") if isinstance(metadata, dict) else None
     if isinstance(pages, list):
-        for page in pages:
+        # ComicInfo Page element order identifies the archive image. The
+        # Image attribute is the page's display index, not its archive index.
+        for archive_index, page in enumerate(pages):
             if not isinstance(page, dict) or str(page.get("type") or "").casefold() != "frontcover":
                 continue
-            try:
-                image_index = int(page.get("image"))
-            except (TypeError, ValueError):
-                continue
-            if 0 <= image_index < len(natural_names):
-                preferred.append(natural_names[image_index])
+            if archive_index < len(natural_names):
+                preferred.append(natural_names[archive_index])
     for name in natural_names:
         stem = archive_member_path(name).stem.casefold().replace(" ", "").replace("-", "").replace("_", "")
         if stem in {"cover", "frontcover"}:

@@ -493,11 +493,15 @@ All phases 0 through 6 are complete. The final source review confirmed that arch
 **Regression coverage:** Exercise record creation with `randomUUID` absent but `getRandomValues` available, and with the Web Crypto API unavailable. Verify IDs are valid and distinct. The fix does not alter file or directory browsing behavior.
 
 
-## Pages tab behavior and future UI direction, 2026-12-30
+## ComicTagger-compatible Pages workspace, 2026-12-30
 
-The current Technical & Pages tab already makes Page-tag management optional: page-level fields are collapsed by default, existing Page records can be viewed and edited when expanded, and normal metadata editing does not require users to touch them. This is existing behavior to preserve, not a new implementation task.
+**Approved implementation scope:** Replace the collapsed page-field list in Technical & Pages with a dedicated Pages workspace that takes over the editor area and returns through one Back to Edit control at the top. Display one horizontal row per page with a placeholder preview, inline Type, Bookmark, and DoublePage controls, drag reordering, and up/down controls at the right. The normal ComicInfo save pipeline remains authoritative; there is no separate Pages save action or bottom navigation action.
 
-Future Pages UI work is deferred until current-app testing is complete and immediate issues are addressed. The agreed direction is to keep the current tab layout and collapsed-by-default section, retain an optional workflow for users who choose to edit Page records, consider add/remove support as part of that optional workflow, and avoid unnecessary thumbnails or metadata clutter. The technical absent/empty/complete-list Pages rules remain unchanged.
+**Inspection behavior:** Match ComicTagger's automatic default Page-list creation using naturally sorted archive image entries. Preserve existing Page records in archive-image order, append defaults for missing archive images, and assign FrontCover to the first displayed page only when no existing FrontCover is present. The generated list is part of the inspected ComicRecord baseline, so inspection alone does not create pending edits. This reads archive directory records only and does not extract page image data.
+
+**Boundaries:** No actual page thumbnails, image extraction, add/remove Page controls, manual image-index editor, or editable ImageSize/ImageWidth/ImageHeight fields. ComicInfo Page element order identifies archive-image order; the Image attribute is display order. The UI lists pages by Image, and reordering updates Image values without moving their archive-image records. If a partial reordered list causes a default display-index collision, the new record receives the next unused index to preserve the canonical unique-Image rule.
+
+**Verification:** Application CI run #52899012790 passed repository integrity, backend tests, frontend build/unit/browser tests, full-stack browser integration, branding and Compose validation, Docker build, and Docker smoke test.
 
 ## Shared ComicRecord comparison
 

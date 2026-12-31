@@ -504,24 +504,35 @@ async function launchApp(page, options = {}) {
 }
 
 
-test("Edit does not fabricate ComicInfo Pages from archive image names", async ({ page }) => {
-  const inspectionWithoutPageMetadata = structuredClone(inspection);
-  delete inspectionWithoutPageMetadata.metadata.pages;
-  inspectionWithoutPageMetadata.pages = ["001.jpg"];
+test("Pages workspace edits display order and page fields through the shared ComicRecord", async ({ page }) => {
+  const inspected = structuredClone(inspection);
+  inspected.pages = ["001.jpg", "002.jpg"];
+  inspected.metadata.pages = [
+    { image: 0, type: "FrontCover", double_page: false, image_size: 0, image_width: -1, image_height: -1 },
+    { image: 1, type: "Story", double_page: false, image_size: 0, image_width: -1, image_height: -1 },
+  ];
 
-  const state = await launchApp(page, { inspection: inspectionWithoutPageMetadata });
+  const state = await launchApp(page, { inspection: inspected });
   await openComic(page);
   await page.getByRole("button", { name: "Technical & Pages" }).click();
 
-  await expect(page.getByText("1 archive image(s)", { exact: true })).toBeVisible();
-  await expect(page.getByText(
-    "Page-level ComicInfo entries are not currently present. Page thumbnails and archive image ordering will be added in a later pass.",
-    { exact: true },
-  )).toBeVisible();
-  await expect(page.locator(".metadata-page-details")).toHaveCount(0);
+  await expect(page.getByText("2 page record(s)", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Open Pages workspace" }).click();
+  const workspace = page.locator(".metadata-pages-editor");
+  await expect(workspace).toBeVisible();
+  await expect(workspace.getByRole("button", { name: "Back to Edit" })).toHaveCount(1);
+  await expect(workspace.getByText("Archive image 1")).toBeVisible();
+  await expect(workspace.getByText("Archive image 2")).toBeVisible();
+  await expect(workspace.getByText("Preview").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Issue" }).click();
-  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
+  await workspace.getByRole("button", { name: "Move page 1 down" }).click();
+  await expect(workspace.locator(".metadata-pages-row").first()).toContainText("Archive image 2");
+  await workspace.getByLabel("Type for page 1").selectOption("Advertisement");
+  await workspace.getByLabel("Bookmark for page 1").fill("Midpoint");
+  await workspace.getByLabel("Double page for page 1").check();
+
+  await workspace.getByRole("button", { name: "Back to Edit" }).click();
+  await expect(page.getByRole("button", { name: "Issue" })).toBeVisible();
   await clickWorkspaceOption(page, "Save");
   await expect.poll(() => state.requests.filter((request) =>
     request.method === "POST" && request.pathname === "/api/comics/save-metadata"
@@ -530,7 +541,12 @@ test("Edit does not fabricate ComicInfo Pages from archive image names", async (
   const saveRequest = state.requests.find((request) =>
     request.method === "POST" && request.pathname === "/api/comics/save-metadata"
   );
-  expect(saveRequest.body.updates.pages).toBeNull();
+  expect(saveRequest.body.updates.pages.map((item) => item.image)).toEqual([1, 0]);
+  expect(saveRequest.body.updates.pages[1]).toMatchObject({
+    type: "Advertisement",
+    bookmark: "Midpoint",
+    double_page: true,
+  });
 });
 
 
