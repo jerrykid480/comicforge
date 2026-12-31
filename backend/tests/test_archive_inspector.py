@@ -392,7 +392,13 @@ def test_schema_status_is_unknown_when_comicinfo_is_absent() -> None:
     result = inspect_cbz(make_cbz({"001.jpg": b"page"}))
     assert result["metadata_source"] == "Filename"
     assert result["metadata_schema_valid"] is None
-    assert result["metadata"] == {"series": "uploaded"}
+    assert result["metadata"] == {
+        "series": "uploaded",
+        "pages": [{
+            "image": 0, "type": "FrontCover", "double_page": False,
+            "image_size": 0, "image_width": -1, "image_height": -1,
+        }],
+    }
 
 
 

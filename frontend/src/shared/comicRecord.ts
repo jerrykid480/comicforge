@@ -191,21 +191,21 @@ export function compareComicRecord(
 
 export function reorderComicPages<T extends { image: number }>(
   pages: T[],
-  sourceImage: number,
-  targetImage: number,
+  sourceArchiveIndex: number,
+  targetArchiveIndex: number,
 ): T[] {
   if (
-    !Number.isInteger(sourceImage) || !Number.isInteger(targetImage)
-    || sourceImage < 0 || targetImage < 0
-    || sourceImage >= pages.length || targetImage >= pages.length
-    || sourceImage === targetImage
+    !Number.isInteger(sourceArchiveIndex) || !Number.isInteger(targetArchiveIndex)
+    || sourceArchiveIndex < 0 || targetArchiveIndex < 0
+    || sourceArchiveIndex >= pages.length || targetArchiveIndex >= pages.length
+    || sourceArchiveIndex === targetArchiveIndex
   ) return pages;
 
   const displayOrder = pages
     .map((page, archiveIndex) => ({ archiveIndex, displayIndex: page.image }))
     .sort((left, right) => left.displayIndex - right.displayIndex);
-  const fromIndex = displayOrder.findIndex((item) => item.archiveIndex === sourceImage);
-  const targetIndex = displayOrder.findIndex((item) => item.archiveIndex === targetImage);
+  const fromIndex = displayOrder.findIndex((item) => item.archiveIndex === sourceArchiveIndex);
+  const targetIndex = displayOrder.findIndex((item) => item.archiveIndex === targetArchiveIndex);
   if (fromIndex < 0 || targetIndex < 0) return pages;
 
   const nextOrder = [...displayOrder];

@@ -499,7 +499,7 @@ All phases 0 through 6 are complete. The final source review confirmed that arch
 
 **Inspection behavior:** Match ComicTagger's automatic default Page-list creation using naturally sorted archive image entries. Preserve existing Page records in archive-image order, append defaults for missing archive images, and assign FrontCover to the first displayed page only when no existing FrontCover is present. The generated list is part of the inspected ComicRecord baseline, so inspection alone does not create pending edits. This reads archive directory records only and does not extract page image data.
 
-**Boundaries:** No actual page thumbnails, image extraction, add/remove Page controls, manual image-index editor, or editable ImageSize/ImageWidth/ImageHeight fields. ComicInfo Page element order identifies archive-image order; the Image attribute is display order. The UI lists pages by Image, and reordering updates Image values without moving their archive-image records.
+**Boundaries:** No actual page thumbnails, image extraction, add/remove Page controls, manual image-index editor, or editable ImageSize/ImageWidth/ImageHeight fields. ComicInfo Page element order identifies archive-image order; the Image attribute is display order. The UI lists pages by Image, and reordering updates Image values without moving their archive-image records. If a partial reordered list causes a default display-index collision, the new record receives the next unused index to preserve the canonical unique-Image rule.
 
 ## Shared ComicRecord comparison
 

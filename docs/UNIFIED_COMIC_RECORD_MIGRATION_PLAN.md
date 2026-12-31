@@ -91,7 +91,7 @@ Scalar rules:
 
 Pages rules:
 - Pages are a complete list value. Replacing Pages replaces the whole list; never merge old page entries into a new list.
-- Inspection builds the ComicTagger-compatible default Page list from naturally sorted archive image entries. Existing Page records remain in archive-image order; missing archive image records are appended in that order. If no existing FrontCover is present, the first displayed page is marked FrontCover.
+- Inspection builds the ComicTagger-compatible default Page list from naturally sorted archive image entries. Existing Page records remain in archive-image order; missing archive image records are appended in that order. If no existing FrontCover is present, the first displayed page is marked FrontCover. A default record whose initial display index conflicts with an existing Page receives the next unused display index so canonical Image indexes remain unique.
 - The generated list is stored in the canonical ComicRecord as both current and original metadata, so inspection alone does not create a pending edit. Archive directory records are sufficient; inspection does not extract page image payloads or generate thumbnails.
 - ComicInfo Page element order identifies archive-image order. Each Page's unique non-negative integer Image value is its display order. The frontend displays rows sorted by Image and changes Image values when reordered, without moving the underlying Page records.
 - A user edit replaces the complete Pages list. An explicitly empty list remains distinct from an absent/unmodified list under the existing save contract.
