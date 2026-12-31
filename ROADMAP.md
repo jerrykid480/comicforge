@@ -1,3 +1,7 @@
+## Mobile Rename formatter layout regression, 2026-12-31
+
+**Fix included in the OfficialSeries rename follow-up PR, pending CI verification.** On narrow mobile layouts, the additional filename token can increase the formatter content height and push the Done action outside the visible modal area. Keep the header/footer fixed within the modal and make the content region scrollable. Retain browser coverage for opening and closing the formatter at mobile width.
+
 ## OfficialSeries filename token, 2026-12-31
 
 **Implemented in the current follow-up PR, pending CI verification.** Add `{officialseries}` as an optional filename field sourced from the saved `OfficialSeries` ComicInfo extension. Expose it in both Settings and the per-rename formatter, and keep formatting, cleanup, validation, preview, and apply in the existing backend pipeline. The default rename format and all existing tokens remain unchanged.
