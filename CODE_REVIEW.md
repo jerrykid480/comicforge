@@ -1171,7 +1171,7 @@ The backend save service, archive transaction, serializer, and verifier from PRs
 - The frontend retains the inspected complete Page list without a second semantic normalizer. Page element order retains archive-image identity; the Image attribute represents display order. The Pages workspace sorts rows by Image and updates those values on reorder, while editing Type, DoublePage, and Bookmark through the shared ComicRecord.
 - Archive image names remain available for archive UI behavior.
 
-**Regression coverage added:** backend unit tests for canonical page normalization and reading, an API save test for empty Type and canonical Type/optional attributes, and a browser workflow proving absent Pages remain absent and save as null. The actual CI run and complete diff review remain pending.
+**Original regression coverage:** backend unit tests for canonical page normalization and reading, an API save test for empty Type and canonical Type/optional attributes, and a browser workflow proving absent Pages were not fabricated under the earlier decision. That absent-Pages expectation is superseded by the approved ComicTagger-compatible default Page-list behavior. The current Pages workspace PR adds inspection-default, display-order, cover-index, and save-pipeline regression coverage.
 
 
 ## Phase 1 Pages CI failure review

@@ -222,6 +222,12 @@ def test_inspects_cbr_pages_and_comicinfo(monkeypatch) -> None:
     assert result["cover_entry"] == "pages/2.jpg"
     assert result["metadata"]["series"] == "Batman"
     assert result["metadata"]["year"] == "2025"
+    assert result["metadata"]["pages"] == [
+        {"image": 0, "type": "FrontCover", "double_page": False,
+         "image_size": 0, "image_width": -1, "image_height": -1},
+        {"image": 1, "type": "Story", "double_page": False,
+         "image_size": 0, "image_width": -1, "image_height": -1},
+    ]
 
 
 def test_rejects_password_protected_cbr_comicinfo(monkeypatch) -> None:
