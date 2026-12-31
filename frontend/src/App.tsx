@@ -2782,6 +2782,9 @@ function AppContent() {
           onDryRunChanges={(path, proposedUpdates, seriesYear) => {
             const metadata: Record<string, unknown> = {};
             for (const [field, value] of Object.entries(proposedUpdates)) {
+              // Auto Run returns the complete writer input, including the
+              // structured Page list. Page records are not editable proposals.
+              if (field === "pages") continue;
               const text = value == null ? "" : String(value);
               if (text.trim()) metadata[field] = text;
             }
