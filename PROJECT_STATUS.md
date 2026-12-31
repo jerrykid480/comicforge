@@ -725,3 +725,8 @@ OfficialIssue mirrors the established OfficialSeries behavior. It is a ComicForg
 ## Pages workspace double-page count feedback
 
 The Pages header now shows the current count of `double_page: true` records from the ComicRecord. The Auto Detect result reports only newly detected spreads, not the total number of scanned candidates. Existing true flags remain preserved. This is a presentation-only correction and does not change comparison, ComicRecord, or save behavior. A browser regression covers an already-marked page that is also detected and a second page newly detected.
+
+
+## Pages workspace header summary, 2026-12-31
+
+The Pages header shows only the ComicRecord page count and current DoublePage count, for example `221 pages · 4 double-page spreads`. Do not show archive-image count because it duplicates the page count. After Auto Detect, show a concise separate result such as `Auto Detect: 2 new`; during scanning show `Auto Detect: scanning...`. Preserve skipped-image feedback when applicable. This is presentation-only and does not change detection, ComicRecord ownership, comparison, or saving.
