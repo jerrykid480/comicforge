@@ -435,7 +435,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
       if (changed) onEdit({ pages: nextPages });
       const skippedCount = Number.isInteger(result.skipped_count) ? result.skipped_count : 0;
-      const scannedCount = Number.isInteger(result.scanned_count) ? result.scanned_count : scannedPages.length;
       setDoublePageDetectionStatus(
         `Auto Detect: ${newlyDetectedCount} new${skippedCount ? ` · ${skippedCount} images skipped` : ""}`,
       );
