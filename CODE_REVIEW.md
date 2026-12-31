@@ -1288,3 +1288,8 @@ All migration phases are complete and merged. The final post-merge Application C
 **Scope boundary:** No comparison logic, ComicRecord ownership, save behavior, API contract, or detection algorithm was changed.
 
 **Regression coverage:** The Pages browser workflow starts with one already-marked page and returns a positive detection for that same page plus a second newly detected page. It asserts the initial marked count is one and the detection result reports exactly one newly detected spread.
+
+
+## Pages workspace header summary, 2026-12-31
+
+The Pages header shows only the ComicRecord page count and current DoublePage count, for example `221 pages · 4 double-page spreads`. Do not show archive-image count because it duplicates the page count. After Auto Detect, show a concise separate result such as `Auto Detect: 2 new`; during scanning show `Auto Detect: scanning...`. Preserve skipped-image feedback when applicable. This is presentation-only and does not change detection, ComicRecord ownership, comparison, or saving.
