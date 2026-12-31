@@ -701,3 +701,8 @@ The mapped file picker now displays an animated, accessible activity indicator i
 ## Legacy metadata migration source notice
 
 PR #558 adds source-aware wording to the successful legacy metadata migration notice. CI verification is pending. The notice identifies the source format or formats. When MetronInfo is one of the sources, the notice additionally states that the MetronInfo file was retained in the archive. Backend migration results expose a dedicated ordered `source_formats` list, separate from `removed_formats`; this preserves the distinction between imported and removed formats. Regression coverage includes individual formats, mixed sources, MetronInfo retention, and non-MetronInfo wording.
+
+
+## Official Series and Official Issue identity fields
+
+OfficialIssue mirrors the established OfficialSeries behavior. It is a ComicForge-owned XML extension, appears under Issue number through the same collapsed pencil and expanded editor pattern, and has the matching copy action from the current Issue number draft. Both extension fields participate in normal save, comparison, pending indicators, and Bulk Edit. Manual Identify and Auto Run prefer OfficialIssue for publication-number searches when populated. The existing ComicVine match-destination preference controls both extensions, preserving standard Series and Number when enabled and placing matched values in the corresponding Official fields. The pinned upstream ComicInfo v2.0 XSD remains unchanged.

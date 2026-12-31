@@ -87,12 +87,12 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     def fake_search_volume_issues(request):
         issue_requests.append(request)
         return {
-        "candidates": [{
+            "candidates": [{
             "issue": issue,
             "cover_verification": {"status": "unavailable"},
             "evidence": [],
-        }],
-        "pagination_complete": True,
+            }],
+            "pagination_complete": True,
         }
     monkeypatch.setattr(processor, "search_volume_issues", fake_search_volume_issues)
     monkeypatch.setattr(processor, "get_issue_metadata", lambda _request: {
