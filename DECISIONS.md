@@ -471,3 +471,12 @@ The Pages header shows only the ComicRecord page count and current DoublePage co
 ## Auto Run Dry Run preserves Page records, 2026-12-31
 
 Auto Run returns a complete proposed writer payload, which includes the structured `pages` list from the ComicRecord. The frontend excludes `pages` from editable Dry Run proposals because Page records are not scalar ComicVine metadata fields. Applying a Dry Run proposal preserves `ComicRecord.metadata.pages` as an array. Normal Auto Run explicitly copies the baseline Page list into its complete save payload. Regression coverage verifies the Dry Run Pages workspace remains enabled and that a normal Auto Run save payload preserves existing Page records and their `DoublePage` flags.
+
+
+## Backend dependency management
+
+- `backend/pyproject.toml` is the sole source of runtime and development dependency declarations.
+- Python 3.15 is the minimum supported backend version, matching the existing Docker image and CI runtime. Do not lower this without explicit owner approval and a compatibility review.
+- Commit one universal `backend/uv.lock` and use pinned uv 0.10.0 for both Docker production installs and CI development installs. Both paths must use locked synchronization.
+- Production installs omit the `dev` extra; CI includes it. Do not maintain a second `requirements.txt` dependency list.
+- Dependency updates change `pyproject.toml` and regenerate `uv.lock` together. Do not hand-edit the lockfile.
