@@ -1,7 +1,7 @@
 # ComicForge Roadmap
 
-**Baseline:** `main` at `bac26d7177ce276ae19f222e6e1297606ee8a04e`, verified 2026-12-31.
-**Current approved implementation queue:** None recorded.
+**Verified main baseline:** `cc88f05c9eb918fcbcce9e672dbf081bfdad98ec`, 2026-12-31.
+**Current approved implementation queue:** PR #571, backend dependency locking, pending final CI verification.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
 
@@ -23,7 +23,11 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 - **PR #537 and follow-ups:** Completed the unified ComicRecord metadata lifecycle and shared comparison.
 - **PR #515 and related redesign work:** Completed the production workspace/navigation redesign.
 
-All listed work is merged. Current Application CI runs #52949322275 and #52947607084 passed all jobs on the current main baseline.
+All listed work is merged. Application CI run [#53040749407](https://github.com/jerrykid480/comicforge/actions/runs/53040749407) passed on the current main baseline.
+
+## In progress
+
+- **PR #571, reproducible backend dependencies:** Aligns the declared Python minimum with the existing Python 3.15 runtime, commits a universal uv lock, and uses the same pinned resolver for Docker and CI. Do not merge until all final checks pass.
 
 ## Optional engineering research
 
@@ -32,7 +36,6 @@ These items are not authorized implementation tasks. Investigate and present evi
 1. **CBR compatibility and performance:** Add small real RAR3/RAR4/RAR5 fixtures containing image pages and ComicInfo metadata. Exercise actual conversion tools and fallback behavior in container CI, then benchmark representative archives.
 2. **Cover transformation memory:** Measure peak RSS for typical and near-limit covers under concurrent identification. Consider sequential transformation only if measurements justify it, preserving hash outputs.
 3. **Provider-cache SQLite cost:** Benchmark cache hits, inserts, cleanup, and LRU timestamp writes at representative entry counts and concurrency. Preserve TTL, category behavior, and size limits.
-4. **Backend dependency reproducibility:** Evaluate a committed resolved dependency set and its maintenance/update workflow.
 
 These are research recommendations from [CODE_REVIEW.md](CODE_REVIEW.md), not commitments or blockers.
 

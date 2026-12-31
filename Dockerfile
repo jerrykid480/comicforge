@@ -23,9 +23,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     APP_BUILD_VERSION=${APP_BUILD_VERSION} \
     PUID=99 \
     PGID=100 \
-    UMASK=002
+    UMASK=002 \
+    UV_CACHE_DIR=/root/.cache/uv \
+    PATH="/app/.venv/bin:${PATH}"
 
 WORKDIR /app
+
+# Keep the locked uv environment available to the runtime entrypoint.
 
 # rarfile continues to use 7-Zip for inspection and compatibility fallback.
 # bsdtar (libarchive-tools) provides the one-pass CBR conversion fast path.
@@ -42,10 +46,11 @@ RUN set -eux; \
     bsdtar --version; \
     rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies before copying frequently changing app code.
-COPY backend/requirements.txt ./
-RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
-    pip install --no-warn-script-location --disable-pip-version-check -r requirements.txt
+# Use a pinned uv binary and the committed universal dependency lock.
+COPY --from=ghcr.io/astral-sh/uv:0.10.0 /uv /uvx /bin/
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
+    uv sync --locked --no-dev --no-install-project
 
 COPY backend/archive_manager ./archive_manager
 COPY branding.json /branding.json

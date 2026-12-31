@@ -1,9 +1,9 @@
 # ComicForge Code Review and Engineering Follow-ups
 
-**Reviewed baseline:** `main` at `bac26d7177ce276ae19f222e6e1297606ee8a04e` (2026-12-31).
-**Verification:** Application CI runs [#52949322275](https://github.com/jerrykid480/comicforge/actions/runs/52949322275) and [#52947607084](https://github.com/jerrykid480/comicforge/actions/runs/52947607084) passed all jobs.
+**Reviewed main baseline:** `cc88f05c9eb918fcbcce9e672dbf081bfdad98ec` (2026-12-31).
+**Verification:** Application CI [#53040749407](https://github.com/jerrykid480/comicforge/actions/runs/53040749407) passed on that baseline.
 
-This document contains current review findings and optional research only. Historical PR-by-PR debugging diaries and closed findings are intentionally not duplicated here. Their details remain available in Git history and PR discussions.
+This document contains current review findings, active follow-ups, and optional engineering research. Historical PR-by-PR debugging diaries and closed findings are intentionally not duplicated here. Their details remain available in Git history and PR discussions.
 
 ## Current optional research findings
 
@@ -33,11 +33,11 @@ There is not yet a representative benchmark covering archive sizes, page counts,
 
 **Next evidence:** Benchmark representative archives and report environment, elapsed time, peak memory, and output validation. Avoid performance claims based on mocks or synthetic timing alone.
 
-### 5. Backend dependency reproducibility
+## Implementation in progress
 
-The frontend uses a committed npm lockfile. Backend dependencies are declared through compatible version ranges rather than a committed fully resolved lock.
+### Backend dependency reproducibility
 
-**Next evidence:** Evaluate a reproducible backend lock workflow, including platform-specific dependencies, container builds, security updates, and maintenance burden. Do not add a lockfile without validating the deployment path.
+PR #571 adds a universal `backend/uv.lock`, declares Python 3.15 as the minimum supported version to match the existing Docker and CI runtime, and migrates both production and development installs to pinned uv locked syncs. The lock was generated and checked by uv 0.10.0 on GitHub Actions. Final Docker, backend test, full-stack integration, and repository-integrity checks on the completed PR remain the acceptance criteria.
 
 ## Closed findings
 
