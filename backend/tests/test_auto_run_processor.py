@@ -18,6 +18,10 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         "year": "2024",
         "publisher": "DC Comics",
         "title": "Night of the Owls",
+        "pages": [
+            {"image": 0, "type": "FrontCover", "double_page": True, "image_size": 100, "image_width": 900, "image_height": 1400},
+            {"image": 1, "type": "Story", "double_page": False, "image_size": 200, "image_width": 1800, "image_height": 1200},
+        ],
         "notes": (
             "Scraped metadata from ComicVine [CVDB199].\n"
             "Tagged with ComicForge 2.0.0 using info from Comic Vine on 2026-12-25 12:00:00. "
@@ -136,7 +140,9 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     assert saved["updates"]["official_issue"] == "2"
     assert "writer" in saved["updates"] and saved["updates"]["writer"] is None
     assert "page_count" in saved["updates"] and saved["updates"]["page_count"] is None
-    assert "pages" in saved["updates"] and saved["updates"]["pages"] is None
+    assert saved["updates"]["pages"] == baseline["pages"]
+    assert saved["updates"]["pages"][0]["double_page"] is True
+    assert saved["updates"]["pages"][1]["double_page"] is False
     assert saved["updates"]["notes"].startswith("Tagged with ")
     assert saved["updates"]["notes"].count("Tagged with ComicForge") == 1
     assert "Scraped metadata" not in saved["updates"]["notes"]
