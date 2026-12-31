@@ -48,6 +48,8 @@ ComicForge is actively developed. The current workflow is user-directed: you cho
 
 ComicForge reads and writes ComicInfo XML inside comic archives. Metadata changes and an optional cover replacement are staged together, and the resulting CBZ is checked for archive integrity and readable ComicInfo metadata before the operation is considered successful. Cover replacement retains the existing cover member's exact archive path and natural-sort position. It is refused when image files span multiple folders or duplicate archive file paths make the target ambiguous.
 
+- Notes comparison ignores changes to the generated ComicForge provenance timestamp, but detects changes to the ComicForge version and other Notes content.
+
 - CBZ updates replace the existing archive only after a staged update has passed validation. A temporary rollback copy is used during the operation and removed after success.
 - CBR metadata saves create a new CBZ beside the source. The source CBR is deleted only after the new CBZ has passed validation.
 - If a CBZ with the destination name already exists, CBR conversion is stopped and the source is left untouched.
