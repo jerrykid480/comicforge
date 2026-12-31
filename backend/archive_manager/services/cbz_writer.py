@@ -227,6 +227,26 @@ def _convert_cbr_with_rarfile(
                 progress_callback(progress_completed, progress_total)
 
 
+def _validate_converted_cbr_cbz(
+    temporary: Path,
+    comic_name: str,
+    expected_pages: list[str],
+) -> None:
+    """Perform the single full integrity scan and inspection for a converted CBR."""
+    with zipfile.ZipFile(temporary, "r") as validation:
+        bad_member = validation.testzip()
+        if bad_member is not None:
+            raise CBZWriteError(f"Converted archive failed CRC validation: {bad_member}")
+    with temporary.open("rb") as stream:
+        converted = inspect_cbz(stream, comic_name)
+    if converted.get("metadata") is None:
+        raise CBZWriteError("Converted archive does not contain readable ComicInfo metadata")
+    if converted.get("pages") != expected_pages:
+        raise CBZWriteError("Converted archive page names or reading order do not match the original CBR")
+    if converted.get("page_count") != len(expected_pages):
+        raise CBZWriteError("Converted archive page count does not match the original CBR")
+
+
 def stage_cbr_as_cbz_metadata_update(
     source_path: str | Path,
     staged_path: str | Path,
@@ -266,20 +286,7 @@ def stage_cbr_as_cbz_metadata_update(
         try:
             _run_bsdtar_conversion(source, temporary)
             _patch_converted_comicinfo(temporary, updates)
-            with zipfile.ZipFile(temporary, "r") as converted_zip:
-                converted_pages = natural_sorted(
-                    str(info.filename) for info in image_page_entries(converted_zip.infolist())
-                )
-            if converted_pages != expected_pages:
-                raise CBZWriteError("bsdtar changed page names or order")
-            with zipfile.ZipFile(temporary, "r") as validation:
-                bad_member = validation.testzip()
-                if bad_member is not None:
-                    raise CBZWriteError(f"bsdtar output failed CRC validation: {bad_member}")
-            with temporary.open("rb") as stream:
-                fast_inspection = inspect_cbz(stream, source.stem + ".cbz")
-            if fast_inspection.get("metadata") is None or fast_inspection.get("pages") != expected_pages:
-                raise CBZWriteError("bsdtar output failed ComicInfo or page-list validation")
+            _validate_converted_cbr_cbz(temporary, source.stem + ".cbz", expected_pages)
             if progress_callback:
                 progress_callback(max(1, len(entries)), max(1, len(entries)))
         except Exception as exc:
@@ -287,19 +294,7 @@ def stage_cbr_as_cbz_metadata_update(
             _LOGGER.warning("bsdtar CBR conversion failed, trying rarfile fallback: %s", exc)
             _convert_cbr_with_rarfile(source, temporary, updates, progress_callback)
             conversion_method = "CBR → CBZ (7-Zip fallback)"
-
-        with zipfile.ZipFile(temporary, "r") as validation:
-            bad_member = validation.testzip()
-            if bad_member is not None:
-                raise CBZWriteError(f"Converted archive failed CRC validation: {bad_member}")
-        with temporary.open("rb") as stream:
-            converted = inspect_cbz(stream, source.stem + ".cbz")
-        if converted.get("metadata") is None:
-            raise CBZWriteError("Converted archive does not contain readable ComicInfo metadata")
-        if converted.get("pages") != expected_pages:
-            raise CBZWriteError("Converted archive page names or reading order do not match the original CBR")
-        if converted.get("page_count") != len(expected_pages):
-            raise CBZWriteError("Converted archive page count does not match the original CBR")
+            _validate_converted_cbr_cbz(temporary, source.stem + ".cbz", expected_pages)
         os.replace(temporary, staged)
         if conversion_method_callback:
             conversion_method_callback(conversion_method)
