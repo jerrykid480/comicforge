@@ -501,6 +501,8 @@ All phases 0 through 6 are complete. The final source review confirmed that arch
 
 **Boundaries:** No actual page thumbnails, image extraction, add/remove Page controls, manual image-index editor, or editable ImageSize/ImageWidth/ImageHeight fields. ComicInfo Page element order identifies archive-image order; the Image attribute is display order. The UI lists pages by Image, and reordering updates Image values without moving their archive-image records. If a partial reordered list causes a default display-index collision, the new record receives the next unused index to preserve the canonical unique-Image rule.
 
+**Verification:** Application CI run #52899012790 passed repository integrity, backend tests, frontend build/unit/browser tests, full-stack browser integration, branding and Compose validation, Docker build, and Docker smoke test.
+
 ## Shared ComicRecord comparison
 
 **Status: Implemented in the shared comparison follow-up PR, verification pending until CI completes.**
