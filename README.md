@@ -20,6 +20,7 @@ The GitHub repository social preview is configured separately in repository sett
 - Edit ComicInfo metadata for individual comics or in bulk.
 - Run background ComicVine identification on selected comics with Auto Run, including a dry-run option and per-comic results.
 - Rename selected archives with a configurable filename format and editable, collision-checked previews.
+- Use ComicInfo OfficialSeries as an optional filename token with `{officialseries}`.
 - Move selected comics into mapped library folders. Move suggests the last destination used for the saved ComicInfo.xml Series and allows a different folder per comic.
 - Save updated CBZ files with archive validation.
 - Optionally replace the existing front-cover image during the same metadata save, retaining its archive filename and reading-order position.
