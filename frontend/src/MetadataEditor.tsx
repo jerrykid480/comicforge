@@ -111,6 +111,9 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
   const [pagesWorkspaceOpen, setPagesWorkspaceOpen] = useState(false);
   const [pageLightboxArchiveIndex, setPageLightboxArchiveIndex] = useState<number | null>(null);
+  const [doublePageDetectionBusy, setDoublePageDetectionBusy] = useState(false);
+  const [doublePageDetectionStatus, setDoublePageDetectionStatus] = useState<string | null>(null);
+  const [doublePageDetectionError, setDoublePageDetectionError] = useState<string | null>(null);
   const draggedArchiveIndexRef = useRef<number | null>(null);
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
@@ -381,6 +384,66 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     reorderPages(archiveIndex, displayPages[target].archiveIndex);
   }
 
+  async function autoDetectDoublePages() {
+    if (doublePageDetectionBusy || saving || pages.length === 0) return;
+    setDoublePageDetectionBusy(true);
+    setDoublePageDetectionStatus(null);
+    setDoublePageDetectionError(null);
+    try {
+      const response = await fetch("/api/comics/detect-double-pages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(typeof result.detail === "string" ? result.detail : "Unable to detect double-page images.");
+      }
+
+      const scannedPages = Array.isArray(result.pages) ? result.pages : [];
+      const scannedByArchiveIndex = new Map<number, any>();
+      for (const scannedPage of scannedPages) {
+        if (Number.isInteger(scannedPage.archive_index)
+          && scannedPage.archive_index >= 0
+          && scannedPage.archive_index < pages.length) {
+          scannedByArchiveIndex.set(scannedPage.archive_index, scannedPage);
+        }
+      }
+
+      let changed = false;
+      const nextPages = pages.map((page, archiveIndex) => {
+        const scannedPage = scannedByArchiveIndex.get(archiveIndex);
+        if (!scannedPage) return page;
+        const nextPage = {
+          ...page,
+          image_size: Number.isInteger(scannedPage.image_size) ? scannedPage.image_size : page.image_size,
+          image_width: Number.isInteger(scannedPage.image_width) ? scannedPage.image_width : page.image_width,
+          image_height: Number.isInteger(scannedPage.image_height) ? scannedPage.image_height : page.image_height,
+          double_page: page.double_page === true || scannedPage.double_page === true,
+        };
+        if (
+          nextPage.image_size !== page.image_size
+          || nextPage.image_width !== page.image_width
+          || nextPage.image_height !== page.image_height
+          || nextPage.double_page !== page.double_page
+        ) changed = true;
+        return nextPage;
+      });
+
+      if (changed) onEdit({ pages: nextPages });
+      const foundCount = scannedPages.filter((page: any) => page.double_page === true).length;
+      const skippedCount = Number.isInteger(result.skipped_count) ? result.skipped_count : 0;
+      const scannedCount = Number.isInteger(result.scanned_count) ? result.scanned_count : scannedPages.length;
+      setDoublePageDetectionStatus(
+        `Scanned ${scannedCount} page(s). Found ${foundCount} double-page spread(s).${skippedCount ? ` ${skippedCount} image(s) could not be analyzed.` : ""}`,
+      );
+    } catch (error) {
+      setDoublePageDetectionError(error instanceof Error ? error.message : "Unable to detect double-page images.");
+    } finally {
+      setDoublePageDetectionBusy(false);
+    }
+  }
+
   if (metadataContractError) return <p className="error-message" role="alert">{metadataContractError}</p>;
   if (!metadataContract) return <p className="muted" role="status">Loading metadata field definitions...</p>;
 
@@ -396,8 +459,14 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
               <h3>Pages</h3>
               <span>{pages.length} page{pages.length === 1 ? "" : "s"} · {pageNames.length} archive image{pageNames.length === 1 ? "" : "s"}</span>
             </div>
+            <button type="button" className="secondary-button" disabled={saving || doublePageDetectionBusy || pages.length === 0} onClick={autoDetectDoublePages}>
+              <Image size={15} /> {doublePageDetectionBusy ? "Detecting..." : "Auto Detect Double Pages"}
+            </button>
           </header>
           <p className="metadata-pages-help">Drag rows to change reading order, or use the arrows. Archive image identity stays fixed when pages are reordered.</p>
+          {doublePageDetectionBusy && <p className="metadata-pages-scan-status" role="status">Analyzing archive page dimensions...</p>}
+          {doublePageDetectionStatus && <p className="metadata-pages-scan-status" role="status">{doublePageDetectionStatus}</p>}
+          {doublePageDetectionError && <p className="error-message" role="alert">{doublePageDetectionError}</p>}
           {pages.length ? (
             <div className="metadata-pages-list" aria-label="Comic page list">
               {displayPages.map(({ page, archiveIndex }, index) => {
@@ -406,7 +475,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                   <article
                     className="metadata-pages-row"
                     key={archiveIndex}
-                    draggable={!saving}
+                    draggable={!saving && !doublePageDetectionBusy}
                     onDragStart={(event) => {
                       draggedArchiveIndexRef.current = archiveIndex;
                       event.dataTransfer.effectAllowed = "move";
@@ -445,23 +514,23 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                       </div>
                       <label className="metadata-pages-field">
                         <span>Type</span>
-                        <select aria-label={"Type for page " + (index + 1)} value={pageType} disabled={saving} onChange={(event) => updatePage(archiveIndex, { type: event.target.value })}>
+                        <select aria-label={"Type for page " + (index + 1)} value={pageType} disabled={saving || doublePageDetectionBusy} onChange={(event) => updatePage(archiveIndex, { type: event.target.value })}>
                           {!pageTypes.includes(pageType) && <option value={pageType}>{pageType}</option>}
                           {pageTypes.map((type) => <option key={type} value={type}>{type}</option>)}
                         </select>
                       </label>
                       <label className="metadata-pages-field">
                         <span>Bookmark</span>
-                        <input aria-label={"Bookmark for page " + (index + 1)} value={page.bookmark ?? ""} placeholder="Optional" disabled={saving} onChange={(event) => updatePage(archiveIndex, { bookmark: event.target.value })} />
+                        <input aria-label={"Bookmark for page " + (index + 1)} value={page.bookmark ?? ""} placeholder="Optional" disabled={saving || doublePageDetectionBusy} onChange={(event) => updatePage(archiveIndex, { bookmark: event.target.value })} />
                       </label>
                       <label className="metadata-pages-double">
-                        <input type="checkbox" checked={page.double_page === true} disabled={saving} aria-label={"Double page for page " + (index + 1)} onChange={(event) => updatePage(archiveIndex, { double_page: event.target.checked })} />
+                        <input type="checkbox" checked={page.double_page === true} disabled={saving || doublePageDetectionBusy} aria-label={"Double page for page " + (index + 1)} onChange={(event) => updatePage(archiveIndex, { double_page: event.target.checked })} />
                         <span>Double page</span>
                       </label>
                     </div>
                     <div className="metadata-pages-order" aria-label={"Reorder page " + (index + 1)}>
-                      <button type="button" className="icon-button" aria-label={"Move page " + (index + 1) + " up"} title="Move up" disabled={saving || index === 0} onClick={() => movePage(archiveIndex, -1)}><ChevronUp size={18} /></button>
-                      <button type="button" className="icon-button" aria-label={"Move page " + (index + 1) + " down"} title="Move down" disabled={saving || index === pages.length - 1} onClick={() => movePage(archiveIndex, 1)}><ChevronDown size={18} /></button>
+                      <button type="button" className="icon-button" aria-label={"Move page " + (index + 1) + " up"} title="Move up" disabled={saving || doublePageDetectionBusy || index === 0} onClick={() => movePage(archiveIndex, -1)}><ChevronUp size={18} /></button>
+                      <button type="button" className="icon-button" aria-label={"Move page " + (index + 1) + " down"} title="Move down" disabled={saving || doublePageDetectionBusy || index === pages.length - 1} onClick={() => movePage(archiveIndex, 1)}><ChevronDown size={18} /></button>
                     </div>
                   </article>
                 );
