@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified main baseline:** `cc88f05c9eb918fcbcce9e672dbf081bfdad98ec` (2026-12-31).
-**Latest main verification:** Application CI [#53040749407](https://github.com/jerrykid480/comicforge/actions/runs/53040749407) passed on the verified main baseline. PRs #565 through #570 are merged.
+**Verified baseline:** `main` at `5ce23209d3f61cf75ea2d25a005eb9ede667fbcc` (2026-12-31).
+**Latest verification:** Application CI [#53043439689](https://github.com/jerrykid480/comicforge/actions/runs/53043439689) passed all jobs on this baseline. PRs #565 through #571 are merged.
 
 ## Current state
 
@@ -27,14 +27,11 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 | Mobile Rename formatter | Formatter dialog overlays mobile navigation so its Done action remains clickable when token chips wrap. | PR #569 browser regression; current Application CI passed. |
 | OfficialSeries identification | OfficialSeries remains a ComicForge extension, with explicit match-destination preference and separate standard Series behavior. | PR #354 and follow-ups; retained in current implementation. |
 | ComicVine request scheduling | Persistent per-resource rate reservations enforce local request budgets across workers and restarts. | PR #403 and current scheduler implementation. |
-
-## In progress
-
-- **PR #571, reproducible backend dependencies:** Declares Python 3.15 as the minimum, makes `backend/pyproject.toml` authoritative, adds a universal `backend/uv.lock`, and migrates Docker and CI to pinned uv locked installs. Final PR CI and merge verification are pending.
+| Backend dependency management | `pyproject.toml` is authoritative, `uv.lock` resolves the universal Python 3.15+ dependency graph, and Docker/CI use pinned locked installs. | PR #571; post-merge Application CI #53043439689 passed. |
 
 ## Outstanding work
 
-No other approved implementation task is recorded.
+No currently approved implementation task is blocked or in progress on the verified baseline.
 
 The following are **optional engineering research**, not approved implementation commitments:
 1. Measure peak memory during cover transformation generation, including concurrent identification.
