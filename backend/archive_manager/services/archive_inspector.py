@@ -512,22 +512,28 @@ def _make_page_preview(raw: bytes, max_size: tuple[int, int]) -> bytes:
                 raise ArchiveInspectionError("Page image dimensions exceed the preview safety limit")
             source.load()
             image = ImageOps.exif_transpose(source)
-            if image.mode in ("RGBA", "LA") or "transparency" in image.info:
-                rgba = image.convert("RGBA")
-                background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-                background.alpha_composite(rgba)
-                preview_image = background.convert("RGB")
-                rgba.close()
-                background.close()
-            else:
-                preview_image = image.convert("RGB")
             try:
-                preview_image.thumbnail(max_size, Image.Resampling.LANCZOS)
-                output = io.BytesIO()
-                preview_image.save(output, format="JPEG", quality=82, optimize=True)
-                return output.getvalue()
+                if image.mode in ("RGBA", "LA") or "transparency" in image.info:
+                    rgba = image.convert("RGBA")
+                    background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+                    try:
+                        background.alpha_composite(rgba)
+                        preview_image = background.convert("RGB")
+                    finally:
+                        rgba.close()
+                        background.close()
+                else:
+                    preview_image = image.convert("RGB")
+                try:
+                    preview_image.thumbnail(max_size, Image.Resampling.LANCZOS)
+                    output = io.BytesIO()
+                    preview_image.save(output, format="JPEG", quality=82, optimize=True)
+                    return output.getvalue()
+                finally:
+                    preview_image.close()
             finally:
-                preview_image.close()
+                if image is not source:
+                    image.close()
     except ArchiveInspectionError:
         raise
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
