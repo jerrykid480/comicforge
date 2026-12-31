@@ -744,4 +744,4 @@ The Settings filename formatter and per-rename formatter both offer `{officialse
 
 ## Mobile Rename formatter layout regression
 
-The additional `{officialseries}` token can wrap the filename-field chips onto another line on narrow screens. Keep the formatter header and footer from shrinking, and let only the modal content scroll, so the Done action remains visible and clickable. The mobile Rename browser regression now verifies the OfficialSeries token and closes the formatter through Done. CI verification is pending.
+On narrow screens, the additional `{officialseries}` token wraps the filename-field chips, placing the Done button within the mobile navigation's hit area. The mobile navigation uses z-index 55 while generic dialogs use z-index 20. Give the nested Rename formatter backdrop z-index 60 so the dialog correctly overlays the navigation. The mobile browser regression verifies the OfficialSeries token and closes the formatter through Done. CI verification is pending.
