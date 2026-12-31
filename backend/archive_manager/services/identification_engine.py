@@ -342,10 +342,14 @@ def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant] | LazyL
                     return cached
                 original = cached[0]
                 def expand_cached() -> list[LocalCoverVariant]:
+                    if signature != file_fingerprint(path):
+                        raise OSError("Comic archive changed before cover variants were expanded")
                     with path.open("rb") as stream:
                         page_index, preview_bytes = extract_cover_image_bytes(
                             stream, path.name, page_index=0, with_page_index=True,
                         )
+                    if signature != file_fingerprint(path):
+                        raise OSError("Comic archive changed while cover variants were expanded")
                     additional = compute_cover_hash_variant_details(
                         preview_bytes, include_original=False,
                     )
