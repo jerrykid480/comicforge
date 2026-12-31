@@ -1,7 +1,7 @@
 # ComicForge Roadmap
 
-**Verified main baseline:** `cc88f05c9eb918fcbcce9e672dbf081bfdad98ec`, 2026-12-31.
-**Current approved implementation queue:** PR #571, backend dependency locking, pending final CI verification.
+**Verified baseline:** `main` at `5ce23209d3f61cf75ea2d25a005eb9ede667fbcc`, 2026-12-31.
+**Current approved implementation queue:** None recorded.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
 
@@ -17,17 +17,14 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 
 ## Recently completed
 
+- **PR #571:** Added universal backend dependency locking with uv 0.10.0, aligned the Python minimum to the existing 3.15 runtime, and migrated Docker and CI to locked installs.
 - **PR #569:** Added `{officialseries}` to rename format tokens and fixed the mobile formatter stacking order. The modal backdrop now overlays mobile navigation. Regression coverage checks token visibility and closing the dialog.
 - **PR #568:** Preserved Page records when applying Auto Run Dry Run scalar proposals.
 - **PRs #562–#567:** Delivered the Pages workspace, on-demand page previews/lightbox, automatic double-page detection, post-legacy-migration Page-list finalization, and concise header/count feedback.
 - **PR #537 and follow-ups:** Completed the unified ComicRecord metadata lifecycle and shared comparison.
 - **PR #515 and related redesign work:** Completed the production workspace/navigation redesign.
 
-All listed work is merged. Application CI run [#53040749407](https://github.com/jerrykid480/comicforge/actions/runs/53040749407) passed on the current main baseline.
-
-## In progress
-
-- **PR #571, reproducible backend dependencies:** Aligns the declared Python minimum with the existing Python 3.15 runtime, commits a universal uv lock, and uses the same pinned resolver for Docker and CI. Do not merge until all final checks pass.
+All listed work is merged. Application CI run [#53043439689](https://github.com/jerrykid480/comicforge/actions/runs/53043439689) passed on the current main baseline.
 
 ## Optional engineering research
 
