@@ -4,6 +4,7 @@ This file records user-visible changes verified from merged pull requests. It is
 
 ## 2026-12-31
 
+- **PR #571, Lock backend dependencies reproducibly:** Declared Python 3.15 as the backend minimum, committed a universal uv lock, migrated Docker and CI to pinned uv 0.10.0 locked installs, and removed the duplicate requirements file.
 - **PR #569, Add OfficialSeries to rename filename fields:** Added `{officialseries}` to Settings and per-file rename formatters. The mobile formatter dialog now correctly overlays the workspace navigation, and the browser regression verifies the token and Done action.
 - **PR #568, Preserve Pages workspace after Auto Run Dry Run:** Applying scalar Dry Run proposals no longer replaces the structured Page list in the shared ComicRecord.
 - **PR #567, Simplify Pages workspace header summary:** Shows the ComicRecord page count and existing double-page count without repeating archive-image totals.
