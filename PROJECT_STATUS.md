@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `bac26d7177ce276ae19f222e6e1297606ee8a04e` (2026-12-31).
-**Latest verification:** Application CI runs [#52949322275](https://github.com/jerrykid480/comicforge/actions/runs/52949322275) and [#52947607084](https://github.com/jerrykid480/comicforge/actions/runs/52947607084) passed all jobs on this baseline. PRs #565 through #569 are merged.
+**Verified main baseline:** `cc88f05c9eb918fcbcce9e672dbf081bfdad98ec` (2026-12-31).
+**Latest main verification:** Application CI [#53040749407](https://github.com/jerrykid480/comicforge/actions/runs/53040749407) passed on the verified main baseline. PRs #565 through #570 are merged.
 
 ## Current state
 
@@ -28,16 +28,19 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 | OfficialSeries identification | OfficialSeries remains a ComicForge extension, with explicit match-destination preference and separate standard Series behavior. | PR #354 and follow-ups; retained in current implementation. |
 | ComicVine request scheduling | Persistent per-resource rate reservations enforce local request budgets across workers and restarts. | PR #403 and current scheduler implementation. |
 
+## In progress
+
+- **PR #571, reproducible backend dependencies:** Declares Python 3.15 as the minimum, makes `backend/pyproject.toml` authoritative, adds a universal `backend/uv.lock`, and migrates Docker and CI to pinned uv locked installs. Final PR CI and merge verification are pending.
+
 ## Outstanding work
 
-No currently approved implementation task is blocked or in progress on the verified baseline.
+No other approved implementation task is recorded.
 
 The following are **optional engineering research**, not approved implementation commitments:
 1. Measure peak memory during cover transformation generation, including concurrent identification.
 2. Benchmark SQLite provider-cache cleanup and LRU write overhead at representative scale.
 3. Add genuine RAR3/RAR4/RAR5 image-and-metadata fixtures and exercise real CBR conversion paths, including the actual fast path and fallback.
 4. Benchmark CBR conversion with representative archives.
-5. Evaluate reproducible backend dependency locking.
 
 Do not implement these without reviewing the evidence, preserving current behavior, and obtaining owner approval for the proposed scope. Details and limits are in [CODE_REVIEW.md](CODE_REVIEW.md).
 
