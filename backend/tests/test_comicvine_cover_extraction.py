@@ -74,7 +74,6 @@ def test_local_cover_fingerprint_cache_reuses_hashes_for_unchanged_archive(tmp_p
     assert isinstance(second, providers.LazyLocalCoverVariants)
     assert second.original.hashes.average_hash == 11
     assert cache.stats()["categories"]["local_cover_fingerprint"]["entries"] == 1
-    assert cache.stats()["categories"]["local_cover_fingerprint"]["entries"] == 1
 
 
 def test_local_cover_fingerprint_cache_invalidates_when_archive_changes(tmp_path, monkeypatch):
