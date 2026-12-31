@@ -257,15 +257,13 @@ def _cover_member_order(
     preferred: list[str] = []
     pages = metadata.get("pages") if isinstance(metadata, dict) else None
     if isinstance(pages, list):
-        for page in pages:
+        # ComicInfo Page element order identifies the archive image. The
+        # Image attribute is the page's display index, not its archive index.
+        for archive_index, page in enumerate(pages):
             if not isinstance(page, dict) or str(page.get("type") or "").casefold() != "frontcover":
                 continue
-            try:
-                image_index = int(page.get("image"))
-            except (TypeError, ValueError):
-                continue
-            if 0 <= image_index < len(natural_names):
-                preferred.append(natural_names[image_index])
+            if archive_index < len(natural_names):
+                preferred.append(natural_names[archive_index])
     for name in natural_names:
         stem = archive_member_path(name).stem.casefold().replace(" ", "").replace("-", "").replace("_", "")
         if stem in {"cover", "frontcover"}:

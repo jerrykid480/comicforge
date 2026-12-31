@@ -418,6 +418,31 @@ def test_comicinfo_front_cover_designation_overrides_filename_order() -> None:
         assert blue > red
 
 
+def test_front_cover_uses_archive_record_position_not_display_index() -> None:
+    first = make_test_image("blue")
+    second = make_test_image("red")
+    xml = b"""<ComicInfo><Pages>
+      <Page Image="1" Type="FrontCover"/>
+      <Page Image="0" Type="Story"/>
+    </Pages></ComicInfo>"""
+    stream = make_cbz({
+        "pages/1.jpg": first,
+        "pages/2.jpg": second,
+        "ComicInfo.xml": xml,
+    })
+
+    result = inspect_cbz(stream, "sample.cbz")
+    archive_index, preview = extract_cover_preview(
+        stream, "sample.cbz", with_page_index=True,
+    )
+
+    assert result["cover_entry"] == "pages/1.jpg"
+    assert archive_index == 0
+    with Image.open(BytesIO(preview)) as image:
+        red, green, blue = image.getpixel((10, 10))
+        assert blue > red
+
+
 def test_cover_preview_reports_original_archive_page_index() -> None:
     back = make_test_image("red")
     front = make_test_image("blue")
