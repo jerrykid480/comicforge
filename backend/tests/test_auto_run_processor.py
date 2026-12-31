@@ -88,9 +88,9 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         issue_requests.append(request)
         return {
             "candidates": [{
-            "issue": issue,
-            "cover_verification": {"status": "unavailable"},
-            "evidence": [],
+                "issue": issue,
+                "cover_verification": {"status": "unavailable"},
+                "evidence": [],
             }],
             "pagination_complete": True,
         }
