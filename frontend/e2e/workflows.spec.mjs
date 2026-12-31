@@ -518,7 +518,7 @@ test("Pages workspace edits display order and page fields through the shared Com
   const inspected = structuredClone(inspection);
   inspected.pages = ["001.jpg", "002.jpg"];
   inspected.metadata.pages = [
-    { image: 0, type: "FrontCover", double_page: false, image_size: 0, image_width: -1, image_height: -1 },
+    { image: 0, type: "FrontCover", double_page: true, image_size: 0, image_width: -1, image_height: -1 },
     { image: 1, type: "Story", double_page: false, image_size: 0, image_width: -1, image_height: -1 },
   ];
 
@@ -533,7 +533,9 @@ test("Pages workspace edits display order and page fields through the shared Com
   await expect(workspace.getByRole("button", { name: "Back to Edit" })).toHaveCount(1);
   await expect(workspace.getByText("Archive image 1")).toBeVisible();
   await expect(workspace.getByText("Archive image 2")).toBeVisible();
+  expect(state.requests.filter((request) => request.method === "POST" && request.pathname === "/api/comics/detect-double-pages")).toHaveLength(0);
   await workspace.getByRole("button", { name: "Auto Detect Double Pages" }).click();
+  await expect(workspace.getByLabel("Double page for page 1")).toBeChecked();
   await expect(workspace.getByLabel("Double page for page 2")).toBeChecked();
   await expect(workspace.getByText("Scanned 2 page(s). Found 1 double-page spread(s).")).toBeVisible();
   const pageThumbnail = workspace.getByRole("button", { name: "Enlarge preview for page 1" });
@@ -567,6 +569,12 @@ test("Pages workspace edits display order and page fields through the shared Com
     image_size: 200,
     image_width: 1800,
     image_height: 1200,
+  });
+  expect(saveRequest.body.updates.pages[0]).toMatchObject({
+    double_page: true,
+    image_size: 100,
+    image_width: 900,
+    image_height: 1400,
   });
 });
 
