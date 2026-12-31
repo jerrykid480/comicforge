@@ -1,0 +1,17 @@
+{
+  "name": "ComicForge",
+  "short_name": "ComicForge",
+  "description": "Organize, enrich, and preserve your comic collection.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#24252d",
+  "theme_color": "#24252d",
+  "icons": [
+    {
+      "src": "/comicforge-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
