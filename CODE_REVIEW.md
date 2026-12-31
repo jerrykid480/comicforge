@@ -1268,3 +1268,12 @@ All migration phases are complete and merged. The final post-merge Application C
 ## Pages workspace automatic double-page detection, 2026-12-31
 
 **Implementation review focus:** Verify natural archive order maps to ComicInfo Page element order for CBZ and CBR; the ComicTagger width >= height rule includes square images; valid pages populate ImageSize, ImageWidth, and ImageHeight; existing true DoublePage values are preserved; invalid, password-protected, oversized, and unsafe-dimension images are skipped and counted; archives with unsafe entries are rejected by archive validation; processing is sequential with no disk extraction or persistent cache; mapped-path validation protects the POST endpoint; frontend applies results by archive index and disables conflicting edits while scanning; and save remains on the shared ComicRecord metadata pipeline. The action must not run during inspection or workspace opening. Application CI #2772 passed all nine jobs on implementation commit `8b7ad4f806203e20f0316bf40f90d7f207041d61`, including repository integrity, backend tests, frontend build and browser workflows, full-stack integration, Compose, branding, and Docker build and smoke test.
+
+
+## Page-list generation after legacy metadata selection, 2026-12-31
+
+**Root cause:** The archive inspector previously generated default Page records before mapped inspection applied a legacy metadata preview. When legacy metadata needed repair and automatic repair was disabled, the preview replaced result metadata after Page generation and could discard the generated list.
+
+**Correction:** Mapped inspection now requests deferred Page-list generation from the CBZ/CBR inspector. After migration or preview metadata selection, it runs the existing Page-list helper once against the finalized metadata and the archive's naturally ordered image count. Direct inspector callers retain the existing default behavior. This preserves XML or converted Page records, appends only missing archive-image records, and avoids a second Page-list source or image-payload reads.
+
+**Regression coverage:** API-level tests cover legacy preview metadata with no ComicInfo Page records and a partial XML Page list with legacy preview replacement. They verify generated defaults, FrontCover assignment, preservation of existing Bookmark and Type values, and appending only the missing archive-image record. Application CI is required before treating the change as verified.

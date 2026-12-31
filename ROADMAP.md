@@ -560,3 +560,8 @@ OfficialIssue is implemented as the direct counterpart to OfficialSeries. It is 
 ## Pages workspace automatic double-page detection
 
 **Implemented in PR #564.** Application CI run #2772 passed all nine jobs on implementation commit `8b7ad4f806203e20f0316bf40f90d7f207041d61`. The Pages workspace has an explicit **Auto Detect Double Pages** action. It scans CBZ/CBR images in natural archive order, applies ComicTagger's width-greater-than-or-equal-to-height rule, and fills the non-editable ImageSize, ImageWidth, and ImageHeight Page attributes. Existing true DoublePage flags remain true, unreadable or oversized images are skipped and counted, and all changes use the shared ComicRecord and normal save pipeline. The operation is user-triggered only, not part of inspection or workspace opening. Regression coverage includes service-level CBZ/CBR scanning, mapped API behavior, and the Pages browser workflow.
+
+
+## Inspection Page-list finalization after legacy metadata, 2026-12-31
+
+**Approved behavior:** Keep automatic default Page-list creation in inspection, but perform it after legacy metadata migration or preview metadata has been selected. Existing ComicInfo Page records remain authoritative, and default records are appended only for archive images not represented yet. This ensures a legacy metadata preview cannot replace and discard the generated list. The Pages workspace continues to consume the completed ComicRecord metadata and does not generate a second list.
