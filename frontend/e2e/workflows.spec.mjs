@@ -540,6 +540,9 @@ test("Pages workspace edits display order and page fields through the shared Com
   await expect(workspace.getByLabel("Double page for page 2")).toBeChecked();
   await expect(workspace.getByText("2 pages · 2 double-page spreads", { exact: true })).toBeVisible();
   await expect(workspace.getByText("Auto Detect: 1 new", { exact: true })).toBeVisible();
+  await workspace.getByRole("button", { name: "Auto Detect Double Pages" }).click();
+  await expect(workspace.getByText("Auto Detect: 0 new", { exact: true })).toBeVisible();
+  await expect(workspace.getByText("2 pages · 2 double-page spreads", { exact: true })).toBeVisible();
   const pageThumbnail = workspace.getByRole("button", { name: "Enlarge preview for page 1" });
   await expect(pageThumbnail.locator("img")).toHaveAttribute("src", /\/api\/comics\/page-preview\?/);
   await pageThumbnail.click();
