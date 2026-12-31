@@ -37,7 +37,7 @@ The following are **optional engineering research**, not approved implementation
 1. Measure peak memory during cover transformation generation, including concurrent identification.
 2. Benchmark SQLite provider-cache cleanup and LRU write overhead at representative scale.
 3. Add genuine RAR3/RAR4/RAR5 image-and-metadata fixtures and exercise real CBR conversion paths, including the actual fast path and fallback.
-4. Benchmark CBR conversion with representative archives.
+4. Benchmark CBR conversion with representative archives after removing the redundant second full validation pass.
 
 Do not implement these without reviewing the evidence, preserving current behavior, and obtaining owner approval for the proposed scope. Details and limits are in [CODE_REVIEW.md](CODE_REVIEW.md).
 

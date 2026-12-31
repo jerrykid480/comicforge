@@ -29,9 +29,9 @@ The existing genuine RAR5 fixture does not fully exercise image extraction, Comi
 
 ### 4. CBR conversion performance
 
-There is not yet a representative benchmark covering archive sizes, page counts, and both conversion paths.
+The successful `bsdtar` path previously ran a full ZIP CRC scan and CBZ inspection inside its fallback-protected block, then repeated both operations after the block. The revised flow performs the complete validation once per attempt. The same single-pass validation is applied to the 7-Zip fallback, and regression tests count both calls on each path. This removes one redundant full read of every converted archive on the preferred path without weakening CRC, metadata, page-order, or page-count checks.
 
-**Next evidence:** Benchmark representative archives and report environment, elapsed time, peak memory, and output validation. Avoid performance claims based on mocks or synthetic timing alone.
+**Next evidence:** Benchmark representative real archives and report environment, elapsed time, peak memory, and output validation. The expected reduction in archive I/O is established by the code path and call-count tests, but wall-clock improvement has not yet been measured. Avoid performance claims based on mocks or synthetic timing alone.
 
 ## Completed implementation
 

@@ -353,6 +353,23 @@ def test_cbr_conversion_prefers_bsdtar_and_sets_utf8_locale(tmp_path: Path, monk
     monkeypatch.setattr("rarfile.RarFile", FakeRarFile)
     observed = {}
     conversion_methods: list[str] = []
+    crc_scans = 0
+    inspections = 0
+    original_testzip = ZipFile.testzip
+    original_inspect = writer_module.inspect_cbz
+
+    def count_crc_scan(archive):
+        nonlocal crc_scans
+        crc_scans += 1
+        return original_testzip(archive)
+
+    def count_inspection(stream, filename):
+        nonlocal inspections
+        inspections += 1
+        return original_inspect(stream, filename)
+
+    monkeypatch.setattr(ZipFile, "testzip", count_crc_scan)
+    monkeypatch.setattr(writer_module, "inspect_cbz", count_inspection)
 
     def fake_run(args, **kwargs):
         observed["args"] = args
@@ -374,6 +391,8 @@ def test_cbr_conversion_prefers_bsdtar_and_sets_utf8_locale(tmp_path: Path, monk
     assert observed["args"][-1] == f"@{source.resolve()}"
     assert observed["env"]["LANG"] == "C.UTF-8"
     assert observed["env"]["LC_ALL"] == "C.UTF-8"
+    assert crc_scans == 1
+    assert inspections == 1
     with ZipFile(staged) as archive:
         assert archive.namelist()[-1] == "ComicInfo.xml"
         assert archive.read("pages/001.jpg") == b"page one"
@@ -392,6 +411,23 @@ def test_cbr_conversion_falls_back_to_rarfile_when_bsdtar_fails(tmp_path: Path, 
         FakeRarInfo("ComicInfo.xml", b"<ComicInfo><Series>Old</Series></ComicInfo>"),
     ]
     monkeypatch.setattr("rarfile.RarFile", FakeRarFile)
+    crc_scans = 0
+    inspections = 0
+    original_testzip = ZipFile.testzip
+    original_inspect = writer_module.inspect_cbz
+
+    def count_crc_scan(archive):
+        nonlocal crc_scans
+        crc_scans += 1
+        return original_testzip(archive)
+
+    def count_inspection(stream, filename):
+        nonlocal inspections
+        inspections += 1
+        return original_inspect(stream, filename)
+
+    monkeypatch.setattr(ZipFile, "testzip", count_crc_scan)
+    monkeypatch.setattr(writer_module, "inspect_cbz", count_inspection)
     monkeypatch.setattr(
         writer_module, "_run_bsdtar_conversion",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(RuntimeError("libarchive failure")),
@@ -405,11 +441,66 @@ def test_cbr_conversion_falls_back_to_rarfile_when_bsdtar_fails(tmp_path: Path, 
         conversion_method_callback=conversion_methods.append,
     )
     assert conversion_methods == ["CBR → CBZ (7-Zip fallback)"]
+    assert crc_scans == 1
+    assert inspections == 1
 
     assert source.exists()
     with ZipFile(staged) as archive:
         assert archive.read("001.jpg") == b"page one"
         assert b"<Series>Fallback Series</Series>" in archive.read("ComicInfo.xml")
+
+
+def test_cbr_conversion_falls_back_when_bsdtar_validation_fails(tmp_path: Path, monkeypatch) -> None:
+    import archive_manager.services.cbz_writer as writer_module
+
+    source = tmp_path / "invalid-fast-path.cbr"
+    source.write_bytes(b"fake rar source")
+    staged = tmp_path / "invalid-fast-path.cbz"
+    FakeRarFile.entries = [
+        FakeRarInfo("001.jpg", b"page one"),
+        FakeRarInfo("ComicInfo.xml", b"<ComicInfo><Series>Old</Series></ComicInfo>"),
+    ]
+    monkeypatch.setattr("rarfile.RarFile", FakeRarFile)
+    crc_scans = 0
+    inspections = 0
+    original_testzip = ZipFile.testzip
+    original_inspect = writer_module.inspect_cbz
+
+    def count_crc_scan(archive):
+        nonlocal crc_scans
+        crc_scans += 1
+        return original_testzip(archive)
+
+    def fail_first_inspection(stream, filename):
+        nonlocal inspections
+        inspections += 1
+        if inspections == 1:
+            raise CBZWriteError("simulated bsdtar output validation failure")
+        return original_inspect(stream, filename)
+
+    def fake_bsdtar(_source_path, temporary_path):
+        with ZipFile(temporary_path, "w", ZIP_STORED) as archive:
+            for entry in FakeRarFile.entries:
+                archive.writestr(entry.filename, entry.data)
+
+    monkeypatch.setattr(ZipFile, "testzip", count_crc_scan)
+    monkeypatch.setattr(writer_module, "inspect_cbz", fail_first_inspection)
+    monkeypatch.setattr(writer_module, "_run_bsdtar_conversion", fake_bsdtar)
+    conversion_methods: list[str] = []
+
+    writer_module.stage_cbr_as_cbz_metadata_update(
+        source,
+        staged,
+        {"series": "Fallback after validation"},
+        conversion_method_callback=conversion_methods.append,
+    )
+
+    assert conversion_methods == ["CBR → CBZ (7-Zip fallback)"]
+    assert crc_scans == 2
+    assert inspections == 2
+    with ZipFile(staged) as archive:
+        assert archive.read("001.jpg") == b"page one"
+        assert b"<Series>Fallback after validation</Series>" in archive.read("ComicInfo.xml")
 
 
 def test_cbr_conversion_cleans_temporary_files_when_both_backends_fail(tmp_path: Path, monkeypatch) -> None:
