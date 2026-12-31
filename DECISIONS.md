@@ -442,3 +442,10 @@ When the user opens selected archives or a mapped directory, show an animated ac
 ## Legacy metadata migration source notice, 2026-12-30
 
 Report the detected legacy source formats in the successful migration notice. Source provenance is distinct from the removal inventory: ComicBookInfo, CoMet, and ACBF are removed after migration, while MetronInfo is imported into ComicInfo.xml and retained in the archive. The notice names all detected source formats and adds a MetronInfo retention sentence only when MetronInfo was among them. Do not infer source formats from `removed_formats`, because that list intentionally excludes retained MetronInfo.
+
+
+## Pages workspace automatic double-page detection, 2026-12-31
+
+The Pages workspace includes an explicit **Auto Detect Double Pages** action. It runs only when requested and never during archive inspection or workspace opening. The scan follows ComicTagger's page-dimension rule: an image is a double-page spread when its width is greater than or equal to its height. Existing true DoublePage flags are preserved; users can still review and manually correct each result.
+
+For each readable page, the scan also populates the non-editable ComicInfo Page attributes ImageSize, ImageWidth, and ImageHeight, matching ComicTagger's archive-info scan. These are computed metadata, not additional editable controls. Pages are processed one at a time in natural archive order for both CBZ and CBR. No image files are extracted to disk, no persistent cache is introduced, and no automatic scan occurs. Oversized, unsafe, password-protected, or unreadable images are skipped and reported without blocking the remaining pages. Results are applied to the existing ComicRecord and saved through the normal metadata pipeline; there is no separate Pages save action.
