@@ -575,3 +575,8 @@ The Pages header displays the number of DoublePage flags already set in the curr
 ## Pages workspace header summary, 2026-12-31
 
 The Pages header shows only the ComicRecord page count and current DoublePage count, for example `221 pages · 4 double-page spreads`. Do not show archive-image count because it duplicates the page count. After Auto Detect, show a concise separate result such as `Auto Detect: 2 new`; during scanning show `Auto Detect: scanning...`. Preserve skipped-image feedback when applicable. This is presentation-only and does not change detection, ComicRecord ownership, comparison, or saving.
+
+
+## Auto Run Dry Run preserves Page records, 2026-12-31
+
+Auto Run returns a complete proposed writer payload, which includes the structured `pages` list from the ComicRecord. The frontend must exclude `pages` from editable Dry Run proposals because Page records are not scalar ComicVine metadata fields. Applying a Dry Run proposal must preserve `ComicRecord.metadata.pages` as an array. Regression coverage uses a non-empty Page list in the Dry Run response and verifies the Pages workspace remains enabled and retains its records.
