@@ -40,7 +40,13 @@ def test_inspects_cbz_without_comicinfo() -> None:
     assert result["valid"] is True
     assert result["page_count"] == 1
     assert result["metadata_source"] == "Filename"
-    assert result["metadata"] == {"series": "uploaded"}
+    assert result["metadata"] == {
+        "series": "uploaded",
+        "pages": [{
+            "image": 0, "type": "FrontCover", "double_page": False,
+            "image_size": 0, "image_width": -1, "image_height": -1,
+        }],
+    }
 
 
 def test_infers_metadata_from_filename_when_comicinfo_is_absent() -> None:
@@ -57,8 +63,14 @@ def test_infers_metadata_from_filename_when_comicinfo_is_absent() -> None:
         "title": "Beyond Ark M",
         "series": "Absolute Batman",
         "scan_information": "Shan-Empire",
+        "pages": [{
+            "image": 0, "type": "FrontCover", "double_page": False,
+            "image_size": 0, "image_width": -1, "image_height": -1,
+        }],
     }
-    assert set(result["filename_derived_fields"]) == set(result["metadata"])
+    assert set(result["filename_derived_fields"]) == {
+        "year", "format", "issue_number", "title", "series", "scan_information",
+    }
 
 
 @pytest.mark.parametrize(
@@ -278,6 +290,60 @@ def test_cover_preview_rejects_archive_without_images() -> None:
     with pytest.raises(ArchiveInspectionError, match="does not contain a cover"):
         extract_cover_preview(stream, "sample.cbz")
 
+
+
+def test_inspection_builds_default_page_records_without_reading_image_payloads() -> None:
+    result = inspect_cbz(make_cbz({
+        "pages/10.jpg": b"not decoded",
+        "pages/2.jpg": b"also not decoded",
+        "pages/1.jpg": b"still not decoded",
+    }))
+
+    assert result["pages"] == ["pages/1.jpg", "pages/2.jpg", "pages/10.jpg"]
+    assert result["metadata"]["pages"] == [
+        {"image": 0, "type": "FrontCover", "double_page": False,
+         "image_size": 0, "image_width": -1, "image_height": -1},
+        {"image": 1, "type": "Story", "double_page": False,
+         "image_size": 0, "image_width": -1, "image_height": -1},
+        {"image": 2, "type": "Story", "double_page": False,
+         "image_size": 0, "image_width": -1, "image_height": -1},
+    ]
+
+
+def test_inspection_fills_missing_page_records_and_preserves_existing_order() -> None:
+    xml = b"""<ComicInfo><Pages>
+      <Page Image="2" Type="FrontCover" Bookmark="Opening"/>
+      <Page Image="0" Type="Story" DoublePage="true"/>
+    </Pages></ComicInfo>"""
+    result = inspect_cbz(make_cbz({
+        "pages/1.jpg": b"one",
+        "pages/2.jpg": b"two",
+        "pages/3.jpg": b"three",
+        "ComicInfo.xml": xml,
+    }))
+
+    pages = result["metadata"]["pages"]
+    assert [page["image"] for page in pages] == [2, 1, 0]
+    assert pages[0]["type"] == "FrontCover"
+    assert pages[0]["bookmark"] == "Opening"
+    assert pages[1]["type"] == "Story"
+    assert pages[2]["double_page"] is True
+
+
+def test_inspection_assigns_front_cover_only_when_existing_list_has_none() -> None:
+    xml = b"""<ComicInfo><Pages>
+      <Page Image="1" Type="Story"/>
+    </Pages></ComicInfo>"""
+    result = inspect_cbz(make_cbz({
+        "pages/1.jpg": b"one",
+        "pages/2.jpg": b"two",
+        "ComicInfo.xml": xml,
+    }))
+
+    pages = result["metadata"]["pages"]
+    assert [page["image"] for page in pages] == [0, 1]
+    assert pages[0]["type"] == "FrontCover"
+    assert pages[1]["type"] == "Story"
 
 
 def test_inspector_exposes_structured_comicinfo_pages_and_full_fields() -> None:

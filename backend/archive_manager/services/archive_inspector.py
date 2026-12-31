@@ -60,6 +60,50 @@ def _is_regular_file(entry: object) -> bool:
     return is_archive_regular_file(entry)
 
 
+def _apply_default_page_list(
+    metadata: dict[str, object] | None,
+    image_count: int,
+) -> dict[str, object] | None:
+    """Build the ComicTagger-style default Page list from archive image entries.
+
+    Existing Page records retain their display order and metadata. Missing
+    archive image indexes are inserted at their natural display position.
+    This uses archive directory records only and never reads image payloads.
+    """
+    if image_count <= 0:
+        return metadata
+
+    result = dict(metadata or {})
+    raw_pages = result.get("pages")
+    pages = [dict(page) for page in raw_pages if isinstance(page, dict)] if isinstance(raw_pages, list) else []
+    existing_images = {
+        page["image"]
+        for page in pages
+        if isinstance(page.get("image"), int) and not isinstance(page.get("image"), bool)
+    }
+
+    for image_index in range(image_count):
+        if image_index in existing_images:
+            continue
+        pages.insert(min(image_index, len(pages)), {
+            "image": image_index,
+            "type": "Story",
+            "double_page": False,
+            "image_size": 0,
+            "image_width": -1,
+            "image_height": -1,
+        })
+
+    if pages and not any(
+        "FrontCover" in str(page.get("type") or "").split()
+        for page in pages
+    ):
+        pages[0] = {**pages[0], "type": "FrontCover"}
+
+    result["pages"] = pages
+    return result
+
+
 def _inspection_result(
     source_name: str,
     archive_type: str,
@@ -129,6 +173,7 @@ def _inspection_result(
         filename_derived_fields = list(filename_metadata) if metadata else []
 
     metadata_source = "ComicInfo.xml" if comicinfo_matches else "Filename" if metadata else None
+    metadata = _apply_default_page_list(metadata, len(image_names))
 
     return {
         "filename": archive_member_path(source_name).name,

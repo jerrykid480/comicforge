@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Copy, Eraser, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronUp, Copy, Eraser, GripVertical, Image, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { normalizeProductNotes } from "./shared/productProvenance";
 import { comicMetadataValuesEqual, type ComicRecordComparisonResult } from "./shared/comicRecord";
@@ -104,6 +104,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const pages = initialPages;
   const pagesTouched = comparison.pagesChanged;
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
+  const [pagesWorkspaceOpen, setPagesWorkspaceOpen] = useState(false);
+  const draggedPageImageRef = useRef<number | null>(null);
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
   const [officialIssueEditorOpen, setOfficialIssueEditorOpen] = useState(false);
@@ -361,8 +363,104 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
     onEdit({ pages: pages.map((page) => page.image === index ? { ...page, ...patch } : page) });
   }
 
+  function reorderPages(sourceImage: number, targetImage: number) {
+    const fromIndex = pages.findIndex((page) => page.image === sourceImage);
+    const toIndex = pages.findIndex((page) => page.image === targetImage);
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+    const next = [...pages];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    onEdit({ pages: next });
+  }
+
+  function movePage(image: number, direction: -1 | 1) {
+    const index = pages.findIndex((page) => page.image === image);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= pages.length) return;
+    reorderPages(image, pages[target].image);
+  }
+
   if (metadataContractError) return <p className="error-message" role="alert">{metadataContractError}</p>;
   if (!metadataContract) return <p className="muted" role="status">Loading metadata field definitions...</p>;
+
+  if (pagesWorkspaceOpen) {
+    return (
+      <section className="metadata-editor metadata-pages-editor" aria-label="Pages workspace">
+        <div className="metadata-pages-workspace">
+          <header className="metadata-pages-toolbar">
+            <button type="button" className="secondary-button" onClick={() => setPagesWorkspaceOpen(false)}>
+              <ChevronLeft size={16} /> Back to Edit
+            </button>
+            <div>
+              <h3>Pages</h3>
+              <span>{pages.length} page{pages.length === 1 ? "" : "s"} · {pageNames.length} archive image{pageNames.length === 1 ? "" : "s"}</span>
+            </div>
+          </header>
+          <p className="metadata-pages-help">Drag rows to change reading order, or use the arrows. Archive image identity stays fixed when pages are reordered.</p>
+          {pages.length ? (
+            <div className="metadata-pages-list" aria-label="Comic page list">
+              {pages.map((page, index) => {
+                const pageType = page.type || "Story";
+                return (
+                  <article
+                    className="metadata-pages-row"
+                    key={page.image}
+                    draggable={!saving}
+                    onDragStart={(event) => {
+                      draggedPageImageRef.current = page.image;
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", String(page.image));
+                    }}
+                    onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "move"; }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const source = draggedPageImageRef.current ?? Number(event.dataTransfer.getData("text/plain"));
+                      if (Number.isInteger(source)) reorderPages(source, page.image);
+                      draggedPageImageRef.current = null;
+                    }}
+                    onDragEnd={() => { draggedPageImageRef.current = null; }}
+                  >
+                    <div className="metadata-pages-drag-handle" aria-hidden="true" title="Drag to reorder"><GripVertical size={18} /></div>
+                    <div className="metadata-pages-placeholder" aria-label={"Placeholder preview for page " + (index + 1)}>
+                      <Image size={23} />
+                      <span>Preview</span>
+                    </div>
+                    <div className="metadata-pages-row-fields">
+                      <div className="metadata-pages-row-title">
+                        <strong>Page {index + 1}</strong>
+                        <small>Archive image {page.image + 1}</small>
+                      </div>
+                      <label className="metadata-pages-field">
+                        <span>Type</span>
+                        <select aria-label={"Type for page " + (index + 1)} value={pageType} disabled={saving} onChange={(event) => updatePage(page.image, { type: event.target.value })}>
+                          {!pageTypes.includes(pageType) && <option value={pageType}>{pageType}</option>}
+                          {pageTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+                        </select>
+                      </label>
+                      <label className="metadata-pages-field">
+                        <span>Bookmark</span>
+                        <input aria-label={"Bookmark for page " + (index + 1)} value={page.bookmark ?? ""} placeholder="Optional" disabled={saving} onChange={(event) => updatePage(page.image, { bookmark: event.target.value })} />
+                      </label>
+                      <label className="metadata-pages-double">
+                        <input type="checkbox" checked={page.double_page === true} disabled={saving} aria-label={"Double page for page " + (index + 1)} onChange={(event) => updatePage(page.image, { double_page: event.target.checked })} />
+                        <span>Double page</span>
+                      </label>
+                    </div>
+                    <div className="metadata-pages-order" aria-label={"Reorder page " + (index + 1)}>
+                      <button type="button" className="icon-button" aria-label={"Move page " + (index + 1) + " up"} title="Move up" disabled={saving || index === 0} onClick={() => movePage(page.image, -1)}><ChevronUp size={18} /></button>
+                      <button type="button" className="icon-button" aria-label={"Move page " + (index + 1) + " down"} title="Move down" disabled={saving || index === pages.length - 1} onClick={() => movePage(page.image, 1)}><ChevronDown size={18} /></button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="metadata-pages-empty"><Image size={28} /><strong>No archive images found</strong><span>This comic does not contain any supported page images.</span></div>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="metadata-editor" aria-label="ComicInfo metadata editor">
@@ -426,24 +524,13 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
 
             <label className="metadata-editor-field wide"><span className="metadata-field-label">Scan information{hasProposal("scan_information") && <span className="metadata-proposal-toggle"><input type="checkbox" checked={selectedProposalFields.has("scan_information")} onChange={(event) => toggleProposal("scan_information", event.target.checked)} /> Use match</span>}</span><textarea className={valueClass("scan_information")} rows={3} value={draft.scan_information ?? String(metadata?.scan_information ?? "")} onChange={(event) => updateField("scan_information", event.target.value)} /></label>
           </div>
-          <div className="metadata-pages-heading"><div><strong>Page metadata</strong><span>{pageNames.length} archive image(s)</span></div><small>Page types and double-page flags are written into ComicInfo.xml.</small></div>
-          {pages.length ? (
-            <details className="metadata-page-details">
-              <summary>Show page-level fields</summary>
-              <div className="metadata-page-list">
-              {pages.map((page) => (
-                <div className="metadata-page-row" key={page.image}>
-                  <strong>Page {page.image + 1}</strong>
-                  <select aria-label={"Type for page " + (page.image + 1)} value={page.type ?? ""} onChange={(event) => updatePage(page.image, { type: event.target.value })}><option value="">Not set</option>{pageTypes.map((type) => <option key={type}>{type}</option>)}</select>
-                  <label className="metadata-page-double"><span>Double page</span><select aria-label={"Double page for page " + (page.image + 1)} value={page.double_page === true ? "true" : page.double_page === false ? "false" : ""} onChange={(event) => updatePage(page.image, { double_page: event.target.value === "" ? undefined : event.target.value === "true" })}><option value="">Not set</option><option value="false">No</option><option value="true">Yes</option></select></label>
-                  <input aria-label={"Bookmark for page " + (page.image + 1)} placeholder="Bookmark (optional)" value={page.bookmark ?? ""} onChange={(event) => updatePage(page.image, { bookmark: event.target.value })} />
-                </div>
-              ))}
-              </div>
-            </details>
-          ) : (
-            <p className="muted">Page-level ComicInfo entries are not currently present. Page thumbnails and archive image ordering will be added in a later pass.</p>
-          )}
+          <div className="metadata-pages-heading">
+            <div><strong>Page metadata</strong><span>{pages.length} page record(s)</span></div>
+            <button type="button" className="secondary-button" disabled={saving || pages.length === 0} onClick={() => setPagesWorkspaceOpen(true)}>
+              <Image size={15} /> Open Pages workspace
+            </button>
+          </div>
+          <p className="muted">Manage page order, type, bookmark, and double-page flags in the Pages workspace.</p>
         </div>
       )}
 

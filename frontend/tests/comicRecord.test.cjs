@@ -37,6 +37,18 @@ test("inspection creates one record with immutable baseline and mutable current 
   assert.equal(compareComicRecord(record, [{ field: "series" }, { field: "year" }]).hasPendingChanges, false);
 });
 
+test("inspection-generated default Pages are the clean ComicRecord baseline", () => {
+  const pages = [
+    { image: 0, type: "FrontCover", double_page: false, image_size: 0, image_width: -1, image_height: -1 },
+    { image: 1, type: "Story", double_page: false, image_size: 0, image_width: -1, image_height: -1 },
+  ];
+  const record = createComicRecord("/comics/sample.cbz", inspection({ series: "Batman", pages }), "comic-pages");
+  assert.deepEqual(record.metadata.pages, pages);
+  assert.deepEqual(record.originalMetadata.pages, pages);
+  assert.equal(compareComicRecord(record, [{ field: "series" }]).pagesChanged, false);
+  assert.equal(compareComicRecord(record, [{ field: "series" }]).hasPendingChanges, false);
+});
+
 test("record IDs work when crypto.randomUUID is unavailable", () => {
   const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
   let randomValue = 6;
