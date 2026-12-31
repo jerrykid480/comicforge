@@ -103,6 +103,17 @@ FIELD_DEFINITIONS["official_series"] = {
     "bulk_editable": True,
     "comicforge_extension": True,
 }
+FIELD_DEFINITIONS["official_issue"] = {
+    "field": "official_issue",
+    "label": "Official issue number",
+    "xml_tag": "OfficialIssue",
+    "group": "Issue identity",
+    "control": "text",
+    "multiline": False,
+    "editable": True,
+    "bulk_editable": True,
+    "comicforge_extension": True,
+}
 
 # These legacy/draft extensions are readable but never written as v2.0 fields.
 READ_ONLY_EXTENSION_TAGS = {
@@ -155,7 +166,7 @@ XML_FIELD_ORDER = (
     "editor", "publisher", "imprint", "genre", "web", "page_count", "language",
     "format", "black_and_white", "manga", "characters", "teams", "locations",
     "scan_information", "story_arc", "series_group", "age_rating",
-    "community_rating", "main_character_or_team", "review", "official_series",
+    "community_rating", "main_character_or_team", "review", "official_series", "official_issue",
 )
 FIELD_TAGS = {
     field: FIELD_DEFINITIONS[field]["xml_tag"]
@@ -194,13 +205,14 @@ def metadata_field_contract() -> dict[str, Any]:
         for group in groups
         if group["name"] == name
     ]
-    official_series_fields = [
-        deepcopy(item)
-        for item in FIELD_DEFINITIONS.values()
-        if item["group"] == "Series identity" and item["editable"] and item["bulk_editable"]
-    ]
-    if official_series_fields:
-        bulk_groups.append({"title": "Series identity", "fields": official_series_fields})
+    for identity_group in ("Series identity", "Issue identity"):
+        identity_fields = [
+            deepcopy(item)
+            for item in FIELD_DEFINITIONS.values()
+            if item["group"] == identity_group and item["editable"] and item["bulk_editable"]
+        ]
+        if identity_fields:
+            bulk_groups.append({"title": identity_group, "fields": identity_fields})
     return {
         "schema_version": "2.0",
         "fields": [deepcopy(item) for item in FIELD_DEFINITIONS.values()],

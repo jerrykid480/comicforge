@@ -63,6 +63,14 @@ def build_identified_metadata(
             values["official_series"] = matched_series
         else:
             values["series"] = matched_series
+
+    matched_issue_number = values.get("issue_number")
+    if matched_issue_number:
+        if match_to_official_series:
+            values.pop("issue_number", None)
+            values["official_issue"] = matched_issue_number
+        else:
+            values["issue_number"] = matched_issue_number
     values["notes"] = build_provenance_note(int(issue["id"]), int(volume["id"]))
     return values
 

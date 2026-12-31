@@ -78,8 +78,9 @@ def _process_auto_run_item(
     base_name = re.sub(r"\.(?:cbz|cbr)$", "", _filename(path), flags=re.I)
     query = str(existing.get("official_series") or "").strip() or str(existing.get("series") or "").strip() or base_name
     raw_issue = str(existing.get("issue_number") or "").strip()
+    official_issue = str(existing.get("official_issue") or "").strip()
     collected_range = bool(re.fullmatch(r"\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?", raw_issue))
-    issue_number = "" if collected_range else raw_issue
+    issue_number = official_issue or ("" if collected_range else raw_issue)
     issue_year = str(existing.get("year") or "").strip()
     log(f"Searching ComicVine for series: {query}")
 
