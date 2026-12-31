@@ -189,6 +189,22 @@ export function compareComicRecord(
   };
 }
 
+export function reorderComicPages<T extends { image: number }>(
+  pages: T[],
+  sourceImage: number,
+  targetImage: number,
+): T[] {
+  const fromIndex = pages.findIndex((page) => page.image === sourceImage);
+  const targetIndex = pages.findIndex((page) => page.image === targetImage);
+  if (fromIndex < 0 || targetIndex < 0 || fromIndex === targetIndex) return pages;
+
+  const next = [...pages];
+  const [moved] = next.splice(fromIndex, 1);
+  const insertionIndex = next.findIndex((page) => page.image === targetImage);
+  next.splice(insertionIndex, 0, moved);
+  return next;
+}
+
 export function buildComicSavePayload(
   record: ComicRecord,
   fields: Array<{ field: string; read_only_extension?: boolean }>,

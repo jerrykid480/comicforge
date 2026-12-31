@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const {
   applyComicEdit,
   buildComicSavePayload,
+  reorderComicPages,
   compareComicRecord,
   createComicRecord,
   getComicFieldStatus,
@@ -47,6 +48,19 @@ test("inspection-generated default Pages are the clean ComicRecord baseline", ()
   assert.deepEqual(record.originalMetadata.pages, pages);
   assert.equal(compareComicRecord(record, [{ field: "series" }]).pagesChanged, false);
   assert.equal(compareComicRecord(record, [{ field: "series" }]).hasPendingChanges, false);
+});
+
+test("page reordering changes display order without changing archive image identity", () => {
+  const pages = [
+    { image: 2, type: "FrontCover" },
+    { image: 0, type: "Story" },
+    { image: 1, type: "Story" },
+  ];
+  const reordered = reorderComicPages(pages, 2, 1);
+  assert.deepEqual(reordered.map((page) => page.image), [0, 2, 1]);
+  assert.equal(reordered[1].type, "FrontCover");
+  assert.deepEqual(pages.map((page) => page.image), [2, 0, 1]);
+  assert.equal(reorderComicPages(pages, 99, 1), pages);
 });
 
 test("record IDs work when crypto.randomUUID is unavailable", () => {

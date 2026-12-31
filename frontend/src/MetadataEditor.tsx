@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronUp, Copy, Eraser, GripVertical, Image, ImagePlus, Pencil, Save, Tag, Trash2, Undo2, X } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { normalizeProductNotes } from "./shared/productProvenance";
-import { comicMetadataValuesEqual, type ComicRecordComparisonResult } from "./shared/comicRecord";
+import { comicMetadataValuesEqual, reorderComicPages, type ComicRecordComparisonResult } from "./shared/comicRecord";
 import type { ComicInspection as Inspection, ComicMetadata } from "./shared/comicTypes";
 import ConfirmDialog from "./ConfirmDialog";
 import { useActivity } from "./activity/ActivityContext";
@@ -364,13 +364,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   }
 
   function reorderPages(sourceImage: number, targetImage: number) {
-    const fromIndex = pages.findIndex((page) => page.image === sourceImage);
-    const toIndex = pages.findIndex((page) => page.image === targetImage);
-    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
-    const next = [...pages];
-    const [moved] = next.splice(fromIndex, 1);
-    next.splice(toIndex, 0, moved);
-    onEdit({ pages: next });
+    const next = reorderComicPages(pages, sourceImage, targetImage);
+    if (next !== pages) onEdit({ pages: next });
   }
 
   function movePage(image: number, direction: -1 | 1) {
