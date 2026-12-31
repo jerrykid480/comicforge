@@ -380,7 +380,7 @@ def save_mapped_comic_metadata(request: SaveMetadataRequest, progress: bool = Fa
 def preview_rename_example(request: RenameExampleRequest) -> dict[str, str]:
     """Render the Settings sample with the production filename formatter."""
     sample_metadata = {
-        "series": "Batman", "year": "2024", "volume": "1",
+        "series": "Batman", "official_series": "Batman: The Dark Knight Returns", "year": "2024", "volume": "1",
         "issue_number": "12", "title": "The Dark Knight Returns", "publisher": "DC Comics",
     }
     return {"example": _rename_target(Path("sample.cbz"), request.format, sample_metadata,

@@ -2758,6 +2758,7 @@ test("mobile Rename filename formatter opens in a modal", async ({ page }) => {
   const formatter = page.getByRole("dialog", { name: "Filename formatter" });
   await expect(formatter).toBeVisible();
   await expect(formatter.getByRole("textbox", { name: "Format" })).toBeVisible();
+  await expect(formatter.getByRole("button", { name: "{officialseries}" })).toBeVisible();
   await expect(formatter.getByRole("button", { name: "Done" })).toBeVisible();
   await formatter.getByRole("button", { name: "Done" }).click();
   await expect(formatter).toHaveCount(0);

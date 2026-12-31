@@ -18,7 +18,7 @@ from archive_manager.services.app_contract import (
 )
 
 COMIC_EXTENSIONS = {".cbz", ".cbr"}
-RENAME_FIELDS = {"series", "year", "volume", "issue", "title", "publisher"}
+RENAME_FIELDS = {"series", "officialseries", "year", "volume", "issue", "title", "publisher"}
 _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/|?*]')
 
 
@@ -40,6 +40,7 @@ def _rename_target(
 ) -> str:
     values = {
         "series": str((metadata or {}).get("series") or ""),
+        "officialseries": str((metadata or {}).get("official_series") or ""),
         "year": str((metadata or {}).get("year") or ""),
         "volume": _pad_number((metadata or {}).get("volume"), volume_padding),
         "issue": _pad_number((metadata or {}).get("issue_number") or (metadata or {}).get("number"), issue_padding),
@@ -48,8 +49,8 @@ def _rename_target(
     }
     fields = re.findall(r"\{([^{}]+)\}", template)
     if not fields or any(field not in RENAME_FIELDS for field in fields):
-        raise ApplicationError(status_code=400, detail="Use supported filename fields: {series}, {year}, {volume}, {issue}, {title}, {publisher}.")
-    if re.search(r"\{[^{}]*\}", re.sub(r"\{(?:series|year|volume|issue|title|publisher)\}", "", template)):
+        raise ApplicationError(status_code=400, detail="Use supported filename fields: {series}, {officialseries}, {year}, {volume}, {issue}, {title}, {publisher}.")
+    if re.search(r"\{[^{}]*\}", re.sub(r"\{(?:series|officialseries|year|volume|issue|title|publisher)\}", "", template)):
         raise ApplicationError(status_code=400, detail="The filename format contains an unsupported field.")
     rendered = template
     for field, value in values.items():

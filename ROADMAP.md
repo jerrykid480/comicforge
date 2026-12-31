@@ -1,3 +1,11 @@
+## Mobile Rename formatter layout regression, 2026-12-31
+
+**Fix included in the OfficialSeries rename follow-up PR, pending CI verification.** On narrow mobile layouts, the additional filename token wraps the token row and places the Done action in the mobile navigation's hit area. The mobile navigation uses z-index 55, above the generic dialog backdrop at z-index 20. Set the Rename formatter backdrop to z-index 60 so it overlays the navigation. Retain browser coverage for opening and closing the formatter at mobile width.
+
+## OfficialSeries filename token, 2026-12-31
+
+**Implemented in the current follow-up PR, pending CI verification.** Add `{officialseries}` as an optional filename field sourced from the saved `OfficialSeries` ComicInfo extension. Expose it in both Settings and the per-rename formatter, and keep formatting, cleanup, validation, preview, and apply in the existing backend pipeline. The default rename format and all existing tokens remain unchanged.
+
 **Identify workspace close control:** Use the shared icon-only X button style used elsewhere, retaining the accessible name and existing close behavior. Do not add a footer Cancel action or change Identify stage navigation.
 
 **Selected Files status-label layout correction:** Keep the filename/details column flexible, but do not apply its flex growth to the Auto Run status label. Status labels remain fully visible and separate from the inspection checkmark at desktop and mobile widths. Preserve existing selection controls, row behavior, paging, drawer, and swipe navigation.
