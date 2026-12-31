@@ -1,7 +1,7 @@
 # ComicForge Code Review and Engineering Follow-ups
 
-**Reviewed main baseline:** `cc88f05c9eb918fcbcce9e672dbf081bfdad98ec` (2026-12-31).
-**Verification:** Application CI [#53040749407](https://github.com/jerrykid480/comicforge/actions/runs/53040749407) passed on that baseline.
+**Reviewed baseline:** `main` at `5ce23209d3f61cf75ea2d25a005eb9ede667fbcc` (2026-12-31).
+**Verification:** Application CI [#53043439689](https://github.com/jerrykid480/comicforge/actions/runs/53043439689) passed all jobs on that baseline.
 
 This document contains current review findings, active follow-ups, and optional engineering research. Historical PR-by-PR debugging diaries and closed findings are intentionally not duplicated here. Their details remain available in Git history and PR discussions.
 
@@ -33,11 +33,11 @@ There is not yet a representative benchmark covering archive sizes, page counts,
 
 **Next evidence:** Benchmark representative archives and report environment, elapsed time, peak memory, and output validation. Avoid performance claims based on mocks or synthetic timing alone.
 
-## Implementation in progress
+## Completed implementation
 
-### Backend dependency reproducibility
+### Backend dependency reproducibility, PR #571
 
-PR #571 adds a universal `backend/uv.lock`, declares Python 3.15 as the minimum supported version to match the existing Docker and CI runtime, and migrates both production and development installs to pinned uv locked syncs. The lock was generated and checked by uv 0.10.0 on GitHub Actions. Final Docker, backend test, full-stack integration, and repository-integrity checks on the completed PR remain the acceptance criteria.
+The backend now uses a universal `backend/uv.lock`, declares Python 3.15 as the minimum supported version to match the existing Docker and CI runtime, and uses pinned uv 0.10.0 locked syncs for production and development. The duplicate `backend/requirements.txt` was removed. PR CI and post-merge Application CI, including backend tests, full-stack integration, repository integrity, Docker build, and Docker smoke test, passed.
 
 ## Closed findings
 
