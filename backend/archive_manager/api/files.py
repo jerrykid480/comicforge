@@ -13,7 +13,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Upload
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
-from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, extract_cover_lightbox, extract_page_preview, inspect_cbr, inspect_cbz
+from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_preview, extract_cover_lightbox, extract_page_preview, inspect_double_page_candidates, inspect_cbr, inspect_cbz
 from archive_manager.services.discovery_store import DiscoveryStore
 from archive_manager.api.cache import cache_store
 from archive_manager.api.progress import stream_with_progress
@@ -268,6 +268,10 @@ class RepairMetadataRequest(BaseModel):
     path: str = Field(min_length=1)
 
 
+class DetectDoublePagesRequest(BaseModel):
+    path: str = Field(min_length=1)
+
+
 @router.post("/comics/repair-metadata")
 def repair_comic_metadata(request: RepairMetadataRequest) -> dict[str, Any]:
     """Migrate legacy embedded metadata and normalize duplicate ComicInfo entries."""
@@ -507,3 +511,16 @@ def get_page_lightbox(
 ) -> Response:
     """Generate a larger page preview only when the user opens its lightbox."""
     return _page_preview_response(path, page_index, lightbox=True)
+
+
+@router.post("/comics/detect-double-pages")
+def detect_double_pages(request: DetectDoublePagesRequest) -> dict[str, Any]:
+    """Scan page dimensions on demand and return ComicInfo Page updates."""
+    comic_path = safe_mapped_path(request.path)
+    if not comic_path.is_file() or comic_path.suffix.casefold() not in COMIC_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="Select a CBZ or CBR file")
+    try:
+        with comic_path.open("rb") as stream:
+            return inspect_double_page_candidates(stream, comic_path.name)
+    except (ArchiveInspectionError, OSError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
