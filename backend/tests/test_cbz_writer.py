@@ -478,8 +478,8 @@ def test_cbr_conversion_falls_back_when_bsdtar_validation_fails(tmp_path: Path, 
             raise CBZWriteError("simulated bsdtar output validation failure")
         return original_inspect(stream, filename)
 
-    def fake_bsdtar(args, **_kwargs):
-        with ZipFile(Path(args[2]), "w", ZIP_STORED) as archive:
+    def fake_bsdtar(_source_path, temporary_path):
+        with ZipFile(temporary_path, "w", ZIP_STORED) as archive:
             for entry in FakeRarFile.entries:
                 archive.writestr(entry.filename, entry.data)
 
