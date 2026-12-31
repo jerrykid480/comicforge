@@ -3,6 +3,7 @@ from contextlib import contextmanager
 
 from archive_manager.services import auto_run_processor as processor
 from archive_manager.services.file_fingerprint import file_fingerprint
+from archive_manager.services.identification_workflow import build_identified_metadata
 
 
 def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path, monkeypatch):
@@ -13,6 +14,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         "series": "Batman",
         "official_series": "The Batman",
         "issue_number": "1",
+        "official_issue": "2",
         "year": "2024",
         "publisher": "DC Comics",
         "title": "Night of the Owls",
@@ -33,7 +35,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     }
     issue = {
         "id": 200,
-        "issue_number": "1",
+        "issue_number": "2",
         "name": "First Issue",
         "cover_date": "2024-01-01",
         "deck": "A first issue.",
@@ -64,6 +66,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         raising=False,
     )
     search_requests = []
+    issue_requests = []
     monkeypatch.setattr(
         processor.settings_store, "read",
         lambda: ({"comicvine_search_include_title": True, "comicvine_match_to_official_series": True}, True),
@@ -81,14 +84,17 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
         }
 
     monkeypatch.setattr(processor, "search_volumes", fake_search_volumes)
-    monkeypatch.setattr(processor, "search_volume_issues", lambda _request: {
+    def fake_search_volume_issues(request):
+        issue_requests.append(request)
+        return {
         "candidates": [{
             "issue": issue,
             "cover_verification": {"status": "unavailable"},
             "evidence": [],
         }],
         "pagination_complete": True,
-    })
+        }
+    monkeypatch.setattr(processor, "search_volume_issues", fake_search_volume_issues)
     monkeypatch.setattr(processor, "get_issue_metadata", lambda _request: {
         "metadata": {"title": "First Issue", "summary": "A first issue."},
     })
@@ -116,6 +122,8 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     assert search_requests[0].query == "The Batman"
     assert search_requests[0].title == "Night of the Owls"
     assert search_requests[0].provider_query == "The Batman 2024"
+    assert search_requests[0].issue_number == "2"
+    assert issue_requests[0].issue_number == "2"
     assert activity_messages[-1] == "Metadata saved and archive verification completed."
     assert result["status"] == "saved"
     assert saved["path"] == comic.name
@@ -125,6 +133,7 @@ def test_backend_auto_run_reuses_matching_rules_and_save_service(tmp_path: Path,
     assert saved["updates"]["series"] == "Batman"
     assert saved["updates"]["official_series"] == "Batman: The Dark Knight Returns"
     assert saved["updates"]["issue_number"] == "1"
+    assert saved["updates"]["official_issue"] == "2"
     assert "writer" in saved["updates"] and saved["updates"]["writer"] is None
     assert "page_count" in saved["updates"] and saved["updates"]["page_count"] is None
     assert "pages" in saved["updates"] and saved["updates"]["pages"] is None
@@ -293,3 +302,29 @@ def test_backend_auto_run_unmatched_item_does_not_write_or_replace_notes(tmp_pat
 
     assert result["status"] == "unmatched"
     assert baseline["notes"] == "Keep this existing note when no match is found."
+
+
+def test_shared_match_destination_applies_to_official_series_and_issue():
+    existing = {
+        "series": "Batman",
+        "issue_number": "1-2",
+        "official_series": "The Batman",
+        "official_issue": "2",
+    }
+    volume = {"id": 100, "name": "Batman: The Dark Knight Returns"}
+    issue = {"id": 200, "issue_number": "2", "name": "Collected Edition"}
+
+    official = build_identified_metadata(
+        existing, volume, issue, match_to_official_series=True,
+    )
+    assert "series" not in official
+    assert official["official_series"] == "Batman: The Dark Knight Returns"
+    assert "issue_number" not in official
+    assert official["official_issue"] == "2"
+
+    standard = build_identified_metadata(
+        existing, volume, issue, match_to_official_series=False,
+    )
+    assert standard["series"] == "Batman: The Dark Knight Returns"
+    assert standard["issue_number"] == "2"
+    assert "official_issue" not in standard

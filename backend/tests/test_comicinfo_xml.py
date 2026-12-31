@@ -237,7 +237,7 @@ def test_metadata_contract_matches_supported_comicinfo_fields() -> None:
     contract = metadata_field_contract()
     assert contract["schema_version"] == "2.0"
     assert [group["name"] for group in contract["groups"]] == ["Issue", "Credits", "Story & Content", "Technical & Pages", "Notes & Sources"]
-    assert [group["title"] for group in contract["bulk_groups"]] == ["Issue", "Credits", "Story & Content", "Notes & Sources", "Technical", "Series identity"]
+    assert [group["title"] for group in contract["bulk_groups"]] == ["Issue", "Credits", "Story & Content", "Notes & Sources", "Technical", "Series identity", "Issue identity"]
     assert {field["field"] for field in contract["fields"]} == set(FIELD_DEFINITIONS)
     grouped = [field["field"] for group in contract["groups"] for field in group["fields"]]
     assert len(grouped) == len(set(grouped))
@@ -278,6 +278,25 @@ def test_official_series_extension_is_read_written_and_clearable() -> None:
     assert read_comicinfo_xml(cleared).get("official_series") is None
 
 
+def test_official_issue_extension_is_read_written_and_clearable() -> None:
+    legacy = b"<ComicInfo><Number>1-2</Number><OfficialIssue>2</OfficialIssue></ComicInfo>"
+    metadata = read_comicinfo_xml(legacy)
+    assert metadata["issue_number"] == "1-2"
+    assert metadata["official_issue"] == "2"
+
+    updated = serialize_comicinfo_xml({
+        "issue_number": metadata["issue_number"],
+        "official_issue": metadata["official_issue"],
+    })
+    assert b"<Number>1-2</Number>" in updated
+    assert b"<OfficialIssue>2</OfficialIssue>" in updated
+    assert read_comicinfo_xml(updated)["official_issue"] == "2"
+
+    cleared = serialize_comicinfo_xml({"issue_number": "1-2", "official_issue": ""})
+    assert b"<OfficialIssue>" not in cleared
+    assert read_comicinfo_xml(cleared).get("official_issue") is None
+
+
 def test_official_series_extension_does_not_enable_other_unknown_xml() -> None:
     updated = serialize_comicinfo_xml({
         "series": "TMNT",
@@ -287,14 +306,23 @@ def test_official_series_extension_does_not_enable_other_unknown_xml() -> None:
     assert b"<VendorField>" not in updated
 
 
-def test_pinned_xsd_accepts_only_the_official_series_extension() -> None:
+def test_pinned_xsd_accepts_official_series_and_issue_extensions_only() -> None:
     from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
 
     validate_comicinfo_xml(
-        b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries></ComicInfo>"
+        b"<ComicInfo><Series>TMNT</Series><OfficialSeries>Teenage Mutant Ninja Turtles</OfficialSeries><Number>1-2</Number><OfficialIssue>2</OfficialIssue></ComicInfo>"
     )
     with pytest.raises(SchemaValidationError):
         validate_comicinfo_xml(b"<ComicInfo><VendorField>not supported</VendorField></ComicInfo>")
+
+
+def test_official_issue_extension_rejects_duplicates() -> None:
+    from archive_manager.services.comicinfo_schema import SchemaValidationError, validate_comicinfo_xml
+
+    with pytest.raises(SchemaValidationError, match="duplicate OfficialIssue"):
+        validate_comicinfo_xml(
+            b"<ComicInfo><OfficialIssue>1</OfficialIssue><OfficialIssue>2</OfficialIssue></ComicInfo>"
+        )
 
 
 def test_official_series_extension_rejects_duplicates() -> None:
