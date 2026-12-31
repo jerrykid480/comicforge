@@ -482,7 +482,7 @@ async function launchApp(page, options = {}) {
     if (pathname === "/api/comics/detect-double-pages") {
       return json({
         pages: [
-          { archive_index: 0, image_size: 100, image_width: 900, image_height: 1400, double_page: false },
+          { archive_index: 0, image_size: 100, image_width: 900, image_height: 1400, double_page: true },
           { archive_index: 1, image_size: 200, image_width: 1800, image_height: 1200, double_page: true },
         ],
         scanned_count: 2,
@@ -533,11 +533,12 @@ test("Pages workspace edits display order and page fields through the shared Com
   await expect(workspace.getByRole("button", { name: "Back to Edit" })).toHaveCount(1);
   await expect(workspace.getByText("Archive image 1")).toBeVisible();
   await expect(workspace.getByText("Archive image 2")).toBeVisible();
+  await expect(workspace.getByText("1 double-page spread marked", { exact: true })).toBeVisible();
   expect(state.requests.filter((request) => request.method === "POST" && request.pathname === "/api/comics/detect-double-pages")).toHaveLength(0);
   await workspace.getByRole("button", { name: "Auto Detect Double Pages" }).click();
   await expect(workspace.getByLabel("Double page for page 1")).toBeChecked();
   await expect(workspace.getByLabel("Double page for page 2")).toBeChecked();
-  await expect(workspace.getByText("Scanned 2 page(s). Found 1 double-page spread(s).")).toBeVisible();
+  await expect(workspace.getByText("Scanned 2 page(s). Newly detected 1 double-page spread(s).")).toBeVisible();
   const pageThumbnail = workspace.getByRole("button", { name: "Enlarge preview for page 1" });
   await expect(pageThumbnail.locator("img")).toHaveAttribute("src", /\/api\/comics\/page-preview\?/);
   await pageThumbnail.click();

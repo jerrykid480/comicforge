@@ -102,6 +102,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   const editableFields = (metadataContract?.fields ?? []).filter((field) => field.editable).map((field) => field.field);
   const draft = Object.fromEntries(editableFields.map((field) => [field, String(metadata?.[field] ?? "")]));
   const pages = initialPages;
+  const markedDoublePageCount = pages.filter((page) => page.double_page === true).length;
   const displayPages = useMemo(
     () => pages.map((page, archiveIndex) => ({ page, archiveIndex }))
       .sort((left, right) => left.page.image - right.page.image),
@@ -411,9 +412,11 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       }
 
       let changed = false;
+      let newlyDetectedCount = 0;
       const nextPages = pages.map((page, archiveIndex) => {
         const scannedPage = scannedByArchiveIndex.get(archiveIndex);
         if (!scannedPage) return page;
+        if (scannedPage.double_page === true && page.double_page !== true) newlyDetectedCount += 1;
         const nextPage = {
           ...page,
           image_size: Number.isInteger(scannedPage.image_size) ? scannedPage.image_size : page.image_size,
@@ -431,11 +434,10 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
       });
 
       if (changed) onEdit({ pages: nextPages });
-      const foundCount = scannedPages.filter((page: any) => page.double_page === true).length;
       const skippedCount = Number.isInteger(result.skipped_count) ? result.skipped_count : 0;
       const scannedCount = Number.isInteger(result.scanned_count) ? result.scanned_count : scannedPages.length;
       setDoublePageDetectionStatus(
-        `Scanned ${scannedCount} page(s). Found ${foundCount} double-page spread(s).${skippedCount ? ` ${skippedCount} image(s) could not be analyzed.` : ""}`,
+        `Scanned ${scannedCount} page(s). Newly detected ${newlyDetectedCount} double-page spread(s).${skippedCount ? ` ${skippedCount} image(s) could not be analyzed.` : ""}`,
       );
     } catch (error) {
       setDoublePageDetectionError(error instanceof Error ? error.message : "Unable to detect double-page images.");
@@ -458,6 +460,8 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
             <div>
               <h3>Pages</h3>
               <span>{pages.length} page{pages.length === 1 ? "" : "s"} · {pageNames.length} archive image{pageNames.length === 1 ? "" : "s"}</span>
+              <span className="metadata-pages-double-page-count">{markedDoublePageCount} double-page spread{markedDoublePageCount === 1 ? "" : "s"} marked</span>
+              {doublePageDetectionStatus && <span className="metadata-pages-scan-status" role="status">{doublePageDetectionStatus}</span>}
             </div>
             <button type="button" className="secondary-button" disabled={saving || doublePageDetectionBusy || pages.length === 0} onClick={autoDetectDoublePages}>
               <Image size={15} /> {doublePageDetectionBusy ? "Detecting..." : "Auto Detect Double Pages"}
@@ -465,7 +469,6 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
           </header>
           <p className="metadata-pages-help">Drag rows to change reading order, or use the arrows. Archive image identity stays fixed when pages are reordered.</p>
           {doublePageDetectionBusy && <p className="metadata-pages-scan-status" role="status">Analyzing archive page dimensions...</p>}
-          {doublePageDetectionStatus && <p className="metadata-pages-scan-status" role="status">{doublePageDetectionStatus}</p>}
           {doublePageDetectionError && <p className="error-message" role="alert">{doublePageDetectionError}</p>}
           {pages.length ? (
             <div className="metadata-pages-list" aria-label="Comic page list">

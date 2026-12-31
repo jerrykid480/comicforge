@@ -565,3 +565,8 @@ OfficialIssue is implemented as the direct counterpart to OfficialSeries. It is 
 ## Inspection Page-list finalization after legacy metadata, 2026-12-31
 
 **Approved behavior:** Keep automatic default Page-list creation in inspection, but perform it after legacy metadata migration or preview metadata has been selected. Existing ComicInfo Page records remain authoritative, and default records are appended only for archive images not represented yet. This ensures a legacy metadata preview cannot replace and discard the generated list. The Pages workspace continues to consume the completed ComicRecord metadata and does not generate a second list.
+
+
+## Pages workspace double-page count feedback, 2026-12-30
+
+The Pages header displays the number of DoublePage flags already set in the current ComicRecord when the workspace opens. After Auto Detect, its header status reports only the number of scanned pages newly marked as double-page spreads, excluding pages already marked. This is display-only feedback: no comparison, ComicRecord ownership, or save behavior changes.
