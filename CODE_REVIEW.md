@@ -1277,3 +1277,14 @@ All migration phases are complete and merged. The final post-merge Application C
 **Correction:** Mapped inspection now requests deferred Page-list generation from the CBZ/CBR inspector. After migration or preview metadata selection, it runs the existing Page-list helper once against the finalized metadata and the archive's naturally ordered image count. Direct inspector callers retain the existing default behavior. This preserves XML or converted Page records, appends only missing archive-image records, and avoids a second Page-list source or image-payload reads.
 
 **Regression coverage:** API-level tests cover legacy preview metadata with no ComicInfo Page records and a partial XML Page list with legacy preview replacement. They verify generated defaults, FrontCover assignment, preservation of existing Bookmark and Type values, and appending only the missing archive-image record. Application CI is required before treating the change as verified.
+
+
+## Pages workspace double-page count feedback, 2026-12-30
+
+**Root cause:** Auto Detect's status counted every scanned image that met the spread rule, including pages whose ComicRecord already had `double_page: true`. The wording therefore looked like newly discovered changes even when some flags were already present.
+
+**Correction:** The Pages header derives the existing marked count from the current ComicRecord Page list. Detection increments a local result count only when a scanned true result corresponds to a Page that was not already true, and reports that newly detected count in the header. The scan still preserves existing true flags and applies all computed Page updates through the existing `onEdit` path.
+
+**Scope boundary:** No comparison logic, ComicRecord ownership, save behavior, API contract, or detection algorithm was changed.
+
+**Regression coverage:** The Pages browser workflow starts with one already-marked page and returns a positive detection for that same page plus a second newly detected page. It asserts the initial marked count is one and the detection result reports exactly one newly detected spread.

@@ -720,3 +720,8 @@ OfficialIssue mirrors the established OfficialSeries behavior. It is a ComicForg
 ## Page-list finalization after legacy metadata, 2026-12-31
 
 **Implementation status:** Implemented in the inspection follow-up PR, pending Application CI. Mapped-file inspection now defers default Page-list generation until after legacy migration or preview metadata selection. The final pass uses the naturally ordered archive image count, preserves existing XML or converted Page records, appends missing defaults, and assigns FrontCover under the existing rule. No page image payloads are read. Direct archive-inspector callers retain their existing default behavior.
+
+
+## Pages workspace double-page count feedback
+
+The Pages header now shows the current count of `double_page: true` records from the ComicRecord. The Auto Detect result reports only newly detected spreads, not the total number of scanned candidates. Existing true flags remain preserved. This is a presentation-only correction and does not change comparison, ComicRecord, or save behavior. A browser regression covers an already-marked page that is also detected and a second page newly detected.

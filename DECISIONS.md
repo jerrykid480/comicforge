@@ -454,3 +454,8 @@ For each readable page, the scan also populates the non-editable ComicInfo Page 
 ## Finalize automatic Page-list generation after legacy metadata selection, 2026-12-31
 
 Keep automatic Page-list creation in inspection rather than moving it to the Pages workspace button. For mapped-file inspection, defer generation until after legacy conversion or preview metadata has been selected. The final pass uses the archive image count, preserves all existing Page records, appends defaults for missing archive images, and applies the existing FrontCover rule. This keeps the ComicRecord as the sole Page-list source and prevents a legacy preview from erasing generated records. Other direct archive-inspector callers retain the default immediate behavior unless they explicitly request deferral.
+
+
+## Pages workspace double-page count feedback, 2026-12-30
+
+Show the current marked DoublePage count in the Pages header, derived directly from the current ComicRecord Page list. When Auto Detect runs, report the number of newly marked pages by counting scanned true results whose corresponding ComicRecord Page was not already true. Do not add another comparison, state source, or save path. Existing detection and save behavior remain unchanged.
