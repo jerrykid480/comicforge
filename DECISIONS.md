@@ -1,5 +1,7 @@
 # ComicForge Decisions
 
+Use this file for accepted behavior and explicit owner direction. Current implementation detail belongs in [ARCHITECTURE.md](ARCHITECTURE.md); current status and work belong in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md). Historical proposals are not automatically approved decisions. The current data ownership summary is in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
+
 This is the current register of project decisions that should guide future work. It is deliberately limited to decisions that are supported by the current implementation or clearly recorded project-owner direction. Historical technical proposals are not automatically decisions.
 
 ## Current product and deployment decisions
@@ -307,7 +309,7 @@ Run the full backend test suite only on Python 3.15, matching the Docker runtime
 - This is a replacement migration. Remove the old path-keyed pending metadata store, parallel PendingMetadataDraft working model, duplicate complete-payload builders, duplicate page normalizers, and obsolete synchronization code after all consumers migrate. Do not retain fallback wrappers or parallel stores.
 - Preserve Identify match details required by Use match, Auto Run proposal comparison, archive page-name storage for UI/cover behavior, inspection-time legacy conversion, the shared backend save service, and the Auto Run-only Changes label.
 
-**Implementation plan:** `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`. Implementation has begun with the Phase 1 Pages normalization slice; current verification status is recorded in `PROJECT_STATUS.md` and `ROADMAP.md`.
+**Implementation record:** The migration is complete. Current implementation is summarized in `ARCHITECTURE.md` and `docs/DATA_MODEL.md`; current verification is recorded in `PROJECT_STATUS.md`.
 
 
 ## Unified comic record migration, Phase 1 Pages rules
@@ -335,7 +337,7 @@ The backend `normalize_comicinfo_metadata()` function is the single semantic nor
 - This supersedes the earlier path-keyed pending metadata implementation. PR #537 removes `pendingMetadataChanges`, `PendingMetadataDraft`, MetadataEditor draft synchronization, and separate Edit/Save All/Bulk payload builders.
 - The record remains application state only. Do not introduce a backend session store or database table without a demonstrated lifecycle requirement.
 
-**Implementation status: Complete.** PR #537 merged as `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) passed all nine jobs on that exact `main` commit. Phases 0 through 6 are complete; the detailed acceptance checklist is recorded in `docs/UNIFIED_COMIC_RECORD_MIGRATION_PLAN.md`.
+**Implementation status: Complete.** PR #537 merged as `6e4c829573c551bddb22f85d8c49f9769d6f2cc8`. Post-merge Application CI run [#2674](https://github.com/jerrykid480/comicforge/actions/runs/52728443644) passed all nine jobs on that exact `main` commit. Phases 0 through 6 are complete. The detailed migration diary was retired after its accepted behavior and completion status were consolidated into the current project records.
 
 
 The frontend save orchestrator must serialize the record's current `seriesYear` only. It must not fall back to `identifiedMatches.volume.start_year` during saving. Match context may supply a proposed value before acceptance, but accepted values must first be applied to the ComicRecord; after that, the record is the only source of truth.

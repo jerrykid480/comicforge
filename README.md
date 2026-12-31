@@ -20,6 +20,7 @@ The GitHub repository social preview is configured separately in repository sett
 - Edit ComicInfo metadata for individual comics or in bulk.
 - Run background ComicVine identification on selected comics with Auto Run, including a dry-run option and per-comic results.
 - Rename selected archives with a configurable filename format and editable, collision-checked previews.
+- Use ComicInfo OfficialSeries as an optional filename token with `{officialseries}`.
 - Move selected comics into mapped library folders. Move suggests the last destination used for the saved ComicInfo.xml Series and allows a different folder per comic.
 - Save updated CBZ files with archive validation.
 - Optionally replace the existing front-cover image during the same metadata save, retaining its archive filename and reading-order position.
@@ -69,3 +70,14 @@ ComicForge reads and writes ComicInfo XML inside comic archives. Metadata change
 ComicVine is used for series search, issue search, issue details, and metadata retrieval. The API key is read server-side from `COMIC_VINE_API_KEY` and is not sent to the browser. Cover comparison uses ComicInfo cover-page information and perceptual image matching against ComicVine artwork, with versioned image and hash caching, using the original archive image bytes rather than a recompressed preview, while UI previews remain size-bounded. It does not currently read printed text from comic covers; OCR is a separate future feature.
 
 ComicForge caches provider responses to reduce repeat requests and handle provider rate limits more gracefully. ComicVine access is subject to the provider's availability, API limits, and terms.
+
+## Developer and project documentation
+
+- [Architecture and developer guide](ARCHITECTURE.md): current runtime, APIs, services, archive handling, and workflows.
+- [Project status](PROJECT_STATUS.md): verified baseline and current outstanding work.
+- [Roadmap](ROADMAP.md): approved direction and optional research, without historical implementation diaries.
+- [Decisions](DECISIONS.md): behavior and constraints to preserve.
+- [Code review](CODE_REVIEW.md): current engineering research findings and review boundaries.
+- [Data model](docs/DATA_MODEL.md): persistent storage ownership and ComicRecord lifecycle.
+- [Development workflow](DEVELOPMENT_WORKFLOW.md): branch, CI, review, and release requirements.
+- [Changelog](CHANGELOG.md): user-visible changes from merged, verified PRs.
