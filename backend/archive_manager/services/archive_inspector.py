@@ -538,3 +538,81 @@ def _make_page_preview(raw: bytes, max_size: tuple[int, int]) -> bytes:
         raise
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
         raise ArchiveInspectionError(f"Unable to decode page image: {exc}") from exc
+
+
+def inspect_double_page_candidates(file_obj: BinaryIO, source_name: str) -> dict[str, object]:
+    """Read page dimensions and byte sizes for an explicit double-page scan.
+
+    This mirrors ComicTagger's page metadata scan: page dimensions determine
+    DoublePage (width >= height), while the source byte size and dimensions
+    populate the non-editable ComicInfo Page attributes. Images are processed
+    one at a time and are never extracted to disk or retained in a cache.
+    Unreadable, oversized, or unsafe images are skipped without blocking the
+    remaining pages.
+    """
+    suffix = archive_member_path(source_name).suffix.casefold()
+    scanned_pages: list[dict[str, int | bool]] = []
+    skipped_count = 0
+
+    def scan_entries(entries: list[object], read_member: Callable[[object], bytes]) -> None:
+        nonlocal skipped_count
+        try:
+            validate_archive_entries(entries)
+        except UnsafeArchiveError as exc:
+            raise ArchiveInspectionError(str(exc)) from exc
+
+        image_entries = image_page_entries(entries)
+        names = natural_sorted(str(getattr(entry, "filename")) for entry in image_entries)
+        entries_by_name = {str(getattr(entry, "filename")): entry for entry in image_entries}
+
+        for archive_index, name in enumerate(names):
+            info = entries_by_name[name]
+            if _is_password_protected(info) or int(getattr(info, "file_size", 0) or 0) > MAX_COVER_SOURCE_BYTES:
+                skipped_count += 1
+                continue
+            try:
+                raw = read_member(info)
+                if not raw or len(raw) > MAX_COVER_SOURCE_BYTES:
+                    skipped_count += 1
+                    continue
+                with Image.open(io.BytesIO(raw)) as source:
+                    width, height = source.size
+                    if width <= 0 or height <= 0 or width * height > MAX_COVER_PIXELS:
+                        skipped_count += 1
+                        continue
+                    scanned_pages.append({
+                        "archive_index": archive_index,
+                        "image_size": len(raw),
+                        "image_width": width,
+                        "image_height": height,
+                        "double_page": width >= height,
+                    })
+            except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, RuntimeError, rarfile.Error, zipfile.BadZipFile, NotImplementedError):
+                skipped_count += 1
+
+    try:
+        file_obj.seek(0)
+        if suffix == ".cbz":
+            with zipfile.ZipFile(file_obj, mode="r") as archive:
+                def read_zip_page(info: object) -> bytes:
+                    with archive.open(info, mode="r") as member:
+                        return member.read(MAX_COVER_SOURCE_BYTES + 1)
+                scan_entries(archive.infolist(), read_zip_page)
+        elif suffix == ".cbr":
+            with rarfile.RarFile(file_obj, mode="r", errors="strict") as archive:
+                def read_rar_page(info: object) -> bytes:
+                    with archive.open(info, mode="r") as member:
+                        return member.read(MAX_COVER_SOURCE_BYTES + 1)
+                scan_entries(archive.infolist(), read_rar_page)
+        else:
+            raise ArchiveInspectionError("Only CBZ and CBR archives are supported")
+    except ArchiveInspectionError:
+        raise
+    except (zipfile.BadZipFile, rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ArchiveInspectionError(f"Unable to scan archive pages: {exc}") from exc
+
+    return {
+        "pages": scanned_pages,
+        "scanned_count": len(scanned_pages),
+        "skipped_count": skipped_count,
+    }
