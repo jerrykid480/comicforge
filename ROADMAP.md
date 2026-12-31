@@ -495,7 +495,7 @@ All phases 0 through 6 are complete. The final source review confirmed that arch
 
 ## ComicTagger-compatible Pages workspace, 2026-12-30
 
-**Approved implementation scope:** Replace the collapsed page-field list in Technical & Pages with a dedicated Pages workspace that takes over the editor area and returns through one Back to Edit control at the top. Display one horizontal row per page with a placeholder preview, inline Type, Bookmark, and DoublePage controls, drag reordering, and up/down controls at the right. The normal ComicInfo save pipeline remains authoritative; there is no separate Pages save action or bottom navigation action.
+**Approved implementation scope:** Replace the collapsed page-field list in Technical & Pages with a dedicated Pages workspace that takes over the editor area and returns through one Back to Edit control at the top. Display one horizontal row per page with an on-demand thumbnail preview, inline Type, Bookmark, and DoublePage controls, drag reordering, and up/down controls at the right. The normal ComicInfo save pipeline remains authoritative; there is no separate Pages save action or bottom navigation action.
 
 **Inspection behavior:** Match ComicTagger's automatic default Page-list creation using naturally sorted archive image entries. Preserve existing Page records in archive-image order, append defaults for missing archive images, and assign FrontCover to the first displayed page only when no existing FrontCover is present. The generated list is part of the inspected ComicRecord baseline, so inspection alone does not create pending edits. This reads archive directory records only and does not extract page image data.
 
