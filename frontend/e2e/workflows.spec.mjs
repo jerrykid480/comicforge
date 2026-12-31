@@ -1165,7 +1165,7 @@ test("Edit actions stay disabled during an individual metadata save without an E
   await expect(await workspaceOptionLocator(page, "Identify")).toBeEnabled();
 });
 
-test("Bulk Edit uses six metadata tabs and preserves field selections across tabs", async ({ page }) => {
+test("Bulk Edit uses seven metadata tabs and preserves field selections across tabs", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
   await startWorkspaceAction(page, "Bulk Edit");
@@ -1174,7 +1174,7 @@ test("Bulk Edit uses six metadata tabs and preserves field selections across tab
   const editor = page.getByRole("region", { name: "BATCH METADATA EDITING" });
   const tabs = editor.getByRole("tablist", { name: "Bulk edit metadata groups" });
   const issueTab = tabs.getByRole("tab", { name: "Issue", exact: true });
-  await expect(tabs.getByRole("tab")).toHaveCount(6);
+  await expect(tabs.getByRole("tab")).toHaveCount(7);
   await expect(issueTab).toHaveAttribute("aria-selected", "true");
   await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Issue title" })).toBeVisible();
   await expect(editor.locator(".bulk-edit-field").filter({ hasText: "Writer" })).toHaveCount(0);
