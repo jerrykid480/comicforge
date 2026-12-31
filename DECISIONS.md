@@ -1,5 +1,7 @@
 # ComicForge Decisions
 
+Use this file for accepted behavior and explicit owner direction. Current implementation detail belongs in [ARCHITECTURE.md](ARCHITECTURE.md); current status and work belong in [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md). Historical proposals are not automatically approved decisions. The current data ownership summary is in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
+
 This is the current register of project decisions that should guide future work. It is deliberately limited to decisions that are supported by the current implementation or clearly recorded project-owner direction. Historical technical proposals are not automatically decisions.
 
 ## Current product and deployment decisions
