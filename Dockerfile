@@ -43,14 +43,11 @@ RUN set -eux; \
     bsdtar --version; \
     rm -rf /var/lib/apt/lists/*
 
-# Resolve and install the production dependency set from pyproject.toml.
-# The temporary lock generation is replaced by the committed lock in the
-# follow-up step once the universal resolution has been generated and checked.
-COPY backend/pyproject.toml ./
+# Use a pinned uv binary and the committed universal dependency lock.
+COPY --from=ghcr.io/astral-sh/uv:0.10.0 /uv /uvx /bin/
+COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
-    python -m pip install --no-cache-dir --disable-pip-version-check uv==0.10.0 && \
-    uv lock --project /app && \
-    uv sync --project /app --system --no-dev --no-install-project
+    uv sync --locked --system --no-dev --no-install-project
 
 COPY backend/archive_manager ./archive_manager
 COPY branding.json /branding.json
