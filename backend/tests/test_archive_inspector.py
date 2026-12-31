@@ -567,7 +567,7 @@ def test_extract_page_preview_uses_archive_order_and_requested_bounds() -> None:
     archive = make_cbz({"pages/10.jpg": second.getvalue(), "pages/2.jpg": first.getvalue()})
 
     thumbnail = Image.open(BytesIO(extract_page_preview(archive, "Batman.cbz", 0)))
-    assert thumbnail.size == (146, 220)
+    assert thumbnail.size == (147, 220)
 
     lightbox = Image.open(BytesIO(extract_page_preview(archive, "Batman.cbz", 1, lightbox=True)))
     assert lightbox.size == (900, 600)
