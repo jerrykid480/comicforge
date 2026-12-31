@@ -521,6 +521,27 @@ def test_rename_preview_uses_comic_metadata_without_modifying_files(tmp_path: Pa
     assert not (tmp_path / "Batman #001.cbz").exists()
 
 
+def test_rename_preview_supports_official_series_token(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "old-name.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", b"page")
+        archive.writestr(
+            "ComicInfo.xml",
+            b"<ComicInfo><Series>Batman</Series><OfficialSeries>Batman: The Dark Knight Returns</OfficialSeries><Volume>1</Volume><Number>1</Number></ComicInfo>",
+        )
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/rename-preview", json={
+        "paths": ["old-name.cbz"],
+        "format": "{officialseries} #{issue}",
+    })
+
+    assert response.status_code == 200
+    result = response.json()["results"][0]
+    assert result["ok"] is True
+    assert result["new_name"] == "Batman The Dark Knight Returns #001.cbz"
+
+
 def test_rename_preview_marks_identical_filename_as_unchanged(tmp_path: Path, monkeypatch) -> None:
     source = tmp_path / "Batman #001.cbz"
     make_cbz(source)
