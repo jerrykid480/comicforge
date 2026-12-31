@@ -577,3 +577,22 @@ def test_extract_page_preview_rejects_missing_archive_index() -> None:
     archive = make_cbz({"001.jpg": b"not an image"})
     with pytest.raises(ArchiveInspectionError, match="does not contain that page image"):
         extract_page_preview(archive, "Batman.cbz", 1)
+
+
+def test_extract_page_preview_reads_selected_cbr_image_in_natural_order(monkeypatch) -> None:
+    first = make_test_image()
+    second = make_test_image("blue")
+    FakeRarFile.entries = [
+        FakeRarInfo("pages/10.jpg", second),
+        FakeRarInfo("pages/2.jpg", first),
+    ]
+    FakeRarFile.contents = {
+        "pages/10.jpg": second,
+        "pages/2.jpg": first,
+    }
+    monkeypatch.setattr(archive_inspector.rarfile, "RarFile", FakeRarFile)
+
+    preview = extract_page_preview(BytesIO(b"mock RAR"), "Batman.cbr", 0)
+    with Image.open(BytesIO(preview)) as image:
+        assert image.size == (141, 220)
+        assert image.format == "JPEG"
