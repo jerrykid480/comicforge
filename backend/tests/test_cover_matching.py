@@ -136,7 +136,7 @@ def test_weak_primary_match_expands_local_variants_and_keeps_full_comparison(mon
     original = LocalCoverVariant(
         page_index=0,
         transformation="original",
-        hashes=SimpleNamespace(perceptual_hash=30, difference_hash=30, average_hash=30),
+        hashes=SimpleNamespace(perceptual_hash=2**64 - 1, difference_hash=2**64 - 1, average_hash=2**64 - 1),
     )
     transformed = LocalCoverVariant(
         page_index=0,
