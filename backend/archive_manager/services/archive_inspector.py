@@ -431,3 +431,71 @@ def extract_cover_lightbox(file_obj: BinaryIO, source_name: str) -> bytes:
     raw = extract_cover_image_bytes(file_obj, source_name)
     return _make_cover_preview(raw, COVER_LIGHTBOX_SIZE)
 
+
+
+PAGE_THUMBNAIL_SIZE = (160, 220)
+PAGE_LIGHTBOX_SIZE = (900, 1200)
+
+
+def extract_page_preview(
+    file_obj: BinaryIO,
+    source_name: str,
+    archive_index: int,
+    *,
+    lightbox: bool = False,
+) -> bytes:
+    """Read one naturally ordered archive image and return a bounded JPEG preview.
+
+    Page previews are generated on demand and are not stored in the persistent
+    application cache. The archive image is decoded only for this request.
+    """
+    if archive_index < 0:
+        raise ArchiveInspectionError("Page index must be zero or greater")
+
+    suffix = archive_member_path(source_name).suffix.casefold()
+    max_size = PAGE_LIGHTBOX_SIZE if lightbox else PAGE_THUMBNAIL_SIZE
+    try:
+        file_obj.seek(0)
+        if suffix == ".cbz":
+            with zipfile.ZipFile(file_obj, mode="r") as archive:
+                entries = archive.infolist()
+                try:
+                    validate_archive_entries(entries)
+                except UnsafeArchiveError as exc:
+                    raise ArchiveInspectionError(str(exc)) from exc
+                names = natural_sorted(
+                    str(info.filename) for info in image_page_entries(entries)
+                )
+                if archive_index >= len(names):
+                    raise ArchiveInspectionError("Archive does not contain that page image")
+                info = archive.getinfo(names[archive_index])
+                if info.file_size > MAX_COVER_SOURCE_BYTES:
+                    raise ArchiveInspectionError("Page image exceeds the 32 MiB source limit")
+                with archive.open(info, mode="r") as member:
+                    raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
+        elif suffix == ".cbr":
+            with rarfile.RarFile(file_obj, mode="r", errors="strict") as archive:
+                entries = archive.infolist()
+                try:
+                    validate_archive_entries(entries)
+                except UnsafeArchiveError as exc:
+                    raise ArchiveInspectionError(str(exc)) from exc
+                image_entries = image_page_entries(entries)
+                names = natural_sorted(str(info.filename) for info in image_entries)
+                if archive_index >= len(names):
+                    raise ArchiveInspectionError("Archive does not contain that page image")
+                info = next(item for item in image_entries if str(item.filename) == names[archive_index])
+                if int(getattr(info, "file_size", 0)) > MAX_COVER_SOURCE_BYTES:
+                    raise ArchiveInspectionError("Page image exceeds the 32 MiB source limit")
+                with archive.open(info, mode="r") as member:
+                    raw = member.read(MAX_COVER_SOURCE_BYTES + 1)
+        else:
+            raise ArchiveInspectionError("Only CBZ and CBR archives are supported")
+
+        if len(raw) > MAX_COVER_SOURCE_BYTES:
+            raise ArchiveInspectionError("Page image exceeds the 32 MiB source limit")
+        return _make_cover_preview(raw, max_size)
+    except ArchiveInspectionError:
+        raise
+    except (zipfile.BadZipFile, rarfile.Error, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ArchiveInspectionError(f"Unable to read page image: {exc}") from exc
