@@ -78,6 +78,20 @@ def test_hashes_match_comictagger_imagehasher_bit_layout() -> None:
 
 
 
+def test_cover_hash_variant_details_can_skip_already_computed_original() -> None:
+    image = Image.new("RGB", (160, 100), "white")
+    image.paste(Image.new("RGB", (80, 100), "black"), (80, 0))
+    stream = BytesIO()
+    image.save(stream, format="PNG")
+    image.close()
+
+    variants = compute_cover_hash_variant_details(stream.getvalue(), include_original=False)
+
+    assert variants
+    assert all(label != "original" for label, _ in variants)
+    assert any(label == "right_spread_crop" for label, _ in variants)
+
+
 def test_cover_hash_variants_include_contrast_normalized_representation() -> None:
     image = Image.new("RGB", (64, 96), "white")
     pixels = image.load()

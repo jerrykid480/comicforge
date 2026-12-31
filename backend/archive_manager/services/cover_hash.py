@@ -166,8 +166,10 @@ def compute_contrast_normalized_cover_hashes(source: Image.Image | bytes | Binar
 
 def compute_cover_hash_variant_details(
     source: Image.Image | bytes | BinaryIO,
+    *,
+    include_original: bool = True,
 ) -> list[tuple[str, CoverHashes]]:
-    """Hash original, border-cropped, spread-cropped, and contrast-normalized views."""
+    """Hash cover views one at a time, without retaining transformed images."""
     if isinstance(source, Image.Image):
         image = source.copy()
     elif isinstance(source, bytes):
@@ -175,7 +177,7 @@ def compute_cover_hash_variant_details(
     else:
         image = Image.open(source)
 
-    variants: list[tuple[str, Image.Image]] = []
+    base: Image.Image | None = None
     try:
         image.load()
         if image.width <= 0 or image.height <= 0 or image.width * image.height > 50_000_000:
@@ -192,14 +194,34 @@ def compute_cover_hash_variant_details(
             base = normalized.convert("RGB")
         if normalized is not image:
             normalized.close()
-        variants.append(("original", base))
+
+        results: list[tuple[str, CoverHashes]] = []
+        seen: set[tuple[str, int, int, int]] = set()
+
+        def append_hash(label: str, variant: Image.Image) -> None:
+            try:
+                result = compute_cover_hashes(variant)
+                key = (label, result.average_hash, result.difference_hash, result.perceptual_hash)
+                if key not in seen:
+                    seen.add(key)
+                    results.append((label, result))
+            finally:
+                if variant is not base:
+                    variant.close()
+
+        if include_original:
+            append_hash("original", base)
 
         background = Image.new("RGB", base.size, "black")
-        difference = ImageChops.difference(base, background)
-        difference = ImageChops.add(difference, difference, 2.0, -100)
-        bounds = difference.getbbox()
-        background.close()
-        difference.close()
+        try:
+            difference = ImageChops.difference(base, background)
+            try:
+                difference = ImageChops.add(difference, difference, 2.0, -100)
+                bounds = difference.getbbox()
+            finally:
+                difference.close()
+        finally:
+            background.close()
         if bounds:
             width = bounds[2] - bounds[0]
             height = bounds[3] - bounds[1]
@@ -208,29 +230,19 @@ def compute_cover_hash_variant_details(
             if width_removed > 4 or height_removed > 4:
                 cropped = base.crop(bounds)
                 if cropped.size != base.size:
-                    variants.append(("black_border_crop", cropped))
+                    append_hash("black_border_crop", cropped)
+                else:
+                    cropped.close()
 
         if base.width > base.height:
-            right = base.crop((base.width // 2, 0, base.width, base.height))
-            if right.size != base.size:
-                variants.append(("right_spread_crop", right))
+            append_hash("right_spread_crop", base.crop((base.width // 2, 0, base.width, base.height)))
 
-        contrast_normalized = ImageOps.autocontrast(base.convert("L"), cutoff=1)
-        variants.append(("contrast_normalized", contrast_normalized))
-
-        results: list[tuple[str, CoverHashes]] = []
-        seen: set[tuple[str, int, int, int]] = set()
-        for label, variant in variants:
-            result = compute_cover_hashes(variant)
-            key = (label, result.average_hash, result.difference_hash, result.perceptual_hash)
-            if key not in seen:
-                seen.add(key)
-                results.append((label, result))
+        append_hash("contrast_normalized", ImageOps.autocontrast(base.convert("L"), cutoff=1))
         return results
     finally:
         image.close()
-        for _, variant in variants:
-            variant.close()
+        if base is not None:
+            base.close()
 
 
 def compute_cover_hash_variants(source: Image.Image | bytes | BinaryIO) -> list[CoverHashes]:

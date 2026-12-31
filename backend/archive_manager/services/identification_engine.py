@@ -17,8 +17,12 @@ from archive_manager.services.candidate_ranking import (
     composite_series_title_match, infer_confirmed_publisher, infer_publication_format, rank_volume_candidates,
 )
 from archive_manager.services.archive_inspector import extract_cover_image_bytes
-from archive_manager.services.cover_hash import CoverHashes, compute_cover_hash_variant_details
-from archive_manager.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
+from archive_manager.services.cover_hash import (
+    CoverHashes, compute_cover_hashes, compute_cover_hash_variant_details,
+)
+from archive_manager.services.cover_matching import (
+    LazyLocalCoverVariants, LocalCoverVariant, compare_cover_variants, issue_cover_urls,
+)
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_rate_limit_status, comicvine_usage
 from archive_manager.services.filename_parser import parse_comic_filename, parse_comic_filename_candidates
@@ -233,6 +237,8 @@ def _issue_cover_image_urls(issue: dict[str, Any]) -> list[str]:
 
 def _compare_issue_cover(local_variants, issue: dict[str, Any]) -> dict[str, Any]:
     """Compare local archive page variants using the shared two-pass matcher."""
+    if isinstance(local_variants, LazyLocalCoverVariants):
+        return compare_cover_variants(local_variants, issue, cache_store)
     if not isinstance(local_variants, (list, tuple)):
         local_variants = [local_variants]
     variants = [
@@ -244,7 +250,7 @@ def _compare_issue_cover(local_variants, issue: dict[str, Any]) -> dict[str, Any
     return compare_cover_variants(variants, issue, cache_store)
 
 
-LOCAL_COVER_FINGERPRINT_CACHE_VERSION = "local-cover-fingerprint-v2"
+LOCAL_COVER_FINGERPRINT_CACHE_VERSION = "local-cover-fingerprint-v3"
 LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY = "local_cover_fingerprint"
 
 
@@ -257,11 +263,35 @@ def _local_cover_fingerprint_cache_key(path, signature: str) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _restore_local_cover_fingerprint(payload: Any) -> list[LocalCoverVariant] | None:
+def _serialize_local_cover_fingerprint(
+    variants: list[LocalCoverVariant], *, complete: bool,
+) -> dict[str, Any]:
+    return {
+        "version": LOCAL_COVER_FINGERPRINT_CACHE_VERSION,
+        "complete": complete,
+        "variants": [
+            {
+                "page_index": item.page_index,
+                "transformation": item.transformation,
+                "hashes": {
+                    "average_hash": item.hashes.average_hash,
+                    "difference_hash": item.hashes.difference_hash,
+                    "perceptual_hash": item.hashes.perceptual_hash,
+                },
+            }
+            for item in variants
+        ],
+    }
+
+
+def _restore_local_cover_fingerprint(payload: Any) -> tuple[list[LocalCoverVariant], bool] | None:
     if not isinstance(payload, dict) or payload.get("version") != LOCAL_COVER_FINGERPRINT_CACHE_VERSION:
         return None
     raw_variants = payload.get("variants")
     if not isinstance(raw_variants, list) or not raw_variants:
+        return None
+    complete = payload.get("complete")
+    if not isinstance(complete, bool):
         return None
     variants = []
     for item in raw_variants:
@@ -288,26 +318,60 @@ def _restore_local_cover_fingerprint(payload: Any) -> list[LocalCoverVariant] | 
                 perceptual_hash=values[2],
             ),
         ))
-    return variants
+    if not complete and (
+        len(variants) != 1 or variants[0].transformation != "original"
+    ):
+        return None
+    return variants, complete
 
 
-def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
-    """Return cached front-cover hashes, recomputing when archive identity changes."""
+def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant] | LazyLocalCoverVariants:
+    """Return a cached original hash and defer expensive transformations until needed."""
     path = safe_mapped_path(comic_path)
     signature = file_fingerprint(path)
     cache_key = _local_cover_fingerprint_cache_key(path, signature)
 
     try:
-        cached = _restore_local_cover_fingerprint(
+        restored = _restore_local_cover_fingerprint(
             cache_store.get_json(LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY, cache_key)
         )
     except Exception:
         # Fingerprint caching is optional; a cache failure must not block identification.
-        cached = None
-    if cached is not None:
+        restored = None
+    if restored is not None:
+        cached, complete = restored
         try:
             if signature == file_fingerprint(path):
-                return cached
+                if complete:
+                    return cached
+                original = cached[0]
+                def expand_cached() -> list[LocalCoverVariant]:
+                    if signature != file_fingerprint(path):
+                        raise OSError("Comic archive changed before cover variants were expanded")
+                    with path.open("rb") as stream:
+                        page_index, preview_bytes = extract_cover_image_bytes(
+                            stream, path.name, page_index=0, with_page_index=True,
+                        )
+                    if signature != file_fingerprint(path):
+                        raise OSError("Comic archive changed while cover variants were expanded")
+                    additional = compute_cover_hash_variant_details(
+                        preview_bytes, include_original=False,
+                    )
+                    expanded = [original] + [
+                        LocalCoverVariant(page_index=page_index, transformation=name, hashes=hashes)
+                        for name, hashes in additional
+                    ]
+                    try:
+                        if signature == file_fingerprint(path):
+                            cache_store.put_json(
+                                LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY,
+                                cache_key,
+                                _serialize_local_cover_fingerprint(expanded, complete=True),
+                            )
+                    except Exception:
+                        pass
+                    return expanded
+                return LazyLocalCoverVariants(original=original, expand=expand_cached)
         except OSError:
             pass
         signature = file_fingerprint(path)
@@ -317,45 +381,44 @@ def _local_comic_page_hashes(comic_path: str) -> list[LocalCoverVariant]:
         archive_page_index, preview = extract_cover_image_bytes(
             stream, path.name, page_index=0, with_page_index=True,
         )
-    variants = [
-        LocalCoverVariant(
-            page_index=archive_page_index,
-            transformation=transformation,
-            hashes=hashes,
-        )
-        for transformation, hashes in compute_cover_hash_variant_details(preview)
-    ]
-
-    # Do not persist a fingerprint if the archive changed while it was read/hashed.
+    original = LocalCoverVariant(
+        page_index=archive_page_index,
+        transformation="original",
+        hashes=compute_cover_hashes(preview),
+    )
     try:
-        file_unchanged = signature == file_fingerprint(path)
-    except OSError:
-        file_unchanged = False
-    if variants and file_unchanged:
-        try:
+        if signature == file_fingerprint(path):
             cache_store.put_json(
                 LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY,
                 cache_key,
-                {
-                    "version": LOCAL_COVER_FINGERPRINT_CACHE_VERSION,
-                    "variants": [
-                        {
-                            "page_index": item.page_index,
-                            "transformation": item.transformation,
-                            "hashes": {
-                                "average_hash": item.hashes.average_hash,
-                                "difference_hash": item.hashes.difference_hash,
-                                "perceptual_hash": item.hashes.perceptual_hash,
-                            },
-                        }
-                        for item in variants
-                    ],
-                },
+                _serialize_local_cover_fingerprint([original], complete=False),
             )
+    except Exception:
+        pass
+
+    def expand() -> list[LocalCoverVariant]:
+        additional = compute_cover_hash_variant_details(preview, include_original=False)
+        variants = [original] + [
+            LocalCoverVariant(
+                page_index=archive_page_index,
+                transformation=transformation,
+                hashes=hashes,
+            )
+            for transformation, hashes in additional
+        ]
+        try:
+            if signature == file_fingerprint(path):
+                cache_store.put_json(
+                    LOCAL_COVER_FINGERPRINT_CACHE_CATEGORY,
+                    cache_key,
+                    _serialize_local_cover_fingerprint(variants, complete=True),
+                )
         except Exception:
-            # Hashes are still valid for this operation if persistent caching is unavailable.
+            # Hashes remain valid for this operation when persistent caching is unavailable.
             pass
-    return variants
+        return variants
+
+    return LazyLocalCoverVariants(original=original, expand=expand)
 
 
 def _verify_saved_issue_cover(comic_path: str, saved_issue: dict[str, Any]) -> dict[str, Any]:

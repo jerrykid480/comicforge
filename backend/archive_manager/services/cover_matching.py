@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 import io
 from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -40,6 +40,14 @@ class LocalCoverVariant:
     page_index: int
     transformation: str
     hashes: CoverHashes
+
+
+@dataclass
+class LazyLocalCoverVariants:
+    """Original cover hash plus a deferred factory for the expanded variants."""
+
+    original: LocalCoverVariant
+    expand: Callable[[], Iterable[LocalCoverVariant]]
 
 
 def _trusted_url(url: str) -> bool:
@@ -202,14 +210,15 @@ def compare_cover_variants(
     cache_store,
 ) -> dict[str, Any]:
     """Compare front-cover variants with ComicVine's primary issue image only."""
-    variants = list(local_variants)
-    if not variants:
+    lazy_variants = local_variants if isinstance(local_variants, LazyLocalCoverVariants) else None
+    variants = [] if lazy_variants is not None else list(local_variants)
+    if lazy_variants is None and not variants:
         return {"status": "unavailable", "reason": "No readable local comic cover was available."}
     urls = issue_cover_urls(issue)
     if not urls:
         return {"status": "unavailable", "reason": "ComicVine did not provide a trusted primary issue cover."}
 
-    canonical = next(
+    canonical = lazy_variants.original if lazy_variants is not None else next(
         (item for item in variants if item.page_index == 0 and item.transformation == "original"),
         variants[0],
     )
@@ -260,6 +269,13 @@ def compare_cover_variants(
             "provider_images_failed": failures,
             "algorithm_version": COVER_MATCH_ALGORITHM_VERSION,
         }
+
+    # Only weak primary comparisons need the expensive local transformations.
+    # Expand lazily here, after the canonical comparison has had a chance to return.
+    if lazy_variants is not None:
+        variants = list(lazy_variants.expand())
+        if not variants:
+            variants = [canonical]
 
     # A weak primary comparison gets one contrast-normalized pass against the
     # same provider image and the available transformations of the local cover.
