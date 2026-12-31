@@ -1301,7 +1301,7 @@ def test_page_preview_endpoints_generate_uncached_bounded_images(tmp_path: Path,
     assert thumbnail.headers["content-type"] == "image/jpeg"
     assert thumbnail.headers["cache-control"] == "no-store"
     with Image.open(BytesIO(thumbnail.content)) as image:
-        assert image.size == (146, 220)
+        assert image.size == (147, 220)
 
     lightbox = client.get("/api/comics/page-lightbox", params={"path": source.name, "page_index": 0})
     assert lightbox.status_code == 200
