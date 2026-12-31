@@ -23,8 +23,8 @@ The primary runtime is intentionally simple: one API process, one in-process seq
 
 The backend uses `backend/pyproject.toml` as its sole dependency declaration and commits `backend/uv.lock` as the universal resolved dependency graph. Python 3.15 is the declared minimum, matching the Docker runtime and CI matrix. uv 0.10.0 is pinned in both build and CI paths.
 
-- Docker installs production dependencies with `uv sync --locked --system --no-dev --no-install-project`.
-- CI installs the development extra with `uv sync --locked --system --project backend --extra dev --no-install-project`.
+- Docker installs production dependencies with `uv sync --locked --no-dev --no-install-project` (the container prepends `/app/.venv/bin` to `PATH`)..
+- CI installs the development extra with `uv sync --locked --project backend --extra dev --no-install-project`, then adds `backend/.venv/bin` to the CI `PATH`..
 - Both locked sync commands fail if the lock no longer matches project metadata.
 - `backend/requirements.txt` is retired to avoid a second independently resolved runtime dependency list.
 
