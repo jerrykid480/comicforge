@@ -17,7 +17,9 @@ from archive_manager.services.candidate_ranking import (
     composite_series_title_match, infer_confirmed_publisher, infer_publication_format, rank_volume_candidates,
 )
 from archive_manager.services.archive_inspector import extract_cover_image_bytes
-from archive_manager.services.cover_hash import CoverHashes, compute_cover_hash_variant_details
+from archive_manager.services.cover_hash import (
+    CoverHashes, compute_cover_hashes, compute_cover_hash_variant_details,
+)
 from archive_manager.services.cover_matching import (
     LazyLocalCoverVariants, LocalCoverVariant, compare_cover_variants, issue_cover_urls,
 )
