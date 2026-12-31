@@ -587,7 +587,16 @@ def inspect_double_page_candidates(file_obj: BinaryIO, source_name: str) -> dict
                         "image_height": height,
                         "double_page": width >= height,
                     })
-            except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, RuntimeError, rarfile.Error, zipfile.BadZipFile, NotImplementedError):
+            except (
+                UnidentifiedImageError,
+                OSError,
+                ValueError,
+                Image.DecompressionBombError,
+                RuntimeError,
+                rarfile.Error,
+                zipfile.BadZipFile,
+                NotImplementedError,
+            ):
                 skipped_count += 1
 
     try:
