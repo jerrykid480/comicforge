@@ -33,7 +33,9 @@ There is not yet a representative benchmark covering archive sizes, page counts,
 
 **Next evidence:** Benchmark representative archives and report environment, elapsed time, peak memory, and output validation. Avoid performance claims based on mocks or synthetic timing alone.
 
-### Backend dependency reproducibility, implementation in progress
+## Implementation in progress
+
+### Backend dependency reproducibility
 
 PR #571 adds a universal `backend/uv.lock`, declares Python 3.15 as the minimum supported version to match the existing Docker and CI runtime, and migrates both production and development installs to pinned uv locked syncs. The lock was generated and checked by uv 0.10.0 on GitHub Actions. Final Docker, backend test, full-stack integration, and repository-integrity checks on the completed PR remain the acceptance criteria.
 
