@@ -5,7 +5,7 @@ from PIL import Image
 
 from archive_manager.services import cover_matching
 from archive_manager.services.cover_hash import compute_cover_hashes
-from archive_manager.services.cover_matching import LocalCoverVariant, compare_cover_variants, issue_cover_urls
+from archive_manager.services.cover_matching import LazyLocalCoverVariants, LocalCoverVariant, compare_cover_variants, issue_cover_urls
 
 
 def _image_bytes(invert: bool = False) -> bytes:
@@ -109,6 +109,66 @@ def test_weak_primary_compares_local_front_cover_transformations_without_gallery
     assert result["matched_transformation"] == "black_border_crop"
     assert result["matched_image_index"] == 0
     assert fetched == ["https://comicvine.gamespot.com/primary.png"]
+
+
+def test_strong_primary_match_does_not_expand_local_variants(monkeypatch):
+    raw = _image_bytes()
+    original = LocalCoverVariant(page_index=0, transformation="original", hashes=compute_cover_hashes(raw))
+    expanded = []
+
+    def expand():
+        expanded.append(True)
+        raise AssertionError("expanded variants should not be generated for a strong primary match")
+
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: raw)
+    result = compare_cover_variants(
+        LazyLocalCoverVariants(original=original, expand=expand),
+        {"image": {"original_url": "https://comicvine.gamespot.com/cover.png"}},
+        DummyCache(),
+    )
+
+    assert result["status"] == "match"
+    assert result["matching_pass"] == "primary"
+    assert expanded == []
+
+
+def test_weak_primary_match_expands_local_variants_and_keeps_full_comparison(monkeypatch):
+    original = LocalCoverVariant(
+        page_index=0,
+        transformation="original",
+        hashes=SimpleNamespace(perceptual_hash=30, difference_hash=30, average_hash=30),
+    )
+    transformed = LocalCoverVariant(
+        page_index=0,
+        transformation="black_border_crop",
+        hashes=SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+    )
+    expanded = []
+
+    def expand():
+        expanded.append(True)
+        return [original, transformed]
+
+    monkeypatch.setattr(cover_matching, "fetch_provider_image", lambda *_args: b"remote")
+    monkeypatch.setattr(
+        cover_matching, "_cached_provider_hashes",
+        lambda *_args, include_normalized=True, **_kwargs: (
+            SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0),
+            SimpleNamespace(perceptual_hash=0, difference_hash=0, average_hash=0) if include_normalized else None,
+        ),
+    )
+
+    result = compare_cover_variants(
+        LazyLocalCoverVariants(original=original, expand=expand),
+        {"image": {"original_url": "https://comicvine.gamespot.com/cover.png"}},
+        DummyCache(),
+    )
+
+    assert result["status"] == "match"
+    assert result["matching_pass"] == "expanded"
+    assert result["matched_transformation"] == "black_border_crop"
+    assert result["local_variants_compared"] == 2
+    assert expanded == [True]
 
 
 def test_provider_resolution_is_only_a_download_failover(monkeypatch):
