@@ -1348,3 +1348,75 @@ def test_detect_double_pages_endpoint_returns_page_metadata(tmp_path: Path, monk
             "double_page": True,
         },
     ]
+
+
+def test_legacy_metadata_preview_generates_page_list_after_metadata_replacement(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "legacy-pages.cbz"
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("pages/001.jpg", b"page one")
+        archive.writestr("pages/002.jpg", b"page two")
+        archive.writestr("CoMet.xml", b"<comet><series>Batman</series><title>Legacy title</title></comet>")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_test_settings(tmp_path, monkeypatch)
+
+    response = client.post("/api/comics/inspect-mapped", json={"paths": [source.name]})
+
+    assert response.status_code == 200
+    inspection = response.json()["results"][0]["inspection"]
+    assert inspection["repair_required"] is True
+    assert inspection["metadata_source"] == "Legacy embedded metadata (not migrated)"
+    assert inspection["metadata"]["series"] == "Batman"
+    assert inspection["metadata"]["pages"] == [
+        {
+            "image": 0,
+            "type": "FrontCover",
+            "double_page": False,
+            "image_size": 0,
+            "image_width": -1,
+            "image_height": -1,
+        },
+        {
+            "image": 1,
+            "type": "Story",
+            "double_page": False,
+            "image_size": 0,
+            "image_width": -1,
+            "image_height": -1,
+        },
+    ]
+
+
+def test_legacy_metadata_preview_preserves_xml_pages_and_appends_missing_archive_pages(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "legacy-partial-pages.cbz"
+    comicinfo = (
+        b'<ComicInfo><Pages>'
+        b'<Page Image="0" Type="FrontCover" Bookmark="Cover" />'
+        b'<Page Image="1" Type="Story" />'
+        b'</Pages></ComicInfo>'
+    )
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("pages/001.jpg", b"page one")
+        archive.writestr("pages/002.jpg", b"page two")
+        archive.writestr("pages/003.jpg", b"page three")
+        archive.writestr("ComicInfo.xml", comicinfo)
+        archive.writestr("CoMet.xml", b"<comet><series>Batman</series></comet>")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+    _use_test_settings(tmp_path, monkeypatch)
+
+    response = client.post("/api/comics/inspect-mapped", json={"paths": [source.name]})
+
+    assert response.status_code == 200
+    inspection = response.json()["results"][0]["inspection"]
+    pages = inspection["metadata"]["pages"]
+    assert len(pages) == 3
+    assert pages[0]["type"] == "FrontCover"
+    assert pages[0]["bookmark"] == "Cover"
+    assert pages[1]["type"] == "Story"
+    assert pages[2] == {
+        "image": 2,
+        "type": "Story",
+        "double_page": False,
+        "image_size": 0,
+        "image_width": -1,
+        "image_height": -1,
+    }

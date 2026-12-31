@@ -117,6 +117,7 @@ def _inspection_result(
     read_member: Callable[[object], bytes],
     *,
     allow_duplicate_comicinfo: bool = False,
+    defer_page_list: bool = False,
 ) -> dict[str, object]:
     try:
         validate_archive_entries(entries)
@@ -179,7 +180,8 @@ def _inspection_result(
         filename_derived_fields = list(filename_metadata) if metadata else []
 
     metadata_source = "ComicInfo.xml" if comicinfo_matches else "Filename" if metadata else None
-    metadata = _apply_default_page_list(metadata, len(image_names))
+    if not defer_page_list:
+        metadata = _apply_default_page_list(metadata, len(image_names))
 
     return {
         "filename": archive_member_path(source_name).name,
@@ -206,6 +208,7 @@ def inspect_cbz(
     source_name: str = "uploaded.cbz",
     *,
     allow_duplicate_comicinfo: bool = False,
+    defer_page_list: bool = False,
 ) -> dict[str, object]:
     """Inspect a seekable CBZ stream without extracting or modifying it."""
     try:
@@ -217,6 +220,7 @@ def inspect_cbz(
                 archive.infolist(),
                 lambda info: _read_zip_member(archive, info),
                 allow_duplicate_comicinfo=allow_duplicate_comicinfo,
+                defer_page_list=defer_page_list,
             )
     except ArchiveInspectionError:
         raise
@@ -229,7 +233,12 @@ def _read_rar_member(archive: rarfile.RarFile, info: rarfile.RarInfo) -> bytes:
         return member.read(MAX_COMICINFO_BYTES + 1)
 
 
-def inspect_cbr(file_obj: BinaryIO, source_name: str = "uploaded.cbr") -> dict[str, object]:
+def inspect_cbr(
+    file_obj: BinaryIO,
+    source_name: str = "uploaded.cbr",
+    *,
+    defer_page_list: bool = False,
+) -> dict[str, object]:
     """Inspect a seekable CBR stream using rarfile, without extracting files to disk."""
     try:
         file_obj.seek(0)
@@ -239,6 +248,7 @@ def inspect_cbr(file_obj: BinaryIO, source_name: str = "uploaded.cbr") -> dict[s
                 "cbr",
                 archive.infolist(),
                 lambda info: _read_rar_member(archive, info),
+                defer_page_list=defer_page_list,
             )
     except ArchiveInspectionError:
         raise

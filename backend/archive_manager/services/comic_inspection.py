@@ -8,7 +8,12 @@ from typing import Any
 
 from archive_manager.services.application_errors import ApplicationError
 from archive_manager.services.app_settings import settings_store
-from archive_manager.services.archive_inspector import ArchiveInspectionError, inspect_cbr, inspect_cbz
+from archive_manager.services.archive_inspector import (
+    ArchiveInspectionError,
+    _apply_default_page_list,
+    inspect_cbr,
+    inspect_cbz,
+)
 from archive_manager.services.cbz_writer import CBZWriteError, repair_cbz_multiple_comicinfo
 from archive_manager.services.legacy_metadata import LegacyMetadataError, migrate_cbz_legacy_metadata
 from archive_manager.services.mapped_paths import safe_mapped_path
@@ -58,7 +63,11 @@ def inspect_mapped_comics(paths: list[str]) -> dict[str, Any]:
                 result = inspector(
                     stream,
                     comic_path.name,
-                    **({"allow_duplicate_comicinfo": True} if comic_path.suffix.casefold() == ".cbz" else {}),
+                    **(
+                        {"allow_duplicate_comicinfo": True, "defer_page_list": True}
+                        if comic_path.suffix.casefold() == ".cbz"
+                        else {"defer_page_list": True}
+                    ),
                 )
             if file_fingerprint(comic_path) != inspection_fingerprint:
                 raise ApplicationError(
@@ -73,6 +82,10 @@ def inspect_mapped_comics(paths: list[str]) -> dict[str, Any]:
                 result["metadata"] = migration.get("metadata") or result.get("metadata")
                 result["metadata_source"] = "Legacy embedded metadata (not migrated)"
                 result["metadata_schema_valid"] = None
+            # Finalize Pages after legacy migration or preview metadata is selected.
+            archive_pages = result.get("pages")
+            image_count = len(archive_pages) if isinstance(archive_pages, list) else 0
+            result["metadata"] = _apply_default_page_list(result.get("metadata"), image_count)
             if repair_types and not auto_repair:
                 result["repair_required"] = True
                 result["repair_types"] = repair_types

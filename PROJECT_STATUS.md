@@ -715,3 +715,8 @@ OfficialIssue mirrors the established OfficialSeries behavior. It is a ComicForg
 ## Pages workspace automatic double-page detection
 
 **Implementation status: Implemented in PR #564.** Application CI run #2772 passed all nine jobs on implementation commit `8b7ad4f806203e20f0316bf40f90d7f207041d61`. The Pages toolbar now includes **Auto Detect Double Pages**. Clicking it scans archive images in natural order, updates DoublePage plus the computed ImageSize/ImageWidth/ImageHeight attributes for readable images, preserves existing true flags, and reports scanned/skipped totals. It uses a mapped-file POST endpoint, processes one image at a time, applies results to the existing ComicRecord, and relies on the standard save workflow. It does not run during inspection or workspace opening and does not create extracted files or a persistent cache. CBZ/CBR service tests, API coverage, and an end-to-end Pages workflow regression have been added.
+
+
+## Page-list finalization after legacy metadata, 2026-12-31
+
+**Implementation status:** Implemented in the inspection follow-up PR, pending Application CI. Mapped-file inspection now defers default Page-list generation until after legacy migration or preview metadata selection. The final pass uses the naturally ordered archive image count, preserves existing XML or converted Page records, appends missing defaults, and assigns FrontCover under the existing rule. No page image payloads are read. Direct archive-inspector callers retain their existing default behavior.
