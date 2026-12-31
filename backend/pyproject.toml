@@ -1,3 +1,4 @@
+# Backend runtime support matches the Python 3.15 Docker and CI runtime.
 [project]
 name = "archive-manager-backend"
 version = "1.1.0.dev0"
