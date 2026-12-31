@@ -740,3 +740,8 @@ Auto Run returns a complete proposed writer payload, which includes the structur
 ## OfficialSeries filename token
 
 The Settings filename formatter and per-rename formatter both offer `{officialseries}`. It resolves from the saved ComicInfo `OfficialSeries` extension (`official_series` in the metadata record) and uses the shared backend filename formatter, preview, sanitization, and rename validation. The default filename format is unchanged. Backend regression coverage verifies the token against an archive containing an OfficialSeries value.
+
+
+## Mobile Rename formatter layout regression
+
+The additional `{officialseries}` token can wrap the filename-field chips onto another line on narrow screens. Keep the formatter header and footer from shrinking, and let only the modal content scroll, so the Done action remains visible and clickable. The mobile Rename browser regression now verifies the OfficialSeries token and closes the formatter through Done. CI verification is pending.
