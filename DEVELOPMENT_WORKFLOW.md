@@ -19,6 +19,13 @@ This document records the working procedure for changes to `jerrykid480/comicfor
 - Inspect the complete PR diff, including deletions and generated files, before considering it ready.
 - Do not merge a PR created by someone else unless the project owner explicitly authorizes it.
 
+## Backend dependency updates
+
+- The backend supports Python 3.15 and newer. `backend/pyproject.toml` is the sole dependency declaration, and `backend/uv.lock` is the committed universal resolution.
+- Docker and CI pin uv 0.10.0 and install with locked synchronization. Production omits the `dev` extra; CI includes it.
+- To update dependencies, edit `backend/pyproject.toml`, run `uv lock --project backend`, review the lockfile diff, and verify with `uv lock --check --project backend`. Commit the project metadata and lock together.
+- Do not hand-edit `uv.lock`, install backend dependencies from an independently maintained requirements file, or change the Python minimum without owner approval.
+
 ## CI and repository integrity
 
 The workflow definition in `.github/workflows/ci.yml` is the source of truth for CI jobs and dependencies. Application CI currently includes repository integrity, change detection, branding and Compose validation, backend tests, frontend identification/unit/browser tests and build, full-stack integration, and conditional Docker build/smoke/publish work. The exact jobs vary by event and changed-file classification.
