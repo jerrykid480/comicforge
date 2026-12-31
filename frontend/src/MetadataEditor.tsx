@@ -109,7 +109,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
   );
   const pagesTouched = comparison.pagesChanged;
   const [activeTab, setActiveTab] = useState<Tab>("Issue");
-  const [pagesWorkspaceOpen, setPagesWorkspaceOpen] = useState(false);
+  const [pagesWorkspaceOpen, setPagesWorkspaceOpen] = useState(false);\n  const [pageLightboxArchiveIndex, setPageLightboxArchiveIndex] = useState<number | null>(null);
   const draggedArchiveIndexRef = useRef<number | null>(null);
   const [tagsMenuOpen, setTagsMenuOpen] = useState(false);
   const [officialSeriesEditorOpen, setOfficialSeriesEditorOpen] = useState(false);
@@ -422,10 +422,21 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                     onDragEnd={() => { draggedArchiveIndexRef.current = null; }}
                   >
                     <div className="metadata-pages-drag-handle" aria-hidden="true" title="Drag to reorder"><GripVertical size={18} /></div>
-                    <div className="metadata-pages-placeholder" aria-label={"Placeholder preview for page " + (index + 1)}>
-                      <Image size={23} />
-                      <span>Preview</span>
-                    </div>
+                    <button
+                      type="button"
+                      className="metadata-pages-thumbnail"
+                      aria-label={"Enlarge preview for page " + (index + 1)}
+                      onClick={() => setPageLightboxArchiveIndex(archiveIndex)}
+                    >
+                      <span className="metadata-pages-thumbnail-fallback"><Image size={23} /><span>Preview</span></span>
+                      <img
+                        src={"/api/comics/page-preview?path=" + encodeURIComponent(path) + "&page_index=" + archiveIndex}
+                        alt={"Page " + (index + 1) + " preview"}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(event) => { event.currentTarget.style.display = "none"; }}
+                      />
+                    </button>
                     <div className="metadata-pages-row-fields">
                       <div className="metadata-pages-row-title">
                         <strong>Page {index + 1}</strong>
@@ -459,6 +470,27 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
             <div className="metadata-pages-empty"><Image size={28} /><strong>No archive images found</strong><span>This comic does not contain any supported page images.</span></div>
           )}
         </div>
+        {pageLightboxArchiveIndex !== null && (
+          <div
+            className="cover-lightbox-backdrop"
+            role="presentation"
+            onClick={(event) => { if (event.target === event.currentTarget) setPageLightboxArchiveIndex(null); }}
+          >
+            <section
+              className="cover-lightbox"
+              role="dialog"
+              aria-modal="true"
+              aria-label={"Enlarged page preview for archive image " + (pageLightboxArchiveIndex + 1)}
+              onClick={(event) => { if (event.target === event.currentTarget) setPageLightboxArchiveIndex(null); }}
+            >
+              <button type="button" className="icon-button cover-lightbox-close" aria-label="Close enlarged page preview" onClick={() => setPageLightboxArchiveIndex(null)}><X size={21} /></button>
+              <img
+                src={"/api/comics/page-lightbox?path=" + encodeURIComponent(path) + "&page_index=" + pageLightboxArchiveIndex}
+                alt={"Enlarged page preview for archive image " + (pageLightboxArchiveIndex + 1)}
+              />
+            </section>
+          </div>
+        )}
       </section>
     );
   }
