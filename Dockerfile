@@ -24,7 +24,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PUID=99 \
     PGID=100 \
     UMASK=002 \
-    UV_CACHE_DIR=/root/.cache/uv
+    UV_CACHE_DIR=/root/.cache/uv \
+    PATH="/app/.venv/bin:${PATH}"
 
 WORKDIR /app
 
@@ -47,7 +48,7 @@ RUN set -eux; \
 COPY --from=ghcr.io/astral-sh/uv:0.10.0 /uv /uvx /bin/
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
-    uv sync --locked --system --no-dev --no-install-project
+    uv sync --locked --no-dev --no-install-project
 
 COPY backend/archive_manager ./archive_manager
 COPY branding.json /branding.json
