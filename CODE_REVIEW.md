@@ -1263,3 +1263,8 @@ All migration phases are complete and merged. The final post-merge Application C
 
 
 **CI correction, Application CI #52903817772:** Backend tests exposed two incorrect exact-width expectations for a 1200×1800 source resized to a 160×220 maximum. Pillow rounds the proportional width to 147 pixels (not 146) while preserving the 220-pixel height. The preview implementation respects the configured maximum bounds; both regression assertions now reflect the actual proportional resize result. No production behavior was changed for this test-only correction.
+
+
+## Pages workspace automatic double-page detection, 2026-12-31
+
+**Implementation review focus:** Verify natural archive order maps to ComicInfo Page element order for CBZ and CBR; the ComicTagger width >= height rule includes square images; valid pages populate ImageSize, ImageWidth, and ImageHeight; existing true DoublePage values are preserved; invalid, password-protected, oversized, and unsafe-dimension images are skipped and counted; archives with unsafe entries are rejected by archive validation; processing is sequential with no disk extraction or persistent cache; mapped-path validation protects the POST endpoint; frontend applies results by archive index and disables conflicting edits while scanning; and save remains on the shared ComicRecord metadata pipeline. The action must not run during inspection or workspace opening. Application CI #2772 passed all nine jobs on implementation commit `8b7ad4f806203e20f0316bf40f90d7f207041d61`, including repository integrity, backend tests, frontend build and browser workflows, full-stack integration, Compose, branding, and Docker build and smoke test.

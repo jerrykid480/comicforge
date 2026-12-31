@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import pytest
 
 from archive_manager.services import archive_inspector
-from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_image_bytes, extract_cover_preview, extract_page_preview, inspect_cbr, inspect_cbz
+from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_image_bytes, extract_cover_preview, extract_page_preview, inspect_double_page_candidates, inspect_cbr, inspect_cbz
 
 
 def make_cbz(entries: dict[str, bytes]) -> BytesIO:
@@ -596,3 +596,73 @@ def test_extract_page_preview_reads_selected_cbr_image_in_natural_order(monkeypa
     with Image.open(BytesIO(preview)) as image:
         assert image.size == (141, 220)
         assert image.format == "JPEG"
+
+
+
+def test_detect_double_page_candidates_uses_natural_order_and_records_page_dimensions() -> None:
+    portrait = make_test_image()
+    landscape_buffer = BytesIO()
+    Image.new("RGB", (1800, 1200), "blue").save(landscape_buffer, format="JPEG")
+    landscape = landscape_buffer.getvalue()
+    square_buffer = BytesIO()
+    Image.new("RGB", (1200, 1200), "green").save(square_buffer, format="JPEG")
+    square = square_buffer.getvalue()
+    archive = make_cbz({
+        "pages/10.jpg": landscape,
+        "pages/2.jpg": portrait,
+        "pages/3.jpg": square,
+        "pages/4.jpg": b"not an image",
+    })
+
+    result = inspect_double_page_candidates(archive, "Batman.cbz")
+
+    assert result["scanned_count"] == 3
+    assert result["skipped_count"] == 1
+    assert result["pages"] == [
+        {
+            "archive_index": 0,
+            "image_size": len(portrait),
+            "image_width": 900,
+            "image_height": 1400,
+            "double_page": False,
+        },
+        {
+            "archive_index": 1,
+            "image_size": len(square),
+            "image_width": 1200,
+            "image_height": 1200,
+            "double_page": True,
+        },
+        {
+            "archive_index": 3,
+            "image_size": len(landscape),
+            "image_width": 1800,
+            "image_height": 1200,
+            "double_page": True,
+        },
+    ]
+
+
+def test_detect_double_page_candidates_reads_cbr_in_natural_order(monkeypatch) -> None:
+    portrait = make_test_image()
+    landscape_buffer = BytesIO()
+    Image.new("RGB", (1600, 1000), "green").save(landscape_buffer, format="JPEG")
+    landscape = landscape_buffer.getvalue()
+    FakeRarFile.entries = [
+        FakeRarInfo("pages/10.jpg", landscape),
+        FakeRarInfo("pages/2.jpg", portrait),
+    ]
+    FakeRarFile.contents = {
+        "pages/10.jpg": landscape,
+        "pages/2.jpg": portrait,
+    }
+    monkeypatch.setattr(archive_inspector.rarfile, "RarFile", FakeRarFile)
+
+    result = inspect_double_page_candidates(BytesIO(b"mock RAR"), "Batman.cbr")
+
+    assert result["scanned_count"] == 2
+    assert result["skipped_count"] == 0
+    assert [page["archive_index"] for page in result["pages"]] == [0, 1]
+    assert [page["double_page"] for page in result["pages"]] == [False, True]
+    assert result["pages"][1]["image_width"] == 1600
+    assert result["pages"][1]["image_height"] == 1000

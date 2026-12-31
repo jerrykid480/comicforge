@@ -1311,3 +1311,40 @@ def test_page_preview_endpoints_generate_uncached_bounded_images(tmp_path: Path,
 
     missing = client.get("/api/comics/page-preview", params={"path": source.name, "page_index": 1})
     assert missing.status_code == 422
+
+
+
+def test_detect_double_pages_endpoint_returns_page_metadata(tmp_path: Path, monkeypatch) -> None:
+    source = tmp_path / "Batman.cbz"
+    portrait = BytesIO()
+    Image.new("RGB", (900, 1400), "red").save(portrait, format="JPEG")
+    landscape = BytesIO()
+    Image.new("RGB", (1800, 1200), "blue").save(landscape, format="JPEG")
+    with ZipFile(source, "w", ZIP_DEFLATED) as archive:
+        archive.writestr("001.jpg", portrait.getvalue())
+        archive.writestr("002.jpg", landscape.getvalue())
+        archive.writestr("003.jpg", b"not an image")
+    monkeypatch.setenv("ARCHIVE_MANAGER_COMICS_DIR", str(tmp_path))
+
+    response = client.post("/api/comics/detect-double-pages", json={"path": source.name})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["scanned_count"] == 2
+    assert result["skipped_count"] == 1
+    assert result["pages"] == [
+        {
+            "archive_index": 0,
+            "image_size": len(portrait.getvalue()),
+            "image_width": 900,
+            "image_height": 1400,
+            "double_page": False,
+        },
+        {
+            "archive_index": 1,
+            "image_size": len(landscape.getvalue()),
+            "image_width": 1800,
+            "image_height": 1200,
+            "double_page": True,
+        },
+    ]

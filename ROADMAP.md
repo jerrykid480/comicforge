@@ -555,3 +555,8 @@ Show the green pending-change dot on **Technical & Pages** when a cover replacem
 ## OfficialIssue extension, 2026-12-30
 
 OfficialIssue is implemented as the direct counterpart to OfficialSeries. It is a writable ComicForge XML extension, appears with the same pencil/copy editor behavior, participates in comparison and Bulk Edit, takes precedence over Number in Manual Identify and Auto Run searches, and shares the existing match-destination setting. The standard ComicInfo v2.0 XSD remains pinned and unchanged. Regression coverage includes XML round-trip/clear/validation, both destination modes, Auto Run search precedence, Manual Identify search precedence, Bulk Edit, and the editor interaction.
+
+
+## Pages workspace automatic double-page detection
+
+**Implemented in PR #564.** Application CI run #2772 passed all nine jobs on implementation commit `8b7ad4f806203e20f0316bf40f90d7f207041d61`. The Pages workspace has an explicit **Auto Detect Double Pages** action. It scans CBZ/CBR images in natural archive order, applies ComicTagger's width-greater-than-or-equal-to-height rule, and fills the non-editable ImageSize, ImageWidth, and ImageHeight Page attributes. Existing true DoublePage flags remain true, unreadable or oversized images are skipped and counted, and all changes use the shared ComicRecord and normal save pipeline. The operation is user-triggered only, not part of inspection or workspace opening. Regression coverage includes service-level CBZ/CBR scanning, mapped API behavior, and the Pages browser workflow.
