@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import pytest
 
 from archive_manager.services import archive_inspector
-from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_image_bytes, extract_cover_preview, inspect_cbr, inspect_cbz
+from archive_manager.services.archive_inspector import ArchiveInspectionError, extract_cover_image_bytes, extract_cover_preview, extract_page_preview, inspect_cbr, inspect_cbz
 
 
 def make_cbz(entries: dict[str, bytes]) -> BytesIO:
@@ -556,3 +556,24 @@ def test_inspects_cbr_with_windows_style_member_paths(monkeypatch) -> None:
     assert result["metadata"]["series"] == "Batman"
     assert result["pages"] == ["pages\\001.jpg"]
     assert result["cover_entry"] == "pages\\001.jpg"
+
+
+
+def test_extract_page_preview_uses_archive_order_and_requested_bounds() -> None:
+    first = BytesIO()
+    Image.new("RGB", (1200, 1800), "red").save(first, format="JPEG")
+    second = BytesIO()
+    Image.new("RGB", (1800, 1200), "blue").save(second, format="JPEG")
+    archive = make_cbz({"pages/10.jpg": second.getvalue(), "pages/2.jpg": first.getvalue()})
+
+    thumbnail = Image.open(BytesIO(extract_page_preview(archive, "Batman.cbz", 0)))
+    assert thumbnail.size == (146, 220)
+
+    lightbox = Image.open(BytesIO(extract_page_preview(archive, "Batman.cbz", 1, lightbox=True)))
+    assert lightbox.size == (900, 600)
+
+
+def test_extract_page_preview_rejects_missing_archive_index() -> None:
+    archive = make_cbz({"001.jpg": b"not an image"})
+    with pytest.raises(ArchiveInspectionError, match="does not contain that page image"):
+        extract_page_preview(archive, "Batman.cbz", 1)
