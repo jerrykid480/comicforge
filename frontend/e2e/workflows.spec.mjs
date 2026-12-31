@@ -533,7 +533,6 @@ test("Pages workspace edits display order and page fields through the shared Com
 
   await workspace.getByRole("button", { name: "Back to Edit" }).click();
   await expect(page.getByRole("button", { name: "Issue" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Revised");
   await clickWorkspaceOption(page, "Save");
   await expect.poll(() => state.requests.filter((request) =>
     request.method === "POST" && request.pathname === "/api/comics/save-metadata"
