@@ -56,9 +56,9 @@ test("page reordering changes display order without changing archive image ident
     { image: 0, type: "Story" },
     { image: 1, type: "Story" },
   ];
-  const reordered = reorderComicPages(pages, 2, 1);
-  assert.deepEqual(reordered.map((page) => page.image), [0, 2, 1]);
-  assert.equal(reordered[1].type, "FrontCover");
+  const reordered = reorderComicPages(pages, 1, 0);
+  assert.deepEqual(reordered.map((page) => page.image), [1, 2, 0]);
+  assert.deepEqual(reordered.map((page) => page.type), ["FrontCover", "Story", "Story"]);
   assert.deepEqual(pages.map((page) => page.image), [2, 0, 1]);
   assert.equal(reorderComicPages(pages, 99, 1), pages);
 });

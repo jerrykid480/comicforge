@@ -194,14 +194,28 @@ export function reorderComicPages<T extends { image: number }>(
   sourceImage: number,
   targetImage: number,
 ): T[] {
-  const fromIndex = pages.findIndex((page) => page.image === sourceImage);
-  const targetIndex = pages.findIndex((page) => page.image === targetImage);
-  if (fromIndex < 0 || targetIndex < 0 || fromIndex === targetIndex) return pages;
+  if (
+    !Number.isInteger(sourceImage) || !Number.isInteger(targetImage)
+    || sourceImage < 0 || targetImage < 0
+    || sourceImage >= pages.length || targetImage >= pages.length
+    || sourceImage === targetImage
+  ) return pages;
+
+  const displayOrder = pages
+    .map((page, archiveIndex) => ({ archiveIndex, displayIndex: page.image }))
+    .sort((left, right) => left.displayIndex - right.displayIndex);
+  const fromIndex = displayOrder.findIndex((item) => item.archiveIndex === sourceImage);
+  const targetIndex = displayOrder.findIndex((item) => item.archiveIndex === targetImage);
+  if (fromIndex < 0 || targetIndex < 0) return pages;
+
+  const nextOrder = [...displayOrder];
+  const [moved] = nextOrder.splice(fromIndex, 1);
+  nextOrder.splice(targetIndex, 0, moved);
 
   const next = [...pages];
-  const [moved] = next.splice(fromIndex, 1);
-  const insertionIndex = next.findIndex((page) => page.image === targetImage);
-  next.splice(insertionIndex, 0, moved);
+  nextOrder.forEach((item, displayIndex) => {
+    next[item.archiveIndex] = { ...next[item.archiveIndex], image: displayIndex };
+  });
   return next;
 }
 

@@ -76,29 +76,34 @@ def _apply_default_page_list(
     result = dict(metadata or {})
     raw_pages = result.get("pages")
     pages = [dict(page) for page in raw_pages if isinstance(page, dict)] if isinstance(raw_pages, list) else []
-    existing_images = {
+    # ComicInfo Page element order maps to archive image order. The Image
+    # attribute is the display order, so never use it to match an existing
+    # record to an archive entry.
+    used_display_indexes = {
         page["image"]
         for page in pages
         if isinstance(page.get("image"), int) and not isinstance(page.get("image"), bool)
     }
-
-    for image_index in range(image_count):
-        if image_index in existing_images:
-            continue
-        pages.insert(min(image_index, len(pages)), {
-            "image": image_index,
+    for archive_index in range(len(pages), image_count):
+        display_index = archive_index
+        while display_index in used_display_indexes:
+            display_index += 1
+        pages.append({
+            "image": display_index,
             "type": "Story",
             "double_page": False,
             "image_size": 0,
             "image_width": -1,
             "image_height": -1,
         })
+        used_display_indexes.add(display_index)
 
     if pages and not any(
         "FrontCover" in str(page.get("type") or "").split()
         for page in pages
     ):
-        pages[0] = {**pages[0], "type": "FrontCover"}
+        first_display_page = min(range(len(pages)), key=lambda index: pages[index]["image"])
+        pages[first_display_page] = {**pages[first_display_page], "type": "FrontCover"}
 
     result["pages"] = pages
     return result
