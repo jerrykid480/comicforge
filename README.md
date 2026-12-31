@@ -1,5 +1,7 @@
 # ComicForge
 
+![ComicForge app icon](frontend/public/comicforge-icon-192.png)
+
 ComicForge is a self-hosted comic archive inspection, identification, and metadata editing application. It provides a web workspace for browsing comics stored on your server, reviewing ComicVine matches, and updating embedded ComicInfo metadata.
 
 ## Features
