@@ -604,15 +604,19 @@ def test_detect_double_page_candidates_uses_natural_order_and_records_page_dimen
     landscape_buffer = BytesIO()
     Image.new("RGB", (1800, 1200), "blue").save(landscape_buffer, format="JPEG")
     landscape = landscape_buffer.getvalue()
+    square_buffer = BytesIO()
+    Image.new("RGB", (1200, 1200), "green").save(square_buffer, format="JPEG")
+    square = square_buffer.getvalue()
     archive = make_cbz({
         "pages/10.jpg": landscape,
         "pages/2.jpg": portrait,
-        "pages/3.jpg": b"not an image",
+        "pages/3.jpg": square,
+        "pages/4.jpg": b"not an image",
     })
 
     result = inspect_double_page_candidates(archive, "Batman.cbz")
 
-    assert result["scanned_count"] == 2
+    assert result["scanned_count"] == 3
     assert result["skipped_count"] == 1
     assert result["pages"] == [
         {
@@ -623,7 +627,14 @@ def test_detect_double_page_candidates_uses_natural_order_and_records_page_dimen
             "double_page": False,
         },
         {
-            "archive_index": 2,
+            "archive_index": 1,
+            "image_size": len(square),
+            "image_width": 1200,
+            "image_height": 1200,
+            "double_page": True,
+        },
+        {
+            "archive_index": 3,
             "image_size": len(landscape),
             "image_width": 1800,
             "image_height": 1200,
