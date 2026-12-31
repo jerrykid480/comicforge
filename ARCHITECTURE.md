@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `bac26d7177ce276ae19f222e6e1297606ee8a04e` (2026-12-31).  
+**Current baseline:** PR #571, based on `main` at `cc88f05c9eb918fcbcce9e672dbf081bfdad98ec` (2026-12-31).  
 **Purpose:** Describe the current implemented system. Source code and current CI are authoritative when implementation details change.
 
 ## 1. System overview
@@ -18,6 +18,17 @@ ComicForge is a single-container, self-hosted web application for inspecting com
 Application-owned data is stored in `/config/settings.sqlite3`: preferences (`app_settings`), confirmed ComicVine series history (`comicvine_series`), remembered Move destinations (`series_move_destinations`), and persistent ComicVine request history (`comicvine_request_history`). PR #373 centralizes these schemas in `services/application_database.py`; the application database initializer creates the tables and indexes, while ordinary history connections perform no DDL. The provider cache at `/config/cache/application.sqlite3` owns only `cache_meta` and `cache_entries`. The application does not read or import the former `/config/settings.json` file.
 
 The primary runtime is intentionally simple: one API process, one in-process sequential Auto Run worker, SQLite persistence, and one mapped comic-library directory.
+
+## Backend dependency management
+
+PR #571 makes `backend/pyproject.toml` the sole dependency declaration and commits `backend/uv.lock` as the universal resolved dependency graph. Python 3.15 is the declared minimum, matching the Docker runtime and CI matrix. uv 0.10.0 is pinned in both build and CI paths.
+
+- Docker installs production dependencies with `uv sync --locked --system --no-dev --no-install-project`.
+- CI installs the development extra with `uv sync --locked --system --project backend --extra dev --no-install-project`.
+- Both locked sync commands fail if the lock no longer matches project metadata.
+- `backend/requirements.txt` is retired to avoid a second independently resolved runtime dependency list.
+
+To update backend dependencies, edit the runtime or `dev` extra in `backend/pyproject.toml`, run `uv lock --project backend`, review the resolved changes, and commit both files. Verify with `uv lock --check --project backend`. Do not hand-edit `uv.lock` or restore a separately maintained requirements file.
 
 ## ComicVine request scheduling
 
