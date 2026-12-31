@@ -4,6 +4,12 @@
 
 ComicForge is a self-hosted comic archive inspection, identification, and metadata editing application. It provides a web workspace for browsing comics stored on your server, reviewing ComicVine matches, and updating embedded ComicInfo metadata.
 
+## Branding
+
+The official ComicForge book mark is stored at `frontend/public/comicforge-icon-192.png`. The application uses it as its browser icon and Apple touch icon, and `frontend/public/manifest.webmanifest` provides the installable app name, theme colors, and icon metadata.
+
+The GitHub repository social preview is configured separately in repository settings and is not changed by files in this repository.
+
 ## Features
 
 - Browse a mapped comics directory and inspect individual files or a selected folder.
