@@ -1962,7 +1962,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .metadata-pages-drag-handle { display:grid; place-items:center; color:#8292aa; cursor:grab; }
 .metadata-pages-placeholder { width:76px; aspect-ratio:3/4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border:1px solid #43536c; border-radius:6px; color:#8795a9; background:linear-gradient(145deg,#26364c,#1b293d); }
 .metadata-pages-placeholder span { font-size:calc(9px * var(--font-scale)); }
-.metadata-pages-row-fields { display:grid; min-width:0; grid-template-columns:minmax(130px,.8fr) minmax(160px,1.2fr) minmax(120px,.8fr); align-items:end; gap:10px; }
+.metadata-pages-row-fields { display:grid; min-width:0; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; gap:10px; }
 .metadata-pages-row-title { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .metadata-pages-row-title strong { color:#e4eaf3; font-size:calc(13px * var(--font-scale)); }
 .metadata-pages-row-title small { color:#8998ad; font-size:calc(10px * var(--font-scale)); }
