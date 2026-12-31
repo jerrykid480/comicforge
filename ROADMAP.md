@@ -1,6 +1,6 @@
 ## Mobile Rename formatter layout regression, 2026-12-31
 
-**Fix included in the OfficialSeries rename follow-up PR, pending CI verification.** On narrow mobile layouts, the additional filename token can increase the formatter content height and push the Done action outside the visible modal area. Keep the header/footer fixed within the modal and make the content region scrollable. Retain browser coverage for opening and closing the formatter at mobile width.
+**Fix included in the OfficialSeries rename follow-up PR, pending CI verification.** On narrow mobile layouts, the additional filename token wraps the token row and places the Done action in the mobile navigation's hit area. The mobile navigation uses z-index 55, above the generic dialog backdrop at z-index 20. Set the Rename formatter backdrop to z-index 60 so it overlays the navigation. Retain browser coverage for opening and closing the formatter at mobile width.
 
 ## OfficialSeries filename token, 2026-12-31
 
