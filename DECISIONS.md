@@ -379,7 +379,7 @@ The workspace follows ComicTagger's Page List Editor behavior: display the full 
 
 **Data and UI boundaries:**
 - ComicInfo Page element order identifies archive-image order. The Image attribute is display order. The workspace displays rows sorted by Image and reassigns Image values when reordered, while keeping the Page records in their original archive-image order.
-- Use archive directory records only. Do not extract page image payloads or generate thumbnails.
+- Default Page-list creation during inspection uses archive directory records only. Page image payloads are not read during normal inspection. The Pages workspace generates small previews on demand when opened, bounded to 160×220 while preserving aspect ratio. Clicking a thumbnail generates a larger preview bounded to 900×1200 in the existing lightbox style. Preview responses use `Cache-Control: no-store` and are not written to the persistent application cache. No persistent thumbnail cache or cleanup mechanism is introduced. Larger previews are requested only on click. Thumbnail generation remains separate from optional double-page detection.
 - Do not add manual Page creation/removal controls, a manual image-index editor, or editable ImageSize/ImageWidth/ImageHeight fields.
 - Do not add a separate Pages save action. All edits use the existing ComicRecord and complete metadata save pipeline.
 - Page management remains optional and must not become a prerequisite for ordinary metadata editing.
