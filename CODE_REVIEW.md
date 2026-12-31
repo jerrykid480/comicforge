@@ -3,7 +3,7 @@
 **Reviewed main baseline:** `cc88f05c9eb918fcbcce9e672dbf081bfdad98ec` (2026-12-31).
 **Verification:** Application CI [#53040749407](https://github.com/jerrykid480/comicforge/actions/runs/53040749407) passed on that baseline.
 
-This document contains current review findings and optional research only. Historical PR-by-PR debugging diaries and closed findings are intentionally not duplicated here. Their details remain available in Git history and PR discussions.
+This document contains current review findings, active follow-ups, and optional engineering research. Historical PR-by-PR debugging diaries and closed findings are intentionally not duplicated here. Their details remain available in Git history and PR discussions.
 
 ## Current optional research findings
 
