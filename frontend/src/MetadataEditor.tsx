@@ -459,14 +459,13 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
             <div>
               <h3>Pages</h3>
               <span>{pages.length} page{pages.length === 1 ? "" : "s"} · {markedDoublePageCount} double-page spread{markedDoublePageCount === 1 ? "" : "s"}</span>
-              {doublePageDetectionStatus && <p className="metadata-pages-scan-status" role="status">{doublePageDetectionStatus}</p>}
+              {(doublePageDetectionStatus || doublePageDetectionBusy) && <p className="metadata-pages-scan-status" role="status">{doublePageDetectionStatus ?? "Auto Detect: scanning..."}</p>}
             </div>
             <button type="button" className="secondary-button" disabled={saving || doublePageDetectionBusy || pages.length === 0} onClick={autoDetectDoublePages}>
               <Image size={15} /> {doublePageDetectionBusy ? "Detecting..." : "Auto Detect Double Pages"}
             </button>
           </header>
           <p className="metadata-pages-help">Drag rows to change reading order, or use the arrows. Archive image identity stays fixed when pages are reordered.</p>
-          {doublePageDetectionBusy && <p className="metadata-pages-scan-status" role="status">Auto Detect: scanning...</p>}
           {doublePageDetectionError && <p className="error-message" role="alert">{doublePageDetectionError}</p>}
           {pages.length ? (
             <div className="metadata-pages-list" aria-label="Comic page list">
