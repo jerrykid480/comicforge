@@ -64,11 +64,12 @@ def _apply_default_page_list(
     metadata: dict[str, object] | None,
     image_count: int,
 ) -> dict[str, object] | None:
-    """Build the ComicTagger-style default Page list from archive image entries.
+    """Build ComicTagger-style Page records from archive image entries.
 
-    Existing Page records retain their display order and metadata. Missing
-    archive image indexes are inserted at their natural display position.
-    This uses archive directory records only and never reads image payloads.
+    ComicInfo Page element order identifies archive image order. The Image
+    attribute is display order. Existing records therefore stay in their XML
+    order, and missing archive-image records are appended in archive order.
+    This reads archive directory records only, never image payloads.
     """
     if image_count <= 0:
         return metadata

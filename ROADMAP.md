@@ -497,9 +497,9 @@ All phases 0 through 6 are complete. The final source review confirmed that arch
 
 **Approved implementation scope:** Replace the collapsed page-field list in Technical & Pages with a dedicated Pages workspace that takes over the editor area and returns through one Back to Edit control at the top. Display one horizontal row per page with a placeholder preview, inline Type, Bookmark, and DoublePage controls, drag reordering, and up/down controls at the right. The normal ComicInfo save pipeline remains authoritative; there is no separate Pages save action or bottom navigation action.
 
-**Inspection behavior:** Match ComicTagger's automatic default Page-list creation using naturally sorted archive image entries. Preserve existing Page records and their display order, fill missing archive image indexes with default records, and assign FrontCover to the first displayed page only when no existing FrontCover is present. The generated list is part of the inspected ComicRecord baseline, so inspection alone does not create pending edits. This reads archive directory records only and does not extract page image data.
+**Inspection behavior:** Match ComicTagger's automatic default Page-list creation using naturally sorted archive image entries. Preserve existing Page records in archive-image order, append defaults for missing archive images, and assign FrontCover to the first displayed page only when no existing FrontCover is present. The generated list is part of the inspected ComicRecord baseline, so inspection alone does not create pending edits. This reads archive directory records only and does not extract page image data.
 
-**Boundaries:** No actual page thumbnails, image extraction, add/remove Page controls, manual image-index editor, or editable ImageSize/ImageWidth/ImageHeight fields. Reordering changes display order only; each Page's ComicInfo Image value continues to identify its original archive image.
+**Boundaries:** No actual page thumbnails, image extraction, add/remove Page controls, manual image-index editor, or editable ImageSize/ImageWidth/ImageHeight fields. ComicInfo Page element order identifies archive-image order; the Image attribute is display order. The UI lists pages by Image, and reordering updates Image values without moving their archive-image records.
 
 ## Shared ComicRecord comparison
 

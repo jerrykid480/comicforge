@@ -378,7 +378,7 @@ When recovery inspects comics for a saved Auto Run job, the restored ComicRecord
 The workspace follows ComicTagger's Page List Editor behavior: display the full Page list, reorder it by dragging rows or using up/down controls, and edit Type, DoublePage, and Bookmark. It uses placeholder previews for now. Inspection automatically builds the default Page list from naturally sorted archive image entries, preserves existing Page records and their order, fills missing archive image indexes, and marks the first displayed page FrontCover only when no existing FrontCover is present. Generated Pages are part of the inspected ComicRecord baseline, not an inspection-time edit.
 
 **Data and UI boundaries:**
-- ComicInfo Page list order is display order. Each Page's Image value remains its archive image index when rows are reordered.
+- ComicInfo Page element order identifies archive-image order. The Image attribute is display order. The workspace displays rows sorted by Image and reassigns Image values when reordered, while keeping the Page records in their original archive-image order.
 - Use archive directory records only. Do not extract page image payloads or generate thumbnails.
 - Do not add manual Page creation/removal controls, a manual image-index editor, or editable ImageSize/ImageWidth/ImageHeight fields.
 - Do not add a separate Pages save action. All edits use the existing ComicRecord and complete metadata save pipeline.

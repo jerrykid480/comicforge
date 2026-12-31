@@ -327,6 +327,7 @@ def test_inspection_fills_missing_page_records_and_preserves_existing_order() ->
     assert pages[0]["type"] == "FrontCover"
     assert pages[0]["bookmark"] == "Opening"
     assert pages[1]["type"] == "Story"
+    assert pages[1]["double_page"] is True
     assert pages[2]["double_page"] is False
 
 
@@ -341,9 +342,9 @@ def test_inspection_assigns_front_cover_only_when_existing_list_has_none() -> No
     }))
 
     pages = result["metadata"]["pages"]
-    assert [page["image"] for page in pages] == [1, 0]
-    assert pages[0]["type"] == "Story"
-    assert pages[1]["type"] == "FrontCover"
+    assert [page["image"] for page in pages] == [1, 2]
+    assert pages[0]["type"] == "FrontCover"
+    assert pages[1]["type"] == "Story"
 
 
 def test_inspector_exposes_structured_comicinfo_pages_and_full_fields() -> None:

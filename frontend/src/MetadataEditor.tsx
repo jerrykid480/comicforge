@@ -409,7 +409,7 @@ export default function MetadataEditor({ path, productName, archiveType, metadat
                     onDragStart={(event) => {
                       draggedArchiveIndexRef.current = archiveIndex;
                       event.dataTransfer.effectAllowed = "move";
-                      event.dataTransfer.setData("text/plain", String(page.image));
+                      event.dataTransfer.setData("text/plain", String(archiveIndex));
                     }}
                     onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "move"; }}
                     onDrop={(event) => {
