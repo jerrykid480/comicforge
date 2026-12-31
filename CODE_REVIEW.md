@@ -1298,3 +1298,8 @@ The Pages header shows only the ComicRecord page count and current DoublePage co
 ## Auto Run Dry Run preserves Page records, 2026-12-31
 
 Auto Run returns a complete proposed writer payload, which includes the structured `pages` list from the ComicRecord. The frontend excludes `pages` from editable Dry Run proposals because Page records are not scalar ComicVine metadata fields. Applying a Dry Run proposal preserves `ComicRecord.metadata.pages` as an array. Normal Auto Run explicitly copies the baseline Page list into its complete save payload. Regression coverage verifies the Dry Run Pages workspace remains enabled and that a normal Auto Run save payload preserves existing Page records and their `DoublePage` flags.
+
+
+## OfficialSeries filename token review, 2026-12-31
+
+The rename formatter now accepts `{officialseries}` and reads the existing `official_series` value from inspected ComicInfo metadata. The token is exposed in both frontend insertion lists, while actual rendering and filename safety remain in the shared backend formatter. The Settings example uses representative OfficialSeries sample metadata. Regression coverage exercises the archive preview path with an embedded OfficialSeries element. No schema, metadata-save, default-format, or archive transaction behavior changes. CI verification is pending.
