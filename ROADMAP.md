@@ -23,7 +23,7 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 - **PR #537 and follow-ups:** Completed the unified ComicRecord metadata lifecycle and shared comparison.
 - **PR #515 and related redesign work:** Completed the production workspace/navigation redesign.
 
-All listed work is merged. Current Application CI runs #52949322275 and #52947607084 passed all jobs on the current main baseline.
+All listed work is merged. Application CI run [#53040749407](https://github.com/jerrykid480/comicforge/actions/runs/53040749407) passed on the current main baseline.
 
 ## In progress
 
