@@ -2247,7 +2247,7 @@ function AppContent() {
               <p className="cache-location">Settings: {renameSettingsStatus === "loading" ? "Loading..." : renameSettingsStatus === "saving" ? "Saving..." : renameSettingsStatus === "saved" ? "Saved" : "Save failed"}</p>
               <div className="rename-field-tokens" aria-label="Insert filename fields">
                 <span>Insert field:</span>
-                {(["series", "year", "volume", "issue", "title", "publisher"] as const).map((field) => (
+                {(["series", "officialseries", "year", "volume", "issue", "title", "publisher"] as const).map((field) => (
                   <button key={field} type="button" className="rename-field-token" onClick={() => {
                     const input = renameFormatInputRef.current;
                     const start = input?.selectionStart ?? renameFormat.length;
