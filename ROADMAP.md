@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Verified baseline:** `main` at `0f70f7088ad5a017bfa44531273bbcc63ce6a1e6`, 2026-12-31.
+**Verified baseline:** `main` at `5ce23209d3f61cf75ea2d25a005eb9ede667fbcc`, 2026-12-31.
 **Current approved implementation queue:** None recorded.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
@@ -13,7 +13,6 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 - Pages management is available with ComicTagger-compatible metadata behavior, generated page records, on-demand previews, and explicit double-page detection.
 - Auto Run Dry Run proposals preserve structured Page records.
 - Rename supports `{officialseries}` in Settings and per-file filename formatting.
-- Auto Run communicates Dry Run proposals with its existing `Changes` label rather than the generic green pending-save row highlight; shared ComicRecord pending state is unchanged.
 - ComicVine request scheduling uses persistent local request history and separate resource budgets.
 
 ## Recently completed
