@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `0f70f7088ad5a017bfa44531273bbcc63ce6a1e6` (2026-12-31).
-**Latest verification:** Application CI [#53056371264](https://github.com/jerrykid480/comicforge/actions/runs/53056371264) passed all jobs on this baseline. PRs #565 through #574 are merged.
+**Verified baseline:** `main` at `5ce23209d3f61cf75ea2d25a005eb9ede667fbcc` (2026-12-31).
+**Latest verification:** Application CI [#53043439689](https://github.com/jerrykid480/comicforge/actions/runs/53043439689) passed all jobs on this baseline. PRs #565 through #571 are merged.
 
 ## Current state
 
@@ -13,7 +13,6 @@ The current implementation uses:
 - Durable SQLite application settings, ComicVine request history, job state, and provider cache data with separate ownership.
 - Backend-enforced operation limits and archive safety checks.
 - One responsive workspace navigation system across desktop and mobile.
-- Auto Run uses its existing per-file `Changes` status label instead of the generic green pending-save row highlight, while retaining the shared ComicRecord pending state.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS.md](DECISIONS.md) for behavior that must be preserved.
 
