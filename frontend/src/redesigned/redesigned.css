@@ -19,9 +19,18 @@
 .redesigned-app .redesigned-menu { position: relative; z-index: 35; flex: 0 0 auto; }
 .redesigned-app .redesigned-menu-trigger { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 14px; border: 1px solid var(--redesign-border); border-radius: 10px; color: var(--redesign-text); background: var(--redesign-panel-raised); font: 600 13px "DM Sans", sans-serif; cursor: pointer; }
 .redesigned-app .redesigned-menu-trigger:hover, .redesigned-app .redesigned-menu-trigger[aria-expanded="true"] { border-color: var(--redesign-accent); background: #243247; }
-.redesigned-app .redesigned-menu-panel { position: absolute; top: calc(100% + 9px); left: 0; width: min(260px, calc(100vw - 32px)); display: grid; gap: 4px; padding: 8px; border: 1px solid var(--redesign-border); border-radius: 12px; background: #111c2b; box-shadow: 0 18px 50px #0009; }
-.redesigned-app .redesigned-menu-panel button { display: flex; align-items: center; gap: 12px; min-height: 43px; padding: 0 12px; border: 0; border-radius: 8px; color: #dce6f2; text-align: left; background: transparent; font: 600 13px "DM Sans", sans-serif; cursor: pointer; }
-.redesigned-app .redesigned-menu-panel button:hover, .redesigned-app .redesigned-menu-panel button:focus-visible { color: #ffd0aa; background: #25364b; outline: none; }
+.redesigned-app .redesigned-menu-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: stretch; }
+.redesigned-app .redesigned-menu-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #030811b8; cursor: default; }
+.redesigned-app .redesigned-menu-drawer { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(360px, 88vw); height: 100%; min-height: 0; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); border-right: 1px solid var(--redesign-border); background: #111c2b; box-shadow: 18px 0 50px #0008; overflow: hidden; }
+.redesigned-app .redesigned-menu-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px 18px; border-bottom: 1px solid var(--redesign-border); }
+.redesigned-app .redesigned-menu-eyebrow { margin: 0 0 4px; color: #9aaabe; font: 700 10px "DM Sans", sans-serif; letter-spacing: .13em; }
+.redesigned-app .redesigned-menu-header h2 { margin: 0; color: var(--redesign-text); font: 650 19px "DM Sans", sans-serif; }
+.redesigned-app .redesigned-menu-close { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--redesign-border); border-radius: 9px; color: var(--redesign-text); background: #1a293b; cursor: pointer; }
+.redesigned-app .redesigned-menu-panel { display: grid; flex: 1 1 auto; align-content: start; gap: 5px; min-height: 0; padding: 16px 0; overflow-y: auto; overscroll-behavior: contain; }
+.redesigned-app .redesigned-menu-panel button, .redesigned-app .redesigned-menu-footer button { display: flex; flex: 0 0 auto; align-items: center; gap: 13px; min-height: 48px; width: 100%; padding: 0 13px; border: 0; border-radius: 9px; color: #dce6f2; text-align: left; background: transparent; font: 600 14px "DM Sans", sans-serif; cursor: pointer; }
+.redesigned-app .redesigned-menu-panel button:hover, .redesigned-app .redesigned-menu-panel button:focus-visible, .redesigned-app .redesigned-menu-footer button:hover, .redesigned-app .redesigned-menu-footer button:focus-visible { color: #ffd0aa; background: #25364b; outline: none; }
+.redesigned-app .redesigned-menu-footer { flex: 0 0 auto; padding-top: 12px; border-top: 1px solid var(--redesign-border); }
+.redesigned-app .redesigned-menu-footer button { color: #ffd0aa; background: #382a23; }
 .redesigned-app .topbar-tools { margin-left: auto; }
 .redesigned-app .menu-actions { margin-left: 0; }
 .redesigned-app .desktop-workspace-nav, .redesigned-app .mobile-bottom-nav { display: none !important; }
@@ -63,6 +72,6 @@
   .redesigned-app .redesigned-workspace-actions > button, .redesigned-app .redesigned-workspace-actions .workspace-more-container > button { min-height: 36px; padding: 0 10px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .redesigned-app .redesigned-menu-panel { animation: redesigned-menu-in 120ms ease-out; }
-  @keyframes redesigned-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  .redesigned-app .redesigned-menu-drawer { animation: redesigned-drawer-in 160ms ease-out; }
+  @keyframes redesigned-drawer-in { from { opacity: .7; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
 }

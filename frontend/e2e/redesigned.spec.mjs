@@ -8,10 +8,13 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.getByRole("button", { name: "Open workspace navigation" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Current workspace actions" })).toBeVisible();
     await page.getByRole("button", { name: "Open workspace navigation" }).click();
-    const menu = page.getByRole("menu", { name: "Workspaces" });
+    const drawer = page.getByRole("dialog", { name: "Navigation" });
+    const menu = drawer.getByRole("menu", { name: "Workspaces" });
+    await expect(drawer).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Edit", exact: true })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Auto Run" })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Pages" })).toHaveCount(0);
+    await expect(drawer.getByRole("menuitem", { name: "Settings" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
   });
 
@@ -19,6 +22,17 @@ test.describe("isolated redesigned workspace", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/redesigned/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await page.getByRole("button", { name: "Open workspace navigation" }).click();
+    const drawer = page.getByRole("dialog", { name: "Navigation" });
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("menuitem", { name: "Auto Run" })).toBeVisible();
+    await expect(drawer.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+    const drawerBounds = await drawer.boundingBox();
+    expect(drawerBounds).not.toBeNull();
+    expect(drawerBounds.width).toBeLessThanOrEqual(390);
+    expect(drawerBounds.height).toBeGreaterThanOrEqual(844);
+    await drawer.getByRole("button", { name: "Close workspace navigation" }).click();
+    await expect(drawer).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     await page.getByRole("button", { name: "Open file selection" }).click();
     await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();

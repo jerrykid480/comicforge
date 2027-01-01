@@ -1,11 +1,12 @@
-import { useEffect, type ReactNode } from "react";
-import { Menu } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Menu, Settings, X } from "lucide-react";
 import type { MenuOption, MenuOptionId } from "../navigation/menuOptionLibrary";
 
 type RedesignedWorkspaceMenuProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   options: readonly MenuOption[];
+  settingsOption: MenuOption;
   onSelect: (optionId: MenuOptionId) => void;
 };
 
@@ -13,20 +14,21 @@ export function RedesignedWorkspaceMenu({
   open,
   onOpenChange,
   options,
+  settingsOption,
   onSelect,
 }: RedesignedWorkspaceMenuProps) {
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     if (!open) return;
-    const closeOnOutsidePointer = (event: PointerEvent) => {
-      if (!(event.target as HTMLElement).closest(".redesigned-menu")) onOpenChange(false);
-    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onOpenChange(false);
     };
-    document.addEventListener("pointerdown", closeOnOutsidePointer);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [open, onOpenChange]);
@@ -45,24 +47,27 @@ export function RedesignedWorkspaceMenu({
         <span>Workspaces</span>
       </button>
       {open && (
-        <div className="redesigned-menu-panel" role="menu" aria-label="Workspaces">
-          {options.map((option) => {
-            const Icon = option.icon;
-            return (
-              <button
-                type="button"
-                role="menuitem"
-                key={option.id}
-                onClick={() => {
-                  onOpenChange(false);
-                  onSelect(option.id);
-                }}
-              >
-                <Icon size={17} aria-hidden="true" />
-                <span>{option.label}</span>
+        <div className="redesigned-menu-overlay">
+          <button type="button" className="redesigned-menu-backdrop" aria-label="Close workspace navigation" onClick={() => onOpenChange(false)} />
+          <section className="redesigned-menu-drawer" role="dialog" aria-modal="true" aria-labelledby="redesigned-menu-title">
+            <header className="redesigned-menu-header">
+              <div><p className="redesigned-menu-eyebrow">COMICFORGE</p><h2 id="redesigned-menu-title">Navigation</h2></div>
+              <button ref={closeButtonRef} type="button" className="redesigned-menu-close" aria-label="Close workspace navigation" onClick={() => onOpenChange(false)}><X size={19} aria-hidden="true" /></button>
+            </header>
+            <nav className="redesigned-menu-panel" role="menu" aria-label="Workspaces">
+              {options.map((option) => {
+                const Icon = option.icon;
+                return <button type="button" role="menuitem" key={option.id} onClick={() => { onOpenChange(false); onSelect(option.id); }}>
+                  <Icon size={18} aria-hidden="true" /><span>{option.label}</span>
+                </button>;
+              })}
+            </nav>
+            <div className="redesigned-menu-footer">
+              <button type="button" role="menuitem" onClick={() => { onOpenChange(false); onSelect(settingsOption.id); }}>
+                <Settings size={18} aria-hidden="true" /><span>{settingsOption.label}</span>
               </button>
-            );
-          })}
+            </div>
+          </section>
         </div>
       )}
     </div>
