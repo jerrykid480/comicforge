@@ -827,7 +827,7 @@ test("Auto Run uses configuration and activity panels without duplicating select
   )).toBe(true);
 });
 
-test("Auto Run Dry Run proposals share pending changes with Edit and preserve per-comic drafts", async ({ page }) => {
+test("Auto Run Dry Run proposals show Changes without obscuring selection and preserve Edit drafts", async ({ page }) => {
   const inspected = structuredClone(inspection);
   inspected.pages = ["001.jpg", "002.jpg"];
   inspected.metadata.pages = [
@@ -865,6 +865,11 @@ test("Auto Run Dry Run proposals share pending changes with Edit and preserve pe
   await expect(autoRun.locator(".auto-run-summary")).toContainText("1 Changes");
   expect(state.requests.some((request) => request.method === "POST"
     && request.pathname === "/api/jobs" && request.body?.options?.dry_run === true)).toBe(true);
+
+  const autoRunPendingRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
+  await expect(autoRunPendingRow).not.toHaveClass(/pending-save/);
+  await expect(autoRunPendingRow.locator(".auto-run-file-status")).toHaveText("Changes");
+  await expect(autoRunPendingRow).toHaveClass(/selected-for-action/);
 
   await clickWorkspaceOption(page, "Edit");
   const pendingRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
@@ -2136,6 +2141,10 @@ test("pending Edit drafts stay green on their comic after returning from Auto Ru
   await clickWorkspaceOption(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+
+  // Pending Edit state remains on the ComicRecord, but does not tint Auto Run rows.
+  await expect(pendingRow).not.toHaveClass(/pending-save/);
+  await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
   await clickWorkspaceOption(page, "Edit");
 
   // The multi-comic return activates the first row, but the draft highlight
