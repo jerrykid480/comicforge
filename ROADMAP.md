@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Verified baseline:** `main` at `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5`, 2027-01-01.
+**Verified baseline:** `main` at `d136a5bd0145efe6d1dcfbf6030c2cf5cc9c5e2d`, 2027-01-01.
 **Current approved implementation queue:** Maintain the isolated `/redesigned/` interface over existing ComicForge workflows, with no change to the default interface.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
@@ -26,9 +26,11 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 - **PR #537 and follow-ups:** Completed the unified ComicRecord metadata lifecycle and shared comparison.
 - **PR #515 and related redesign work:** Completed the production workspace/navigation redesign.
 
-All listed work is merged. PR #579 delivered the isolated redesign; PR #580 completed the redesigned navigation drawer and Settings placement. Post-merge Application CI run #53205720565 passed.
+All listed work is merged. PR #579 delivered the isolated redesign; PR #580 completed the redesigned navigation drawer and Settings placement; PR #581 added short-landscape behavior. PR #584 restored the project records to the `ee9a77f` baseline. Application CI runs #53210232449 and #53213686366 passed respectively.
 
 ## Current approved implementation
+
+- **Redesigned Move workspace:** Align the desktop Move panel with Auto Run, Bulk Edit, and Rename. Keep the destination list internally scrollable and preserve the narrow layout and separate folder-picker dialog.
 
 - **Isolated interface redesign:** Add `/redesigned/` as a separate presentation over the existing React workspace state and backend operations. Keep the default `/` interface unchanged. Preserve directory-based file opening and file-list selection behavior. Top-level workspaces belong in the hamburger menu; workflow actions belong in the active workspace. Pages remains accessible from Edit only. The hamburger uses a full-height side drawer with Settings pinned in its footer. Short landscape viewports stay in narrow mode on `/redesigned/`; the production `/` breakpoint remains unchanged.
 

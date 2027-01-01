@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5` (2027-01-01).
-**Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. PR #580 merged as `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5`; Application CI run #53205720565 passed.
+**Verified baseline:** `main` at `d136a5bd0145efe6d1dcfbf6030c2cf5cc9c5e2d` (2027-01-01).
+**Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. PR #580 merged as `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5`; Application CI run #53205720565 passed. PR #581 merged as `ee9a77f695f9f3ea1a7cb23f47e262cc119bd3f5`; post-merge Application CI run #53210232449 passed. PR #584 restored project records to the `ee9a77f` baseline; Application CI run #53213686366 passed.
 
 ## Current state
 
@@ -29,6 +29,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 | Auto Run Dry Run | Applying scalar proposals preserves the structured Page list in the ComicRecord and normal save payload. | PR #568; current Application CI passed. |
 | Rename filename tokens | Settings and per-file formatter support `{officialseries}`, using the saved OfficialSeries value and shared backend formatter. | PR #569; current Application CI passed. |
 | Selected Files pending-change indicator | Replaced the green pending-save row highlight with a `Changes` label, preserving Auto Run status precedence. | PR #576; post-merge Application CI #53069940174 passed. |
+| Redesigned Move workspace | Move uses the same full-height desktop workspace column as Auto Run, Bulk Edit, and Rename, with its destination list scrolling inside the workspace. | New regression coverage in this PR. |
 | Mobile Rename formatter | Formatter dialog overlays mobile navigation so its Done action remains clickable when token chips wrap. | PR #569 browser regression; current Application CI passed. |
 | OfficialSeries identification | OfficialSeries remains a ComicForge extension, with explicit match-destination preference and separate standard Series behavior. | PR #354 and follow-ups; retained in current implementation. |
 | ComicVine request scheduling | Persistent per-resource rate reservations enforce local request budgets across workers and restarts. | PR #403 and current scheduler implementation. |
@@ -36,7 +37,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Outstanding work
 
-The isolated interface redesign is implemented, with a follow-up improving its hamburger drawer and Settings placement. No backend domain or data-model changes are planned.
+The isolated interface redesign is implemented, with follow-ups for its hamburger drawer, short-landscape behavior, and consistent desktop Move workspace layout. No backend domain or data-model changes are planned.
 
 The following are **optional engineering research**, not approved implementation commitments:
 1. Benchmark cover hashing with representative real covers, including concurrent identification, to measure peak memory and elapsed time after sequential transformation hashing and lazy expansion.
@@ -54,8 +55,3 @@ Do not implement these without reviewing the evidence, preserving current behavi
 4. Update relevant project records in the same PR as code changes.
 5. Inspect the complete diff, run focused tests, and verify CI and repository integrity.
 6. Never merge someone else's PR without explicit authorization. Assistant-created PRs may be merged only under the conditions in [AGENTS.md](AGENTS.md).
-
-
-## Current follow-up
-
-PR #581 implements a short-landscape breakpoint for `/redesigned/`, keeping phone-sized landscape viewports in narrow mode without changing the production `/` breakpoint. Application CI run #53209291024 passed.
