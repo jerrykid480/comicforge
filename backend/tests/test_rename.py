@@ -42,3 +42,12 @@ def test_zero_issue_padding_leaves_range_unchanged() -> None:
         {"issue_number": "7-14"},
         issue_padding=0,
     ) == "7-14.cbz"
+
+
+def test_volume_padding_does_not_treat_range_as_issue_range() -> None:
+    assert _rename_target(
+        Path("comic.cbz"),
+        "{volume}",
+        {"volume": "7-14"},
+        volume_padding=3,
+    ) == "7-14.cbz"
