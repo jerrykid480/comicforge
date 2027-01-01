@@ -33,11 +33,14 @@ test.describe("isolated redesigned workspace", () => {
     const panel = page.locator(".workspace-tool-content > .workspace-move-panel");
     await expect(panel).toBeVisible();
     await expect(panel).toHaveCSS("display", "flex");
-    const workspace = panel.locator(":scope > .workspace-embedded-modal");
+    const workspace = panel.locator(":scope > .workspace-move-surface");
     await expect(workspace).toBeVisible();
     await expect(workspace).toHaveCSS("display", "flex");
+    await expect(workspace).toHaveCSS("flex-direction", "column");
     await expect(workspace).toHaveCSS("overflow", "hidden");
-    await expect(workspace).toHaveCSS("box-shadow", "none");
+    await expect(panel.locator(".workspace-embedded-modal, .detail-modal")).toHaveCount(0);
+    await expect(workspace.locator(":scope > .workspace-move-header")).toBeVisible();
+    await expect(workspace.locator(":scope > .workspace-tool-empty")).toBeVisible();
   });
 
   test("keeps the file list in its existing mobile drawer", async ({ page }) => {
