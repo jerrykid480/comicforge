@@ -20,6 +20,7 @@ from archive_manager import __version__
 from archive_manager.product_identity import PRODUCT_NAME
 from .comicvine_rate_limiter import PersistentComicVineRateLimiter, get_comicvine_rate_limiter
 from .storage_paths import StoragePaths
+from .text_matching import normalize_issue_number
 
 BASE_URL = "https://comicvine.gamespot.com/api"
 VOLUME_FIELDS = "id,name,aliases,start_year,publisher,count_of_issues,first_issue,last_issue,deck,description,image,site_detail_url"
@@ -96,6 +97,8 @@ class ComicVineClient:
             raise ComicVineError("ComicVine API key is not configured. Set COMIC_VINE_API_KEY in the container settings.")
         self.cache = cache
         self.timeout = timeout
+        # min_interval=0 remains a supported test hook for isolated client tests.
+        # Production clients use the persistent endpoint-scoped request budget.
         self.min_interval = max(0.0, min_interval)
         self.rate_limiter = rate_limiter if rate_limiter is not None else (
             None if self.min_interval == 0 else get_comicvine_rate_limiter(StoragePaths().settings_database)
@@ -118,11 +121,13 @@ class ComicVineClient:
     def _request(self, endpoint: str, params: dict[str, Any], cache_category: str | None = None) -> Any:
         global _BACKOFF_UNTIL
         cache_key = self._key([endpoint, params])
+        # Keep requests from clients with different credentials isolated.
         flight_key = self._key([cache_key, self.api_key])
         cached = self._cached(cache_category, cache_key)
         if cached is not None:
             return cached
 
+        # Coalesce identical concurrent misses so only one provider request is made.
         with _INFLIGHT_LOCK:
             flight = _INFLIGHT.get(flight_key)
             leader = flight is None
@@ -140,6 +145,8 @@ class ComicVineClient:
             return flight["result"]
 
         try:
+            # A preceding request may have populated the cache before this
+            # thread acquired the in-flight slot.
             cached = self._cached(cache_category, cache_key)
             if cached is not None:
                 flight["result"] = cached
@@ -245,7 +252,6 @@ class ComicVineClient:
             if not number or any(char in number for char in ",|"):
                 raise ValueError("Invalid ComicVine issue number filter")
             if not re.search(r"[/⁄¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]", number):
-                from .text_matching import normalize_issue_number
                 number = normalize_issue_number(number)
                 filters.append(f"issue_number:{number}")
         if year is not None:
@@ -255,6 +261,8 @@ class ComicVineClient:
             year_value = int(year_text)
             filters.append(f"cover_date:{year_value}-1-1|{year_value + 1}-12-31")
         limit = max(1, min(int(limit), 100))
+        # ComicVine pages are 100 records at most. Permit the full 10,000-record
+        # API window so a selected volume can be loaded across all result pages.
         offset = max(0, min(int(offset), 9_900))
         return self._request("issues/", {
             "filter": ",".join(filters),
@@ -271,6 +279,7 @@ class ComicVineClient:
         number = str(issue_number).strip()
         if not number or any(char in number for char in ",|"):
             raise ValueError("Invalid ComicVine issue number filter")
+        # ComicVine's issue-number filter does not reliably match leading zeros.
         number = re.sub(r"^0+(?=\d)", "", number)
         filters = ["issue_number:" + number]
         if year is not None:
@@ -287,7 +296,6 @@ class ComicVineClient:
             "offset": offset,
             "field_list": ISSUE_FIELDS,
         }, "issue_metadata")
-
     def get_volume(self, volume_id: int) -> dict[str, Any]:
         if not 0 < int(volume_id) <= 2_147_483_647:
             raise ValueError("Invalid ComicVine volume ID")
@@ -317,5 +325,6 @@ class ComicVineClient:
                 if isinstance(resolved_volume, dict):
                     return {"issue": issue, "volume": resolved_volume}
             except ComicVineError:
+                # Keep the issue and embedded parent reference if optional enrichment fails.
                 pass
         return {"issue": issue, "volume": volume if isinstance(volume, dict) else None}
