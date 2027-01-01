@@ -28,12 +28,15 @@ def _pad_number(value: object, padding: int) -> str:
     except ValueError as exc:
         raise ApplicationError(status_code=400, detail=str(exc)) from exc
     text_value = str(value or "").strip()
-    if padding == 0:
-        return text_value
-    issue_range = re.fullmatch(r"(-?\d+)(-\d+)", text_value)
+    return text_value if padding == 0 else text_value.zfill(padding)
+
+
+def _pad_issue_number(value: object, padding: int) -> str:
+    text_value = str(value or "").strip()
+    issue_range = re.fullmatch(r"(\d+)-(\d+)", text_value)
     if issue_range:
-        return issue_range.group(1).zfill(padding) + issue_range.group(2)
-    return text_value.zfill(padding)
+        return _pad_number(issue_range.group(1), padding) + "-" + issue_range.group(2)
+    return _pad_number(text_value, padding)
 
 
 def _rename_target(
@@ -48,7 +51,7 @@ def _rename_target(
         "officialseries": str((metadata or {}).get("official_series") or ""),
         "year": str((metadata or {}).get("year") or ""),
         "volume": _pad_number((metadata or {}).get("volume"), volume_padding),
-        "issue": _pad_number((metadata or {}).get("issue_number") or (metadata or {}).get("number"), issue_padding),
+        "issue": _pad_issue_number((metadata or {}).get("issue_number") or (metadata or {}).get("number"), issue_padding),
         "title": str((metadata or {}).get("title") or ""),
         "publisher": str((metadata or {}).get("publisher") or ""),
     }
