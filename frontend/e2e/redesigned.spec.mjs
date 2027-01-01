@@ -64,4 +64,11 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
   });
 
+  test("does not change the production layout breakpoint", async ({ page }) => {
+    await page.setViewportSize({ width: 915, height: 412 });
+    await page.goto("/");
+    await expect(page.locator(".desktop-workspace-nav")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open file selection" })).toHaveCount(0);
+  });
+
 });
