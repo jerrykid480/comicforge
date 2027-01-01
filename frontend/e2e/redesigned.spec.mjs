@@ -5,9 +5,10 @@ test.describe("isolated redesigned workspace", () => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto("/redesigned/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Open workspace navigation" })).toBeVisible();
+    const trigger = page.getByRole("button", { name: "Open workspace navigation" });
+    await expect(trigger).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Current workspace actions" })).toBeVisible();
-    await page.getByRole("button", { name: "Open workspace navigation" }).click();
+    await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
     const menu = drawer.getByRole("menu", { name: "Workspaces" });
     await expect(drawer).toBeVisible();
@@ -25,7 +26,8 @@ test.describe("isolated redesigned workspace", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/redesigned/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
-    await page.getByRole("button", { name: "Open workspace navigation" }).click();
+    const trigger = page.getByRole("button", { name: "Open workspace navigation" });
+    await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole("menuitem", { name: "Auto Run" })).toBeVisible();
@@ -34,8 +36,13 @@ test.describe("isolated redesigned workspace", () => {
     expect(drawerBounds).not.toBeNull();
     expect(drawerBounds.width).toBeLessThanOrEqual(390);
     expect(drawerBounds.height).toBeGreaterThanOrEqual(844);
+    const backdropBounds = await page.locator(".redesigned-menu-backdrop").boundingBox();
+    expect(backdropBounds).not.toBeNull();
+    expect(backdropBounds.width).toBeGreaterThanOrEqual(390);
+    expect(backdropBounds.height).toBeGreaterThanOrEqual(844);
     await drawer.getByRole("button", { name: "Close workspace navigation" }).click();
     await expect(drawer).toHaveCount(0);
+    await expect(trigger).toBeFocused();
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     await page.getByRole("button", { name: "Open file selection" }).click();
     await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
