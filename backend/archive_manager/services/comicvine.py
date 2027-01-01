@@ -279,7 +279,7 @@ class ComicVineClient:
         if not number or any(char in number for char in ",|"):
             raise ValueError("Invalid ComicVine issue number filter")
         # ComicVine's issue-number filter does not reliably match leading zeros.
-                number = re.sub(r"^0+(?=\d)", "", number)
+        number = re.sub(r"^0+(?=\d)", "", number)
         filters = ["issue_number:" + number]
         if year is not None:
             year_text = str(year).strip()
