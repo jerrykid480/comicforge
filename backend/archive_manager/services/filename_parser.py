@@ -113,6 +113,17 @@ def _find_issue_token(value: str, *, include_first_word: bool = False) -> tuple[
     if not include_first_word:
         words = words[1:]  # ComicTagger skips the first word in a complete filename.
 
+    # A mixed fraction may be written as two adjacent filename tokens.
+    for index in range(len(words) - 2, -1, -1):
+        whole = re.fullmatch(r"#?(\\d+)", words[index].group())
+        fraction = re.fullmatch(r"\\d+[/⁄]\\d+", words[index + 1].group())
+        if whole and fraction:
+            return (
+                f"{whole.group(1)} {fraction.group()}",
+                words[index].start(),
+                words[index + 1].end(),
+            )
+
     numeric_hash = re.compile(rf"#({_ISSUE_TOKEN})", re.IGNORECASE)
     for word in reversed(words):
         match = numeric_hash.match(word.group())
