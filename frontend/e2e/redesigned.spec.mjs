@@ -56,7 +56,7 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.locator("main.redesigned-app")).toBeVisible();
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     const columns = page.locator(".workspace-columns");
-    expect(await columns.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(1);
+    await expect(columns).toHaveCSS("display", "flex");
     await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
     await expect(page.locator("#mobile-file-selection-drawer")).not.toHaveClass(/mobile-drawer-open/);
     await page.getByRole("button", { name: "Open file selection" }).click();
@@ -67,7 +67,7 @@ test.describe("isolated redesigned workspace", () => {
   test("does not change the production layout breakpoint", async ({ page }) => {
     await page.setViewportSize({ width: 915, height: 412 });
     await page.goto("/");
-    await expect(page.locator(".desktop-workspace-nav")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Desktop workspace" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Open file selection" })).toHaveCount(0);
   });
 
