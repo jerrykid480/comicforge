@@ -56,7 +56,7 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.locator("main.redesigned-app")).toBeVisible();
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     const columns = page.locator(".workspace-columns");
-    await expect(columns).toHaveCSS("grid-template-columns", /^(915px|\d+(\.\d+)?px)$/);
+    expect(await columns.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(1);
     await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
     await expect(page.locator("#mobile-file-selection-drawer")).not.toHaveClass(/mobile-drawer-open/);
     await page.getByRole("button", { name: "Open file selection" }).click();
