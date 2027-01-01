@@ -2119,7 +2119,7 @@ test("Bulk Edit can select comics with pending Edit changes", async ({ page }) =
   await expect(page.getByRole("region", { name: "BATCH METADATA EDITING" })).toBeVisible();
 });
 
-test("pending Edit drafts stay green on their comic after returning from Auto Run with multiple selected", async ({ page }) => {
+test("pending Edit drafts show Changes labels on their comic after returning from Auto Run", async ({ page }) => {
   await launchApp(page, { secondComic: true });
   await openComics(page, [comicPath, secondComicPath]);
 
@@ -2129,8 +2129,8 @@ test("pending Edit drafts stay green on their comic after returning from Auto Ru
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman: Unsaved Draft");
 
   await expect(pendingRow).toHaveClass(/pending-save/);
-  await expect(pendingRow).toHaveCSS("background-color", "rgb(27, 58, 48)");
-  await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(pendingRow.locator(".file-status-label")).toHaveText("Changes");
+  await expect(pendingRow).not.toHaveCSS("background-color", "rgb(27, 58, 48)");
   await expect(cleanRow).not.toHaveClass(/pending-save/);
 
   await clickWorkspaceOption(page, "Auto Run");
@@ -2138,12 +2138,12 @@ test("pending Edit drafts stay green on their comic after returning from Auto Ru
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await clickWorkspaceOption(page, "Edit");
 
-  // The multi-comic return activates the first row, but the draft highlight
-  // must remain attached to the second comic in the list.
+  // The multi-comic return activates the first row, while the Changes label
+  // remains attached to the second comic that still has an unsaved draft.
   await expect(page.locator(`.selected-file[data-file-index="0"]`)).toHaveAttribute("aria-pressed", "true");
   await expect(pendingRow).toHaveClass(/pending-save/);
-  await expect(pendingRow).toHaveCSS("background-color", "rgb(23, 51, 41)");
-  await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(pendingRow.locator(".file-status-label")).toHaveText("Changes");
+  await expect(pendingRow).not.toHaveCSS("background-color", "rgb(23, 51, 41)");
   await expect(cleanRow).not.toHaveClass(/pending-save/);
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
