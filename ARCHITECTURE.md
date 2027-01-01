@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `5ce23209d3f61cf75ea2d25a005eb9ede667fbcc` (2026-12-31).  
+**Current baseline:** `main` at `0f70f7088ad5a017bfa44531273bbcc63ce6a1e6` (2026-12-31).  
 **Purpose:** Describe the current implemented system. Source code and current CI are authoritative when implementation details change.
 
 ## 1. System overview
@@ -345,7 +345,7 @@ Closing the browser does not cancel Auto Run. No popup or startup recovery reque
 ## 6. Bulk editing, renaming, and editor state
 
 - Single-comic metadata drafts are held in frontend state until saved, rejected, or discarded.
-- Auto Run Dry Run Changes proposals are applied to the existing per-comic ComicRecord through the shared edit operation. The proposal updates selected scalar fields while preserving unrelated edits, Page records, and staged cover state. The shared ComicRecord comparison drives pending-save highlighting and Save eligibility across workspaces. The Changes label remains a transient Auto Run workspace indicator; the durable job result remains in Auto Run history.
+- Auto Run Dry Run Changes proposals are applied to the existing per-comic ComicRecord through the shared edit operation. The proposal updates selected scalar fields while preserving unrelated edits, Page records, and staged cover state. The shared ComicRecord comparison drives pending-save state and Save eligibility. In the Auto Run workspace, the generic green pending-save row highlight is suppressed so it cannot compete with selected-row indication; the existing per-file status label, including `Changes`, communicates the run result. Other workspaces retain the pending-save highlight. The Changes label remains a transient Auto Run workspace indicator; the durable job result remains in Auto Run history.
 - The unsaved-metadata warning applies to navigation and bulk edit/rename selection as implemented, but must not block Auto Run. This is an explicit owner decision.
 - Bulk Edit applies only fields selected in the bulk editor. A selected blank value means clear that field and requires confirmation. Unselected fields remain unchanged.
 - Bulk Edit processes comics sequentially, with each comic saved independently. It is not a durable backend job and is not a single all-or-nothing transaction.
@@ -492,4 +492,4 @@ The approved responsive navigation is implemented in the frontend layer, not the
 
 ## Unified pending metadata changes
 
-Manual Edit changes and accepted Auto Run Dry Run proposals update the same per-comic `ComicRecord`. A Dry Run proposal is applied to the current record, preserving unrelated edits, the complete Page list, and staged cover state. Pending status and field indicators derive from the record's current metadata compared with its inspection baseline through the shared ComicRecord comparison. There is no separate path-keyed pending metadata store. The Selected Files row, Save/Save All eligibility, workspace guards, and Metadata Editor consume that shared comparison. Identify match state remains context for match review, not a second pending-state source. The Auto Run `Changes` label remains a transient Auto Run workspace indicator.
+Manual Edit changes and accepted Auto Run Dry Run proposals update the same per-comic `ComicRecord`. A Dry Run proposal is applied to the current record, preserving unrelated edits, the complete Page list, and staged cover state. Pending status and field indicators derive from the record's current metadata compared with its inspection baseline through the shared ComicRecord comparison. There is no separate path-keyed pending metadata store. Save/Save All eligibility, workspace guards, and Metadata Editor consume that shared comparison. The Selected Files row uses the generic green pending-save highlight outside Auto Run; Auto Run suppresses that highlight and relies on its per-file status label, including `Changes`, to keep selected-row indication distinct. Identify match state remains context for match review, not a second pending-state source.
