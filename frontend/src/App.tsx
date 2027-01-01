@@ -18,6 +18,7 @@ import { useAppContract } from "./shared/appContract";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { applyComicEdit, buildComicSavePayload, compareComicRecord, createComicRecord, rebaseComicRecord, updateComicRecordPath, type ComicRecord } from "./shared/comicRecord";
 import { legacyMetadataMigrationMessage, summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
+import { RedesignedWorkspaceActions, RedesignedWorkspaceMenu } from "./redesigned/RedesignedNavigation";
 
 
 type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
@@ -76,6 +77,8 @@ function InspectionActivityIndicator({ directory = false }: { directory?: boolea
 }
 
 function AppContent() {
+  const isRedesigned = typeof window !== "undefined" && window.location.pathname.startsWith("/redesigned");
+  const [redesignedMenuOpen, setRedesignedMenuOpen] = useState(false);
   const { contract: applicationContract } = useAppContract();
   const { contract: metadataFieldContract } = useMetadataFieldContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
@@ -1955,7 +1958,11 @@ function AppContent() {
   }
 
   const renderWorkspaceNavigation = (isMobile = false, options: readonly MenuEntry[] = MAIN_WORKSPACE_MENU_OPTIONS) => {
-    const { visible, overflow } = getResponsiveWorkspaceMenu(workspaceMenuVisibleCount, options);
+    const markerIndex = options.indexOf(MORE_MENU_MARKER);
+    const primaryOptions = markerIndex >= 0 ? options.slice(0, markerIndex) as readonly MenuOption[] : options as readonly MenuOption[];
+    const { visible, overflow } = isRedesigned
+      ? { visible: desktopSection === "edit" && mobileNavActive === "home" ? [] : primaryOptions, overflow: [] as MenuOption[] }
+      : getResponsiveWorkspaceMenu(workspaceMenuVisibleCount, options);
     const MoreIcon = MORE_MENU_PRESENTATION.icon;
     const renderOption = (option: MenuOption, inMenu = false) => {
       const Icon = option.icon;
@@ -2112,7 +2119,7 @@ function AppContent() {
   }, []);
 
   return (
-    <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (desktopSection !== "edit" ? " bulk-selection-mode" : "")}>
+    <main className={"app-shell" + (isRedesigned ? " redesigned-app" : "") + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (desktopSection !== "edit" ? " bulk-selection-mode" : "")}>
       {repairPrompt.length > 0 && (
         <ConfirmDialog
           title="Embedded metadata needs updating"
@@ -2291,6 +2298,14 @@ function AppContent() {
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
+          {isRedesigned && (
+            <RedesignedWorkspaceMenu
+              open={redesignedMenuOpen}
+              onOpenChange={setRedesignedMenuOpen}
+              options={[MENU_OPTION_LIBRARY.home, ...MAIN_WORKSPACE_MENU_OPTIONS]}
+              onSelect={runMenuOption}
+            />
+          )}
           <ActivityCenter />
           <nav className="menu-actions" aria-label="Main menu">
             <button className="icon-button header-icon-button" aria-label={MENU_OPTION_LIBRARY.settings.label} title={MENU_OPTION_LIBRARY.settings.label} disabled={workspaceNavigationLocked} onClick={() => runMenuOption("settings")}><SettingsMenuIcon size={18} /></button>
@@ -2471,6 +2486,11 @@ function AppContent() {
           </aside>
 
           <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
+            {isRedesigned && !(desktopSection === "edit" && mobileNavActive === "home") && (
+              <RedesignedWorkspaceActions>
+                {renderContextualWorkspaceNavigation(false)}
+              </RedesignedWorkspaceActions>
+            )}
             {desktopSection === "edit" ? identifyOpen ? (
         <section className={"identify-workspace" + (identifyStage === "review" ? " identify-review-stage" : "")} aria-labelledby="identify-title">
             <header className="identify-head">

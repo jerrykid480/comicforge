@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `36ef32905c196b7c1b8ead0b3bc506154ccc0901` (2026-12-31).
-**Latest verification:** Application CI [#53069940174](https://github.com/jerrykid480/comicforge/actions/runs/53069940174) passed all jobs on this baseline. PRs #565 through #576 are merged.
+**Verified baseline:** `main` at `d3934066a6cf009e632f49df8c04a8d1681ff9e1` (2027-01-01).
+**Latest verification:** The latest main commit is `d3934066a6cf009e632f49df8c04a8d1681ff9e1`. PR #578 is merged. The isolated redesign is in progress on a separate branch and has not yet passed CI.
 
 ## Current state
 
@@ -18,7 +18,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Current approved implementation
 
-- Rename issue-range padding: apply the configured width to the first number only, leaving the range endpoint unchanged. Regression coverage is included in PR #577; CI verification is pending.
+- Build the isolated `/redesigned/` interface using the existing React workflows and backend APIs. Keep `/` unchanged. Preserve directory-based file opening, the current file-list interactions, and Pages as an editor sub-workspace.
 
 ## Recently completed and verified
 
@@ -36,7 +36,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Outstanding work
 
-No currently approved implementation task is blocked or in progress on the verified baseline.
+The isolated interface redesign is in progress. No backend domain or data-model changes are planned.
 
 The following are **optional engineering research**, not approved implementation commitments:
 1. Benchmark cover hashing with representative real covers, including concurrent identification, to measure peak memory and elapsed time after sequential transformation hashing and lazy expansion.

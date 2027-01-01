@@ -1,0 +1,28 @@
+import { test, expect } from "@playwright/test";
+
+test.describe("isolated redesigned workspace", () => {
+  test("uses a hamburger for top-level workspaces and keeps Pages inside Edit", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.goto("/redesigned/");
+    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open workspace navigation" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Current workspace actions" })).toBeVisible();
+    await page.getByRole("button", { name: "Open workspace navigation" }).click();
+    const menu = page.getByRole("menu", { name: "Workspaces" });
+    await expect(menu.getByRole("menuitem", { name: "Edit", exact: true })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Auto Run" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Pages" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
+  });
+
+  test("keeps the file list in its existing mobile drawer", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/redesigned/");
+    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
+    await page.getByRole("button", { name: "Open file selection" }).click();
+    await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
+    await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
+  });
+});

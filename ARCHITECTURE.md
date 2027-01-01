@@ -1,9 +1,11 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `36ef32905c196b7c1b8ead0b3bc506154ccc0901` (2026-12-31).  
+**Current baseline:** `main` at `d3934066a6cf009e632f49df8c04a8d1681ff9e1` (2027-01-01).  
 **Purpose:** Describe the current implemented system. Source code and current CI are authoritative when implementation details change.
 
 ## 1. System overview
+
+The experimental `/redesigned/` route is a presentation-only entry point. It uses the same `AppContent` state, existing workspace handlers, mapped-file APIs, and backend operations as `/`. Its layout styles are isolated under `frontend/src/redesigned/`; the normal route does not receive those styles. The hamburger menu contains only top-level workspaces. Workspace-specific actions render within the active workspace. Pages remains reachable from Edit and is not a global navigation destination. The file list continues to open files from mapped directories and retains its existing selection and paging behavior. No library search/filter is introduced.
 
 ComicForge is a single-container, self-hosted web application for inspecting comic archives, identifying issues with ComicVine, editing embedded ComicInfo metadata, and running background identification jobs.
 

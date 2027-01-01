@@ -492,3 +492,15 @@ Auto Run returns a complete proposed writer payload, which includes the structur
 **Preserve:** Negative integer identity and compound issue-number semantics remain unchanged. Non-terminating fractions are not approximated to a decimal.
 
 **Implementation:** PR #578.
+
+
+## Experimental isolated workspace redesign, 2027-01-01
+
+- Keep the current production interface at `/` unchanged and available as the default.
+- Serve the experimental interface at `/redesigned/` using the existing React application state, workspace handlers, and backend APIs. Do not duplicate or fork file browsing, archive editing, ComicVine, Auto Run, Bulk Edit, Rename, Move, or Pages workflows.
+- Keep new presentation styles under `frontend/src/redesigned/` and scope them to the redesigned root class. The route integration in the existing app and FastAPI static serving must remain small and removable.
+- Use the hamburger menu for top-level workspaces only. Put the active workflow's actions inside that workspace. Pages is not a top-level workspace and remains opened from Edit.
+- The file list is a directory-based selection/opening surface, not a media library. Preserve existing file opening, selection, keyboard navigation, paging, and mobile drawer behavior. Do not add a search/filter to the file list.
+- On wide screens keep the file list beside the active workspace. On narrow screens retain the slide-in file drawer. The hamburger navigation and file drawer are separate controls.
+- This is an experimental presentation, not a new product workflow. Do not change backend APIs, persistence, archive operations, or domain rules for visual parity.
+- If the experiment is rejected, remove `frontend/src/redesigned/`, its route-specific integration, tests, and this documentation record. The default `/` interface must remain functional.
