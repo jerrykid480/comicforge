@@ -18,6 +18,7 @@ import { useAppContract } from "./shared/appContract";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { applyComicEdit, buildComicSavePayload, compareComicRecord, createComicRecord, rebaseComicRecord, updateComicRecordPath, type ComicRecord } from "./shared/comicRecord";
 import { legacyMetadataMigrationMessage, summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
+import { RedesignedWorkspaceActions, RedesignedWorkspaceMenu } from "./redesigned/RedesignedNavigation";
 
 
 type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
@@ -78,21 +79,6 @@ function InspectionActivityIndicator({ directory = false }: { directory?: boolea
 function AppContent() {
   const isRedesigned = typeof window !== "undefined" && window.location.pathname.startsWith("/redesigned");
   const [redesignedMenuOpen, setRedesignedMenuOpen] = useState(false);
-  useEffect(() => {
-    if (!redesignedMenuOpen) return;
-    const closeOnOutsidePointer = (event: PointerEvent) => {
-      if (!(event.target as HTMLElement).closest(".redesigned-menu")) setRedesignedMenuOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setRedesignedMenuOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOnOutsidePointer);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePointer);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [redesignedMenuOpen]);
   const { contract: applicationContract } = useAppContract();
   const { contract: metadataFieldContract } = useMetadataFieldContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
@@ -2313,24 +2299,12 @@ function AppContent() {
         <header className="topbar workspace-topbar">
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
           {isRedesigned && (
-            <div className="redesigned-menu">
-              <button type="button" className="redesigned-menu-trigger" aria-label="Open workspace navigation"
-                aria-haspopup="menu" aria-expanded={redesignedMenuOpen}
-                onClick={() => setRedesignedMenuOpen((open) => !open)}>
-                <Menu size={19} aria-hidden="true" /><span>Workspaces</span>
-              </button>
-              {redesignedMenuOpen && (
-                <div className="redesigned-menu-panel" role="menu" aria-label="Workspaces">
-                  {[MENU_OPTION_LIBRARY.home, ...MAIN_WORKSPACE_MENU_OPTIONS].map((option) => {
-                    const Icon = option.icon;
-                    return <button type="button" role="menuitem" key={option.id}
-                      onClick={() => { setRedesignedMenuOpen(false); runMenuOption(option.id); }}>
-                      <Icon size={17} aria-hidden="true" /><span>{option.label}</span>
-                    </button>;
-                  })}
-                </div>
-              )}
-            </div>
+            <RedesignedWorkspaceMenu
+              open={redesignedMenuOpen}
+              onOpenChange={setRedesignedMenuOpen}
+              options={[MENU_OPTION_LIBRARY.home, ...MAIN_WORKSPACE_MENU_OPTIONS]}
+              onSelect={runMenuOption}
+            />
           )}
           <ActivityCenter />
           <nav className="menu-actions" aria-label="Main menu">
@@ -2513,9 +2487,9 @@ function AppContent() {
 
           <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
             {isRedesigned && !(desktopSection === "edit" && mobileNavActive === "home") && (
-              <nav className="redesigned-workspace-actions" aria-label="Current workspace actions">
+              <RedesignedWorkspaceActions>
                 {renderContextualWorkspaceNavigation(false)}
-              </nav>
+              </RedesignedWorkspaceActions>
             )}
             {desktopSection === "edit" ? identifyOpen ? (
         <section className={"identify-workspace" + (identifyStage === "review" ? " identify-review-stage" : "")} aria-labelledby="identify-title">
