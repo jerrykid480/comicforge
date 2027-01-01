@@ -2405,7 +2405,7 @@ function AppContent() {
                     String(itemMetadata.year ?? "").trim(),
                   ].filter(Boolean).join(" · ");
                   return (
-                  <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (desktopSection !== "edit" && bulkSelection.has(item.path) ? " selected-for-action" : "") + (hasPendingMetadata(item.path) ? " pending-save" : "")} key={item.path}>
+                  <div className={"selected-file-row" + (activeResult?.path === item.path ? " active" : "") + (desktopSection !== "edit" && bulkSelection.has(item.path) ? " selected-for-action" : "") + (desktopSection !== "auto-run" && hasPendingMetadata(item.path) ? " pending-save" : "")} key={item.path}>
                     <button
                       type="button"
                       className="selected-file"
