@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `5ce23209d3f61cf75ea2d25a005eb9ede667fbcc` (2026-12-31).  
+**Current baseline:** `main` at `36ef32905c196b7c1b8ead0b3bc506154ccc0901` (2026-12-31).  
 **Purpose:** Describe the current implemented system. Source code and current CI are authoritative when implementation details change.
 
 ## 1. System overview
@@ -70,7 +70,7 @@ Manual Identify and Auto Run choose the trimmed `official_series` value first an
 
 `services/job_contract.py` owns the job and item status sets used by the durable job database constraints and worker validation. The frontend uses the corresponding contract values for Activity Center classification and typed item statuses. Workspace menu action IDs remain frontend-owned in `navigation/menuOptionLibrary.ts`.
 
-Rename settings, preview/example requests, and rename execution share the same padding choices and validator. Issue and volume defaults remain 3 and 2 digits; accepted values are 0, 2, 3, 4, and 5. The API rejects 1 consistently.
+Rename settings, preview/example requests, and rename execution share the same padding choices and validator. Issue and volume defaults remain 3 and 2 digits; accepted values are 0, 2, 3, 4, and 5. The API rejects 1 consistently. For numeric issue ranges, configured issue padding applies only to the first number and preserves the range endpoint, for example `7-14` becomes `007-14`.
 
 Both cover-preview ETags and local cover-hash cache keys use `services/file_fingerprint.py`, which records device, inode, size, modification time, and change time without reading archive contents. The local cover-cache key version changes when the key representation changes.
 

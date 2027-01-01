@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `5ce23209d3f61cf75ea2d25a005eb9ede667fbcc` (2026-12-31).
-**Latest verification:** Application CI [#53043439689](https://github.com/jerrykid480/comicforge/actions/runs/53043439689) passed all jobs on this baseline. PRs #565 through #571 are merged.
+**Verified baseline:** `main` at `36ef32905c196b7c1b8ead0b3bc506154ccc0901` (2026-12-31).
+**Latest verification:** Application CI [#53069940174](https://github.com/jerrykid480/comicforge/actions/runs/53069940174) passed all jobs on this baseline. PRs #565 through #576 are merged.
 
 ## Current state
 
@@ -16,6 +16,10 @@ The current implementation uses:
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS.md](DECISIONS.md) for behavior that must be preserved.
 
+## Current approved implementation
+
+- Rename issue-range padding: apply the configured width to the first number only, leaving the range endpoint unchanged. Regression coverage is included in PR #577; CI verification is pending.
+
 ## Recently completed and verified
 
 | Area | Current behavior | Verification |
@@ -24,6 +28,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 | Pages workspace | ComicTagger-compatible Page fields, automatic default Page-list finalization after legacy migration, on-demand thumbnails/lightbox, and explicit double-page detection. | PRs #562 through #567; current Application CI passed. |
 | Auto Run Dry Run | Applying scalar proposals preserves the structured Page list in the ComicRecord and normal save payload. | PR #568; current Application CI passed. |
 | Rename filename tokens | Settings and per-file formatter support `{officialseries}`, using the saved OfficialSeries value and shared backend formatter. | PR #569; current Application CI passed. |
+| Selected Files pending-change indicator | Replaced the green pending-save row highlight with a `Changes` label, preserving Auto Run status precedence. | PR #576; post-merge Application CI #53069940174 passed. |
 | Mobile Rename formatter | Formatter dialog overlays mobile navigation so its Done action remains clickable when token chips wrap. | PR #569 browser regression; current Application CI passed. |
 | OfficialSeries identification | OfficialSeries remains a ComicForge extension, with explicit match-destination preference and separate standard Series behavior. | PR #354 and follow-ups; retained in current implementation. |
 | ComicVine request scheduling | Persistent per-resource rate reservations enforce local request budgets across workers and restarts. | PR #403 and current scheduler implementation. |
