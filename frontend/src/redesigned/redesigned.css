@@ -47,6 +47,9 @@
 .redesigned-app .mobile-file-drawer-backdrop { z-index: 25; }
 @media (max-width: 680px) {
   .redesigned-app .workspace-content { padding: 14px 14px 20px; }
+  .redesigned-app .workspace-topbar { align-items: center; flex-direction: row; flex-wrap: wrap; }
+  .redesigned-app .brand { flex: 1 1 180px; }
+  .redesigned-app .topbar-tools { margin-left: auto; }
   .redesigned-app .workspace-columns { min-height: calc(100dvh - 125px); grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .redesigned-app .selected-files-panel { max-height: calc(100dvh - 140px); }
   .redesigned-app .metadata-panel { min-height: calc(100dvh - 140px); padding: 18px; }

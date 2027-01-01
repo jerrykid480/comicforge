@@ -2512,7 +2512,7 @@ function AppContent() {
           </aside>
 
           <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
-            {isRedesigned && (
+            {isRedesigned && !(desktopSection === "edit" && mobileNavActive === "home") && (
               <nav className="redesigned-workspace-actions" aria-label="Current workspace actions">
                 {renderContextualWorkspaceNavigation(false)}
               </nav>
