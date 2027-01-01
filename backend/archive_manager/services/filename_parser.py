@@ -115,8 +115,8 @@ def _find_issue_token(value: str, *, include_first_word: bool = False) -> tuple[
 
     # A mixed fraction may be written as two adjacent filename tokens.
     for index in range(len(words) - 2, -1, -1):
-        whole = re.fullmatch(r"#?(\\d+)", words[index].group())
-        fraction = re.fullmatch(r"\\d+[/⁄]\\d+", words[index + 1].group())
+        whole = re.fullmatch(r"#?(\d+)", words[index].group())
+        fraction = re.fullmatch(r"\d+[/⁄]\d+", words[index + 1].group())
         if whole and fraction:
             return (
                 f"{whole.group(1)} {fraction.group()}",
