@@ -2451,7 +2451,7 @@ function AppContent() {
                         <strong>{item.path.split("/").pop()}</strong>
                         {itemDetails && <small>{itemDetails}</small>}
                       </span>
-                      {desktopSection === "auto-run" && autoRunStatuses[item.path] && <span className={"auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span>}
+                      {desktopSection === "auto-run" && autoRunStatuses[item.path] ? <span className={"file-status-label auto-run-file-status " + autoRunStatuses[item.path].toLowerCase().replace(/\s+/g, "-")}>{autoRunStatuses[item.path]}</span> : hasPendingMetadata(item.path) && <span className="file-status-label changes">Changes</span>}
                       {item.ok && <CheckCircle2 size={15} className="file-valid" />}
                     </button>
                     {!item.ok && <span className="inspection-error-indicator" role="img" aria-label="Inspection failed"><X size={15} className="file-invalid" /></span>}
