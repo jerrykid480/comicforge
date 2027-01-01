@@ -83,7 +83,12 @@ function AppContent() {
   const { contract: metadataFieldContract } = useMetadataFieldContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
   const { startActivity, updateActivity, finishActivity } = useActivity();
-  const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 681px)").matches);
+  const isDesktopViewport = () => {
+    if (!window.matchMedia("(min-width: 681px)").matches) return false;
+    // The redesigned layout stays in its narrow, drawer-based mode on short landscape screens such as phones.
+    return !isRedesigned || window.matchMedia("(min-height: 501px)").matches;
+  };
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && isDesktopViewport());
   const [workspaceMenuVisibleCount, setWorkspaceMenuVisibleCount] = useState<number>(MAIN_WORKSPACE_MENU_OPTIONS.length);
   const desktopWorkspaceNavRef = useRef<HTMLElement | null>(null);
   const mobileWorkspaceNavRef = useRef<HTMLElement | null>(null);
@@ -92,7 +97,7 @@ function AppContent() {
   useEffect(() => {
     const visualViewport = window.visualViewport;
     const updateViewport = () => {
-      setIsDesktop(window.matchMedia("(min-width: 681px)").matches);
+      setIsDesktop(isDesktopViewport());
       // Pinch zoom shrinks visualViewport.height without changing the layout viewport.
       // Keep the fixed desktop workspace tied to layout height while zoomed, but
       // continue using the visual viewport at scale 1 to follow browser chrome.

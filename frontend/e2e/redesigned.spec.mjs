@@ -49,4 +49,26 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
   });
+  test("keeps the redesigned layout narrow on a phone-sized landscape viewport", async ({ page }) => {
+    // Approximate a modern phone in landscape, including the short usable viewport.
+    await page.setViewportSize({ width: 915, height: 412 });
+    await page.goto("/redesigned/");
+    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
+    const columns = page.locator(".workspace-columns");
+    await expect(columns).toHaveCSS("display", "flex");
+    await expect(page.locator("#mobile-file-selection-drawer")).toBeHidden();
+    await page.getByRole("button", { name: "Open file selection" }).click();
+    await expect(page.locator("#mobile-file-selection-drawer")).toHaveClass(/mobile-drawer-open/);
+    await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
+    await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("does not change the production layout breakpoint", async ({ page }) => {
+    await page.setViewportSize({ width: 915, height: 412 });
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "Desktop workspace" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open file selection" })).toHaveCount(0);
+  });
+
 });

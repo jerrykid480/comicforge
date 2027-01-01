@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `f989190a967f844d8c375e4d434318eec6cec0ca` (2027-01-01).
-**Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. The follow-up drawer and Settings refinement is in progress.
+**Verified baseline:** `main` at `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5` (2027-01-01).
+**Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. PR #580 merged as `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5`; Application CI run #53205720565 passed.
 
 ## Current state
 
@@ -18,7 +18,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Current approved implementation
 
-- Build the isolated `/redesigned/` interface using the existing React workflows and backend APIs. Keep `/` unchanged. Preserve directory-based file opening, the current file-list interactions, and Pages as an editor sub-workspace.
+- Keep `/redesigned/` as an isolated presentation over existing workflows. Preserve directory-based file opening, existing file-list interactions, and Pages as an editor sub-workspace. The redesigned layout uses narrow mode on short landscape viewports; `/` remains unchanged.
 
 ## Recently completed and verified
 
@@ -54,3 +54,8 @@ Do not implement these without reviewing the evidence, preserving current behavi
 4. Update relevant project records in the same PR as code changes.
 5. Inspect the complete diff, run focused tests, and verify CI and repository integrity.
 6. Never merge someone else's PR without explicit authorization. Assistant-created PRs may be merged only under the conditions in [AGENTS.md](AGENTS.md).
+
+
+## Current follow-up
+
+PR #581 implements a short-landscape breakpoint for `/redesigned/`, keeping phone-sized landscape viewports in narrow mode without changing the production `/` breakpoint. Application CI run #53209291024 passed.
