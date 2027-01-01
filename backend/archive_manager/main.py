@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -108,6 +108,18 @@ def status() -> dict[str, str]:
         "phase": "mapped-folder-selection",
         "comicinfo_schema_version": COMICINFO_SCHEMA_VERSION,
     }
+
+
+@app.get("/redesigned", include_in_schema=False)
+def redesigned_redirect() -> RedirectResponse:
+    """Redirect the experimental UI to its slash-terminated route."""
+    return RedirectResponse(url="/redesigned/", status_code=307)
+
+
+@app.get("/redesigned/", include_in_schema=False)
+def redesigned_index() -> FileResponse:
+    """Serve the existing compiled React entry point for the alternate layout."""
+    return FileResponse(frontend_dist / "index.html")
 
 
 frontend_dist = Path(__file__).resolve().parents[1] / "frontend-dist"

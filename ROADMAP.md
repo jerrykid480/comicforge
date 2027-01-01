@@ -1,7 +1,7 @@
 # ComicForge Roadmap
 
-**Verified baseline:** `main` at `21bc9200a61562eb0ca0052f1043375de5edc57e`, 2027-01-01.
-**Current approved implementation queue:** Fix issue-range padding in the shared rename formatter, padding only the first number and preserving the range endpoint.
+**Verified baseline:** `main` at `d3934066a6cf009e632f49df8c04a8d1681ff9e1`, 2027-01-01.
+**Current approved implementation queue:** Build the isolated `/redesigned/` interface using existing ComicForge workflows, with no change to the default interface.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
 
@@ -26,7 +26,11 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 - **PR #537 and follow-ups:** Completed the unified ComicRecord metadata lifecycle and shared comparison.
 - **PR #515 and related redesign work:** Completed the production workspace/navigation redesign.
 
-All listed work is merged. Application CI run [#53069940174](https://github.com/jerrykid480/comicforge/actions/runs/53069940174) passed on the current main baseline.
+All listed work is merged. The latest main commit is `d3934066a6cf009e632f49df8c04a8d1681ff9e1`; the redesign experiment is tracked separately and is not part of the default interface.
+
+## Current approved implementation
+
+- **Isolated interface redesign:** Add `/redesigned/` as a separate presentation over the existing React workspace state and backend operations. Keep the default `/` interface unchanged. Preserve directory-based file opening and file-list selection behavior. Top-level workspaces belong in the hamburger menu; workflow actions belong in the active workspace. Pages remains accessible from Edit only.
 
 ## Optional engineering research
 
