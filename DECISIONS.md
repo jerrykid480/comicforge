@@ -491,4 +491,4 @@ Auto Run returns a complete proposed writer payload, which includes the structur
 
 **Preserve:** Negative integer identity and compound issue-number semantics remain unchanged. Non-terminating fractions are not approximated to a decimal.
 
-**Implementation:** PR #578, pending CI and merge verification.
+**Implementation:** PR #578.

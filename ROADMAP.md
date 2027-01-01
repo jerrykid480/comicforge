@@ -1,7 +1,7 @@
 # ComicForge Roadmap
 
 **Verified baseline:** `main` at `21bc9200a61562eb0ca0052f1043375de5edc57e`, 2027-01-01.
-**Current approved implementation queue:** Fix issue-range padding in the shared rename formatter, padding only the first number and preserving the range endpoint. Canonicalize decimal and fractional issue numbers for matching.
+**Current approved implementation queue:** Fix issue-range padding in the shared rename formatter, padding only the first number and preserving the range endpoint.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
 
@@ -17,6 +17,7 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 
 ## Recently completed
 
+- **PR #578:** Canonicalized decimal and fractional issue matching, including filename parsing and local ComicVine matching for decimal/fraction values. Negative integer and compound issue behavior remain unchanged.
 - **PR #576:** Replaced the green pending-save row highlight with a `Changes` label in Selected Files, retaining Auto Run status precedence.
 - **PR #571:** Added universal backend dependency locking with uv 0.10.0, aligned the Python minimum to the existing 3.15 runtime, and migrated Docker and CI to locked installs.
 - **PR #569:** Added `{officialseries}` to rename format tokens and fixed the mobile formatter stacking order. The modal backdrop now overlays mobile navigation. Regression coverage checks token visibility and closing the dialog.
