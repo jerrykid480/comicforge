@@ -19,7 +19,7 @@ The shared normalizer is the only canonicalization path. Filename parsing recogn
 - Do not change compound issue-number semantics such as `100-2`.
 - Preserve nonnumeric labels and suffix matching.
 - Fractions with non-terminating decimal expansions are not converted to an approximate decimal key.
-- For ComicVine volume searches, fractional notation is not sent as an issue-number provider filter. The search retains its volume and year filters, then applies canonical exact matching locally. Decimal filters are sent in canonical form.
+- For ComicVine volume searches, decimal and fractional notation is not sent as an issue-number provider filter. The search retains its volume and year filters, then applies canonical exact matching locally. Integer searches retain the provider issue-number filter.
 - Integer ComicVine issue searches retain their existing provider filter.
 
 ## Regression coverage

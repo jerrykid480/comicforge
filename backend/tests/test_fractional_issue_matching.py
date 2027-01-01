@@ -58,10 +58,10 @@ def test_comicvine_fraction_filter_is_omitted_but_year_filter_is_kept(monkeypatc
     assert params["filter"] == "volume:456,cover_date:2024-1-1|2025-12-31"
 
 
-def test_comicvine_decimal_filter_uses_canonical_decimal(monkeypatch):
+def test_comicvine_decimal_filter_is_omitted_but_year_filter_is_kept(monkeypatch):
     client = ComicVineClient(api_key="test", min_interval=0)
     monkeypatch.setattr(client, "_request", lambda endpoint, params, category=None: params)
 
     params = client.list_volume_issues(456, issue_number="1.50", year="2024")
 
-    assert params["filter"] == "volume:456,issue_number:1.5,cover_date:2024-1-1|2025-12-31"
+    assert params["filter"] == "volume:456,cover_date:2024-1-1|2025-12-31"

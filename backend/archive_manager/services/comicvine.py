@@ -251,7 +251,7 @@ class ComicVineClient:
             number = str(issue_number).strip()
             if not number or any(char in number for char in ",|"):
                 raise ValueError("Invalid ComicVine issue number filter")
-            if not re.search(r"[/⁄¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]", number):
+            if not re.search(r"[./⁄¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]", number):
                 number = normalize_issue_number(number)
                 filters.append(f"issue_number:{number}")
         if year is not None:
