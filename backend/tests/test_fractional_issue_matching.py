@@ -22,6 +22,8 @@ from archive_manager.services.text_matching import normalize_issue_number
         ("3/4", "0.75"),
         ("1½", "1.5"),
         ("1 1/2", "1.5"),
+        ("1/128", "0.0078125"),
+        ("1⅛", "1.125"),
         ("-½", "-0.5"),
         ("Special", "special"),
         ("100-2", "100-2"),
@@ -40,6 +42,7 @@ def test_issue_numbers_share_canonical_decimal_and_fraction_keys(source, expecte
         ("Batman #1/2 (2024).cbz", "1/2"),
         ("Batman #1½ (2024).cbz", "1½"),
         ("Batman ¾ (2024).cbz", "¾"),
+        ("Batman 1 1/2 (2024).cbz", "1 1/2"),
     ],
 )
 def test_filename_parser_extracts_fractional_issue_numbers(filename, expected):
