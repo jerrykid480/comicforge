@@ -22,6 +22,24 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
   });
 
+  test("fits Move into the redesigned desktop workspace like the other batch tools", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.goto("/redesigned/");
+    const trigger = page.getByRole("button", { name: "Open workspace navigation" });
+    await trigger.click();
+    const drawer = page.getByRole("dialog", { name: "Navigation" });
+    await drawer.getByRole("menuitem", { name: "Move", exact: true }).click();
+
+    const panel = page.locator(".workspace-tool-content > .workspace-move-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveCSS("display", "flex");
+    const workspace = panel.locator(":scope > .workspace-embedded-modal");
+    await expect(workspace).toBeVisible();
+    await expect(workspace).toHaveCSS("display", "flex");
+    await expect(workspace).toHaveCSS("overflow", "hidden");
+    await expect(workspace).toHaveCSS("box-shadow", "none");
+  });
+
   test("keeps the file list in its existing mobile drawer", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/redesigned/");
