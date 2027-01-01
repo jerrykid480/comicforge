@@ -1514,10 +1514,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .workspace-tool-content .workspace-embedded-modal { width:100%; max-width:none; max-height:none; height:100%; min-height:0; margin:0; box-shadow:none; }
   .workspace-tool-content .workspace-move-panel > .workspace-embedded-modal { display:flex; flex-direction:column; overflow:hidden; }
   .workspace-tool-content .workspace-rename-content { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; overflow:hidden; border:1px solid #2d3b52; border-radius:10px; background:#101a2b; }
-  .workspace-tool-content .workspace-move-surface { display:flex; flex:1 1 auto; min-width:0; min-height:0; width:100%; height:100%; flex-direction:column; overflow:hidden; }
-  .workspace-tool-content .workspace-move-header { display:flex; flex:0 0 auto; align-items:flex-start; justify-content:space-between; gap:18px; padding:0 0 16px; border-bottom:1px solid #29364d; }
-  .workspace-tool-content .workspace-move-footer { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:15px; margin-top:auto; padding:14px 0 0; border-top:1px solid #2a3549; }
-  .workspace-tool-content .workspace-move-content-flat { display:flex; flex:1 1 auto; min-height:0; max-height:none; flex-direction:column; overflow-y:auto; overscroll-behavior:contain; padding:16px 0; border:0; border-radius:0; background:transparent; }
+
   .workspace-tool-content .workspace-rename-content > .modal-content { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
   .workspace-tool-content .auto-run-modal { overflow-y:auto; }
   .workspace-tool-content .bulk-edit-modal { overflow:hidden; }
@@ -1867,6 +1864,10 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 /* Series-based Move workspace rows and folder selection. */
 .workspace-move-panel { width:100%; min-width:0; }
+.workspace-move-surface { display:flex; flex:1 1 auto; min-width:0; min-height:0; width:100%; height:100%; flex-direction:column; overflow:hidden; }
+.workspace-move-header { display:flex; flex:0 0 auto; align-items:flex-start; justify-content:space-between; gap:18px; padding:0 0 16px; border-bottom:1px solid #29364d; }
+.workspace-move-footer { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:15px; margin-top:auto; padding:14px 0 0; border-top:1px solid #2a3549; }
+.workspace-move-content-flat { display:flex; flex:1 1 auto; min-height:0; max-height:none; flex-direction:column; overflow-y:auto; overscroll-behavior:contain; padding:16px 0; border:0; border-radius:0; background:transparent; }
 .workspace-move-content { min-height:0; max-height:calc(100vh - 250px); overflow:auto; padding:16px 18px; }
 .move-preview-list { display:grid; gap:9px; }
 .move-preview-row { align-items:flex-start; }
