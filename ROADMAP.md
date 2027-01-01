@@ -1,7 +1,7 @@
 # ComicForge Roadmap
 
-**Verified baseline:** `main` at `5ce23209d3f61cf75ea2d25a005eb9ede667fbcc`, 2026-12-31.
-**Current approved implementation queue:** None recorded.
+**Verified baseline:** `main` at `36ef32905c196b7c1b8ead0b3bc506154ccc0901`, 2026-12-31.
+**Current approved implementation queue:** Fix issue-range padding in the shared rename formatter, padding only the first number and preserving the range endpoint.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
 
@@ -17,6 +17,7 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 
 ## Recently completed
 
+- **PR #576:** Replaced the green pending-save row highlight with a `Changes` label in Selected Files, retaining Auto Run status precedence.
 - **PR #571:** Added universal backend dependency locking with uv 0.10.0, aligned the Python minimum to the existing 3.15 runtime, and migrated Docker and CI to locked installs.
 - **PR #569:** Added `{officialseries}` to rename format tokens and fixed the mobile formatter stacking order. The modal backdrop now overlays mobile navigation. Regression coverage checks token visibility and closing the dialog.
 - **PR #568:** Preserved Page records when applying Auto Run Dry Run scalar proposals.
@@ -24,7 +25,7 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 - **PR #537 and follow-ups:** Completed the unified ComicRecord metadata lifecycle and shared comparison.
 - **PR #515 and related redesign work:** Completed the production workspace/navigation redesign.
 
-All listed work is merged. Application CI run [#53043439689](https://github.com/jerrykid480/comicforge/actions/runs/53043439689) passed on the current main baseline.
+All listed work is merged. Application CI run [#53069940174](https://github.com/jerrykid480/comicforge/actions/runs/53069940174) passed on the current main baseline.
 
 ## Optional engineering research
 

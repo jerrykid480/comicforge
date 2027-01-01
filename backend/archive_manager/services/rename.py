@@ -28,7 +28,12 @@ def _pad_number(value: object, padding: int) -> str:
     except ValueError as exc:
         raise ApplicationError(status_code=400, detail=str(exc)) from exc
     text_value = str(value or "").strip()
-    return text_value if padding == 0 else text_value.zfill(padding)
+    if padding == 0:
+        return text_value
+    issue_range = re.fullmatch(r"(-?\\d+)(-\\d+)", text_value)
+    if issue_range:
+        return issue_range.group(1).zfill(padding) + issue_range.group(2)
+    return text_value.zfill(padding)
 
 
 def _rename_target(
