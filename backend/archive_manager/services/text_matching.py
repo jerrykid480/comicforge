@@ -74,18 +74,22 @@ def _fraction_as_decimal(value: str) -> str | None:
             return None
         fraction = Fraction(int(numerator_text), denominator)
 
-    denominator = fraction.denominator
-    reduced = denominator
-    while reduced % 2 == 0:
-        reduced //= 2
-    while reduced % 5 == 0:
-        reduced //= 5
-    if reduced != 1:
+    result = Fraction(whole, 1) + fraction
+    denominator = result.denominator
+    twos = fives = 0
+    while denominator % 2 == 0:
+        denominator //= 2
+        twos += 1
+    while denominator % 5 == 0:
+        denominator //= 5
+        fives += 1
+    if denominator != 1:
         return None
 
-    result = Fraction(whole, 1) + fraction
-    decimal_value = Decimal(result.numerator) / Decimal(result.denominator)
-    rendered = format(decimal_value, "f")
+    scale = max(twos, fives)
+    scaled = result.numerator * (2 ** (scale - twos)) * (5 ** (scale - fives))
+    digits = str(scaled).zfill(scale + 1)
+    rendered = digits if scale == 0 else f"{digits[:-scale]}.{digits[-scale:]}"
     if "." in rendered:
         rendered = rendered.rstrip("0").rstrip(".")
     return (rendered or "0") + suffix
