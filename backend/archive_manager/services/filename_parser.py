@@ -49,11 +49,12 @@ def _clean_words(value: str) -> str:
 
 def _normalize_filename(filename: str) -> str:
     """Apply ComicTagger's path, extension, URL, plus, and delimiter cleanup."""
-    name = PurePosixPath(filename.replace("\\", "/")).name
+    protected = re.sub(r"(?<=\d)/(?=\d)", "\uE000", filename)
+    name = PurePosixPath(protected.replace("\\", "/")).name
     stem = unquote(_EXTENSION_RE.sub("", name)).replace("+", " ").strip()
     if stem.count("_28") > 1 and stem.count("_29") > 1:
         stem = stem.replace("_28", "(").replace("_29", ")")
-    return stem
+    return stem.replace("\uE000", "/")
 
 
 def _split_release_delimiter(stem: str) -> tuple[str, str | None]:

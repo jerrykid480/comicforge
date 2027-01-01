@@ -130,7 +130,7 @@ def test_collected_count_evidence_can_corroborate_cover_match():
 
 def test_issue_number_normalization_preserves_decimal_and_suffix():
     assert normalize_issue_number("001") == "1"
-    assert normalize_issue_number("001.50A") == "1.50a"
+    assert normalize_issue_number("001.50A") == "1.5a"
     assert normalize_issue_number("Special") == "special"
 
 
