@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `d3934066a6cf009e632f49df8c04a8d1681ff9e1` (2027-01-01).
-**Latest verification:** The latest main commit is `d3934066a6cf009e632f49df8c04a8d1681ff9e1`. PR #578 is merged. The isolated redesign is in progress on a separate branch and has not yet passed CI.
+**Verified baseline:** `main` at `f989190a967f844d8c375e4d434318eec6cec0ca` (2027-01-01).
+**Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. The follow-up drawer and Settings refinement is in progress.
 
 ## Current state
 
@@ -36,7 +36,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Outstanding work
 
-The isolated interface redesign is in progress. No backend domain or data-model changes are planned.
+The isolated interface redesign is implemented, with a follow-up improving its hamburger drawer and Settings placement. No backend domain or data-model changes are planned.
 
 The following are **optional engineering research**, not approved implementation commitments:
 1. Benchmark cover hashing with representative real covers, including concurrent identification, to measure peak memory and elapsed time after sequential transformation hashing and lazy expansion.

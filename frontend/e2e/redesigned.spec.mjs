@@ -15,6 +15,9 @@ test.describe("isolated redesigned workspace", () => {
     await expect(menu.getByRole("menuitem", { name: "Auto Run" })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Pages" })).toHaveCount(0);
     await expect(drawer.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+    await drawer.getByRole("menuitem", { name: "Settings" }).click();
+    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    await expect(drawer).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
   });
 
