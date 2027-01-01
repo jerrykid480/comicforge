@@ -30,7 +30,7 @@ def _pad_number(value: object, padding: int) -> str:
     text_value = str(value or "").strip()
     if padding == 0:
         return text_value
-    issue_range = re.fullmatch(r"(-?\d+)(-\d+)", text_value)
+    issue_range = re.fullmatch(r"(-?\\d+)(-\\d+)", text_value)
     if issue_range:
         return issue_range.group(1).zfill(padding) + issue_range.group(2)
     return text_value.zfill(padding)

@@ -18,7 +18,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Current approved implementation
 
-- Rename issue-range padding: apply the configured width to the first number only, leaving the range endpoint unchanged. Regression coverage is being added in the current PR.
+- Rename issue-range padding: apply the configured width to the first number only, leaving the range endpoint unchanged. Regression coverage is included in PR #577; CI verification is pending.
 
 ## Recently completed and verified
 
