@@ -1,7 +1,7 @@
 # ComicForge Roadmap
 
-**Verified baseline:** `main` at `36ef32905c196b7c1b8ead0b3bc506154ccc0901`, 2026-12-31.
-**Current approved implementation queue:** Fix issue-range padding in the shared rename formatter, padding only the first number and preserving the range endpoint.
+**Verified baseline:** `main` at `21bc9200a61562eb0ca0052f1043375de5edc57e`, 2027-01-01.
+**Current approved implementation queue:** Fix issue-range padding in the shared rename formatter, padding only the first number and preserving the range endpoint. Canonicalize decimal and fractional issue numbers for matching.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
 

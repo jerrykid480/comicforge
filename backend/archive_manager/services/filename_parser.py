@@ -27,7 +27,9 @@ _FORMATS = {
     "os": "One-Shot",
 }
 _RELEASE_MARKERS = {"c2c", "c2c scan", "complete"}
-_ISSUE_TOKEN = r"(?:[A-Za-z]{1,2})?-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{0,3}"
+_FRACTION = r"(?:\d+[/⁄]\d+|[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])"
+_ISSUE_NUMBER = rf"(?:\d+(?:\.\d+)?|{_FRACTION}|\d+{_FRACTION})"
+_ISSUE_TOKEN = rf"(?:[A-Za-z]{{1,2}})?-?{_ISSUE_NUMBER}(?:-\d+)?[A-Za-z]{{0,3}}"
 _BARE_YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
 _SPECIAL_MARKERS = (
     (r"one[ -]?shot", "One-Shot"),
@@ -80,8 +82,6 @@ def _issue_search_text(value: str) -> str:
     """Mirror ComicTagger's cleanup before issue-token detection."""
     value = re.sub(r"\(.*?\)|\[.*?\]", lambda m: " " * len(m.group()), value)
     value = re.sub(r"(?i)of\s+\d+", lambda m: " " * len(m.group()), value)
-    # Preserve signs and compound issue separators while normalizing ordinary
-    # filename punctuation, so "-1" and "100-2" remain single tokens.
     value = re.sub(r"-(?=\d)", "§", value)
     value = re.sub(r"(?<=\d)-(?=\d)", "¤", value)
     value = re.sub(r"[-_]", " ", value)
@@ -89,39 +89,30 @@ def _issue_search_text(value: str) -> str:
 
 
 def _find_issue_token(value: str, *, include_first_word: bool = False) -> tuple[str, int, int] | None:
-    """Find an issue using ComicTagger's ordered candidate strategies.
-
-    Explicit hash markers are searched right-to-left. If none match, only the
-    final word is considered as a bare numeric issue. A final fallback accepts
-    arbitrary hash-prefixed tokens, as ComicTagger does for unusual numbering.
-    """
+    """Find an issue using ComicTagger's ordered candidate strategies."""
     cleaned = _issue_search_text(value)
     words = list(re.finditer(r"\S+", cleaned))
+    token_pattern = rf"-?{_ISSUE_NUMBER}(?:-\d+)?[A-Za-z]{{0,3}}"
     if len(words) <= 1:
-        # The application additionally supports an attached marker such as
-        # "Batman#1A", which ComicTagger's first-word exclusion misses.
-        attached = re.search(r"#-?(?:\d*\.\d+|\d+)\w*|#\S+", value, re.IGNORECASE)
+        attached = re.search(rf"#({token_pattern})|#\S+", value, re.IGNORECASE)
         if attached:
-            return attached.group()[1:], attached.start(), attached.end()
-        # When parsing a separated title section, its sole word can be the
-        # bare issue number (for example, "Batman - 1").
+            return attached.group(1) if attached.lastindex else attached.group()[1:], attached.start(), attached.end()
         if include_first_word and words:
-            bare = re.fullmatch(r"-?(?:\d*\.\d+|\d+)(?:-\d+)?\w*", words[0].group())
+            bare = re.fullmatch(token_pattern, words[0].group(), re.IGNORECASE)
             if bare and not _BARE_YEAR_RE.fullmatch(bare.group()):
                 return bare.group(), words[0].start(), words[0].end()
         return None
     if not include_first_word:
-        words = words[1:]  # ComicTagger skips the first word in a complete filename.
+        words = words[1:]
 
-    numeric_hash = re.compile(r"#-?(?:\d*\.\d+|\d+)\w*", re.IGNORECASE)
+    numeric_hash = re.compile(rf"#({token_pattern})", re.IGNORECASE)
     for word in reversed(words):
         match = numeric_hash.match(word.group())
         if match:
-            token = match.group() [1:]
-            return token, word.start(), word.start() + len(match.group())
+            return match.group(1), word.start(), word.start() + len(match.group())
 
     last = words[-1]
-    bare = re.match(r"-?(?:\d*\.\d+|\d+)(?:-\d+)?\w*", last.group())
+    bare = re.match(token_pattern, last.group(), re.IGNORECASE)
     if bare:
         token = bare.group()
         if not _BARE_YEAR_RE.fullmatch(token):
@@ -144,9 +135,7 @@ def _extract_issue(value: str, *, include_first_word: bool = False) -> tuple[str
         return _clean_words(value[:trailing.start()]), trailing.group(1)
 
     issue, start, end = found
-    # Keep the original string's title/remainder while dropping the issue token.
-    before = value[:start]
-    return _clean_words(before), issue
+    return _clean_words(value[:start]), issue
 
 
 def _extract_groups(groups: list[tuple[str, str]], inferred: dict[str, str]) -> tuple[bool, list[str]]:
@@ -213,16 +202,11 @@ def _extract_inline_series_year(core: str, inferred: dict[str, str]) -> str:
 
 
 def _extract_special_format(core: str, inferred: dict[str, str]) -> str:
-    # Format labels describe the series/publication, not arbitrary words in
-    # an issue title. Restrict extraction to the series side of a spaced dash.
     series_part, separator, title_part = core.partition(" - ")
     for pattern, label in _SPECIAL_MARKERS:
-        # Accept a standalone terminal marker, optionally followed by the
-        # issue token or publication year. This avoids stripping "Special"
-        # from "Batman - The Special #1" or "Batman Special Edition #1".
         marker = re.search(
             rf"(?<![A-Za-z#])(?:{pattern})(?![A-Za-z])"
-            rf"(?=\s*(?:#?-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{{0,3}}|(?:19|20)\d{{2}})?\s*$)",
+            rf"(?=\s*(?:#?{_ISSUE_TOKEN}|(?:19|20)\d{{2}})?\s*$)",
             series_part,
             re.IGNORECASE,
         )
@@ -241,31 +225,17 @@ def _extract_publisher_and_volume(core: str, inferred: dict[str, str]) -> str:
         inferred["publisher"] = "DC Comics" if value in {"dc", "dc comics"} else "Marvel"
         core = core[publisher.end():]
 
-    # A volume marker belongs to the series identifier, not an issue title
-    # after a spaced dash. Do not consume title text such as
-    # "Batman - The Long Halloween Vol 1 #1".
     series_part, separator, title_part = core.partition(" - ")
     issue = _find_issue_token(series_part)
-    volume_suffix = re.search(
-        r"(?<!\w)(?:v|vol\.?|volume)\s*\d+\s*$",
-        series_part,
-        re.IGNORECASE,
-    )
-    # A bare number that is itself the value in "Vol 2" is not an issue.
+    volume_suffix = re.search(r"(?<!\w)(?:v|vol\.?|volume)\s*\d+\s*$", series_part, re.IGNORECASE)
     if issue and volume_suffix and issue[1] >= volume_suffix.start():
         issue = None
-    # Volume markers after the issue token are not part of the series
-    # identity. ComicTagger derives the series/volume from the prefix before
-    # the issue, so apply the same boundary here.
     volume_region = series_part[:issue[1]] if issue else series_part
     volume = re.search(r"(?<!\w)(?:v|vol\.?|volume)\s*(\d+)(?!\w)", volume_region, re.IGNORECASE)
     if volume and "volume" not in inferred:
         inferred["volume"] = volume.group(1)
         series_part = f"{series_part[:volume.start()]} {series_part[volume.end():]}"
-    if separator:
-        core = f"{series_part} - {title_part}"
-    else:
-        core = series_part
+    core = f"{series_part} - {title_part}" if separator else series_part
     return re.sub(r"\s+", " ", core).strip()
 
 
@@ -293,14 +263,12 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
     core = _extract_special_format(core, inferred)
     core = _extract_publisher_and_volume(core, inferred)
 
-    # Preserve a year-based volume clue before removing annotations.
     year_groups = list(re.finditer(r"\(((?:19|20)\d{2})(?:-((?:19|20)\d{2})?)?\)", core))
     if year_groups and "series_year" not in inferred:
         inferred["series_year"] = year_groups[-1].group(1)
     core_without_annotations = re.sub(r"\([^)]*\)|\[[^]]*\]", " ", core)
     core_without_annotations = re.sub(r"\s+", " ", core_without_annotations).strip()
 
-    # A special publication may carry its year as a bare terminal token.
     if "year" not in inferred and inferred.get("format") in {"Annual", "One-Shot", "Special"}:
         year = re.search(r"(?:^|[\s._-])((?:19|20)\d{2})$", core_without_annotations)
         if year:
@@ -313,16 +281,12 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
         issue_source, include_first_word=bool(title_part)
     )
 
-    # A title section may itself begin or end with the issue token, for example
-    # "Batman - #1 The Long Halloween". Keep all title text around that token.
     if title_part and issue_number:
         found = _find_issue_token(title_part, include_first_word=True)
         if found:
             remaining_title = _clean_words(title_part[:found[1]] + " " + title_part[found[2]:])
             if remaining_title:
                 inferred["title"] = remaining_title
-    # When a spaced dash separates series, issue number, and title, identify
-    # the issue in the series-side prefix before treating the title as metadata.
     elif title_part and not issue_number:
         prefix_series, prefix_issue = _extract_issue(series_part)
         if prefix_issue:
@@ -339,8 +303,6 @@ def parse_comic_filename(filename: str) -> dict[str, str]:
     if issue_number:
         inferred["issue_number"] = issue_number
 
-    # ComicTagger treats the last parenthetical year before the issue as the
-    # volume clue. The application exposes it separately as series_year.
     if year_groups and "series_year" not in inferred:
         inferred["series_year"] = year_groups[-1].group(1)
 
@@ -385,13 +347,6 @@ def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
             readings.append(reading)
 
     add(dict(primary))
-
-    # Keep numeric suffixes as part of the series name. A trailing number
-    # such as 1602, 2019, 2024, or 2099 is not enough evidence to infer a
-    # series-start year. Explicit parenthetical years are parsed separately.
-
-    # A pre-issue dash can separate series and title, or belong to the
-    # complete series name. Preserve both readings for ComicVine.
     if primary.get("issue_number") and primary.get("title"):
         stem = _normalize_filename(filename)
         issue_position = stem.rfind(str(primary["issue_number"]))
@@ -403,6 +358,4 @@ def parse_comic_filename_candidates(filename: str) -> list[dict[str, str]]:
             )
             alternate.pop("title", None)
             add(alternate)
-
-
     return readings
