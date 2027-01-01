@@ -57,10 +57,10 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     const columns = page.locator(".workspace-columns");
     await expect(columns).toHaveCSS("display", "flex");
-    await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
-    await expect(page.locator("#mobile-file-selection-drawer")).not.toHaveClass(/mobile-drawer-open/);
+    await expect(page.locator("#mobile-file-selection-drawer")).toBeHidden();
     await page.getByRole("button", { name: "Open file selection" }).click();
     await expect(page.locator("#mobile-file-selection-drawer")).toHaveClass(/mobile-drawer-open/);
+    await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
     await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
   });
 
