@@ -504,3 +504,10 @@ Auto Run returns a complete proposed writer payload, which includes the structur
 - On wide screens keep the file list beside the active workspace. On narrow screens retain the slide-in file drawer. The hamburger navigation and file drawer are separate controls.
 - This is an experimental presentation, not a new product workflow. Do not change backend APIs, persistence, archive operations, or domain rules for visual parity.
 - If the experiment is rejected, remove `frontend/src/redesigned/`, its route-specific integration, tests, and this documentation record. The default `/` interface must remain functional.
+
+
+## Redesigned navigation drawer, 2027-01-01
+
+- In the experimental `/redesigned/` interface, place Settings inside the hamburger navigation, not as a separate header button. Keep the existing production interface Settings button unchanged.
+- The hamburger opens a fixed side drawer sized to the viewport height, with a full-screen backdrop. Render the overlay through a portal attached to `document.body` so transformed or constrained app containers cannot limit its fixed-position dimensions. Do not use a small popover anchored to the header because it can be clipped or extend beyond the visible area on narrow screens.
+- Keep the workspace list independently scrollable and pin Settings in the drawer footer so it remains available even when the list needs scrolling. Close the drawer after selecting a destination, on backdrop click, or on Escape.

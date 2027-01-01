@@ -2303,13 +2303,16 @@ function AppContent() {
               open={redesignedMenuOpen}
               onOpenChange={setRedesignedMenuOpen}
               options={[MENU_OPTION_LIBRARY.home, ...MAIN_WORKSPACE_MENU_OPTIONS]}
+              settingsOption={MENU_OPTION_LIBRARY.settings}
               onSelect={runMenuOption}
             />
           )}
           <ActivityCenter />
-          <nav className="menu-actions" aria-label="Main menu">
-            <button className="icon-button header-icon-button" aria-label={MENU_OPTION_LIBRARY.settings.label} title={MENU_OPTION_LIBRARY.settings.label} disabled={workspaceNavigationLocked} onClick={() => runMenuOption("settings")}><SettingsMenuIcon size={18} /></button>
-          </nav>
+          {!isRedesigned && (
+            <nav className="menu-actions" aria-label="Main menu">
+              <button className="icon-button header-icon-button" aria-label={MENU_OPTION_LIBRARY.settings.label} title={MENU_OPTION_LIBRARY.settings.label} disabled={workspaceNavigationLocked} onClick={() => runMenuOption("settings")}><SettingsMenuIcon size={18} /></button>
+            </nav>
+          )}
         </header>
 
           <nav ref={desktopWorkspaceNavRef} className="desktop-workspace-nav" aria-label="Desktop workspace">{renderContextualWorkspaceNavigation(false)}</nav>
