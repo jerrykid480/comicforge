@@ -23,6 +23,8 @@ def match_key(value: Any) -> str:
     previous_base_is_latin = False
     for character in decomposed:
         if unicodedata.category(character).startswith("M"):
+            # Fold Latin accents, but retain meaningful marks in scripts such as
+            # Japanese, Cyrillic, Arabic, and Indic writing systems.
             if not previous_base_is_latin:
                 folded.append(character)
             continue
@@ -41,6 +43,8 @@ def match_key(value: Any) -> str:
         text = f"the {text[:trailing_article.start()]}"
 
     tokens: list[str] = []
+    # Include combining marks with their preceding token. This is required for
+    # scripts whose spelling depends on marks, including Japanese kana.
     current: list[str] = []
     for character in text:
         category = unicodedata.category(character)
