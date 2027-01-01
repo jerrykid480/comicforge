@@ -58,4 +58,4 @@ Do not implement these without reviewing the evidence, preserving current behavi
 
 ## Current follow-up
 
-PR #581 adds a short-landscape breakpoint for `/redesigned/`, keeping phone-sized landscape viewports in narrow mode without changing the production `/` breakpoint. It is awaiting final CI verification.
+PR #581 implements a short-landscape breakpoint for `/redesigned/`, keeping phone-sized landscape viewports in narrow mode without changing the production `/` breakpoint. Application CI run #53209291024 passed.
