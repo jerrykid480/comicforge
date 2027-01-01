@@ -1972,8 +1972,10 @@ function AppContent() {
   }
 
   const renderWorkspaceNavigation = (isMobile = false, options: readonly MenuEntry[] = MAIN_WORKSPACE_MENU_OPTIONS) => {
+    const markerIndex = options.indexOf(MORE_MENU_MARKER);
+    const primaryOptions = markerIndex >= 0 ? options.slice(0, markerIndex) as readonly MenuOption[] : options as readonly MenuOption[];
     const { visible, overflow } = isRedesigned
-      ? { visible: options.filter((entry): entry is MenuOption => entry !== MORE_MENU_MARKER), overflow: [] as MenuOption[] }
+      ? { visible: desktopSection === "edit" && mobileNavActive === "home" ? [] : primaryOptions, overflow: [] as MenuOption[] }
       : getResponsiveWorkspaceMenu(workspaceMenuVisibleCount, options);
     const MoreIcon = MORE_MENU_PRESENTATION.icon;
     const renderOption = (option: MenuOption, inMenu = false) => {

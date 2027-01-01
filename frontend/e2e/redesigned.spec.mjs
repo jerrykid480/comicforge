@@ -21,6 +21,7 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.locator("main.redesigned-app")).toBeVisible();
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     await page.getByRole("button", { name: "Open file selection" }).click();
+    await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
     await expect(page.getByRole("button", { name: "Close file selection" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
   });

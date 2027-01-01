@@ -45,7 +45,7 @@
 .redesigned-app .metadata-editor-field input, .redesigned-app .metadata-editor-field select, .redesigned-app .metadata-editor-field textarea { border-color: #34465d; background: #0e1724; }
 .redesigned-app .mobile-file-drawer-handle { z-index: 30; border-color: var(--redesign-border); color: #ffd0aa; background: #1a293b; }
 .redesigned-app .mobile-file-drawer-backdrop { z-index: 25; }
-@media (max-width: 900px) {
+@media (max-width: 680px) {
   .redesigned-app .workspace-content { padding: 14px 14px 20px; }
   .redesigned-app .workspace-columns { min-height: calc(100dvh - 125px); grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .redesigned-app .selected-files-panel { max-height: calc(100dvh - 140px); }
