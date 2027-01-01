@@ -27,7 +27,7 @@ _FORMATS = {
     "os": "One-Shot",
 }
 _RELEASE_MARKERS = {"c2c", "c2c scan", "complete"}
-_ISSUE_TOKEN = r"(?:[A-Za-z]{1,2})?-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{0,3}"
+_ISSUE_TOKEN = r"(?:[A-Za-z]{1,2})?-?(?:\d+[/⁄]\d+|\d+[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|\d+(?:\.\d+)?)(?:-\d+)?[A-Za-z]{0,3}"
 _BARE_YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
 _SPECIAL_MARKERS = (
     (r"one[ -]?shot", "One-Shot"),
@@ -49,11 +49,12 @@ def _clean_words(value: str) -> str:
 
 def _normalize_filename(filename: str) -> str:
     """Apply ComicTagger's path, extension, URL, plus, and delimiter cleanup."""
-    name = PurePosixPath(filename.replace("\\", "/")).name
+    protected = re.sub(r"(?<=\d)/(?=\d)", "\uE000", filename)
+    name = PurePosixPath(protected.replace("\\", "/")).name
     stem = unquote(_EXTENSION_RE.sub("", name)).replace("+", " ").strip()
     if stem.count("_28") > 1 and stem.count("_29") > 1:
         stem = stem.replace("_28", "(").replace("_29", ")")
-    return stem
+    return stem.replace("\uE000", "/")
 
 
 def _split_release_delimiter(stem: str) -> tuple[str, str | None]:
@@ -100,20 +101,31 @@ def _find_issue_token(value: str, *, include_first_word: bool = False) -> tuple[
     if len(words) <= 1:
         # The application additionally supports an attached marker such as
         # "Batman#1A", which ComicTagger's first-word exclusion misses.
-        attached = re.search(r"#-?(?:\d*\.\d+|\d+)\w*|#\S+", value, re.IGNORECASE)
+        attached = re.search(rf"#({_ISSUE_TOKEN})|#\S+", value, re.IGNORECASE)
         if attached:
             return attached.group()[1:], attached.start(), attached.end()
         # When parsing a separated title section, its sole word can be the
         # bare issue number (for example, "Batman - 1").
         if include_first_word and words:
-            bare = re.fullmatch(r"-?(?:\d*\.\d+|\d+)(?:-\d+)?\w*", words[0].group())
+            bare = re.fullmatch(_ISSUE_TOKEN, words[0].group(), re.IGNORECASE)
             if bare and not _BARE_YEAR_RE.fullmatch(bare.group()):
                 return bare.group(), words[0].start(), words[0].end()
         return None
     if not include_first_word:
         words = words[1:]  # ComicTagger skips the first word in a complete filename.
 
-    numeric_hash = re.compile(r"#-?(?:\d*\.\d+|\d+)\w*", re.IGNORECASE)
+    # A mixed fraction may be written as two adjacent filename tokens.
+    for index in range(len(words) - 2, -1, -1):
+        whole = re.fullmatch(r"#?(\d+)", words[index].group())
+        fraction = re.fullmatch(r"\d+[/⁄]\d+", words[index + 1].group())
+        if whole and fraction:
+            return (
+                f"{whole.group(1)} {fraction.group()}",
+                words[index].start(),
+                words[index + 1].end(),
+            )
+
+    numeric_hash = re.compile(rf"#({_ISSUE_TOKEN})", re.IGNORECASE)
     for word in reversed(words):
         match = numeric_hash.match(word.group())
         if match:
@@ -121,7 +133,7 @@ def _find_issue_token(value: str, *, include_first_word: bool = False) -> tuple[
             return token, word.start(), word.start() + len(match.group())
 
     last = words[-1]
-    bare = re.match(r"-?(?:\d*\.\d+|\d+)(?:-\d+)?\w*", last.group())
+    bare = re.match(_ISSUE_TOKEN, last.group(), re.IGNORECASE)
     if bare:
         token = bare.group()
         if not _BARE_YEAR_RE.fullmatch(token):
@@ -222,7 +234,7 @@ def _extract_special_format(core: str, inferred: dict[str, str]) -> str:
         # from "Batman - The Special #1" or "Batman Special Edition #1".
         marker = re.search(
             rf"(?<![A-Za-z#])(?:{pattern})(?![A-Za-z])"
-            rf"(?=\s*(?:#?-?\d+(?:\.\d+)?(?:-\d+)?[A-Za-z]{{0,3}}|(?:19|20)\d{{2}})?\s*$)",
+            rf"(?=\s*(?:#?{_ISSUE_TOKEN}|(?:19|20)\d{{2}})?\s*$)",
             series_part,
             re.IGNORECASE,
         )

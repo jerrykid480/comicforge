@@ -30,7 +30,7 @@ def test_match_key_normalizes_titles_without_discarding_words(source, expected):
     ("source", "expected"),
     [
         ("001", "1"),
-        ("001.50A", "1.50a"),
+        ("001.50A", "1.5a"),
         ("Special", "special"),
         ("000", "0"),
         (0, "0"),

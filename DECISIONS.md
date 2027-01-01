@@ -482,3 +482,13 @@ Auto Run returns a complete proposed writer payload, which includes the structur
 - Commit one universal `backend/uv.lock` and use pinned uv 0.10.0 for both Docker production installs and CI development installs. Both paths must use locked synchronization.
 - Production installs omit the `dev` extra; CI includes it. Do not maintain a second `requirements.txt` dependency list.
 - Dependency updates change `pyproject.toml` and regenerate `uv.lock` together. Do not hand-edit the lockfile.
+
+## Decimal and fractional issue matching, 2027-01-01
+
+**Approved behavior:** Canonicalize equivalent decimal issue values by removing insignificant trailing decimal zeros, and match common finite fractional forms to their exact decimal equivalents. This includes vulgar fractions, slash fractions, and mixed fractions. Preserve the original filename issue text in parsed metadata while using the shared normalizer for matching.
+
+**Provider boundary:** ComicVine issue-number filters are not used for decimal or fractional notation because provider-side string filtering can miss equivalent spellings. Keep volume and publication-year filters, then compare issue numbers locally using the shared canonical form. Integer provider filtering remains unchanged.
+
+**Preserve:** Negative integer identity and compound issue-number semantics remain unchanged. Non-terminating fractions are not approximated to a decimal.
+
+**Implementation:** PR #578.

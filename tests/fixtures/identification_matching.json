@@ -453,7 +453,7 @@
     },
     {
       "input": "001.50A",
-      "expected": "1.50a"
+      "expected": "1.5a"
     },
     {
       "input": "Special",
