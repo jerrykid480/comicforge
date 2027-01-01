@@ -870,10 +870,10 @@ test("Auto Run Dry Run proposals share pending changes with Edit and preserve pe
   const pendingRow = page.locator(".selected-file-row").filter({ hasText: secondComicPath });
   const manualRow = page.locator(".selected-file-row").filter({ hasText: comicPath });
   await expect(pendingRow).toHaveClass(/pending-save/);
-  await expect(pendingRow).toHaveCSS("box-shadow", /rgb\(67, 189, 133\)/);
-  await expect(pendingRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(pendingRow.locator(".file-status-label")).toHaveText("Changes");
+  await expect(pendingRow).not.toHaveCSS("box-shadow", /rgb\(67, 189, 133\)/);
   await expect(manualRow).toHaveClass(/pending-save/);
-  await expect(manualRow.locator(".auto-run-file-status")).toHaveCount(0);
+  await expect(manualRow.locator(".file-status-label")).toHaveText("Changes");
 
   await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman Dry Run Match");
