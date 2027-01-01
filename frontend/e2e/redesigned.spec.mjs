@@ -9,7 +9,7 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.getByRole("navigation", { name: "Current workspace actions" })).toBeVisible();
     await page.getByRole("button", { name: "Open workspace navigation" }).click();
     const menu = page.getByRole("menu", { name: "Workspaces" });
-    await expect(menu.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Edit", exact: true })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Auto Run" })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Pages" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
@@ -22,7 +22,7 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     await page.getByRole("button", { name: "Open file selection" }).click();
     await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Close file selection" })).toBeVisible();
+    await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
   });
 });
