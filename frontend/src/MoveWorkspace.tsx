@@ -248,8 +248,8 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
 
   return (
     <div className="workspace-move-panel">
-      <section className="detail-modal rename-modal workspace-embedded-modal" role={modal ? "dialog" : "region"} aria-modal={modal || undefined} aria-labelledby="move-title">
-        <header className="modal-header">
+      <section className={modal ? "detail-modal rename-modal workspace-embedded-modal" : "workspace-move-surface"} role={modal ? "dialog" : "region"} aria-modal={modal || undefined} aria-labelledby="move-title">
+        <header className={modal ? "modal-header" : "workspace-move-header"}>
           <div>
             <p className="eyebrow" id="move-title">FILE MANAGEMENT</p>
             <p className="modal-subtitle">Destinations are suggested from each comic's saved ComicInfo.xml Series value. Moving does not change metadata.</p>
@@ -262,7 +262,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
           <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Select comics to move</strong><span>Choose one or more comics in the selection column, then return here.</span></div>
         ) : (
           <>
-            <div className="workspace-move-content">
+            <div className={modal ? "workspace-move-content" : "workspace-move-content workspace-move-content-flat"}>
               {error && <p className="error-message" role="alert">{error}</p>}
               {previewBusy && <p className="muted browser-message" role="status">Loading saved series destinations...</p>}
               {paths.length > 0 && <div className="rename-preview-list move-preview-list">
@@ -299,7 +299,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
                 </div>
               </>}
             </div>
-            {paths.length > 0 && <footer className="modal-footer">
+            {paths.length > 0 && <footer className={modal ? "modal-footer" : "workspace-move-footer"}>
               <span>{previewBusy ? "Checking destinations..." : `${readyCount} ready to move, ${unchangedCount} already there, ${rows.filter((row) => !row.ok).length} need attention`}</span>
               {modal && <>
                 <button type="button" className="secondary-button" disabled={previewBusy || moveBusy || !paths.length} onClick={() => void refreshPreview()}>Refresh preview</button>
