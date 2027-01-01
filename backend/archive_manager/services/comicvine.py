@@ -20,7 +20,6 @@ from archive_manager import __version__
 from archive_manager.product_identity import PRODUCT_NAME
 from .comicvine_rate_limiter import PersistentComicVineRateLimiter, get_comicvine_rate_limiter
 from .storage_paths import StoragePaths
-from .text_matching import normalize_issue_number
 
 BASE_URL = "https://comicvine.gamespot.com/api"
 VOLUME_FIELDS = "id,name,aliases,start_year,publisher,count_of_issues,first_issue,last_issue,deck,description,image,site_detail_url"
@@ -252,7 +251,7 @@ class ComicVineClient:
             if not number or any(char in number for char in ",|"):
                 raise ValueError("Invalid ComicVine issue number filter")
             if not re.search(r"[./⁄¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]", number):
-                number = normalize_issue_number(number)
+                number = re.sub(r"^0+(?=\\d)", "", number)
                 filters.append(f"issue_number:{number}")
         if year is not None:
             year_text = str(year).strip()
