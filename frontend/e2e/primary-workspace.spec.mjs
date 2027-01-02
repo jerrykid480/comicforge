@@ -53,7 +53,7 @@ test.describe("primary ComicForge workspace", () => {
     }
   });
 
-  test("fits Move into the redesigned desktop workspace like the other batch tools", async ({ page }) => {
+  test("fits Move into the primary desktop workspace like the other batch tools", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto("/");
     const trigger = page.getByRole("button", { name: "Open menu" });
@@ -102,7 +102,7 @@ test.describe("primary ComicForge workspace", () => {
     await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
   });
-  test("keeps the redesigned layout narrow on a phone-sized landscape viewport", async ({ page }) => {
+  test("keeps the primary layout narrow on a phone-sized landscape viewport", async ({ page }) => {
     // Approximate a modern phone in landscape, including the short usable viewport.
     await page.setViewportSize({ width: 915, height: 412 });
     await page.goto("/");
@@ -117,7 +117,7 @@ test.describe("primary ComicForge workspace", () => {
     await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
   });
 
-  test("uses the redesigned narrow layout on short landscape viewports at the root URL", async ({ page }) => {
+  test("uses the primary narrow layout on short landscape viewports at the root URL", async ({ page }) => {
     await page.setViewportSize({ width: 915, height: 412 });
     await page.goto("/");
     await expect(page.locator("main.app-shell")).toBeVisible();
