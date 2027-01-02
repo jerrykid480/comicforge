@@ -536,3 +536,8 @@ The initial isolation decision below was superseded by the owner-approved root-s
 - Remove the old desktop and bottom navigation, responsive More/overflow menu, header Settings button, path-dependent presentation branches, and modal presentation variants that are no longer used.
 - Preserve shared application state, file selection and directory browsing, workspace actions, task-specific dialogs, backend APIs, archive operations, and all persisted data. No database migration or domain workflow change is authorized by this presentation promotion.
 - Keep the file list as a mapped-directory selection/opening surface. Do not add library search or filtering.
+
+
+## Batch workspace information presentation
+
+Use Edit's heading treatment as the template for the information section in Auto Run, Bulk Edit, and Rename. Keep the workspace action bar above it, show the orange section label by default, and place explanatory text behind an accessible information icon button. Do not restructure or restyle the main workspace content as part of this presentation change.
