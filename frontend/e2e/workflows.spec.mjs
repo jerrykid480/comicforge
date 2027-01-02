@@ -110,15 +110,17 @@ async function clickWorkspaceOption(page, label) {
 }
 
 async function expectWorkspaceNavigationLock(page, locked) {
-  const buttons = locked
-    ? workspaceNavigation(page).locator("button:visible")
-    : page.locator(".select-files-actions button:visible");
   await expect.poll(async () => {
-    const disabledStates = await buttons.evaluateAll((items) => items.map((item) => item.disabled));
-    if (!disabledStates.length) return false;
-    return locked
-      ? disabledStates.every(Boolean)
-      : disabledStates.some((disabled) => !disabled);
+    const fileActions = await page.locator(".select-files-actions button:visible")
+      .evaluateAll((items) => items.map((item) => item.disabled));
+    if (!fileActions.length) return false;
+    if (!locked) return fileActions.some((disabled) => !disabled);
+
+    const workspaceActions = await workspaceNavigation(page).locator("button:visible")
+      .evaluateAll((items) => items.map((item) => item.disabled));
+    return workspaceActions.length > 0
+      && workspaceActions.every(Boolean)
+      && fileActions.every(Boolean);
   }).toBe(true);
 }
 
