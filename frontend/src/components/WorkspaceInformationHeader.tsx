@@ -13,7 +13,7 @@ export default function WorkspaceInformationHeader({ title, titleId, description
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <section className="workspace-information-section" aria-label={title}>
+    <div className="workspace-information-section">
       <div className="workspace-information-heading">
         <p className="eyebrow" id={titleId}>{title}</p>
         <div className="workspace-information-actions">
@@ -35,6 +35,6 @@ export default function WorkspaceInformationHeader({ title, titleId, description
           {description}
         </div>
       )}
-    </section>
+    </div>
   );
 }
