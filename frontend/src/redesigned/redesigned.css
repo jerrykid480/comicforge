@@ -126,7 +126,14 @@
 
 /* The redesigned Auto Run content region owns scrolling across both columns. */
 @media (min-width:681px) {
+  .redesigned-app .workspace-auto-run-panel {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
   .redesigned-app .workspace-auto-run-content {
+    flex: 1 1 auto;
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
