@@ -136,6 +136,7 @@ test.describe("primary ComicForge workspace", () => {
           await expect(infoToggle).toBeVisible();
           await infoToggle.click();
           await expect(info.locator(".workspace-information-text")).toBeVisible();
+          await expect(page.getByRole("region", { name: workspaceName === "Auto Run" ? "BATCH IDENTIFY" : workspaceName === "Bulk Edit" ? "BATCH METADATA EDITING" : "BATCH COMIC RENAMER" })).toHaveCount(1);
 
           if (workspaceName === "Auto Run") {
             const workspaceScroll = page.locator(".workspace-auto-run-content");
