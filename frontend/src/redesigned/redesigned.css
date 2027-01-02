@@ -118,9 +118,22 @@
   .redesigned-app .workspace-bulk-edit-surface,
   .redesigned-app .workspace-rename-surface { height:auto; min-height:calc(100dvh - 190px); overflow:visible; }
   .redesigned-app .workspace-auto-run-surface > .auto-run-columns { padding:12px 0; }
-  /* Let the workspace panel own vertical scrolling instead of trapping it in config. */
+  /* Match Move's flat content scroller: the Auto Run workspace content owns touch scrolling. */
+  .redesigned-app .workspace-auto-run-content {
+    display:flex;
+    flex:1 1 auto;
+    min-height:0;
+    flex-direction:column;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
   .redesigned-app .workspace-auto-run-surface {
     flex:0 0 auto;
+    height:auto;
+    min-height:100%;
+    overflow:visible;
   }
   .redesigned-app .workspace-auto-run-surface > .auto-run-columns {
     flex:0 0 auto;
