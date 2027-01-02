@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useActivity } from "./activity/ActivityContext";
 import ConfirmDialog from "./ConfirmDialog";
-import StartButton from "./components/actions/StartButton";
-import { CheckCircle2, X } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { runBatch } from "./shared/batchProcessing";
 
 type BulkFile = { id: string; path: string };
 type Props = {
   files: BulkFile[];
-  embedded?: boolean;
-  workspaceSurface?: boolean;
-  onClose: () => void;
   onApplyChanges: (recordId: string, updates: Record<string, unknown>) => Promise<{ xmlAction: string; writeMethod: string; writePriority: string }>;
   onOperationBusyChange?: (operationId: string, busy: boolean) => void;
   startRequest?: number;
@@ -20,7 +16,7 @@ type Props = {
 
 
 
-export default function BulkMetadataEditor({ files, embedded = false, workspaceSurface = false, onClose, onApplyChanges, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: Props) {
+export default function BulkMetadataEditor({ files, onApplyChanges, onOperationBusyChange, startRequest = 0, onStartAvailabilityChange }: Props) {
   const { contract: metadataContract, error: metadataContractError } = useMetadataFieldContract();
   const fieldGroups = metadataContract?.bulk_groups ?? [];
   const { startActivity, updateActivity, finishActivity } = useActivity();
@@ -147,14 +143,13 @@ export default function BulkMetadataEditor({ files, embedded = false, workspaceS
   if (!metadataContract) return <p className="muted" role="status">Loading metadata field definitions...</p>;
 
   return (
-    <div className={embedded ? "bulk-edit-embedded" : "modal-backdrop bulk-edit-backdrop"} role={embedded ? undefined : "presentation"} onMouseDown={(event) => { if (!embedded && event.target === event.currentTarget && !saving) onClose(); }}>
-      <section className={workspaceSurface ? "workspace-bulk-edit-surface" : "detail-modal bulk-edit-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="bulk-edit-title">
-        <header className={workspaceSurface ? "workspace-tool-header" : "modal-header"}>
+    <div className="bulk-edit-embedded">
+      <section className="workspace-bulk-edit-surface" role="region" aria-labelledby="bulk-edit-title">
+        <header className="workspace-tool-header">
           <div>
             <p className="eyebrow" id="bulk-edit-title">BATCH METADATA EDITING</p>
             <p className="modal-subtitle">Apply the same selected metadata fields to {files.length} comics.</p>
           </div>
-          {!workspaceSurface && <button className="icon-button" aria-label="Close bulk editor" onClick={onClose} disabled={saving}><X size={19} /></button>}
         </header>
         <div className="bulk-edit-guidance">
           Select only the fields you want to change. Unselected fields stay as they are. Selecting a field and leaving it blank clears that field on every selected comic.
@@ -226,11 +221,10 @@ export default function BulkMetadataEditor({ files, embedded = false, workspaceS
             ))}
           </div>
         )}
-        <footer className={workspaceSurface ? "workspace-tool-footer" : "modal-footer"}>
+        <footer className="workspace-tool-footer">
           <span>{selectedFields.size} field(s) selected</span>
           {!finished && (
             <>
-              {!embedded && <StartButton onClick={applyChanges} disabled={!selectedFields.size || saving} loading={saving} loadingLabel="Applying..." />}
             </>
           )}
         </footer>

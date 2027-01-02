@@ -1,4 +1,4 @@
-/* Experimental ComicForge workspace layout. All selectors are scoped to .redesigned-app. */
+/* Primary ComicForge workspace layout. Selectors are scoped to .redesigned-app. */
 .redesigned-app {
   --redesign-bg: #0b111b;
   --redesign-panel: #121c2a;
@@ -38,15 +38,11 @@
 .redesigned-app .redesigned-menu-panel button:hover, .redesigned-app .redesigned-menu-panel button:focus-visible, .redesigned-app .redesigned-menu-footer button:hover, .redesigned-app .redesigned-menu-footer button:focus-visible { color: #ffd0aa; background: #25364b; outline: none; }
 .redesigned-app .redesigned-menu-footer { flex: 0 0 auto; padding-top: 12px; border-top: 1px solid var(--redesign-border); }
 .redesigned-app .redesigned-menu-footer button { color: #ffd0aa; background: #382a23; }
-.redesigned-app .topbar-tools { margin-left: auto; }
-.redesigned-app .menu-actions { margin-left: 0; }
-.redesigned-app .desktop-workspace-nav, .redesigned-app .mobile-bottom-nav { display: none !important; }
 .redesigned-app .redesigned-workspace-actions { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: -24px -24px 20px; padding: 14px 20px; border-bottom: 1px solid var(--redesign-border); background: #121c2af2; backdrop-filter: blur(14px); }
-.redesigned-app .redesigned-workspace-actions > button, .redesigned-app .redesigned-workspace-actions .workspace-more-container > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 13px; border: 1px solid var(--redesign-border); border-radius: 8px; color: #dce6f2; background: #1a293b; font: 600 12px "DM Sans", sans-serif; cursor: pointer; }
-.redesigned-app .redesigned-workspace-actions > button:hover:not(:disabled), .redesigned-app .redesigned-workspace-actions .workspace-more-container > button:hover:not(:disabled) { border-color: var(--redesign-accent); color: #ffd0aa; background: #29384a; }
+.redesigned-app .redesigned-workspace-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 13px; border: 1px solid var(--redesign-border); border-radius: 8px; color: #dce6f2; background: #1a293b; font: 600 12px "DM Sans", sans-serif; cursor: pointer; }
+.redesigned-app .redesigned-workspace-actions > button:hover:not(:disabled) { border-color: var(--redesign-accent); color: #ffd0aa; background: #29384a; }
 .redesigned-app .redesigned-workspace-actions > button.active { border-color: #a75f36; color: #ffd0aa; background: #3a2a23; }
 .redesigned-app .redesigned-workspace-actions button:disabled { opacity: .42; cursor: not-allowed; }
-.redesigned-app .redesigned-workspace-actions .workspace-nav-measure { display: none !important; }
 .redesigned-app .workspace-columns { min-height: calc(100dvh - 150px); grid-template-columns: minmax(270px, 330px) minmax(0, 1fr); gap: 16px; }
 .redesigned-app .selected-files-panel, .redesigned-app .metadata-panel { border-color: var(--redesign-border); border-radius: 12px; background: var(--redesign-panel); }
 .redesigned-app .selected-files-panel { min-height: 0; max-height: calc(100dvh - 150px); }
@@ -66,7 +62,6 @@
   .redesigned-app .workspace-topbar { grid-template-columns: minmax(40px, 1fr) minmax(0, auto) minmax(0, 1fr); gap: 8px; }
   .redesigned-app .workspace-topbar > .activity-summary { width: auto; padding-right: 8px; padding-left: 8px; }
   .redesigned-app .workspace-topbar > .activity-summary strong { max-width: 92px; text-overflow: ellipsis; white-space: nowrap; }
-  .redesigned-app .topbar-tools { margin-left: auto; }
   .redesigned-app .workspace-columns { min-height: calc(100dvh - 125px); grid-template-columns: minmax(0, 1fr); gap: 12px; }
 
   .redesigned-app .workspace-columns { position: relative; display: flex; flex-direction: column; }
@@ -87,7 +82,7 @@
   .redesigned-app .redesigned-menu-trigger { width: 40px; min-width: 40px; min-height: 40px; padding: 0; }
   .redesigned-app .brand-version { display: none; }
   .redesigned-app .redesigned-workspace-actions { gap: 6px; }
-  .redesigned-app .redesigned-workspace-actions > button, .redesigned-app .redesigned-workspace-actions .workspace-more-container > button { min-height: 36px; padding: 0 10px; font-size: 11px; }
+  .redesigned-app .redesigned-workspace-actions > button { min-height: 36px; padding: 0 10px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .redesigned-app .redesigned-menu-drawer { animation: redesigned-drawer-in 160ms ease-out; }

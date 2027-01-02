@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, X, XCircle } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, XCircle } from "lucide-react";
 import { useActivity } from "./activity/ActivityContext";
-import StartButton from "./components/actions/StartButton";
 import { useAppContract, type JobItemStatus } from "./shared/appContract";
 
 type RunMode = "normal" | "dry-run";
@@ -10,9 +9,7 @@ type AutoRunFile = { path: string; inspection: any; startingMetadata?: Record<st
 type JobItem = { id: number; path: string; status: JobItemStatus; error?: string | null; result?: { activity?: string[]; inspection?: any; path?: string; outcome?: string; proposed_updates?: Record<string, unknown>; series_year?: string | null } | null };
 type Props = {
   open: boolean;
-  embedded?: boolean;
-  workspaceSurface?: boolean;
-  files: AutoRunFile[]; productName: string; appVersion: string; schemaVersion: string; onClose: () => void;
+  files: AutoRunFile[]; productName: string; appVersion: string; schemaVersion: string;
   onRestoreFiles: (paths: string[]) => Promise<void>;
   onStatusChange: (path: string, status: RunStatus) => void;
   onSaved: (originalPath: string, inspection: any, savedPath: string) => void;
@@ -63,7 +60,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ open, embedded = false, workspaceSurface = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onDryRunChanges, onRemoveFromSelection, onRunningChange, startRequest = 0, onStartAvailabilityChange }: Props) {
+export default function AutoRunModal({ open, files, onRestoreFiles, onStatusChange, onSaved, onDryRunChanges, onRemoveFromSelection, onRunningChange, startRequest = 0, onStartAvailabilityChange }: Props) {
   const { contract: applicationContract } = useAppContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
   const { upsertActivity } = useActivity();
@@ -339,12 +336,11 @@ export default function AutoRunModal({ open, embedded = false, workspaceSurface 
   if (!open) return null;
 
   return (
-    <div className={embedded ? "auto-run-embedded" : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
-      <section className={workspaceSurface ? "workspace-auto-run-surface auto-run-modal" : "detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
-        <header className={workspaceSurface ? "workspace-tool-header" : "modal-header"}>
+    <div className="auto-run-embedded">
+      <section className="workspace-auto-run-surface auto-run-modal" role="region" aria-labelledby="auto-run-title">
+        <header className="workspace-tool-header">
           <div><p className="eyebrow" id="auto-run-title">BATCH IDENTIFY</p>
             <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
-          {!workspaceSurface && !running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
         </header>
         <div className="auto-run-columns">
           <section className="auto-run-config-column" aria-label="Run configuration">
@@ -426,9 +422,8 @@ export default function AutoRunModal({ open, embedded = false, workspaceSurface 
             )}
           </section>
         </div>
-        <footer className={(workspaceSurface ? "workspace-tool-footer " : "modal-footer ") + "auto-run-footer"}>
+        <footer className="workspace-tool-footer auto-run-footer">
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
-          {!started && !embedded && <StartButton className="auto-run-start-button" onClick={startRun} disabled={!files.length || files.length > maxBulkComicItems || loadingRecent} loadingLabel="Starting Auto Run..." />}
         </footer>
       </section>
     </div>

@@ -13,7 +13,7 @@ test("real browser saves ComicInfo metadata through the live API and archive", a
   await expect(page.locator(".detail-heading .eyebrow")).toHaveText("INDIVIDUAL EDITING");
   await expect(page.locator(".detail-heading h2")).toHaveCount(0);
   await expect(page.locator(".detail-heading-subtitle")).toHaveCount(0);
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  const nav = page.getByRole("navigation", { name: "Current workspace actions" });
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("button", { name: "Identify", exact: true })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Tags", exact: true })).toBeVisible();

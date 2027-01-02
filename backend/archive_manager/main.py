@@ -110,18 +110,20 @@ def status() -> dict[str, str]:
     }
 
 
-@app.get("/redesigned", include_in_schema=False)
-def redesigned_redirect() -> RedirectResponse:
-    """Redirect the experimental UI to its slash-terminated route."""
-    return RedirectResponse(url="/redesigned/", status_code=307)
+frontend_dist = Path(__file__).resolve().parents[1] / "frontend-dist"
 
 
-@app.get("/redesigned/", include_in_schema=False)
-def redesigned_index() -> FileResponse:
-    """Serve the existing compiled React entry point for the alternate layout."""
+@app.get("/", include_in_schema=False)
+def root_index() -> FileResponse:
+    """Serve the primary ComicForge application entry point."""
     return FileResponse(frontend_dist / "index.html")
 
 
-frontend_dist = Path(__file__).resolve().parents[1] / "frontend-dist"
+@app.get("/redesigned", include_in_schema=False)
+@app.get("/redesigned/", include_in_schema=False)
+def redesigned_compatibility_redirect() -> RedirectResponse:
+    """Keep existing redesigned bookmarks working after the layout becomes primary."""
+    return RedirectResponse(url="/", status_code=308)
+
 if frontend_dist.is_dir():
     app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, FileArchive, Folder, RefreshCw, X } from "lucide-react";
 import ConfirmDialog from "./ConfirmDialog";
-import StartButton from "./components/actions/StartButton";
 import { useActivity } from "./activity/ActivityContext";
 
 type BrowseEntry = { name: string; path: string; kind: "directory" | "file"; size_bytes?: number };
@@ -32,17 +31,15 @@ type CompletedMoveRow = { path: string; old_name: string; series: string | null;
 type Props = {
   paths: string[];
   pendingCount: number;
-  onClose: () => void;
   onMoved: (moved: MovedPath[], unchanged: string[]) => void | Promise<void>;
   onOperationBusyChange?: (operationId: string, busy: boolean) => void;
   startRequest?: number;
   refreshRequest?: number;
   onStartAvailabilityChange?: (disabled: boolean) => void;
   onRefreshAvailabilityChange?: (disabled: boolean) => void;
-  modal?: boolean;
 };
 
-export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, onOperationBusyChange, startRequest = 0, refreshRequest = 0, onStartAvailabilityChange, onRefreshAvailabilityChange, modal = false }: Props) {
+export default function MoveWorkspace({ paths, pendingCount, onMoved, onOperationBusyChange, startRequest = 0, refreshRequest = 0, onStartAvailabilityChange, onRefreshAvailabilityChange }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [rows, setRows] = useState<MoveRow[]>([]);
   const [completedRows, setCompletedRows] = useState<CompletedMoveRow[]>([]);
@@ -248,13 +245,12 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
 
   return (
     <div className="workspace-move-panel">
-      <section className={modal ? "detail-modal rename-modal workspace-embedded-modal" : "workspace-move-surface"} role={modal ? "dialog" : "region"} aria-modal={modal || undefined} aria-labelledby="move-title">
-        <header className={modal ? "modal-header" : "workspace-move-header"}>
+      <section className="workspace-move-surface" role="region" aria-labelledby="move-title">
+        <header className="workspace-move-header">
           <div>
             <p className="eyebrow" id="move-title">FILE MANAGEMENT</p>
             <p className="modal-subtitle">Destinations are suggested from each comic's saved ComicInfo.xml Series value. Moving does not change metadata.</p>
           </div>
-          {modal && <button type="button" className="icon-button" aria-label="Close Move workspace" disabled={moveBusy} onClick={onClose}><X size={19} /></button>}
         </header>
         {pendingCount > 0 ? (
           <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Save pending changes first</strong><span>Move uses the saved Series value in ComicInfo.xml. Save or reject pending metadata changes before moving these comics.</span></div>
@@ -262,7 +258,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
           <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Select comics to move</strong><span>Choose one or more comics in the selection column, then return here.</span></div>
         ) : (
           <>
-            <div className={modal ? "workspace-move-content" : "workspace-move-content workspace-move-content-flat"}>
+            <div className="workspace-move-content workspace-move-content-flat">
               {error && <p className="error-message" role="alert">{error}</p>}
               {previewBusy && <p className="muted browser-message" role="status">Loading saved series destinations...</p>}
               {paths.length > 0 && <div className="rename-preview-list move-preview-list">
@@ -299,12 +295,8 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
                 </div>
               </>}
             </div>
-            {paths.length > 0 && <footer className={modal ? "modal-footer" : "workspace-move-footer"}>
+            {paths.length > 0 && <footer className="workspace-move-footer">
               <span>{previewBusy ? "Checking destinations..." : `${readyCount} ready to move, ${unchangedCount} already there, ${rows.filter((row) => !row.ok).length} need attention`}</span>
-              {modal && <>
-                <button type="button" className="secondary-button" disabled={previewBusy || moveBusy || !paths.length} onClick={() => void refreshPreview()}>Refresh preview</button>
-                <StartButton disabled={previewBusy || moveBusy || rows.length !== paths.length || rows.some((row) => !row.ok) || readyCount === 0} onClick={() => setConfirmMove(true)} />
-              </>}
             </footer>}
           </>
         )}

@@ -41,12 +41,12 @@ function UsageBar({ label, used, limit }: { label: string; used: number; limit: 
   );
 }
 
-export default function ComicVineUsage({ open, redesigned }: { open: boolean; redesigned: boolean }) {
+export default function ComicVineUsage({ open }: { open: boolean }) {
   const [status, setStatus] = useState<ComicVineStatus | null>(null);
   const [secondsRemaining, setSecondsRemaining] = useState(0);
 
   useEffect(() => {
-    if (!open || !redesigned) return;
+    if (!open) return;
     let mounted = true;
 
     const refresh = async () => {
@@ -68,18 +68,18 @@ export default function ComicVineUsage({ open, redesigned }: { open: boolean; re
       mounted = false;
       window.clearInterval(interval);
     };
-  }, [open, redesigned]);
+  }, [open]);
 
   const paused = Boolean(status?.rate_limit_wait);
   useEffect(() => {
-    if (!open || !redesigned || !paused) return;
+    if (!open || !paused) return;
     const interval = window.setInterval(() => {
       setSecondsRemaining(value => Math.max(0, value - 1));
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [open, redesigned, paused]);
+  }, [open, paused]);
 
-  if (!open || !redesigned || !status?.configured) return null;
+  if (!open || !status?.configured) return null;
 
   if (paused) {
     return (

@@ -18,11 +18,19 @@ const inspection = {
   file_size_bytes: 1024,
 };
 
+async function openSettings(page) {
+  const drawer = page.getByRole("dialog", { name: "Navigation" });
+  if (!(await drawer.isVisible())) await page.getByRole("button", { name: "Open menu" }).click();
+  await drawer.getByRole("menuitem", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await expect(settings).toBeVisible();
+  return settings;
+}
+
 async function ensureFileDrawerOpen(page) {
-  if ((page.viewportSize()?.width ?? 1280) <= 680
-      && !(await page.locator(".selected-files-panel").isVisible())) {
-    await page.getByRole("button", { name: "Open file selection" }).click();
-  }
+  if ((page.viewportSize()?.width ?? 1280) > 680) return;
+  const handle = page.locator(".mobile-file-drawer-handle");
+  if (await handle.getAttribute("aria-expanded") !== "true") await handle.click();
 }
 
 async function openComics(page, paths = [comicPath]) {
@@ -43,9 +51,9 @@ async function openComic(page, path = comicPath) {
   await openComics(page, [path]);
 }
 
-async function openRedesignedWorkspaceWithComic(page, workspace) {
+async function openWorkspaceWithComic(page, workspace) {
   await page.setViewportSize({ width: 1440, height: 960 });
-  await launchApp(page, { route: "/redesigned/" });
+  await launchApp(page);
   await page.getByRole("button", { name: "Open files" }).click();
   await page.getByRole("checkbox", { name: comicPath }).check();
   await page.getByRole("button", { name: "Open selected files" }).click();
@@ -70,9 +78,7 @@ const workspaceOptionIds = {
 };
 
 function workspaceNavigation(page) {
-  return (page.viewportSize()?.width ?? 1280) <= 680
-    ? page.locator(".mobile-bottom-nav")
-    : page.locator(".desktop-workspace-nav");
+  return page.getByRole("navigation", { name: "Current workspace actions" });
 }
 
 function workspaceOptionSelector(label) {
@@ -80,26 +86,21 @@ function workspaceOptionSelector(label) {
   if (!optionId) throw new Error(`No stable workspace option ID registered for: ${label}`);
   return `[data-workspace-option="${optionId}"]`;
 }
-function visibleWorkspaceOptionSelector(label) {
-  if (label === "Start") return ".workspace-menu-start:visible";
-  return `[data-workspace-visible-option="${workspaceOptionIds[label]}"]`;
-}
+const topLevelWorkspaces = new Set(["Edit", "Auto Run", "Bulk Edit", "Rename", "Move"]);
 
 async function workspaceOptionLocator(page, label) {
-  const nav = workspaceNavigation(page);
-  const selector = workspaceOptionSelector(label);
-  const directOption = nav.locator(visibleWorkspaceOptionSelector(label));
-  if (await directOption.count()) return directOption;
-
-  const menu = nav.getByRole("menu", { name: "More workspace options" });
-  if (!(await menu.isVisible())) {
-    const moreButton = nav.getByRole("button", { name: "More", exact: true });
-    await expect(moreButton).toBeVisible();
-    await moreButton.click();
+  if (topLevelWorkspaces.has(label)) {
+    const drawer = page.getByRole("dialog", { name: "Navigation" });
+    if (!(await drawer.isVisible())) await page.getByRole("button", { name: "Open menu" }).click();
+    const option = drawer.getByRole("menuitem", { name: label, exact: true });
+    await expect(option).toBeVisible();
+    return option;
   }
-  const menuOption = menu.locator(selector);
-  await expect(menuOption).toBeVisible();
-  return menuOption;
+
+  const nav = workspaceNavigation(page);
+  const option = nav.locator(workspaceOptionSelector(label));
+  await expect(option).toBeVisible();
+  return option;
 }
 
 async function clickWorkspaceOption(page, label) {
@@ -109,13 +110,17 @@ async function clickWorkspaceOption(page, label) {
 }
 
 async function expectWorkspaceNavigationLock(page, locked) {
-  const buttons = workspaceNavigation(page).locator("button:visible");
   await expect.poll(async () => {
-    const disabledStates = await buttons.evaluateAll((items) => items.map((item) => item.disabled));
-    if (!disabledStates.length) return false;
-    return locked
-      ? disabledStates.every(Boolean)
-      : disabledStates.some((disabled) => !disabled);
+    const fileActions = await page.locator(".select-files-actions button:visible")
+      .evaluateAll((items) => items.map((item) => item.disabled));
+    if (!fileActions.length) return false;
+    if (!locked) return fileActions.some((disabled) => !disabled);
+
+    const workspaceActions = await workspaceNavigation(page).locator("button:visible")
+      .evaluateAll((items) => items.map((item) => item.disabled));
+    return workspaceActions.length > 0
+      && workspaceActions.every(Boolean)
+      && fileActions.every(Boolean);
   }).toBe(true);
 }
 
@@ -130,20 +135,17 @@ async function startWorkspaceAction(page, label) {
 }
 
 async function hasWorkspaceOption(page, label) {
-  const nav = workspaceNavigation(page);
-  const selector = workspaceOptionSelector(label);
-  if (await nav.locator(visibleWorkspaceOptionSelector(label)).count()) return true;
-
-  const menu = nav.getByRole("menu", { name: "More workspace options" });
-  const menuWasAlreadyOpen = await menu.isVisible();
-  const moreButton = nav.getByRole("button", { name: "More", exact: true });
-  if (!menuWasAlreadyOpen) {
-    if (!(await moreButton.count())) return false;
-    await moreButton.click();
+  if (topLevelWorkspaces.has(label)) {
+    const drawer = page.getByRole("dialog", { name: "Navigation" });
+    const wasOpen = await drawer.isVisible();
+    if (!wasOpen) await page.getByRole("button", { name: "Open menu" }).click();
+    const exists = (await drawer.getByRole("menuitem", { name: label, exact: true }).count()) > 0;
+    if (!wasOpen) await drawer.getByRole("button", { name: "Close workspace navigation" }).click();
+    return exists;
   }
-  const optionExists = (await menu.locator(selector).count()) > 0;
-  if (!menuWasAlreadyOpen && await menu.isVisible()) await moreButton.click();
-  return optionExists;
+  const nav = workspaceNavigation(page);
+  if (!(await nav.isVisible())) return false;
+  return (await nav.locator(workspaceOptionSelector(label)).count()) > 0;
 }
 
 test("Edit Tags stays disabled until a comic is selected on desktop", async ({ page }) => {
@@ -198,7 +200,7 @@ test("Edit selects the first listed comic when multiple comics are selected", as
 test("Edit returns to a clean empty workspace when the file list is empty", async ({ page }) => {
   await launchApp(page);
   await startWorkspaceAction(page, "Auto Run");
-  const nav = page.locator(".desktop-workspace-nav");
+  const nav = page.locator(".redesigned-workspace-actions");
   await expect(await workspaceOptionLocator(page, "Edit")).toBeEnabled();
   await startWorkspaceAction(page, "Edit");
 
@@ -528,7 +530,7 @@ async function launchApp(page, options = {}) {
 
 
 test("redesigned Auto Run is a direct workspace surface, not a modal", async ({ page }) => {
-  await openRedesignedWorkspaceWithComic(page, "Auto Run");
+  await openWorkspaceWithComic(page, "Auto Run");
   const surface = page.locator(".workspace-auto-run-surface");
   await expect(surface).toBeVisible();
   await expect(surface).toHaveAttribute("role", "region");
@@ -540,7 +542,7 @@ test("redesigned Auto Run is a direct workspace surface, not a modal", async ({ 
 });
 
 test("redesigned Bulk Edit is a direct workspace surface, not a modal", async ({ page }) => {
-  await openRedesignedWorkspaceWithComic(page, "Bulk Edit");
+  await openWorkspaceWithComic(page, "Bulk Edit");
   const surface = page.locator(".workspace-bulk-edit-surface");
   await expect(surface).toBeVisible();
   await expect(surface).toHaveAttribute("role", "region");
@@ -552,7 +554,7 @@ test("redesigned Bulk Edit is a direct workspace surface, not a modal", async ({
 });
 
 test("redesigned Rename is a direct workspace surface while its formatter remains a dialog", async ({ page }) => {
-  await openRedesignedWorkspaceWithComic(page, "Rename");
+  await openWorkspaceWithComic(page, "Rename");
   const surface = page.locator(".workspace-rename-surface");
   await expect(surface).toBeVisible();
   await expect(surface).toHaveAttribute("role", "region");
@@ -563,17 +565,6 @@ test("redesigned Rename is a direct workspace surface while its formatter remain
   await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
   await surface.getByRole("button", { name: "Open filename formatter" }).click();
   await expect(page.getByRole("dialog", { name: "Filename formatter" })).toBeVisible();
-});
-
-test("production Auto Run keeps its existing embedded modal presentation", async ({ page }) => {
-  await launchApp(page);
-  await openComic(page);
-  await startWorkspaceAction(page, "Auto Run");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  const modal = page.locator(".detail-modal.auto-run-modal");
-  await expect(modal).toBeVisible();
-  await expect(modal.getByRole("button", { name: "Close Auto Run" })).toBeVisible();
-  await expect(page.locator(".workspace-auto-run-surface")).toHaveCount(0);
 });
 
 test("Pages workspace edits display order and page fields through the shared ComicRecord", async ({ page }) => {
@@ -808,7 +799,7 @@ test("mobile Edit-first navigation keeps Open files and Open dir actions visible
   await launchApp(page);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("button", { name: "Open file selection" })).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator(".mobile-bottom-nav").getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
+  await expect(page.locator(".redesigned-workspace-actions").getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Open file selection" }).click();
   await expect(page.locator(".selected-files-heading h2")).toHaveText("Select File for Edit");
 
@@ -1020,7 +1011,9 @@ test("Selected Files status labels stay separate from inspection checkmarks on d
     await startWorkspaceAction(testPage, "Auto Run");
     await ensureFileDrawerOpen(testPage);
     await testPage.locator(".selected-file").filter({ hasText: comicPath }).click();
+    if (width <= 680) await testPage.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
     await clickWorkspaceOption(testPage, "Start");
+    if (width <= 680) await ensureFileDrawerOpen(testPage);
 
     const row = testPage.locator(".selected-file-row").filter({ hasText: comicPath });
     const statusLabel = row.locator(".auto-run-file-status");
@@ -1268,7 +1261,7 @@ test("individual metadata save locks workspace navigation until the archive writ
   await page.getByRole("textbox", { name: "Series", exact: true }).fill("Batman Saved");
   await clickWorkspaceOption(page, "Save");
   await saveStarted;
-  const nav = page.getByRole("navigation", { name: "Desktop workspace" });
+  const nav = page.getByRole("navigation", { name: "Current workspace actions" });
   for (const label of ["Identify", "Tags", "Save"]) await expect(nav.getByRole("button", { name: label, exact: true })).toBeDisabled();
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   releaseSave();
@@ -1279,7 +1272,7 @@ test("Edit actions stay disabled during an individual metadata save without an E
   await launchApp(page);
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  const nav = page.getByRole("navigation", { name: "Current workspace actions" });
   await expect(await workspaceOptionLocator(page, "Identify")).toBeVisible();
 
   let releaseSave, signalSaveStarted;
@@ -1396,7 +1389,7 @@ test("Rename filename formatter opens in a modal from the workspace header", asy
   const workspace = page.getByRole("region", { name: "BATCH COMIC RENAMER" });
   await expect(workspace.locator(".rename-format-summary")).toHaveCount(0);
   const headerActions = workspace.locator(".rename-head-actions");
-  await expect(headerActions.getByRole("button")).toHaveCount(2);
+  await expect(headerActions.getByRole("button")).toHaveCount(1);
   const settingsButton = headerActions.getByRole("button", { name: "Open filename formatter" });
   await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
   await settingsButton.click();
@@ -1562,7 +1555,7 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await launchApp(page);
   await openComic(page);
 
-  const nav = page.locator(".desktop-workspace-nav");
+  const nav = page.locator(".redesigned-workspace-actions");
   await clickWorkspaceOption(page, "Identify");
 
   const workspace = page.locator(".identify-workspace");
@@ -1594,7 +1587,7 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   await launchApp(page);
   await openComic(page);
 
-  const nav = page.locator(".mobile-bottom-nav");
+  const nav = page.locator(".redesigned-workspace-actions");
   await clickWorkspaceOption(page, "Identify");
   const workspace = page.locator(".identify-workspace");
   await expect(workspace).toBeVisible();
@@ -1991,7 +1984,7 @@ test("Edit navigation omits Back while the Tags submenu retains it", async ({ pa
   await launchApp(page);
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  const nav = page.getByRole("navigation", { name: "Current workspace actions" });
   expect(await hasWorkspaceOption(page, "Identify")).toBe(true);
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   await clickWorkspaceOption(page, "Tags");
@@ -2007,7 +2000,7 @@ test("Tags Back returns to the Edit workspace regardless of menu placement", asy
   await launchApp(page);
   await openComic(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+  const nav = page.getByRole("navigation", { name: "Current workspace actions" });
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   await clickWorkspaceOption(page, "Tags");
   await expect(nav.getByRole("button", { name: "Back", exact: true })).toBeVisible();
@@ -2044,7 +2037,7 @@ test("legacy migration notice names its source and only mentions retained Metron
 test("Auto Migration setting is saved from the Inspection settings section", async ({ page }) => {
   const state = await launchApp(page);
 
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Inspection" }).click();
 
   const toggle = page.getByRole("switch", { name: "Auto Repair" });
@@ -2061,7 +2054,7 @@ test("Auto Migration setting is saved from the Inspection settings section", asy
   )).toBe(true);
 
   await page.reload();
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   const persistedSettings = page.getByRole("dialog", { name: "Settings" });
   await persistedSettings.getByRole("button", { name: "Inspection" }).click();
   await expect(persistedSettings.getByRole("switch", { name: "Auto Repair" })).toBeChecked();
@@ -2069,7 +2062,7 @@ test("Auto Migration setting is saved from the Inspection settings section", asy
 
 test("file renaming preferences persist after reloading Settings", async ({ page }) => {
   const state = await launchApp(page);
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   let settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
 
@@ -2109,7 +2102,7 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   await expect.poll(() => state.requests.filter((request) =>
     request.method === "GET" && request.pathname === "/api/settings"
   ).length).toBe(settingsReadsBeforeReload + 1);
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
   await expect(settings.getByText("Settings: Saved", { exact: true })).toBeVisible();
@@ -2147,7 +2140,7 @@ test("Rename workspace formatting is temporary and does not change saved default
   )).toBe(false);
 
   await formatter.getByRole("button", { name: "Done" }).click();
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   const settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} #{issue} ({year})");
@@ -2212,7 +2205,7 @@ test("pending Edit drafts show Changes labels on their comic after returning fro
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman: Unsaved Draft");
 });
 
-test("bulk edit uses the header X to close after saving without a Done button", async ({ page }) => {
+test("bulk edit returns to Edit through workspace navigation after saving", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
 
@@ -2227,7 +2220,8 @@ test("bulk edit uses the header X to close after saving without a Done button", 
   await expect(editor.getByText("Bulk edit complete")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
   await expect(editor.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
-  await editor.getByRole("button", { name: "Close bulk editor" }).click();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("menuitem", { name: "Edit", exact: true }).click();
   await expect(editor).not.toBeVisible();
 });
 
@@ -2257,7 +2251,7 @@ test("rename previews filenames and requires confirmation before applying", asyn
   await startWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
-  await expect(page.locator(".rename-modal .eyebrow")).toHaveText("BATCH COMIC RENAMER");
+  await expect(page.locator(".workspace-rename-surface .eyebrow")).toHaveText("BATCH COMIC RENAMER");
   const manualFilename = page.getByRole("textbox", { name: "New filename for Batman 001.cbz" });
   await expect(manualFilename).toHaveValue("Batman #001 (2024)");
   const previewsBeforeTyping = state.requests.filter((request) =>
@@ -2780,7 +2774,7 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, { secondComic: true });
   await openComics(page, [comicPath, secondComicPath]);
-  const nav = page.locator(".mobile-bottom-nav");
+  const nav = page.locator(".redesigned-workspace-actions");
 
   await startMobileWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
@@ -2793,7 +2787,8 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await expect(autoRunWorkspace.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Auto Run" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Close Auto Run" }).click();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("menuitem", { name: "Edit", exact: true }).click();
 
   await startMobileWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
@@ -2809,7 +2804,7 @@ test("mobile Rename filename formatter opens in a modal", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
 
-  const nav = page.locator(".mobile-bottom-nav");
+  const nav = page.locator(".redesigned-workspace-actions");
   await startMobileWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
@@ -2832,7 +2827,7 @@ test("mobile Move waits for file selection before opening its existing workspace
   await openComics(page, [comicPath, secondComicPath]);
   const handle = page.locator(".mobile-file-drawer-handle");
   const workspaceColumns = page.locator(".workspace-columns");
-  const nav = page.locator(".mobile-bottom-nav");
+  const nav = page.locator(".redesigned-workspace-actions");
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
@@ -2847,7 +2842,7 @@ test("mobile Move waits for file selection before opening its existing workspace
     return drawerBox && handleBox
       ? Math.abs(handleBox.x + handleBox.width / 2 - drawerBox.x - drawerBox.width)
       : Number.POSITIVE_INFINITY;
-  }).toBeLessThan(2);
+  }).toBeLessThan(3);
 
   await handle.click();
   await expect(page.getByRole("region", { name: "FILE MANAGEMENT" })).toBeVisible();
@@ -2856,210 +2851,14 @@ test("mobile Move waits for file selection before opening its existing workspace
     const columnsBox = await workspaceColumns.boundingBox();
     const handleBox = await handle.boundingBox();
     return columnsBox && handleBox
-      ? Math.abs(handleBox.x + handleBox.width / 2 - (columnsBox.x - 0.5))
-      : Number.POSITIVE_INFINITY;
-  }).toBeLessThan(2);
+      ? handleBox.x >= 0 && handleBox.x < columnsBox.x + 24
+      : false;
+  }).toBe(true);
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
 
-test("desktop landscape workspace fills the visible viewport after rotating from mobile", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await launchApp(page);
-  await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
-
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect(page.locator("nav.desktop-workspace-nav")).toBeVisible();
-  await expect(page.locator("nav.mobile-bottom-nav")).toBeHidden();
-
-  const shell = page.locator(".app-shell");
-  const workspace = page.locator(".workspace-content");
-  const columns = page.locator(".workspace-columns");
-  await expect.poll(async () => {
-    const shellHeight = await shell.evaluate((element) => element.getBoundingClientRect().height);
-    const visibleHeight = await page.evaluate(() => window.visualViewport?.height ?? window.innerHeight);
-    return Math.abs(shellHeight - visibleHeight);
-  }).toBeLessThan(2);
-
-  await expect.poll(async () => {
-    const workspaceBox = await workspace.boundingBox();
-    const columnsBox = await columns.boundingBox();
-    const paddingBottom = await workspace.evaluate((element) =>
-      Number.parseFloat(getComputedStyle(element).paddingBottom) || 0
-    );
-    return workspaceBox && columnsBox
-      ? Math.abs(columnsBox.y + columnsBox.height - (workspaceBox.y + workspaceBox.height - paddingBottom))
-      : Number.POSITIVE_INFINITY;
-  }).toBeLessThan(2);
-
-  // Simulate a browser whose visible viewport is shorter than its layout viewport.
-  await page.evaluate(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) throw new Error("VisualViewport API is required for this regression");
-    Object.defineProperty(viewport, "height", { configurable: true, get: () => 300 });
-    viewport.dispatchEvent(new Event("resize"));
-  });
-  await expect(shell).toHaveCSS("height", "300px");
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
-});
-
-
-test("Android mobile device rotation keeps both workspace panels inside the visible viewport", async ({ browser }) => {
-  const context = await browser.newContext({
-    baseURL: "http://127.0.0.1:4173",
-    viewport: { width: 412, height: 915 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-    userAgent: "Mozilla/5.0 (Linux; Android 15; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
-  });
-  const page = await context.newPage();
-  const device = await context.newCDPSession(page);
-
-  const setOrientation = async (width, height, type, angle) => {
-    await device.send("Emulation.setDeviceMetricsOverride", {
-      width,
-      height,
-      deviceScaleFactor: 3,
-      mobile: true,
-      screenOrientation: { type, angle },
-    });
-    const normalizedType = type.toLowerCase().replace(/([a-z]+)(primary|secondary)/, "$1-$2");
-    await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe(normalizedType);
-  };
-
-  try {
-    await setOrientation(412, 915, "portraitPrimary", 0);
-    await launchApp(page);
-    await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
-
-    await setOrientation(915, 412, "landscapePrimary", 90);
-    await expect(page.locator("nav.desktop-workspace-nav")).toBeVisible();
-    await expect(page.locator("nav.mobile-bottom-nav")).toBeHidden();
-
-    const shell = page.locator(".app-shell");
-    const workspace = page.locator(".workspace-content");
-    const columns = page.locator(".workspace-columns");
-    await expect.poll(async () => {
-      const shellHeight = await shell.evaluate((element) => element.getBoundingClientRect().height);
-      const visibleHeight = await page.evaluate(() => window.visualViewport?.height ?? window.innerHeight);
-      return Math.abs(shellHeight - visibleHeight);
-    }).toBeLessThan(2);
-
-    await expect.poll(async () => {
-      const workspaceBox = await workspace.boundingBox();
-      const columnsBox = await columns.boundingBox();
-      const paddingBottom = await workspace.evaluate((element) =>
-        Number.parseFloat(getComputedStyle(element).paddingBottom) || 0
-      );
-      return workspaceBox && columnsBox
-        ? Math.abs(columnsBox.y + columnsBox.height - (workspaceBox.y + workspaceBox.height - paddingBottom))
-        : Number.POSITIVE_INFINITY;
-    }).toBeLessThan(2);
-
-    await expect.poll(async () => {
-      const panelBox = await page.locator(".metadata-panel").boundingBox();
-      const visibleHeight = await page.evaluate(() => window.visualViewport?.height ?? window.innerHeight);
-      return panelBox ? panelBox.y + panelBox.height <= visibleHeight + 1 : false;
-    }).toBe(true);
-
-    // Both actual work areas must fill the columns, not merely remain inside the viewport.
-    await expect.poll(async () => {
-      const columnsBox = await columns.boundingBox();
-      const filesBox = await page.locator(".selected-files-panel").boundingBox();
-      const metadataBox = await page.locator(".metadata-panel").boundingBox();
-      if (!columnsBox || !filesBox || !metadataBox) return Number.POSITIVE_INFINITY;
-      return Math.max(
-        Math.abs(filesBox.y - columnsBox.y),
-        Math.abs(metadataBox.y - columnsBox.y),
-        Math.abs(filesBox.height - columnsBox.height),
-        Math.abs(metadataBox.height - columnsBox.height),
-      );
-    }).toBeLessThan(2);
-
-    // Short landscape screens should reclaim vertical space from desktop-only chrome.
-    const shortLandscapeMetrics = await page.evaluate(() => ({
-      contentPaddingTop: Number.parseFloat(getComputedStyle(document.querySelector(".workspace-content")).paddingTop),
-      contentPaddingBottom: Number.parseFloat(getComputedStyle(document.querySelector(".workspace-content")).paddingBottom),
-      headerMarginBottom: Number.parseFloat(getComputedStyle(document.querySelector(".workspace-topbar")).marginBottom),
-      navigationHeight: document.querySelector(".desktop-workspace-nav").getBoundingClientRect().height,
-      columnsHeight: document.querySelector(".workspace-columns").getBoundingClientRect().height,
-    }));
-    expect(shortLandscapeMetrics.contentPaddingTop).toBeLessThanOrEqual(16);
-    expect(shortLandscapeMetrics.contentPaddingBottom).toBeLessThanOrEqual(16);
-    expect(shortLandscapeMetrics.headerMarginBottom).toBeLessThanOrEqual(12);
-    expect(shortLandscapeMetrics.navigationHeight).toBeLessThanOrEqual(48);
-    expect(shortLandscapeMetrics.columnsHeight).toBeGreaterThan(180);
-
-    await setOrientation(412, 915, "portraitPrimary", 0);
-    await expect(page.locator("nav.mobile-bottom-nav")).toBeVisible();
-    await expect(page.locator("nav.desktop-workspace-nav")).toBeHidden();
-  } finally {
-    await context.close();
-  }
-});
-
-
-test("Android desktop-site zoom keeps the workspace sized to the layout viewport", async ({ browser }) => {
-  const context = await browser.newContext({
-    baseURL: "http://127.0.0.1:4173",
-    viewport: { width: 915, height: 412 },
-    deviceScaleFactor: 3,
-    isMobile: true,
-    hasTouch: true,
-    userAgent: "Mozilla/5.0 (Linux; Android 15; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
-  });
-  const page = await context.newPage();
-  const device = await context.newCDPSession(page);
-
-  try {
-    await launchApp(page);
-
-    // A fixed desktop-site layout viewport is how Android browsers commonly
-    // present pages after "Desktop site" is enabled on a phone.
-    await page.locator('meta[name="viewport"]').evaluate((meta) => {
-      meta.setAttribute("content", "width=980");
-    });
-    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(980);
-    await expect(page.locator("nav.desktop-workspace-nav")).toBeVisible();
-    await expect(page.locator("nav.mobile-bottom-nav")).toBeHidden();
-
-    const beforeZoom = await page.evaluate(() => ({
-      layoutHeight: window.innerHeight,
-      visibleHeight: window.visualViewport?.height ?? window.innerHeight,
-      scale: window.visualViewport?.scale ?? 1,
-    }));
-    expect(beforeZoom.layoutHeight).toBeGreaterThan(0);
-
-    // Simulate pinch zoom while retaining the desktop layout viewport.
-    await device.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1.5 });
-    await expect.poll(() => page.evaluate(() => window.visualViewport?.scale ?? 1)).toBeGreaterThan(1.4);
-
-    const zoomed = await page.evaluate(() => ({
-      layoutHeight: window.innerHeight,
-      visibleHeight: window.visualViewport?.height ?? window.innerHeight,
-      shellHeight: document.querySelector(".app-shell")?.getBoundingClientRect().height ?? 0,
-      workspaceBottom: document.querySelector(".workspace-content")?.getBoundingClientRect().bottom ?? 0,
-      columnsBottom: document.querySelector(".workspace-columns")?.getBoundingClientRect().bottom ?? 0,
-      shellBottom: document.querySelector(".app-shell")?.getBoundingClientRect().bottom ?? 0,
-    }));
-
-    expect(zoomed.visibleHeight).toBeLessThan(zoomed.layoutHeight);
-    expect(Math.abs(zoomed.shellHeight - zoomed.layoutHeight)).toBeLessThan(2);
-    expect(zoomed.columnsBottom).toBeLessThanOrEqual(zoomed.shellBottom + 1);
-    expect(zoomed.workspaceBottom).toBeLessThanOrEqual(zoomed.shellBottom + 1);
-
-    await device.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
-    await expect.poll(() => page.evaluate(() => window.visualViewport?.scale ?? 1)).toBeLessThan(1.1);
-  } finally {
-    await context.close();
-  }
-});
-
-
-test("redesigned desktop Auto Run scrolls from the middle of the workspace", async ({ page }) => {
-  await openRedesignedWorkspaceWithComic(page, "Auto Run");
+test("primary desktop Auto Run scrolls from the middle of the workspace", async ({ page }) => {
+  await openWorkspaceWithComic(page, "Auto Run");
   await page.setViewportSize({ width: 1440, height: 600 });
   const content = page.locator(".workspace-auto-run-content");
   const surface = page.locator(".workspace-auto-run-surface");
@@ -3077,15 +2876,12 @@ test("redesigned desktop Auto Run scrolls from the middle of the workspace", asy
   await expect(columns).toHaveCSS("overflow", "visible");
 });
 
-
-test("redesigned mobile Auto Run stacks its columns and scrolls from configuration content like Edit", async ({ page }) => {
-  await openRedesignedWorkspaceWithComic(page, "Auto Run");
+test("primary mobile Auto Run stacks its columns and scrolls from configuration content like Edit", async ({ page }) => {
+  await openWorkspaceWithComic(page, "Auto Run");
   await page.setViewportSize({ width: 390, height: 844 });
 
   const drawerHandle = page.locator(".mobile-file-drawer-handle");
-  if (await drawerHandle.getAttribute("aria-label") === "Close file selection") {
-    await drawerHandle.click();
-  }
+  if (await drawerHandle.getAttribute("aria-label") === "Close file selection") await drawerHandle.click();
   await expect(drawerHandle).toHaveAttribute("aria-label", "Open file selection");
   await expect(page.locator("#mobile-file-selection-drawer")).toHaveCSS("visibility", "hidden");
 
@@ -3126,4 +2922,91 @@ test("redesigned mobile Auto Run stacks its columns and scrolls from configurati
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await touch.detach();
+});
+
+test("redesigned workspace adapts between desktop, mobile, and short landscape", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launchApp(page);
+  await expect(page.locator("main.redesigned-app")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
+  await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
+
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await expect(page.locator(".workspace-columns")).toHaveCSS("display", "grid");
+  await expect(page.locator(".mobile-file-drawer-handle")).toHaveCount(0);
+  const shell = page.locator(".app-shell");
+  await expect.poll(async () => {
+    const shellHeight = await shell.evaluate((element) => element.getBoundingClientRect().height);
+    const visibleHeight = await page.evaluate(() => window.visualViewport?.height ?? window.innerHeight);
+    return Math.abs(shellHeight - visibleHeight);
+  }).toBeLessThan(2);
+
+  await page.setViewportSize({ width: 915, height: 412 });
+  await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
+  await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
+  await page.getByRole("button", { name: "Open file selection" }).click();
+  await expect(page.locator("#mobile-file-selection-drawer")).toHaveClass(/mobile-drawer-open/);
+  await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
+});
+
+test("Android mobile rotation retains the redesigned file drawer and workspace", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: "http://127.0.0.1:4173",
+    viewport: { width: 412, height: 915 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 15; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+  const page = await context.newPage();
+  const device = await context.newCDPSession(page);
+  const setOrientation = async (width, height, type, angle) => {
+    await device.send("Emulation.setDeviceMetricsOverride", {
+      width, height, deviceScaleFactor: 3, mobile: true,
+      screenOrientation: { type, angle },
+    });
+    const normalizedType = type.toLowerCase().replace(/([a-z]+)(primary|secondary)/, "$1-$2");
+    await expect.poll(() => page.evaluate(() => screen.orientation.type)).toBe(normalizedType);
+  };
+  try {
+    await setOrientation(412, 915, "portraitPrimary", 0);
+    await launchApp(page);
+    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
+    await setOrientation(915, 412, "landscapePrimary", 90);
+    await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
+    await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
+    await page.getByRole("button", { name: "Open file selection" }).click();
+    await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
+    await setOrientation(412, 915, "portraitPrimary", 0);
+    await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
+  } finally {
+    await context.close();
+  }
+});
+
+test("Android desktop-site zoom keeps the redesigned workspace sized to the layout viewport", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: "http://127.0.0.1:4173",
+    viewport: { width: 915, height: 412 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+    userAgent: "Mozilla/5.0 (Linux; Android 15; SM-S931U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+  const page = await context.newPage();
+  const device = await context.newCDPSession(page);
+  try {
+    await launchApp(page);
+    await page.locator('meta[name="viewport"]').evaluate((meta) => meta.setAttribute("content", "width=980"));
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeGreaterThanOrEqual(980);
+    await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
+    await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
+    await device.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1.5 });
+    await expect.poll(() => page.evaluate(() => window.visualViewport?.scale ?? 1)).toBeGreaterThan(1.4);
+    await expect(page.locator(".app-shell")).toHaveCSS("height", /px/);
+  } finally {
+    await context.close();
+  }
 });

@@ -179,7 +179,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 
 /* Cache management dialog */
-.topbar-tools { display: flex; align-items: center; gap: 18px; }
 .cache-modal { width: min(760px, 100%); }
 .cache-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .cache-summary div { display: flex; flex-direction: column; gap: 7px; padding: 15px; border: 1px solid #29364d; border-radius: 9px; background: #172338; }
@@ -198,7 +197,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .danger-button { border-color: #8f3b50; color: #ffc0cb; background: #581f2b; }
 .danger-button:hover:not(:disabled) { border-color: #b34c63; background: #70283a; }
 @media (max-width: 600px) {
-  .topbar-tools { align-items: flex-end; flex-direction: column; gap: 8px; }
   .cache-summary { grid-template-columns: 1fr; }
   .cache-category { align-items: flex-start; }
   .cache-footer { align-items: stretch; flex-direction: column; }
@@ -653,7 +651,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .selected-file-row.active { background:#202d43; box-shadow:inset 3px 0 #d97735; }
 .selected-file-row.active .selected-file { background:transparent; }
 .selected-file-row .selected-file:hover { background:#202d43; }
-.bulk-edit-modal { width:min(1040px,100%); max-height:min(900px,calc(100vh - 48px)); }
 .bulk-edit-guidance { padding:13px 24px; border-bottom:1px solid #29364d; color:#aab7ca; background:#172338; font-size:calc(11px * var(--font-scale)); line-height:1.55; }
 .bulk-edit-tabs { display:flex; flex:0 0 auto; gap:5px; margin:0; padding:8px 18px 0; border-bottom:1px solid #29364d; overflow-x:auto; scrollbar-width:thin; }
 .bulk-edit-tabs button { flex:0 0 auto; min-height:38px; padding:8px 11px; border:1px solid transparent; border-radius:7px 7px 0 0; color:#9ba9bd; background:transparent; font:600 calc(11px * var(--font-scale)) "DM Sans",sans-serif; white-space:nowrap; cursor:pointer; }
@@ -687,8 +684,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .bulk-edit-grid { grid-template-columns:1fr; }
   .bulk-edit-field.wide { grid-column:auto; }
   .bulk-edit-guidance { padding:12px 18px; }
-  .bulk-edit-modal .modal-footer { align-items:stretch; flex-direction:column; }
-  .bulk-edit-modal .modal-footer button { width:100%; }
   .bulk-selection-toolbar .primary-button { margin-left:0; }
 }
 
@@ -698,8 +693,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .settings-section h3 { margin:0; color:#e5eaf2; font:700 calc(14px * var(--font-scale)) Manrope,sans-serif; }
 .settings-section .metadata-editor-field { margin-top:5px; }
 .settings-section .metadata-editor-field input { width:100%; min-height:38px; padding:9px 11px; border:1px solid #35445c; border-radius:7px; color:#e5eaf2; background:#0b1424; font:calc(12px * var(--font-scale)) "DM Sans",sans-serif; }
-.settings-section code, .rename-modal code { padding:2px 5px; border-radius:4px; color:#f0b183; background:#202d43; }
-.rename-modal { width:min(900px,100%); }
+.settings-section code { padding:2px 5px; border-radius:4px; color:#f0b183; background:#202d43; }
 .rename-preview-list { display:grid; gap:7px; margin-top:18px; }
 .rename-preview-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:10px 12px; border:1px solid #2d3b52; border-radius:8px; background:#172338; }
 .rename-preview-row > div { min-width:0; display:grid; gap:5px; }
@@ -717,8 +711,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 @media (max-width:600px) {
   .rename-preview-row { align-items:flex-start; flex-direction:column; gap:7px; }
   .rename-preview-row small { max-width:100%; text-align:left; }
-  .rename-modal .modal-footer { flex-wrap:wrap; }
-  .rename-modal .modal-footer > * { flex:1 1 100%; }
 }
 
 
@@ -1060,7 +1052,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 
 /* Auto Run: sequential identification, file status, and activity modal. */
-.auto-run-backdrop { z-index: 45; }
 .auto-run-modal { width:min(1120px,100%); max-height:min(92dvh,900px); overflow-y:auto; }
 .auto-run-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,.72fr); gap:14px; min-height:360px; padding:16px 22px; }
 .auto-run-config-column, .auto-run-activity-column { display:flex; min-width:0; min-height:0; flex-direction:column; border:1px solid #2d3b52; border-radius:9px; background:#0e192a; }
@@ -1121,7 +1112,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .auto-run-failed-item .auto-run-retry-button { flex:0 0 auto; min-height:28px; padding:4px 9px; font-size:calc(10px * var(--font-scale)); }
 .auto-run-footer { align-items:center; }
 .auto-run-footer > span { max-width:65%; }
-.auto-run-start-button { flex:0 0 auto; min-width:155px; min-height:40px; }
 @media (max-width:760px) {
   .auto-run-modal { max-height:calc(100dvh - 24px); }
   .auto-run-columns { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,auto) minmax(250px,1fr); min-height:0; gap:10px; padding:12px; }
@@ -1159,7 +1149,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .activity-running-icon{color:#e9a05f}.activity-progress-track{height:6px;margin-top:12px;overflow:hidden;border-radius:99px;background:#27354b}.activity-progress-track span{display:block;height:100%;border-radius:99px;background:#d98b51;transition:width .2s ease}
 .activity-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 2px}.activity-history-heading strong{color:#aebbd0;font-size:12px}.activity-history-heading .secondary-button{padding:6px 9px;font-size:11px}
 .activity-result.success .activity-item-heading>svg{color:#55c58c;flex:0 0 auto}.activity-result.error .activity-item-heading>svg{color:#ff9292;flex:0 0 auto}.activity-result .icon-button{width:28px;height:28px;flex:0 0 auto}
-@media(max-width:760px){.workspace-topbar{grid-template-columns:1fr auto;gap:12px}.workspace-topbar .activity-summary{grid-column:1/-1;grid-row:2;width:100%}.workspace-topbar .menu-actions{grid-column:2;grid-row:1}.workspace-topbar .brand-stack{grid-column:1;grid-row:1}.brand-stack .connection{padding-left:0}}
 
 /* Keep the complete mobile header visible while the workspace scrolls. */
 @media (max-width:680px) {
@@ -1176,8 +1165,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   }
 }
 
-/* Mobile-first ComicForge workspace navigation and editor layout. */
-.mobile-bottom-nav { display:none; }
+/* Mobile workspace layout. Navigation is provided by the primary hamburger and workspace action bar. */
 @media (max-width:680px) {
   .workspace-content { padding:16px 12px calc(82px + env(safe-area-inset-bottom)); }
   .workspace-topbar { margin-bottom:16px; }
@@ -1210,19 +1198,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .metadata-page-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
   .metadata-page-row > strong { grid-column:1 / -1; }
   .mobile-files-footer { display:none!important; }
-  .mobile-bottom-nav { position:fixed; z-index:15; right:0; bottom:0; left:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:7px 8px calc(7px + env(safe-area-inset-bottom)); border-top:1px solid #35445d; background:#111b2d; box-shadow:0 -8px 24px #05091455; }
-  .mobile-bottom-nav button { display:flex; min-width:0; min-height:48px; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:4px 6px; border:0; border-radius:8px; color:#91a0b5; background:transparent; font:600 calc(10px * var(--font-scale)) "DM Sans",sans-serif; white-space:nowrap; cursor:pointer; }
-  .mobile-bottom-nav .comicvine-search-preference-trigger { min-width:38px; width:38px; min-height:48px; padding:8px; }
-  .mobile-bottom-nav .comicvine-search-preference-popover { top:auto; bottom:100%; }
-  .mobile-bottom-nav button.active { color:#f0b183; background:#d9773518; }
-  .mobile-bottom-nav button:disabled { opacity:.35; cursor:not-allowed; }
 }
 @media (max-width:380px) {
   .cover-column { grid-template-columns:minmax(96px,.65fr) minmax(0,1fr); gap:7px 9px; }
   .cover-inspection-details > div { align-items:flex-start; flex-direction:column; gap:2px; }
   .cover-inspection-details strong { text-align:left; }
 }
-@media (min-width:681px) { .mobile-bottom-nav { display:none!important; } }
 
 
 /* Direct workspace actions switch the file list into multi-selection mode. */
@@ -1315,15 +1296,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     -webkit-overflow-scrolling:touch;
     overscroll-behavior:contain;
   }
-
-  .mobile-bottom-nav {
-    position:fixed;
-    /* Keep navigation available above Rename, Bulk Edit, and Auto Run overlays. */
-    z-index:55;
-    right:0;
-    bottom:0;
-    left:0;
-  }
 }
 
 /* Mobile file picker: dock the Open action at the bottom of the picker. */
@@ -1376,14 +1348,9 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Main navigation columns are calculated from the measured option widths. */
 
 
-/* Edit uses seven responsive actions; the nested Tags menu uses four controls. */
-@media (max-width:680px) {
-  .mobile-bottom-nav.edit-open { grid-template-columns:repeat(7,minmax(0,1fr)); }
-  .mobile-bottom-nav.tags-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
-}
+
 
 
 
@@ -1409,76 +1376,15 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Desktop workspace: persistent left navigation, always-visible file list, active work area. */
+/* Desktop workspace layout. */
 @media (min-width:681px) {
   .workspace-columns {
     min-height:0;
     grid-template-columns:minmax(240px, 1fr) minmax(0, 3fr);
     gap:14px;
   }
-  .desktop-workspace-nav {
-    position:relative;
-    display:flex;
-    width:100%;
-    min-height:58px;
-    align-items:center;
-    justify-content:center;
-    gap:10px;
-    margin:0 0 14px;
-    padding:8px 12px;
-    border:1px solid #29364d;
-    border-radius:12px;
-    background:#121b2d;
-  }
-  .desktop-workspace-nav button {
-    display:flex;
-    min-width:116px;
-    min-height:40px;
-    align-items:center;
-    justify-content:center;
-    gap:9px;
-    padding:9px 16px;
-    border:1px solid transparent;
-    border-radius:8px;
-    color:#aab7ca;
-    background:transparent;
-    text-align:center;
-    font:600 calc(12px * var(--font-scale)) "DM Sans",sans-serif;
-    cursor:pointer;
-  }
-  .desktop-workspace-nav button:hover:not(:disabled) { color:#fff; background:#1a2940; }
-  .desktop-workspace-nav button.active { border-color:#4a3b35; color:#f0b183; background:#d9773518; }
-  .desktop-workspace-nav button:disabled { opacity:.38; cursor:not-allowed; }
-  .desktop-workspace-nav button svg { flex:0 0 auto; }
-  .desktop-workspace-placeholder {
-    min-height:560px;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:13px;
-    padding:40px;
-    color:#8998ad;
-    text-align:center;
-  }
-  .desktop-workspace-placeholder-icon {
-    width:58px;
-    height:58px;
-    display:grid;
-    place-items:center;
-    border:1px solid #3a465c;
-    border-radius:15px;
-    color:#e8a36e;
-    background:#d9773518;
-  }
-  .desktop-workspace-placeholder .eyebrow { margin:5px 0 -7px; }
-  .desktop-workspace-placeholder h2 { color:#e5eaf2; }
-  .desktop-workspace-placeholder p:last-child { max-width:460px; margin:0; color:#9ba9bd; font-size:calc(13px * var(--font-scale)); line-height:1.7; }
 }
-@media (max-width:680px) {
-  .desktop-workspace-nav { display:none !important; }
-  .desktop-workspace-placeholder { display:none !important; }
-}
+
 
 
 /* Shared file selection interaction across desktop and mobile. */
@@ -1511,14 +1417,10 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .workspace-tool-content > .bulk-edit-embedded,
   .workspace-tool-content > .workspace-rename-panel,
   .workspace-tool-content > .workspace-move-panel { display:flex; flex:1 1 auto; min-height:0; width:100%; position:static; inset:auto; padding:0; background:transparent; align-items:stretch; justify-content:stretch; }
-  .workspace-tool-content .workspace-embedded-modal { width:100%; max-width:none; max-height:none; height:100%; min-height:0; margin:0; box-shadow:none; }
-  .workspace-tool-content .workspace-move-panel > .workspace-embedded-modal { display:flex; flex-direction:column; overflow:hidden; }
   .workspace-tool-content .workspace-rename-content { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; overflow:hidden; border:1px solid #2d3b52; border-radius:10px; background:#101a2b; }
 
   .workspace-tool-content .workspace-rename-content > .modal-content { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
   .workspace-tool-content .auto-run-modal { overflow-y:auto; }
-  .workspace-tool-content .bulk-edit-modal { overflow:hidden; }
-  .workspace-tool-content .rename-modal { overflow:hidden; }
 }
 @media (max-width:680px) {
   .workspace-tool-content {
@@ -1545,18 +1447,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     align-items:stretch;
     justify-content:stretch;
   }
-  .workspace-tool-content .workspace-embedded-modal {
-    width:100%;
-    max-width:none;
-    max-height:none;
-    height:auto;
-    min-height:0;
-    margin:0;
-    box-shadow:none;
-  }
-  .workspace-tool-content .auto-run-modal,
-  .workspace-tool-content .bulk-edit-modal,
-  .workspace-tool-content .rename-modal {
+  .workspace-tool-content .auto-run-modal {
     overflow:visible;
   }
   .workspace-tool-content .auto-run-columns {
@@ -1894,32 +1785,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .activity-job.activity-result.success .activity-job-icon{color:#78d7a6}
 
 
-/* Shared responsive workspace navigation and generated More overflow. */
-.workspace-more-container { position:relative; display:flex; align-items:center; }
-.workspace-more-menu { position:absolute; z-index:75; top:calc(100% + 8px); right:0; min-width:190px; padding:6px; border:1px solid #394961; border-radius:9px; background:#172338; box-shadow:0 12px 32px #05091499; }
-.workspace-more-menu button { display:flex; width:100%; min-height:40px; flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; padding:8px 11px; border:0; border-radius:6px; color:#c3cede; background:transparent; font:600 calc(12px * var(--font-scale)) "DM Sans",sans-serif; text-align:left; white-space:nowrap; cursor:pointer; }
-.workspace-more-menu button:hover:not(:disabled), .workspace-more-menu button.active { color:#f0b183; background:#d9773518; }
-.workspace-more-menu button:disabled { opacity:.4; cursor:not-allowed; }
-.workspace-more-container > button.active { color:#f0b183; background:#d9773518; }
-@media (max-width:680px) {
-  .mobile-bottom-nav .workspace-more-container { min-width:0; justify-content:center; }
-  .mobile-bottom-nav .workspace-more-container > button { width:100%; }
-  .mobile-bottom-nav .workspace-more-menu { top:auto; right:4px; bottom:calc(100% + 8px); min-width:180px; }
-}
-
-/* Hidden sizing rail: the same button styles are measured before choosing overflow. */
-.workspace-nav-measure {
-  position:absolute; top:0; left:0; z-index:-1; display:flex!important;
-  width:max-content!important; height:auto!important; min-height:0!important;
-  align-items:center; justify-content:flex-start!important; gap:0!important;
-  padding:0!important; margin:0!important; border:0!important; border-radius:0!important;
-  background:transparent!important; box-shadow:none!important; overflow:visible!important;
-  visibility:hidden; pointer-events:none; white-space:nowrap;
-}
-.workspace-nav-measure.mobile-bottom-nav { grid-template-columns:none!important; }
-.workspace-nav-measure .workspace-more-container { flex:0 0 auto; }
-.workspace-nav-measure .workspace-more-container > button { width:auto; }
-.workspace-nav-measure.mobile-bottom-nav button { width:auto; min-width:0; flex:0 0 auto; padding:4px 6px; white-space:nowrap; }
 
 
 /* Compact the shared desktop workspace on short landscape screens. */
@@ -1931,19 +1796,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
   .workspace-topbar {
     margin-bottom:10px;
-  }
-
-  .desktop-workspace-nav {
-    min-height:44px;
-    margin-bottom:10px;
-    padding-top:4px;
-    padding-bottom:4px;
-  }
-
-  .desktop-workspace-nav button {
-    min-height:34px;
-    padding-top:6px;
-    padding-bottom:6px;
   }
 
   .workspace-columns {
