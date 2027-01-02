@@ -122,3 +122,29 @@
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat { overflow:visible; }
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat > .modal-content { overflow:visible; }
 }
+
+
+/* Redesigned Auto Run uses one full-width scroll surface on desktop. */
+@media (min-width:681px) {
+  .redesigned-app .workspace-auto-run-surface {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .redesigned-app .workspace-auto-run-surface > .auto-run-columns {
+    flex: 0 0 auto;
+    min-height: 360px;
+    overflow: visible;
+  }
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-column,
+  .redesigned-app .workspace-auto-run-surface .auto-run-activity-column {
+    min-height: auto;
+    overflow: visible;
+  }
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-content,
+  .redesigned-app .workspace-auto-run-surface .auto-run-log {
+    flex: 0 0 auto;
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
