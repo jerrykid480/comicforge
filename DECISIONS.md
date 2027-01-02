@@ -541,3 +541,8 @@ The initial isolation decision below was superseded by the owner-approved root-s
 ## Batch workspace layout and scroll ownership, 2027-01-02
 
 Use Edit as the outer layout template for Auto Run, Bulk Edit, and Rename. Keep the three regions in order: workspace action bar, information section, and main workspace content. The information section uses the orange label and an accessible information icon button that expands workspace-specific explanatory text. Standardize the outer structure, not scroll ownership. Preserve Auto Run's desktop `.workspace-auto-run-content` scroll region across both columns and its mobile metadata-panel scrolling with stacked, naturally expanding panes. Preserve Bulk Edit's independently scrollable field list beneath its tabs. Preserve Rename's independently scrollable filename preview on desktop; on mobile, let the preview expand and the metadata panel scroll. Keep each workspace's existing content, controls, and task behavior. Do not change file selection, navigation, APIs, metadata operations, or archive behavior. Move remains outside this three-workspace layout change and keeps its existing destination-list scrolling.
+
+
+## Batch workspace information section accessibility, 2027-01-02
+
+The expandable information section is a non-landmark container inside the named workspace region. Do not expose it as a second named region, because duplicate accessible region names make workspace landmark selectors ambiguous. Keep the information toggle a labelled button with `aria-expanded` and `aria-controls`.
