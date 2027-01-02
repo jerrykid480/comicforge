@@ -2813,6 +2813,7 @@ function AppContent() {
           <section className="workspace-rename-surface" role="region" aria-labelledby="rename-title">
             <WorkspaceInformationHeader
               title="BATCH COMIC RENAMER"
+              titleId="rename-title"
               description="Preview new filenames before applying changes. Existing files will never be overwritten."
               actions={<div className="rename-head-actions">
                 <button type="button" className="icon-button" aria-label="Open filename formatter" aria-haspopup="dialog" aria-expanded={renameFormatEditorOpen} aria-controls="rename-format-editor" onClick={() => setRenameFormatEditorOpen(true)}><Menu size={19} /></button>
