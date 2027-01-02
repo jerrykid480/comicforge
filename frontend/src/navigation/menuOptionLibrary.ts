@@ -1,17 +1,17 @@
 import {
-  Activity, ArrowRightLeft, ChevronLeft, Eraser, FileArchive, Home, MoreHorizontal,
+  Activity, ArrowRightLeft, ChevronLeft, Eraser, FileArchive, MoreHorizontal,
   Pencil, Play, RefreshCw, Save, Settings, Sparkles, Tag, Trash2, Undo2,
   type LucideIcon,
 } from "lucide-react";
 
 export type MenuOptionId =
-  | "home" | "edit" | "identify" | "tags" | "save" | "back"
+  | "edit" | "identify" | "tags" | "save" | "back"
   | "reject-changes" | "clear-all-tags" | "delete-xml"
   | "auto-run" | "bulk-edit" | "rename" | "move" | "start" | "refresh-preview"
   | "activity-center" | "settings" | "more";
 
 export type MenuActionId =
-  | "navigate-home" | "navigate-edit" | "start-identification"
+  | "navigate-edit" | "start-identification"
   | "open-edit-tags-context" | "save-active-metadata" | "navigate-back"
   | "reject-active-metadata-changes" | "clear-active-comicinfo-tags"
   | "delete-active-comicinfo-xml" | "start-auto-run" | "open-bulk-edit"
@@ -28,7 +28,6 @@ export type MenuOption = {
 };
 
 export const MENU_OPTION_LIBRARY: Readonly<Record<MenuOptionId, MenuOption>> = {
-  home: { id: "home", label: "Home", icon: Home, actionId: "navigate-home", description: "Return to the initial file-selection view.", overflowEligible: true },
   edit: { id: "edit", label: "Edit", icon: Pencil, actionId: "navigate-edit", description: "Open the Edit workspace for the active inspected comic.", overflowEligible: true },
   identify: { id: "identify", label: "Identify", icon: Sparkles, actionId: "start-identification", description: "Start ComicVine identification for the active comic.", overflowEligible: true },
   tags: { id: "tags", label: "Tags", icon: Tag, actionId: "open-edit-tags-context", description: "Open the nested Tags menu within Edit.", overflowEligible: true },
