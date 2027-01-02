@@ -200,7 +200,7 @@ test("Edit selects the first listed comic when multiple comics are selected", as
 test("Edit returns to a clean empty workspace when the file list is empty", async ({ page }) => {
   await launchApp(page);
   await startWorkspaceAction(page, "Auto Run");
-  const nav = page.locator(".redesigned-workspace-actions");
+  const nav = page.locator(".workspace-actions");
   await expect(await workspaceOptionLocator(page, "Edit")).toBeEnabled();
   await startWorkspaceAction(page, "Edit");
 
@@ -529,7 +529,7 @@ async function launchApp(page, options = {}) {
 }
 
 
-test("redesigned Auto Run is a direct workspace surface, not a modal", async ({ page }) => {
+test("primary Auto Run is a direct workspace surface, not a modal", async ({ page }) => {
   await openWorkspaceWithComic(page, "Auto Run");
   const surface = page.locator(".workspace-auto-run-surface");
   await expect(surface).toBeVisible();
@@ -541,7 +541,7 @@ test("redesigned Auto Run is a direct workspace surface, not a modal", async ({ 
   await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
 });
 
-test("redesigned Bulk Edit is a direct workspace surface, not a modal", async ({ page }) => {
+test("primary Bulk Edit is a direct workspace surface, not a modal", async ({ page }) => {
   await openWorkspaceWithComic(page, "Bulk Edit");
   const surface = page.locator(".workspace-bulk-edit-surface");
   await expect(surface).toBeVisible();
@@ -553,7 +553,7 @@ test("redesigned Bulk Edit is a direct workspace surface, not a modal", async ({
   await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
 });
 
-test("redesigned Rename is a direct workspace surface while its formatter remains a dialog", async ({ page }) => {
+test("primary Rename is a direct workspace surface while its formatter remains a dialog", async ({ page }) => {
   await openWorkspaceWithComic(page, "Rename");
   const surface = page.locator(".workspace-rename-surface");
   await expect(surface).toBeVisible();
@@ -799,7 +799,7 @@ test("mobile Edit-first navigation keeps Open files and Open dir actions visible
   await launchApp(page);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("button", { name: "Open file selection" })).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator(".redesigned-workspace-actions").getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
+  await expect(page.locator(".workspace-actions").getByRole("button", { name: "Back", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Open file selection" }).click();
   await expect(page.locator(".selected-files-heading h2")).toHaveText("Select File for Edit");
 
@@ -1555,7 +1555,7 @@ test("Identify opens inline beside the desktop file list and marks its menu opti
   await launchApp(page);
   await openComic(page);
 
-  const nav = page.locator(".redesigned-workspace-actions");
+  const nav = page.locator(".workspace-actions");
   await clickWorkspaceOption(page, "Identify");
 
   const workspace = page.locator(".identify-workspace");
@@ -1587,7 +1587,7 @@ test("mobile Identify opens in the workspace pane and can be closed back to Edit
   await launchApp(page);
   await openComic(page);
 
-  const nav = page.locator(".redesigned-workspace-actions");
+  const nav = page.locator(".workspace-actions");
   await clickWorkspaceOption(page, "Identify");
   const workspace = page.locator(".identify-workspace");
   await expect(workspace).toBeVisible();
@@ -2774,7 +2774,7 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page, { secondComic: true });
   await openComics(page, [comicPath, secondComicPath]);
-  const nav = page.locator(".redesigned-workspace-actions");
+  const nav = page.locator(".workspace-actions");
 
   await startMobileWorkspaceAction(page, "Auto Run");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
@@ -2804,7 +2804,7 @@ test("mobile Rename filename formatter opens in a modal", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
 
-  const nav = page.locator(".redesigned-workspace-actions");
+  const nav = page.locator(".workspace-actions");
   await startMobileWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
   await page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
@@ -2827,7 +2827,7 @@ test("mobile Move waits for file selection before opening its existing workspace
   await openComics(page, [comicPath, secondComicPath]);
   const handle = page.locator(".mobile-file-drawer-handle");
   const workspaceColumns = page.locator(".workspace-columns");
-  const nav = page.locator(".redesigned-workspace-actions");
+  const nav = page.locator(".workspace-actions");
   await startMobileWorkspaceAction(page, "Move");
   await expect(page.getByRole("heading", { name: "Select Files for Action" })).toBeVisible();
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
@@ -2924,10 +2924,10 @@ test("primary mobile Auto Run stacks its columns and scrolls from configuration 
   await touch.detach();
 });
 
-test("redesigned workspace adapts between desktop, mobile, and short landscape", async ({ page }) => {
+test("primary workspace adapts between desktop, mobile, and short landscape", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await launchApp(page);
-  await expect(page.locator("main.redesigned-app")).toBeVisible();
+  await expect(page.locator("main.app-shell")).toBeVisible();
   await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
   await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
@@ -2950,7 +2950,7 @@ test("redesigned workspace adapts between desktop, mobile, and short landscape",
   await expect(page.locator("#mobile-file-selection-drawer")).toBeVisible();
 });
 
-test("Android mobile rotation retains the redesigned file drawer and workspace", async ({ browser }) => {
+test("Android mobile rotation retains the primary file drawer and workspace", async ({ browser }) => {
   const context = await browser.newContext({
     baseURL: "http://127.0.0.1:4173",
     viewport: { width: 412, height: 915 },
@@ -2972,7 +2972,7 @@ test("Android mobile rotation retains the redesigned file drawer and workspace",
   try {
     await setOrientation(412, 915, "portraitPrimary", 0);
     await launchApp(page);
-    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.locator("main.app-shell")).toBeVisible();
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     await setOrientation(915, 412, "landscapePrimary", 90);
     await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
@@ -2986,7 +2986,7 @@ test("Android mobile rotation retains the redesigned file drawer and workspace",
   }
 });
 
-test("Android desktop-site zoom keeps the redesigned workspace sized to the layout viewport", async ({ browser }) => {
+test("Android desktop-site zoom keeps the primary workspace sized to the layout viewport", async ({ browser }) => {
   const context = await browser.newContext({
     baseURL: "http://127.0.0.1:4173",
     viewport: { width: 915, height: 412 },
