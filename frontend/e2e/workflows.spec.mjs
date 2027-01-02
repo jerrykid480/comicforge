@@ -3088,11 +3088,16 @@ test("redesigned mobile Auto Run scrolls from configuration content like Move", 
   }
   await expect(drawerHandle).toHaveAttribute("aria-label", "Open file selection");
 
-  const content = page.locator(".workspace-auto-run-surface > .auto-run-columns");
-  const config = page.locator(".workspace-auto-run-surface .auto-run-config-content");
+  const surface = page.locator(".workspace-auto-run-surface");
+  const content = surface.locator(":scope > .auto-run-columns");
+  const config = surface.locator(".auto-run-config-content");
+  await expect(surface).toBeVisible();
+  await expect(surface).toHaveCSS("height", "100%");
+  await expect(surface).toHaveCSS("overflow", "hidden");
   await expect(content).toBeVisible();
   await expect(content).toHaveCSS("overflow-y", "auto");
   await expect(config).toHaveCSS("overflow-y", "visible");
+  await config.evaluate((element) => { element.style.minHeight = "1200px"; });
   await expect.poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "auto");
 
