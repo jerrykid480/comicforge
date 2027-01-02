@@ -506,6 +506,6 @@ On desktop, the `/redesigned/` Auto Run content region owns vertical scrolling a
 
 ### Redesigned Activity Center ComicVine usage
 
-The experimental Activity Center receives a redesigned-only provider usage panel. Its status endpoint reports rolling-hour request counts from the persistent `comicvine_request_history` table, scoped to the configured API credential. The Volume bar uses the greater of the independent `search` and `volume` bucket counts; the Issue bar uses the greater of `issues` and `issue`. This displays the most constrained endpoint in each family without incorrectly summing separate quota buckets.
+The experimental Activity Center receives a redesigned-only provider usage panel. Its status endpoint reports the limiter's rolling-hour limits and request counts from the persistent `comicvine_request_history` table, scoped to the configured API credential. The Volume bar uses the greater of the independent `search` and `volume` bucket counts; the Issue bar uses the greater of `issues` and `issue`. This displays the most constrained endpoint in each family without incorrectly summing separate quota buckets.
 
 While Auto Run's ComicVine limiter has an active wait, the panel replaces both bars with a countdown derived from that wait. Non-Auto Run ComicVine requests do not trigger the paused display. The panel polls the status endpoint while the Activity Center is open and decrements the displayed timer locally between refreshes. The original `/` Activity Center remains unchanged.
