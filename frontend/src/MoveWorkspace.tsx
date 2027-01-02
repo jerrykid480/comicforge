@@ -254,7 +254,7 @@ export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, o
             <p className="eyebrow" id="move-title">FILE MANAGEMENT</p>
             <p className="modal-subtitle">Destinations are suggested from each comic's saved ComicInfo.xml Series value. Moving does not change metadata.</p>
           </div>
-          <button type="button" className="icon-button" aria-label="Close Move workspace" disabled={moveBusy} onClick={onClose}><X size={19} /></button>
+          {modal && <button type="button" className="icon-button" aria-label="Close Move workspace" disabled={moveBusy} onClick={onClose}><X size={19} /></button>}
         </header>
         {pendingCount > 0 ? (
           <div className="workspace-tool-empty"><FileArchive size={28} /><strong>Save pending changes first</strong><span>Move uses the saved Series value in ComicInfo.xml. Save or reject pending metadata changes before moving these comics.</span></div>
