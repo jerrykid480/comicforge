@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `bbdb9cf02b3055390cf1a28075c321b6bcd4422b` (2027-01-02).  
+**Current baseline:** `main` at `4b25faeec58d7a965e7501b778dc0a3f523cb46e` (2027-01-02).  
 **Purpose:** Describe the current implemented system. Source code and current CI are authoritative when implementation details change.
 
 ## 1. System overview
@@ -501,4 +501,4 @@ Manual Edit changes and accepted Auto Run Dry Run proposals update the same per-
 
 ### Redesigned Auto Run scrolling
 
-The `/redesigned/` Auto Run content region owns desktop vertical scrolling across its full width. The configuration and activity columns expand with their content, while the containing `.workspace-auto-run-content` scrolls. The wrapper class is only applied to Auto Run; the production `/` modal and other workspaces retain their existing scroll behavior.
+On desktop, the `/redesigned/` Auto Run content region owns vertical scrolling across its full width. The configuration and activity columns expand with their content, while the containing `.workspace-auto-run-content` scrolls. On mobile, the `.workspace-auto-run-panel` owns vertical scrolling; `.auto-run-config-content` expands naturally instead of creating a nested scroll region that traps touch gestures. The activity log retains its own scroll behavior. These rules are scoped to redesigned Auto Run; the production `/` modal and other workspaces retain their existing scroll behavior.
