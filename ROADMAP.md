@@ -31,6 +31,7 @@ All listed work is merged. PR #579 delivered the isolated redesign; PR #580 comp
 ## Current approved implementation
 
 - **Redesigned batch workspace surfaces:** Render Auto Run, Bulk Edit, Rename, and Move directly in the active workspace without an outer modal card or workspace close X. Keep their content scrollable within the workspace and retain task-specific formatter, folder-picker, and confirmation dialogs. Preserve the normal `/` presentation for Auto Run, Bulk Edit, and Rename.
+- **Auto Run scroll usability:** PR #595 proposes the full-width desktop Auto Run content region as its scroll container, so wheel scrolling works from the center of the workspace instead of requiring pointer placement over a nested pane. Keep the change scoped to redesigned Auto Run.
 
 - **Isolated interface redesign:** Add `/redesigned/` as a separate presentation over the existing React workspace state and backend operations. Keep the default `/` interface unchanged. Preserve directory-based file opening and file-list selection behavior. Only actual top-level workspaces belong in the hamburger menu, with no Home destination or Home workspace; workflow actions belong in the active workspace. Pages remains accessible from Edit only. The hamburger uses a full-height side drawer with Settings pinned in its footer. Short landscape viewports stay in narrow mode on `/redesigned/`; the production `/` breakpoint remains unchanged.
 

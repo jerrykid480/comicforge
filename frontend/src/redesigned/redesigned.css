@@ -122,3 +122,44 @@
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat { overflow:visible; }
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat > .modal-content { overflow:visible; }
 }
+
+
+/* The redesigned Auto Run content region owns scrolling across both columns. */
+@media (min-width:681px) {
+  .redesigned-app .workspace-auto-run-panel {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .redesigned-app .workspace-auto-run-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .redesigned-app .workspace-auto-run-surface {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+  .redesigned-app .workspace-auto-run-surface > .auto-run-columns {
+    flex: 0 0 auto;
+    min-height: 360px;
+    overflow: visible;
+  }
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-column,
+  .redesigned-app .workspace-auto-run-surface .auto-run-activity-column {
+    min-height: auto;
+    overflow: visible;
+  }
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-content,
+  .redesigned-app .workspace-auto-run-surface .auto-run-log {
+    flex: 0 0 auto;
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}

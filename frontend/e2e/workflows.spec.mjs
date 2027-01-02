@@ -3056,3 +3056,23 @@ test("Android desktop-site zoom keeps the workspace sized to the layout viewport
     await context.close();
   }
 });
+
+
+test("redesigned desktop Auto Run scrolls from the middle of the workspace", async ({ page }) => {
+  await openRedesignedWorkspaceWithComic(page, "Auto Run");
+  await page.setViewportSize({ width: 1440, height: 600 });
+  const content = page.locator(".workspace-auto-run-content");
+  const surface = page.locator(".workspace-auto-run-surface");
+  const columns = surface.locator(".auto-run-columns");
+  await expect(surface).toBeVisible();
+  await columns.evaluate((element) => { element.style.minHeight = "1200px"; });
+  await expect(content).toHaveCSS("overflow-y", "auto");
+  await expect.poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  const box = await surface.boundingBox();
+  if (!box) throw new Error("Auto Run workspace surface is not laid out");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 500);
+  await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect(surface).toHaveCSS("overflow", "visible");
+  await expect(columns).toHaveCSS("overflow", "visible");
+});
