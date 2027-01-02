@@ -1884,16 +1884,14 @@ function AppContent() {
     );
   }
 
-  const renderWorkspaceNavigation = (options: readonly MenuOption[] = MAIN_WORKSPACE_MENU_OPTIONS) => {
+  const renderWorkspaceActions = (options: readonly MenuOption[]) => {
     const renderOption = (option: MenuOption) => {
       const Icon = option.icon;
-      const isActive = option.id === "edit"
-        ? mobileNavActive === "edit" && desktopSection === "edit"
-        : option.id === "identify"
-          ? identifyOpen
-          : option.id === "tags"
-            ? editTagsMenuOpen
-            : desktopSection === option.id;
+      const isActive = option.id === "identify"
+        ? identifyOpen
+        : option.id === "tags"
+          ? editTagsMenuOpen
+          : desktopSection === option.id;
       const startDisabled = desktopSection === "rename"
         ? renameBusy || !renamePreview.some((item) => item.ok && !item.unchanged) || renamePreview.some((item) => !item.ok)
         : workspaceStartDisabled;
@@ -1913,7 +1911,6 @@ function AppContent() {
       />;
       return <button key={option.id} type="button"
         data-workspace-option={option.id}
-        data-workspace-visible-option={option.id}
         className={isActive ? "active" : ""}
         aria-current={isActive ? "page" : undefined}
         disabled={disabled}
@@ -1939,9 +1936,9 @@ function AppContent() {
     </>
   );
 
-  const renderContextualWorkspaceNavigation = () => editTagsMenuOpen
+  const renderContextualWorkspaceActions = () => editTagsMenuOpen
     ? renderEditTagsActionButtons()
-    : renderWorkspaceNavigation(activeWorkspaceMenuOptions);
+    : renderWorkspaceActions(activeWorkspaceMenuOptions);
 
   // Keep the browser/device Back button inside the mobile workspace.
   // A history entry acts as a lightweight navigation boundary, while the
@@ -2368,7 +2365,7 @@ function AppContent() {
           <section className={"metadata-panel" + (desktopSection === "auto-run" ? " workspace-auto-run-panel" : "") + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
             {!(desktopSection === "edit" && mobileNavActive === "main") && (
               <RedesignedWorkspaceActions>
-                {renderContextualWorkspaceNavigation()}
+                {renderContextualWorkspaceActions()}
               </RedesignedWorkspaceActions>
             )}
             {desktopSection === "edit" ? identifyOpen ? (
