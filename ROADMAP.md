@@ -30,7 +30,7 @@ All listed work is merged. PR #601 completed the migration cleanup and passed po
 
 ## Current approved implementation
 
-- PR #602: align Auto Run, Bulk Edit, and Rename information sections with Edit's heading treatment. Main workspace content remains unchanged.
+- PR #602: use Edit's three-section layout and metadata-panel scroll ownership for Auto Run, Bulk Edit, and Rename on desktop and mobile. Preserve each workspace's existing main content and task-specific controls.
 
 ## Optional engineering research
 
@@ -52,4 +52,4 @@ These are research recommendations from [CODE_REVIEW.md](CODE_REVIEW.md), not co
 
 ## PR #602 scope clarification
 
-The batch workspace information section follows Edit's orange eyebrow heading treatment and exposes explanatory copy only when its information button is activated. This applies to Auto Run, Bulk Edit, and Rename. The action bar remains above the information section, and each main workspace remains as implemented.
+The batch workspace action bar, information section, and main content follow the same outer layout and scroll model as Edit. The metadata panel owns vertical scrolling on desktop and mobile, and duplicate nested scroll containers are removed. Auto Run, Bulk Edit, and Rename retain their existing workspace-specific content, controls, and operation behavior. Move remains unchanged.
