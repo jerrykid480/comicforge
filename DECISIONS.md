@@ -494,42 +494,45 @@ Auto Run returns a complete proposed writer payload, which includes the structur
 **Implementation:** PR #578.
 
 
-## Experimental isolated workspace redesign, 2027-01-01
+## Superseded: Isolated workspace redesign, 2027-01-01
 
-- Keep the current production interface at `/` unchanged and available as the default.
-- Serve the experimental interface at `/redesigned/` using the existing React application state, workspace handlers, and backend APIs. Do not duplicate or fork file browsing, archive editing, ComicVine, Auto Run, Bulk Edit, Rename, Move, or Pages workflows.
-- Keep new presentation styles under `frontend/src/redesigned/` and scope them to the redesigned root class. The route integration in the existing app and FastAPI static serving must remain small and removable.
-- Use the hamburger menu for top-level workspaces only. Put the active workflow's actions inside that workspace. Pages is not a top-level workspace and remains opened from Edit.
+The initial isolation decision below was superseded by the owner-approved root-site promotion decision dated 2027-01-02. Its product constraints remain active, but keeping a separate default interface is no longer required.
+
+- The redesign reuses the existing React application state, workspace handlers, and backend APIs. Do not duplicate or fork file browsing, archive editing, ComicVine, Auto Run, Bulk Edit, Rename, Move, or Pages workflows.
 - The file list is a directory-based selection/opening surface, not a media library. Preserve existing file opening, selection, keyboard navigation, paging, and mobile drawer behavior. Do not add a search/filter to the file list.
-- On wide screens keep the file list beside the active workspace. On narrow screens retain the slide-in file drawer. The hamburger navigation and file drawer are separate controls.
-- This is an experimental presentation, not a new product workflow. Do not change backend APIs, persistence, archive operations, or domain rules for visual parity.
-- If the experiment is rejected, remove `frontend/src/redesigned/`, its route-specific integration, tests, and this documentation record. The default `/` interface must remain functional.
+- The hamburger menu is for top-level workspaces. Workflow actions belong inside the active workspace. Pages remains opened from Edit.
+- Do not change backend APIs, persistence, archive operations, or domain rules for visual parity.
 
+## Primary workspace navigation drawer, 2027-01-01
 
-## Redesigned navigation drawer, 2027-01-01
+- Place Settings inside the hamburger navigation, not as a separate header button.
+- The hamburger opens a fixed side drawer sized to the viewport height, with a full-screen backdrop. Render the overlay through a portal attached to `document.body` so transformed or constrained app containers cannot limit its fixed-position dimensions.
+- Keep the workspace list independently scrollable and pin Settings in the drawer footer. Close the drawer after selecting a destination, on backdrop click, or on Escape.
+- Keep the hamburger navigation drawer separate from the file-selection drawer.
 
-- In the experimental `/redesigned/` interface, place Settings inside the hamburger navigation, not as a separate header button. Keep the existing production interface Settings button unchanged.
-- The hamburger opens a fixed side drawer sized to the viewport height, with a full-screen backdrop. Render the overlay through a portal attached to `document.body` so transformed or constrained app containers cannot limit its fixed-position dimensions. Do not use a small popover anchored to the header because it can be clipped or extend beyond the visible area on narrow screens.
-- Keep the workspace list independently scrollable and pin Settings in the drawer footer so it remains available even when the list needs scrolling. Close the drawer after selecting a destination, on backdrop click, or on Escape.
+## Primary short-landscape breakpoint, 2027-01-01
 
+- Use the desktop side-by-side file-list layout only when the viewport is at least 681 CSS pixels wide and more than 500 CSS pixels tall. Short landscape viewports, including modern phones in landscape, remain in narrow mode with the file list in its existing slide-out drawer.
+- Apply this breakpoint consistently at the root application URL. Keep the hamburger navigation drawer separate from the file-selection drawer.
 
-## Redesigned short landscape breakpoint, 2027-01-01
+## Primary batch workspace surfaces, 2027-01-01
 
-- In `/redesigned/` only, use the desktop side-by-side file-list layout when the viewport is at least 681 CSS pixels wide and more than 500 CSS pixels tall. Short landscape viewports, including modern phones in landscape, remain in narrow mode with the file list in its existing slide-out drawer.
-- Keep the production `/` responsive breakpoint unchanged. Keep the hamburger navigation drawer separate from the file-selection drawer.
-
-
-## Redesigned batch workspaces are direct surfaces, 2027-01-01
-
-- On `/redesigned/`, Auto Run, Bulk Edit, Rename, and Move render directly inside the active workspace, not inside an outer modal/detail card. Do not show a workspace-closing X; workspace navigation remains the way to leave the tool.
+- Auto Run, Bulk Edit, Rename, and Move render directly inside the active workspace, not inside an outer modal/detail card. Do not show a workspace-closing X; workspace navigation is the way to leave the tool.
 - Preserve task-specific dialogs that are part of the workflow, including the Rename filename formatter, Move destination folder picker, and confirmation prompts.
-- Keep the existing `/` presentation for Auto Run, Bulk Edit, and Rename unchanged. Reuse the same application state, handlers, and backend operations; this is a presentation-only change.
+- Reuse the same application state, handlers, and backend operations. This is a presentation-only change.
 
+## Primary Activity Center ComicVine usage, 2027-01-02
 
-## Redesigned Activity Center ComicVine usage, 2027-01-02
-
-- Show the ComicVine request budget only in the experimental `/redesigned/` Activity Center. Do not change the production `/` Activity Center.
+- Show the ComicVine request budget in the primary Activity Center at the root URL.
 - In normal operation, show separate rolling-hour progress bars for Volume and Issue requests, each against the 200-request hourly limit.
 - The ComicVine limiter uses independent endpoint buckets. Group volume-search and volume-detail buckets under Volume, and issue-search and issue-detail buckets under Issue. Each bar represents the highest-used bucket in its family, not a sum of independent quotas.
 - When Auto Run is actively waiting on the limiter, replace both bars with a live countdown timer. Other ComicVine operations must not trigger this paused display. The paused presentation contains only the timer, without resource names, request counts, or explanatory waiting text.
 - Read counts and wait state from the existing persistent rate limiter. Never estimate usage from process-lifetime metrics.
+
+## Primary workspace is the root application, 2027-01-02
+
+- The completed redesigned workspace is the sole supported frontend presentation and is served directly at `/`. Do not retain a second legacy workspace navigation or layout.
+- Redirect both `/redesigned` and `/redesigned/` to `/` for existing bookmarks.
+- Remove the old desktop and bottom navigation, responsive More/overflow menu, header Settings button, path-dependent presentation branches, and modal presentation variants that are no longer used.
+- Preserve shared application state, file selection and directory browsing, workspace actions, task-specific dialogs, backend APIs, archive operations, and all persisted data. No database migration or domain workflow change is authorized by this presentation promotion.
+- Keep the file list as a mapped-directory selection/opening surface. Do not add library search or filtering.
