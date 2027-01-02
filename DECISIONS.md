@@ -538,6 +538,6 @@ The initial isolation decision below was superseded by the owner-approved root-s
 - Keep the file list as a mapped-directory selection/opening surface. Do not add library search or filtering.
 
 
-## Batch workspace information presentation
+## Batch workspace layout and scroll ownership, 2027-01-02
 
-Use Edit's heading treatment as the template for the information section in Auto Run, Bulk Edit, and Rename. Keep the workspace action bar above it, show the orange section label by default, and place explanatory text behind an accessible information icon button. Do not restructure or restyle the main workspace content as part of this presentation change.
+Use Edit's metadata panel as the outer layout and scroll template for Auto Run, Bulk Edit, and Rename. Keep the three regions in order: workspace action bar, information section, and main workspace content. The action bar remains at the top; the information section uses the orange label and an accessible information icon button that expands the workspace-specific explanatory text. The metadata panel is the single vertical scroll owner on desktop and mobile. Remove nested scrolling from the batch workspace content where it duplicates that outer scroll. Preserve each main workspace's existing content, controls, and task behavior. Auto Run retains its two-column desktop layout and stacked narrow layout. Do not change file selection, navigation, APIs, metadata operations, or archive behavior. Move remains outside this three-workspace layout change and keeps its existing destination-list scrolling.
