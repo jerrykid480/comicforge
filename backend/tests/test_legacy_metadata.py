@@ -134,7 +134,7 @@ def test_dry_run_previews_legacy_migration_without_modifying_archive(tmp_path: P
     assert path.read_bytes() == original
 
 
-def test_migration_reports_all_sources_and_retains_metroninfo_while_removing_other_formats(tmp_path: Path) -> None:
+def test_migration_reports_all_sources_and_removes_all_legacy_formats(tmp_path: Path) -> None:
     path = tmp_path / "sample.cbz"
     comicbookinfo = json.dumps({
         "ComicBookInfo/1.0": {"series": "Batman", "issue": 2}
@@ -150,13 +150,13 @@ def test_migration_reports_all_sources_and_retains_metroninfo_while_removing_oth
 
     assert result["migrated"] is True
     assert result["source_formats"] == ["ComicBookInfo", "MetronInfo", "CoMet", "ACBF"]
-    assert set(result["removed_formats"]) == {"ComicBookInfo", "acbf", "comet"}
+    assert set(result["removed_formats"]) == {"ComicBookInfo", "acbf", "comet", "metroninfo"}
     with zipfile.ZipFile(path) as archive:
         names = [name.casefold() for name in archive.namelist()]
         assert "comicinfo.xml" in names
         assert "comet.xml" not in names
         assert "sample.acbf" not in names
-        assert "metroninfo.xml" in names
+        assert "metroninfo.xml" not in names
         assert archive.comment == b""
         xml = archive.read("ComicInfo.xml")
         assert b"<Series>Batman</Series>" in xml
@@ -201,7 +201,7 @@ def test_migration_preserves_existing_official_series_and_page_metadata(tmp_path
     assert metadata["pages"] == [{"image": 0, "type": "FrontCover", "double_page": False, "image_size": 1234, "image_width": -1, "image_height": -1}]
 
 
-def test_migration_retains_metroninfo_after_import(tmp_path: Path) -> None:
+def test_migration_removes_metroninfo_after_successful_import(tmp_path: Path) -> None:
     path = tmp_path / "metron.cbz"
     metron_xml = b"""<MetronInfo><Series><Name>Batman</Name></Series>
       <Number>12</Number><Summary>Imported summary.</Summary></MetronInfo>"""
@@ -214,11 +214,13 @@ def test_migration_retains_metroninfo_after_import(tmp_path: Path) -> None:
 
     assert result["migrated"] is True
     assert result["source_formats"] == ["MetronInfo"]
-    assert "metroninfo" not in result["removed_formats"]
+    assert "metroninfo" in result["removed_formats"]
     with zipfile.ZipFile(path) as archive:
-        assert archive.read("MetronInfo.xml") == metron_xml
-        assert b"<Series>Batman</Series>" in archive.read("ComicInfo.xml")
-        assert b"<Summary>Imported summary.</Summary>" in archive.read("ComicInfo.xml")
+        names = [name.casefold() for name in archive.namelist()]
+        assert "metroninfo.xml" not in names
+        comicinfo = archive.read("ComicInfo.xml")
+        assert b"<Series>Batman</Series>" in comicinfo
+        assert b"<Summary>Imported summary.</Summary>" in comicinfo
 
 
 def test_migration_streams_retained_members_without_reading_them_whole(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
