@@ -532,7 +532,7 @@ The initial isolation decision below was superseded by the owner-approved root-s
 ## Primary workspace is the root application, 2027-01-02
 
 - The completed redesigned workspace is the sole supported frontend presentation and is served directly at `/`. Do not retain a second legacy workspace navigation or layout.
-- Redirect both `/redesigned` and `/redesigned/` to `/` for existing bookmarks.
+- Do not retain a compatibility redirect for `/redesigned` or `/redesigned/`. PR #600 removed the legacy route entirely; requests to the former path return 404. The root `/` is the sole application entry point.
 - Remove the old desktop and bottom navigation, responsive More/overflow menu, header Settings button, path-dependent presentation branches, and modal presentation variants that are no longer used.
 - Preserve shared application state, file selection and directory browsing, workspace actions, task-specific dialogs, backend APIs, archive operations, and all persisted data. No database migration or domain workflow change is authorized by this presentation promotion.
 - Keep the file list as a mapped-directory selection/opening surface. Do not add library search or filtering.
