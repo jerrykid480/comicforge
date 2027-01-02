@@ -128,7 +128,7 @@ async function hasWorkspaceOption(page, label) {
     const wasOpen = await drawer.isVisible();
     if (!wasOpen) await page.getByRole("button", { name: "Open menu" }).click();
     const exists = (await drawer.getByRole("menuitem", { name: label, exact: true }).count()) > 0;
-    if (!wasOpen) await page.getByRole("button", { name: "Open menu" }).click();
+    if (!wasOpen) await drawer.getByRole("button", { name: "Close workspace navigation" }).click();
     return exists;
   }
   const nav = workspaceNavigation(page);
