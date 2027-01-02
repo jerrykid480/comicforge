@@ -39,7 +39,7 @@ type Props = {
   onRefreshAvailabilityChange?: (disabled: boolean) => void;
 };
 
-export default function MoveWorkspace({ paths, pendingCount, onClose, onMoved, onOperationBusyChange, startRequest = 0, refreshRequest = 0, onStartAvailabilityChange, onRefreshAvailabilityChange }: Props) {
+export default function MoveWorkspace({ paths, pendingCount, onMoved, onOperationBusyChange, startRequest = 0, refreshRequest = 0, onStartAvailabilityChange, onRefreshAvailabilityChange }: Props) {
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const [rows, setRows] = useState<MoveRow[]>([]);
   const [completedRows, setCompletedRows] = useState<CompletedMoveRow[]>([]);
