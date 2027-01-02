@@ -13,6 +13,7 @@ test.describe("isolated redesigned workspace", () => {
     const menu = drawer.getByRole("menu", { name: "Workspaces" });
     await expect(drawer).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Edit", exact: true })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Home", exact: true })).toHaveCount(0);
     await expect(menu.getByRole("menuitem", { name: "Auto Run" })).toBeVisible();
     await expect(menu.getByRole("menuitem", { name: "Pages" })).toHaveCount(0);
     await expect(drawer.getByRole("menuitem", { name: "Settings" })).toBeVisible();
