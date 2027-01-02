@@ -23,7 +23,7 @@ function Count({label,value,tone,status,active=false,onClick,disabled=false}:{la
  if(!onClick)return <div className={`activity-count ${tone??""}`}><strong>{value}</strong>{labelNode}</div>;
  return <button type="button" className={`activity-count activity-count-filter ${tone??""}`} onClick={onClick} aria-pressed={active} aria-label={`Filter Auto Run history by ${label} (${value})`} disabled={disabled}><strong>{value}</strong>{labelNode}</button>;
 }
-export default function ActivityCenter({redesigned=false}:{redesigned?:boolean}){
+export default function ActivityCenter(){
  const {activities,dismissActivity,clearCompleted,refreshActivities}=useActivity();
  const [open,setOpen]=useState(false);
  const [expandedJob,setExpandedJob]=useState<string|null>(null);
@@ -176,7 +176,7 @@ export default function ActivityCenter({redesigned=false}:{redesigned?:boolean})
   <section className="detail-modal activity-modal" role="dialog" aria-modal="true" aria-labelledby="activity-center-title">
    <header className="modal-header"><div><p className="eyebrow">COMICFORGE</p><h2 id="activity-center-title">Activity Center</h2><p className="modal-subtitle">A clear view of current work, recent results, and Auto Run history.</p></div><button className="icon-button" aria-label="Close Activity Center" onClick={()=>setOpen(false)}><X size={19}/></button></header>
    <div className="activity-list">
-    <ComicVineUsage open={open} redesigned={redesigned}/>
+    <ComicVineUsage open={open}/>
     {active.length>0&&<><div className="activity-history-heading"><strong>Active operations</strong><span>{active.length} operations</span></div>{active.map(a=><article className="activity-item" key={a.id}>
      <div className="activity-item-heading"><span className="activity-running-icon"><Clock3 size={16}/></span><div><strong>{a.title}</strong>{a.message&&<p>{a.message}</p>}<small>Running for {formatDuration(a.startedAt,Date.now())}</small></div><b>Running</b></div>
      {a.progress!==null&&<><div className="activity-progress-meta"><span>Progress</span><strong>{Math.round(a.progress)}%</strong></div><div className="activity-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.progress}><span style={{width:a.progress+"%"}}/></div></>}
