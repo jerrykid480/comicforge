@@ -341,6 +341,7 @@ export default function AutoRunModal({ open, files, onRestoreFiles, onStatusChan
       <section className="workspace-auto-run-surface auto-run-modal" role="region" aria-labelledby="auto-run-title">
         <WorkspaceInformationHeader
           title="BATCH IDENTIFY"
+          titleId="auto-run-title"
           description={isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}
         />
         <div className="auto-run-columns">
