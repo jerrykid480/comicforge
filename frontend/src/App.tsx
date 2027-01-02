@@ -168,14 +168,14 @@ function InspectionActivityIndicator({ directory = false }: { directory?: boolea
 }
 
 function AppContent() {
-  const [redesignedMenuOpen, setRedesignedMenuOpen] = useState(false);
+  const [workspaceMenuOpen, setRedesignedMenuOpen] = useState(false);
   const { contract: applicationContract } = useAppContract();
   const { contract: metadataFieldContract } = useMetadataFieldContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
   const { startActivity, updateActivity, finishActivity } = useActivity();
   const isDesktopViewport = () => {
     if (!window.matchMedia("(min-width: 681px)").matches) return false;
-    // The redesigned layout stays in its narrow, drawer-based mode on short landscape screens such as phones.
+    // The primary layout stays in its narrow, drawer-based mode on short landscape screens such as phones.
     return window.matchMedia("(min-height: 501px)").matches;
   };
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && isDesktopViewport());
@@ -2093,7 +2093,7 @@ function AppContent() {
   }, []);
 
   return (
-    <main className={"app-shell app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (desktopSection !== "edit" ? " bulk-selection-mode" : "")}>
+    <main className={"app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (desktopSection !== "edit" ? " bulk-selection-mode" : "")}>
       {repairPrompt.length > 0 && (
         <ConfirmDialog
           title="Embedded metadata needs updating"
@@ -2273,7 +2273,7 @@ function AppContent() {
         <header className="topbar workspace-topbar">
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
           <WorkspaceMenu
-            open={redesignedMenuOpen}
+            open={workspaceMenuOpen}
             onOpenChange={setRedesignedMenuOpen}
             options={MAIN_WORKSPACE_MENU_OPTIONS}
             settingsOption={MENU_OPTION_LIBRARY.settings}
