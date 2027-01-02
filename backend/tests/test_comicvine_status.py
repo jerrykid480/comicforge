@@ -73,8 +73,12 @@ def test_comicvine_status_exposes_request_budget_without_credentials(monkeypatch
     monkeypatch.setenv("COMIC_VINE_API_KEY", "never-return-this-key")
     monkeypatch.setattr(identification_engine, "comicvine_usage", lambda: {"requests": 4})
     monkeypatch.setattr(
-        identification_engine, "comicvine_request_usage",
-        lambda: {"search": 7, "issues": 3},
+        identification_engine, "comicvine_request_budget",
+        lambda: {
+            "hourly_limit": 200,
+            "window_seconds": 3600,
+            "by_resource": {"search": 7, "issues": 3},
+        },
     )
     monkeypatch.setattr(
         identification_engine, "comicvine_rate_limit_status",
