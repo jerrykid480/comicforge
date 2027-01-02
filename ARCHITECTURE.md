@@ -514,3 +514,8 @@ While Auto Run's ComicVine limiter has an active wait, the panel replaces both b
 ## Batch workspace heading spacing
 
 Auto Run, Bulk Edit, and Rename share the `.workspace-tool-header`; Move uses `.workspace-move-header`. Both headers sit at the top of their direct workspace surface, unlike Edit's padded `.column-heading`. Keep a 4px top inset on the batch headers inside `.workspace-tool-content` so their eyebrow labels are not clipped at the top edge. This is presentation-only and must not change workspace height ownership, scrolling, or the Edit heading. PR #602 adds desktop and mobile browser regression coverage for the inset.
+
+
+## Shared batch workspace information section
+
+Auto Run, Bulk Edit, and Rename retain their own main workspace content and use the shared `WorkspaceInformationHeader` immediately below the workspace action bar. The section follows Edit's heading treatment: an orange eyebrow label, consistent inset and divider, and an information icon that reveals the section's explanatory text on demand. Workspace-specific instructions stay hidden until requested. The main work areas, their controls, and their scrolling behavior remain independent.
