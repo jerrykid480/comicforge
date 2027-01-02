@@ -3090,10 +3090,18 @@ test("redesigned mobile Auto Run scrolls when swiping over configuration content
   await expect.poll(() => panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "auto");
 
-  const box = await config.boundingBox();
-  if (!box) throw new Error("Auto Run configuration content is not laid out");
-  const x = box.x + box.width / 2;
-  const y = Math.max(box.y + 24, Math.min(box.y + box.height / 2, 700));
+  await panel.evaluate((element) => { element.scrollTop = 0; });
+  const point = await config.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = Math.max(rect.top + 24, Math.min(rect.bottom - 24, window.innerHeight - 120));
+    const target = document.elementFromPoint(x, y);
+    return { x, y, insideConfig: Boolean(target?.closest(".auto-run-config-content")) };
+  });
+  expect(point.y).toBeGreaterThan(0);
+  expect(point.y).toBeLessThan(844);
+  expect(point.insideConfig).toBe(true);
+  const { x, y } = point;
   const touch = await page.context().newCDPSession(page);
   await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
   await touch.send("Input.dispatchTouchEvent", {
