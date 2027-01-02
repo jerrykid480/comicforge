@@ -117,6 +117,26 @@ test.describe("primary ComicForge workspace", () => {
     await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
   });
 
+  test("uses Edit's metadata panel as the shared scroll owner in batch workspaces", async ({ page }) => {
+    for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }, { width: 915, height: 412 }]) {
+      await page.setViewportSize(viewport);
+      for (const workspaceName of ["Auto Run", "Bulk Edit", "Rename"]) {
+        await page.goto("/");
+        await page.getByRole("button", { name: "Open menu" }).click();
+        const drawer = page.getByRole("dialog", { name: "Navigation" });
+        await drawer.getByRole("menuitem", { name: workspaceName, exact: true }).click();
+
+        const panel = page.locator(".metadata-panel.workspace-tool-panel");
+        await expect(panel).toBeVisible();
+        await expect(panel).toHaveCSS("display", "flex");
+        await expect(panel).toHaveCSS("flex-direction", "column");
+        await expect(panel).toHaveCSS("overflow-y", "auto");
+        await expect(panel.locator(":scope > .workspace-actions")).toBeVisible();
+        await expect(panel.locator(".workspace-tool-content")).toHaveCSS("overflow-y", "visible");
+      }
+    }
+  });
+
   test("uses the primary narrow layout on short landscape viewports at the root URL", async ({ page }) => {
     await page.setViewportSize({ width: 915, height: 412 });
     await page.goto("/");
