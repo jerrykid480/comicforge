@@ -1208,16 +1208,12 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
   .metadata-page-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
   .metadata-page-row > strong { grid-column:1 / -1; }
   .mobile-files-footer { display:none!important; }
-.mobile-bottom-nav button { display:flex; min-width:0; min-height:48px; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:4px 6px; border:0; border-radius:8px; color:#91a0b5; background:transparent; font:600 calc(10px * var(--font-scale)) "DM Sans",sans-serif; white-space:nowrap; cursor:pointer; }
-.mobile-bottom-nav .comicvine-search-preference-popover { top:auto; bottom:100%; }
-.mobile-bottom-nav button:disabled { opacity:.35; cursor:not-allowed; }
 }
 @media (max-width:380px) {
   .cover-column { grid-template-columns:minmax(96px,.65fr) minmax(0,1fr); gap:7px 9px; }
   .cover-inspection-details > div { align-items:flex-start; flex-direction:column; gap:2px; }
   .cover-inspection-details strong { text-align:left; }
 }
-@media (min-width:681px) { .mobile-bottom-nav { display:none!important; } }
 
 
 /* Direct workspace actions switch the file list into multi-selection mode. */
@@ -1364,9 +1360,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
 
 
-@media (max-width:680px) {
-.mobile-bottom-nav.tags-open { grid-template-columns:repeat(4,minmax(0,1fr)); }
-}
+
 
 
 
@@ -1399,35 +1393,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     grid-template-columns:minmax(240px, 1fr) minmax(0, 3fr);
     gap:14px;
   }
-.desktop-workspace-nav button {
-    display:flex;
-    min-width:116px;
-    min-height:40px;
-    align-items:center;
-    justify-content:center;
-    gap:9px;
-    padding:9px 16px;
-    border:1px solid transparent;
-    border-radius:8px;
-    color:#aab7ca;
-    background:transparent;
-    text-align:center;
-    font:600 calc(12px * var(--font-scale)) "DM Sans",sans-serif;
-    cursor:pointer;
-  }
-.desktop-workspace-nav button.active { border-color:#4a3b35; color:#f0b183; background:#d9773518; }
-.desktop-workspace-nav button svg { flex:0 0 auto; }
-.desktop-workspace-placeholder-icon {
-    width:58px;
-    height:58px;
-    display:grid;
-    place-items:center;
-    border:1px solid #3a465c;
-    border-radius:15px;
-    color:#e8a36e;
-    background:#d9773518;
-  }
-.desktop-workspace-placeholder h2 { color:#e5eaf2; }
 }
 
 
@@ -1845,9 +1810,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 .activity-job.activity-result.success .activity-job-icon{color:#78d7a6}
 
 
-@media (max-width:680px) {
-.mobile-bottom-nav .workspace-more-container > button { width:100%; }
-}
+
 
 /* Compact the shared desktop workspace on short landscape screens. */
 @media (min-width:681px) and (max-height:600px) {
@@ -1858,11 +1821,6 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 
   .workspace-topbar {
     margin-bottom:10px;
-  }
-.desktop-workspace-nav button {
-    min-height:34px;
-    padding-top:6px;
-    padding-bottom:6px;
   }
 
   .workspace-columns {
