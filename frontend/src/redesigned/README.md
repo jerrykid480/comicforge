@@ -8,7 +8,7 @@ The experimental layout is served at `/redesigned/`. The normal `/` route remain
 - The existing `AppContent` continues to own application state and dispatches the same workspace actions as the production interface.
 - Auto Run, Bulk Edit, Rename, and Move render as direct workspace surfaces, not nested modal cards. Their separate formatter, folder-picker, and confirmation dialogs remain dialogs.
 - On desktop, the redesigned Auto Run content region owns vertical scrolling across the full width. The configuration and activity panes expand naturally instead of requiring pointer-targeted nested scrolling.
-- On mobile, the Auto Run panel and content wrapper establish a bounded flex-column height, matching the desktop panel and Move workspace. `.workspace-auto-run-surface` fills that constrained region, with `.auto-run-columns` as the scrollable content region. Configuration content expands naturally, while the activity log retains independent scrolling.
+- Auto Run uses the same direct workspace wrapper class as Move, with a flex-column surface, fixed header, and one bounded `.auto-run-columns` content scroller. On mobile, the configuration expands naturally inside that scroller and the activity log retains its own scroll behavior.
 - The existing mapped-directory picker, file list, selection, keyboard navigation, paging, mobile drawer, and backend operations are reused without a parallel implementation.
 - The hamburger contains top-level workspaces only. Pages remains an editor sub-workspace.
 - No library-style file search or filter is included.
