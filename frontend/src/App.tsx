@@ -2618,8 +2618,6 @@ function AppContent() {
               <div className="metadata-empty-state"><Search size={30} /><strong>Choose comics to edit</strong><span>Open comic archives, then select a comic from the file list to inspect its cover and embedded metadata.</span></div>
             )}
             </> : desktopSection === "auto-run" ? <div className="workspace-tool-content workspace-auto-run-content">{autoRunOpen ? <AutoRunModal
-          embedded
-          workspaceSurface
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && item.record && bulkSelection.has(item.path)).map((item) => ({
             path: item.path,
@@ -2630,7 +2628,6 @@ function AppContent() {
           productName={apiStatus?.product_name ?? "Application"}
           appVersion={apiStatus?.version ?? "0.1.0"}
           schemaVersion={apiStatus?.comicinfo_schema_version ?? "2.0"}
-          onClose={() => { if (autoRunRunning) return; setAutoRunOpen(false); returnToEditWorkspace(); }}
           startRequest={workspaceStartRequest}
           onStartAvailabilityChange={setWorkspaceStartDisabled}
           onRunningChange={handleAutoRunRunningChange}
@@ -2705,13 +2702,10 @@ function AppContent() {
           }}
         /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > maxBulkComicItems ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > maxBulkComicItems ? `All bulk comic actions support up to ${maxBulkComicItems} comics at a time. Reduce the selection to continue.` : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
         <BulkMetadataEditor
-          embedded
-          workspaceSurface
           files={results.filter((item) => item.ok && item.inspection && item.record && bulkSelection.has(item.path)).map((item) => ({
             id: item.record!.id,
             path: item.path,
           }))}
-          onClose={() => { setBulkEditOpen(false); returnToEditWorkspace(); }}
           startRequest={workspaceStartRequest}
           onStartAvailabilityChange={setWorkspaceStartDisabled}
           onOperationBusyChange={handleWorkspaceOperationBusyChange}
