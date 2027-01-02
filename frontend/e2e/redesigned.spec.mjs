@@ -5,7 +5,7 @@ test.describe("isolated redesigned workspace", () => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto("/redesigned/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
-    const trigger = page.getByRole("button", { name: "Open workspace navigation" });
+    const trigger = page.getByRole("button", { name: "Open menu" });
     await expect(trigger).toBeVisible();
     await expect(trigger).toHaveText("");
     await expect(trigger.locator("svg")).toBeVisible();
@@ -56,7 +56,7 @@ test.describe("isolated redesigned workspace", () => {
   test("fits Move into the redesigned desktop workspace like the other batch tools", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto("/redesigned/");
-    const trigger = page.getByRole("button", { name: "Open workspace navigation" });
+    const trigger = page.getByRole("button", { name: "Open menu" });
     await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
     await drawer.getByRole("menuitem", { name: "Move", exact: true }).click();
@@ -79,7 +79,7 @@ test.describe("isolated redesigned workspace", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/redesigned/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
-    const trigger = page.getByRole("button", { name: "Open workspace navigation" });
+    const trigger = page.getByRole("button", { name: "Open menu" });
     await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
     await expect(drawer).toBeVisible();
