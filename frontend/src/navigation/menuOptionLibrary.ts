@@ -1,5 +1,5 @@
 import {
-  ArrowRightLeft, ChevronLeft, Eraser, FileArchive,
+  Activity, ArrowRightLeft, ChevronLeft, Eraser, FileArchive,
   Pencil, Play, RefreshCw, Save, Settings, Sparkles, Tag, Trash2, Undo2,
   type LucideIcon,
 } from "lucide-react";
@@ -8,7 +8,7 @@ export type MenuOptionId =
   | "edit" | "identify" | "tags" | "save" | "back"
   | "reject-changes" | "clear-all-tags" | "delete-xml"
   | "auto-run" | "bulk-edit" | "rename" | "move" | "start" | "refresh-preview"
-  | "settings";
+  | "activity-center" | "settings";
 
 export type MenuActionId =
   | "navigate-edit" | "start-identification"
@@ -16,7 +16,7 @@ export type MenuActionId =
   | "reject-active-metadata-changes" | "clear-active-comicinfo-tags"
   | "delete-active-comicinfo-xml" | "start-auto-run" | "open-bulk-edit"
   | "open-rename" | "open-move" | "start-active-workspace" | "refresh-active-preview"
-  | "open-settings";
+  | "open-activity-center" | "open-settings";
 
 export type MenuOption = {
   id: MenuOptionId;
@@ -41,6 +41,7 @@ export const MENU_OPTION_LIBRARY: Readonly<Record<MenuOptionId, MenuOption>> = {
   move: { id: "move", label: "Move", icon: ArrowRightLeft, actionId: "open-move", description: "Open Move for selected comics." },
   start: { id: "start", label: "Start", icon: Play, actionId: "start-active-workspace", description: "Start the operation configured in the active workspace." },
   "refresh-preview": { id: "refresh-preview", label: "Refresh Preview", icon: RefreshCw, actionId: "refresh-active-preview", description: "Refresh the preview in the active workspace." },
+  "activity-center": { id: "activity-center", label: "Activity Center", icon: Activity, actionId: "open-activity-center", description: "Open the Activity Center header control." },
   settings: { id: "settings", label: "Settings", icon: Settings, actionId: "open-settings", description: "Open application settings." },
 };
 
