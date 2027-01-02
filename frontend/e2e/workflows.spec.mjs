@@ -3061,7 +3061,7 @@ test("Android desktop-site zoom keeps the workspace sized to the layout viewport
 test("redesigned desktop Auto Run scrolls from the middle of the workspace", async ({ page }) => {
   await openRedesignedWorkspaceWithComic(page, "Auto Run");
   await page.setViewportSize({ width: 1440, height: 600 });
-  const content = page.locator(".workspace-auto-run-content");
+  const content = page.locator(".workspace-auto-run-surface > .auto-run-columns");
   const surface = page.locator(".workspace-auto-run-surface");
   const columns = surface.locator(".auto-run-columns");
   await expect(surface).toBeVisible();
@@ -3086,7 +3086,7 @@ test("redesigned mobile Auto Run scrolls from configuration content like Move", 
   if (await drawerBackdrop.isVisible()) await drawerBackdrop.click();
   await expect(drawerBackdrop).toBeHidden();
 
-  const content = page.locator(".workspace-auto-run-content");
+  const content = page.locator(".workspace-auto-run-surface > .auto-run-columns");
   const config = page.locator(".workspace-auto-run-surface .auto-run-config-content");
   await expect(content).toBeVisible();
   await expect(content).toHaveCSS("overflow-y", "auto");
