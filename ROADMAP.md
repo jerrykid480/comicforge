@@ -30,7 +30,7 @@ All listed work is merged. PR #579 delivered the isolated redesign; PR #580 comp
 
 ## Current approved implementation
 
-- **Redesigned Move workspace:** Render Move directly in the workspace without a nested modal card. Keep the destination list internally scrollable and preserve the narrow layout and separate folder-picker dialog.
+- **Redesigned Move workspace:** Render Move directly in the workspace without a nested modal card or workspace close X. Keep the destination list internally scrollable, preserve the narrow layout, and retain the separate folder-picker dialog close control.
 
 - **Isolated interface redesign:** Add `/redesigned/` as a separate presentation over the existing React workspace state and backend operations. Keep the default `/` interface unchanged. Preserve directory-based file opening and file-list selection behavior. Top-level workspaces belong in the hamburger menu; workflow actions belong in the active workspace. Pages remains accessible from Edit only. The hamburger uses a full-height side drawer with Settings pinned in its footer. Short landscape viewports stay in narrow mode on `/redesigned/`; the production `/` breakpoint remains unchanged.
 
