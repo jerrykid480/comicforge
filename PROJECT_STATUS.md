@@ -34,7 +34,6 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 | Primary header | The hamburger is icon-only at the left, Activity Center is centered, and app identity plus API connection status sit at the right on desktop and mobile. | PR #592; Application CI run #53238959135 passed. |
 | Primary batch workspace surfaces | Auto Run, Bulk Edit, Rename, and Move render directly in the root workspace without an outer modal card or workspace close X. Task-specific formatter, folder-picker, and confirmation dialogs remain dialogs. | PR #600; post-merge Application CI #2956 passed. |
 | Batch workspace layout and information section | Auto Run, Bulk Edit, and Rename share Edit's action bar, orange information heading with accessible disclosure, and metadata-panel vertical scroll owner on desktop and mobile. Their main workspace content and controls remain intact. | PR #602; CI pending. |
-| Batch workspace scrolling | Auto Run, Bulk Edit, and Rename use the metadata panel as the shared outer vertical scroll container on desktop and mobile; nested workspace scroll regions are removed where they duplicate it. | PR #602, pending CI. |
 | Primary Activity Center ComicVine usage | Shows separate rolling-hour Volume and Issue usage bars, replacing them with a timer-only countdown while Auto Run is rate-limited. | Merged PR #597; pull-request and post-merge Application CI runs #53264780728 and #53265218838 passed. |
 | Primary mobile Auto Run layout | Auto Run follows Edit's responsive model on mobile: the metadata panel owns vertical scrolling, and its two internal columns stack naturally without nested configuration or activity scroll regions. | Merged PR #596; post-merge Application CI run #53263209587 passed. |
 | Primary Move workspace | Move renders directly in the workspace without a nested modal card or workspace close X; the destination list scrolls inside the available workspace height. The separate folder picker retains its close button. | Browser regression coverage verifies the non-modal workspace has no close control. |
@@ -45,7 +44,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Outstanding work
 
-The primary workspace migration and post-migration cleanup are complete. PR #600 removed the redesign-specific source directory and compatibility route, and PR #601 removed verified-unused legacy presentation CSS, corrected stale naming, and added route regression coverage. PR #602 addresses the remaining batch-workspace heading clipping without changing workspace behavior.
+The primary workspace migration and post-migration cleanup are complete. PR #600 removed the redesign-specific source directory and compatibility route, and PR #601 removed verified-unused legacy presentation CSS, corrected stale naming, and added route regression coverage. PR #602 implements the approved shared three-section layout and scroll model for Auto Run, Bulk Edit, and Rename; verification is pending.
 
 The following are **optional engineering research**, not approved implementation commitments:
 1. Benchmark cover hashing with representative real covers, including concurrent identification, to measure peak memory and elapsed time after sequential transformation hashing and lazy expansion.
