@@ -39,7 +39,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Outstanding work
 
-The isolated interface redesign is implemented, with its hamburger drawer, short-landscape behavior, and direct workspace surfaces for Auto Run, Bulk Edit, Rename, and Move. No backend domain or data-model changes are planned.
+The isolated interface redesign is implemented. PR #593 is aligning Auto Run, Bulk Edit, and Rename with the direct workspace presentation already used by Move. No backend domain or data-model changes are planned.
 
 The following are **optional engineering research**, not approved implementation commitments:
 1. Benchmark cover hashing with representative real covers, including concurrent identification, to measure peak memory and elapsed time after sequential transformation hashing and lazy expansion.
