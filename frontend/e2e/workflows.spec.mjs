@@ -3076,3 +3076,37 @@ test("redesigned desktop Auto Run scrolls from the middle of the workspace", asy
   await expect(surface).toHaveCSS("overflow", "visible");
   await expect(columns).toHaveCSS("overflow", "visible");
 });
+
+
+test("redesigned mobile Auto Run scrolls when swiping over configuration content", async ({ page }) => {
+  await openRedesignedWorkspaceWithComic(page, "Auto Run");
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const panel = page.locator(".workspace-auto-run-panel");
+  const config = page.locator(".workspace-auto-run-surface .auto-run-config-content");
+  await expect(panel).toBeVisible();
+  await expect(config).toHaveCSS("overflow-y", "visible");
+  await expect(panel).toHaveCSS("overflow-y", "auto");
+  await expect.poll(() => panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "auto");
+
+  const box = await config.boundingBox();
+  if (!box) throw new Error("Auto Run configuration content is not laid out");
+  const x = box.x + box.width / 2;
+  const y = Math.max(box.y + 24, Math.min(box.y + box.height / 2, 700));
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y, id: 1 }],
+  });
+  for (let step = 1; step <= 4; step += 1) {
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: y - step * 65, id: 1 }],
+    });
+  }
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await touch.detach();
+});
