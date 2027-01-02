@@ -509,3 +509,8 @@ On desktop, the primary Auto Run content region owns vertical scrolling across i
 The primary Activity Center includes a ComicVine provider usage panel. Its status endpoint reports the limiter's rolling-hour limits and request counts from the persistent `comicvine_request_history` table, scoped to the configured API credential. The Volume bar uses the greater of the independent `search` and `volume` bucket counts; the Issue bar uses the greater of `issues` and `issue`. This displays the most constrained endpoint in each family without incorrectly summing separate quota buckets.
 
 While Auto Run's ComicVine limiter has an active wait, the panel replaces both bars with a countdown derived from that wait. Non-Auto Run ComicVine requests do not trigger the paused display. The panel polls the status endpoint while the Activity Center is open and decrements the displayed timer locally between refreshes. The panel is part of the root Activity Center.
+
+
+## Batch workspace heading spacing
+
+Auto Run, Bulk Edit, and Rename share the `.workspace-tool-header`; Move uses `.workspace-move-header`. Both headers sit at the top of their direct workspace surface, unlike Edit's padded `.column-heading`. Keep a 4px top inset on the batch headers inside `.workspace-tool-content` so their eyebrow labels are not clipped at the top edge. This is presentation-only and must not change workspace height ownership, scrolling, or the Edit heading. PR #602 adds desktop and mobile browser regression coverage for the inset.
