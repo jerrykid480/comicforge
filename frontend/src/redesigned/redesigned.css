@@ -119,10 +119,36 @@
   .redesigned-app .workspace-rename-surface { height:auto; min-height:calc(100dvh - 190px); overflow:visible; }
   .redesigned-app .workspace-auto-run-surface > .auto-run-columns { padding:12px 0; }
   /* Let the workspace panel own vertical scrolling instead of trapping it in config. */
+  .redesigned-app .workspace-auto-run-surface {
+    flex:0 0 auto;
+  }
+  .redesigned-app .workspace-auto-run-surface > .auto-run-columns {
+    flex:0 0 auto;
+    grid-template-rows:auto auto;
+    min-height:0;
+    overflow:visible;
+  }
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-column {
+    min-height:auto;
+    overflow:visible;
+  }
   .redesigned-app .workspace-auto-run-surface .auto-run-config-content {
     flex:0 0 auto;
+    min-height:auto;
+    max-height:none;
     overflow:visible;
     overscroll-behavior:auto;
+  }
+  .redesigned-app .workspace-auto-run-surface .auto-run-activity-column {
+    min-height:250px;
+    overflow:hidden;
+  }
+  .redesigned-app .workspace-auto-run-surface .auto-run-log {
+    flex:0 1 auto;
+    min-height:180px;
+    max-height:260px;
+    overflow-y:auto;
+    overscroll-behavior:contain;
   }
   .redesigned-app .workspace-bulk-edit-surface .bulk-edit-fields { flex:0 1 auto; }
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat { overflow:visible; }
