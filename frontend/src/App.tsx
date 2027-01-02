@@ -2478,7 +2478,7 @@ function AppContent() {
             )}
           </aside>
 
-          <section className={"metadata-panel" + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
+          <section className={"metadata-panel" + (isRedesigned && desktopSection === "auto-run" ? " workspace-auto-run-panel" : "") + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
             {isRedesigned && !(desktopSection === "edit" && mobileNavActive === "main") && (
               <RedesignedWorkspaceActions>
                 {renderContextualWorkspaceNavigation(false)}
