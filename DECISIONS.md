@@ -524,3 +524,12 @@ Auto Run returns a complete proposed writer payload, which includes the structur
 - On `/redesigned/`, Auto Run, Bulk Edit, Rename, and Move render directly inside the active workspace, not inside an outer modal/detail card. Do not show a workspace-closing X; workspace navigation remains the way to leave the tool.
 - Preserve task-specific dialogs that are part of the workflow, including the Rename filename formatter, Move destination folder picker, and confirmation prompts.
 - Keep the existing `/` presentation for Auto Run, Bulk Edit, and Rename unchanged. Reuse the same application state, handlers, and backend operations; this is a presentation-only change.
+
+
+## Redesigned Activity Center ComicVine usage, 2027-01-02
+
+- Show the ComicVine request budget only in the experimental `/redesigned/` Activity Center. Do not change the production `/` Activity Center.
+- In normal operation, show separate rolling-hour progress bars for Volume and Issue requests, each against the 200-request hourly limit.
+- The ComicVine limiter uses independent endpoint buckets. Group volume-search and volume-detail buckets under Volume, and issue-search and issue-detail buckets under Issue. Each bar represents the highest-used bucket in its family, not a sum of independent quotas.
+- When Auto Run is actively waiting on the limiter, replace both bars with a live countdown timer. Other ComicVine operations must not trigger this paused display. The paused presentation contains only the timer, without resource names, request counts, or explanatory waiting text.
+- Read counts and wait state from the existing persistent rate limiter. Never estimate usage from process-lifetime metrics.

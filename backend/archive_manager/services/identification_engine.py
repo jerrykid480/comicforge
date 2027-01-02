@@ -24,7 +24,10 @@ from archive_manager.services.cover_matching import (
     LazyLocalCoverVariants, LocalCoverVariant, compare_cover_variants, issue_cover_urls,
 )
 from archive_manager.services.mapped_paths import safe_mapped_path
-from archive_manager.services.comicvine import ComicVineClient, ComicVineError, comicvine_rate_limit_status, comicvine_usage
+from archive_manager.services.comicvine import (
+    ComicVineClient, ComicVineError, comicvine_rate_limit_status,
+    comicvine_request_budget, comicvine_usage,
+)
 from archive_manager.services.filename_parser import parse_comic_filename, parse_comic_filename_candidates
 from archive_manager.services.text_matching import normalize_issue_number as _normalize_issue_number
 from archive_manager.services.identification_history import find_series as find_identified_series, mark_series_used, record_confirmation, update_series_start_year
@@ -534,6 +537,7 @@ def comicvine_status() -> dict[str, Any]:
         "configured": bool(os.environ.get("COMIC_VINE_API_KEY", "").strip()),
         "credential_source": "container environment",
         "usage": comicvine_usage(),
+        "request_budget": comicvine_request_budget(),
         "rate_limit_wait": comicvine_rate_limit_status(),
     }
 

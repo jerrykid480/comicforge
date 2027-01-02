@@ -81,10 +81,21 @@ def _report_rate_limit_wait(details: dict[str, object]) -> None:
     )
 
 
+def comicvine_request_budget() -> dict[str, object]:
+    """Return the configured credential's rolling request budget."""
+    api_key = os.environ.get("COMIC_VINE_API_KEY", "").strip()
+    limiter = get_comicvine_rate_limiter(StoragePaths().settings_database)
+    return {
+        "hourly_limit": limiter.HOURLY_LIMIT,
+        "window_seconds": int(limiter.HOURLY_WINDOW),
+        "by_resource": limiter.usage(api_key) if api_key else {},
+    }
+
+
 def comicvine_rate_limit_status() -> dict[str, object] | None:
     """Return the active in-process quota wait for the status endpoint."""
     limiter = get_comicvine_rate_limiter(StoragePaths().settings_database)
-    return limiter.status()
+    return limiter.status(auto_run_only=True)
 
 
 class ComicVineClient:
@@ -155,7 +166,8 @@ class ComicVineClient:
             url = f"{BASE_URL}/{endpoint.strip('/')}/?{urlencode(query)}"
             for attempt in range(3):
                 if self.rate_limiter is not None:
-                    self.rate_limiter.acquire(endpoint, self.api_key, on_wait=_report_rate_limit_wait)
+                    wait_callback = _report_rate_limit_wait if _PROGRESS_CALLBACK.get() is not None else None
+                    self.rate_limiter.acquire(endpoint, self.api_key, on_wait=wait_callback)
                 with _REQUEST_LOCK:
                     backoff_wait = max(_BACKOFF_UNTIL - time.monotonic(), 0.0)
                 if backoff_wait > 0:

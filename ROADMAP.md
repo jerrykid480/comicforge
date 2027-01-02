@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Verified baseline:** `main` at `4b25faeec58d7a965e7501b778dc0a3f523cb46e`, 2027-01-02.
+**Verified baseline:** `main` at `5cd7ef064e4e649e91b3b01695ad84541368fc6f`, 2027-01-02.
 **Current approved implementation queue:** Maintain the isolated `/redesigned/` interface over existing ComicForge workflows, with no change to the default interface.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
@@ -32,6 +32,7 @@ All listed work is merged. PR #579 delivered the isolated redesign; PR #580 comp
 
 - **Redesigned batch workspace surfaces:** Render Auto Run, Bulk Edit, Rename, and Move directly in the active workspace without an outer modal card or workspace close X. Keep their content scrollable within the workspace and retain task-specific formatter, folder-picker, and confirmation dialogs. Preserve the normal `/` presentation for Auto Run, Bulk Edit, and Rename.
 - **Auto Run scroll usability:** Merged PR #595 makes the redesigned desktop Auto Run content region the full-width scroll container. Follow-up PR #596 aligns Auto Run's mobile scrolling with Edit: the metadata panel owns vertical scrolling, and the configuration and activity columns stack naturally without nested scroll regions.
+- **ComicVine usage in Activity Center:** Add separate rolling-hour Volume and Issue usage bars to the redesigned Activity Center, switching to a timer-only display during Auto Run rate-limit waits. The production Activity Center remains unchanged. Implementation is in open PR #597; verification is pending.
 
 - **Isolated interface redesign:** Add `/redesigned/` as a separate presentation over the existing React workspace state and backend operations. Keep the default `/` interface unchanged. Preserve directory-based file opening and file-list selection behavior. Only actual top-level workspaces belong in the hamburger menu, with no Home destination or Home workspace; workflow actions belong in the active workspace. Pages remains accessible from Edit only. The hamburger uses a full-height side drawer with Settings pinned in its footer. Short landscape viewports stay in narrow mode on `/redesigned/`; the production `/` breakpoint remains unchanged.
 

@@ -2297,7 +2297,7 @@ function AppContent() {
               onSelect={runMenuOption}
             />
           )}
-          <ActivityCenter />
+          <ActivityCenter redesigned={isRedesigned} />
           {!isRedesigned && (
             <nav className="menu-actions" aria-label="Main menu">
               <button className="icon-button header-icon-button" aria-label={MENU_OPTION_LIBRARY.settings.label} title={MENU_OPTION_LIBRARY.settings.label} disabled={workspaceNavigationLocked} onClick={() => runMenuOption("settings")}><SettingsMenuIcon size={18} /></button>
