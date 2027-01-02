@@ -3,7 +3,7 @@
 **Verified baseline:** `main` at `8c189638e0f85ae30f4bc15bde5dad2936ca5a5f` (2027-01-02).
 **Latest verification:** PR #600 merged as `8c189638e0f85ae30f4bc15bde5dad2936ca5a5f`; post-merge Application CI run #2956 (#53275206620) passed all 9 jobs.
 
-**In progress:** Focused post-migration cleanup: remove verified-unused legacy presentation CSS, correct the remaining workspace-menu setter name, add a regression test for the removed `/redesigned` route, and align project records with the merged implementation.
+**In progress:** PR #601, [Finish post-migration workspace cleanup](https://github.com/jerrykid480/comicforge/pull/601), removes verified-unused legacy presentation CSS, corrects the remaining workspace-menu setter name, adds a regression test for the removed `/redesigned` route, and aligns project records with the merged implementation.
 
 ## Current state
 
