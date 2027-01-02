@@ -1,7 +1,7 @@
 # ComicForge Roadmap
 
 **Verified baseline:** `main` at `ffb59c210ac209cbd6beaf67403ca4e37bd93985`, 2027-01-02.
-**Current approved implementation queue:** PR #602: align Auto Run, Bulk Edit, and Rename information sections with Edit's heading treatment. Main workspace content remains unchanged.
+**Current approved implementation queue:** PR #602: use Edit's three-section layout and outer metadata-panel scroll model for Auto Run, Bulk Edit, and Rename. Preserve each workspace's existing main content and task-specific controls.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
 
