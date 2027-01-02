@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `d136a5bd0145efe6d1dcfbf6030c2cf5cc9c5e2d` (2027-01-01).  
+**Current baseline:** `main` at `2db88b1dfa8f15ac074a416066fb67a3463e9cd3` (2027-01-02).  
 **Purpose:** Describe the current implemented system. Source code and current CI are authoritative when implementation details change.
 
 ## 1. System overview
@@ -491,7 +491,7 @@ Phase 2 consolidation was completed in PR #371. The behavior contract is unchang
 
 ## Production navigation and redesign integration
 
-The approved responsive navigation is implemented in the frontend layer, not the backend. `frontend/src/navigation/menuOptionLibrary.ts` owns canonical option IDs, labels, icons, action IDs and the shared Main ordering. `frontend/src/navigation/menuActionRegistry.ts` binds those stable action IDs to existing React application handlers; it does not implement domain operations. The renderer presents the same active context menu on desktop and mobile. Main uses the shared Home, Edit, Auto Run, Bulk Edit, Rename and Move order, with a width-measured capacity that adapts to the actual navigation area on desktop and mobile; Edit and Edit Tags contexts also render the same options at both viewport sizes. Remaining options appear in a generated More control with both icon and text label. The Actions mode and duplicate file-toolbar Actions/Start controls are retired. Backend APIs and services remain authoritative for mapped-folder access, archive operations, ComicVine, jobs, metadata writes, rename/move, settings and cache operations. The production redesign is complete. See `docs/REDESIGN_MIGRATION.md` for its concise completion record. PR #433 delivered the initial shared navigation; this follow-up replaces its fixed visible-option counts with measured width fitting.
+The approved responsive navigation is implemented in the frontend layer, not the backend. `frontend/src/navigation/menuOptionLibrary.ts` owns canonical option IDs, labels, icons, action IDs and the shared Main ordering. `frontend/src/navigation/menuActionRegistry.ts` binds those stable action IDs to existing React application handlers; it does not implement domain operations. The renderer presents the same active context menu on desktop and mobile. Main uses the shared Edit, Auto Run, Bulk Edit, Rename and Move order, with a width-measured capacity that adapts to the actual navigation area on desktop and mobile; Edit and Edit Tags contexts also render the same options at both viewport sizes. Remaining options appear in a generated More control with both icon and text label. The Actions mode and duplicate file-toolbar Actions/Start controls are retired. Backend APIs and services remain authoritative for mapped-folder access, archive operations, ComicVine, jobs, metadata writes, rename/move, settings and cache operations. The production redesign is complete. See `docs/REDESIGN_MIGRATION.md` for its concise completion record. PR #433 delivered the initial shared navigation; this follow-up replaces its fixed visible-option counts with measured width fitting.
 
 
 ## Unified pending metadata changes
