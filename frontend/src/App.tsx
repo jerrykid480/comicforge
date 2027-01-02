@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type TouchEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Menu, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
-import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT_WORKSPACE_MENU_OPTIONS, MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MORE_MENU_PRESENTATION, MORE_MENU_MARKER, MOVE_WORKSPACE_MENU_OPTIONS, RENAME_WORKSPACE_MENU_OPTIONS, getResponsiveWorkspaceMenu, type MenuEntry, type MenuOption, type MenuOptionId } from "./navigation/menuOptionLibrary";
+import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT_WORKSPACE_MENU_OPTIONS, MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MOVE_WORKSPACE_MENU_OPTIONS, RENAME_WORKSPACE_MENU_OPTIONS, type MenuOption, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
 import { createMenuContextHistory } from "./navigation/menuContextHistory";
 import { ActivityProvider, useActivity } from "./activity/ActivityContext";
@@ -77,7 +77,6 @@ function InspectionActivityIndicator({ directory = false }: { directory?: boolea
 }
 
 function AppContent() {
-  const isRedesigned = true;
   const [redesignedMenuOpen, setRedesignedMenuOpen] = useState(false);
   const { contract: applicationContract } = useAppContract();
   const { contract: metadataFieldContract } = useMetadataFieldContract();
@@ -86,14 +85,9 @@ function AppContent() {
   const isDesktopViewport = () => {
     if (!window.matchMedia("(min-width: 681px)").matches) return false;
     // The redesigned layout stays in its narrow, drawer-based mode on short landscape screens such as phones.
-    return !isRedesigned || window.matchMedia("(min-height: 501px)").matches;
+    return window.matchMedia("(min-height: 501px)").matches;
   };
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== "undefined" && isDesktopViewport());
-  const [workspaceMenuVisibleCount, setWorkspaceMenuVisibleCount] = useState<number>(MAIN_WORKSPACE_MENU_OPTIONS.length);
-  const desktopWorkspaceNavRef = useRef<HTMLElement | null>(null);
-  const mobileWorkspaceNavRef = useRef<HTMLElement | null>(null);
-  const desktopWorkspaceMeasureRef = useRef<HTMLDivElement | null>(null);
-  const mobileWorkspaceMeasureRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const visualViewport = window.visualViewport;
     const updateViewport = () => {
@@ -151,47 +145,6 @@ function AppContent() {
         : desktopSection === "rename" ? RENAME_WORKSPACE_MENU_OPTIONS
           : desktopSection === "move" ? MOVE_WORKSPACE_MENU_OPTIONS
             : MAIN_WORKSPACE_MENU_OPTIONS;
-  useLayoutEffect(() => {
-    const nav = isDesktop ? desktopWorkspaceNavRef.current : mobileWorkspaceNavRef.current;
-    const measure = isDesktop ? desktopWorkspaceMeasureRef.current : mobileWorkspaceMeasureRef.current;
-    if (!nav || !measure || editTagsMenuOpen) return;
-    const activeOptions = activeWorkspaceMenuOptions;
-    const markerIndex = activeOptions.indexOf(MORE_MENU_MARKER);
-    const measurableOptions = (markerIndex >= 0 ? activeOptions.slice(0, markerIndex) : activeOptions) as readonly MenuOption[];
-    const hasForcedOverflow = markerIndex >= 0 && markerIndex < activeOptions.length - 1;
-    const updateVisibleCount = () => {
-      const navStyle = window.getComputedStyle(nav);
-      const availableWidth = Math.max(0, nav.clientWidth - (Number.parseFloat(navStyle.paddingLeft) || 0) - (Number.parseFloat(navStyle.paddingRight) || 0));
-      const optionWidths = Array.from(measure.querySelectorAll<HTMLElement>("[data-workspace-option]")).map((element) => element.getBoundingClientRect().width);
-      const moreWidth = measure.querySelector<HTMLElement>("[data-workspace-more]")?.getBoundingClientRect().width ?? 0;
-      if (optionWidths.length !== measurableOptions.length || !moreWidth) return;
-      const gap = isDesktop ? Number.parseFloat(navStyle.columnGap) || 0 : 0;
-      const fits = (count: number, includeMore: boolean) => {
-        const widths = optionWidths.slice(0, count);
-        if (includeMore) widths.push(moreWidth);
-        if (!widths.length) return true;
-        const requiredWidth = isDesktop
-          ? widths.reduce((total, width) => total + width, 0) + gap * Math.max(0, widths.length - 1)
-          : Math.max(...widths) * widths.length;
-        return requiredWidth <= availableWidth + 1;
-      };
-      let visibleCount: number = optionWidths.length;
-      if (hasForcedOverflow ? !fits(visibleCount, true) : !fits(visibleCount, false)) {
-        visibleCount = 0;
-        const lastCount = hasForcedOverflow ? optionWidths.length : optionWidths.length - 1;
-        for (let count = 1; count <= lastCount; count += 1) if (fits(count, true)) visibleCount = count;
-        if (visibleCount === 0) visibleCount = 1;
-      }
-      setWorkspaceMenuVisibleCount((current) => current === visibleCount ? current : visibleCount);
-    };
-    const observer = new ResizeObserver(updateVisibleCount);
-    observer.observe(nav);
-    observer.observe(measure);
-    measure.querySelectorAll<HTMLElement>("[data-workspace-option], [data-workspace-more]")
-      .forEach((element) => observer.observe(element));
-    updateVisibleCount();
-    return () => observer.disconnect();
-  }, [isDesktop, activeWorkspaceMenuOptions, editTagsMenuOpen]);
   const [editSaveRequest, setEditSaveRequest] = useState(0);
   const [menuContextHistory] = useState(() => createMenuContextHistory<MenuContext>("edit"));
 
@@ -218,7 +171,6 @@ function AppContent() {
     setMobileFilesOpen(previous === "main");
   }
   const [tagsActionRequest, setTagsActionRequest] = useState<{ id: number; action: "clear" | "delete" | "reject" } | null>(null);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [recursiveFolderInspection, setRecursiveFolderInspection] = useState(false);
   const [saveFlash, setSaveFlash] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(() => new Set());
@@ -250,20 +202,6 @@ function AppContent() {
   const [comicVineSearchPreferenceError, setComicVineSearchPreferenceError] = useState<string | null>(null);
   const [comicVineSearchOptionsOpen, setComicVineSearchOptionsOpen] = useState(false);
   const comicVineSearchOptionsRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!moreMenuOpen) return;
-    const closeOnOutsidePointer = (event: PointerEvent) => {
-      if (!(event.target as HTMLElement).closest(".workspace-more-container")) setMoreMenuOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMoreMenuOpen(false); };
-    document.addEventListener("pointerdown", closeOnOutsidePointer);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePointer);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [moreMenuOpen]);
-  useEffect(() => { setMoreMenuOpen(false); }, [isDesktop]);
   useEffect(() => {
     if (!comicVineSearchOptionsOpen) return;
     const closeOnOutsidePointer = (event: PointerEvent) => {
@@ -591,7 +529,6 @@ function AppContent() {
     if (identifyOpen) cancelIdentification();
     setDesktopSection("edit");
     navigateMenuContext("edit");
-    setMoreMenuOpen(false);
     setMobileFilesOpen(false);
     const selectedPath = selectedBulkPaths.length === 1 ? selectedBulkPaths[0] : null;
     const targetIndex = selectedPath
@@ -651,7 +588,6 @@ function AppContent() {
       setSettingsTab("cache");
       void loadCacheStats();
     },
-    "toggle-overflow-menu": () => setMoreMenuOpen((open) => !open),
   });
 
   const runMenuOption = (optionId: MenuOptionId) => {
@@ -1949,14 +1885,8 @@ function AppContent() {
     );
   }
 
-  const renderWorkspaceNavigation = (isMobile = false, options: readonly MenuEntry[] = MAIN_WORKSPACE_MENU_OPTIONS) => {
-    const markerIndex = options.indexOf(MORE_MENU_MARKER);
-    const primaryOptions = markerIndex >= 0 ? options.slice(0, markerIndex) as readonly MenuOption[] : options as readonly MenuOption[];
-    const { visible, overflow } = isRedesigned
-      ? { visible: desktopSection === "edit" && mobileNavActive === "main" ? [] : primaryOptions, overflow: [] as MenuOption[] }
-      : getResponsiveWorkspaceMenu(workspaceMenuVisibleCount, options);
-    const MoreIcon = MORE_MENU_PRESENTATION.icon;
-    const renderOption = (option: MenuOption, inMenu = false) => {
+  const renderWorkspaceNavigation = (options: readonly MenuOption[] = MAIN_WORKSPACE_MENU_OPTIONS) => {
+    const renderOption = (option: MenuOption) => {
       const Icon = option.icon;
       const isActive = option.id === "edit"
         ? mobileNavActive === "edit" && desktopSection === "edit"
@@ -1980,51 +1910,19 @@ function AppContent() {
         disabled={disabled}
         loading={desktopSection === "auto-run" ? autoRunRunning : desktopSection === "rename" ? renameBusy : activeWorkspaceOperations.size > 0}
         loadingLabel="Starting..."
-        onClick={() => { if (inMenu) setMoreMenuOpen(false); runMenuOption(option.id); }}
+        onClick={() => runMenuOption(option.id)}
       />;
-      return <button key={option.id} type="button" role={inMenu ? "menuitem" : undefined}
+      return <button key={option.id} type="button"
         data-workspace-option={option.id}
-        data-workspace-visible-option={!inMenu ? option.id : undefined}
+        data-workspace-visible-option={option.id}
         className={isActive ? "active" : ""}
         aria-current={isActive ? "page" : undefined}
         disabled={disabled}
-        onClick={() => { if (inMenu) setMoreMenuOpen(false); runMenuOption(option.id); }}
+        onClick={() => runMenuOption(option.id)}
       ><Icon size={18} /><span>{option.label}</span></button>;
     };
-    return <>
-      {visible.map((option) => renderOption(option))}
-      {overflow.length > 0 && <div className="workspace-more-container">
-        <button type="button" className={moreMenuOpen || overflow.some((option) => option.id === desktopSection || (option.id === "edit" && mobileNavActive === "edit")) ? "active" : ""}
-          aria-haspopup="menu" aria-expanded={moreMenuOpen}
-          aria-current={overflow.some((option) => option.id === desktopSection || (option.id === "edit" && mobileNavActive === "edit")) ? "page" : undefined}
-          disabled={workspaceNavigationLocked} onClick={() => runMenuOption("more")}>
-          <MoreIcon size={18} /><span>{MORE_MENU_PRESENTATION.label}</span>
-        </button>
-        {moreMenuOpen && <div className="workspace-more-menu" role="menu" aria-label="More workspace options">
-          {overflow.map((option) => renderOption(option, true))}
-        </div>}
-      </div>}
-      <div ref={isMobile ? mobileWorkspaceMeasureRef : desktopWorkspaceMeasureRef}
-        className={`workspace-nav-measure ${isMobile ? "mobile-bottom-nav main-menu" : "desktop-workspace-nav"}`}
-        aria-hidden="true">
-        {(options.includes(MORE_MENU_MARKER) ? options.slice(0, options.indexOf(MORE_MENU_MARKER)) : options).map((option) => {
-          const menuOption = option as MenuOption;
-          const Icon = menuOption.icon;
-          if (menuOption.id === "start") return <StartButton key={menuOption.id} dataWorkspaceOption={menuOption.id} disabled onClick={() => {}} />;
-          return <button key={menuOption.id} type="button" tabIndex={-1} data-workspace-option={menuOption.id}>
-            <Icon size={18} /><span>{menuOption.label}</span>
-          </button>;
-        })}
-        <div className="workspace-more-container">
-          <button type="button" tabIndex={-1} data-workspace-more>
-            <MoreIcon size={18} /><span>{MORE_MENU_PRESENTATION.label}</span>
-          </button>
-        </div>
-      </div>
-    </>;
+    return <>{options.map(renderOption)}</>;
   };
-
-  const SettingsMenuIcon = MENU_OPTION_LIBRARY.settings.icon;
 
   const renderMenuOptionButton = (optionId: MenuOptionId, disabled: boolean) => {
     const option = MENU_OPTION_LIBRARY[optionId];
@@ -2042,9 +1940,9 @@ function AppContent() {
     </>
   );
 
-  const renderContextualWorkspaceNavigation = (isMobile = false) => editTagsMenuOpen
+  const renderContextualWorkspaceNavigation = () => editTagsMenuOpen
     ? renderEditTagsActionButtons()
-    : renderWorkspaceNavigation(isMobile, activeWorkspaceMenuOptions);
+    : renderWorkspaceNavigation(activeWorkspaceMenuOptions);
 
   // Keep the browser/device Back button inside the mobile workspace.
   // A history entry acts as a lightweight navigation boundary, while the
@@ -2053,13 +1951,13 @@ function AppContent() {
   mobileBackStateRef.current = {
     identifyOpen, coverLightboxOpen, renameFormatEditorOpen, pickerMode,
     settingsOpen, pendingSelectionPath, pendingOpenRequest, confirmDialog,
-    renameOpen, bulkEditOpen, autoRunOpen, moreMenuOpen, desktopSection,
+    renameOpen, bulkEditOpen, autoRunOpen, desktopSection,
     editTagsMenuOpen, mobileNavActive, mobileFilesOpen, workspaceNavigationLocked,
     cancelIdentification, returnToEditWorkspace, navigateBackMenuContext, navigateMenuContext,
     setCoverLightboxOpen, setRenameFormatEditorOpen, setPickerMode,
     setSettingsOpen, setPendingSelectionPath, setPendingOpenRequest,
     setConfirmDialog, setRenameOpen, setBulkEditOpen, setAutoRunOpen,
-    setMoreMenuOpen, setMobileFilesOpen,
+    setMobileFilesOpen,
   };
 
   useEffect(() => {
@@ -2079,7 +1977,7 @@ function AppContent() {
         state.identifyOpen || state.coverLightboxOpen || state.renameFormatEditorOpen
         || state.pickerMode || state.settingsOpen || state.pendingSelectionPath
         || state.pendingOpenRequest || state.confirmDialog
-        || state.moreMenuOpen || state.editTagsMenuOpen
+        || state.editTagsMenuOpen
         || (state.desktopSection !== "edit" && !state.mobileFilesOpen)
         || (state.mobileNavActive === "edit" && !state.mobileFilesOpen)
       );
@@ -2096,7 +1994,6 @@ function AppContent() {
       else if (state.pendingSelectionPath) state.setPendingSelectionPath(null);
       else if (state.pendingOpenRequest) state.setPendingOpenRequest(null);
       else if (state.confirmDialog) state.setConfirmDialog(null);
-      else if (state.moreMenuOpen) state.setMoreMenuOpen(false);
       else if (state.desktopSection !== "edit" && !state.mobileFilesOpen) state.returnToEditWorkspace();
       else if (state.editTagsMenuOpen) state.navigateBackMenuContext();
       else if (state.mobileNavActive === "edit" && !state.mobileFilesOpen) {
@@ -2109,7 +2006,7 @@ function AppContent() {
   }, []);
 
   return (
-    <main className={"app-shell" + (isRedesigned ? " redesigned-app" : "") + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (desktopSection !== "edit" ? " bulk-selection-mode" : "")}>
+    <main className={"app-shell redesigned-app" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (desktopSection !== "edit" ? " bulk-selection-mode" : "")}>
       {repairPrompt.length > 0 && (
         <ConfirmDialog
           title="Embedded metadata needs updating"
@@ -2288,19 +2185,15 @@ function AppContent() {
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
-          {isRedesigned && (
-            <RedesignedWorkspaceMenu
-              open={redesignedMenuOpen}
-              onOpenChange={setRedesignedMenuOpen}
-              options={MAIN_WORKSPACE_MENU_OPTIONS}
-              settingsOption={MENU_OPTION_LIBRARY.settings}
-              onSelect={runMenuOption}
-            />
-          )}
-          <ActivityCenter redesigned={isRedesigned} />
+          <RedesignedWorkspaceMenu
+            open={redesignedMenuOpen}
+            onOpenChange={setRedesignedMenuOpen}
+            options={MAIN_WORKSPACE_MENU_OPTIONS}
+            settingsOption={MENU_OPTION_LIBRARY.settings}
+            onSelect={runMenuOption}
+          />
+          <ActivityCenter redesigned />
         </header>
-
-          <nav ref={desktopWorkspaceNavRef} className="desktop-workspace-nav" aria-label="Desktop workspace">{renderContextualWorkspaceNavigation(false)}</nav>
 
         {error && <p className="error-message" role="alert">{error}</p>}
         <section
@@ -2473,10 +2366,10 @@ function AppContent() {
             )}
           </aside>
 
-          <section className={"metadata-panel" + (isRedesigned && desktopSection === "auto-run" ? " workspace-auto-run-panel" : "") + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
-            {isRedesigned && !(desktopSection === "edit" && mobileNavActive === "main") && (
+          <section className={"metadata-panel" + (desktopSection === "auto-run" ? " workspace-auto-run-panel" : "") + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
+            {!(desktopSection === "edit" && mobileNavActive === "main") && (
               <RedesignedWorkspaceActions>
-                {renderContextualWorkspaceNavigation(false)}
+                {renderContextualWorkspaceNavigation()}
               </RedesignedWorkspaceActions>
             )}
             {desktopSection === "edit" ? identifyOpen ? (
@@ -2727,7 +2620,7 @@ function AppContent() {
             )}
             </> : desktopSection === "auto-run" ? <div className="workspace-tool-content workspace-auto-run-content">{autoRunOpen ? <AutoRunModal
           embedded
-          workspaceSurface={isRedesigned}
+          workspaceSurface
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && item.record && bulkSelection.has(item.path)).map((item) => ({
             path: item.path,
@@ -2835,17 +2728,16 @@ function AppContent() {
         />
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
-          <section className={isRedesigned ? "workspace-rename-surface" : "detail-modal rename-modal workspace-embedded-modal"} role="region" aria-labelledby="rename-title">
-            <header className={isRedesigned ? "workspace-tool-header" : "modal-header"}><div><p className="eyebrow" id="rename-title">BATCH COMIC RENAMER</p><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><div className="rename-head-actions">
+          <section className="workspace-rename-surface" role="region" aria-labelledby="rename-title">
+            <header className="workspace-tool-header"><div><p className="eyebrow" id="rename-title">BATCH COMIC RENAMER</p><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><div className="rename-head-actions">
               <button type="button" className="icon-button" aria-label="Open filename formatter" aria-haspopup="dialog" aria-expanded={renameFormatEditorOpen} aria-controls="rename-format-editor" onClick={() => setRenameFormatEditorOpen(true)}><Menu size={19} /></button>
-              {!isRedesigned && <button type="button" className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameFormatEditorOpen(false); setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button>}
             </div></header>
-            <div className={"workspace-rename-content" + (isRedesigned ? " workspace-rename-content-flat" : "")}>
+            <div className="workspace-rename-content workspace-rename-content-flat">
               <div className="modal-content">
                 {renameError && <p className="error-message" role="alert">{renameError}</p>}
                 {renderRenamePreviewRows()}
               </div>
-              <footer className={isRedesigned ? "workspace-tool-footer" : "modal-footer"}><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span></footer>
+              <footer className="workspace-tool-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span></footer>
             </div>
           </section>
           {renameFormatEditorOpen && (
@@ -2916,12 +2808,6 @@ function AppContent() {
         /></div>}
           </section>
         </section>
-        <nav ref={mobileWorkspaceNavRef}
-          className={`mobile-bottom-nav${mobileNavActive === "edit" ? " edit-open" : " main-menu"}${editTagsMenuOpen ? " tags-open" : ""}`}
-          style={!editTagsMenuOpen ? { gridTemplateColumns: `repeat(${(() => { const layout = getResponsiveWorkspaceMenu(workspaceMenuVisibleCount, activeWorkspaceMenuOptions); return layout.visible.length + (layout.overflow.length ? 1 : 0); })()}, minmax(0, 1fr))` } : undefined}
-          aria-label="Mobile navigation">
-          {renderContextualWorkspaceNavigation(true)}
-        </nav>
       </section>
 
 
