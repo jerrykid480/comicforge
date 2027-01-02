@@ -6,6 +6,7 @@ The experimental layout is served at `/redesigned/`. The normal `/` route remain
 - The header places the hamburger at the left, Activity Center in the horizontal center, and the app name with API connection status at the right on desktop and mobile.
 - `redesigned.css` contains styles scoped beneath `.redesigned-app`.
 - The existing `AppContent` continues to own application state and dispatches the same workspace actions as the production interface.
+- Auto Run, Bulk Edit, Rename, and Move render as direct workspace surfaces, not nested modal cards. Their separate formatter, folder-picker, and confirmation dialogs remain dialogs.
 - The existing mapped-directory picker, file list, selection, keyboard navigation, paging, mobile drawer, and backend operations are reused without a parallel implementation.
 - The hamburger contains top-level workspaces only. Pages remains an editor sub-workspace.
 - No library-style file search or filter is included.
