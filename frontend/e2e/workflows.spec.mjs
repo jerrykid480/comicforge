@@ -3092,8 +3092,10 @@ test("redesigned mobile Auto Run scrolls from configuration content like Move", 
   const content = surface.locator(":scope > .auto-run-columns");
   const config = surface.locator(".auto-run-config-content");
   await expect(surface).toBeVisible();
-  await expect(surface).toHaveCSS("height", "100%");
   await expect(surface).toHaveCSS("overflow", "hidden");
+  await expect.poll(() => surface.evaluate((element) => (
+    Math.abs(element.getBoundingClientRect().height - element.parentElement.getBoundingClientRect().height)
+  ))).toBeLessThan(2);
   await expect(content).toBeVisible();
   await expect(content).toHaveCSS("overflow-y", "auto");
   await expect(config).toHaveCSS("overflow-y", "visible");
