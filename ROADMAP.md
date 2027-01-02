@@ -1,7 +1,7 @@
 # ComicForge Roadmap
 
 **Verified baseline:** `main` at `ffb59c210ac209cbd6beaf67403ca4e37bd93985`, 2027-01-02.
-**Current approved implementation queue:** PR #602 fixes the clipped top edge of the Auto Run, Bulk Edit, Rename, and Move workspace heading labels with a shared 4px header inset and desktop/mobile browser regression coverage.
+**Current approved implementation queue:** PR #602: align Auto Run, Bulk Edit, and Rename information sections with Edit's heading treatment. Main workspace content remains unchanged.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
 
@@ -30,7 +30,7 @@ All listed work is merged. PR #601 completed the migration cleanup and passed po
 
 ## Current approved implementation
 
-- PR #602 is limited to batch workspace heading spacing and regression coverage. Do not change workspace behavior, introduce another presentation, or alter the Edit heading.
+- PR #602: align Auto Run, Bulk Edit, and Rename information sections with Edit's heading treatment. Main workspace content remains unchanged.
 
 ## Optional engineering research
 
@@ -48,3 +48,8 @@ These are research recommendations from [CODE_REVIEW.md](CODE_REVIEW.md), not co
 - Do not turn historical recommendations into implementation commitments.
 - Preserve accepted and explicitly rejected behavior in [DECISIONS.md](DECISIONS.md).
 - Update this roadmap only when scope or status changes. Keep detailed implementation facts in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+
+## PR #602 scope clarification
+
+The batch workspace information section follows Edit's orange eyebrow heading treatment and exposes explanatory copy only when its information button is activated. This applies to Auto Run, Bulk Edit, and Rename. The action bar remains above the information section, and each main workspace remains as implemented.
