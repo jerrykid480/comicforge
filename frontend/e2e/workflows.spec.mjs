@@ -2389,7 +2389,7 @@ test("Move previews XML series destinations and supports a per-comic folder over
   await expect(await workspaceOptionLocator(page, "Start")).toBeDisabled();
   await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toHaveCount(0);
   await expect(page.locator(".selected-file-row")).toHaveCount(0);
-  await workspace.getByRole("button", { name: "Close Move workspace" }).click();
+  await startWorkspaceAction(page, "Edit");
 
   await page.locator(".activity-summary").click();
   const activity = page.getByRole("dialog", { name: "Activity Center" });
