@@ -109,6 +109,7 @@ class PersistentComicVineRateLimiter:
                     "wait_until": wait_until,
                     "burst_limit": self.BURST_LIMIT,
                     "hourly_limit": self.HOURLY_LIMIT,
+                    "auto_run_wait": on_wait is not None,
                 }
             if on_wait is not None:
                 on_wait({
@@ -137,17 +138,21 @@ class PersistentComicVineRateLimiter:
             ).fetchall()
         return {str(resource): int(count) for resource, count in rows}
 
-    def status(self) -> dict[str, object] | None:
-        """Return the current process's active wait without exposing the key."""
+    def status(self, *, auto_run_only: bool = False) -> dict[str, object] | None:
+        """Return an active wait, optionally limited to Auto Run work."""
         with self._status_lock:
-            if not self._waiting:
+            waiting_entries = list(self._waiting.values())
+            if auto_run_only:
+                waiting_entries = [item for item in waiting_entries if item.get("auto_run_wait")]
+            if not waiting_entries:
                 return None
             now = self.clock()
             waiting = max(
-                self._waiting.values(),
+                waiting_entries,
                 key=lambda item: float(item["wait_until"]) - now,
             )
             result = dict(waiting)
+            result.pop("auto_run_wait", None)
             result["wait_seconds"] = max(0.0, float(result.pop("wait_until")) - now)
             return result
 
