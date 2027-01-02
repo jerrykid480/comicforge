@@ -19,7 +19,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 ## Current approved implementation
 
 - Keep `/redesigned/` as an isolated presentation over existing workflows. The hamburger lists workspaces only, with no Home destination or Home workspace. Preserve directory-based file opening, existing file-list interactions, and Pages as an editor sub-workspace. The redesigned layout uses narrow mode on short landscape viewports; `/` remains unchanged.
-- **PR #597 (open):** Add rolling-hour ComicVine Volume and Issue usage bars to the redesigned Activity Center, switching to a timer-only display during active rate-limit waits. The production Activity Center remains unchanged. CI and review are pending.
+- **PR #597 (open):** Add rolling-hour ComicVine Volume and Issue usage bars to the redesigned Activity Center, switching to a timer-only display during Auto Run rate-limit waits. The production Activity Center remains unchanged. CI and review are pending.
 
 ## Recently completed and verified
 
