@@ -517,3 +517,10 @@ Auto Run returns a complete proposed writer payload, which includes the structur
 
 - In `/redesigned/` only, use the desktop side-by-side file-list layout when the viewport is at least 681 CSS pixels wide and more than 500 CSS pixels tall. Short landscape viewports, including modern phones in landscape, remain in narrow mode with the file list in its existing slide-out drawer.
 - Keep the production `/` responsive breakpoint unchanged. Keep the hamburger navigation drawer separate from the file-selection drawer.
+
+
+## Redesigned batch workspaces are direct surfaces, 2027-01-01
+
+- On `/redesigned/`, Auto Run, Bulk Edit, Rename, and Move render directly inside the active workspace, not inside an outer modal/detail card. Do not show a workspace-closing X; workspace navigation remains the way to leave the tool.
+- Preserve task-specific dialogs that are part of the workflow, including the Rename filename formatter, Move destination folder picker, and confirmation prompts.
+- Keep the existing `/` presentation for Auto Run, Bulk Edit, and Rename unchanged. Reuse the same application state, handlers, and backend operations; this is a presentation-only change.
