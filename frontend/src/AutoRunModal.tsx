@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, Circle, LoaderCircle, MinusCircle, XCircle } from "lucide-react";
+import WorkspaceInformationHeader from "./components/WorkspaceInformationHeader";
 import { useActivity } from "./activity/ActivityContext";
 import { useAppContract, type JobItemStatus } from "./shared/appContract";
 
@@ -338,10 +339,10 @@ export default function AutoRunModal({ open, files, onRestoreFiles, onStatusChan
   return (
     <div className="auto-run-embedded">
       <section className="workspace-auto-run-surface auto-run-modal" role="region" aria-labelledby="auto-run-title">
-        <header className="workspace-tool-header">
-          <div><p className="eyebrow" id="auto-run-title">BATCH IDENTIFY</p>
-            <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
-        </header>
+        <WorkspaceInformationHeader
+          title="BATCH IDENTIFY"
+          description={isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}
+        />
         <div className="auto-run-columns">
           <section className="auto-run-config-column" aria-label="Run configuration">
             <div className="auto-run-section-heading"><strong>Run configuration</strong><span>{started ? running ? "Running" : "Complete" : "Ready"}</span></div>
