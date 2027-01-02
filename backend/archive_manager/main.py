@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -117,13 +117,6 @@ frontend_dist = Path(__file__).resolve().parents[1] / "frontend-dist"
 def root_index() -> FileResponse:
     """Serve the primary ComicForge application entry point."""
     return FileResponse(frontend_dist / "index.html")
-
-
-@app.get("/redesigned", include_in_schema=False)
-@app.get("/redesigned/", include_in_schema=False)
-def redesigned_compatibility_redirect() -> RedirectResponse:
-    """Keep existing redesigned bookmarks working after the layout becomes primary."""
-    return RedirectResponse(url="/", status_code=308)
 
 if frontend_dist.is_dir():
     app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
