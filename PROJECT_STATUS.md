@@ -3,7 +3,7 @@
 **Verified baseline:** `main` at `f858a328f71a1f1018214e7f0dd76fc2d5cad3e8` (2027-01-02).
 **Latest verification:** PR #599 merged as `f858a328f71a1f1018214e7f0dd76fc2d5cad3e8`; post-merge Application CI run #53272288671 passed.
 
-**In progress:** Consolidate the primary workspace into the existing application files, remove the redesign-specific source directory and compatibility route, and update regression coverage.
+**In progress:** PR #600, [Integrate primary workspace into existing frontend structure](https://github.com/jerrykid480/comicforge/pull/600), consolidates navigation and styling into the existing application files, removes the redesign-specific source directory and compatibility route, and updates regression coverage.
 
 ## Current state
 
