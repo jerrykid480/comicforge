@@ -3082,9 +3082,11 @@ test("redesigned mobile Auto Run scrolls from configuration content like Move", 
   await openRedesignedWorkspaceWithComic(page, "Auto Run");
   await page.setViewportSize({ width: 390, height: 844 });
 
-  const drawerBackdrop = page.locator(".mobile-file-drawer-backdrop");
-  if (await drawerBackdrop.isVisible()) await drawerBackdrop.click();
-  await expect(drawerBackdrop).toBeHidden();
+  const drawerHandle = page.locator(".mobile-file-drawer-handle");
+  if (await drawerHandle.getAttribute("aria-label") === "Close file selection") {
+    await drawerHandle.click();
+  }
+  await expect(drawerHandle).toHaveAttribute("aria-label", "Open file selection");
 
   const content = page.locator(".workspace-auto-run-surface > .auto-run-columns");
   const config = page.locator(".workspace-auto-run-surface .auto-run-config-content");
