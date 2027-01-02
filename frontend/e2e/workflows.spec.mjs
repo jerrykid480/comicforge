@@ -2795,9 +2795,23 @@ for (const workspaceName of ["Auto Run", "Bulk Edit", "Rename"]) {
     const bottom = Math.min(panelBounds.y + panelBounds.height, contentBounds.y + contentBounds.height);
     expect(right).toBeGreaterThan(left);
     expect(bottom).toBeGreaterThan(top);
-    await page.mouse.move((left + right) / 2, (top + bottom) / 2);
+    const x = (left + right) / 2;
+    const y = (top + bottom) / 2;
+    await page.mouse.move(x, y);
     await page.mouse.wheel(0, 320);
     await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+
+    // Verify a real touch gesture over the same content scrolls the same panel.
+    await panel.evaluate((element) => { element.scrollTop = 0; });
+    const touch = await page.context().newCDPSession(page);
+    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+    for (let step = 1; step <= 4; step += 1) {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - step * 55, id: 1 }] });
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    await touch.detach();
   });
 }
 
