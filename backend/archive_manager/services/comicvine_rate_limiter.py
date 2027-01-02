@@ -119,6 +119,24 @@ class PersistentComicVineRateLimiter:
                 })
             self.sleeper(wait_seconds)
 
+    def usage(self, api_key: str) -> dict[str, int]:
+        """Return rolling-hour request counts for this credential by resource."""
+        if not api_key:
+            return {}
+        cutoff = self.clock() - self.HOURLY_WINDOW
+        credential_hash = self._credential_hash(api_key)
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT resource, COUNT(*)
+                FROM comicvine_request_history
+                WHERE credential_hash=? AND requested_at > ?
+                GROUP BY resource
+                """,
+                (credential_hash, cutoff),
+            ).fetchall()
+        return {str(resource): int(count) for resource, count in rows}
+
     def status(self) -> dict[str, object] | None:
         """Return the current process's active wait without exposing the key."""
         with self._status_lock:
