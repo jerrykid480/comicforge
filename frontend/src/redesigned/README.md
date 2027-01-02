@@ -7,7 +7,7 @@ The experimental layout is served at `/redesigned/`. The normal `/` route remain
 - `redesigned.css` contains styles scoped beneath `.redesigned-app`.
 - The existing `AppContent` continues to own application state and dispatches the same workspace actions as the production interface.
 - Auto Run, Bulk Edit, Rename, and Move render as direct workspace surfaces, not nested modal cards. Their separate formatter, folder-picker, and confirmation dialogs remain dialogs.
-- Redesigned desktop Auto Run scrolls as one full-width workspace surface. The configuration and activity panes do not require pointer-targeted nested scrolling.
+- On desktop, the redesigned Auto Run content region owns vertical scrolling across the full width. The configuration and activity panes expand naturally instead of requiring pointer-targeted nested scrolling.
 - The existing mapped-directory picker, file list, selection, keyboard navigation, paging, mobile drawer, and backend operations are reused without a parallel implementation.
 - The hamburger contains top-level workspaces only. Pages remains an editor sub-workspace.
 - No library-style file search or filter is included.
