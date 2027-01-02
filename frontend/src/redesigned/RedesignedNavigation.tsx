@@ -72,13 +72,13 @@ export function RedesignedWorkspaceMenu({
           ref={triggerRef}
           type="button"
           className="redesigned-menu-trigger"
-          aria-label="Open workspace navigation"
+          aria-label="Open menu"
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => onOpenChange(!open)}
         >
           <Menu size={19} aria-hidden="true" />
-          <span>Workspaces</span>
+          
         </button>
       </div>
       {drawer}
