@@ -1,6 +1,13 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("primary ComicForge workspace", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/**", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "{}",
+    }));
+  });
   test("uses a hamburger for top-level workspaces and keeps Pages inside Edit", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto("/");
