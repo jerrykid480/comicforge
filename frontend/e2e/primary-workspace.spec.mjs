@@ -120,7 +120,6 @@ test.describe("primary ComicForge workspace", () => {
   test("keeps the shared batch workspace structure and common scroll owner", async ({ page }) => {
     for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }, { width: 915, height: 412 }]) {
       await page.setViewportSize(viewport);
-      const isMobileWidth = viewport.width <= 680;
       for (const workspaceName of ["Auto Run", "Bulk Edit", "Rename"]) {
         await page.goto("/");
         await page.getByRole("button", { name: "Open menu" }).click();
@@ -130,6 +129,9 @@ test.describe("primary ComicForge workspace", () => {
         const panel = page.locator(".metadata-panel");
         await expect(panel).toBeVisible();
         await expect(panel.locator(":scope > .workspace-actions")).toBeVisible();
+        await expect(panel).toHaveClass(/workspace-batch-scroll-panel/);
+        await expect(panel).toHaveCSS("overflow-y", "auto");
+        await expect(panel).toHaveCSS("overflow-x", "hidden");
         const info = page.locator(".workspace-information-section");
         if (await info.isVisible()) {
           const infoToggle = info.getByRole("button", { name: /Show information about/ });
@@ -138,9 +140,6 @@ test.describe("primary ComicForge workspace", () => {
           await expect(info.locator(".workspace-information-text")).toBeVisible();
           await expect(page.getByRole("region", { name: workspaceName === "Auto Run" ? "BATCH IDENTIFY" : workspaceName === "Bulk Edit" ? "BATCH METADATA EDITING" : "BATCH COMIC RENAMER" })).toHaveCount(1);
 
-          await expect(panel).toHaveClass(/workspace-batch-scroll-panel/);
-          await expect(panel).toHaveCSS("overflow-y", "auto");
-          await expect(panel).toHaveCSS("overflow-x", "hidden");
           if (workspaceName === "Auto Run") {
             await expect(page.locator(".auto-run-config-content")).toHaveCSS("overflow-y", "visible");
             await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "visible");
