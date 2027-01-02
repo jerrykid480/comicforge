@@ -501,4 +501,4 @@ Manual Edit changes and accepted Auto Run Dry Run proposals update the same per-
 
 ### Redesigned Auto Run scrolling
 
-The `/redesigned/` Auto Run surface owns desktop vertical scrolling across its full width. Its configuration and activity columns expand with their content instead of creating separate narrow scroll regions. This is scoped to `.workspace-auto-run-surface`; the production `/` modal and other workspaces retain their existing scroll behavior.
+The `/redesigned/` Auto Run content region owns desktop vertical scrolling across its full width. The configuration and activity columns expand with their content, while the containing `.workspace-auto-run-content` scrolls. The wrapper class is only applied to Auto Run; the production `/` modal and other workspaces retain their existing scroll behavior.
