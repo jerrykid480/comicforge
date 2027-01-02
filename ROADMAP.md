@@ -1,6 +1,6 @@
 # ComicForge Roadmap
 
-**Verified baseline:** `main` at `2c53180366931b30a9f41a34f619408fd52764c6`, 2027-01-01.
+**Verified baseline:** `main` at `2c53180366931b30a9f41a34f619408fd52764c6`, 2027-01-02.
 **Current approved implementation queue:** Maintain the isolated `/redesigned/` interface over existing ComicForge workflows, with no change to the default interface.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
