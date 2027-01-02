@@ -2753,7 +2753,7 @@ test("Activity Center separates dry-run Changes from Unchanged outcomes", async 
 
 
 for (const workspaceName of ["Auto Run", "Bulk Edit", "Rename"]) {
-  test(`${workspaceName} scrolls through the workspace panel when wheeling over content`, async ({ page }) => {
+  test(`${workspaceName} scrolls the workspace panel with wheel and touch input over content`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await launchApp(page, { secondComic: true });
     await openComics(page, [comicPath, secondComicPath]);
