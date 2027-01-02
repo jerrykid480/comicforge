@@ -168,7 +168,7 @@ function InspectionActivityIndicator({ directory = false }: { directory?: boolea
 }
 
 function AppContent() {
-  const [workspaceMenuOpen, setRedesignedMenuOpen] = useState(false);
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const { contract: applicationContract } = useAppContract();
   const { contract: metadataFieldContract } = useMetadataFieldContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
@@ -2274,7 +2274,7 @@ function AppContent() {
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
           <WorkspaceMenu
             open={workspaceMenuOpen}
-            onOpenChange={setRedesignedMenuOpen}
+            onOpenChange={setWorkspaceMenuOpen}
             options={MAIN_WORKSPACE_MENU_OPTIONS}
             settingsOption={MENU_OPTION_LIBRARY.settings}
             onSelect={runMenuOption}
