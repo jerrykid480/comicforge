@@ -5,6 +5,7 @@ The experimental layout is served at `/redesigned/`. The normal `/` route remain
 - `RedesignedNavigation.tsx` contains the icon-only hamburger and active-workspace action-bar presentation.
 - The header places the hamburger at the left, Activity Center in the horizontal center, and the app name with API connection status at the right on desktop and mobile.
 - `redesigned.css` contains styles scoped beneath `.redesigned-app`.
+- The redesigned Activity Center adds rolling-hour ComicVine Volume and Issue usage bars. During an active rate-limit wait, the bars are replaced by a countdown timer only; the production Activity Center is unchanged.
 - The existing `AppContent` continues to own application state and dispatches the same workspace actions as the production interface.
 - Auto Run, Bulk Edit, Rename, and Move render as direct workspace surfaces, not nested modal cards. Their separate formatter, folder-picker, and confirmation dialogs remain dialogs.
 - On desktop, the redesigned Auto Run content region owns vertical scrolling across the full width. The configuration and activity panes expand naturally instead of requiring pointer-targeted nested scrolling.
