@@ -3081,6 +3081,8 @@ test("redesigned desktop Auto Run scrolls from the middle of the workspace", asy
 test("redesigned mobile Auto Run scrolls when swiping over configuration content", async ({ page }) => {
   await openRedesignedWorkspaceWithComic(page, "Auto Run");
   await page.setViewportSize({ width: 390, height: 844 });
+  const drawerHandle = page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']");
+  if (await drawerHandle.isVisible()) await drawerHandle.click();
 
   const panel = page.locator(".workspace-auto-run-panel");
   const config = page.locator(".workspace-auto-run-surface .auto-run-config-content");
