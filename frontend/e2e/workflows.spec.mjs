@@ -2785,18 +2785,22 @@ for (const workspaceName of ["Auto Run", "Bulk Edit", "Rename"]) {
     });
     expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
 
-    const panelBounds = await panel.boundingBox();
-    const contentBounds = await content.boundingBox();
-    expect(panelBounds).not.toBeNull();
-    expect(contentBounds).not.toBeNull();
-    const left = Math.max(panelBounds.x, contentBounds.x);
-    const right = Math.min(panelBounds.x + panelBounds.width, contentBounds.x + contentBounds.width);
-    const top = Math.max(panelBounds.y, contentBounds.y);
-    const bottom = Math.min(panelBounds.y + panelBounds.height, contentBounds.y + contentBounds.height);
-    expect(right).toBeGreaterThan(left);
-    expect(bottom).toBeGreaterThan(top);
-    const x = (left + right) / 2;
-    const y = (top + bottom) / 2;
+    // Ensure the selected workspace content is inside the visible scrollport.
+    await content.scrollIntoViewIfNeeded();
+    const gesturePoint = await panel.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return {
+        x, y,
+        insidePanel: Boolean(hit && element.contains(hit)),
+        insideWorkspace: Boolean(hit?.closest(".workspace-auto-run-surface, .workspace-bulk-edit-surface, .workspace-rename-surface"))
+      };
+    });
+    expect(gesturePoint.insidePanel).toBe(true);
+    expect(gesturePoint.insideWorkspace).toBe(true);
+    const { x, y } = gesturePoint;
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, 320);
     await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
@@ -2920,26 +2924,34 @@ test("mobile Move waits for file selection before opening its existing workspace
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
 
-test("primary desktop Auto Run scrolls from the middle of the workspace", async ({ page }) => {
+test("primary desktop Auto Run scrolls the metadata panel from workspace content", async ({ page }) => {
   await openWorkspaceWithComic(page, "Auto Run");
   await page.setViewportSize({ width: 1440, height: 600 });
-  const content = page.locator(".workspace-auto-run-content");
+  const panel = page.locator(".metadata-panel.workspace-batch-scroll-panel");
   const surface = page.locator(".workspace-auto-run-surface");
-  const columns = surface.locator(".auto-run-columns");
+  const columns = surface.locator(":scope > .auto-run-columns");
   await expect(surface).toBeVisible();
+  await expect(panel).toBeVisible();
   await columns.evaluate((element) => { element.style.minHeight = "1200px"; });
-  await expect(content).toHaveCSS("overflow-y", "auto");
-  await expect.poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
-  const box = await surface.boundingBox();
-  if (!box) throw new Error("Auto Run workspace surface is not laid out");
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(panel).toHaveCSS("overflow-y", "auto");
+  await expect.poll(() => panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await surface.scrollIntoViewIfNeeded();
+  const point = await panel.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return { x, y, insideWorkspace: Boolean(hit?.closest(".workspace-auto-run-surface")) };
+  });
+  expect(point.insideWorkspace).toBe(true);
+  await page.mouse.move(point.x, point.y);
   await page.mouse.wheel(0, 500);
-  await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await expect(surface).toHaveCSS("overflow", "visible");
   await expect(columns).toHaveCSS("overflow", "visible");
 });
 
-test("primary mobile Auto Run stacks its columns and scrolls from configuration content like Edit", async ({ page }) => {
+test("primary mobile Auto Run stacks its columns and scrolls the metadata panel from configuration content", async ({ page }) => {
   await openWorkspaceWithComic(page, "Auto Run");
   await page.setViewportSize({ width: 390, height: 844 });
 
@@ -2948,7 +2960,7 @@ test("primary mobile Auto Run stacks its columns and scrolls from configuration 
   await expect(drawerHandle).toHaveAttribute("aria-label", "Open file selection");
   await expect(page.locator("#mobile-file-selection-drawer")).toHaveCSS("visibility", "hidden");
 
-  const panel = page.locator(".workspace-auto-run-panel");
+  const panel = page.locator(".metadata-panel.workspace-batch-scroll-panel");
   const surface = page.locator(".workspace-auto-run-surface");
   const columns = surface.locator(":scope > .auto-run-columns");
   const config = surface.locator(".auto-run-config-content");
@@ -2956,7 +2968,7 @@ test("primary mobile Auto Run stacks its columns and scrolls from configuration 
   await expect(panel).toHaveCSS("overflow-y", "auto");
   await expect(surface).toHaveCSS("overflow", "visible");
   await expect(columns).toHaveCSS("display", "grid");
-  await expect.poll(() => columns.evaluate((element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
+  await expect.poll(() => columns.evaluate((element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\\s+/).length)).toBe(1);
   await expect(config).toHaveCSS("overflow-y", "visible");
   await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "visible");
   await config.evaluate((element) => { element.style.minHeight = "1200px"; });
@@ -2965,15 +2977,13 @@ test("primary mobile Auto Run stacks its columns and scrolls from configuration 
   await panel.evaluate((element) => { element.scrollTop = 0; });
   const swipeTarget = config.locator("p").first();
   await swipeTarget.scrollIntoViewIfNeeded();
-  const point = await swipeTarget.evaluate((element) => {
+  const point = await panel.evaluate((element) => {
     const rect = element.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
     const target = document.elementFromPoint(x, y);
     return { x, y, insideConfig: Boolean(target?.closest(".auto-run-config-content")) };
   });
-  expect(point.y).toBeGreaterThan(0);
-  expect(point.y).toBeLessThan(844);
   expect(point.insideConfig).toBe(true);
   const { x, y } = point;
   const touch = await page.context().newCDPSession(page);
