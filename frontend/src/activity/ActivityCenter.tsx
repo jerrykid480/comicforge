@@ -1,6 +1,6 @@
 import { useState } from "react";
-import ComicVineUsage from "./ComicVineUsage";
 import { createPortal } from "react-dom";
+import ComicVineUsage from "./ComicVineUsage";
 import { CheckCircle2, CircleAlert, Clock3, ChevronDown, ChevronRight, X } from "lucide-react";
 import { MENU_OPTION_LIBRARY } from "../navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "../navigation/menuActionRegistry";
