@@ -12,3 +12,10 @@ def test_root_route_serves_the_primary_frontend_entry(tmp_path, monkeypatch):
     assert response.status_code == 200
     assert response.text == "<!doctype html><title>ComicForge</title>"
     assert response.headers["content-type"].startswith("text/html")
+
+
+def test_removed_redesign_route_is_not_a_compatibility_redirect():
+    response = TestClient(main.app).get("/redesigned", follow_redirects=False)
+
+    assert response.status_code == 404
+    assert "location" not in response.headers
