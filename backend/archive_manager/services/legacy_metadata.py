@@ -473,9 +473,9 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
     """Atomically normalize embedded legacy metadata in a CBZ into ComicInfo v2.0.
 
     Existing ComicInfo values win. Missing values are filled from ComicBookInfo,
-    MetronInfo, CoMet, then ACBF. MetronInfo is deliberately retained in the
-    archive; other recognized legacy members and the ZIP comment are removed
-    only after a valid ComicInfo v2.0 file has been staged and checked.
+    MetronInfo, CoMet, then ACBF. All recognized legacy metadata members and
+    the ComicBookInfo ZIP comment are removed only after a valid ComicInfo v2.0
+    file has been staged and checked.
     """
     source = Path(path).resolve(strict=True)
     if source.suffix.casefold() != ".cbz" or not source.is_file():
@@ -550,11 +550,7 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
                 "review", "official_series", "pages",
             }}
             comicinfo_xml = serialize_comicinfo_xml(updates)
-            # Keep MetronInfo as a useful, evolving source format after import.
-            removed_names = {
-                name for name, (kind, _) in legacy_members.items()
-                if kind != "metroninfo"
-            }
+            removed_names = set(legacy_members)
             source_kinds = {kind for kind, _ in legacy_members.values()}
             source_formats = (
                 (["ComicBookInfo"] if has_comicbookinfo else [])
@@ -563,7 +559,7 @@ def migrate_cbz_legacy_metadata(path: str | Path, *, dry_run: bool = False) -> d
                 + (["ACBF"] if "acbf" in source_kinds else [])
             )
             removed_formats = sorted(
-                {kind for kind, _ in legacy_members.values() if kind != "metroninfo"}
+                {kind for kind, _ in legacy_members.values()}
                 | ({"ComicBookInfo"} if has_comicbookinfo else set())
             )
             if dry_run:

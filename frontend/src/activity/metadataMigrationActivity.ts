@@ -60,7 +60,5 @@ export function legacyMetadataMigrationMessage(sourceFormats?: string[]): string
   const source = formats.length
     ? `Embedded metadata from ${formatList} was moved into the current ComicInfo.xml standard. The metadata was preserved.`
     : "Embedded metadata was moved from its older storage container into the current ComicInfo.xml standard. The metadata was preserved.";
-  return formats.includes("MetronInfo")
-    ? `${source} The MetronInfo file was retained in the archive.`
-    : source;
+  return source;
 }
