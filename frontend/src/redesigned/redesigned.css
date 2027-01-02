@@ -114,6 +114,20 @@
 .redesigned-app .workspace-rename-content-flat .rename-preview-list { margin-top:0; }
 
 @media (max-width:680px) {
+  /* Constrain the Auto Run panel and its content wrapper like desktop and Move. */
+  .redesigned-app .workspace-auto-run-panel {
+    display:flex;
+    min-height:0;
+    flex-direction:column;
+    overflow:hidden;
+  }
+  .redesigned-app .workspace-auto-run-content {
+    display:flex;
+    flex:1 1 auto;
+    min-height:0;
+    flex-direction:column;
+    overflow:hidden;
+  }
   .redesigned-app .workspace-auto-run-surface,
   .redesigned-app .workspace-bulk-edit-surface,
   .redesigned-app .workspace-rename-surface { height:auto; min-height:calc(100dvh - 190px); overflow:visible; }
