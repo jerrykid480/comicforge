@@ -149,7 +149,7 @@ test.describe("primary ComicForge workspace", () => {
           await expect(panel).toHaveCSS("overflow-y", "auto");
         } else {
           const preview = page.locator(".workspace-rename-content-flat > .modal-content");
-          await expect(preview).toHaveCSS("overflow-y", isNarrow ? "visible" : "auto");
+          await expect(preview).toHaveCSS("overflow-y", isMobileWidth ? "visible" : "auto");
           await expect(panel).toHaveCSS("overflow-y", "auto");
         }
       }
