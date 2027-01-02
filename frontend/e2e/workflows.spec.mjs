@@ -2752,6 +2752,55 @@ test("Activity Center separates dry-run Changes from Unchanged outcomes", async 
 });
 
 
+for (const workspaceName of ["Auto Run", "Bulk Edit", "Rename"]) {
+  test(`${workspaceName} scrolls through the workspace panel when wheeling over content`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launchApp(page, { secondComic: true });
+    await openComics(page, [comicPath, secondComicPath]);
+    await startMobileWorkspaceAction(page, workspaceName);
+    await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+    await page.locator(".selected-file").filter({ hasText: secondComicPath }).click();
+    const fileDrawerHandle = page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']");
+    if (await fileDrawerHandle.isVisible()) await fileDrawerHandle.click();
+
+    const regionName = workspaceName === "Auto Run"
+      ? "BATCH IDENTIFY"
+      : workspaceName === "Bulk Edit" ? "BATCH METADATA EDITING" : "BATCH COMIC RENAMER";
+    await expect(page.getByRole("region", { name: regionName })).toBeVisible();
+
+    // Shrink the viewport after opening the real workspace so its content must scroll.
+    await page.setViewportSize({ width: 390, height: 320 });
+    const panel = page.locator(".metadata-panel.workspace-batch-scroll-panel");
+    const content = workspaceName === "Auto Run"
+      ? page.locator(".workspace-auto-run-surface .auto-run-config-content")
+      : workspaceName === "Bulk Edit"
+        ? page.locator(".workspace-bulk-edit-surface .bulk-edit-fields")
+        : page.locator(".workspace-rename-content-flat > .modal-content");
+    await expect(panel).toBeVisible();
+    await expect(content).toBeVisible();
+
+    const metrics = await panel.evaluate((element) => {
+      element.scrollTop = 0;
+      return { scrollHeight: element.scrollHeight, clientHeight: element.clientHeight };
+    });
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+
+    const panelBounds = await panel.boundingBox();
+    const contentBounds = await content.boundingBox();
+    expect(panelBounds).not.toBeNull();
+    expect(contentBounds).not.toBeNull();
+    const left = Math.max(panelBounds.x, contentBounds.x);
+    const right = Math.min(panelBounds.x + panelBounds.width, contentBounds.x + contentBounds.width);
+    const top = Math.max(panelBounds.y, contentBounds.y);
+    const bottom = Math.min(panelBounds.y + panelBounds.height, contentBounds.y + contentBounds.height);
+    expect(right).toBeGreaterThan(left);
+    expect(bottom).toBeGreaterThan(top);
+    await page.mouse.move((left + right) / 2, (top + bottom) / 2);
+    await page.mouse.wheel(0, 320);
+    await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  });
+}
+
 test("mobile workspace actions remain usable at narrow and wider widths", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await launchApp(page, { secondComic: true });
