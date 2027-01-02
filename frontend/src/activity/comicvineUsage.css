@@ -1,0 +1,68 @@
+.comicvine-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #29364d;
+  border-radius: 10px;
+  background: #151f31;
+}
+.comicvine-usage-heading {
+  color: #e7edf6;
+  font-size: 12px;
+  font-weight: 700;
+}
+.comicvine-usage-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.comicvine-usage-row {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+}
+.comicvine-usage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #aebbd0;
+  font-size: 11px;
+}
+.comicvine-usage-meta strong {
+  flex: 0 0 auto;
+  color: #e7edf6;
+  font-variant-numeric: tabular-nums;
+}
+.comicvine-usage-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #27354b;
+}
+.comicvine-usage-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #d98b51;
+  transition: width .2s ease;
+}
+.comicvine-usage-paused {
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+}
+.comicvine-usage-paused strong {
+  color: #f0b183;
+  font: 700 30px Manrope, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}
+@media (max-width: 520px) {
+  .comicvine-usage-bars {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
