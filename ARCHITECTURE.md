@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `4b25faeec58d7a965e7501b778dc0a3f523cb46e` (2027-01-02).  
+**Current baseline:** `main` at `5cd7ef064e4e649e91b3b01695ad84541368fc6f` (2027-01-02).  
 **Purpose:** Describe the current implemented system. Source code and current CI are authoritative when implementation details change.
 
 ## 1. System overview
@@ -502,3 +502,10 @@ Manual Edit changes and accepted Auto Run Dry Run proposals update the same per-
 ### Redesigned Auto Run scrolling
 
 On desktop, the `/redesigned/` Auto Run content region owns vertical scrolling across its full width. The configuration and activity columns expand with their content, while the containing `.workspace-auto-run-content` scrolls. On mobile, Auto Run follows the Edit workspace scrolling model: its surrounding metadata panel owns vertical scrolling, while the configuration and activity columns stack naturally. The inner configuration and activity content do not create competing scroll regions. These rules are scoped to redesigned Auto Run; the production `/` modal and other workspaces retain their existing scroll behavior.
+
+
+### Redesigned Activity Center ComicVine usage
+
+The experimental Activity Center receives a redesigned-only provider usage panel. Its status endpoint reports rolling-hour request counts from the persistent `comicvine_request_history` table, scoped to the configured API credential. The Volume bar uses the greater of the independent `search` and `volume` bucket counts; the Issue bar uses the greater of `issues` and `issue`. This displays the most constrained endpoint in each family without incorrectly summing separate quota buckets.
+
+While the process-wide ComicVine limiter has an active wait, the panel replaces both bars with a countdown derived from the limiter's remaining wait. The panel polls the status endpoint while the Activity Center is open and decrements the displayed timer locally between refreshes. The original `/` Activity Center remains unchanged.
