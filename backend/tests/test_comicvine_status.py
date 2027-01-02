@@ -37,7 +37,11 @@ def test_rolling_usage_is_grouped_by_resource_and_credential(tmp_path):
 def test_limiter_can_report_only_auto_run_waits(tmp_path):
     from threading import get_ident
 
-    limiter = PersistentComicVineRateLimiter(tmp_path / "settings.sqlite3")
+    class Clock:
+        def __call__(self):
+            return 1_000_000.0
+
+    limiter = PersistentComicVineRateLimiter(tmp_path / "settings.sqlite3", clock=Clock())
     now = limiter.clock()
     with limiter._status_lock:
         limiter._waiting = {
