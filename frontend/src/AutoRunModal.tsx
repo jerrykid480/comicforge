@@ -11,6 +11,7 @@ type JobItem = { id: number; path: string; status: JobItemStatus; error?: string
 type Props = {
   open: boolean;
   embedded?: boolean;
+  workspaceSurface?: boolean;
   files: AutoRunFile[]; productName: string; appVersion: string; schemaVersion: string; onClose: () => void;
   onRestoreFiles: (paths: string[]) => Promise<void>;
   onStatusChange: (path: string, status: RunStatus) => void;
@@ -62,7 +63,7 @@ function displayStatus(item: JobItem, dryRun: boolean): RunStatus {
   return "Queued";
 }
 
-export default function AutoRunModal({ open, embedded = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onDryRunChanges, onRemoveFromSelection, onRunningChange, startRequest = 0, onStartAvailabilityChange }: Props) {
+export default function AutoRunModal({ open, embedded = false, workspaceSurface = false, files, onClose, onRestoreFiles, onStatusChange, onSaved, onDryRunChanges, onRemoveFromSelection, onRunningChange, startRequest = 0, onStartAvailabilityChange }: Props) {
   const { contract: applicationContract } = useAppContract();
   const maxBulkComicItems = applicationContract.limits.max_bulk_comic_items;
   const { upsertActivity } = useActivity();
@@ -339,11 +340,11 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
 
   return (
     <div className={embedded ? "auto-run-embedded" : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
-      <section className={"detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
-        <header className="modal-header">
+      <section className={workspaceSurface ? "workspace-auto-run-surface auto-run-modal" : "detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
+        <header className={workspaceSurface ? "workspace-tool-header" : "modal-header"}>
           <div><p className="eyebrow" id="auto-run-title">BATCH IDENTIFY</p>
             <p className="modal-subtitle">{isDryRun ? "Dry Run, identify changes without writing to archives." : "Normal Run, identify and save meaningful metadata changes."}</p></div>
-          {!running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
+          {!workspaceSurface && !running && <button className="icon-button" aria-label="Close Auto Run" onClick={onClose}><X size={19} /></button>}
         </header>
         <div className="auto-run-columns">
           <section className="auto-run-config-column" aria-label="Run configuration">
@@ -425,7 +426,7 @@ export default function AutoRunModal({ open, embedded = false, files, onClose, o
             )}
           </section>
         </div>
-        <footer className="modal-footer auto-run-footer">
+        <footer className={(workspaceSurface ? "workspace-tool-footer " : "modal-footer ") + "auto-run-footer"}>
           <span>{running ? "Auto Run is processing one comic at a time. The workspace is locked until this job finishes." : started ? "Job results are saved and can be reviewed in Activity Center." : "Archives are only written when meaningful metadata changes are found."}</span>
           {!started && !embedded && <StartButton className="auto-run-start-button" onClick={startRun} disabled={!files.length || files.length > maxBulkComicItems || loadingRecent} loadingLabel="Starting Auto Run..." />}
         </footer>

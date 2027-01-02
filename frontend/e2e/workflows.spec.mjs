@@ -43,6 +43,19 @@ async function openComic(page, path = comicPath) {
   await openComics(page, [path]);
 }
 
+async function openRedesignedWorkspaceWithComic(page, workspace) {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await launchApp(page, { route: "/redesigned/" });
+  await page.getByRole("button", { name: "Open files" }).click();
+  await page.getByRole("checkbox", { name: comicPath }).check();
+  await page.getByRole("button", { name: "Open selected files" }).click();
+  await expect(page.locator(".selected-file").filter({ hasText: comicPath })).toBeVisible();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const drawer = page.getByRole("dialog", { name: "Navigation" });
+  await drawer.getByRole("menuitem", { name: workspace, exact: true }).click();
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+}
+
 const workspaceOptionIds = {
   "Edit": "edit",
   "Identify": "identify",
@@ -508,11 +521,60 @@ async function launchApp(page, options = {}) {
     return json({});
   });
 
-  await page.goto("/");
+  await page.goto(options.route ?? "/");
   await expect(page.getByText("API connected")).toBeVisible();
   return state;
 }
 
+
+test("redesigned Auto Run is a direct workspace surface, not a modal", async ({ page }) => {
+  await openRedesignedWorkspaceWithComic(page, "Auto Run");
+  const surface = page.locator(".workspace-auto-run-surface");
+  await expect(surface).toBeVisible();
+  await expect(surface).toHaveAttribute("role", "region");
+  await expect(surface).toHaveCSS("display", "flex");
+  await expect(surface).toHaveCSS("flex-direction", "column");
+  await expect(surface.locator(".workspace-tool-header")).toBeVisible();
+  await expect(surface.getByRole("button", { name: "Close Auto Run" })).toHaveCount(0);
+  await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
+});
+
+test("redesigned Bulk Edit is a direct workspace surface, not a modal", async ({ page }) => {
+  await openRedesignedWorkspaceWithComic(page, "Bulk Edit");
+  const surface = page.locator(".workspace-bulk-edit-surface");
+  await expect(surface).toBeVisible();
+  await expect(surface).toHaveAttribute("role", "region");
+  await expect(surface).toHaveCSS("display", "flex");
+  await expect(surface).toHaveCSS("flex-direction", "column");
+  await expect(surface.locator(".workspace-tool-header")).toBeVisible();
+  await expect(surface.getByRole("button", { name: "Close bulk editor" })).toHaveCount(0);
+  await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
+});
+
+test("redesigned Rename is a direct workspace surface while its formatter remains a dialog", async ({ page }) => {
+  await openRedesignedWorkspaceWithComic(page, "Rename");
+  const surface = page.locator(".workspace-rename-surface");
+  await expect(surface).toBeVisible();
+  await expect(surface).toHaveAttribute("role", "region");
+  await expect(surface).toHaveCSS("display", "flex");
+  await expect(surface).toHaveCSS("flex-direction", "column");
+  await expect(surface.locator(".workspace-tool-header")).toBeVisible();
+  await expect(surface.getByRole("button", { name: "Close rename preview" })).toHaveCount(0);
+  await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
+  await surface.getByRole("button", { name: "Open filename formatter" }).click();
+  await expect(page.getByRole("dialog", { name: "Filename formatter" })).toBeVisible();
+});
+
+test("production Auto Run keeps its existing embedded modal presentation", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  const modal = page.locator(".detail-modal.auto-run-modal");
+  await expect(modal).toBeVisible();
+  await expect(modal.getByRole("button", { name: "Close Auto Run" })).toBeVisible();
+  await expect(page.locator(".workspace-auto-run-surface")).toHaveCount(0);
+});
 
 test("Pages workspace edits display order and page fields through the shared ComicRecord", async ({ page }) => {
   const inspected = structuredClone(inspection);

@@ -2732,6 +2732,7 @@ function AppContent() {
             )}
             </> : desktopSection === "auto-run" ? <div className="workspace-tool-content">{autoRunOpen ? <AutoRunModal
           embedded
+          workspaceSurface={isRedesigned}
           open={autoRunOpen}
           files={results.filter((item) => item.ok && item.inspection && item.record && bulkSelection.has(item.path)).map((item) => ({
             path: item.path,
@@ -2818,6 +2819,7 @@ function AppContent() {
         /> : <div className="workspace-tool-empty"><Play size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to run Auto Run" : selectedBulkCount > maxBulkComicItems ? "Too many comics selected" : "Auto Run could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose files in the selection column, then return here." : selectedBulkCount > maxBulkComicItems ? `All bulk comic actions support up to ${maxBulkComicItems} comics at a time. Reduce the selection to continue.` : "The selected comics are within the limit. Try opening Auto Run again."}</span></div>}</div> : desktopSection === "bulk-edit" ? <div className="workspace-tool-content">{bulkEditOpen ? (
         <BulkMetadataEditor
           embedded
+          workspaceSurface={isRedesigned}
           files={results.filter((item) => item.ok && item.inspection && item.record && bulkSelection.has(item.path)).map((item) => ({
             id: item.record!.id,
             path: item.path,
@@ -2838,17 +2840,17 @@ function AppContent() {
         />
       ) : <div className="workspace-tool-empty"><Pencil size={28} /><strong>{selectedBulkCount === 0 ? "Select comics to bulk edit" : "Bulk Edit could not be opened"}</strong><span>{selectedBulkCount === 0 ? "Choose one or more comics in the selection column, then return here." : "Try opening Bulk Edit again."}</span></div>}</div> : desktopSection === "rename" ? <div className="workspace-tool-content">{renameOpen ? (
         <div className="workspace-rename-panel">
-          <section className="detail-modal rename-modal workspace-embedded-modal" role="region" aria-labelledby="rename-title">
-            <header className="modal-header"><div><p className="eyebrow" id="rename-title">BATCH COMIC RENAMER</p><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><div className="rename-head-actions">
+          <section className={isRedesigned ? "workspace-rename-surface" : "detail-modal rename-modal workspace-embedded-modal"} role="region" aria-labelledby="rename-title">
+            <header className={isRedesigned ? "workspace-tool-header" : "modal-header"}><div><p className="eyebrow" id="rename-title">BATCH COMIC RENAMER</p><p className="modal-subtitle">Preview new filenames before applying changes. Existing files will never be overwritten.</p></div><div className="rename-head-actions">
               <button type="button" className="icon-button" aria-label="Open filename formatter" aria-haspopup="dialog" aria-expanded={renameFormatEditorOpen} aria-controls="rename-format-editor" onClick={() => setRenameFormatEditorOpen(true)}><Menu size={19} /></button>
-              <button type="button" className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameFormatEditorOpen(false); setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button>
+              {!isRedesigned && <button type="button" className="icon-button" aria-label="Close rename preview" disabled={renameBusy} onClick={() => { setRenameFormatEditorOpen(false); setRenameOpen(false); returnToEditWorkspace(); }}><X size={19} /></button>}
             </div></header>
-            <div className="workspace-rename-content">
+            <div className={"workspace-rename-content" + (isRedesigned ? " workspace-rename-content-flat" : "")}>
               <div className="modal-content">
                 {renameError && <p className="error-message" role="alert">{renameError}</p>}
                 {renderRenamePreviewRows()}
               </div>
-              <footer className="modal-footer"><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span></footer>
+              <footer className={isRedesigned ? "workspace-tool-footer" : "modal-footer"}><span>{renamePreview.length ? renamePreview.filter((item) => item.ok && !item.unchanged).length + " ready to rename, " + renamePreview.filter((item) => item.unchanged).length + " unchanged" : bulkSelection.size + " selected"}</span></footer>
             </div>
           </section>
           {renameFormatEditorOpen && (
