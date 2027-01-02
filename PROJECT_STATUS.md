@@ -18,7 +18,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Current approved implementation
 
-- Keep `/redesigned/` as an isolated presentation over existing workflows. Preserve directory-based file opening, existing file-list interactions, and Pages as an editor sub-workspace. The redesigned layout uses narrow mode on short landscape viewports; `/` remains unchanged.
+- Keep `/redesigned/` as an isolated presentation over existing workflows. The hamburger lists workspaces only, with no Home destination or Home workspace. Preserve directory-based file opening, existing file-list interactions, and Pages as an editor sub-workspace. The redesigned layout uses narrow mode on short landscape viewports; `/` remains unchanged.
 
 ## Recently completed and verified
 
