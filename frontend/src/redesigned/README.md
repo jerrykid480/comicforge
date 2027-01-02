@@ -8,6 +8,7 @@ The experimental layout is served at `/redesigned/`. The normal `/` route remain
 - The existing `AppContent` continues to own application state and dispatches the same workspace actions as the production interface.
 - Auto Run, Bulk Edit, Rename, and Move render as direct workspace surfaces, not nested modal cards. Their separate formatter, folder-picker, and confirmation dialogs remain dialogs.
 - On desktop, the redesigned Auto Run content region owns vertical scrolling across the full width. The configuration and activity panes expand naturally instead of requiring pointer-targeted nested scrolling.
+- On mobile, Auto Run follows the Edit workspace scrolling model: the surrounding metadata panel owns vertical scrolling, and the configuration and activity columns stack into one natural content flow. Neither column creates a competing nested scroll region.
 - The existing mapped-directory picker, file list, selection, keyboard navigation, paging, mobile drawer, and backend operations are reused without a parallel implementation.
 - The hamburger contains top-level workspaces only. Pages remains an editor sub-workspace.
 - No library-style file search or filter is included.

@@ -114,10 +114,15 @@
 .redesigned-app .workspace-rename-content-flat .rename-preview-list { margin-top:0; }
 
 @media (max-width:680px) {
-  .redesigned-app .workspace-auto-run-surface,
-  .redesigned-app .workspace-bulk-edit-surface,
-  .redesigned-app .workspace-rename-surface { height:auto; min-height:calc(100dvh - 190px); overflow:visible; }
-  .redesigned-app .workspace-auto-run-surface > .auto-run-columns { padding:12px 0; }
+  /* Match Edit: the metadata panel owns scrolling, while the two content columns stack. */
+  .redesigned-app .workspace-auto-run-panel { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  .redesigned-app .workspace-auto-run-content { display:flex; flex:0 0 auto; min-height:0; flex-direction:column; overflow:visible; }
+  .redesigned-app .workspace-auto-run-surface { display:flex; flex:0 0 auto; min-width:0; min-height:0; width:100%; height:auto; flex-direction:column; overflow:visible; }
+  .redesigned-app .workspace-auto-run-surface > .auto-run-columns { display:grid; flex:0 0 auto; grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; min-height:0; overflow:visible; }
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-column,
+  .redesigned-app .workspace-auto-run-surface .auto-run-activity-column { flex:0 0 auto; min-height:0; overflow:visible; }
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-content,
+  .redesigned-app .workspace-auto-run-surface .auto-run-log { flex:0 0 auto; min-height:0; max-height:none; overflow:visible; overscroll-behavior:auto; }
   .redesigned-app .workspace-bulk-edit-surface .bulk-edit-fields { flex:0 1 auto; }
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat { overflow:visible; }
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat > .modal-content { overflow:visible; }
