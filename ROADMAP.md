@@ -26,7 +26,7 @@ This file tracks current direction and genuinely outstanding work. Completed pha
 - **PR #537 and follow-ups:** Completed the unified ComicRecord metadata lifecycle and shared comparison.
 - **PR #515 and related redesign work:** Completed the production workspace/navigation redesign.
 
-All listed work is merged. PR #579 delivered the isolated redesign; PR #580 completed the redesigned navigation drawer and Settings placement; PR #581 added short-landscape behavior. PR #584 restored the project records to the `ee9a77f` baseline. Application CI runs #53210232449 and #53213686366 passed respectively.
+All listed work is merged. PR #579 delivered the isolated redesign; PR #580 completed the redesigned navigation drawer and Settings placement; PR #581 added short-landscape behavior; PR #586 and PR #588 completed the redesigned Move workspace; PR #589 removed the legacy Home destination from the redesigned hamburger. PR #584 restored the project records to the `ee9a77f` baseline. Application CI runs #53210232449, #53213686366, and #53231104012 passed.
 
 ## Current approved implementation
 
