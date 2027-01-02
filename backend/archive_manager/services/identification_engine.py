@@ -537,11 +537,7 @@ def comicvine_status() -> dict[str, Any]:
         "configured": bool(os.environ.get("COMIC_VINE_API_KEY", "").strip()),
         "credential_source": "container environment",
         "usage": comicvine_usage(),
-        "request_budget": {
-            "hourly_limit": 200,
-            "window_seconds": 3600,
-            "by_resource": comicvine_request_usage(),
-        },
+        "request_budget": comicvine_request_budget(),
         "rate_limit_wait": comicvine_rate_limit_status(),
     }
 
