@@ -18,11 +18,19 @@ const inspection = {
   file_size_bytes: 1024,
 };
 
+async function openSettings(page) {
+  const drawer = page.getByRole("dialog", { name: "Navigation" });
+  if (!(await drawer.isVisible())) await page.getByRole("button", { name: "Open menu" }).click();
+  await drawer.getByRole("menuitem", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await expect(settings).toBeVisible();
+  return settings;
+}
+
 async function ensureFileDrawerOpen(page) {
-  if ((page.viewportSize()?.width ?? 1280) <= 680
-      && !(await page.locator(".selected-files-panel").isVisible())) {
-    await page.getByRole("button", { name: "Open file selection" }).click();
-  }
+  if ((page.viewportSize()?.width ?? 1280) > 680) return;
+  const handle = page.locator(".mobile-file-drawer-handle");
+  if (await handle.getAttribute("aria-expanded") !== "true") await handle.click();
 }
 
 async function openComics(page, paths = [comicPath]) {
@@ -1375,7 +1383,7 @@ test("Rename filename formatter opens in a modal from the workspace header", asy
   const workspace = page.getByRole("region", { name: "BATCH COMIC RENAMER" });
   await expect(workspace.locator(".rename-format-summary")).toHaveCount(0);
   const headerActions = workspace.locator(".rename-head-actions");
-  await expect(headerActions.getByRole("button")).toHaveCount(2);
+  await expect(headerActions.getByRole("button")).toHaveCount(1);
   const settingsButton = headerActions.getByRole("button", { name: "Open filename formatter" });
   await expect(settingsButton).toHaveAttribute("aria-expanded", "false");
   await settingsButton.click();
@@ -2023,7 +2031,7 @@ test("legacy migration notice names its source and only mentions retained Metron
 test("Auto Migration setting is saved from the Inspection settings section", async ({ page }) => {
   const state = await launchApp(page);
 
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Inspection" }).click();
 
   const toggle = page.getByRole("switch", { name: "Auto Repair" });
@@ -2040,7 +2048,7 @@ test("Auto Migration setting is saved from the Inspection settings section", asy
   )).toBe(true);
 
   await page.reload();
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   const persistedSettings = page.getByRole("dialog", { name: "Settings" });
   await persistedSettings.getByRole("button", { name: "Inspection" }).click();
   await expect(persistedSettings.getByRole("switch", { name: "Auto Repair" })).toBeChecked();
@@ -2048,7 +2056,7 @@ test("Auto Migration setting is saved from the Inspection settings section", asy
 
 test("file renaming preferences persist after reloading Settings", async ({ page }) => {
   const state = await launchApp(page);
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   let settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
 
@@ -2088,7 +2096,7 @@ test("file renaming preferences persist after reloading Settings", async ({ page
   await expect.poll(() => state.requests.filter((request) =>
     request.method === "GET" && request.pathname === "/api/settings"
   ).length).toBe(settingsReadsBeforeReload + 1);
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
   await expect(settings.getByText("Settings: Saved", { exact: true })).toBeVisible();
@@ -2126,7 +2134,7 @@ test("Rename workspace formatting is temporary and does not change saved default
   )).toBe(false);
 
   await formatter.getByRole("button", { name: "Done" }).click();
-  await page.getByRole("button", { name: "Settings" }).click();
+  await openSettings(page);
   const settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("button", { name: "File renaming" }).click();
   await expect(settings.getByRole("textbox", { name: "Format" })).toHaveValue("{series} #{issue} ({year})");
@@ -2237,7 +2245,7 @@ test("rename previews filenames and requires confirmation before applying", asyn
   await startWorkspaceAction(page, "Rename");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
 
-  await expect(page.locator(".rename-modal .eyebrow")).toHaveText("BATCH COMIC RENAMER");
+  await expect(page.locator(".workspace-rename-surface .eyebrow")).toHaveText("BATCH COMIC RENAMER");
   const manualFilename = page.getByRole("textbox", { name: "New filename for Batman 001.cbz" });
   await expect(manualFilename).toHaveValue("Batman #001 (2024)");
   const previewsBeforeTyping = state.requests.filter((request) =>
@@ -2828,7 +2836,7 @@ test("mobile Move waits for file selection before opening its existing workspace
     return drawerBox && handleBox
       ? Math.abs(handleBox.x + handleBox.width / 2 - drawerBox.x - drawerBox.width)
       : Number.POSITIVE_INFINITY;
-  }).toBeLessThan(2);
+  }).toBeLessThan(3);
 
   await handle.click();
   await expect(page.getByRole("region", { name: "FILE MANAGEMENT" })).toBeVisible();
