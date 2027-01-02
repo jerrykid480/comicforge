@@ -148,6 +148,7 @@ export default function BulkMetadataEditor({ files, onApplyChanges, onOperationB
       <section className="workspace-bulk-edit-surface" role="region" aria-labelledby="bulk-edit-title">
         <WorkspaceInformationHeader
           title="BATCH METADATA EDITING"
+          titleId="bulk-edit-title"
           description={(
             <>
               <p>Apply the same selected metadata fields to {files.length} comics.</p>
