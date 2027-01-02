@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `4b25faeec58d7a965e7501b778dc0a3f523cb46e` (2027-01-02).
-**Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. PR #580 merged as `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5`; Application CI run #53205720565 passed. PR #581 merged as `ee9a77f695f9f3ea1a7cb23f47e262cc119bd3f5`; post-merge Application CI run #53210232449 passed. PR #584 restored project records to the `ee9a77f` baseline; Application CI run #53213686366 passed. PR #589 removed the legacy Home navigation from `/redesigned/`; post-merge Application CI run #53231104012 passed. PR #590 refreshed the project records; post-merge Application CI run #53231571693 passed. PR #592 aligned the redesigned header; post-merge Application CI run #53241675597 passed. PR #593 aligned Auto Run, Bulk Edit, and Rename with the direct workspace presentation; post-merge Application CI run #53243713353 passed. PR #595 fixed redesigned desktop Auto Run scrolling; post-merge Application CI run #53250644923 passed.
+**Verified baseline:** `main` at `5cd7ef064e4e649e91b3b01695ad84541368fc6f` (2027-01-02).
+**Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. PR #580 merged as `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5`; Application CI run #53205720565 passed. PR #581 merged as `ee9a77f695f9f3ea1a7cb23f47e262cc119bd3f5`; post-merge Application CI run #53210232449 passed. PR #584 restored project records to the `ee9a77f` baseline; Application CI run #53213686366 passed. PR #589 removed the legacy Home navigation from `/redesigned/`; post-merge Application CI run #53231104012 passed. PR #590 refreshed the project records; post-merge Application CI run #53231571693 passed. PR #592 aligned the redesigned header; post-merge Application CI run #53241675597 passed. PR #593 aligned Auto Run, Bulk Edit, and Rename with the direct workspace presentation; post-merge Application CI run #53243713353 passed. PR #595 fixed redesigned desktop Auto Run scrolling; post-merge Application CI run #53250644923 passed. PR #596 fixed redesigned mobile Auto Run scrolling; post-merge Application CI run #53263209587 passed.
 
 ## Current state
 
@@ -19,6 +19,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 ## Current approved implementation
 
 - Keep `/redesigned/` as an isolated presentation over existing workflows. The hamburger lists workspaces only, with no Home destination or Home workspace. Preserve directory-based file opening, existing file-list interactions, and Pages as an editor sub-workspace. The redesigned layout uses narrow mode on short landscape viewports; `/` remains unchanged.
+- **PR #597 (open):** Add rolling-hour ComicVine Volume and Issue usage bars to the redesigned Activity Center, switching to a timer-only display during active rate-limit waits. The production Activity Center remains unchanged. CI and review are pending.
 
 ## Recently completed and verified
 
