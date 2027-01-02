@@ -1,9 +1,9 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `f858a328f71a1f1018214e7f0dd76fc2d5cad3e8` (2027-01-02).
-**Latest verification:** PR #599 merged as `f858a328f71a1f1018214e7f0dd76fc2d5cad3e8`; post-merge Application CI run #53272288671 passed.
+**Verified baseline:** `main` at `8c189638e0f85ae30f4bc15bde5dad2936ca5a5f` (2027-01-02).
+**Latest verification:** PR #600 merged as `8c189638e0f85ae30f4bc15bde5dad2936ca5a5f`; post-merge Application CI run #2956 (#53275206620) passed all 9 jobs.
 
-**In progress:** PR #600, [Integrate primary workspace into existing frontend structure](https://github.com/jerrykid480/comicforge/pull/600), consolidates navigation and styling into the existing application files, removes the redesign-specific source directory and compatibility route, and updates regression coverage.
+**In progress:** Focused post-migration cleanup: remove verified-unused legacy presentation CSS, correct the remaining workspace-menu setter name, add a regression test for the removed `/redesigned` route, and align project records with the merged implementation.
 
 ## Current state
 
@@ -20,7 +20,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Current approved implementation
 
-- Make the primary workspace the sole primary interface at `/`. Keep the hamburger limited to top-level workspaces, preserve directory-based file opening and existing file-list interactions, and keep Pages as an Edit sub-workspace. Use the narrow file-drawer layout on short landscape viewports. Redirect legacy `/primary/` bookmarks to `/`.
+- Make the primary workspace the sole primary interface at `/`. Keep the hamburger limited to top-level workspaces, preserve directory-based file opening and existing file-list interactions, and keep Pages as an Edit sub-workspace. Use the narrow file-drawer layout on short landscape viewports. The former `/redesigned` route is removed and is not a compatibility redirect.
 
 ## Recently completed and verified
 
@@ -32,7 +32,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 | Rename filename tokens | Settings and per-file formatter support `{officialseries}`, using the saved OfficialSeries value and shared backend formatter. | PR #569; current Application CI passed. |
 | Selected Files pending-change indicator | Replaced the green pending-save row highlight with a `Changes` label, preserving Auto Run status precedence. | PR #576; post-merge Application CI #53069940174 passed. |
 | Primary header | The hamburger is icon-only at the left, Activity Center is centered, and app identity plus API connection status sit at the right on desktop and mobile. | PR #592; Application CI run #53238959135 passed. |
-| Primary batch workspace surfaces | Auto Run, Bulk Edit, Rename, and Move render directly in the root workspace without an outer modal card or workspace close X. Task-specific formatter, folder-picker, and confirmation dialogs remain dialogs. | PR #599; CI pending. |
+| Primary batch workspace surfaces | Auto Run, Bulk Edit, Rename, and Move render directly in the root workspace without an outer modal card or workspace close X. Task-specific formatter, folder-picker, and confirmation dialogs remain dialogs. | PR #600; post-merge Application CI #2956 passed. |
 | Primary desktop Auto Run scrolling | The primary desktop Auto Run content region is the full-width scroll container, with configuration and activity content expanding naturally. | Merged PR #595; post-merge Application CI run #53250644923 passed. |
 | Primary Activity Center ComicVine usage | Shows separate rolling-hour Volume and Issue usage bars, replacing them with a timer-only countdown while Auto Run is rate-limited. | Merged PR #597; pull-request and post-merge Application CI runs #53264780728 and #53265218838 passed. |
 | Primary mobile Auto Run scrolling | Auto Run now follows Edit's responsive model on mobile: the metadata panel owns vertical scrolling, and its two internal columns stack naturally without nested configuration or activity scroll regions. | Merged PR #596; post-merge Application CI run #53263209587 passed. |
@@ -44,7 +44,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 
 ## Outstanding work
 
-The primary workspace is now the primary application presentation. This promotion removes the legacy workspace navigation, alternate layout conditions, and route-specific frontend entry point. Shared application state, APIs, archive operations, and persisted data remain unchanged.
+The primary workspace migration is complete. PR #600 removed the redesign-specific source directory and compatibility route while preserving shared application state, APIs, archive operations, and persisted data. The remaining cleanup is limited to verified-unused legacy CSS, stale naming, route regression coverage, and project-record accuracy.
 
 The following are **optional engineering research**, not approved implementation commitments:
 1. Benchmark cover hashing with representative real covers, including concurrent identification, to measure peak memory and elapsed time after sequential transformation hashing and lazy expansion.
