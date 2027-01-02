@@ -2887,7 +2887,7 @@ test("primary mobile Auto Run stacks its columns and scrolls from configuration 
   await expect(panel).toHaveCSS("overflow-y", "auto");
   await expect(surface).toHaveCSS("overflow", "visible");
   await expect(columns).toHaveCSS("display", "grid");
-  await expect.poll(() => columns.evaluate((element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\\s+/).length)).toBe(1);
+  await expect.poll(() => columns.evaluate((element) => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
   await expect(config).toHaveCSS("overflow-y", "visible");
   await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "visible");
   await config.evaluate((element) => { element.style.minHeight = "1200px"; });
