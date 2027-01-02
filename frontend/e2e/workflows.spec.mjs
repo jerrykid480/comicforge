@@ -3091,10 +3091,12 @@ test("redesigned mobile Auto Run scrolls when swiping over configuration content
   await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "auto");
 
   await panel.evaluate((element) => { element.scrollTop = 0; });
-  const point = await config.evaluate((element) => {
+  const swipeTarget = config.getByRole("button", { name: "Normal Run" });
+  await expect(swipeTarget).toBeVisible();
+  const point = await swipeTarget.evaluate((element) => {
     const rect = element.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
-    const y = Math.max(rect.top + 24, Math.min(rect.bottom - 24, window.innerHeight - 120));
+    const y = rect.top + rect.height / 2;
     const target = document.elementFromPoint(x, y);
     return { x, y, insideConfig: Boolean(target?.closest(".auto-run-config-content")) };
   });
