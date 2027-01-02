@@ -34,6 +34,37 @@ def test_rolling_usage_is_grouped_by_resource_and_credential(tmp_path):
     assert limiter.usage("key-one") == {}
 
 
+def test_limiter_can_report_only_auto_run_waits(tmp_path):
+    from threading import get_ident
+
+    limiter = PersistentComicVineRateLimiter(tmp_path / "settings.sqlite3")
+    now = limiter.clock()
+    with limiter._status_lock:
+        limiter._waiting = {
+            get_ident(): {
+                "resource": "search",
+                "wait_until": now + 30,
+                "burst_limit": limiter.BURST_LIMIT,
+                "hourly_limit": limiter.HOURLY_LIMIT,
+                "auto_run_wait": False,
+            },
+            get_ident() + 1: {
+                "resource": "issues",
+                "wait_until": now + 12,
+                "burst_limit": limiter.BURST_LIMIT,
+                "hourly_limit": limiter.HOURLY_LIMIT,
+                "auto_run_wait": True,
+            },
+        }
+
+    assert limiter.status()["resource"] == "search"
+    auto_run_wait = limiter.status(auto_run_only=True)
+    assert auto_run_wait is not None
+    assert auto_run_wait["resource"] == "issues"
+    assert auto_run_wait["wait_seconds"] == 12
+    assert "auto_run_wait" not in auto_run_wait
+
+
 def test_comicvine_status_exposes_request_budget_without_credentials(monkeypatch):
     monkeypatch.setenv("COMIC_VINE_API_KEY", "never-return-this-key")
     monkeypatch.setattr(identification_engine, "comicvine_usage", lambda: {"requests": 4})
