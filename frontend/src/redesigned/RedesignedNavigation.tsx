@@ -78,7 +78,6 @@ export function RedesignedWorkspaceMenu({
           onClick={() => onOpenChange(!open)}
         >
           <Menu size={19} aria-hidden="true" />
-          
         </button>
       </div>
       {drawer}
