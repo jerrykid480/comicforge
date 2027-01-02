@@ -93,3 +93,32 @@
   .redesigned-app .redesigned-menu-drawer { animation: redesigned-drawer-in 160ms ease-out; }
   @keyframes redesigned-drawer-in { from { opacity: .7; transform: translateX(-14px); } to { opacity: 1; transform: translateX(0); } }
 }
+
+
+/* Direct workspace surfaces for batch tools, without an outer modal card. */
+.redesigned-app .workspace-tool-header { display:flex; flex:0 0 auto; align-items:flex-start; justify-content:space-between; gap:18px; padding:0 0 16px; border-bottom:1px solid var(--redesign-border); }
+.redesigned-app .workspace-tool-footer { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:15px; margin-top:auto; padding:14px 0 0; border-top:1px solid var(--redesign-border); }
+.redesigned-app .workspace-auto-run-surface,
+.redesigned-app .workspace-bulk-edit-surface,
+.redesigned-app .workspace-rename-surface { display:flex; flex:1 1 auto; min-width:0; min-height:0; width:100%; height:100%; flex-direction:column; overflow:hidden; }
+.redesigned-app .workspace-auto-run-surface { max-width:none; max-height:none; }
+.redesigned-app .workspace-auto-run-surface > .auto-run-columns { flex:1 1 auto; min-height:0; padding-right:0; padding-left:0; }
+.redesigned-app .workspace-bulk-edit-surface { max-width:none; max-height:none; }
+.redesigned-app .workspace-bulk-edit-surface .bulk-edit-guidance { padding-right:0; padding-left:0; background:transparent; }
+.redesigned-app .workspace-bulk-edit-surface .bulk-edit-tabs { padding-right:0; padding-left:0; }
+.redesigned-app .workspace-bulk-edit-surface .bulk-edit-fields { flex:1 1 auto; padding-right:0; padding-left:0; }
+.redesigned-app .workspace-bulk-edit-surface .bulk-edit-progress { padding-right:0; padding-left:0; }
+.redesigned-app .workspace-rename-surface { max-width:none; }
+.redesigned-app .workspace-tool-content .workspace-rename-content-flat { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; overflow:hidden; border:0; border-radius:0; background:transparent; }
+.redesigned-app .workspace-tool-content .workspace-rename-content-flat > .modal-content { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px 0; }
+.redesigned-app .workspace-rename-content-flat .rename-preview-list { margin-top:0; }
+
+@media (max-width:680px) {
+  .redesigned-app .workspace-auto-run-surface,
+  .redesigned-app .workspace-bulk-edit-surface,
+  .redesigned-app .workspace-rename-surface { height:auto; min-height:calc(100dvh - 190px); overflow:visible; }
+  .redesigned-app .workspace-auto-run-surface > .auto-run-columns { padding:12px 0; }
+  .redesigned-app .workspace-bulk-edit-surface .bulk-edit-fields { flex:0 1 auto; }
+  .redesigned-app .workspace-tool-content .workspace-rename-content-flat { overflow:visible; }
+  .redesigned-app .workspace-tool-content .workspace-rename-content-flat > .modal-content { overflow:visible; }
+}
