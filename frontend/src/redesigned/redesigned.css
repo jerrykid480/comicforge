@@ -1,4 +1,4 @@
-/* Experimental ComicForge workspace layout. All selectors are scoped to .redesigned-app. */
+/* Primary ComicForge workspace layout. Selectors are scoped to .redesigned-app. */
 .redesigned-app {
   --redesign-bg: #0b111b;
   --redesign-panel: #121c2a;
@@ -40,7 +40,6 @@
 .redesigned-app .redesigned-menu-footer button { color: #ffd0aa; background: #382a23; }
 .redesigned-app .topbar-tools { margin-left: auto; }
 .redesigned-app .menu-actions { margin-left: 0; }
-.redesigned-app .desktop-workspace-nav, .redesigned-app .mobile-bottom-nav { display: none !important; }
 .redesigned-app .redesigned-workspace-actions { position: sticky; top: 0; z-index: 12; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: -24px -24px 20px; padding: 14px 20px; border-bottom: 1px solid var(--redesign-border); background: #121c2af2; backdrop-filter: blur(14px); }
 .redesigned-app .redesigned-workspace-actions > button, .redesigned-app .redesigned-workspace-actions .workspace-more-container > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 13px; border: 1px solid var(--redesign-border); border-radius: 8px; color: #dce6f2; background: #1a293b; font: 600 12px "DM Sans", sans-serif; cursor: pointer; }
 .redesigned-app .redesigned-workspace-actions > button:hover:not(:disabled), .redesigned-app .redesigned-workspace-actions .workspace-more-container > button:hover:not(:disabled) { border-color: var(--redesign-accent); color: #ffd0aa; background: #29384a; }
