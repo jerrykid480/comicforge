@@ -30,7 +30,7 @@ All listed work is merged. PR #579 delivered the isolated redesign; PR #580 comp
 
 ## Current approved implementation
 
-- **Promote redesign to the root site:** Replace the legacy `/` presentation with the completed redesigned workspace, retain `/redesigned/` as a compatibility redirect, and remove legacy navigation and layout code that is no longer used. Preserve all shared workflows and data boundaries. Implementation is in progress on `feature/promote-redesign-to-main`.
+- **Promote redesign to the root site:** Replace the legacy `/` presentation with the completed redesigned workspace, retain `/redesigned/` as a compatibility redirect, and remove legacy navigation and layout code that is no longer used. Preserve all shared workflows and data boundaries. Implementation is in PR #599; CI pending.
 
 - **Primary batch workspace surfaces:** Render Auto Run, Bulk Edit, Rename, and Move directly in the active workspace without an outer modal card or workspace close X. Keep their content scrollable within the workspace and retain task-specific formatter, folder-picker, and confirmation dialogs.
 - **Auto Run scroll usability:** Merged PR #595 makes the redesigned desktop Auto Run content region the full-width scroll container. Follow-up PR #596 aligns Auto Run's mobile scrolling with Edit: the metadata panel owns vertical scrolling, and the configuration and activity columns stack naturally without nested scroll regions.
