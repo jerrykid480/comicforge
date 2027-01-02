@@ -2,7 +2,8 @@
 
 The experimental layout is served at `/redesigned/`. The normal `/` route remains the default.
 
-- `RedesignedNavigation.tsx` contains the hamburger and active-workspace action-bar presentation.
+- `RedesignedNavigation.tsx` contains the icon-only hamburger and active-workspace action-bar presentation.
+- The header places the hamburger at the left, Activity Center in the horizontal center, and the app name with API connection status at the right on desktop and mobile.
 - `redesigned.css` contains styles scoped beneath `.redesigned-app`.
 - The existing `AppContent` continues to own application state and dispatches the same workspace actions as the production interface.
 - The existing mapped-directory picker, file list, selection, keyboard navigation, paging, mobile drawer, and backend operations are reused without a parallel implementation.
