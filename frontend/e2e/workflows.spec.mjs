@@ -3108,7 +3108,7 @@ test("redesigned mobile Auto Run scrolls from configuration content like Move", 
   await expect(swipeTarget).toBeVisible();
   const point = await swipeTarget.evaluate((element) => {
     const rect = element.getBoundingClientRect();
-    const x = rect.left + Math.min(rect.width / 2, 24);
+    const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
     const target = document.elementFromPoint(x, y);
     return { x, y, insideConfig: Boolean(target?.closest(".auto-run-config-content")) };
