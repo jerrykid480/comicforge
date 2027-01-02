@@ -120,7 +120,7 @@ test.describe("primary ComicForge workspace", () => {
   test("keeps the shared batch workspace structure and intentional scroll regions", async ({ page }) => {
     for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }, { width: 915, height: 412 }]) {
       await page.setViewportSize(viewport);
-      const isNarrow = viewport.width <= 680 || viewport.height <= 500;
+      const isMobileWidth = viewport.width <= 680;
       for (const workspaceName of ["Auto Run", "Bulk Edit", "Rename"]) {
         await page.goto("/");
         await page.getByRole("button", { name: "Open menu" }).click();
@@ -140,8 +140,8 @@ test.describe("primary ComicForge workspace", () => {
         if (workspaceName === "Auto Run") {
           const workspaceScroll = page.locator(".workspace-auto-run-content");
           const panelScroll = page.locator(".workspace-auto-run-panel");
-          await expect(workspaceScroll).toHaveCSS("overflow-y", isNarrow ? "visible" : "auto");
-          await expect(panelScroll).toHaveCSS("overflow-y", isNarrow ? "auto" : "hidden");
+          await expect(workspaceScroll).toHaveCSS("overflow-y", isMobileWidth ? "visible" : "auto");
+          await expect(panelScroll).toHaveCSS("overflow-y", isMobileWidth ? "auto" : "hidden");
           await expect(page.locator(".auto-run-config-content")).toHaveCSS("overflow-y", "visible");
           await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "visible");
         } else if (workspaceName === "Bulk Edit") {
