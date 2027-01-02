@@ -219,7 +219,7 @@ The shared Edit navigation is the sole action surface for Home, Identify, Tags a
 
 ## Explicit More menu boundary
 
-Workspace menu definitions may include the structural `MORE_MENU_MARKER` between options. Options before the marker remain in the responsive primary row and may move into More only when measured width requires it. Every eligible option after the marker is always placed in More, even when the primary row has unused space. The marker is not a menu option and has no action, icon, or rendered button. Menus without a marker retain the existing measured-width behavior. The shared frontend renderer owns this placement rule; no backend or persistence changes are required.
+This earlier responsive-overflow rule is superseded by the primary workspace navigation model recorded below. The primary interface uses a hamburger drawer for top-level workspaces and a compact action bar containing only the active workspace's actions. There is no More/overflow navigation or width-measurement rail.
 
 
 ## Phase 4 archive lifecycle and cleanup policy, 2026-12-29
