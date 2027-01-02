@@ -3,18 +3,19 @@ import { Info } from "lucide-react";
 
 type Props = {
   title: string;
+  titleId?: string;
   description: ReactNode;
   actions?: ReactNode;
 };
 
-export default function WorkspaceInformationHeader({ title, description, actions }: Props) {
+export default function WorkspaceInformationHeader({ title, titleId, description, actions }: Props) {
   const descriptionId = useId();
   const [expanded, setExpanded] = useState(false);
 
   return (
     <section className="workspace-information-section" aria-label={title}>
       <div className="workspace-information-heading">
-        <p className="eyebrow">{title}</p>
+        <p className="eyebrow" id={titleId}>{title}</p>
         <div className="workspace-information-actions">
           {actions}
           <button
