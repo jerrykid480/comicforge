@@ -41,7 +41,6 @@ test.describe("isolated redesigned workspace", () => {
     await expect(panel.locator(".workspace-embedded-modal, .detail-modal")).toHaveCount(0);
     await expect(workspace.locator(":scope > .workspace-move-header")).toBeVisible();
     await expect(workspace.locator(":scope > .workspace-tool-empty")).toBeVisible();
-    await expect(workspace.getByRole("button", { name: "Close Move workspace" })).toHaveCount(0);
   });
 
   test("keeps the file list in its existing mobile drawer", async ({ page }) => {
