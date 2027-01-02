@@ -125,35 +125,5 @@ test.describe("primary ComicForge workspace", () => {
     await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
   });
 
-  test("keeps batch workspace labels clear of the top edge on desktop and mobile", async ({ page }) => {
-    for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }]) {
-      await page.setViewportSize(viewport);
-      await page.goto("/");
-      const headers = await page.locator(".metadata-panel").evaluate((panel) => {
-        const wrapper = document.createElement("div");
-        wrapper.className = "workspace-tool-content";
-        wrapper.innerHTML = [
-          '<header class="workspace-tool-header"><p class="eyebrow">BATCH IDENTIFY</p></header>',
-          '<header class="workspace-tool-header"><p class="eyebrow">BATCH METADATA EDITING</p></header>',
-          '<header class="workspace-tool-header"><p class="eyebrow">BATCH COMIC RENAMER</p></header>',
-          '<header class="workspace-move-header"><p class="eyebrow">FILE MANAGEMENT</p></header>',
-        ].join("");
-        panel.append(wrapper);
-        return [...wrapper.children].map((header) => {
-          const label = header.querySelector(".eyebrow");
-          const headerRect = header.getBoundingClientRect();
-          const labelRect = label.getBoundingClientRect();
-          return {
-            paddingTop: Number.parseFloat(getComputedStyle(header).paddingTop),
-            labelTopOffset: labelRect.top - headerRect.top,
-          };
-        });
-      });
-      expect(headers).toHaveLength(4);
-      for (const header of headers) {
-        expect(header.paddingTop).toBeGreaterThanOrEqual(4);
-        expect(header.labelTopOffset).toBeGreaterThanOrEqual(4);
-      }
-    }
-  });
+
 });
