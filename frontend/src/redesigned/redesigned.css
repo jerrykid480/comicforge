@@ -118,6 +118,12 @@
   .redesigned-app .workspace-bulk-edit-surface,
   .redesigned-app .workspace-rename-surface { height:auto; min-height:calc(100dvh - 190px); overflow:visible; }
   .redesigned-app .workspace-auto-run-surface > .auto-run-columns { padding:12px 0; }
+  /* Let the workspace panel own vertical scrolling instead of trapping it in config. */
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-content {
+    flex:0 0 auto;
+    overflow:visible;
+    overscroll-behavior:auto;
+  }
   .redesigned-app .workspace-bulk-edit-surface .bulk-edit-fields { flex:0 1 auto; }
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat { overflow:visible; }
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat > .modal-content { overflow:visible; }
