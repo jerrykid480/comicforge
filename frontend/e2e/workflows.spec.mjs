@@ -44,6 +44,7 @@ async function openComic(page, path = comicPath) {
 }
 
 async function openRedesignedWorkspaceWithComic(page, workspace) {
+  await page.setViewportSize({ width: 1440, height: 960 });
   await launchApp(page, { route: "/redesigned/" });
   await page.getByRole("button", { name: "Open files" }).click();
   await page.getByRole("checkbox", { name: comicPath }).check();
@@ -562,6 +563,17 @@ test("redesigned Rename is a direct workspace surface while its formatter remain
   await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
   await surface.getByRole("button", { name: "Open filename formatter" }).click();
   await expect(page.getByRole("dialog", { name: "Filename formatter" })).toBeVisible();
+});
+
+test("production Auto Run keeps its existing embedded modal presentation", async ({ page }) => {
+  await launchApp(page);
+  await openComic(page);
+  await startWorkspaceAction(page, "Auto Run");
+  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
+  const modal = page.locator(".detail-modal.auto-run-modal");
+  await expect(modal).toBeVisible();
+  await expect(modal.getByRole("button", { name: "Close Auto Run" })).toBeVisible();
+  await expect(page.locator(".workspace-auto-run-surface")).toHaveCount(0);
 });
 
 test("Pages workspace edits display order and page fields through the shared ComicRecord", async ({ page }) => {
