@@ -81,13 +81,15 @@ def _report_rate_limit_wait(details: dict[str, object]) -> None:
     )
 
 
-def comicvine_request_usage() -> dict[str, int]:
-    """Return rolling-hour endpoint counts for the configured credential."""
+def comicvine_request_budget() -> dict[str, object]:
+    """Return the configured credential's rolling request budget."""
     api_key = os.environ.get("COMIC_VINE_API_KEY", "").strip()
-    if not api_key:
-        return {}
     limiter = get_comicvine_rate_limiter(StoragePaths().settings_database)
-    return limiter.usage(api_key)
+    return {
+        "hourly_limit": limiter.HOURLY_LIMIT,
+        "window_seconds": int(limiter.HOURLY_WINDOW),
+        "by_resource": limiter.usage(api_key) if api_key else {},
+    }
 
 
 def comicvine_rate_limit_status() -> dict[str, object] | None:
