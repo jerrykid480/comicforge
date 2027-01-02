@@ -3078,26 +3078,28 @@ test("redesigned desktop Auto Run scrolls from the middle of the workspace", asy
 });
 
 
-test("redesigned mobile Auto Run scrolls when swiping over configuration content", async ({ page }) => {
+test("redesigned mobile Auto Run scrolls from configuration content like Move", async ({ page }) => {
   await openRedesignedWorkspaceWithComic(page, "Auto Run");
   await page.setViewportSize({ width: 390, height: 844 });
-  const drawerHandle = page.locator(".mobile-file-drawer-handle[aria-label='Close file selection']");
-  if (await drawerHandle.isVisible()) await drawerHandle.click();
 
-  const panel = page.locator(".workspace-auto-run-panel");
+  const drawerBackdrop = page.locator(".mobile-file-drawer-backdrop");
+  if (await drawerBackdrop.isVisible()) await drawerBackdrop.click();
+  await expect(drawerBackdrop).toBeHidden();
+
+  const content = page.locator(".workspace-auto-run-content");
   const config = page.locator(".workspace-auto-run-surface .auto-run-config-content");
-  await expect(panel).toBeVisible();
+  await expect(content).toBeVisible();
+  await expect(content).toHaveCSS("overflow-y", "auto");
   await expect(config).toHaveCSS("overflow-y", "visible");
-  await expect(panel).toHaveCSS("overflow-y", "auto");
-  await expect.poll(() => panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect.poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "auto");
 
-  await panel.evaluate((element) => { element.scrollTop = 0; });
-  const swipeTarget = config.getByRole("button", { name: "Normal Run" });
+  await content.evaluate((element) => { element.scrollTop = 0; });
+  const swipeTarget = config.locator("p").first();
   await expect(swipeTarget).toBeVisible();
   const point = await swipeTarget.evaluate((element) => {
     const rect = element.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
+    const x = rect.left + Math.min(rect.width / 2, 24);
     const y = rect.top + rect.height / 2;
     const target = document.elementFromPoint(x, y);
     return { x, y, insideConfig: Boolean(target?.closest(".auto-run-config-content")) };
@@ -3119,6 +3121,6 @@ test("redesigned mobile Auto Run scrolls when swiping over configuration content
     });
   }
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await touch.detach();
 });
