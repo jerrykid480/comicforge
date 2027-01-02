@@ -77,7 +77,7 @@ function InspectionActivityIndicator({ directory = false }: { directory?: boolea
 }
 
 function AppContent() {
-  const isRedesigned = typeof window !== "undefined" && window.location.pathname.startsWith("/redesigned");
+  const isRedesigned = true;
   const [redesignedMenuOpen, setRedesignedMenuOpen] = useState(false);
   const { contract: applicationContract } = useAppContract();
   const { contract: metadataFieldContract } = useMetadataFieldContract();
@@ -2298,11 +2298,6 @@ function AppContent() {
             />
           )}
           <ActivityCenter redesigned={isRedesigned} />
-          {!isRedesigned && (
-            <nav className="menu-actions" aria-label="Main menu">
-              <button className="icon-button header-icon-button" aria-label={MENU_OPTION_LIBRARY.settings.label} title={MENU_OPTION_LIBRARY.settings.label} disabled={workspaceNavigationLocked} onClick={() => runMenuOption("settings")}><SettingsMenuIcon size={18} /></button>
-            </nav>
-          )}
         </header>
 
           <nav ref={desktopWorkspaceNavRef} className="desktop-workspace-nav" aria-label="Desktop workspace">{renderContextualWorkspaceNavigation(false)}</nav>
