@@ -2191,7 +2191,7 @@ function AppContent() {
             settingsOption={MENU_OPTION_LIBRARY.settings}
             onSelect={runMenuOption}
           />
-          <ActivityCenter redesigned />
+          <ActivityCenter />
         </header>
 
         {error && <p className="error-message" role="alert">{error}</p>}
