@@ -1237,7 +1237,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Keep the mobile Home file list focused on opening and browsing comics. */
+
 @media (max-width:680px) {
   .selected-file-row > input[type="checkbox"] { display:none; }
 }
@@ -1386,7 +1386,7 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
 }
 
 
-/* Keep redundant bulk controls out of the compact mobile Home and Edit views. */
+
 @media (max-width:680px) {
   .bulk-selection-toolbar > button:not(.pending-save-all-button):not(.select-all-files-button):not(.clear-file-selection-button) {
     display:none !important;

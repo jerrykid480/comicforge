@@ -1,7 +1,7 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `14bed092b66e7ad4d2dcd502995adc7522aef41d` (2027-01-02).
-**Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. PR #580 merged as `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5`; Application CI run #53205720565 passed. PR #581 merged as `ee9a77f695f9f3ea1a7cb23f47e262cc119bd3f5`; post-merge Application CI run #53210232449 passed. PR #584 restored project records to the `ee9a77f` baseline; Application CI run #53213686366 passed. PR #589 removed the legacy Home navigation from `/redesigned/`; post-merge Application CI run #53231104012 passed.
+**Verified baseline:** `main` at `2db88b1dfa8f15ac074a416066fb67a3463e9cd3` (2027-01-02).
+**Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. PR #580 merged as `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5`; Application CI run #53205720565 passed. PR #581 merged as `ee9a77f695f9f3ea1a7cb23f47e262cc119bd3f5`; post-merge Application CI run #53210232449 passed. PR #584 restored project records to the `ee9a77f` baseline; Application CI run #53213686366 passed. PR #589 removed the legacy Home navigation from `/redesigned/`; post-merge Application CI run #53231104012 passed. PR #590 refreshed the project records; post-merge Application CI run #53231571693 passed.
 
 ## Current state
 
