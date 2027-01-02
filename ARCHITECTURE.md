@@ -499,9 +499,9 @@ The approved responsive navigation is implemented in the frontend layer, not the
 Manual Edit changes and accepted Auto Run Dry Run proposals update the same per-comic `ComicRecord`. A Dry Run proposal is applied to the current record, preserving unrelated edits, the complete Page list, and staged cover state. Pending status and field indicators derive from the record's current metadata compared with its inspection baseline through the shared ComicRecord comparison. There is no separate path-keyed pending metadata store. The Selected Files row, Save/Save All eligibility, workspace guards, and Metadata Editor consume that shared comparison. Identify match state remains context for match review, not a second pending-state source. Rows with pending metadata display a compact `Changes` status label in the Selected Files list instead of a green row highlight. Auto Run's per-file outcome labels use the same shared status-label styling, with the current run outcome taking precedence so a row never shows duplicate labels.
 
 
-### Redesigned Auto Run scrolling
+### Batch workspace scrolling
 
-On desktop, the primary Auto Run content region owns vertical scrolling across its full width. The configuration and activity columns expand with their content, while the containing `.workspace-auto-run-content` scrolls. On mobile, Auto Run follows the Edit workspace scrolling model: its surrounding metadata panel owns vertical scrolling, while the configuration and activity columns stack naturally. The inner configuration and activity content do not create competing scroll regions. These rules define the primary Auto Run workspace scrolling behavior.
+Auto Run, Bulk Edit, and Rename follow Edit's metadata-panel scrolling model on desktop and mobile. The metadata panel is the single vertical scroll owner; the action bar remains sticky, while the information section and main workspace content flow below it. Their workspace-specific content expands naturally and does not create duplicate nested scroll regions. Auto Run retains its two-column desktop layout and stacks its configuration and activity panes on narrow screens.
 
 
 ### Redesigned Activity Center ComicVine usage
