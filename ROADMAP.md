@@ -1,7 +1,7 @@
 # ComicForge Roadmap
 
 **Verified baseline:** `main` at `8c189638e0f85ae30f4bc15bde5dad2936ca5a5f`, 2027-01-02.
-**Current approved implementation queue:** Complete the focused post-migration cleanup: remove verified-unused legacy presentation CSS, correct stale setter naming, test that the removed `/redesigned` route is not redirected, and align project records with the merged implementation.
+**Current approved implementation queue:** PR #601 completes the focused post-migration cleanup: remove verified-unused legacy presentation CSS, correct stale setter naming, test that the removed `/redesigned` route is not redirected, and align project records with the merged implementation.
 
 This file tracks current direction and genuinely outstanding work. Completed phase-by-phase implementation diaries belong in Git history and merged PRs, not in the active roadmap.
 
@@ -30,10 +30,7 @@ All listed work is merged. PR #600 consolidated the primary workspace into the e
 
 ## Current approved implementation
 
-- Complete the narrow post-migration cleanup described in the current implementation queue. Do not reintroduce a second presentation, compatibility redirect, or workspace behavior change.
-
-- **Primary batch workspace surfaces:** Render Auto Run, Bulk Edit, Rename, and Move directly in the active workspace without an outer modal card or workspace close X. Keep their content scrollable within the workspace and retain task-specific formatter, folder-picker, and confirmation dialogs.
-- **Auto Run scroll usability:** Merged PR #595 makes the primary desktop Auto Run content region the full-width scroll container. Follow-up PR #596 aligns Auto Run's mobile scrolling with Edit: the metadata panel owns vertical scrolling, and the configuration and activity columns stack naturally without nested scroll regions.
+- PR #601 is limited to migration cleanup and documentation accuracy. Do not reintroduce a second presentation, compatibility redirect, or workspace behavior change.
 
 ## Optional engineering research
 
