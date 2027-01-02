@@ -2454,7 +2454,7 @@ function AppContent() {
             )}
           </aside>
 
-          <section className={"metadata-panel" + (desktopSection === "auto-run" ? " workspace-auto-run-panel" : "") + (["auto-run", "bulk-edit", "rename"].includes(desktopSection) ? " workspace-tool-panel" : "") + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
+          <section className={"metadata-panel" + (desktopSection === "auto-run" ? " workspace-auto-run-panel" : "") + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
             {!(desktopSection === "edit" && mobileNavActive === "main") && (
               <WorkspaceActions>
                 {renderContextualWorkspaceActions()}
