@@ -43,7 +43,7 @@ async function openComic(page, path = comicPath) {
   await openComics(page, [path]);
 }
 
-async function openRedesignedWorkspaceWithComic(page, workspace) {
+async function openWorkspaceWithComic(page, workspace) {
   await page.setViewportSize({ width: 1440, height: 960 });
   await launchApp(page);
   await page.getByRole("button", { name: "Open files" }).click();
@@ -78,11 +78,6 @@ function workspaceOptionSelector(label) {
   if (!optionId) throw new Error(`No stable workspace option ID registered for: ${label}`);
   return `[data-workspace-option="${optionId}"]`;
 }
-function visibleWorkspaceOptionSelector(label) {
-  if (label === "Start") return ".workspace-menu-start:visible";
-  return `[data-workspace-visible-option="${workspaceOptionIds[label]}"]`;
-}
-
 const topLevelWorkspaces = new Set(["Edit", "Auto Run", "Bulk Edit", "Rename", "Move"]);
 
 async function workspaceOptionLocator(page, label) {
@@ -523,7 +518,7 @@ async function launchApp(page, options = {}) {
 
 
 test("redesigned Auto Run is a direct workspace surface, not a modal", async ({ page }) => {
-  await openRedesignedWorkspaceWithComic(page, "Auto Run");
+  await openWorkspaceWithComic(page, "Auto Run");
   const surface = page.locator(".workspace-auto-run-surface");
   await expect(surface).toBeVisible();
   await expect(surface).toHaveAttribute("role", "region");
@@ -535,7 +530,7 @@ test("redesigned Auto Run is a direct workspace surface, not a modal", async ({ 
 });
 
 test("redesigned Bulk Edit is a direct workspace surface, not a modal", async ({ page }) => {
-  await openRedesignedWorkspaceWithComic(page, "Bulk Edit");
+  await openWorkspaceWithComic(page, "Bulk Edit");
   const surface = page.locator(".workspace-bulk-edit-surface");
   await expect(surface).toBeVisible();
   await expect(surface).toHaveAttribute("role", "region");
@@ -547,7 +542,7 @@ test("redesigned Bulk Edit is a direct workspace surface, not a modal", async ({
 });
 
 test("redesigned Rename is a direct workspace surface while its formatter remains a dialog", async ({ page }) => {
-  await openRedesignedWorkspaceWithComic(page, "Rename");
+  await openWorkspaceWithComic(page, "Rename");
   const surface = page.locator(".workspace-rename-surface");
   await expect(surface).toBeVisible();
   await expect(surface).toHaveAttribute("role", "region");
@@ -558,17 +553,6 @@ test("redesigned Rename is a direct workspace surface while its formatter remain
   await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
   await surface.getByRole("button", { name: "Open filename formatter" }).click();
   await expect(page.getByRole("dialog", { name: "Filename formatter" })).toBeVisible();
-});
-
-test("production Auto Run keeps its existing embedded modal presentation", async ({ page }) => {
-  await launchApp(page);
-  await openComic(page);
-  await startWorkspaceAction(page, "Auto Run");
-  await page.locator(".selected-file").filter({ hasText: comicPath }).click();
-  const modal = page.locator(".detail-modal.auto-run-modal");
-  await expect(modal).toBeVisible();
-  await expect(modal.getByRole("button", { name: "Close Auto Run" })).toBeVisible();
-  await expect(page.locator(".workspace-auto-run-surface")).toHaveCount(0);
 });
 
 test("Pages workspace edits display order and page fields through the shared ComicRecord", async ({ page }) => {
@@ -2207,7 +2191,7 @@ test("pending Edit drafts show Changes labels on their comic after returning fro
   await expect(page.getByRole("textbox", { name: "Series", exact: true })).toHaveValue("Batman: Unsaved Draft");
 });
 
-test("bulk edit uses the header X to close after saving without a Done button", async ({ page }) => {
+test("bulk edit returns to Edit through workspace navigation after saving", async ({ page }) => {
   await launchApp(page);
   await openComic(page);
 
@@ -2222,7 +2206,8 @@ test("bulk edit uses the header X to close after saving without a Done button", 
   await expect(editor.getByText("Bulk edit complete")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Done", exact: true })).toHaveCount(0);
   await expect(editor.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
-  await editor.getByRole("button", { name: "Close bulk editor" }).click();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("menuitem", { name: "Edit", exact: true }).click();
   await expect(editor).not.toBeVisible();
 });
 
@@ -2788,7 +2773,8 @@ test("mobile Auto Run and Bulk Edit open in the shared detail workspace", async 
   await expect(autoRunWorkspace.locator(".auto-run-file-column")).toHaveCount(0);
   await expect(page.locator(".selected-files-panel")).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Auto Run" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Close Auto Run" }).click();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("menuitem", { name: "Edit", exact: true }).click();
 
   await startMobileWorkspaceAction(page, "Bulk Edit");
   await page.locator(".selected-file").filter({ hasText: comicPath }).click();
