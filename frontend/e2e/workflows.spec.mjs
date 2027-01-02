@@ -3078,7 +3078,7 @@ test("redesigned desktop Auto Run scrolls from the middle of the workspace", asy
 });
 
 
-test("redesigned mobile Auto Run scrolls from configuration content like Move", async ({ page }) => {
+test("redesigned mobile Auto Run stacks its columns and scrolls from configuration content like Edit", async ({ page }) => {
   await openRedesignedWorkspaceWithComic(page, "Auto Run");
   await page.setViewportSize({ width: 390, height: 844 });
 
@@ -3087,25 +3087,25 @@ test("redesigned mobile Auto Run scrolls from configuration content like Move", 
     await drawerHandle.click();
   }
   await expect(drawerHandle).toHaveAttribute("aria-label", "Open file selection");
+  await expect(page.locator("#mobile-file-selection-drawer")).toHaveCSS("visibility", "hidden");
 
+  const panel = page.locator(".workspace-auto-run-panel");
   const surface = page.locator(".workspace-auto-run-surface");
-  const content = surface.locator(":scope > .auto-run-columns");
+  const columns = surface.locator(":scope > .auto-run-columns");
   const config = surface.locator(".auto-run-config-content");
-  await expect(surface).toBeVisible();
-  await expect(surface).toHaveCSS("overflow", "hidden");
-  await expect.poll(() => surface.evaluate((element) => (
-    Math.abs(element.getBoundingClientRect().height - element.parentElement.getBoundingClientRect().height)
-  ))).toBeLessThan(2);
-  await expect(content).toBeVisible();
-  await expect(content).toHaveCSS("overflow-y", "auto");
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveCSS("overflow-y", "auto");
+  await expect(surface).toHaveCSS("overflow", "visible");
+  await expect(columns).toHaveCSS("display", "grid");
+  await expect(columns).toHaveCSS("grid-template-columns", "390px");
   await expect(config).toHaveCSS("overflow-y", "visible");
+  await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "visible");
   await config.evaluate((element) => { element.style.minHeight = "1200px"; });
-  await expect.poll(() => content.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
-  await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "auto");
+  await expect.poll(() => panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
 
-  await content.evaluate((element) => { element.scrollTop = 0; });
+  await panel.evaluate((element) => { element.scrollTop = 0; });
   const swipeTarget = config.locator("p").first();
-  await expect(swipeTarget).toBeVisible();
+  await swipeTarget.scrollIntoViewIfNeeded();
   const point = await swipeTarget.evaluate((element) => {
     const rect = element.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
@@ -3119,17 +3119,11 @@ test("redesigned mobile Auto Run scrolls from configuration content like Move", 
   const { x, y } = point;
   const touch = await page.context().newCDPSession(page);
   await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
-  await touch.send("Input.dispatchTouchEvent", {
-    type: "touchStart",
-    touchPoints: [{ x, y, id: 1 }],
-  });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
   for (let step = 1; step <= 4; step += 1) {
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [{ x, y: y - step * 65, id: 1 }],
-    });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - step * 65, id: 1 }] });
   }
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await touch.detach();
 });
