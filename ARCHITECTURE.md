@@ -1,6 +1,6 @@
 # ComicForge Architecture and Developer Guide
 
-**Current baseline:** `main` at `8c189638e0f85ae30f4bc15bde5dad2936ca5a5f` (2027-01-02).  
+**Current baseline:** `main` at `ffb59c210ac209cbd6beaf67403ca4e37bd93985` (2027-01-02).  
 **Purpose:** Describe the current implemented system. Source code and current CI are authoritative when implementation details change.
 
 ## 1. System overview
