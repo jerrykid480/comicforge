@@ -122,10 +122,10 @@
   .redesigned-app .workspace-auto-run-surface {
     display:flex;
     flex:1 1 auto;
-    height:auto;
-    min-height:calc(100dvh - 190px);
+    height:100%;
+    min-height:0;
     flex-direction:column;
-    overflow:visible;
+    overflow:hidden;
   }
   .redesigned-app .workspace-auto-run-surface > .auto-run-columns {
     flex:1 1 auto;
