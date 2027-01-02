@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useActivity } from "./activity/ActivityContext";
 import ConfirmDialog from "./ConfirmDialog";
 import { CheckCircle2 } from "lucide-react";
+import WorkspaceInformationHeader from "./components/WorkspaceInformationHeader";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { runBatch } from "./shared/batchProcessing";
 
@@ -145,15 +146,15 @@ export default function BulkMetadataEditor({ files, onApplyChanges, onOperationB
   return (
     <div className="bulk-edit-embedded">
       <section className="workspace-bulk-edit-surface" role="region" aria-labelledby="bulk-edit-title">
-        <header className="workspace-tool-header">
-          <div>
-            <p className="eyebrow" id="bulk-edit-title">BATCH METADATA EDITING</p>
-            <p className="modal-subtitle">Apply the same selected metadata fields to {files.length} comics.</p>
-          </div>
-        </header>
-        <div className="bulk-edit-guidance">
-          Select only the fields you want to change. Unselected fields stay as they are. Selecting a field and leaving it blank clears that field on every selected comic.
-        </div>
+        <WorkspaceInformationHeader
+          title="BATCH METADATA EDITING"
+          description={(
+            <>
+              <p>Apply the same selected metadata fields to {files.length} comics.</p>
+              <p>Select only the fields you want to change. Unselected fields stay as they are. Selecting a field and leaving it blank clears that field on every selected comic.</p>
+            </>
+          )}
+        />
         <div className="bulk-edit-tabs" role="tablist" aria-label="Bulk edit metadata groups">
           {fieldGroups.map((group, index) => (
             <button
