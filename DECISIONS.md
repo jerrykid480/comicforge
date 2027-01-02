@@ -538,9 +538,13 @@ The initial isolation decision below was superseded by the owner-approved root-s
 - Keep the file list as a mapped-directory selection/opening surface. Do not add library search or filtering.
 
 
-## Batch workspace layout and scroll ownership, 2027-01-02
+## Superseded: Batch workspace scroll ownership, 2027-01-02
 
-Use Edit as the outer layout template for Auto Run, Bulk Edit, and Rename. Keep the three regions in order: workspace action bar, information section, and main workspace content. The information section uses the orange label and an accessible information icon button that expands workspace-specific explanatory text. Standardize the outer structure, not scroll ownership. Preserve Auto Run's desktop `.workspace-auto-run-content` scroll region across both columns and its mobile metadata-panel scrolling with stacked, naturally expanding panes. Preserve Bulk Edit's independently scrollable field list beneath its tabs. Preserve Rename's independently scrollable filename preview on desktop; on mobile, let the preview expand and the metadata panel scroll. Keep each workspace's existing content, controls, and task behavior. Do not change file selection, navigation, APIs, metadata operations, or archive behavior. Move remains outside this three-workspace layout change and keeps its existing destination-list scrolling.
+PR #602 standardized the outer three-section layout but preserved different scroll owners for Auto Run, Bulk Edit, and Rename. That preservation decision did not satisfy the owner's intended interaction model and is superseded by the correction below.
+
+## Batch workspace layout and shared scroll ownership, correction 2027-01-02
+
+Use Edit as the template for Auto Run, Bulk Edit, and Rename. Keep the three regions in order: workspace action bar, information section, and main workspace content. The information section uses the orange label and an accessible information icon button that expands workspace-specific explanatory text. All three batch workspaces use the metadata panel as their single vertical scroll owner on desktop and narrow screens, matching Edit. The action bar, information section, and workspace content scroll together. Inner configuration, field-list, and filename-preview content expands naturally and must not create nested vertical scroll regions. Preserve Auto Run's two-column desktop layout and stacked narrow layout, Bulk Edit's field-group tabs, and Rename's filename formatter action. Keep each workspace's content, controls, and task behavior. Do not change file selection, navigation, APIs, metadata operations, or archive behavior. Move remains outside this change and keeps its existing destination-list scrolling.
 
 
 ## Batch workspace information section accessibility, 2027-01-02
