@@ -114,64 +114,15 @@
 .redesigned-app .workspace-rename-content-flat .rename-preview-list { margin-top:0; }
 
 @media (max-width:680px) {
-  /* Constrain the Auto Run panel and its content wrapper like desktop and Move. */
-  .redesigned-app .workspace-auto-run-panel {
-    display:flex;
-    min-height:0;
-    flex-direction:column;
-    overflow:hidden;
-  }
-  .redesigned-app .workspace-auto-run-content {
-    display:flex;
-    flex:1 1 auto;
-    min-height:0;
-    flex-direction:column;
-    overflow:hidden;
-  }
-  .redesigned-app .workspace-auto-run-surface,
-  .redesigned-app .workspace-bulk-edit-surface,
-  .redesigned-app .workspace-rename-surface { height:auto; min-height:calc(100dvh - 190px); overflow:visible; }
-  .redesigned-app .workspace-auto-run-surface > .auto-run-columns { padding:12px 0; }
-  /* Mirror Move's flex-column surface with one scrollable content region between header and footer. */
-  .redesigned-app .workspace-auto-run-surface {
-    display:flex;
-    flex:1 1 auto;
-    height:100%;
-    min-height:0;
-    flex-direction:column;
-    overflow:hidden;
-  }
-  .redesigned-app .workspace-auto-run-surface > .auto-run-columns {
-    flex:1 1 auto;
-    grid-template-rows:auto auto;
-    min-height:0;
-    overflow-x:hidden;
-    overflow-y:auto;
-    overscroll-behavior:contain;
-    -webkit-overflow-scrolling:touch;
-  }
-  .redesigned-app .workspace-auto-run-surface .auto-run-config-column {
-    min-height:auto;
-    overflow:visible;
-  }
-  .redesigned-app .workspace-auto-run-surface .auto-run-config-content {
-    flex:0 0 auto;
-    min-height:auto;
-    max-height:none;
-    overflow:visible;
-    overscroll-behavior:auto;
-  }
-  .redesigned-app .workspace-auto-run-surface .auto-run-activity-column {
-    min-height:250px;
-    overflow:hidden;
-  }
-  .redesigned-app .workspace-auto-run-surface .auto-run-log {
-    flex:0 1 auto;
-    min-height:180px;
-    max-height:260px;
-    overflow-y:auto;
-    overscroll-behavior:contain;
-  }
+  /* Auto Run uses the same panel, surface, and content-scroller hierarchy as Move. */
+  .redesigned-app .workspace-auto-run-panel { display:flex; min-height:0; flex-direction:column; overflow:hidden; }
+  .redesigned-app .workspace-auto-run-content { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; overflow:hidden; }
+  .redesigned-app .workspace-auto-run-surface { display:flex; flex:1 1 auto; min-width:0; min-height:0; width:100%; height:100%; flex-direction:column; overflow:hidden; }
+  .redesigned-app .workspace-auto-run-surface > .auto-run-columns { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-column { flex:0 0 auto; min-height:auto; overflow:visible; }
+  .redesigned-app .workspace-auto-run-surface .auto-run-config-content { flex:0 0 auto; min-height:auto; max-height:none; overflow:visible; overscroll-behavior:auto; }
+  .redesigned-app .workspace-auto-run-surface .auto-run-activity-column { flex:0 0 auto; min-height:250px; overflow:hidden; }
+  .redesigned-app .workspace-auto-run-surface .auto-run-log { flex:0 1 auto; min-height:180px; max-height:260px; overflow-y:auto; overscroll-behavior:contain; }
   .redesigned-app .workspace-bulk-edit-surface .bulk-edit-fields { flex:0 1 auto; }
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat { overflow:visible; }
   .redesigned-app .workspace-tool-content .workspace-rename-content-flat > .modal-content { overflow:visible; }
