@@ -5,8 +5,10 @@ test.describe("isolated redesigned workspace", () => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto("/redesigned/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
-    const trigger = page.getByRole("button", { name: "Open workspace navigation" });
+    const trigger = page.getByRole("button", { name: "Open menu" });
     await expect(trigger).toBeVisible();
+    await expect(trigger).toHaveText("");
+    await expect(trigger.locator("svg")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Current workspace actions" })).toBeVisible();
     await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
@@ -23,10 +25,38 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
   });
 
+  test("orders the redesigned header menu, Activity Center, and app identity", async ({ page }) => {
+    for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/redesigned/");
+      const header = page.locator(".workspace-topbar");
+      const menu = header.getByRole("button", { name: "Open menu" });
+      const activity = header.locator(".activity-summary");
+      const brand = header.locator(".brand-stack");
+      await expect(menu).toBeVisible();
+      await expect(menu).toHaveText("");
+      await expect(activity).toBeVisible();
+      await expect(brand.locator(".brand-title")).toBeVisible();
+      await expect(brand.locator(".connection")).toBeVisible();
+      const [menuBox, activityBox, brandBox, headerBox] = await Promise.all([
+        menu.boundingBox(), activity.boundingBox(), brand.boundingBox(), header.boundingBox(),
+      ]);
+      expect(menuBox).not.toBeNull();
+      expect(activityBox).not.toBeNull();
+      expect(brandBox).not.toBeNull();
+      expect(headerBox).not.toBeNull();
+      expect(menuBox.x).toBeLessThan(activityBox.x);
+      expect(brandBox.x).toBeGreaterThan(activityBox.x);
+      const activityCenter = activityBox.x + activityBox.width / 2;
+      const headerCenter = headerBox.x + headerBox.width / 2;
+      expect(Math.abs(activityCenter - headerCenter)).toBeLessThan(5);
+    }
+  });
+
   test("fits Move into the redesigned desktop workspace like the other batch tools", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto("/redesigned/");
-    const trigger = page.getByRole("button", { name: "Open workspace navigation" });
+    const trigger = page.getByRole("button", { name: "Open menu" });
     await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
     await drawer.getByRole("menuitem", { name: "Move", exact: true }).click();
@@ -49,7 +79,7 @@ test.describe("isolated redesigned workspace", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/redesigned/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
-    const trigger = page.getByRole("button", { name: "Open workspace navigation" });
+    const trigger = page.getByRole("button", { name: "Open menu" });
     await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
     await expect(drawer).toBeVisible();

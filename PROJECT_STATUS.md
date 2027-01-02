@@ -1,6 +1,6 @@
 # ComicForge Project Status
 
-**Verified baseline:** `main` at `2db88b1dfa8f15ac074a416066fb67a3463e9cd3` (2027-01-02).
+**Verified baseline:** `main` at `c8f977efd994e8b0ad83b5f96719fef52d404422` (2027-01-02).
 **Latest verification:** PR #579 merged as `f989190a967f844d8c375e4d434318eec6cec0ca`; post-merge Application CI run #53202457982 passed. PR #580 merged as `8ba57471dbdf363cbab21f5db46d9a5204e4b9b5`; Application CI run #53205720565 passed. PR #581 merged as `ee9a77f695f9f3ea1a7cb23f47e262cc119bd3f5`; post-merge Application CI run #53210232449 passed. PR #584 restored project records to the `ee9a77f` baseline; Application CI run #53213686366 passed. PR #589 removed the legacy Home navigation from `/redesigned/`; post-merge Application CI run #53231104012 passed. PR #590 refreshed the project records; post-merge Application CI run #53231571693 passed.
 
 ## Current state
@@ -29,6 +29,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 | Auto Run Dry Run | Applying scalar proposals preserves the structured Page list in the ComicRecord and normal save payload. | PR #568; current Application CI passed. |
 | Rename filename tokens | Settings and per-file formatter support `{officialseries}`, using the saved OfficialSeries value and shared backend formatter. | PR #569; current Application CI passed. |
 | Selected Files pending-change indicator | Replaced the green pending-save row highlight with a `Changes` label, preserving Auto Run status precedence. | PR #576; post-merge Application CI #53069940174 passed. |
+| Redesigned header | The hamburger is icon-only at the left, Activity Center is centered, and app identity plus API connection status sit at the right on desktop and mobile. | PR #592; Application CI run #53238959135 passed. |
 | Redesigned Move workspace | Move renders directly in the workspace without a nested modal card or workspace close X; the destination list scrolls inside the available workspace height. The separate folder picker retains its close button. | Browser regression coverage verifies the non-modal workspace has no close control. |
 | Mobile Rename formatter | Formatter dialog overlays mobile navigation so its Done action remains clickable when token chips wrap. | PR #569 browser regression; current Application CI passed. |
 | OfficialSeries identification | OfficialSeries remains a ComicForge extension, with explicit match-destination preference and separate standard Series behavior. | PR #354 and follow-ups; retained in current implementation. |
