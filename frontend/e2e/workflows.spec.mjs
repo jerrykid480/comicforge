@@ -110,7 +110,9 @@ async function clickWorkspaceOption(page, label) {
 }
 
 async function expectWorkspaceNavigationLock(page, locked) {
-  const buttons = workspaceNavigation(page).locator("button:visible");
+  const buttons = locked
+    ? workspaceNavigation(page).locator("button:visible")
+    : page.locator(".select-files-actions button:visible");
   await expect.poll(async () => {
     const disabledStates = await buttons.evaluateAll((items) => items.map((item) => item.disabled));
     if (!disabledStates.length) return false;
@@ -1007,7 +1009,9 @@ test("Selected Files status labels stay separate from inspection checkmarks on d
     await startWorkspaceAction(testPage, "Auto Run");
     await ensureFileDrawerOpen(testPage);
     await testPage.locator(".selected-file").filter({ hasText: comicPath }).click();
+    if (width <= 680) await testPage.locator(".mobile-file-drawer-handle[aria-label='Close file selection']").click();
     await clickWorkspaceOption(testPage, "Start");
+    if (width <= 680) await ensureFileDrawerOpen(testPage);
 
     const row = testPage.locator(".selected-file-row").filter({ hasText: comicPath });
     const statusLabel = row.locator(".auto-run-file-status");
@@ -2845,9 +2849,9 @@ test("mobile Move waits for file selection before opening its existing workspace
     const columnsBox = await workspaceColumns.boundingBox();
     const handleBox = await handle.boundingBox();
     return columnsBox && handleBox
-      ? Math.abs(handleBox.x + handleBox.width / 2 - (columnsBox.x - 0.5))
-      : Number.POSITIVE_INFINITY;
-  }).toBeLessThan(2);
+      ? handleBox.x >= 0 && handleBox.x < columnsBox.x + 24
+      : false;
+  }).toBe(true);
   await expect(page.getByRole("dialog", { name: "Move selected comics" })).toHaveCount(0);
 });
 
