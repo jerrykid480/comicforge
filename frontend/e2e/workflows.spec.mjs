@@ -536,7 +536,7 @@ test("primary Auto Run is a direct workspace surface, not a modal", async ({ pag
   await expect(surface).toHaveAttribute("role", "region");
   await expect(surface).toHaveCSS("display", "flex");
   await expect(surface).toHaveCSS("flex-direction", "column");
-  await expect(surface.locator(".workspace-tool-header")).toBeVisible();
+  await expect(surface.locator(".workspace-information-section")).toBeVisible();
   await expect(surface.getByRole("button", { name: "Close Auto Run" })).toHaveCount(0);
   await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
 });
@@ -548,7 +548,7 @@ test("primary Bulk Edit is a direct workspace surface, not a modal", async ({ pa
   await expect(surface).toHaveAttribute("role", "region");
   await expect(surface).toHaveCSS("display", "flex");
   await expect(surface).toHaveCSS("flex-direction", "column");
-  await expect(surface.locator(".workspace-tool-header")).toBeVisible();
+  await expect(surface.locator(".workspace-information-section")).toBeVisible();
   await expect(surface.getByRole("button", { name: "Close bulk editor" })).toHaveCount(0);
   await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
 });
@@ -560,7 +560,7 @@ test("primary Rename is a direct workspace surface while its formatter remains a
   await expect(surface).toHaveAttribute("role", "region");
   await expect(surface).toHaveCSS("display", "flex");
   await expect(surface).toHaveCSS("flex-direction", "column");
-  await expect(surface.locator(".workspace-tool-header")).toBeVisible();
+  await expect(surface.locator(".workspace-information-section")).toBeVisible();
   await expect(surface.getByRole("button", { name: "Close rename preview" })).toHaveCount(0);
   await expect(surface.locator(".detail-modal, .workspace-embedded-modal")).toHaveCount(0);
   await surface.getByRole("button", { name: "Open filename formatter" }).click();

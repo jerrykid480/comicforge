@@ -2041,3 +2041,40 @@ input[type="checkbox"] { accent-color: #d97735; width: 15px; height: 15px; curso
     overflow: visible;
   }
 }
+
+
+/* Shared information section used beneath the workspace action bar. */
+.app-shell .workspace-information-section {
+  display:flex;
+  flex:0 0 auto;
+  min-width:0;
+  flex-direction:column;
+  padding:0 0 18px;
+  margin-bottom:18px;
+  border-bottom:1px solid var(--app-border);
+}
+.app-shell .workspace-information-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  min-height:24px;
+}
+.app-shell .workspace-information-heading .eyebrow { margin:0; }
+.app-shell .workspace-information-actions {
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  gap:8px;
+}
+.app-shell .workspace-information-text {
+  display:grid;
+  gap:8px;
+  margin:12px 0 0;
+  color:#91a0b5;
+  font-size:calc(12px * var(--font-scale));
+  line-height:1.6;
+}
+.app-shell .workspace-information-text p { margin:0; }
+.app-shell .workspace-information-toggle { color:#d78a52; }
+.app-shell .workspace-information-toggle[aria-expanded="true"] { color:#f0b183; }

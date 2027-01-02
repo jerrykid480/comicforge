@@ -117,6 +117,49 @@ test.describe("primary ComicForge workspace", () => {
     await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
   });
 
+  test("keeps the shared batch workspace structure and intentional scroll regions", async ({ page }) => {
+    for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }, { width: 915, height: 412 }]) {
+      await page.setViewportSize(viewport);
+      const isMobileWidth = viewport.width <= 680;
+      for (const workspaceName of ["Auto Run", "Bulk Edit", "Rename"]) {
+        await page.goto("/");
+        await page.getByRole("button", { name: "Open menu" }).click();
+        const drawer = page.getByRole("dialog", { name: "Navigation" });
+        await drawer.getByRole("menuitem", { name: workspaceName, exact: true }).click();
+
+        const panel = page.locator(".metadata-panel");
+        await expect(panel).toBeVisible();
+        await expect(panel.locator(":scope > .workspace-actions")).toBeVisible();
+        const info = page.locator(".workspace-information-section");
+        if (await info.isVisible()) {
+          const infoToggle = info.getByRole("button", { name: /Show information about/ });
+          await expect(infoToggle).toBeVisible();
+          await infoToggle.click();
+          await expect(info.locator(".workspace-information-text")).toBeVisible();
+          await expect(page.getByRole("region", { name: workspaceName === "Auto Run" ? "BATCH IDENTIFY" : workspaceName === "Bulk Edit" ? "BATCH METADATA EDITING" : "BATCH COMIC RENAMER" })).toHaveCount(1);
+
+          if (workspaceName === "Auto Run") {
+            const workspaceScroll = page.locator(".workspace-auto-run-content");
+            const panelScroll = page.locator(".workspace-auto-run-panel");
+            await expect(workspaceScroll).toHaveCSS("overflow-y", isMobileWidth ? "visible" : "auto");
+            await expect(panelScroll).toHaveCSS("overflow-y", isMobileWidth ? "auto" : "hidden");
+            await expect(page.locator(".auto-run-config-content")).toHaveCSS("overflow-y", "visible");
+            await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "visible");
+          } else if (workspaceName === "Bulk Edit") {
+            await expect(page.locator(".bulk-edit-fields")).toHaveCSS("overflow-y", "auto");
+            await expect(panel).toHaveCSS("overflow-y", "auto");
+          } else {
+            const preview = page.locator(".workspace-rename-content-flat > .modal-content");
+            await expect(preview).toHaveCSS("overflow-y", isMobileWidth ? "visible" : "auto");
+            await expect(panel).toHaveCSS("overflow-y", "auto");
+          }
+        } else {
+          await expect(panel.locator(".workspace-tool-empty")).toBeVisible();
+        }
+      }
+    }
+  });
+
   test("uses the primary narrow layout on short landscape viewports at the root URL", async ({ page }) => {
     await page.setViewportSize({ width: 915, height: 412 });
     await page.goto("/");
@@ -124,5 +167,6 @@ test.describe("primary ComicForge workspace", () => {
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
   });
+
 
 });
