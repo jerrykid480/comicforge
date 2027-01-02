@@ -339,7 +339,7 @@ export default function AutoRunModal({ open, embedded = false, workspaceSurface 
   if (!open) return null;
 
   return (
-    <div className={embedded ? (workspaceSurface ? "auto-run-embedded workspace-move-panel" : "auto-run-embedded") : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
+    <div className={embedded ? "auto-run-embedded" : "modal-backdrop auto-run-backdrop"} role={embedded ? undefined : "presentation"}>
       <section className={workspaceSurface ? "workspace-auto-run-surface auto-run-modal" : "detail-modal auto-run-modal" + (embedded ? " workspace-embedded-modal" : "")} role={embedded ? "region" : "dialog"} aria-modal={embedded ? undefined : true} aria-labelledby="auto-run-title">
         <header className={workspaceSurface ? "workspace-tool-header" : "modal-header"}>
           <div><p className="eyebrow" id="auto-run-title">BATCH IDENTIFY</p>
