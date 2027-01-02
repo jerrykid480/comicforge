@@ -26,7 +26,7 @@ from archive_manager.services.cover_matching import (
 from archive_manager.services.mapped_paths import safe_mapped_path
 from archive_manager.services.comicvine import (
     ComicVineClient, ComicVineError, comicvine_rate_limit_status,
-    comicvine_request_usage, comicvine_usage,
+    comicvine_request_budget, comicvine_usage,
 )
 from archive_manager.services.filename_parser import parse_comic_filename, parse_comic_filename_candidates
 from archive_manager.services.text_matching import normalize_issue_number as _normalize_issue_number
