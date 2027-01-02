@@ -138,7 +138,7 @@ function AppContent() {
   const [mobileNavActive, setMobileNavActive] = useState<"main" | "edit">("edit");
   const [editTagsMenuOpen, setEditTagsMenuOpen] = useState(false);
   const [desktopSection, setDesktopSection] = useState<"edit" | "auto-run" | "bulk-edit" | "rename" | "move">("edit");
-  const activeWorkspaceMenuOptions: readonly MenuEntry[] = mobileNavActive === "edit"
+  const activeWorkspaceMenuOptions: readonly MenuOption[] = mobileNavActive === "edit"
     ? EDIT_WORKSPACE_MENU_OPTIONS
     : desktopSection === "auto-run" ? AUTO_RUN_WORKSPACE_MENU_OPTIONS
       : desktopSection === "bulk-edit" ? BULK_EDIT_WORKSPACE_MENU_OPTIONS
