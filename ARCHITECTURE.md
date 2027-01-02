@@ -511,11 +511,6 @@ The primary Activity Center includes a ComicVine provider usage panel. Its statu
 While Auto Run's ComicVine limiter has an active wait, the panel replaces both bars with a countdown derived from that wait. Non-Auto Run ComicVine requests do not trigger the paused display. The panel polls the status endpoint while the Activity Center is open and decrements the displayed timer locally between refreshes. The panel is part of the root Activity Center.
 
 
-## Batch workspace heading spacing
+## Shared batch workspace layout and scrolling
 
-Auto Run, Bulk Edit, and Rename share the `.workspace-tool-header`; Move uses `.workspace-move-header`. Both headers sit at the top of their direct workspace surface, unlike Edit's padded `.column-heading`. Keep a 4px top inset on the batch headers inside `.workspace-tool-content` so their eyebrow labels are not clipped at the top edge. This is presentation-only and must not change workspace height ownership, scrolling, or the Edit heading. PR #602 adds desktop and mobile browser regression coverage for the inset.
-
-
-## Shared batch workspace information section
-
-Auto Run, Bulk Edit, and Rename retain their own main workspace content and use the shared `WorkspaceInformationHeader` immediately below the workspace action bar. The section follows Edit's heading treatment: an orange eyebrow label, consistent inset and divider, and an information icon that reveals the section's explanatory text on demand. Workspace-specific instructions stay hidden until requested. The main work areas, their controls, and their scrolling behavior remain independent.
+Auto Run, Bulk Edit, and Rename use the shared `WorkspaceInformationHeader` immediately below the workspace action bar. The section follows Edit's heading treatment: an orange eyebrow label, consistent inset and divider, and an information icon that reveals workspace-specific explanatory text on demand. The action bar remains sticky at the top of the metadata panel. The metadata panel owns vertical scrolling for all three workspaces on desktop and mobile. The batch workspace content and its main surface expand naturally inside that panel, without nested scroll containers for configuration, fields, logs, or filename previews. Auto Run keeps its desktop two-column and narrow stacked content layouts. Bulk Edit retains its field-group tabs and field controls; Rename retains its preview rows and formatter action. Move is intentionally excluded and retains its existing destination-list scroll container.
