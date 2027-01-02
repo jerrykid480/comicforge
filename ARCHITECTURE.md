@@ -497,3 +497,8 @@ The approved responsive navigation is implemented in the frontend layer, not the
 ## Unified pending metadata changes
 
 Manual Edit changes and accepted Auto Run Dry Run proposals update the same per-comic `ComicRecord`. A Dry Run proposal is applied to the current record, preserving unrelated edits, the complete Page list, and staged cover state. Pending status and field indicators derive from the record's current metadata compared with its inspection baseline through the shared ComicRecord comparison. There is no separate path-keyed pending metadata store. The Selected Files row, Save/Save All eligibility, workspace guards, and Metadata Editor consume that shared comparison. Identify match state remains context for match review, not a second pending-state source. Rows with pending metadata display a compact `Changes` status label in the Selected Files list instead of a green row highlight. Auto Run's per-file outcome labels use the same shared status-label styling, with the current run outcome taking precedence so a row never shows duplicate labels.
+
+
+### Redesigned Auto Run scrolling
+
+The `/redesigned/` Auto Run surface owns desktop vertical scrolling across its full width. Its configuration and activity columns expand with their content instead of creating separate narrow scroll regions. This is scoped to `.workspace-auto-run-surface`; the production `/` modal and other workspaces retain their existing scroll behavior.
