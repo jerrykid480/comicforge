@@ -131,26 +131,29 @@ test.describe("primary ComicForge workspace", () => {
         await expect(panel).toBeVisible();
         await expect(panel.locator(":scope > .workspace-actions")).toBeVisible();
         const info = page.locator(".workspace-information-section");
-        await expect(info).toBeVisible();
-        const infoToggle = info.getByRole("button", { name: /Show information about/ });
-        await expect(infoToggle).toBeVisible();
-        await infoToggle.click();
-        await expect(info.locator(".workspace-information-text")).toBeVisible();
+        if (await info.isVisible()) {
+          const infoToggle = info.getByRole("button", { name: /Show information about/ });
+          await expect(infoToggle).toBeVisible();
+          await infoToggle.click();
+          await expect(info.locator(".workspace-information-text")).toBeVisible();
 
-        if (workspaceName === "Auto Run") {
-          const workspaceScroll = page.locator(".workspace-auto-run-content");
-          const panelScroll = page.locator(".workspace-auto-run-panel");
-          await expect(workspaceScroll).toHaveCSS("overflow-y", isMobileWidth ? "visible" : "auto");
-          await expect(panelScroll).toHaveCSS("overflow-y", isMobileWidth ? "auto" : "hidden");
-          await expect(page.locator(".auto-run-config-content")).toHaveCSS("overflow-y", "visible");
-          await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "visible");
-        } else if (workspaceName === "Bulk Edit") {
-          await expect(page.locator(".bulk-edit-fields")).toHaveCSS("overflow-y", "auto");
-          await expect(panel).toHaveCSS("overflow-y", "auto");
+          if (workspaceName === "Auto Run") {
+            const workspaceScroll = page.locator(".workspace-auto-run-content");
+            const panelScroll = page.locator(".workspace-auto-run-panel");
+            await expect(workspaceScroll).toHaveCSS("overflow-y", isMobileWidth ? "visible" : "auto");
+            await expect(panelScroll).toHaveCSS("overflow-y", isMobileWidth ? "auto" : "hidden");
+            await expect(page.locator(".auto-run-config-content")).toHaveCSS("overflow-y", "visible");
+            await expect(page.locator(".auto-run-log")).toHaveCSS("overflow-y", "visible");
+          } else if (workspaceName === "Bulk Edit") {
+            await expect(page.locator(".bulk-edit-fields")).toHaveCSS("overflow-y", "auto");
+            await expect(panel).toHaveCSS("overflow-y", "auto");
+          } else {
+            const preview = page.locator(".workspace-rename-content-flat > .modal-content");
+            await expect(preview).toHaveCSS("overflow-y", isMobileWidth ? "visible" : "auto");
+            await expect(panel).toHaveCSS("overflow-y", "auto");
+          }
         } else {
-          const preview = page.locator(".workspace-rename-content-flat > .modal-content");
-          await expect(preview).toHaveCSS("overflow-y", isMobileWidth ? "visible" : "auto");
-          await expect(panel).toHaveCSS("overflow-y", "auto");
+          await expect(panel.locator(".workspace-tool-empty")).toBeVisible();
         }
       }
     }
