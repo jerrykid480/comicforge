@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("isolated redesigned workspace", () => {
+test.describe("primary ComicForge workspace", () => {
   test("uses a hamburger for top-level workspaces and keeps Pages inside Edit", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
-    await page.goto("/redesigned/");
+    await page.goto("/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
     const trigger = page.getByRole("button", { name: "Open menu" });
     await expect(trigger).toBeVisible();
@@ -28,7 +28,7 @@ test.describe("isolated redesigned workspace", () => {
   test("orders the redesigned header menu, Activity Center, and app identity", async ({ page }) => {
     for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
-      await page.goto("/redesigned/");
+      await page.goto("/");
       const header = page.locator(".workspace-topbar");
       const menu = header.getByRole("button", { name: "Open menu" });
       const activity = header.locator(".activity-summary");
@@ -55,7 +55,7 @@ test.describe("isolated redesigned workspace", () => {
 
   test("fits Move into the redesigned desktop workspace like the other batch tools", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
-    await page.goto("/redesigned/");
+    await page.goto("/");
     const trigger = page.getByRole("button", { name: "Open menu" });
     await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
@@ -77,7 +77,7 @@ test.describe("isolated redesigned workspace", () => {
 
   test("keeps the file list in its existing mobile drawer", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/redesigned/");
+    await page.goto("/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
     const trigger = page.getByRole("button", { name: "Open menu" });
     await trigger.click();
@@ -105,7 +105,7 @@ test.describe("isolated redesigned workspace", () => {
   test("keeps the redesigned layout narrow on a phone-sized landscape viewport", async ({ page }) => {
     // Approximate a modern phone in landscape, including the short usable viewport.
     await page.setViewportSize({ width: 915, height: 412 });
-    await page.goto("/redesigned/");
+    await page.goto("/");
     await expect(page.locator("main.redesigned-app")).toBeVisible();
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     const columns = page.locator(".workspace-columns");
@@ -117,11 +117,12 @@ test.describe("isolated redesigned workspace", () => {
     await expect(page.locator(".mobile-file-drawer-handle")).toHaveAttribute("aria-expanded", "true");
   });
 
-  test("does not change the production layout breakpoint", async ({ page }) => {
+  test("uses the redesigned narrow layout on short landscape viewports at the root URL", async ({ page }) => {
     await page.setViewportSize({ width: 915, height: 412 });
     await page.goto("/");
-    await expect(page.getByRole("navigation", { name: "Desktop workspace" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Open file selection" })).toHaveCount(0);
+    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
+    await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
   });
 
 });
