@@ -124,11 +124,19 @@
 }
 
 
-/* Redesigned Auto Run uses one full-width scroll surface on desktop. */
+/* The redesigned Auto Run content region owns scrolling across both columns. */
 @media (min-width:681px) {
-  .redesigned-app .workspace-auto-run-surface {
+  .redesigned-app .workspace-auto-run-content {
+    min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .redesigned-app .workspace-auto-run-surface {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
   }
   .redesigned-app .workspace-auto-run-surface > .auto-run-columns {
     flex: 0 0 auto;
