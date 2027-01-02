@@ -3,7 +3,7 @@
 **Verified baseline:** `main` at `ffb59c210ac209cbd6beaf67403ca4e37bd93985` (2027-01-02).
 **Latest verification:** PR #601 merged as `ffb59c210ac209cbd6beaf67403ca4e37bd93985`; post-merge Application CI run #2959 (#53276630374) passed all 9 jobs.
 
-**In progress:** PR #602, [Prevent batch workspace heading labels from clipping](https://github.com/jerrykid480/comicforge/pull/602), adds a small top inset to the Auto Run, Bulk Edit, Rename, and Move workspace headers and a desktop/mobile browser regression test.
+**In progress:** PR #602, [Use Edit's information-section layout in batch workspaces](https://github.com/jerrykid480/comicforge/pull/602), standardizes the Auto Run, Bulk Edit, and Rename information section below the workspace action bar, with an orange label and an expandable information button. Their main work areas remain unchanged.
 
 ## Current state
 
@@ -33,7 +33,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 | Selected Files pending-change indicator | Replaced the green pending-save row highlight with a `Changes` label, preserving Auto Run status precedence. | PR #576; post-merge Application CI #53069940174 passed. |
 | Primary header | The hamburger is icon-only at the left, Activity Center is centered, and app identity plus API connection status sit at the right on desktop and mobile. | PR #592; Application CI run #53238959135 passed. |
 | Primary batch workspace surfaces | Auto Run, Bulk Edit, Rename, and Move render directly in the root workspace without an outer modal card or workspace close X. Task-specific formatter, folder-picker, and confirmation dialogs remain dialogs. | PR #600; post-merge Application CI #2956 passed. |
-| Batch workspace heading visibility | Auto Run, Bulk Edit, Rename, and Move headings have a 4px top inset to keep their eyebrow labels fully visible, matching the breathing room already present in Edit. | PR #602; browser regression coverage added for desktop and mobile. |
+| Batch workspace information section | Auto Run, Bulk Edit, and Rename use Edit's heading treatment beneath the action bar. Their orange section label remains visible, while explanatory text is revealed by an accessible information button. Main workspace content and scrolling remain unchanged. | PR #602; CI pending. |
 | Primary desktop Auto Run scrolling | The primary desktop Auto Run content region is the full-width scroll container, with configuration and activity content expanding naturally. | Merged PR #595; post-merge Application CI run #53250644923 passed. |
 | Primary Activity Center ComicVine usage | Shows separate rolling-hour Volume and Issue usage bars, replacing them with a timer-only countdown while Auto Run is rate-limited. | Merged PR #597; pull-request and post-merge Application CI runs #53264780728 and #53265218838 passed. |
 | Primary mobile Auto Run scrolling | Auto Run now follows Edit's responsive model on mobile: the metadata panel owns vertical scrolling, and its two internal columns stack naturally without nested configuration or activity scroll regions. | Merged PR #596; post-merge Application CI run #53263209587 passed. |
