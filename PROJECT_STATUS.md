@@ -3,7 +3,7 @@
 **Verified baseline:** `main` at `ffb59c210ac209cbd6beaf67403ca4e37bd93985` (2027-01-02).
 **Latest verification:** PR #601 merged as `ffb59c210ac209cbd6beaf67403ca4e37bd93985`; post-merge Application CI run #2959 (#53276630374) passed all 9 jobs.
 
-**In progress:** PR #602, [Use Edit's information-section layout in batch workspaces](https://github.com/jerrykid480/comicforge/pull/602), standardizes the Auto Run, Bulk Edit, and Rename information section below the workspace action bar, with an orange label and an expandable information button. Their main work areas remain unchanged.
+**In progress:** PR #602, [Use Edit's layout and scroll model in batch workspaces](https://github.com/jerrykid480/comicforge/pull/602), standardizes Auto Run, Bulk Edit, and Rename around Edit's three-section structure and outer metadata-panel scroll ownership on desktop and mobile. Each workspace retains its existing main content and task-specific controls.
 
 ## Current state
 
@@ -34,9 +34,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for implementation details and [DECISIONS
 | Primary header | The hamburger is icon-only at the left, Activity Center is centered, and app identity plus API connection status sit at the right on desktop and mobile. | PR #592; Application CI run #53238959135 passed. |
 | Primary batch workspace surfaces | Auto Run, Bulk Edit, Rename, and Move render directly in the root workspace without an outer modal card or workspace close X. Task-specific formatter, folder-picker, and confirmation dialogs remain dialogs. | PR #600; post-merge Application CI #2956 passed. |
 | Batch workspace information section | Auto Run, Bulk Edit, and Rename use Edit's heading treatment beneath the action bar. Their orange section label remains visible, while explanatory text is revealed by an accessible information button. Main workspace content and scrolling remain unchanged. | PR #602; CI pending. |
-| Primary desktop Auto Run scrolling | The primary desktop Auto Run content region is the full-width scroll container, with configuration and activity content expanding naturally. | Merged PR #595; post-merge Application CI run #53250644923 passed. |
+| Batch workspace scrolling | Auto Run, Bulk Edit, and Rename use the metadata panel as the shared outer vertical scroll container on desktop and mobile; nested workspace scroll regions are removed where they duplicate it. | PR #602, pending CI. |
 | Primary Activity Center ComicVine usage | Shows separate rolling-hour Volume and Issue usage bars, replacing them with a timer-only countdown while Auto Run is rate-limited. | Merged PR #597; pull-request and post-merge Application CI runs #53264780728 and #53265218838 passed. |
-| Primary mobile Auto Run scrolling | Auto Run now follows Edit's responsive model on mobile: the metadata panel owns vertical scrolling, and its two internal columns stack naturally without nested configuration or activity scroll regions. | Merged PR #596; post-merge Application CI run #53263209587 passed. |
+| Primary mobile Auto Run layout | Auto Run follows Edit's responsive model on mobile: the metadata panel owns vertical scrolling, and its two internal columns stack naturally without nested configuration or activity scroll regions. | Merged PR #596; post-merge Application CI run #53263209587 passed. |
 | Primary Move workspace | Move renders directly in the workspace without a nested modal card or workspace close X; the destination list scrolls inside the available workspace height. The separate folder picker retains its close button. | Browser regression coverage verifies the non-modal workspace has no close control. |
 | Mobile Rename formatter | Formatter dialog overlays mobile navigation so its Done action remains clickable when token chips wrap. | PR #569 browser regression; current Application CI passed. |
 | OfficialSeries identification | OfficialSeries remains a ComicForge extension, with explicit match-destination preference and separate standard Series behavior. | PR #354 and follow-ups; retained in current implementation. |
