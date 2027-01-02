@@ -4,7 +4,7 @@ test.describe("primary ComicForge workspace", () => {
   test("uses a hamburger for top-level workspaces and keeps Pages inside Edit", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto("/");
-    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.locator("main.app-shell")).toBeVisible();
     const trigger = page.getByRole("button", { name: "Open menu" });
     await expect(trigger).toBeVisible();
     await expect(trigger).toHaveText("");
@@ -25,7 +25,7 @@ test.describe("primary ComicForge workspace", () => {
     await expect(page.getByRole("button", { name: "Open dir" })).toBeVisible();
   });
 
-  test("orders the redesigned header menu, Activity Center, and app identity", async ({ page }) => {
+  test("orders the primary header menu, Activity Center, and app identity", async ({ page }) => {
     for (const viewport of [{ width: 1440, height: 960 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
       await page.goto("/");
@@ -78,7 +78,7 @@ test.describe("primary ComicForge workspace", () => {
   test("keeps the file list in its existing mobile drawer", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.locator("main.app-shell")).toBeVisible();
     const trigger = page.getByRole("button", { name: "Open menu" });
     await trigger.click();
     const drawer = page.getByRole("dialog", { name: "Navigation" });
@@ -89,7 +89,7 @@ test.describe("primary ComicForge workspace", () => {
     expect(drawerBounds).not.toBeNull();
     expect(drawerBounds.width).toBeLessThanOrEqual(390);
     expect(drawerBounds.height).toBeGreaterThanOrEqual(844);
-    const backdropBounds = await page.locator(".redesigned-menu-backdrop").boundingBox();
+    const backdropBounds = await page.locator(".workspace-menu-backdrop").boundingBox();
     expect(backdropBounds).not.toBeNull();
     expect(backdropBounds.width).toBeGreaterThanOrEqual(390);
     expect(backdropBounds.height).toBeGreaterThanOrEqual(844);
@@ -106,7 +106,7 @@ test.describe("primary ComicForge workspace", () => {
     // Approximate a modern phone in landscape, including the short usable viewport.
     await page.setViewportSize({ width: 915, height: 412 });
     await page.goto("/");
-    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.locator("main.app-shell")).toBeVisible();
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     const columns = page.locator(".workspace-columns");
     await expect(columns).toHaveCSS("display", "flex");
@@ -120,7 +120,7 @@ test.describe("primary ComicForge workspace", () => {
   test("uses the redesigned narrow layout on short landscape viewports at the root URL", async ({ page }) => {
     await page.setViewportSize({ width: 915, height: 412 });
     await page.goto("/");
-    await expect(page.locator("main.redesigned-app")).toBeVisible();
+    await expect(page.locator("main.app-shell")).toBeVisible();
     await expect(page.getByRole("button", { name: "Open file selection" })).toBeVisible();
     await expect(page.locator(".workspace-columns")).toHaveCSS("display", "flex");
   });

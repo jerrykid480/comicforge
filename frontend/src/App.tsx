@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
-import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Menu, Pencil, Play, RefreshCw, Repeat, Save, Search, Tag, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { createPortal } from "react-dom";
+import { ArrowRightLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Database, FileArchive, FilePlus2, Filter, Folder, FolderOpen, ListChecks, ListX, Menu, Pencil, Play, RefreshCw, Repeat, Save, Search, Settings, Tag, X } from "lucide-react";
 import ActivityCenter from "./activity/ActivityCenter";
 import { AUTO_RUN_WORKSPACE_MENU_OPTIONS, BULK_EDIT_WORKSPACE_MENU_OPTIONS, EDIT_WORKSPACE_MENU_OPTIONS, MAIN_WORKSPACE_MENU_OPTIONS, MENU_OPTION_LIBRARY, MOVE_WORKSPACE_MENU_OPTIONS, RENAME_WORKSPACE_MENU_OPTIONS, type MenuOption, type MenuOptionId } from "./navigation/menuOptionLibrary";
 import { createMenuActionRegistry, dispatchMenuAction } from "./navigation/menuActionRegistry";
@@ -18,8 +19,98 @@ import { useAppContract } from "./shared/appContract";
 import { useMetadataFieldContract } from "./shared/metadataContract";
 import { applyComicEdit, buildComicSavePayload, compareComicRecord, createComicRecord, rebaseComicRecord, updateComicRecordPath, type ComicRecord } from "./shared/comicRecord";
 import { legacyMetadataMigrationMessage, summarizeAutomaticMigrations } from "./activity/metadataMigrationActivity";
-import { RedesignedWorkspaceActions, RedesignedWorkspaceMenu } from "./redesigned/RedesignedNavigation";
 
+
+
+type WorkspaceMenuProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  options: readonly MenuOption[];
+  settingsOption: MenuOption;
+  onSelect: (optionId: MenuOptionId) => void;
+};
+
+export function WorkspaceMenu({
+  open,
+  onOpenChange,
+  options,
+  settingsOption,
+  onSelect,
+}: WorkspaceMenuProps) {
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onOpenChange(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
+      triggerRef.current?.focus();
+    };
+  }, [open, onOpenChange]);
+
+  const drawer = open ? createPortal(
+    <div className="app-shell workspace-menu-portal">
+      <div className="workspace-menu-overlay">
+        <button type="button" className="workspace-menu-backdrop" aria-label="Close workspace navigation" onClick={() => onOpenChange(false)} />
+        <section className="workspace-menu-drawer" role="dialog" aria-modal="true" aria-labelledby="workspace-menu-title">
+          <header className="workspace-menu-header">
+            <div><p className="workspace-menu-eyebrow">COMICFORGE</p><h2 id="workspace-menu-title">Navigation</h2></div>
+            <button ref={closeButtonRef} type="button" className="workspace-menu-close" aria-label="Close workspace navigation" onClick={() => onOpenChange(false)}><X size={19} aria-hidden="true" /></button>
+          </header>
+          <nav className="workspace-menu-panel" role="menu" aria-label="Workspaces">
+            {options.map((option) => {
+              const Icon = option.icon;
+              return <button type="button" role="menuitem" key={option.id} onClick={() => { onOpenChange(false); onSelect(option.id); }}>
+                <Icon size={18} aria-hidden="true" /><span>{option.label}</span>
+              </button>;
+            })}
+          </nav>
+          <div className="workspace-menu-footer">
+            <button type="button" role="menuitem" onClick={() => { onOpenChange(false); onSelect(settingsOption.id); }}>
+              <Settings size={18} aria-hidden="true" /><span>{settingsOption.label}</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>,
+    document.body,
+  ) : null;
+
+  return (
+    <>
+      <div className="workspace-menu">
+        <button
+          ref={triggerRef}
+          type="button"
+          className="workspace-menu-trigger"
+          aria-label="Open menu"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => onOpenChange(!open)}
+        >
+          <Menu size={19} aria-hidden="true" />
+        </button>
+      </div>
+      {drawer}
+    </>
+  );
+}
+
+export function WorkspaceActions({ children }: { children: ReactNode }) {
+  return (
+    <nav className="workspace-actions" aria-label="Current workspace actions">
+      {children}
+    </nav>
+  );
+}
 
 type ComicVineRateWait = { resource: string; wait_seconds: number } | null;
 type ApiStatus = { name: string; product_name: string; application_id: string; version: string; phase: string; comicinfo_schema_version: string };
@@ -2002,7 +2093,7 @@ function AppContent() {
   }, []);
 
   return (
-    <main className={"app-shell redesigned-app" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (desktopSection !== "edit" ? " bulk-selection-mode" : "")}>
+    <main className={"app-shell app-shell" + (mobileFilesOpen ? " mobile-files-open" : " mobile-details-open") + (desktopSection !== "edit" ? " bulk-selection-mode" : "")}>
       {repairPrompt.length > 0 && (
         <ConfirmDialog
           title="Embedded metadata needs updating"
@@ -2181,7 +2272,7 @@ function AppContent() {
       <section className="content workspace-content">
         <header className="topbar workspace-topbar">
           <div className="brand brand-stack"><div className="brand-title"><div className="brand-mark"><BookOpen size={21} /></div><span>{apiStatus?.product_name ?? "Application"}</span>{apiStatus?.version && <small className="brand-version">v{apiStatus.version}</small>}</div><div className="connection"><span className={apiStatus ? "status-dot online" : "status-dot"} />{apiStatus ? "API connected" : apiError ? "API unavailable" : "Connecting"}</div></div>
-          <RedesignedWorkspaceMenu
+          <WorkspaceMenu
             open={redesignedMenuOpen}
             onOpenChange={setRedesignedMenuOpen}
             options={MAIN_WORKSPACE_MENU_OPTIONS}
@@ -2364,9 +2455,9 @@ function AppContent() {
 
           <section className={"metadata-panel" + (desktopSection === "auto-run" ? " workspace-auto-run-panel" : "") + (saveFlash ? " save-flash" : "")} onTouchStart={handleMobileEditTouchStart} onTouchEnd={handleMobileEditTouchEnd} onTouchCancel={() => { mobileSwipeStartRef.current = null; }}>
             {!(desktopSection === "edit" && mobileNavActive === "main") && (
-              <RedesignedWorkspaceActions>
+              <WorkspaceActions>
                 {renderContextualWorkspaceActions()}
-              </RedesignedWorkspaceActions>
+              </WorkspaceActions>
             )}
             {desktopSection === "edit" ? identifyOpen ? (
         <section className={"identify-workspace" + (identifyStage === "review" ? " identify-review-stage" : "")} aria-labelledby="identify-title">
